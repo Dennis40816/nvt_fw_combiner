@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -74,7 +75,7 @@ internal sealed partial class ReportReviewViewModel
             static mutation => CreateMutationLine(
                     mutation.OperationId,
                     mutation.TargetSpaceId,
-                    FormatRange(mutation.TargetRange),
+                    AuthoringByteRangeCodec.FormatRange(mutation.TargetRange),
                     mutation.ChangedByteCount,
                     mutation.BeforeSha256,
                     mutation.AfterSha256),

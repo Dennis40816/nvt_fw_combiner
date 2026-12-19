@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using NvtFwCombiner.Application.Authoring;
 
 namespace NvtFwCombiner.Application.HexEditor;
 
@@ -144,7 +145,7 @@ public sealed partial class RawBinaryEditorSession
         ArgumentNullException.ThrowIfNull(value);
         return !TryParseAddress(address, out long offset)
             ? Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidAddress))
-            : TryParseSingleByte(value, out byte parsed)
+            : AuthoringByteRangeCodec.TryParseHexByte(value.Trim(), out byte parsed)
             ? Overwrite(offset, [parsed])
             : Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidHexByte));
     }
@@ -178,7 +179,7 @@ public sealed partial class RawBinaryEditorSession
             return Failure(issue!);
         }
 
-        if (!TryParseSingleByte(value, out byte parsed))
+        if (!AuthoringByteRangeCodec.TryParseHexByte(value.Trim(), out byte parsed))
         {
             return Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidHexByte));
         }
@@ -471,14 +472,6 @@ public sealed partial class RawBinaryEditorSession
         return trimmed.StartsWith("0x", StringComparison.Ordinal) &&
                long.TryParse(trimmed.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out address) &&
                address >= 0;
-    }
-
-    private static bool TryParseSingleByte(string value, out byte parsed)
-    {
-        parsed = 0;
-        string trimmed = value.Trim();
-        return trimmed.Length == 2 &&
-               byte.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out parsed);
     }
 
     private static bool TryParseBytes(string value, out byte[]? bytes)

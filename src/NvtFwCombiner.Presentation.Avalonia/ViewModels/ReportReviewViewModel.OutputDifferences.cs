@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Contracts.Reports;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -322,7 +323,7 @@ internal sealed partial class ReportReviewViewModel
                 difference.Evidence),
             classification: difference.Classification,
             isAccepted: accepted,
-            range: FormatRange(difference.Range),
+            range: AuthoringByteRangeCodec.FormatRange(difference.Range),
             changedSummary: FormatChangedBytes(difference.ChangedByteCount, language),
             reason: reason,
             sectionLabel: sectionLabel,

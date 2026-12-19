@@ -90,7 +90,7 @@ public sealed partial class CompositionOperation
         Kind == CompositionOperationKind.RunExternalProcessor
             ? ExternalProcessorInvocation!.AllowedWriteRanges
             : Kind == CompositionOperationKind.ExclusiveMerge
-                ? _exclusiveMergeWriteRanges ??= GetExclusiveMergeWriteRanges()
+                ? _exclusiveMergeWriteRanges ??= ByteRange.Union(ExclusiveMergeSlots.Select(static slot => slot.DestinationRange)).AsReadOnly()
                 : [TargetRange];
 
     internal bool DeclaredWritesOverlap(CompositionOperation other)
