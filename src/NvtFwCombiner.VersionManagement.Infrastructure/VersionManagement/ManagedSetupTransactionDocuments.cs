@@ -1,4 +1,4 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Setup;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -94,13 +94,13 @@ internal sealed record ManagedSetupTransactionDocument(
             left.Phase == right.Phase;
     }
 
-    private static string FormatSourceStatus(UpdateSourceRegistryEntryStatus status)
+    private static string FormatSourceStatus(FreshInstallationSourceStatus status)
     {
         return status switch
         {
-            UpdateSourceRegistryEntryStatus.Latest => "latest",
-            UpdateSourceRegistryEntryStatus.Available => "available",
-            UpdateSourceRegistryEntryStatus.Deprecated => "deprecated",
+            FreshInstallationSourceStatus.Latest => "latest",
+            FreshInstallationSourceStatus.Available => "available",
+            FreshInstallationSourceStatus.Deprecated => "deprecated",
             _ => throw new InvalidOperationException("Candidate source status is undefined."),
         };
     }

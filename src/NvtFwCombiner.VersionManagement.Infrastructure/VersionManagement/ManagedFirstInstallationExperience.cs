@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Persistence;
 using Nvt.Core.Launcher.Transport;
@@ -8,10 +9,9 @@ using P = Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
-/// <summary>Retains NFC's setup ports and values while Core owns first installation.</summary>
+/// <summary>Retains NFC's setup boundary while forwarding Core's first-install contracts.</summary>
 public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallationExperience
 {
-    private readonly CoreExperienceTranslation _translation = new();
     private readonly S.ManagedFirstInstallationExperience _experience;
 
     /// <summary>Creates the Core flow with NFC's product adapters and existing startup port.</summary>
@@ -36,37 +36,22 @@ public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallati
         _experience = new(statePathIdentity,
             new CoreExperienceDependencies.StateStore(stateStore, statePathIdentity, acquireWriter),
             rootProbe, payloadSource,
-            new CoreExperienceDependencies.FirstInstallationCandidateSource(candidateSource, _translation),
-            new CoreExperienceDependencies.FirstInstallationMaterializer(rootMaterializer, _translation),
+            candidateSource, rootMaterializer,
             handoff, timeProvider);
     }
 
     /// <summary>Prepares the immutable user-reviewed plan through Core.</summary>
-    public async ValueTask<ManagedFirstInstallationPlanResult> PrepareAsync(
+    public ValueTask<ManagedFirstInstallationPlanResult> PrepareAsync(
         string managedRoot, CancellationToken cancellationToken)
     {
-        S.ManagedFirstInstallationPlanResult result = await _experience.PrepareAsync(
-            managedRoot, cancellationToken).ConfigureAwait(false);
-        return new(result.Plan is { } plan
-                ? new(plan, plan.ManagedRoot, plan.StatePathIdentity,
-                    plan.Payload, _translation.ToNfc(plan.Candidate)) : null,
-            (ManagedFirstInstallationOutcome)result.Outcome);
+        return _experience.PrepareAsync(managedRoot, cancellationToken);
     }
 
     /// <summary>Delegates revalidation, progress, lease ordering and launch results to Core.</summary>
-    public async ValueTask<ManagedFirstInstallationResult> InstallAndLaunchAsync(
+    public ValueTask<ManagedFirstInstallationResult> InstallAndLaunchAsync(
         ManagedFirstInstallationPlan plan, CancellationToken cancellationToken,
         IProgress<ManagedFirstInstallationProgress>? progress = null)
     {
-        ArgumentNullException.ThrowIfNull(plan);
-        S.ManagedFirstInstallationResult result = await _experience.InstallAndLaunchAsync(
-            (S.ManagedFirstInstallationPlan)plan.Preparation,
-            progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress),
-            cancellationToken).ConfigureAwait(false);
-        return new((ManagedFirstInstallationOutcome)result.Outcome, result.ManagedRoot, result.Version,
-            result.LaunchFailure is { } failure
-                ? new((ManagedFirstInstallationLaunchStage)failure.Stage,
-                    (ManagedFirstInstallationLaunchIssue)failure.Issue, failure.ExitCode)
-                : null);
+        return _experience.InstallAndLaunchAsync(plan, progress, cancellationToken);
     }
 }

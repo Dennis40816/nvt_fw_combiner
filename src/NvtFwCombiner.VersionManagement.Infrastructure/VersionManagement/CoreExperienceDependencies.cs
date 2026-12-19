@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using R = Nvt.Core.Launcher.Repository;
 using Recovery = Nvt.Core.Launcher.Recovery;
-using S = Nvt.Core.Launcher.Setup;
 using T = Nvt.Core.Launcher.Transport;
 using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
@@ -183,42 +182,6 @@ internal static partial class CoreExperienceDependencies
             return document is null ? null : new(document.LauncherVersion, document.SourceCommit,
                 new(document.Bootstrap.InstalledFileName, document.Bootstrap.Size,
                     document.Bootstrap.Sha256, document.Bootstrap.SourceCommit));
-        }
-    }
-
-    internal sealed class SetupProgress(IProgress<A.ManagedFirstInstallationProgress> source) : IProgress<S.ManagedFirstInstallationProgress>
-    {
-        public void Report(S.ManagedFirstInstallationProgress value)
-        {
-            source.Report(ToNfc(value));
-        }
-    }
-
-    internal sealed class PromotedInstallation(
-        S.IManagedPromotedFirstInstallation source) : A.IManagedPromotedFirstInstallation
-    {
-        public string ManagedRoot => source.ManagedRoot;
-        public C.ManagedVersionAdmission Admission => source.Admission;
-
-        public async ValueTask<A.ManagedFirstInstallationTransactionIssue> RecordBootstrapLaunchAsync(CancellationToken cancellationToken)
-        {
-            return (A.ManagedFirstInstallationTransactionIssue)await source.RecordBootstrapLaunchAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        public ValueTask<C.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
-            C.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
-        {
-            return source.AcquireBootstrapLaunchLeaseAsync(expectedIdentity, cancellationToken);
-        }
-
-        public async ValueTask<A.ManagedFirstInstallationTransactionIssue> CompleteAsync(CancellationToken cancellationToken)
-        {
-            return (A.ManagedFirstInstallationTransactionIssue)await source.CompleteAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        public void Dispose()
-        {
-            source.Dispose();
         }
     }
 }

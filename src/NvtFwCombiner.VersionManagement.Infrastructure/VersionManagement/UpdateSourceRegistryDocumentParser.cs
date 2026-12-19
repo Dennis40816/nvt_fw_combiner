@@ -54,7 +54,7 @@ internal static class UpdateSourceRegistryDocumentParser
                 document.CatalogPublication is not { } catalogPublication ||
                 !ManagedAppVersion.TryParse(catalogPublication.LatestVersion, out _) ||
                 catalogPublication.CatalogSchemaVersion <= 0 ||
-                !UpdateSourceRegistrySnapshot.IsLowerSha256(catalogPublication.CatalogSha256))
+                !ContractValidation.IsLowerHex(catalogPublication.CatalogSha256, 64))
             {
                 return Failure(UpdateSourceRegistryLoadIssue.InvalidManifest);
             }

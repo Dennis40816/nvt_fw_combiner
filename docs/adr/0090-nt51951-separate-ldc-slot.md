@@ -144,3 +144,17 @@ Standard TP token, or after TP-B for AB's shared LDC input. Names without LDC
 remain unchanged. The coordinator may omit that naming patch independently of
 the required version display; naming approval does not certify the 2IC address
 or the AB LDC workflow.
+
+## Paste order note, 2026-12-19
+
+The owner describes the paste order as DP, then LDC, then TP (2026-12-19 11:20).
+The profile steps run DP, then TP, then the selected LDC windows. The two orders
+give the same bytes, because no LDC window overlaps a TP range:
+
+- TP-A `[0xA000, 0x37000)` and, for AB, TP-B `[0x8A000, 0xB7000)`.
+- LDC primary windows `[0x41000, 0x42000)` and `[0x43000, 0x5E000)` (1IC), or
+  `[0x41000, 0x5E000)` (2IC), and the AB backup windows `[0xC0000, 0xD8000)` and
+  `[0xDF000, 0xE1000)`.
+
+This note changes no profile, step order or output byte. Reordering the profile
+steps would be a separate firmware-owner change with no byte effect.

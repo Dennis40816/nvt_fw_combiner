@@ -1,6 +1,5 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Setup;
 using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
-using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using IImmutableBootstrapLeaseHandoff = Nvt.Core.Launcher.Transport.IImmutableBootstrapLeaseHandoff;
 using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
 using ImmutableBootstrapCompletionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionOutcome;
@@ -341,90 +340,6 @@ public sealed partial class ManagedFirstInstallationBootstrapOutcomeTests
         Assert.Equal(0, harness.Materializer.Transaction.CompleteCount);
     }
 
-    /// <summary>The public final result cannot represent an unspecified launch-terminal failure.</summary>
-    [Fact]
-    public void LaunchTerminalResultRequiresOneAuthoritativeFailure()
-    {
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.None,
-                ManagedFirstInstallationLaunchIssue.Cancelled));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.BootstrapStart,
-                ManagedFirstInstallationLaunchIssue.None));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                (ManagedFirstInstallationLaunchStage)999,
-                ManagedFirstInstallationLaunchIssue.Cancelled));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.BootstrapStart,
-                (ManagedFirstInstallationLaunchIssue)999));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _ = new ManagedFirstInstallationResult(
-                (ManagedFirstInstallationOutcome)999,
-                Root("undefined-outcome"),
-                ManagedAppVersion.Parse("1.0.7")));
-        _ = Assert.Throws<ArgumentException>(() =>
-            _ = new ManagedFirstInstallationResult(
-                ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
-                Root("invalid-result"),
-                ManagedAppVersion.Parse("1.0.7")));
-        _ = Assert.Throws<ArgumentException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.ApplicationReady,
-                ManagedFirstInstallationLaunchIssue.Busy,
-                ImmutableBootstrapExitCodeCodec.EncodeFailure(
-                    ImmutableBootstrapExitIssue.StartFailed)));
-        _ = Assert.Throws<ArgumentException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.ApplicationReady,
-                ManagedFirstInstallationLaunchIssue.TimedOut,
-                ImmutableBootstrapExitCodeCodec.Ready));
-        _ = Assert.Throws<ArgumentException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.LauncherAdmission,
-                ManagedFirstInstallationLaunchIssue.InvalidInheritedContext));
-        _ = Assert.Throws<ArgumentException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.LauncherAdmission,
-                ManagedFirstInstallationLaunchIssue.Busy));
-        _ = Assert.Throws<ArgumentException>(() =>
-            _ = new ManagedFirstInstallationLaunchFailure(
-                ManagedFirstInstallationLaunchStage.ApplicationReady,
-                ManagedFirstInstallationLaunchIssue.RolledBack));
-
-        var valid = new ManagedFirstInstallationLaunchFailure(
-            ManagedFirstInstallationLaunchStage.ApplicationReady,
-            ManagedFirstInstallationLaunchIssue.StartFailed,
-            ImmutableBootstrapExitCodeCodec.EncodeFailure(
-                ImmutableBootstrapExitIssue.StartFailed));
-        Assert.True(valid.HasValidShape);
-        Assert.False((valid with { ExitCode = null }).HasValidShape);
-        Assert.False((valid with { Issue = ManagedFirstInstallationLaunchIssue.Busy }).HasValidShape);
-        Assert.False((valid with { Stage = ManagedFirstInstallationLaunchStage.PostPromotion }).HasValidShape);
-        var validResult = new ManagedFirstInstallationResult(
-            ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
-            Root("valid-result"),
-            ManagedAppVersion.Parse("1.0.7"),
-            valid);
-        Assert.True(validResult.HasValidShape);
-        Assert.True(validResult.IsRecoveryOwned);
-        Assert.False(new ManagedFirstInstallationResult(
-            ManagedFirstInstallationOutcome.StateUnavailable,
-            Root("retryable-state"),
-            ManagedAppVersion.Parse("1.0.7")).IsRecoveryOwned);
-        Assert.False((validResult with
-        {
-            Outcome = ManagedFirstInstallationOutcome.RecoveryRequired,
-        }).HasValidShape);
-        _ = new ManagedFirstInstallationLaunchFailure(
-            ManagedFirstInstallationLaunchStage.ApplicationReady,
-            ManagedFirstInstallationLaunchIssue.RolledBack,
-            ImmutableBootstrapExitCodeCodec.RolledBack);
-    }
-
     /// <summary>A no-exit cleanup failure is a valid typed termination receipt, not malformed data.</summary>
     [Fact]
     public async Task InstallAcceptsNoExitTerminationUnconfirmedReceipt()
@@ -640,14 +555,6 @@ public sealed partial class ManagedFirstInstallationBootstrapOutcomeTests
         Assert.Equal(ManagedFirstInstallationOutcome.RecoveryRequired, result.Outcome);
         Assert.True(result.IsRecoveryOwned);
         Assert.Equal(0, harness.Materializer.Transaction.CompleteCount);
-    }
-
-    /// <summary>The public typed outcome set includes the accepted planning and progress states.</summary>
-    [Fact]
-    public void OutcomeContractIncludesInstallingAndCancelled()
-    {
-        Assert.Contains(ManagedFirstInstallationOutcome.Installing, Enum.GetValues<ManagedFirstInstallationOutcome>());
-        Assert.Contains(ManagedFirstInstallationOutcome.Cancelled, Enum.GetValues<ManagedFirstInstallationOutcome>());
     }
 
     private sealed class BlockingStartBootstrapHandoff(SequencedStateStore state)
