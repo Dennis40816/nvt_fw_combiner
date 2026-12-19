@@ -1,6 +1,6 @@
 // Copyright (c) 2026. All rights reserved.
 
-using NvtFwCombiner.Application.Ports;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.Files;
 
@@ -104,8 +104,8 @@ internal sealed partial class UserScriptUserFolder
     {
         cancellationToken.ThrowIfCancellationRequested();
         RejectLinkedAncestors(path);
-        using IAtomicFileWriteScope scope = AtomicFileWriteScope.Open(path);
-        await scope.WriteAsync(bytes, createNew ? LocalFileWriteMode.CreateNew : LocalFileWriteMode.ReplaceExisting,
+        using AtomicFileWriteScope scope = AtomicFileWriteScope.Open(path);
+        await scope.WriteAsync(bytes, overwrite: !createNew,
             cancellationToken).ConfigureAwait(false);
     }
 
