@@ -123,7 +123,7 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
     [Fact]
     public void NonSupportedDiagnosticPolicyPreservesAllDynamicEntryRefusals()
     {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications, DiagnosticPolicy());
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications, BootstrapTestSupport.DiagnosticPolicy(fixture.Policy));
         BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
         List<BuiltInFirmwareSourceRefusal> refused = [];
         foreach (CanonicalCapabilityPolicyRoute row in fixture.Policy.Routes)
@@ -147,18 +147,5 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         Assert.Equal(10, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
         Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
         Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
-    }
-
-    private CanonicalCapabilityPolicySnapshot DiagnosticPolicy()
-    {
-        return fixture.Policy with
-        {
-            Routes = [.. fixture.Policy.Routes.Select(static row => row with
-            {
-                Publication = new PinnedCapabilityDecision<CapabilityPublicationStatus>(row.Publication.DecisionId,
-                    row.Identity.RouteId, row.CapabilityFingerprint, CapabilityPublicationStatus.TestOnly,
-                    row.Publication.SourceReference),
-            })],
-        };
     }
 }
