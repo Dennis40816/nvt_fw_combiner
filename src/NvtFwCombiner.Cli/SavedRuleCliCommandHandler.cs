@@ -79,7 +79,7 @@ internal static partial class SavedRuleCliCommandHandler
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
             await output.WriteLineAsync(
-                    $"  {row.MappingId}: {row.Source.Reference} {CliCompositionRunSupport.FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {CliCompositionRunSupport.FormatRange(row.TargetRange)}")
+                    $"  {row.MappingId}: {row.Source.Reference} {AuthoringByteRangeCodec.FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {AuthoringByteRangeCodec.FormatRange(row.TargetRange)}")
                 .ConfigureAwait(false);
         }
 

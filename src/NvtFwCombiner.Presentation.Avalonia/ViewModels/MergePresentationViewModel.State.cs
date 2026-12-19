@@ -296,8 +296,7 @@ internal sealed partial class MergePresentationViewModel
     internal bool StageAuthorableModeForCatalogReconciliation(
         Func<string, bool> isAuthorable)
     {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        string nextMode = ResolveAuthorableModeForCatalogReconciliation(isAuthorable);
+        string nextMode = WorkflowSelectorProjection.Mode(ShellPage.Merge, _selectedMergeMode, isAuthorable);
         if (string.Equals(_selectedMergeMode, nextMode, StringComparison.Ordinal))
         {
             return false;
@@ -306,17 +305,6 @@ internal sealed partial class MergePresentationViewModel
         _catalogReconciliationPreviousMode = _selectedMergeMode;
         _selectedMergeMode = nextMode;
         return true;
-    }
-
-    internal string ResolveAuthorableModeForCatalogReconciliation(
-        Func<string, bool> isAuthorable)
-    {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        return !string.IsNullOrWhiteSpace(_selectedMergeMode) &&
-            isAuthorable(_selectedMergeMode)
-            ? _selectedMergeMode
-            : WorkflowPageModeCatalog.ForPage(ShellPage.Merge)
-                .FirstOrDefault(isAuthorable) ?? string.Empty;
     }
 
     internal bool StageModeForWorkflowNavigation(string mode, bool isAuthorable)

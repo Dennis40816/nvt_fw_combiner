@@ -234,7 +234,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(CreateIssue(
                     GeneralAuthoringIssueCodes.TargetOutOfBounds,
                     row.MappingId,
-                    $"Customized Merge mapping '{row.MappingId}' target {FormatRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
+                    $"Customized Merge mapping '{row.MappingId}' target {AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
                     [row.MappingId]));
             }
 
@@ -289,7 +289,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.SourceOutOfBounds,
                 row.MappingId,
-                $"Customized Merge mapping '{row.MappingId}' source {FormatRange(row.SourceRange)} exceeds its {resource.LengthBytes}-byte input.",
+                $"Customized Merge mapping '{row.MappingId}' source {AuthoringByteRangeCodec.FormatHalfOpenRange(row.SourceRange)} exceeds its {resource.LengthBytes}-byte input.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -356,7 +356,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(new GeneralAuthoringAdmissionIssue(
                     GeneralAuthoringIssueCodes.TargetIntersection,
                     $"{GeneralAuthoringIssueCodes.TargetIntersection}:{identity}",
-                    $"Customized Merge mappings '{ids[0]}' and '{ids[1]}' intersect in '{left.TargetAddressSpaceId}' at {FormatRange(exact)}.",
+                    $"Customized Merge mappings '{ids[0]}' and '{ids[1]}' intersect in '{left.TargetAddressSpaceId}' at {AuthoringByteRangeCodec.FormatHalfOpenRange(exact)}.",
                     ids,
                     exact));
             }
@@ -401,11 +401,6 @@ public static class GeneralAuthoringAdmission
             inputResources,
             Array.AsReadOnly(occupancy),
             Array.AsReadOnly(orderedIssues));
-    }
-
-    private static string FormatRange(ByteRange range)
-    {
-        return $"[0x{range.Start:X}, 0x{range.EndExclusive:X})";
     }
 }
 

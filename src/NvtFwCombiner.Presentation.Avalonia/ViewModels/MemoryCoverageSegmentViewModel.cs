@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
 
@@ -319,8 +320,8 @@ internal sealed class DiffDlmPreservationDetailViewModel
         IcLabel = text.FormatDiffDlmIcLabel(detail.BlockIndex);
         BlockLabel = text.FormatDiffDlmBlockLabel(detail.BlockIndex);
         ArtifactRangeLabel = text.FormatDiffDlmArtifactRangeLabel(
-            detail.SourceSpaceId, FormatRange(detail.ArtifactRelativeRange));
-        FlashRangeLabel = text.FormatDiffDlmFlashRangeLabel(FormatRange(detail.ResolvedRange));
+            detail.SourceSpaceId, AuthoringByteRangeCodec.FormatHalfOpenRange(detail.ArtifactRelativeRange));
+        FlashRangeLabel = text.FormatDiffDlmFlashRangeLabel(AuthoringByteRangeCodec.FormatHalfOpenRange(detail.ResolvedRange));
         DispositionLabel = text.FormatDiffDlmKeptDisposition();
     }
 
@@ -332,9 +333,4 @@ internal sealed class DiffDlmPreservationDetailViewModel
     /// <summary>Half-open resolved Flash range.</summary>
     public string FlashRangeLabel { get; }
     public string DispositionLabel { get; }
-
-    private static string FormatRange(ByteRange range)
-    {
-        return FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X})");
-    }
 }

@@ -48,7 +48,7 @@ public static partial class MemoryLayoutProjector
             foreach (IGrouping<string, MemoryLayoutOutputWrite> slot in layout.OutputWrites.Values.Where(static write => write.SourceSlotId is not null)
                 .GroupBy(static write => write.SourceSlotId!, StringComparer.Ordinal))
             {
-                ByteRange[] ranges = UnionDisplayRanges(slot.Select(static write => write.OutputRange.Range));
+                ByteRange[] ranges = [.. ByteRange.Union(slot.Select(static write => write.OutputRange.Range))];
                 MemoryArtifactKind file = GetArtifactKind(slot.First().SourceSpaceId);
                 string id = DisplayId(MemoryLayoutNodeKind.Input, slot.Key, layout.AddressSpaceId, ranges[0].Start);
                 roots.Add(DisplayNode(layout, id, MemoryLayoutNodeKind.Input, ranges, file, slot.Key, null));
@@ -88,7 +88,7 @@ public static partial class MemoryLayoutProjector
             }
         }
         foreach (ByteRange gap in layout.WorkflowId == ExperienceIds.CtrlRamReplace ? [] : new ByteRange(0, layout.Capacity).Subtract(
-            UnionDisplayRanges(roots.SelectMany(static root => root.Ranges))))
+            ByteRange.Union(roots.SelectMany(static root => root.Ranges))))
         {
             int next = roots.FindIndex(root => root.Ranges[0].Start > gap.Start);
             roots.Insert(next < 0 ? roots.Count : next, DisplayGap(layout, "root", gap, null, null));
@@ -166,20 +166,6 @@ public static partial class MemoryLayoutProjector
             layout.EndFlags.Where(flag => flag.OutputRange.AddressSpaceId == layout.AddressSpaceId &&
                 ranges.Any(range => range.Contains(flag.OutputRange.Range)) &&
                 !publishedChildren.Any(child => child.Ranges.Any(range => range.Contains(flag.OutputRange.Range)))));
-    }
-
-    private static ByteRange[] UnionDisplayRanges(IEnumerable<ByteRange> ranges)
-    {
-        var result = new List<ByteRange>();
-        foreach (ByteRange range in ranges.OrderBy(static range => range.Start))
-        {
-            if (result.Count > 0 && result[^1].EndExclusive >= range.Start)
-            {
-                result[^1] = ByteRange.FromStartEndExclusive(result[^1].Start, Math.Max(result[^1].EndExclusive, range.EndExclusive));
-            }
-            else { result.Add(range); }
-        }
-        return [.. result];
     }
 
     // Retains the segment's provenance and clips subordinate source coordinates with the output slice.

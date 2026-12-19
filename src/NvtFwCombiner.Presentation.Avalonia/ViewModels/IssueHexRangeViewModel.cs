@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
 
@@ -40,7 +41,7 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
     public IRelayCommand CloseCommand { get; }
     public long PresentBytes { get; }
     private long MissingBytes => Range.Length - PresentBytes;
-    public string RangeLabel => MergeIssueText.Range(Range);
+    public string RangeLabel => AuthoringByteRangeCodec.FormatHalfOpenRange(Range);
     public string SourceRangeLabel => !HasMarks ? MergeIssueText.SourceRange(Range, Text)
         : FormattableString.Invariant($"{Text.Get("VendorReadOnly")} · 0x{Marks.Min(mark => mark.Address):X}–0x{Marks.Max(mark => mark.Address):X}");
     public bool HasMissingBytes => MissingBytes > 0;
@@ -50,7 +51,7 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
         get
         {
             if (!HasMissingBytes) { return string.Empty; }
-            string missing = MergeIssueText.Range(new ByteRange(checked(Range.Start + PresentBytes), MissingBytes));
+            string missing = AuthoringByteRangeCodec.FormatHalfOpenRange(new ByteRange(checked(Range.Start + PresentBytes), MissingBytes));
             return Text.FormatInvariant("IssueHexMissingBytes", missing, MissingBytes);
         }
     }
