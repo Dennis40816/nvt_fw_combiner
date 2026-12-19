@@ -1721,7 +1721,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請改選較小的檔案。</value>
   </data>
   <data name="MappingFileSizeFacts" xml:space="preserve">
-    <value>輸入長度：{0:N0} bytes。上限：{1:N0} bytes。</value>
+    <value>輸入長度：{0:N0} 位元組。上限：{1:N0} 位元組。</value>
   </data>
   <data name="MappingInputDuplicate" xml:space="preserve">
     <value>同一個輸入被重複使用。</value>
@@ -1748,13 +1748,13 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無</value>
   </data>
   <data name="MappingSlotAllowedFacts" xml:space="preserve">
-    <value>{0} bytes</value>
+    <value>{0} 位元組</value>
   </data>
   <data name="MappingSlotIntervalFacts" xml:space="preserve">
-    <value>{0:N0}–{1:N0} bytes</value>
+    <value>{0:N0}–{1:N0} 位元組</value>
   </data>
   <data name="MappingSlotLengthFacts" xml:space="preserve">
-    <value>輸入長度：{0:N0} bytes。允許長度：{1}。</value>
+    <value>輸入長度：{0:N0} 位元組。允許長度：{1}。</value>
   </data>
   <data name="MappingSlotLengthRejected" xml:space="preserve">
     <value>所選檔案的長度不符合此 slot。</value>
@@ -1769,10 +1769,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請移除該檔案或改選其他 IC。</value>
   </data>
   <data name="MappingSlotMissingFacts" xml:space="preserve">
-    <value>所選輸入：{0}。可用 slot：{1}。</value>
+    <value>所選輸入：{0}。可用的輸入位置：{1}。</value>
   </data>
   <data name="MappingSourceFacts" xml:space="preserve">
-    <value>來源範圍：{0}。輸入長度：{1:N0} bytes。</value>
+    <value>來源範圍：{0}。輸入長度：{1:N0} 位元組。</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
     <value>映射讀取範圍超出輸入結尾。</value>
@@ -1796,7 +1796,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請縮短一個映射。</value>
   </data>
   <data name="MappingTotalWriteFacts" xml:space="preserve">
-    <value>總寫入長度：{0:N0} bytes。上限：{1:N0} bytes。</value>
+    <value>總寫入長度：{0:N0} 位元組。上限：{1:N0} 位元組。</value>
   </data>
   <data name="MemoryActionCopy" xml:space="preserve">
     <value>複製</value>
@@ -2078,7 +2078,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>此目的地會覆寫輸入檔。請改選其他資料夾或名稱。</value>
   </data>
   <data name="StandardLdcDpFacts" xml:space="preserve">
-    <value>IC：{0}。LDC 資料結束於 {1}。DP 長度：{2:N0} bytes（0x{2:X}）。</value>
+    <value>IC：{0}。LDC 資料結束於 {1}。DP 長度：{2:N0} 位元組（0x{2:X}）。</value>
   </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
     <value>DP 檔案太短，放不下 LDC 資料。</value>
@@ -2093,7 +2093,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>所選輸入不符合要求。</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
-    <value>輸入長度：{0:N0} bytes（0x{0:X}）。必要結尾：0x{1:X}。</value>
+    <value>輸入長度：{0:N0} 位元組（0x{0:X}）。需要：至少 {1:N0} 位元組（0x{1:X}）。</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
     <value>所選輸入有需要確認的問題。</value>
@@ -3842,7 +3842,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>TP IC Count 必須是正整數。</value>
   </data>
   <data name="TpChipCountRequiredAction" xml:space="preserve">
-    <value>請將 FWConfig Chip_Num 設為正整數。</value>
+    <value>請在 TP 的 FWConfig 中將 IC Count 設為正整數。</value>
   </data>
   <data name="TpChipCountUnreadable" xml:space="preserve">
     <value>無法讀取 TP IC Count。</value>
