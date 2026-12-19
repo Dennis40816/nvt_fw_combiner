@@ -63,8 +63,14 @@ public sealed class CompiledInputSelectionGroup
         IReadOnlyDictionary<string, string>? notApplicableReasons = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        string[] applicableMemberSlotIdsSnapshot = SnapshotIds(applicableMemberSlotIds, nameof(applicableMemberSlotIds));
-        _selectedSlotIds = SnapshotIds(selectedSlotIds, nameof(selectedSlotIds));
+        string[] applicableMemberSlotIdsSnapshot = ImmutableStringSnapshot.Create(
+            applicableMemberSlotIds, nameof(applicableMemberSlotIds), null,
+            "Selection-group ids must be non-empty and ordinally unique.",
+            "Selection-group ids must be non-empty and ordinally unique.", nullParameterName: "values");
+        _selectedSlotIds = ImmutableStringSnapshot.Create(
+            selectedSlotIds, nameof(selectedSlotIds), null,
+            "Selection-group ids must be non-empty and ordinally unique.",
+            "Selection-group ids must be non-empty and ordinally unique.", nullParameterName: "values");
         var members = definition.MemberSlotIds.ToHashSet(StringComparer.Ordinal);
         HashSet<string> applicable = applicableMemberSlotIdsSnapshot.ToHashSet(StringComparer.Ordinal);
         var reasons = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -116,18 +122,4 @@ public sealed class CompiledInputSelectionGroup
 
     /// <summary>Maximum selected applicable members.</summary>
     public int MaximumSelected { get; }
-
-    private static string[] SnapshotIds(IEnumerable<string> values, string parameterName)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-        string[] result = [.. values];
-        DomainInvariant.Reject(
-            result.Any(string.IsNullOrWhiteSpace) ||
-            result.Distinct(StringComparer.Ordinal).Count() != result.Length,
-            "Selection-group ids must be non-empty and ordinally unique.",
-            parameterName);
-
-        Array.Sort(result, StringComparer.Ordinal);
-        return result;
-    }
 }
