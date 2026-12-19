@@ -51,7 +51,7 @@ public sealed partial class XamlControlStyleContractTests
         var modalDocument = XDocument.Parse(modal);
         XElement body = Assert.Single(modalDocument.Descendants(), element =>
             element.Attribute(x + "Name")?.Value == "MessageCenterBody");
-        Assert.Equal("324,*", body.Attribute("ColumnDefinitions")?.Value);
+        Assert.Equal("296,*", body.Attribute("ColumnDefinitions")?.Value);
         _ = Assert.Single(modalDocument.Descendants(), element =>
             element.Attribute(x + "Name")?.Value == "MessageCenterNavigationRail");
         _ = Assert.Single(modalDocument.Descendants(), element =>

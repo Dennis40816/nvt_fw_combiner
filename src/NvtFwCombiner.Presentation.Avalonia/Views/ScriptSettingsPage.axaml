@@ -6,7 +6,7 @@
     x:DataType="vm:ScriptSettingsViewModel">
   <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="880" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
     <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
-      <TextBlock Classes="sectionTitle" VerticalAlignment="Center" Text="{Binding Text.Globals}" />
+      <TextBlock Classes="sectionTitle modalPageTitle" VerticalAlignment="Center" Text="{Binding Text.Globals}" />
       <Path Grid.Column="1" x:Name="ScriptExplanationHint" Width="16" Height="16" VerticalAlignment="Center"
           Data="{DynamicResource SettingsInformationIconGeometry}" Fill="Transparent"
           Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform"

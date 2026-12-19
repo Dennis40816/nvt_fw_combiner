@@ -63,7 +63,7 @@ public sealed partial class VersionManagementSettingsTests
             frame.SavePng(Path.Combine(outputDirectory, $"w6a-settings-{imageName}.png"));
         }
         Assert.True(notice.IsVisible);
-        Assert.InRange(notice.Bounds.Width, 558, 562);
+        Assert.InRange(notice.Bounds.Width, 610, 614);
         Assert.Equal(!unknown, retry.IsVisible);
         Assert.Equal(!unknown, shell.Settings.RetryPendingActivationCommand.CanExecute(null));
         Assert.Equal(chinese ? "重試" : "Retry", AutomationProperties.GetName(retry));

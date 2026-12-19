@@ -11,7 +11,7 @@
     <StackPanel MinHeight="97" Spacing="{DynamicResource NfcSpace4}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
         <StackPanel Spacing="{DynamicResource NfcSpace4}">
-          <TextBlock Classes="pageTitle versionPageTitle" Text="{Binding Settings.VersionPageTitle}" />
+          <TextBlock Classes="pageTitle versionPageTitle modalPageTitle" Text="{Binding Settings.VersionPageTitle}" />
           <TextBlock Classes="pageSubtitle versionPageSubtitle" Text="{Binding Settings.VersionPageSubtitle}" TextWrapping="Wrap" />
         </StackPanel>
         <Button
