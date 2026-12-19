@@ -119,31 +119,6 @@ public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixtu
         IcCatalogRouteAxes axes = publication.Axes;
         return new CapabilityRouteIdentity(axes.IcId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant);
     }
-    /// <summary>The physical IC context equals the complete independently projected geometry.</summary>
-    [Fact]
-    public void StandardPhysicalContextUsesTheIcGeometryAndReceipt()
-    {
-        IcCatalogRoutePublication publication = fixture.Publications.First(static publication =>
-            publication.Axes.WorkflowId == ExperienceIds.StandardMerge);
-        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
-        CapabilityRouteIdentity identity = RouteIdentity(publication);
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
-        IcRuleSelection selection = Select(identity, declaration);
-        IcPhysicalMapCompilationContext expected = Assert.IsType<IcFileResult<IcPhysicalMapCompilationContext>.Success>(
-            IcContractProjector.ProjectPhysicalContext(selection, source.Compilation.ReadRuntimeIdentity(identity, declaration).Require(),
-                identity.MapVariant)).Value;
-
-        IcPhysicalMapCompilationContext actual = source.Compilation.ReadRuntimePhysicalContext(identity, declaration).Require();
-
-        Assert.Equivalent(expected.Geometry, actual.Geometry, strict: true);
-        Assert.Equal(expected.IcIdentity, actual.IcIdentity);
-        Assert.Equal(expected.MapId, actual.MapId);
-        Assert.Equal(expected.Banks, actual.Banks);
-        Assert.Equal(expected.ContractFacts, actual.ContractFacts);
-        Assert.Null(actual.TopologySelection);
-        Assert.Null(actual.SourceEnvelope);
-    }
-
     /// <summary>The diagnostic dynamic entry admits 85 publications and refuses the seven static-only routes.</summary>
     [Fact]
     public void NonSupportedDiagnosticPolicyPreservesAllDynamicEntryRefusals()

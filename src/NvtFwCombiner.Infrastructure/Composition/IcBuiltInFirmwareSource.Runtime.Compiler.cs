@@ -12,31 +12,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
-    internal BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext> ReadRuntimePhysicalContext(
-        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration,
-        TopologySelection? topologySelection = null, SourceEnvelopeExtent? sourceEnvelope = null)
-    {
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = ReadRuntimeSelection(identity, declaration);
-        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(refused.Refusal);
-        }
-        BuiltInFirmwareSourceResult<IcCompilationIdentity> projectedIdentity = ProjectRuntimeIdentity(identity, selected.Require());
-        return projectedIdentity is BuiltInFirmwareSourceResult<IcCompilationIdentity>.Refused identityRefused
-            ? new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(identityRefused.Refusal)
-            : IcContractProjector.ProjectPhysicalContext(selected.Require(), projectedIdentity.Require(),
-            identity.MapVariant, topologySelection, sourceEnvelope) switch
-            {
-                IcFileResult<IcPhysicalMapCompilationContext>.Success success =>
-                    new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Available(success.Value),
-                IcFileResult<IcPhysicalMapCompilationContext>.Failure failure =>
-                    new BuiltInFirmwareSourceResult<IcPhysicalMapCompilationContext>.Refused(new(
-                        BuiltInFirmwareSourceRefusalKind.ProjectionRejected,
-                        failure.Error.Subject ?? "Context.PhysicalMap", failure.Error)),
-                _ => throw new InvalidOperationException("Unknown IC physical context projection."),
-            };
-    }
-
     internal BuiltInFirmwareSourceResult<IcCompilationIdentity> ReadRuntimeIdentity(
         CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
     {
