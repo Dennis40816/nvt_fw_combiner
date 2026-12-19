@@ -143,8 +143,6 @@ internal sealed record ParsedCliOptions(
     {
         return MultiValues.TryGetValue(optionName, out List<string>? values)
             ? values
-            : Values.TryGetValue(optionName, out string? value)
-                ? [value]
-                : [];
+            : [];
     }
 }
