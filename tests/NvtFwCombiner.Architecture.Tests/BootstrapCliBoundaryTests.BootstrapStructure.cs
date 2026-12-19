@@ -171,12 +171,9 @@ public sealed partial class BootstrapCliBoundaryTests
 
     /// <summary>Verifies retired Bootstrap workflow, output-difference and composition-issue mirrors cannot return.</summary>
     [Theory]
-    [InlineData("WorkbenchWorkflowIds.cs",
-        TestDisplayName = "BootstrapWorkflowIdMirrorIsRetired")]
-    [InlineData("WorkbenchOutputDifferenceClassifications.cs",
-        TestDisplayName = "BootstrapOutputDifferenceClassificationMirrorIsRetired")]
-    [InlineData("WorkbenchCompositionIssueCodes.cs",
-        TestDisplayName = "BootstrapCompositionIssueCodeMirrorIsRetired")]
+    [InlineData("WorkbenchWorkflowIds.cs")]
+    [InlineData("WorkbenchOutputDifferenceClassifications.cs")]
+    [InlineData("WorkbenchCompositionIssueCodes.cs")]
     public void BootstrapWorkflowIdMirrorIsRetired(string fileName)
     {
         Assert.False(File.Exists(Path.Combine(

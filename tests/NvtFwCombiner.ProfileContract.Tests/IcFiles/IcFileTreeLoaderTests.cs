@@ -79,29 +79,21 @@ public sealed class IcFileTreeLoaderTests
     /// <summary>Verifies source admission rejects missing references and identifies the referenced subject.</summary>
     [Theory]
     [InlineData("ic/nt51917.yaml", "file: \"parts/nt51917.facts.yaml\"",
-        "file: \"parts/missing.facts.yaml\"", "parts/missing.facts.yaml",
-        TestDisplayName = "MissingIncludedFileFailsAdmission")]
+        "file: \"parts/missing.facts.yaml\"", "parts/missing.facts.yaml")]
     [InlineData("ic/nt51917.yaml", "fact-set: \"shared-regions-and-fields-mp-master\"",
-        "fact-set: \"missing-fact-set\"", "missing-fact-set",
-        TestDisplayName = "MissingIncludedFactSetFailsAdmission")]
+        "fact-set: \"missing-fact-set\"", "missing-fact-set")]
     [InlineData("ic/nt51950.yaml", "rule: \"ab-merge.nt51950\"",
-        "rule: \"missing-rule\"", "missing-rule",
-        TestDisplayName = "MissingReferencedRuleFailsAdmission")]
+        "rule: \"missing-rule\"", "missing-rule")]
     [InlineData("ic/nt51950.yaml", "plan: \"ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks\"",
-        "plan: \"missing-plan\"", "missing-plan",
-        TestDisplayName = "MissingPlanBindingFailsAdmission")]
+        "plan: \"missing-plan\"", "missing-plan")]
     [InlineData("ic/nt51950.yaml", "naming-ref: \"nt51950-ab-merge\"",
-        "naming-ref: \"missing-naming\"", "missing-naming",
-        TestDisplayName = "MissingNamingBindingFailsAdmission")]
+        "naming-ref: \"missing-naming\"", "missing-naming")]
     [InlineData("tools/legacy-combiner.yaml", "family: \"family-merge-mode\"",
-        "family: \"missing-family-parameter\"", "missing-family-parameter",
-        TestDisplayName = "MissingToolParameterFailsAdmission")]
+        "family: \"missing-family-parameter\"", "missing-family-parameter")]
     [InlineData("rules/ab-merge.nt51950.yaml", "region: \"slice-steps-overlay-tpa-into-output-from-tp-a-input\"",
-        "region: \"missing-region\"", "missing-region",
-        TestDisplayName = "MissingEndpointRegionFailsAdmission")]
+        "region: \"missing-region\"", "missing-region")]
     [InlineData("rules/ab-merge.nt51950.yaml", "extent: \"ab-combiner-work-length\"",
-        "extent: \"missing-extent\"", "missing-extent",
-        TestDisplayName = "MissingExtentReferenceFailsAdmission")]
+        "extent: \"missing-extent\"", "missing-extent")]
     public void MissingIncludedFileFailsAdmission(string path, string before, string after, string expectedSubject)
     {
         ArgumentNullException.ThrowIfNull(before);

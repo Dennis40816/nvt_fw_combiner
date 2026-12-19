@@ -249,14 +249,11 @@ public sealed class IcFileTreeLoaderAdmissionTests
     /// <summary>Verifies unknown bank processing rules, finalizer invocations and metadata relation fields are rejected.</summary>
     [Theory]
     [InlineData("ic/nt51950.yaml", "bank-processing:",
-        "rule: \"nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash\"", "rule: \"missing-bank-rule\"",
-        TestDisplayName = "DanglingBankProcessingRuleIsRejected")]
+        "rule: \"nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash\"", "rule: \"missing-bank-rule\"")]
     [InlineData("ic/nt51950.yaml", "finalize:",
-        "finalize: \"nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks\"", "finalize: \"missing-finalizer\"",
-        TestDisplayName = "DanglingFinalizerIsRejected")]
+        "finalize: \"nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks\"", "finalize: \"missing-finalizer\"")]
     [InlineData("definitions/firmware-config-general-parameters.yaml", "id: \"firmware-version-complement\"",
-        "other: \"tp-firmware-version-complement\"", "other: \"missing-field\"",
-        TestDisplayName = "DanglingMetadataRelationIsRejected")]
+        "other: \"tp-firmware-version-complement\"", "other: \"missing-field\"")]
     public void DanglingBankProcessingRuleIsRejected(string path, string anchor, string before, string after)
     {
         _ = Reject(path, anchor, before, after, IcFileErrorCode.DanglingReference);

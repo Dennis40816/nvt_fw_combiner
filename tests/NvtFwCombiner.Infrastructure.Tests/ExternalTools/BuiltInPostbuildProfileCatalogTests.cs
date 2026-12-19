@@ -147,12 +147,9 @@ public sealed class BuiltInPostbuildProfileCatalogTests
 
     /// <summary>Every catalog profile must explicitly declare its required fields.</summary>
     [Theory]
-    [InlineData("effectiveCommonFwVersion",
-        TestDisplayName = "LoadRejectsMissingEffectiveCommonFwVersion")]
-    [InlineData("planSelectors",
-        TestDisplayName = "LoadRejectsMissingPlanSelectors")]
-    [InlineData("firmwareConfigWriteRoute",
-        TestDisplayName = "LoadRejectsMissingFirmwareConfigWriteRoute")]
+    [InlineData("effectiveCommonFwVersion")]
+    [InlineData("planSelectors")]
+    [InlineData("firmwareConfigWriteRoute")]
     public void LoadRejectsMissingEffectiveCommonFwVersion(string fieldName)
     {
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
@@ -198,12 +195,9 @@ public sealed class BuiltInPostbuildProfileCatalogTests
 
     /// <summary>Runtime profiles reject duplicate or late interval bounds and unknown topology sources.</summary>
     [Theory]
-    [InlineData("nfc.nt51926.ctrlram-postbuild-v1", "effectiveCommonFwVersion", "1.0.0",
-        TestDisplayName = "LoadRejectsDuplicateRuntimeEffectiveVersion")]
-    [InlineData("nfc.nt51926.ctrlram-postbuild-fw1.4.1", "effectiveCommonFwVersion", "1.0.1",
-        TestDisplayName = "LoadRejectsRuntimeIntervalsStartingAfterMinimum")]
-    [InlineData("nfc.nt51925.ctrlram-postbuild-v1", "topologySource", "filename",
-        TestDisplayName = "LoadRejectsUnknownTopologySource")]
+    [InlineData("nfc.nt51926.ctrlram-postbuild-v1", "effectiveCommonFwVersion", "1.0.0")]
+    [InlineData("nfc.nt51926.ctrlram-postbuild-fw1.4.1", "effectiveCommonFwVersion", "1.0.1")]
+    [InlineData("nfc.nt51925.ctrlram-postbuild-v1", "topologySource", "filename")]
     public void LoadRejectsDuplicateRuntimeEffectiveVersion(string processorId, string fieldName, string value)
     {
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
