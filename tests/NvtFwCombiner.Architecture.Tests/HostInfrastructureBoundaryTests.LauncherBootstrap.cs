@@ -350,11 +350,10 @@ public sealed partial class HostInfrastructureBoundaryTests
             "Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetime Lifetime",
             "new(ProtocolNames, JobNamePrefix)",
             "Lifetime.Capture(",
-            "statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind, managedContextAdvertised",
-            "Outcome => (InheritedManagedProcessLifetimeOutcome)capture.Outcome",
+            "statePath, kind, managedContextAdvertised",
             "StatePathEnvironment",
             "KindEnvironment",
-            "Nvt.Core.Launcher.Transport.ManagedLifetimeProtocol Protocol");
+            "ManagedLifetimeProtocol Protocol");
         AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
             "AssignProcessToJobObject", "GetFinalPathNameByHandle");
         string[] hosts = ["Launcher", "Desktop"];
@@ -392,7 +391,7 @@ public sealed partial class HostInfrastructureBoundaryTests
             "ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget",
             "ownedLease, cancellationToken");
         AssertContainsAll(translation, "Nvt.Core.Launcher.Transport.InheritedManagedBootstrapIdentityContext",
-            "new(Product, MaximumBootstrapIdentityCharacters)", "new CoreExperienceDependencies.BootstrapLaunch(launch)");
+            "new(Product, MaximumBootstrapIdentityCharacters)");
         AssertContainsAll(inheritedLifetime, "BootstrapIdentityContext.CaptureAndClear(",
             "Environment.GetEnvironmentVariable, Environment.SetEnvironmentVariable");
         AssertDoesNotContainAny(ReadProductionSources("NvtFwCombiner.VersionManagement.Infrastructure"),
@@ -466,12 +465,6 @@ public sealed partial class HostInfrastructureBoundaryTests
     public void LauncherAndBootstrapSchemasShareCanonicalExecutableCeiling()
     {
         const long expected = 200_000_000;
-        string identity = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedLauncherEntry.cs");
-        Assert.Contains(
-            "public const long MaximumExecutableBytes = 200_000_000;",
-            identity,
-            StringComparison.Ordinal);
         Assert.Equal(expected, SchemaMaximum(
             "docs/contracts/managed-setup-payload-admission-v1.schema.json",
             "properties", "bootstrap", "properties", "size", "maximum"));

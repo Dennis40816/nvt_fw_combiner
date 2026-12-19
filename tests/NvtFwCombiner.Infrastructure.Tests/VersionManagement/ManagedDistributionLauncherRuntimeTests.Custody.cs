@@ -4,6 +4,15 @@ using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapAdmissionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionResult;
+using ImmutableBootstrapExitCodeCodec = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitCodeCodec;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
+using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

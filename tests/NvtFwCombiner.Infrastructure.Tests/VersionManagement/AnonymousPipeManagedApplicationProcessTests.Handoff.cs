@@ -1,10 +1,11 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using StableLauncherStartOutcome = Nvt.Core.Launcher.Transport.StableLauncherStartOutcome;
 using StableLauncherStartResult = Nvt.Core.Launcher.Transport.StableLauncherStartResult;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -35,7 +36,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         byte[] bytes = await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken);
         string actualSha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
         string wrongSha256 = (actualSha256[0] == 'a' ? "b" : "a") + actualSha256[1..];
-        ManagedImmutableBootstrapIdentity wrongIdentity = new(
+        ManagedImmutableBootstrapIdentity wrongIdentity = ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             bytes.LongLength,
             wrongSha256);

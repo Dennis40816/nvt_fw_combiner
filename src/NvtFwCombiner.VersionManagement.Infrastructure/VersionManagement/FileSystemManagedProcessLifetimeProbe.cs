@@ -1,7 +1,6 @@
-using NvtFwCombiner.Application.VersionManagement;
-using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Recovery;
 using CoreProbe = Nvt.Core.Launcher.Recovery.FileSystemManagedProcessLifetimeProbe;
-using CoreKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -16,6 +15,6 @@ public sealed class FileSystemManagedProcessLifetimeProbe : IManagedProcessLifet
         ManagedProcessLifetimeKind kind,
         CancellationToken cancellationToken)
     {
-        return _probe.ObserveAsync(statePath, (CoreKind)kind, cancellationToken);
+        return _probe.ObserveAsync(statePath, kind, cancellationToken);
     }
 }

@@ -2,6 +2,10 @@ using System.Reflection;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
+using ManagedLauncherEntryResult = Nvt.Core.Launcher.Setup.ManagedLauncherEntryResult;
 using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Bootstrap;
@@ -245,14 +249,12 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             exactStatePath);
         var markerProbe = new FileSystemManagedSetupRecoveryProbe();
         var lifetimeProbe = new FileSystemManagedProcessLifetimeProbe();
-        CoreExperienceDependencies.RecoveryRootProbe recoveryRoot = new(rootProbe);
-        CoreExperienceDependencies.RecoveryLifetimeProbe recoveryLifetime = new(lifetimeProbe);
         Recovery.FileSystemManagedSetupRecoveryExecution recoveryAdapter =
             CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath);
         Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(
-            stateStore, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter);
+            stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter);
         Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(
-            stateStore, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter);
+            stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter, recoveryAdapter);
         return new(
             managedRoot,
             exactStatePath,
@@ -276,7 +278,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
         Action? showCheckingInstallation = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ManagedLauncherEntryResult entry = await EntryCoordinator.RunAsync(cancellationToken, showCheckingInstallation)
+        ManagedLauncherEntryResult entry = await EntryCoordinator.RunAsync(showCheckingInstallation, cancellationToken)
             .ConfigureAwait(false);
         ManagedDistributionPayloadIssue issue =
             entry.Outcome == ManagedLauncherEntryOutcome.PayloadUnavailable

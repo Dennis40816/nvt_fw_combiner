@@ -19,6 +19,7 @@ using InstalledLauncherResult = Nvt.Core.Launcher.Contracts.InstalledLauncherRes
 using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 using Recovery = Nvt.Core.Launcher.Recovery;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

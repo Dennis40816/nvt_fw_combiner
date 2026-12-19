@@ -2,10 +2,10 @@ using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLi
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
 using Recovery = Nvt.Core.Launcher.Recovery;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -88,7 +88,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             CreateNoWindow = true,
             UseShellExecute = false,
         }));
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, kind);
         Assert.NotNull(lease);
         nint rawJob = OpenJobObjectForTest(
             JobObjectAssignProcess | JobObjectQuery,
@@ -124,7 +124,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         }
         using var temporary = new TemporaryDirectory();
         string statePath = Path.Combine(temporary.Path, "state", "version-manager-state.json");
-        ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind);
+        ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, kind);
         Assert.NotNull(lease);
         var probe = new FileSystemManagedProcessLifetimeProbe();
 

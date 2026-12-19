@@ -7,6 +7,7 @@ using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPack
 using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
 using Recovery = Nvt.Core.Launcher.Recovery;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -44,9 +45,9 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         string launcherStatePath = JsonLauncherBootstrapStateStore.DerivePath(statePath);
         byte[] launcherState = await File.ReadAllBytesAsync(launcherStatePath, token);
         Dictionary<string, (long Length, string Sha256)> members = await ReadInstalledMembersAsync(root);
-        CoreExperienceDependencies.RecoveryRootProbe rootProbe = new(new FileSystemManagedInstallationRootProbe());
+        FileSystemManagedInstallationRootProbe rootProbe = new();
         FileSystemManagedSetupRecoveryProbe markerProbe = new();
-        CoreExperienceDependencies.RecoveryLifetimeProbe lifetime = new(new FileSystemManagedProcessLifetimeProbe());
+        FileSystemManagedProcessLifetimeProbe lifetime = new();
         Recovery.FileSystemManagedSetupRecoveryExecution adapter = CoreExperienceDependencies.CreateRecoveryExecution(statePath);
         Recovery.ManagedInstallationRecoveryExperience diagnosis = new(stateStore, rootProbe, markerProbe, lifetime, adapter);
         Recovery.ManagedSetupRecoveryExecutionCoordinator execution = new(

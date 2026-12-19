@@ -1,4 +1,6 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -21,7 +23,7 @@ public static class InheritedManagedProcessLifetime
     internal const string BootstrapStartContextEnvironment = "NVT_FW_COMBINER_BOOTSTRAP_START_CONTEXT";
     internal const string BootstrapStartHandleEnvironment = "NVT_FW_COMBINER_BOOTSTRAP_START_PIPE_HANDLE";
 
-    internal static Nvt.Core.Launcher.Contracts.LauncherProtocolNames ProtocolNames { get; } = new(
+    internal static LauncherProtocolNames ProtocolNames { get; } = new(
         AnonymousPipeManagedApplicationProcess.ReadyPipeHandleEnvironment,
         AnonymousPipeManagedApplicationProcess.ExpectedVersionEnvironment,
         LauncherReadyPipeHandleEnvironment,
@@ -36,7 +38,7 @@ public static class InheritedManagedProcessLifetime
         KindEnvironment,
         BootstrapIdentityEnvironment);
 
-    internal static Nvt.Core.Launcher.Transport.ManagedLifetimeProtocol Protocol { get; } = new(ProtocolNames, JobNamePrefix);
+    internal static ManagedLifetimeProtocol Protocol { get; } = new(ProtocolNames, JobNamePrefix);
 
     private static readonly Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetime Lifetime =
         new(ProtocolNames, JobNamePrefix);
@@ -59,26 +61,13 @@ public static class InheritedManagedProcessLifetime
         ManagedProcessLifetimeKind kind,
         bool managedContextAdvertised)
     {
-        return new CaptureResult(Lifetime.Capture(
-            statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind, managedContextAdvertised));
+        return Lifetime.Capture(statePath, kind, managedContextAdvertised);
     }
 
     /// <summary>Captures and clears exact inherited Bootstrap authority using NFC's product protocol.</summary>
     internal static ManagedImmutableBootstrapIdentity? CaptureBootstrapIdentity()
     {
-        Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity? identity = CoreExperienceTranslation.BootstrapIdentityContext.CaptureAndClear(
+        return CoreExperienceTranslation.BootstrapIdentityContext.CaptureAndClear(
             Environment.GetEnvironmentVariable, Environment.SetEnvironmentVariable);
-        return identity is null ? null : CoreExperienceTranslation.ToNfc(identity);
-    }
-
-    private sealed class CaptureResult(
-        Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture capture) : IInheritedManagedProcessLifetimeCapture
-    {
-        public InheritedManagedProcessLifetimeOutcome Outcome => (InheritedManagedProcessLifetimeOutcome)capture.Outcome;
-
-        public void Dispose()
-        {
-            capture.Dispose();
-        }
     }
 }

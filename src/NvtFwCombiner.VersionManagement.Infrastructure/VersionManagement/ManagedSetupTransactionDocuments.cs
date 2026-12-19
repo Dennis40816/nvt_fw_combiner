@@ -20,7 +20,7 @@ internal sealed record ManagedSetupTransactionDocument(
         string managedRoot,
         string statePathIdentity,
         string stagingPath,
-        ManagedDistributionPayloadIdentity payload,
+        Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity payload,
         FreshInstallationCandidate candidate,
         string phase)
     {
