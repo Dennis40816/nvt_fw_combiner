@@ -77,6 +77,7 @@ internal static class CliCompositionRunSupport
             skippedScripts: scripts?.SkippedScripts)
         {
             FooterIntent = ResolveFooterIntent(services, session, options),
+            DisableFooter = options.Values.GetValueOrDefault("--inx-footer") == "off",
             ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
                 ? static (_, _, _) => ValueTask.FromResult(true) : null,
         };
@@ -143,7 +144,7 @@ internal static class CliCompositionRunSupport
     private static VendorFooterIntent? ResolveFooterIntent(
         CliCompositionServices services, ActiveSessionSnapshot session, ParsedCliOptions options)
     {
-        if (!options.Values.TryGetValue("--inx-footer", out string? method))
+        if (!options.Values.TryGetValue("--inx-footer", out string? method) || method == "off")
         {
             return null;
         }

@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.VendorOptions;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -28,10 +29,13 @@ public sealed partial class CompositionHostServices
     {
         (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
             ReadVendorOptions(session.SelectedRouteId);
-        return new VendorOptionsSession(session.SelectedIc, session.WorkflowId, vendors, capabilities,
+        VendorOptionsSession options = new(session.SelectedIc, session.WorkflowId, vendors, capabilities,
             (fileName, intent) => VendorFooterOutputNaming.Apply(fileName,
                 AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
                     session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value)));
+        options.SetBaseFooter(session.InputSlotStatuses.SingleOrDefault(static status =>
+            status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase)?.Inspection?.ReferenceFooter);
+        return options;
     }
 
     // The sole production selection point; a refusal must never choose V2.
