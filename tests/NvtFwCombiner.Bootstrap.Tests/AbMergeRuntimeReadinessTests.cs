@@ -100,7 +100,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         CompositionPreRunRefusalException exception = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    run.CreateBuildRequest(outputPath),
+                    BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -136,7 +136,7 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         CompositionPreRunRefusalException exception = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    run.CreateBuildRequest(outputPath),
+                    BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -163,7 +163,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionExecutionExperience execution = CreateAbExecution(run, destinations, runtime.Acquire, runtime.IsCurrent);
 
         _ = await execution.ExecuteAsync(
-            run.CreateBuildRequest(workspace.PathFor("admitted.bin")),
+            BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, workspace.PathFor("admitted.bin")),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 
@@ -176,7 +176,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         string nextOutputPath = workspace.PathFor("next.bin");
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    run.CreateBuildRequest(nextOutputPath),
+                    BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, nextOutputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -204,7 +204,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => new CompositionExternalProcessorLease(30, host), static generation => generation == 30);
         string delivery = Directory.CreateDirectory(workspace.PathFor("delivery")).FullName;
 
-        CompositionRunResult result = await execution.ExecuteAsync(run.CreateBuildRequest(Path.Combine(delivery, "normal.bin")),
+        CompositionRunResult result = await execution.ExecuteAsync(BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, Path.Combine(delivery, "normal.bin")),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -283,17 +283,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         ICanonicalCapabilityQuery Catalog,
         AbMergeAuthoringExperience Authoring,
         ActiveSessionSnapshot Session,
-        CapabilityActionReadinessSnapshot Readiness)
-    {
-        internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
-        {
-            return new AcceptedCompositionExecutionRequest(
-                Session,
-                build: true,
-                outputPath: outputPath,
-                actionReadiness: Readiness);
-        }
-    }
+        CapabilityActionReadinessSnapshot Readiness);
 
     /// <summary>A tool runtime whose published generation the test reloads; each generation has its own counting processor.</summary>
     private sealed class SwitchableRuntime(long generation)
