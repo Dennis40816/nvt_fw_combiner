@@ -99,7 +99,7 @@
     "path-guard": {
       "description": "Resolving a path to a full path before a guard or containment check",
       "pattern": "\\bPath\\.GetFullPath\\(",
-      "owner": "src/NvtFwCombiner.Infrastructure/Files/FileSystemPathGuard.cs and ProtectedPathGuard.cs; src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPathSafety.cs.",
+      "owner": "src/NvtFwCombiner.Infrastructure/Files/ProtectedPathGuard.cs; src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPathSafety.cs.",
       "files": {
         "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs": 4,
         "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs": 3,

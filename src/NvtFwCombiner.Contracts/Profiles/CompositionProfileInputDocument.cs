@@ -15,13 +15,6 @@ public sealed record CompositionProfileInputSlotDocument(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? NotApplicableReason = null);
 
-/// <summary>DTO for one checked selection constraint across existing optional input slots.</summary>
-public sealed record CompositionProfileInputSelectionGroupDocument(
-    string GroupId,
-    IReadOnlyList<string> MemberSlotIds,
-    int MinimumSelected,
-    int MaximumSelected);
-
 /// <summary>DTO for input length acceptance and transient normalization policy.</summary>
 public sealed record CompositionProfileInputAcceptanceDocument(
     CompositionProfileLengthRuleDocument LengthRule,
