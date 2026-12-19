@@ -381,7 +381,7 @@ internal static partial class IcRuleCompiler
                 : FirmwareVersionLowering.LowerRuntimeFirmwareVersionEdit(
                     CompositionAddressSpaceIds.OutputImage, referenceSlotId, map, TruncatesSources, selection.ActiveIntegritySteps.Any(),
                     request.FirmwareVersionEdit,
-                    map.ImageMap.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal), issues);
+                    map.ImageMap.Regions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal), issues, request.FirmwareVersionEditEnabled);
         }
 
         private void AppendOverlay(IcStep step)

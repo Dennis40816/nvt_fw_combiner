@@ -49,6 +49,7 @@ internal sealed record IcRuleCompileRequest(
 {
     internal IcRuntimeReferenceInputs? PreparedReference { get; init; }
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
+    internal bool FirmwareVersionEditEnabled { get; init; } = true;
     internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
     internal string? RouteId { get; init; }
 }
@@ -76,6 +77,7 @@ internal sealed record IcBankReplaceRequest(
 {
     internal IcRuntimeReferenceInputs? PreparedReference { get; init; }
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
+    internal bool FirmwareVersionEditEnabled { get; init; } = true;
     internal FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? FirmwareVersionMap { get; init; }
     internal IcCompiledBankLocal? PreparedLocal { get; init; }
 }

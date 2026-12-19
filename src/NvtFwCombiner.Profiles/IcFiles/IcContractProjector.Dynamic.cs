@@ -15,7 +15,8 @@ internal static partial class IcContractProjector
         IcRuleCatalog catalog, IcRuleSelection selection, IcCompiledRulePlan compiled, IcCompilationIdentity identity,
         IcPublishedProfile profile, string mapId, ImmutableArray<IcResolvedInput> inputs,
         TopologySelection? topology = null, ImmutableArray<FirmwareArtifactIdentity> capturedArtifacts = default,
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? physicalFacts = null)
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? physicalFacts = null,
+        bool additionalFlashCodeEnabled = true)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(selection);
@@ -94,7 +95,7 @@ internal static partial class IcContractProjector
             V2CompilationProvenance provenance = new(identity, context, promotion, profile.EvidenceRefs,
                 compiled.Validations, []);
             CompiledAdditionalDelivery[] deliveries = ProjectDynamicDeliveries(selection, context,
-                ((IcFileResult<CompiledOutputNamingRequirement>.Success)projection.OutputNamingRequirement).Value);
+                ((IcFileResult<CompiledOutputNamingRequirement>.Success)projection.OutputNamingRequirement).Value, additionalFlashCodeEnabled);
             V2CompiledCompositionDetails details = new(profile.ProfileId, profile.ProfileVersion, selection.Plan.Kind,
                 selection.Plan.Initial.Kind == IcInitialKind.Clone ? CompositionKind.Replace : CompositionKind.Merge,
                 provenance, ((IcFileResult<CompiledInputContract>.Success)projection.InputContract).Value,
