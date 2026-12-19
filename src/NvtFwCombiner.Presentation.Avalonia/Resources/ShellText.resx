@@ -941,13 +941,16 @@
     <value>Not provided</value>
   </data>
   <data name="FirmwareFooterDateLabel" xml:space="preserve">
-    <value>Footer date</value>
+    <value>INX Footer date</value>
+  </data>
+  <data name="FirmwareFooterMethodLabel" xml:space="preserve">
+    <value>INX Footer method</value>
   </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
-    <value>Footer time</value>
+    <value>INX Footer time</value>
   </data>
   <data name="FirmwareFooterValueLabel" xml:space="preserve">
-    <value>Footer value</value>
+    <value>INX Footer value</value>
   </data>
   <data name="FirmwareInspectionCancelLabel" xml:space="preserve">
     <value>Cancel inspection</value>

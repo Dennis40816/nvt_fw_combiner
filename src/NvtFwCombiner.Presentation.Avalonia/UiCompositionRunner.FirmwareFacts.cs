@@ -30,7 +30,7 @@ internal static partial class UiCompositionRunner
     {
         return
         [
-            new(text.Get("VendorOptionsFooterMethod"), FormattableString.Invariant($"0x{footer.MethodCode:X} {footer.Algorithm}")),
+            new(text.FirmwareFooterMethodLabel, FormattableString.Invariant($"0x{footer.MethodCode:X} {footer.Algorithm}")),
             new(text.FirmwareFooterDateLabel,
                 FormattableString.Invariant($"{footer.Date.Year:D4}-{footer.Date.Month:D2}-{footer.Date.Day:D2}")),
             new(text.FirmwareFooterTimeLabel,

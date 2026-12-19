@@ -54,8 +54,8 @@ public sealed class CtrlRamBaseFactsTests
         IReadOnlyList<FirmwareSlotFactViewModel> facts = UiCompositionRunner.GetFirmwareSlotFacts(inspection, true, text);
 
         string[] labels = chinese
-            ? ["Footer 方法", "Footer 日期", "Footer 時間", "Footer 值"]
-            : ["Footer method", "Footer date", "Footer time", "Footer value"];
+            ? ["INX Footer 方法", "INX Footer 日期", "INX Footer 時間", "INX Footer 值"]
+            : ["INX Footer method", "INX Footer date", "INX Footer time", "INX Footer value"];
         string[] values = ["0x0 checksum32", "2026-12-08", "07:05:09", "0x1A2B3C4D"];
         for (int i = 0; i < labels.Length; i++)
         {
@@ -69,7 +69,7 @@ public sealed class CtrlRamBaseFactsTests
             {
                 CtrlRamBaseInspection = new(kind, null, [], [], new ResolutionToken("test-current-publication"),
                     FileStamp.FromBytes([])),
-            }, true, text), static fact => fact.Label.StartsWith("Footer", StringComparison.Ordinal));
+            }, true, text), static fact => fact.Label.Contains("Footer", StringComparison.Ordinal));
     }
 
     /// <summary>Standard TP and Base format the one typed raw byte without adding a DP fact.</summary>
