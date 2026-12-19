@@ -31,17 +31,12 @@ internal sealed partial class ShellTextResources
     public string PreloadCancelledDetail => Get(nameof(PreloadCancelledDetail));
     public string SkipPreloadLabel => Get(nameof(SkipPreloadLabel));
     public string CancelPreloadLabel => Get(nameof(CancelPreloadLabel));
-    public string LocalStateSaveFailedTitle => Get(nameof(LocalStateSaveFailedTitle));
-    public string LocalStateSaveFailedDetailFormat => Get(nameof(LocalStateSaveFailedDetailFormat));
     public string LocalStateSaveAccessDeniedReason => Get(nameof(LocalStateSaveAccessDeniedReason));
     public string LocalStateSaveStorageFullReason => Get(nameof(LocalStateSaveStorageFullReason));
     public string LocalStateSaveFileInUseReason => Get(nameof(LocalStateSaveFileInUseReason));
     public string LocalStateSaveTooLargeReason => Get(nameof(LocalStateSaveTooLargeReason));
     public string LocalStateSaveUnexpectedReason => Get(nameof(LocalStateSaveUnexpectedReason));
     public string LocalStateSaveRedirectedReason => Get(nameof(LocalStateSaveRedirectedReason));
-    public string LocalStateSaveRedirectedHelp => Get(nameof(LocalStateSaveRedirectedHelp));
-    public string LocalStateSaveDiagnosticFormat => Get(nameof(LocalStateSaveDiagnosticFormat));
-    public string LocalStateSaveRetryUnavailableReason => Get(nameof(LocalStateSaveRetryUnavailableReason));
     public string LocalStateReportHistoryLabel => Get("RunReportsLabel");
     public string LocalStatePreferencesLabel => Get("SettingsPreferencesTitle");
     public string BuildActionLabel => Get(nameof(BuildActionLabel));

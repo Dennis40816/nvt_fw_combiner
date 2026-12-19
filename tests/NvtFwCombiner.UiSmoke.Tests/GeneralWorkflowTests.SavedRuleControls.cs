@@ -16,6 +16,47 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class GeneralWorkflowTests
 {
+    /// <summary>Rule interaction failures retain the action and available path across language changes.</summary>
+    [Theory]
+    [InlineData("Open", "RuleActionOpenFailed", "RuleActionOpenUnavailable")]
+    [InlineData("Save", "RuleActionSaveFailed", "RuleActionSaveUnavailable")]
+    [InlineData("SaveAs", "RuleActionSaveAsFailed", "RuleActionSaveAsUnavailable")]
+    public void RuleActionFailureRetainsActionAndOptionalFile(string action, string withPath, string withoutPath)
+    {
+        MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
+        string?[] paths = ["layout.json", null];
+        string[] languages = ["English", "Traditional Chinese"];
+        foreach (string? path in paths)
+        {
+            shell.Merge.Issues.SetRuleActionFailure(Enum.Parse<RuleFileAction>(action), path);
+            foreach (string language in languages)
+            {
+                shell.SelectedLanguage = language;
+                string message = shell.Merge.Issues.RuleIssueMessage;
+                Assert.Equal(shell.Text.Format(path is null ? withoutPath : withPath, path), message);
+                Assert.Equal(path is null ? 2 : 3, message.Split('\n').Length);
+                Assert.Equal("saved-rule.action.failed", shell.Merge.Issues.RuleIssueCode);
+                Assert.DoesNotContain("saved-rule", message, StringComparison.Ordinal);
+            }
+        }
+    }
+
+    /// <summary>A picker failure before a file is chosen names the Open action without a file.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RulePickerFailureUsesLocalizedFallback(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
+        host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        GeneralMergeSources card = RuleCard(host);
+        card.PickOpenRuleAsync = static (_, _) => Task.FromException<string?>(new IOException("raw picker failure"));
+        card.FindControl<Button>("OpenRuleButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal(host.Shell.Text.GetRuleActionFailure(RuleFileAction.Open, null), host.Shell.Merge.Issues.RuleIssueMessage);
+        Assert.DoesNotContain("raw picker failure", host.Shell.Merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
+    }
+
     private static GeneralMergeSources RuleCard(MergeOutputLayoutTestHost host)
     {
         host.Render();

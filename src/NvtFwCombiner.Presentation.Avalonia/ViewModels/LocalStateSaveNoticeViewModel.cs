@@ -48,48 +48,18 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 
     public bool IsRetryAvailable => _failures.Values.Any(static failure => !LocalFileWriteFailure.IsRedirected(failure));
 
-    public string Title => IsVisible ? _text().LocalStateSaveFailedTitle : string.Empty;
+    public string Title => Message.Split('\n', 2)[0];
 
-    /// <summary>
-    /// A sentence whose reason follows the most recent unresolved failure, followed by the diagnostic of every
-    /// unsaved target.
-    /// </summary>
-    public string Detail
-    {
-        get
-        {
-            if (LatestFailure is not { } failure)
-            {
-                return string.Empty;
-            }
+    /// <summary>The facts and next action, without raw diagnostics in either disclosure state.</summary>
+    public string Detail => IsVisible ? Message.Split('\n', 2)[1] : string.Empty;
 
-            ShellTextResources text = _text();
-            string detail = string.Format(
-                CultureInfo.CurrentCulture,
-                text.LocalStateSaveFailedDetailFormat,
-                DescribeReason(text, failure));
-            return _messageCenter?.IsDebugActivityExpanded == true
-                ? $"{detail} {string.Format(CultureInfo.CurrentCulture, text.LocalStateSaveDiagnosticFormat, FailureDetails(debug: true))}"
-                : detail;
-        }
-    }
+    /// <summary>Each unsaved state's message, or its diagnostic while debug activity is shown.</summary>
+    public string DetailToolTip => FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
 
-    /// <summary>
-    /// Names each unsaved state with its reason, or with the diagnostic its save reported while debug activity is shown.
-    /// </summary>
-    public string DetailToolTip
-    {
-        get
-        {
-            string detail = FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
-            return _failures.Values.Any(LocalFileWriteFailure.IsRedirected)
-                ? $"{detail}{Environment.NewLine}{_text().LocalStateSaveRedirectedHelp}"
-                : detail;
-        }
-    }
+    public string AccessibleStatus => Message;
 
-    public string AccessibleStatus => IsVisible
-        ? $"{Title} — {Detail}" + (IsRetryAvailable ? string.Empty : $" {_text().LocalStateSaveRetryUnavailableReason}")
+    private string Message => LatestFailure is { } failure
+        ? string.Format(CultureInfo.CurrentCulture, DescribeReason(_text(), failure), TargetLabel(_text(), _latestFailure))
         : string.Empty;
 
     /// <summary>The icon-only Retry button's tooltip and accessible name.</summary>
@@ -122,6 +92,10 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
             if (!_failures.Remove(target))
             {
                 return;
+            }
+            if (target == _latestFailure)
+            {
+                _latestFailure = _failures.Keys.FirstOrDefault();
             }
         }
         else
@@ -173,7 +147,8 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     {
         ShellTextResources text = _text();
         return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
-            $"{TargetLabel(text, pair.Key)}: {(debug ? Diagnostic(pair.Value) : DescribeReason(text, pair.Value))}"));
+            debug ? $"{TargetLabel(text, pair.Key)}: {Diagnostic(pair.Value)}"
+                : string.Format(CultureInfo.CurrentCulture, DescribeReason(text, pair.Value), TargetLabel(text, pair.Key))));
     }
 
     private static string TargetLabel(ShellTextResources text, LocalStateSaveTarget target)
