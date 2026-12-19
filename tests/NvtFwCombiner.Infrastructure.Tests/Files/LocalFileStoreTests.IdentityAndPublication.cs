@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
@@ -17,7 +20,7 @@ public sealed partial class LocalFileStoreTests
             return;
         }
         using var workspace = TempWorkspace.Create();
-        _ = Assert.Throws<IOException>(() => UnixAtomicFileWriteScope.HasExactDirectoryPath(workspace.PathFor("missing")));
+        _ = Assert.Throws<IOException>(() => AtomicFileWriteScope.HasExactDirectoryPath(workspace.PathFor("missing")));
     }
 
     /// <summary>Relative, dot-component and Windows case spellings identify the same existing file.</summary>
@@ -250,6 +253,47 @@ public sealed partial class LocalFileStoreTests
         Assert.True(info.ParentExists);
         Assert.False(info.ParentHasExactPath);
         Assert.Empty(Directory.GetFiles(realParent));
+    }
+
+    /// <summary>Writing a child file does not require authority to delete its directory.</summary>
+    [Fact]
+    public async Task WindowsWriteDoesNotRequireDirectoryDeleteAuthority()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-write-scope-directory-acl");
+        string root = workspace.PathFor("authoring");
+        _ = Directory.CreateDirectory(root);
+        DirectoryInfo directory = new DirectoryInfo(root);
+        DirectorySecurity security = directory.GetAccessControl(AccessControlSections.Access);
+        string originalAccess = security.GetSecurityDescriptorSddlForm(AccessControlSections.Access);
+        SecurityIdentifier currentUser = WindowsIdentity.GetCurrent().User ??
+            throw new InvalidOperationException("The Windows test user has no SID.");
+        security.AddAccessRule(new FileSystemAccessRule(
+            currentUser,
+            FileSystemRights.Delete,
+            InheritanceFlags.None,
+            PropagationFlags.None,
+            AccessControlType.Deny));
+        directory.SetAccessControl(security);
+        try
+        {
+            string targetPath = Path.Combine(root, "rule.json");
+            byte[] bytes = [1, 2, 3];
+
+            await new LocalFileStore().WriteAsync(targetPath, bytes, TestContext.Current.CancellationToken);
+
+            Assert.Equal(bytes, await File.ReadAllBytesAsync(targetPath, TestContext.Current.CancellationToken));
+        }
+        finally
+        {
+            DirectorySecurity restored = new DirectorySecurity();
+            restored.SetSecurityDescriptorSddlForm(originalAccess, AccessControlSections.Access);
+            directory.SetAccessControl(restored);
+        }
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]

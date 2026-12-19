@@ -1,6 +1,6 @@
+using Nvt.Core.Launcher.Setup;
 using System.IO.Compression;
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;

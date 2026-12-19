@@ -2,7 +2,6 @@
 
 using System.Text;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.UserScripts;
 
 namespace NvtFwCombiner.Infrastructure.Tests.UserScripts;
@@ -12,14 +11,14 @@ public sealed partial class UserScriptCatalogTests
 {
     /// <summary>A stopped import leaves the atomic writer's sibling files, and the store stays usable.</summary>
     [Theory]
-    [InlineData(AtomicFileWriteScope.TemporarySuffix)]
-    [InlineData(AtomicFileWriteScope.LeaseSuffix)]
+    [InlineData(".tmp")]
+    [InlineData(".lease")]
     public async Task InterruptedImportSiblingKeepsTheCatalogUsable(string suffix)
     {
         using ScriptCatalogFixture fixture = new();
         UserScriptIdentity script = await fixture.ImportAsync();
         string sibling = fixture.Workspace.Write(
-            Path.Combine("user", "scripts", script.Name, AtomicFileWriteScope.SiblingName(new string('a', 64), suffix)), [9]);
+            Path.Combine("user", "scripts", script.Name, $".{new string('a', 64)}.{Guid.NewGuid():N}{suffix}"), [9]);
 
         UserScriptCatalogSnapshot snapshot = await fixture.ReadAsync();
         UserScriptCatalogResult save = await fixture.Catalog.SaveGlobalsAsync(
@@ -198,9 +197,9 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(UserScriptStoreFailure.Unavailable, Assert.IsType<UserScriptCatalogResult.Refused>(read).Failure);
     }
 
-    /// <summary>Failure after temp flush and before replace leaves the entire old document readable after restart.</summary>
+    /// <summary>Failure before staging leaves the entire old document readable after restart.</summary>
     [Fact]
-    public async Task FailureBetweenTempWriteAndReplacePreservesOldGlobals()
+    public async Task FailureBeforeStagingPreservesOldGlobals()
     {
         using ScriptCatalogFixture fixture = new();
         UserScriptCatalogSnapshot before = await fixture.SeedAsync(2);
@@ -208,8 +207,8 @@ public sealed partial class UserScriptCatalogTests
         UserScriptCatalog crashing = fixture.CreateCatalog(cancellationToken =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            Assert.NotEmpty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-globals.json.*.tmp"));
-            throw new IOException("Injected failure after temp flush and before replacement.");
+            Assert.Empty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-globals.json.*.tmp"));
+            throw new IOException("Injected failure before staging and replacement.");
         });
 
         UserScriptCatalogResult result = await crashing.SaveGlobalsAsync(new([], before.Revision), TestContext.Current.CancellationToken);
