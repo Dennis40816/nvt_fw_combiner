@@ -1,13 +1,14 @@
 <ResourceDictionary
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
+    xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
+    xmlns:coreReportList="using:Nvt.Core.Avalonia.ReportList">
 
 <DataTemplate x:Key="ReportLineBadgeTemplate" DataType="vm:ReportLineBadgeViewModel">
   <Label Margin="0,0,6,6" Classes="compactBadge neutralBadge reportBadge" Content="{Binding Text}" />
 </DataTemplate>
 
-<DataTemplate x:Key="ReportPagerTemplate" DataType="vm:ReportPagedListViewModel">
+<DataTemplate x:Key="ReportPagerTemplate" DataType="coreReportList:ReportPagedListViewModel">
   <Grid Margin="0,8,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
     <TextBlock
         VerticalAlignment="Center"

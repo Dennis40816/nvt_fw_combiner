@@ -2,13 +2,14 @@
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.HexEditorPanel"
     xmlns="https://github.com/avaloniaui"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
+    xmlns:coreReportList="using:Nvt.Core.Avalonia.ReportList"
     xmlns:input="using:Avalonia.Input"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     x:DataType="vm:HexEditorWorkspaceViewModel">
   <UserControl.Resources>
-    <DataTemplate x:Key="HexEditorChangedBlockPagerTemplate" DataType="vm:ReportPagedListViewModel">
+    <DataTemplate x:Key="HexEditorChangedBlockPagerTemplate" DataType="coreReportList:ReportWindowedListViewModel">
       <Grid RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource NfcSpace8}">
         <TextBlock
             HorizontalAlignment="Center"

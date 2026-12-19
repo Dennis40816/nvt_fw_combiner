@@ -162,7 +162,7 @@ public sealed partial class IcRuleGeneralCompilerTests
 
     private static IcRuleCatalog Catalog()
     {
-        return IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        return IcRuleBankTestSupport.Catalog();
     }
 
     private static ExplicitMapping Mapping(ExplicitMappingOperationKind kind, ByteRange target)

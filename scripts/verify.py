@@ -808,13 +808,18 @@ DOTNET_PARTITION_EVIDENCE_SCHEMA_VERSION = 1
 VSTEST_IDENTIFIER_SEGMENT = r"[A-Za-z_][A-Za-z0-9_]*"
 # Board decision 128 declares k=3; the 2026-12-05 ADR 0079 amendment balances
 # these same lists using Release/Coverlet TRX. New types enter the complement.
+# On 2026-12-19 four whole types moved out of part 3 (the complement) after a
+# local Release TRX showed part 3 at 45% of the UiSmoke test time.
 UISMOKE_PARTITION_PART_1 = (
     "AbCtrlRamVisualTests",
     "AbDummyDpControlTests",
+    "CtrlRamExternalGoldenTests",
     "CtrlRamMemoryLayoutTests",
     "CustomizedMergeMappingTests",
+    "DesktopCaptureProcessTests",
     "FirmwareBrowseProcessSmokeTests",
     "FirmwareInspectionSlotTests",
+    "FirstWorkflowActivationTests",
     "ForegroundLoadingStateTests",
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",
@@ -844,6 +849,7 @@ UISMOKE_PARTITION_PART_2 = (
     "BuildCompletionToastTests",
     "BuildOutcomeTests",
     "CtrlRamDpVersionTests",
+    "CtrlRamIssueTests",
     "CtrlRamLaunchTests",
     "CtrlRamWorkflowTests",
     "FirmwareMismatchNoticeTests",

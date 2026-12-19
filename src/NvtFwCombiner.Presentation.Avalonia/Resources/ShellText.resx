@@ -1129,6 +1129,18 @@
   <data name="HexEditorDetail" xml:space="preserve">
     <value>Raw BIN utility. Edit an in-memory work copy, then Save As a new BIN. No IC, profile, CRC, or postbuild rule is applied.</value>
   </data>
+  <data name="HexEditorDiscardCancelLabel" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="HexEditorDiscardConfirmLabel" xml:space="preserve">
+    <value>Discard edits</value>
+  </data>
+  <data name="HexEditorDiscardDetail" xml:space="preserve">
+    <value>Your changes have not been saved. Discarding them will close the current document.</value>
+  </data>
+  <data name="HexEditorDiscardTitle" xml:space="preserve">
+    <value>Discard unsaved edits?</value>
+  </data>
   <data name="HexEditorDocumentScrollBarAutomationName" xml:space="preserve">
     <value>Hex document scroll bar</value>
   </data>
