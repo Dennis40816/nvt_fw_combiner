@@ -383,8 +383,8 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowReportHistoryTemplates.axaml");
         string factory = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.Factory.cs");
-        string pager = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportPagedListViewModel.cs");
+        string windowPager = ReadText(
+            "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/HexEditorWorkspaceViewModel.ChangeTracking.cs");
         string bindings = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReportReviewViewModel.Bindings.cs");
         string parser = ReadText(
@@ -402,9 +402,13 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("cancellationToken.ThrowIfCancellationRequested();", factory, StringComparison.Ordinal);
         Assert.Contains("new UTF8Encoding(", factory, StringComparison.Ordinal);
         Assert.Contains("throwOnInvalidBytes: true", factory, StringComparison.Ordinal);
-        Assert.Contains("private readonly ResettableObservableCollection<object> _items", pager, StringComparison.Ordinal);
-        Assert.Contains("ReadOnlyObservableCollection<object> Items", pager, StringComparison.Ordinal);
-        Assert.Contains("LoadMoreCommand", pager, StringComparison.Ordinal);
+        Assert.Contains("using Nvt.Core.Avalonia.ReportList;", windowPager, StringComparison.Ordinal);
+        Assert.Contains("public ReportWindowedListViewModel ChangedBlockPage", windowPager, StringComparison.Ordinal);
+        Assert.Contains("ReportWindowedListViewModel.Create(rows, 64, Text.CreateReportListLabels())", windowPager, StringComparison.Ordinal);
+        Assert.Contains("using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;", bindings, StringComparison.Ordinal);
+        Assert.Contains("public CoreReportPagedListViewModel OperationFlowPage", bindings, StringComparison.Ordinal);
+        Assert.Contains("public CoreReportPagedListViewModel RowsPage", differenceGroups, StringComparison.Ordinal);
+        AssertDoesNotContainAny(presentation, "class ReportPagedListViewModel", "class ObjectReadOnlyList<");
         Assert.Contains("OutputDifferenceGroupPage", bindings, StringComparison.Ordinal);
         Assert.Contains("MutationPage", bindings, StringComparison.Ordinal);
         Assert.Contains("IssuePage", bindings, StringComparison.Ordinal);

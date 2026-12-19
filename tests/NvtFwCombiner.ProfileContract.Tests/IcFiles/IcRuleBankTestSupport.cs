@@ -10,9 +10,13 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 internal static class IcRuleBankTestSupport
 {
+    // Share the immutable catalog to avoid loading the entire IC tree for each test.
+    private static readonly Lazy<IcRuleCatalog> SharedCatalog = new(static () =>
+        IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot())));
+
     internal static IcRuleCatalog Catalog()
     {
-        return IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        return SharedCatalog.Value;
     }
 
     internal static IcRuleSelection Select(IcRuleCatalog catalog, string ic, string binding, int count = 1)
