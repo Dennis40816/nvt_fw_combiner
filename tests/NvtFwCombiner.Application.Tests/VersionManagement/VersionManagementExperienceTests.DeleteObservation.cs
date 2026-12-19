@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using NvtFwCombiner.Application.VersionManagement;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Persistence;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;

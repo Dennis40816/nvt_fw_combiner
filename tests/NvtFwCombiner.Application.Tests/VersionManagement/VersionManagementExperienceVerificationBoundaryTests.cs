@@ -1,4 +1,5 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
 using UpdateCatalogSnapshot = Nvt.Core.Launcher.Integration.UpdateCatalogSnapshot;

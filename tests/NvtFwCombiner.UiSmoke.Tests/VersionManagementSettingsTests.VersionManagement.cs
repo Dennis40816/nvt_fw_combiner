@@ -1,7 +1,15 @@
+using NvtFwCombiner.TestSupport;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using Nvt.Core.Launcher.Activation;
@@ -557,8 +565,7 @@ public sealed partial class VersionManagementSettingsTests
 
         internal VersionManagementSnapshot? UpdateSourceCommitResult { get; init; }
 
-        internal VersionEnvironmentSelfTestResult SelfTestResult { get; init; } =
-            new(UpdateSourceRegistryLoadIssue.NotConfigured, []);
+        internal VersionEnvironmentSelfTestResult? SelfTestResult { get; init; }
 
         internal TaskCompletionSource? SelfTestGate { get; init; }
 
@@ -608,7 +615,7 @@ public sealed partial class VersionManagementSettingsTests
             {
                 await SelfTestGate.Task.WaitAsync(cancellationToken);
             }
-            return SelfTestResult;
+            return SelfTestResult ?? await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.NotConfigured);
         }
 
         public ValueTask<VersionManagementSnapshot> CommitUpdateSourceAsync(

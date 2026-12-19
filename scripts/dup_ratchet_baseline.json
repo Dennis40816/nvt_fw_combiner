@@ -18,7 +18,6 @@
     "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.cs": 174,
     "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Activation.cs": 266,
     "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Install.cs": 81,
-    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.cs": 177,
     "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs": 220,
     "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs": 194
    }

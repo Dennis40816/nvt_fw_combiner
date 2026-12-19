@@ -1,5 +1,7 @@
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using Nvt.Core.Launcher.Repository;
-using NvtFwCombiner.Application.VersionManagement;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

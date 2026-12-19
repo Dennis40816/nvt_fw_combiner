@@ -1,4 +1,8 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
@@ -437,7 +441,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         VersionManagementExperience CreateExperience(string runningVersion)
         {
-            return new(
+            return CoreExperienceDependencies.CreateExperience(
                 ManagedAppVersion.Parse(runningVersion),
                 managedRoot,
                 new JsonVersionManagerStateStore(statePath),

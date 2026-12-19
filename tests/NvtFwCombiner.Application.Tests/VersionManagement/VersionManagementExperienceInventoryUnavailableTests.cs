@@ -1,4 +1,5 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Persistence;

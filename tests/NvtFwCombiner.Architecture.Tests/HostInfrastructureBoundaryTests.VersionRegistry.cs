@@ -9,7 +9,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         string contract = ReadText(
             "src/NvtFwCombiner.Contracts/VersionManagement/UpdateSourceRegistryDocument.cs");
         string application = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateSourceRegistry.cs");
+            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementCoreLimits.cs");
         string infrastructure = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateSourceRegistry.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/HttpUpdateSourceRegistry.cs"),
@@ -19,10 +19,13 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         Assert.Contains("UpdateSourceRegistryDocument", contract, StringComparison.Ordinal);
         Assert.DoesNotContain("System.IO", contract, StringComparison.Ordinal);
-        Assert.Contains("IUpdateSourceRegistry", application, StringComparison.Ordinal);
-        Assert.Contains("UpdateSourceRegistryEntryStatus.Latest", application, StringComparison.Ordinal);
-        Assert.Contains("UpdateSourceRegistryEntryStatus.Available", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpdateSourceRegistryEntryStatus.Deprecated =>", application, StringComparison.Ordinal);
+        AssertContainsAll(application, "ProductionRegistryId = \"nvt-fw-combiner-production\"", "MaximumRegistryEntries = 16");
+        AssertContainsAll(infrastructure, "UpdateSourceRegistrySnapshot.Create(", "VersionManagementCoreLimits.Value,",
+            "CoreExperienceTranslation.Product,");
+        AssertDoesNotContainAny(ReadProductionSources(), "class UpdateSourceRegistrySnapshot", "interface IUpdateSourceRegistry",
+            "enum UpdateSourceRegistryEntryStatus", "class VersionEnvironmentSelfTestResult", "record VersionEnvironmentSelfTestAttempt",
+            "interface IVersionManagementExperience", "class VersionManagementExperience", "record VersionManagementSnapshot",
+            "class ManagedApplicationStartupCoordinator", "interface IManagedApplicationStartupCoordinator");
         Assert.Contains("FileSystemUpdateSourceRegistry", infrastructure, StringComparison.Ordinal);
         Assert.Contains("HttpUpdateSourceRegistry", infrastructure, StringComparison.Ordinal);
         Assert.Equal(

@@ -55,6 +55,13 @@ Core Transport. NFC retains product values and the existing `CoreExperienceTrans
 `CoreExperienceDependencies` adapters. The adoption only lowers affected SHA-256, hex and full-path
 allowances; it adds no baseline entry.
 
+N-71 step 8 (Core 0.9.17): registry and environment self-test contracts, version-management
+snapshots and experience, and managed-application startup coordination use Core's public types.
+NFC retains the production registry ID and 16-entry ceiling in `VersionManagementCoreLimits`,
+strict registry/catalog admission, transport policy, localized replica roles, and composition in
+`CoreExperienceDependencies.CreateExperience`. The NFC facade and registry/result translations
+are deleted; product adapters forward Core contracts directly.
+
 ## Search before you add a helper
 
 Run the search for your concept first. Write the query and the result in the `searched:` line of the PR description.

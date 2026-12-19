@@ -1,8 +1,5 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using NvtFwCombiner.TestSupport;
-using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
-using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
-using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -32,22 +29,7 @@ public sealed class CliVersionSelfTestTests
     public async Task VersionSelfTestPrintsTypedAdmissionWithoutPrivatePaths()
     {
         const string privateRoot = @"G:\private\packages";
-        var selfTest = new VersionEnvironmentSelfTestResult(
-            UpdateSourceRegistryLoadIssue.None,
-            [
-                new VersionEnvironmentSelfTestAttempt(
-                    privateRoot,
-                    UpdateSourceRegistryEntryStatus.Latest,
-                    UpdateCatalogLoadIssue.None,
-                    ManagedVersionInstallIssue.None,
-                    ManagedAppVersion.Parse("1.0.1"),
-                    isVerified: true),
-            ],
-            [
-                new(1, UpdateSourceRegistryLoadIssue.None, 8, IsSelected: true),
-                new(2, UpdateSourceRegistryLoadIssue.None, 7, IsSelected: false),
-            ],
-            acceptedRegistryRevision: 8);
+        VersionEnvironmentSelfTestResult selfTest = await VersionSelfTestCases.VerifiedAsync(privateRoot, "1.0.1");
         using var output = new StringWriter();
 
         int exitCode = await CliApplication.RunVersionEnvironmentSelfTestAsync(
@@ -82,15 +64,15 @@ public sealed class CliVersionSelfTestTests
         const string accepted = "Accepted Registry revision: 8";
         const string unavailable = "Candidate 1: Status=Latest; Catalog=SourceUnavailable; Package=; Newest=; Verified=False";
 
-        await AssertOutputAsync(VersionSelfTestCases.MissingRegistry, 1, "Registry: RegistryMissing", missing,
+        await AssertOutputAsync(await VersionSelfTestCases.MissingRegistry, 1, "Registry: RegistryMissing", missing,
             "Registry replica 2: Role=Backup 1; Issue=RegistryTimedOut; Revision=; Selected=False");
-        await AssertOutputAsync(VersionSelfTestCases.StateUnavailable, 1, "Registry: None",
+        await AssertOutputAsync(await VersionSelfTestCases.StateUnavailable, 1, "Registry: None",
             "Registry authority: StateUnavailable", missing, selected);
-        await AssertOutputAsync(VersionSelfTestCases.Rollback, 1, "Registry: None",
+        await AssertOutputAsync(await VersionSelfTestCases.Rollback, 1, "Registry: None",
             "Registry authority: RevisionRollback", accepted, missing,
             "Registry replica 2: Role=Backup 1; Issue=None; Revision=7; Selected=True");
-        await AssertOutputAsync(VersionSelfTestCases.Unverified, 1, "Registry: None", accepted, missing, selected, unavailable);
-        await AssertOutputAsync(VersionSelfTestCases.Partial, 0, "Registry: None", accepted, missing, selected, unavailable,
+        await AssertOutputAsync(await VersionSelfTestCases.Unverified, 1, "Registry: None", accepted, missing, selected, unavailable);
+        await AssertOutputAsync(await VersionSelfTestCases.Partial, 0, "Registry: None", accepted, missing, selected, unavailable,
             "Candidate 2: Status=Available; Catalog=None; Package=None; Newest=0.10.6; Verified=True");
     }
 

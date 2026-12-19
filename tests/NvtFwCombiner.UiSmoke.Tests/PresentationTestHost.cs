@@ -180,7 +180,7 @@ internal static class PresentationTestHost
 
     internal static PresentationHostServices CreateServices(
         string applicationVersion,
-        Application.VersionManagement.IVersionManagementExperience versionManagement,
+        Nvt.Core.Launcher.Integration.IVersionManagementExperience versionManagement,
         Nvt.Core.Launcher.Transport.IStableLauncherHandoff? stableLauncherHandoff = null)
     {
         ArgumentNullException.ThrowIfNull(versionManagement);
@@ -210,7 +210,7 @@ internal static class PresentationTestHost
             host.LocalFiles,
             host.LocalStateDirectory,
             versionManagement,
-            new Application.VersionManagement.ManagedApplicationStartupCoordinator(
+            new Nvt.Core.Launcher.Coordination.ManagedApplicationStartupCoordinator(
                 Nvt.Core.Launcher.Contracts.ManagedAppVersion.Parse(applicationVersion),
                 new UnmanagedApplicationReadySignal(),
                 versionManagement),

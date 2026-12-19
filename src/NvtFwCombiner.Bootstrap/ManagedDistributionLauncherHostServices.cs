@@ -1,3 +1,5 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
+using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
 using System.Reflection;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
@@ -235,7 +237,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             ? null
             : new ReplicatedUpdateSourceRegistry(registries);
         var repository = new FileSystemManagedVersionRepository();
-        var versionManagement = new VersionManagementExperience(
+        VersionManagementExperience versionManagement = CoreExperienceDependencies.CreateExperience(
             runningLauncherVersion,
             managedRoot,
             stateStore,
