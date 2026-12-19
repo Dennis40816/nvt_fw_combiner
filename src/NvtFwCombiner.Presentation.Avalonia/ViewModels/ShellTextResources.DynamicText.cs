@@ -219,10 +219,9 @@ internal sealed partial class ShellTextResources
         ArgumentNullException.ThrowIfNull(status);
         return status.InspectionLifecycle switch
         {
-            AuthoringSlotLifecycle.Error when status.InspectionIssueCode is
-                InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable or
-                InputArtifactInspectionIssueCodes.ExtensionNotAccepted or InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable =>
-                GetInputIssueHelp(status.InspectionIssueCode, "error")!.Value.Title,
+            AuthoringSlotLifecycle.Error when status.InspectionIssueCode?.StartsWith("composition.script.", StringComparison.Ordinal) != true &&
+                GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
+                "error", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help => help.Title,
             AuthoringSlotLifecycle.Error when status.FileStamp is null => Get("InputUnreadable"),
             AuthoringSlotLifecycle.Error => Get("InputIncompatible"),
             AuthoringSlotLifecycle.Warning when StringComparer.Ordinal.Equals(
@@ -230,7 +229,7 @@ internal sealed partial class ShellTextResources
                 InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown) => AbUnknownVersionWarning,
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
-                $"{help.Detail}\n{Get("DiagnosticCodeLabel")}: {status.InspectionIssueCode}",
+                help.Title,
             AuthoringSlotLifecycle.Warning => Get("InputHasWarning"),
             AuthoringSlotLifecycle.Verified => Get("InputReady"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
@@ -372,7 +371,7 @@ internal sealed partial class ShellTextResources
                     GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId), reason),
             ResolvedChildReadiness.PendingInput => Format("InputPendingDetail", reason),
             ResolvedChildReadiness.NotApplicable => Format("InputNotApplicableDetail", reason),
-            ResolvedChildReadiness.Blocked => Format("InputBlockedReason", reason),
+            ResolvedChildReadiness.Blocked => Get("InputBlockedReason"),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(member),
                 member.Readiness,

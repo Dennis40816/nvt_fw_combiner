@@ -18,14 +18,13 @@ internal sealed record IssueCardViewModel(
     string AdditionalBlockerText = "",
     string OutputLayoutText = "")
 {
-    // The unreadable sentence already says what to do, so no second sentence follows it.
+    // The output panel keeps its compact label; the card retains the next step.
     public IssueCardViewModel CompactWhenUnreadable(AuthoringInputSlotStatus status, ShellLanguage language)
     {
         bool unreadable = IsError && status.FileStamp is null &&
             status.InspectionIssueCode == InputArtifactInspectionIssueCodes.SourceUnreadable;
         return !unreadable ? this : this with
         {
-            Action = string.Empty,
             OutputLayoutText = ShellTextResources.For(language).Format("UnreadableInput", Subject),
         };
     }
@@ -33,7 +32,7 @@ internal sealed record IssueCardViewModel(
     public static IssueCardViewModel FromBuildAvailability(
         CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
         ShellTextResources text, bool globalBlocked, string globalBlockerText,
-        GeneralAuthoringAdmissionResult? admission = null)
+        GeneralAuthoringAdmissionResult? admission = null, bool paused = false)
     {
         if (!globalBlocked && admission is { IsAdmitted: false, Issues.Count: > 0 })
         {
@@ -52,12 +51,8 @@ internal sealed record IssueCardViewModel(
         string summary = input?.Summary ?? (globalBlocked ? globalBlockerText
             : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker));
         string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], nextInput, text, summary);
-        // A repeated sentence is shown once, so each of the two rows has to name its own input.
-        bool repeated = nextInput?.Summary == summary;
-        string action = input is null
-            ? (globalBlocked || blocker is null ? string.Empty : BlockerDetail(blocker, text))
-            : input.IsShortInput || repeated ? NamedMinimum(input) : input.Action;
-        return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
+        string action = paused ? text.Get("BuildPausedAction") : input?.Action ?? string.Empty;
+        return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
             summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),
             IsBuildStatus: true, AdditionalBlockerCount: additional,
@@ -68,26 +63,10 @@ internal sealed record IssueCardViewModel(
         ShellTextResources text, string primarySummary)
     {
         string sentence = input?.Summary ?? text.FormatCapabilityActionBlocker(blocker);
-        string detail = input is null ? BlockerDetail(blocker, text)
-            : input.IsShortInput ? NamedMinimum(input) : input.Subject;
+        string detail = input?.Action ?? string.Empty;
         // An input detail names its BIN, so a repeated sentence adds nothing there.
         return input is not null && sentence == primarySummary ? detail
-            : detail.Length == 0 ? sentence : $"{sentence} ({detail})";
-    }
-
-    private bool IsShortInput => DiagnosticCode == "input.source-view.incomplete" && IsError;
-
-    private static string NamedMinimum(IssueCardViewModel input)
-    {
-        return input.HasAction ? $"{input.Subject} · {input.Action}" : input.Subject;
-    }
-
-    // The approved sentence replaces the message, so keep the facts only these blockers carry.
-    private static string BlockerDetail(CapabilityActionBlocker blocker, ShellTextResources text)
-    {
-        bool specific = blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or
-            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
-        return specific && text.UseOriginalEnglishText ? blocker.Message : string.Empty;
+            : detail.Length == 0 ? sentence : sentence + Environment.NewLine + detail;
     }
 
     private static IssueCardViewModel? FindInputCard(CapabilityActionBlocker? blocker, IEnumerable<FirmwareSlotViewModel> slots)
@@ -104,8 +83,8 @@ internal sealed record IssueCardViewModel(
     public string AdditionalBlockerBadge => $"+{AdditionalBlockerCount}";
 
     /// <summary>On-screen sentence; the diagnostic code stays in the details card.</summary>
-    /// <remarks>A card with its own output layout line already names its input, so it shows the reason alone.</remarks>
-    public string VisibleText => OutputLayoutText.Length > 0 ? Join(Summary, AdditionalBlockerText) : FullText;
+    public string VisibleText => string.Join(Environment.NewLine,
+        new[] { Summary, Action, AdditionalBlockerText }.Where(static value => !string.IsNullOrWhiteSpace(value)));
 
     public string AutomationText => Join(FullText, DiagnosticCode);
 

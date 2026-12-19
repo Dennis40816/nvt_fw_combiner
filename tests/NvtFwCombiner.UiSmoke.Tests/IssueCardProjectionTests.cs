@@ -17,8 +17,8 @@ public sealed class IssueCardProjectionTests
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
             "input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144), chinese);
         IssueCardViewModel card = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
-        Assert.Equal(chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN。" : "The selected BIN is too short; select a complete, compatible BIN.", card.Summary);
-        Assert.Contains("≥ 256 KiB", card.Action, StringComparison.Ordinal);
+        Assert.Equal(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", card.Summary);
+        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
         Assert.DoesNotContain("262143", card.AutomationText, StringComparison.Ordinal);
         // The code stays in the details card and for assistive technology, not in the visible sentence.
         Assert.DoesNotContain(card.DiagnosticCode, slot.SemanticStateText, StringComparison.Ordinal);
@@ -49,8 +49,9 @@ public sealed class IssueCardProjectionTests
         var evidence = new InputDiagnosticEvidence("tp-input", null, null, new ByteRange(0, 2), repeatedByte);
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
             "TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning, evidence: evidence), false);
-        Assert.Equal($"TP region contains only 0x{repeatedByte:X2}", slot.IssueCard!.Summary);
-        Assert.DoesNotContain("0x0,", slot.IssueCard.AutomationText, StringComparison.Ordinal);
+        Assert.Equal("The TP range contains only one byte value.", slot.IssueCard!.Summary);
+        Assert.Contains($"0x{repeatedByte:X2}", slot.IssueCard.Action, StringComparison.Ordinal);
+        Assert.Contains("[0x0, 0x2)", slot.IssueCard.Action, StringComparison.Ordinal);
         Assert.False(slot.BlocksBuild);
         Assert.Contains("Does not block Build", slot.SemanticStateAutomationText, StringComparison.Ordinal);
         slot.SetInputInspectionPending("Checking");
@@ -76,14 +77,15 @@ public sealed class IssueCardProjectionTests
         var reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source), "saved.json", language: language);
         Assert.Equal(live.SummaryIssueDescriptions, reopened.SummaryIssueDescriptions);
         Assert.DoesNotContain("0xFF", reopened.Issues[0].Detail, StringComparison.Ordinal);
-        Assert.Contains("0xFF", reopened.Issues[1].IssueSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("0xFF", reopened.Issues[1].IssueSummary, StringComparison.Ordinal);
+        Assert.Contains("0xFF", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("[0x7000, 0x40000)", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("262,143", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains("262,144", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "缺少：1 bytes" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN。" : "The selected BIN is too short; select a complete, compatible BIN.", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
-        Assert.Contains("≥ 256 KiB", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
-        Assert.Contains("≥ 256 KiB", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "缺少：1 位元組" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.DoesNotContain("≥ 262,144 " + (chinese ? "位元組" : "bytes"), reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Equal(live.Issues.Select(static row => row.Detail), reopened.Issues.Select(static row => row.Detail));
         Assert.Equal(issues.Select(static issue => issue.Message), reopened.Issues.Select(static row => row.CodeBlock));
         Assert.Equal(1, reopened.BlockingIssueCount);

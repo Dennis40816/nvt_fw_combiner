@@ -12,18 +12,18 @@ public sealed class ApprovedInputMessageTests
 {
     /// <summary>Each applied inspection branch renders its exact bilingual sentence without changing health.</summary>
     [Theory]
-    [InlineData(false, "firmware-config.chip-count-required", AuthoringSlotLifecycle.Error, false, "The TP firmware IC count is zero; select a BIN with a valid IC count.")]
-    [InlineData(true, "firmware-config.chip-count-required", AuthoringSlotLifecycle.Error, false, "TP 韌體的 IC 數量為零，請選擇 IC 數量有效的 BIN。")]
-    [InlineData(false, "firmware-config.chip-count-unreadable", AuthoringSlotLifecycle.Error, false, "The TP firmware IC count could not be read; select a BIN with valid firmware configuration.")]
-    [InlineData(true, "firmware-config.chip-count-unreadable", AuthoringSlotLifecycle.Error, false, "無法讀取 TP 韌體的 IC 數量，請選擇韌體設定有效的 BIN。")]
-    [InlineData(false, "input.inspection.extension-not-accepted", AuthoringSlotLifecycle.Error, true, "This file extension is not accepted; select a file with an accepted extension.")]
-    [InlineData(true, "input.inspection.extension-not-accepted", AuthoringSlotLifecycle.Error, true, "不接受此副檔名，請選擇使用允許副檔名的檔案。")]
-    [InlineData(false, "input.inspection.source-unreadable", AuthoringSlotLifecycle.Error, true, "The selected BIN could not be read; select a readable local BIN.")]
-    [InlineData(true, "input.inspection.source-unreadable", AuthoringSlotLifecycle.Error, true, "無法讀取所選 BIN，請選擇可讀取的本機 BIN。")]
-    [InlineData(false, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "The selected BIN does not meet the input requirements; select a compatible BIN.")]
-    [InlineData(true, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "所選 BIN 不符合輸入要求，請選擇相容的 BIN。")]
-    [InlineData(false, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "The selected BIN has a warning; review its input status before Build.")]
-    [InlineData(true, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "所選 BIN 有警告，請在 Build 前查看其輸入狀態。")]
+    [InlineData(false, "firmware-config.chip-count-required", AuthoringSlotLifecycle.Error, false, "The TP firmware IC count is zero.")]
+    [InlineData(true, "firmware-config.chip-count-required", AuthoringSlotLifecycle.Error, false, "TP 韌體的 IC 數量為零。")]
+    [InlineData(false, "firmware-config.chip-count-unreadable", AuthoringSlotLifecycle.Error, false, "The TP firmware IC count could not be read.")]
+    [InlineData(true, "firmware-config.chip-count-unreadable", AuthoringSlotLifecycle.Error, false, "無法讀取 TP 韌體的 IC 數量。")]
+    [InlineData(false, "input.inspection.extension-not-accepted", AuthoringSlotLifecycle.Error, true, "This file extension is not accepted.")]
+    [InlineData(true, "input.inspection.extension-not-accepted", AuthoringSlotLifecycle.Error, true, "不接受此副檔名。")]
+    [InlineData(false, "input.inspection.source-unreadable", AuthoringSlotLifecycle.Error, true, "The selected BIN could not be read.")]
+    [InlineData(true, "input.inspection.source-unreadable", AuthoringSlotLifecycle.Error, true, "無法讀取所選 BIN。")]
+    [InlineData(false, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "The selected BIN does not meet the Input requirements.")]
+    [InlineData(true, "OTHER_ERROR", AuthoringSlotLifecycle.Error, false, "所選 BIN 不符合輸入要求。")]
+    [InlineData(false, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "The selected BIN has a warning.")]
+    [InlineData(true, "OTHER_WARNING", AuthoringSlotLifecycle.Warning, false, "所選 BIN 有警告。")]
     public void InspectionSentencePreservesHealth(bool chinese, string code,
         AuthoringSlotLifecycle lifecycle, bool unreadable, string expected)
     {
@@ -41,8 +41,8 @@ public sealed class ApprovedInputMessageTests
 
     /// <summary>Short-file summary and action share one approved sentence while lengths stay in the detail.</summary>
     [Theory]
-    [InlineData(false, "The selected BIN is too short; select a complete, compatible BIN.")]
-    [InlineData(true, "所選 BIN 太短，請選擇完整且相容的 BIN。")]
+    [InlineData(false, "The selected BIN is too short.")]
+    [InlineData(true, "所選 BIN 太短。")]
     public void ShortInputKeepsNumericDetailAndOneSentence(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -53,15 +53,15 @@ public sealed class ApprovedInputMessageTests
 
         Assert.Equal(expected, card.Summary);
         Assert.Equal(1, card.AutomationText.Split(expected, StringSplitOptions.None).Length - 1);
-        Assert.Contains("≥ 256 KiB", card.Action, StringComparison.Ordinal);
+        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
         Assert.True(slot.BlocksBuild);
         Assert.True(card.IsError);
     }
 
     /// <summary>Typed report evidence retains all lengths and ranges under the approved short-file title.</summary>
     [Theory]
-    [InlineData(false, "The selected BIN is too short; select a complete, compatible BIN.")]
-    [InlineData(true, "所選 BIN 太短，請選擇完整且相容的 BIN。")]
+    [InlineData(false, "The selected BIN is too short.")]
+    [InlineData(true, "所選 BIN 太短。")]
     public void ShortReportHelpKeepsTypedFacts(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -69,11 +69,11 @@ public sealed class ApprovedInputMessageTests
         var evidence = new InputDiagnosticEvidence("source", 1, 2, new ByteRange(0, 2), null);
         (string title, string detail) = text.GetInputIssueHelp("input.source-view.incomplete", "error", evidence)!.Value;
 
-        Assert.EndsWith(" (≥ 2 bytes) · " + expected, title, StringComparison.Ordinal);
+        Assert.Equal(expected, title);
         Assert.DoesNotContain(expected, detail, StringComparison.Ordinal);
         Assert.Contains("[0x0, 0x2)", detail, StringComparison.Ordinal);
-        Assert.Contains("1 bytes", detail, StringComparison.Ordinal);
-        Assert.Contains("2 bytes", detail, StringComparison.Ordinal);
+        Assert.Contains("1 " + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
+        Assert.Contains("2 " + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -82,13 +82,13 @@ public sealed class ApprovedInputMessageTests
     /// </summary>
     [Theory]
     [InlineData(false, 0x37001L, null, null, "Actual: 225,281 bytes (0x37001)")]
-    [InlineData(true, 0x37001L, null, null, "實際：225,281 bytes (0x37001)")]
+    [InlineData(true, 0x37001L, null, null, "實際：225,281 位元組 (0x37001)")]
     [InlineData(false, 0x36000L, 0x37000L, null, "Actual: 221,184 bytes (0x36000) · Required: ≥ 225,280 bytes (0x37000) · Missing: 4,096 bytes (0x1000)")]
-    [InlineData(true, 0x36000L, 0x37000L, null, "實際：221,184 bytes (0x36000) · 需要：≥ 225,280 bytes (0x37000) · 缺少：4,096 bytes (0x1000)")]
+    [InlineData(true, 0x36000L, 0x37000L, null, "實際：221,184 位元組 (0x36000) · 需要：≥ 225,280 位元組 (0x37000) · 缺少：4,096 位元組 (0x1000)")]
     [InlineData(false, 0x37001L, null, new[] { 0x37000L, 0x40000L },
         "Actual: 225,281 bytes (0x37001) · Allowed: 225,280 bytes (0x37000) / 262,144 bytes (0x40000)")]
     [InlineData(true, 0x37001L, null, new[] { 0x37000L, 0x40000L },
-        "實際：225,281 bytes (0x37001) · 允許：225,280 bytes (0x37000) / 262,144 bytes (0x40000)")]
+        "實際：225,281 位元組 (0x37001) · 允許：225,280 位元組 (0x37000) / 262,144 位元組 (0x40000)")]
     public void BaseLengthRowNamesTypedLengths(bool chinese, long actual, long? required, long[]? allowed, string facts)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -100,28 +100,28 @@ public sealed class ApprovedInputMessageTests
             evidence), text, static _ => null);
         string sentence = text.GetInputIssueHelp(issue.Code, issue.Severity)!.Value.Detail;
 
-        Assert.Equal(chinese ? "輸入檔大小不符" : "Input size does not match", row.Sentence);
-        Assert.Equal(new[] { sentence, facts }, row.DetailLines[1].Split(Environment.NewLine));
+        Assert.Equal(chinese ? "輸入檔大小不符。" : "The Input size does not match.", row.Sentence);
+        Assert.Equal(new[] { facts, sentence }, row.DetailLines[1].Split(Environment.NewLine));
         // A row without evidence keeps the sentence alone.
         Assert.DoesNotContain(Environment.NewLine, sentence, StringComparison.Ordinal);
         CompositionRunReport report = ReportInputFeedbackTests.Report([issue], [new(0, CompositionSlotIds.ReplaceBase, evidence)]);
         ReportReviewViewModel review = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null, language,
             TestContext.Current.CancellationToken);
-        Assert.Equal(new[] { sentence, facts }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
+        Assert.Equal(new[] { facts, sentence }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
         // The short-input row (item 20) keeps its approved decimal-only facts line.
-        Assert.Contains(chinese ? "實際：4,096 bytes · 需要：≥ 24,576 bytes · 缺少：20,480 bytes"
+        Assert.Contains(chinese ? "實際：4,096 位元組 · 需要：≥ 24,576 位元組 · 缺少：20,480 位元組"
             : "Actual: 4,096 bytes · Required: ≥ 24,576 bytes · Missing: 20,480 bytes",
-            text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail
-                .Split(Environment.NewLine));
+            text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail,
+            StringComparison.Ordinal);
     }
 
-    /// <summary>Live and reopened report summary titles retain the named input and the approved short-file sentence.</summary>
+    /// <summary>Live and reopened reports keep short-file facts out of the headline.</summary>
     [Theory]
     [InlineData(false, "tp-input", "TP BIN")]
     [InlineData(true, "tp-input", "TP BIN")]
     [InlineData(false, "dp-input", "DP BIN")]
     [InlineData(true, "dp-input", "DP BIN")]
-    public void ShortReportSummaryTitleIncludesInputName(bool chinese, string inputId, string inputName)
+    public void ShortReportSummaryKeepsFactsBelowHeadline(bool chinese, string inputId, string inputName)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         const string code = "input.source-view.incomplete";
@@ -132,9 +132,9 @@ public sealed class ApprovedInputMessageTests
             null, null, language, TestContext.Current.CancellationToken);
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source),
             "saved.json", language: language);
-        string sentence = chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN。"
-            : "The selected BIN is too short; select a complete, compatible BIN.";
-        string expectedTitle = $"{inputName} (≥ 2 bytes) · {sentence}";
+        string sentence = chinese ? "所選 BIN 太短。"
+            : "The selected BIN is too short.";
+        string expectedTitle = sentence;
 
         foreach (ReportReviewViewModel review in new[] { live, reopened })
         {
@@ -150,16 +150,17 @@ public sealed class ApprovedInputMessageTests
         CompositionRunReport withoutEvidence = ReportInputFeedbackTests.Report([issue]);
         ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(withoutEvidence),
             "legacy.json", language: language);
-        Assert.Equal(chinese ? "輸入檔太短" : "Input is too short", Assert.Single(legacy.Issues).IssueSummary);
+        Assert.Equal(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", Assert.Single(legacy.Issues).IssueSummary);
         Assert.DoesNotContain(inputName, legacy.SummaryIssueDescriptions, StringComparison.Ordinal);
     }
 
-    /// <summary>Matching input cards retain the existing Chip_Num detail in either language and as the primary blocker.</summary>
+    /// <summary>Matching input cards retain the existing Chip_Num detail and the next step in either language and as the primary blocker.</summary>
     [Theory]
-    [InlineData(false, "FWConfig Chip_Num (offset 0x17): 0.")]
-    [InlineData(true, "FWConfig Chip_Num（offset 0x17）：0。")]
-    public void ChipCountInputDetailSurvivesBuildProjection(bool chinese, string expectedDetail)
+    [InlineData(false, "FWConfig Chip_Num (offset 0x17): 0.", "Select a BIN with a valid IC count.")]
+    [InlineData(true, "FWConfig Chip_Num（offset 0x17）：0。", "請選擇 IC 數量有效的 BIN。")]
+    public void ChipCountInputDetailSurvivesBuildProjection(bool chinese, string expectedFacts, string expectedAction)
     {
+        string expectedDetail = expectedFacts + Environment.NewLine + expectedAction;
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
             InputArtifactInspectionIssueCodes.TpChipCountRequired, AuthoringSlotLifecycle.Error), chinese);
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
@@ -180,23 +181,23 @@ public sealed class ApprovedInputMessageTests
 
     /// <summary>Generic input errors retain the approved action and the existing blocking impact.</summary>
     [Theory]
-    [InlineData(false, "The selected BIN has an input error; review its status and select a compatible BIN.")]
-    [InlineData(true, "所選 BIN 有輸入錯誤，請查看其狀態並選擇相容的 BIN。")]
+    [InlineData(false, "Review the Input status and select a compatible BIN.")]
+    [InlineData(true, "請查看輸入狀態並選擇相容的 BIN。")]
     public void GenericInputErrorKeepsBlockingAction(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
             "OTHER_ERROR", AuthoringSlotLifecycle.Error), language == ShellLanguage.ChineseTraditional);
 
-        Assert.Equal(expected, slot.IssueCard!.Action);
+        Assert.EndsWith(expected, slot.IssueCard!.Action, StringComparison.Ordinal);
         Assert.True(slot.IssueCard.IsError);
         Assert.True(slot.BlocksBuild);
     }
 
-    /// <summary>The stale-file text and generic blocked action preserve the producer's blocking state.</summary>
+    /// <summary>Stale-file guidance appears once and preserves the producer's blocking state.</summary>
     [Theory]
-    [InlineData(false, "The file changed during inspection; select it again before Build.", "This input is blocked; review its status before Build.")]
-    [InlineData(true, "檔案在檢查期間已變更，請重新選取後再 Build。", "此輸入目前受阻擋，請在 Build 前查看其狀態。")]
+    [InlineData(false, "The file changed during inspection.\nSelect it again before Build.", "")]
+    [InlineData(true, "檔案在檢查期間已變更。\n請重新選取後再 Build。", "")]
     public void StaleInputKeepsBlockingSentence(bool chinese, string expected, string action)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
