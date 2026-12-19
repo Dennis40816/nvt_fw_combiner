@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.VendorOptions;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -33,8 +32,7 @@ public sealed partial class CompositionHostServices
             (fileName, intent) => VendorFooterOutputNaming.Apply(fileName,
                 AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
                     session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value)));
-        options.SetBaseFooter(session.InputSlotStatuses.SingleOrDefault(static status =>
-            status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase)?.Inspection?.ReferenceFooter);
+        options.SetBaseFooter(session.ReferenceFooter);
         return options;
     }
 
