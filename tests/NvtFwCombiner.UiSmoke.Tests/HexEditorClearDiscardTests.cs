@@ -1,3 +1,4 @@
+using Nvt.Core.Avalonia.ReportList;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -109,6 +110,71 @@ public sealed class HexEditorClearDiscardTests
         Assert.Equal(ReloadedOutput, File.ReadAllBytes(output));
     }
 
+    /// <summary>A copy that was just exported is not unsaved work; a later edit is.</summary>
+    [Fact]
+    public async Task ClearAfterSaveAsAsksOnlyForEditsMadeAfterTheExport()
+    {
+        using var workspace = TempWorkspace.Create("hex-saveas-then-clear");
+        string source = workspace.Write("source.bin", [0x10, 0x20]);
+        int questions = 0;
+        var editor = new HexEditorWorkspaceViewModel(
+            ShellTextResources.For(ShellLanguage.English),
+            PresentationTestHost.CreateRawBinaryEditorFileSessionFactory())
+        {
+            ConfirmDiscardChangesAsync = () =>
+            {
+                questions++;
+                return Task.FromResult(false);
+            },
+        };
+        await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+        editor.SetByteToFfCommand.Execute(0L);
+        await editor.SaveAsAsync(workspace.PathFor("saved.bin"), TestContext.Current.CancellationToken);
+
+        Assert.False(editor.HasUnsavedChanges);
+        await editor.ClearCommand.ExecuteAsync(null);
+        Assert.Equal(0, questions);
+        Assert.False(editor.HasDocument);
+
+        await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+        editor.SetByteToFfCommand.Execute(0L);
+        await editor.SaveAsAsync(workspace.PathFor("saved-2.bin"), TestContext.Current.CancellationToken);
+        editor.SetByteToFfCommand.Execute(1L);
+        Assert.True(editor.HasUnsavedChanges);
+        await editor.ClearCommand.ExecuteAsync(null);
+        Assert.Equal(1, questions);
+        Assert.True(editor.HasDocument);
+    }
+
+    /// <summary>Undo and redo back to the exported buffer, and a repeated search, keep the saved state.</summary>
+    [Fact]
+    public async Task ExportedBufferStaysSavedAfterUndoRedoAndRepeatedSearch()
+    {
+        using var workspace = TempWorkspace.Create("hex-saveas-undo-search");
+        string source = workspace.Write("source.bin", "ABCD"u8.ToArray());
+        var editor = new HexEditorWorkspaceViewModel(
+            ShellTextResources.For(ShellLanguage.English),
+            PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+        await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+        editor.SetByteToFfCommand.Execute(0L);
+        editor.AsciiSearchText = "BC";
+        await editor.FindAsciiCommand.ExecuteAsync(null);
+        await editor.SaveAsAsync(workspace.PathFor("saved.bin"), TestContext.Current.CancellationToken);
+        Assert.False(editor.HasUnsavedChanges);
+
+        await editor.FindAsciiCommand.ExecuteAsync(null);
+        Assert.False(editor.HasUnsavedChanges);
+
+        editor.UndoCommand.Execute(null);
+        Assert.False(editor.HasUnsavedChanges);
+        editor.RedoCommand.Execute(null);
+        Assert.False(editor.HasUnsavedChanges);
+
+        editor.UndoCommand.Execute(null);
+        editor.SetByteToFfCommand.Execute(1L);
+        Assert.True(editor.HasUnsavedChanges);
+    }
+
     /// <summary>Clean documents skip confirmation for direct loads, picker results and Clear.</summary>
     [Theory]
     [InlineData(false, false)]
@@ -160,7 +226,7 @@ public sealed class HexEditorClearDiscardTests
         editor.AsciiSearchText = "N";
         await editor.FindAsciiCommand.ExecuteAsync(null);
         HexViewportSnapshot snapshot = editor.ViewportSnapshot;
-        ReportPagedListViewModel changedBlocks = editor.ChangedBlockPage;
+        ReportWindowedListViewModel changedBlocks = editor.ChangedBlockPage;
         string status = editor.EditorStatus;
         string rangeStart = editor.RangeStartAddress;
         string rangeEnd = editor.RangeEndAddress;
