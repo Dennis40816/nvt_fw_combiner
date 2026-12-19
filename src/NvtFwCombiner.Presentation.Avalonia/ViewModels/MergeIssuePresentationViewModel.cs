@@ -72,12 +72,15 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                     session?.InputSlotStatuses.Any(status => status.SlotId == slot.SlotId &&
                         status.SelectionReadiness.IssueCode == issue.Code) == true);
             }
+            string? selectedTopology = _merge?.GetSelectedAbMergeTopologyToken();
             Projection.PublishFindings(inspected.Select(static slot =>
                 (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
                 compilationFailed ? refusals : null,
                 compilationFailed
                     ? issue => Affected(issue).Select(static slot => slot.Title)
-                    : null);
+                    : null,
+                _merge?.AbMergeTopologyChoices.FirstOrDefault(choice =>
+                    choice.Token == selectedTopology)?.DisplayLabel, InputForSpace);
             // A refusal row names its inputs; each finding of an inspected input has its own row.
             MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) &&
                 (compilationFailed
@@ -138,7 +141,8 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
 
     private void Publish(CompositionIssueSnapshot? snapshot)
     {
-        Projection.Publish(snapshot, Text, LocationName, HexRange);
+        Projection.Publish(snapshot, Text, LocationName, HexRange,
+            _general?.Identity == snapshot?.Identity ? _general?.Value : null, FileName);
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(IsBuildAvailable));
         OnPropertyChanged(nameof(IsCustomized));
@@ -191,11 +195,25 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
             ? Projection.HexRange(slot.DisplayName, location, inspection, Text) : null;
     }
 
+    private FirmwareSlotViewModel? FindSlot(string id)
+    {
+        return Slots.FirstOrDefault(slot => id == slot.SlotId || id == slot.InspectedSlotId ||
+            id == slot.AddressSpaceId || id == slot.CompiledSlotId);
+    }
+
+    private string? FileName(string id)
+    {
+        return FindSlot(id)?.DisplayName;
+    }
+
+    private (string FileName, FirmwareInspectionSnapshot? Inspection)? InputForSpace(string id)
+    {
+        return FindSlot(id) is { } slot ? (slot.DisplayName, slot.CurrentInspectionProjection) : null;
+    }
+
     internal string? LocationName(string id)
     {
-        IEnumerable<FirmwareSlotViewModel> slots = Slots;
-        return slots.FirstOrDefault(slot => id == slot.SlotId || id == slot.InspectedSlotId ||
-            id == slot.AddressSpaceId || id == slot.CompiledSlotId)?.Title ??
+        return FindSlot(id)?.Title ??
             (_merge?.GeneralMergeMappings.FirstOrDefault(row => row.MappingId == id) is { } mapping
                 ? MergeIssueText.Mapping(mapping.Index, Text) : null);
     }

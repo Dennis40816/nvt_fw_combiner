@@ -84,7 +84,7 @@ public sealed class AbMergeBlockingIssueCaptureTests
         await host.Shell.WorkflowSession.SetSlotFileAsync("tp-a-input", workspace.Write("tp-a.bin", bytes[..0x22200]), TestContext.Current.CancellationToken);
         await host.SettleAsync();
         IssueMessage unresolved = Assert.Single(list.Model!.Issues).Message!;
-        Assert.Equal("無法讀取 TPA 的 FWConfig", unresolved.Headline);
+        Assert.Equal("無法讀取 TPA 的 FWConfig。", unresolved.Headline);
         Assert.Null(unresolved.ValueSentence);
         Assert.Null(unresolved.EmphasizedValue);
         Assert.Equal("tp-a.bin", unresolved.LocationText);
@@ -95,7 +95,7 @@ public sealed class AbMergeBlockingIssueCaptureTests
         host.Shell.SelectedLanguage = "English";
         host.Render();
         IssueMessage english = Assert.Single(list.Model!.Issues).Message!;
-        Assert.Equal("Cannot read FWConfig from TPA", english.Headline);
+        Assert.Equal("Cannot read FWConfig from TPA.", english.Headline);
         Assert.Null(english.ValueSentence);
         Assert.Null(english.ViewInHex);
         Assert.Equal("Check that you selected the right TP BIN, or generate this file again.", english.Action);
