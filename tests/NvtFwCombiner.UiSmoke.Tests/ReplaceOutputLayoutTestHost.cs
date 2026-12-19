@@ -133,14 +133,7 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
     /// <summary>Writes a complete production-window frame when visual output is enabled.</summary>
     internal void Capture(string name)
     {
-        string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
-        if (string.IsNullOrWhiteSpace(directory)) { return; }
-        Render();
-        _ = Directory.CreateDirectory(directory);
-        using Avalonia.Media.Imaging.Bitmap? frame = Window.GetLastRenderedFrame();
-        Assert.NotNull(frame);
-        Assert.Equal(new PixelSize((int)Window.Width, (int)Window.Height), frame.PixelSize);
-        frame.SavePng(Path.Combine(directory, name + ".png"));
+        MergeOutputLayoutTestHost.Capture(Window, name, Render);
     }
 
     /// <summary>Closes the real application through its existing confirmation helper.</summary>
