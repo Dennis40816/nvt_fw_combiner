@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -23,7 +24,8 @@ internal sealed partial class ReportDifferenceGroupViewModel : ObservableObject
         Status = status ?? string.Empty;
         IsAccepted = isAccepted;
         Rows = rows;
-        RowsPage = ReportPagedListViewModel.Create(Rows, pageSize: 24, language, loadInitialPage: false);
+        RowsPage = CoreReportPagedListViewModel.Create(
+            Rows, pageSize: 24, ShellTextResources.For(language).CreateReportListLabels(), loadInitialPage: false);
     }
 
     public string Title { get; }
@@ -42,7 +44,7 @@ internal sealed partial class ReportDifferenceGroupViewModel : ObservableObject
     public IReadOnlyList<ReportLineViewModel> Rows { get; }
 
     /// <summary>Bounded difference rows materialized for this expanded section.</summary>
-    public ReportPagedListViewModel RowsPage { get; }
+    public CoreReportPagedListViewModel RowsPage { get; }
 
     partial void OnIsExpandedChanged(bool value)
     {
