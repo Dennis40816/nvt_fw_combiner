@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Setup;
 using Nvt.Core.Launcher.Recovery;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -296,7 +297,6 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         return outcome switch
         {
             ManagedFirstInstallationOutcome.ReadyToInstall => "Ready to install.",
-            ManagedFirstInstallationOutcome.Installing => "Installing verified version…",
             ManagedFirstInstallationOutcome.Completed => "Installation completed.",
             ManagedFirstInstallationOutcome.PayloadUnavailable => "The setup payload is unavailable.",
             ManagedFirstInstallationOutcome.PayloadInvalid => "The setup payload did not pass verification.",
@@ -401,8 +401,6 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 "the process result could not be observed safely.",
             ManagedFirstInstallationLaunchIssue.RecoveryRequired =>
                 "the installed state requires recovery.",
-            ManagedFirstInstallationLaunchIssue.LaunchFailed =>
-                "Bootstrap could not start the exact version Launcher.",
             ManagedFirstInstallationLaunchIssue.HealthUnavailable =>
                 "pre-launch health could not be observed safely.",
             ManagedFirstInstallationLaunchIssue.InvalidState =>

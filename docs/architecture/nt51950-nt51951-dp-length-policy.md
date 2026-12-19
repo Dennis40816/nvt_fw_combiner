@@ -13,7 +13,9 @@ than DP extends the output; TP bytes outside the TP window are not copied, and
 no length check or warning applies.
 Copy the complete DP first with `overlap: reject`, then copy
 TP flash `[0xA000, 0x37000)` with `replace-existing`. Selected NT51951 LDC
-copies run last. Every copied byte wins, including `0xFF`; equal and differing
+copies follow; their windows never overlap the TP range, so the order between
+TP and LDC does not change the output (ADR 0090, order note). Every copied
+byte wins, including `0xFF`; equal and differing
 non-FF overlaps cause neither conflict failure nor warning. No new CRC or
 integrity step is introduced; AB Merge remains outside this change.
 

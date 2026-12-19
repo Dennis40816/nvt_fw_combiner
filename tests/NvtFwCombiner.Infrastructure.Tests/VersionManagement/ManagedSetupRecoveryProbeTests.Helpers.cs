@@ -1,7 +1,7 @@
+using Nvt.Core.Launcher.Setup;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;

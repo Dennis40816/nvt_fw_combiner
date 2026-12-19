@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Persistence;
@@ -122,17 +123,16 @@ public sealed class VersionManagementExperience : IVersionManagementExperience, 
     }
 
     /// <inheritdoc />
-    public async ValueTask<FreshInstallationCandidateResult> InspectFreshInstallationAsync(CancellationToken cancellationToken)
+    public ValueTask<FreshInstallationCandidateResult> InspectFreshInstallationAsync(CancellationToken cancellationToken)
     {
-        return _translation.ToNfc(await _experience.InspectFreshInstallationAsync(cancellationToken).ConfigureAwait(false));
+        return _experience.InspectFreshInstallationAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<FreshInstallationCandidateResult> ReverifyFreshInstallationAsync(
+    public ValueTask<FreshInstallationCandidateResult> ReverifyFreshInstallationAsync(
         FreshInstallationCandidate expected, CancellationToken cancellationToken)
     {
-        return _translation.ToNfc(await _experience.ReverifyFreshInstallationAsync(
-            _translation.ToCore(expected), cancellationToken).ConfigureAwait(false));
+        return _experience.ReverifyFreshInstallationAsync(expected, cancellationToken);
     }
 
     /// <inheritdoc />

@@ -35,7 +35,7 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(UserScriptStoreFailure.StaleRevision, Assert.IsType<UserScriptCatalogResult.Refused>(result).Failure);
     }
 
-    /// <summary>Killing a process after the flushed temp write preserves the old document and consumes its reserved revision.</summary>
+    /// <summary>Killing a process before staging preserves the old document and consumes its reserved revision.</summary>
     [Fact]
     public async Task ProcessDeathBeforeReplacePreservesGlobalsAndRevision()
     {
@@ -55,7 +55,7 @@ public sealed partial class UserScriptCatalogTests
             await pipe.WaitForConnectionAsync(watchdog.Token);
             byte[] signal = new byte[1];
             await pipe.ReadExactlyAsync(signal, watchdog.Token);
-            Assert.NotEmpty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-globals.json.*.tmp"));
+            Assert.Empty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-globals.json.*.tmp"));
         }
         finally
         {
@@ -73,7 +73,7 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(UserScriptStoreFailure.StaleRevision, Assert.IsType<UserScriptCatalogResult.Refused>(stale).Failure);
     }
 
-    /// <summary>Child-only test entry uses the existing adapter and waits for release or termination at the atomic writer's pre-replace boundary.</summary>
+    /// <summary>Child-only test entry uses the existing adapter and waits for release or termination before staging while the directory scope is held.</summary>
     [Fact]
     public async Task CatalogMutationProcessEntry()
     {
@@ -98,7 +98,7 @@ public sealed partial class UserScriptCatalogTests
 
     private static async ValueTask WaitForParentAsync(string folder, string pipeName, CancellationToken cancellationToken)
     {
-        Assert.NotEmpty(Directory.EnumerateFiles(folder, ".script-globals.json.*.tmp"));
+        Assert.Empty(Directory.EnumerateFiles(folder, ".script-globals.json.*.tmp"));
         using NamedPipeClientStream barrier = new(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await barrier.ConnectAsync(cancellationToken);
         await barrier.WriteAsync(new ReadOnlyMemory<byte>([1]), cancellationToken);

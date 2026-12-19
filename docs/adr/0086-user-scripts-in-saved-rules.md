@@ -169,7 +169,7 @@ Implementation admission for `feature/1.3.0/script-seq`:
 | `UserScriptIdentity`, `UserScriptRequest`, `UserScriptOutcome`, mutation/execution audits | `reuse` | Keep exact identity, protocol, terminal policy and host-computed mutation facts. The immutable sequence audit copies these facts. |
 | `UserScriptIdentity` constructor's plain-name admission | `extend-owner` | Expose the unchanged predicate as `IsValidName` and reuse it for import; no second plain-name validator. |
 | Library search in `Application/UserScripts` and `Infrastructure/UserScripts`: no persistent library | `extend-owner` | `IUserScriptLibrary` owns import/read policy; `UserScriptLibrary` owns caller-rooted I/O only. |
-| `Files/AtomicFileWriteScope.cs`, `RegularFileGuard.cs` | `reuse` | Reuse guarded platform atomic promotion and regular-file checks; do not introduce another atomic writer. |
+| Core `Nvt.Core.IO.AtomicFileWriteScope` (0.9.17), `Files/RegularFileGuard.cs` | `reuse` | Reuse Core guarded platform atomic promotion and NFC regular-file checks; the NFC atomic scope copies are removed. |
 | Built-in/profile and IC paths | `reject-duplicate` | No script admission, library dependency or alternate executor is added there. |
 
 ### Versioned library and run-local consent

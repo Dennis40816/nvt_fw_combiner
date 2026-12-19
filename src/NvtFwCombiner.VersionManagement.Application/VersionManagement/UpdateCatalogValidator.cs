@@ -137,8 +137,8 @@ public static class UpdateCatalogValidator
                 issues.Add(new(UpdateCatalogIssueCode.InvalidPackageSize, versionText));
             }
 
-            bool packageHashValid = UpdateSourceRegistrySnapshot.IsLowerSha256(entry.PackageSha256);
-            bool manifestHashValid = UpdateSourceRegistrySnapshot.IsLowerSha256(entry.ReleaseManifestSha256);
+            bool packageHashValid = ContractValidation.IsLowerHex(entry.PackageSha256, 64);
+            bool manifestHashValid = ContractValidation.IsLowerHex(entry.ReleaseManifestSha256, 64);
             if (!packageHashValid || !manifestHashValid)
             {
                 issues.Add(new(UpdateCatalogIssueCode.InvalidSha256, versionText));

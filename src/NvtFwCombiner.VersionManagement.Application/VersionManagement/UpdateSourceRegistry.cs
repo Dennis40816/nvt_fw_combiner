@@ -48,7 +48,7 @@ public sealed record UpdateCatalogPublicationAssertion
     {
         LatestVersion = ManagedAppVersion.Parse(latestVersion);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(catalogSchemaVersion);
-        if (!UpdateSourceRegistrySnapshot.IsLowerSha256(catalogSha256))
+        if (!ContractValidation.IsLowerHex(catalogSha256, 64))
         {
             throw new ArgumentException("Catalog SHA-256 is invalid.", nameof(catalogSha256));
         }
@@ -86,7 +86,7 @@ public sealed class UpdateSourceRegistrySnapshot
         ArgumentNullException.ThrowIfNull(entries);
         if (!string.Equals(registryId, ProductionRegistryId, StringComparison.Ordinal) ||
             publishedAtUtc.Offset != TimeSpan.Zero ||
-            !IsLowerSha256(contentDigest) ||
+            !ContractValidation.IsLowerHex(contentDigest, 64) ||
             entries.Count is < 1 or > 16 ||
             entries.Count(entry => entry.Status == UpdateSourceRegistryEntryStatus.Latest) != 1 ||
             entries.Select(entry => entry.CatalogPath).Distinct(PathComparer).Count() != entries.Count ||
@@ -130,17 +130,6 @@ public sealed class UpdateSourceRegistrySnapshot
                 yield return entry;
             }
         }
-    }
-
-    internal static bool IsLowerSha256(string? value)
-    {
-        return IsLowerHex(value, 64);
-    }
-
-    internal static bool IsLowerHex(string? value, int length)
-    {
-        return value?.Length == length &&
-            value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 
     private static StringComparer PathComparer => OperatingSystem.IsWindows()

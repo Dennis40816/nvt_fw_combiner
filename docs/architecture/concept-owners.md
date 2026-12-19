@@ -25,7 +25,7 @@ The test sees pasted and inline uses. It does not see a second implementation wr
 | Concept | Owner today | Inline uses today | What to do |
 |---|---|---|---|
 | SHA-256 of bytes | `CanonicalSha256.Compute` (Domain) | 81 in 52 files, including the shared owner | Reuse `Compute` for exact byte spans. Its allowance was transferred from `FirmwareMapResolutionResult.Fingerprint.cs`; other inline counts may only shrink. |
-| Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain); `UpdateSourceRegistrySnapshot.IsLowerHex` (VersionManagement) | 3 file allowances: 2 live implementations and the retired catalog codec | Reuse `IsValid` for Domain consumers, including IC-tree receipts, and `UpdateSourceRegistrySnapshot.IsLowerSha256` for VersionManagement SHA-256. Preserve boundary null handling and failures. |
+| Lowercase SHA-256 digest predicate | `CanonicalSha256` (Domain); `Nvt.Core.Launcher.Contracts.ContractValidation.IsLowerHex` (VersionManagement) | 2 file allowances: the Domain implementation and the retired catalog codec | Reuse `IsValid` for Domain consumers, including IC-tree receipts, and `ContractValidation.IsLowerHex(value, 64)` for VersionManagement SHA-256. Preserve boundary null handling and failures. |
 | Hex text of bytes | none yet | 85 in 55 files | Same owner as SHA-256 when the text is a digest. `Convert.ToHexStringLower` is the platform call. |
 | Full path before a guard check | `ProtectedPathGuard` (Infrastructure); `ManagedPathSafety` (version management); `WindowsNoFollowPath` (Platform no-follow custody) | 177 in 86 files | Call a guard. Do not call `Path.GetFullPath` in new code. |
 | Region-kind string to `FirmwareRegionKind` | `FirmwareRegion.ParseKind` (Domain) | 12 arms in 1 file | Family and IC readers share the Domain parser and report errors at their own declaration sites. |
@@ -36,9 +36,9 @@ The digest predicate row was measured after slice a4a. Its ratchet also recogniz
 length-parameterized hex checks so a composed or inline copy cannot bypass the count. Those input sets
 stay distinct. The exact remaining files, including excluded and VersionManagement sites, are named
 in the baseline; their allowances may only shrink.
-VersionManagement keeps its separate dependency boundary: its existing payload hex predicate also
+VersionManagement keeps its separate dependency boundary: Core's public `ContractValidation.IsLowerHex`
 serves package source commits (40 characters) and all managed-version digests (64 characters).
-The Registry's SHA-256 entry delegates to that predicate at width 64. No firmware Domain reference
+Registry, Catalog, package and state admission call that owner directly. No firmware Domain reference
 is added to the Launcher dependency closure. The nine displaced digest implementations have no
 remaining allowance; the retired catalog codec's pre-existing allowance is retained.
 `CanonicalSha256.IsValid(ReadOnlySpan<char>)` is public for Application and Infrastructure consumers
