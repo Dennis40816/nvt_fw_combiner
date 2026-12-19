@@ -73,8 +73,6 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
     internal string Kept => shell.SelectLanguage("Kept from base", "保留基底內容");
     internal string NotWritten => shell.SelectLanguage("Not written", "不寫入");
     internal string Context => shell.SelectLanguage("Context", "相關內容");
-    internal string ScaleUnavailable => shell.SelectLanguage("A shared scale is unavailable; all ranges remain in the list below.",
-        "無法顯示共用刻度；所有範圍仍列於下方清單。");
     internal string Warning => shell.SelectLanguage("Warning", "警告");
     internal string Conflict => shell.SelectLanguage("Conflict", "衝突");
     internal string Partial => shell.SelectLanguage("Partial", "部分替換");
