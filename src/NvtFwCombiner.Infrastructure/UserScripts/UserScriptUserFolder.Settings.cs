@@ -2,7 +2,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NvtFwCombiner.Application.Ports;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.Files;
 
@@ -63,7 +63,7 @@ internal sealed partial class UserScriptUserFolder
         RejectLinkedAncestors(path);
         RegularFileGuard.RequirePath(path);
         // The existing platform scope protects the version's parent through deletion.
-        using IAtomicFileWriteScope custody = AtomicFileWriteScope.Open(path);
+        using AtomicFileWriteScope custody = AtomicFileWriteScope.Open(path);
         RejectLinkedAncestors(path);
         RegularFileGuard.RequirePath(path);
         File.Delete(path);
@@ -73,12 +73,10 @@ internal sealed partial class UserScriptUserFolder
         Func<CancellationToken, ValueTask> beforeReplace, CancellationToken cancellationToken)
     {
         RejectLinkedAncestors(path);
-        using IAtomicFileWriteScope scope = AtomicFileWriteScope.Open(path);
-        await scope.WriteAsync(bytes, LocalFileWriteMode.ReplaceExisting, async token =>
-        {
-            await beforeReplace(token).ConfigureAwait(false);
-            RejectLinkedAncestors(path);
-        }, cancellationToken).ConfigureAwait(false);
+        using AtomicFileWriteScope scope = AtomicFileWriteScope.Open(path);
+        await beforeReplace(cancellationToken).ConfigureAwait(false);
+        RejectLinkedAncestors(path);
+        await scope.WriteAsync(bytes, overwrite: true, cancellationToken).ConfigureAwait(false);
     }
 }
 

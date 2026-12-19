@@ -359,7 +359,7 @@ public sealed class UserScriptInterpreterSettingsTests
         UserScriptCatalog failing = fixture.CreateCatalog(beforeInterpreterSettingsReplace: token =>
         {
             token.ThrowIfCancellationRequested();
-            Assert.NotEmpty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-interpreters.json.*.tmp"));
+            Assert.Empty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-interpreters.json.*.tmp"));
             throw new IOException("Injected failure before settings promotion.");
         });
 
@@ -373,7 +373,7 @@ public sealed class UserScriptInterpreterSettingsTests
         Assert.Empty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), "*.tmp"));
     }
 
-    /// <summary>Cancellation after reservation cannot promote staged settings and still consumes the reserved number.</summary>
+    /// <summary>Cancellation after reservation cannot stage settings and still consumes the reserved number.</summary>
     [Fact]
     public async Task CancellationBeforePromotionPreservesSettingsAndConsumesRevision()
     {
@@ -384,7 +384,7 @@ public sealed class UserScriptInterpreterSettingsTests
         using CancellationTokenSource cancellation = new();
         UserScriptCatalog cancelling = fixture.CreateCatalog(beforeInterpreterSettingsReplace: token =>
         {
-            Assert.NotEmpty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-interpreters.json.*.tmp"));
+            Assert.Empty(Directory.EnumerateFiles(fixture.Workspace.PathFor("user"), ".script-interpreters.json.*.tmp"));
             cancellation.Cancel();
             return ValueTask.FromCanceled(token);
         });
