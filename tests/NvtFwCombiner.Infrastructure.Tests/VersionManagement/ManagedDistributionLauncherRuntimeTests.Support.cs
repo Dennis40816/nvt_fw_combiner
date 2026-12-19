@@ -4,6 +4,11 @@ using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
+using ManagedDistributionPayloadCaptureResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadCaptureResult;
+using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
+using ManagedDistributionPayloadInspectionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadInspectionResult;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

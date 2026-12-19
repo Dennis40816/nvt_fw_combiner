@@ -6,6 +6,8 @@ using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
 using ManagedVersionSeedPolicy = Nvt.Core.Launcher.Coordination.ManagedVersionSeedPolicy;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

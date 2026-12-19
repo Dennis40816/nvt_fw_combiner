@@ -24,7 +24,7 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
         _materializer = new(CoreExperienceDependencies.CreateVersionRepository(PackageLimits),
             SetupLayout, CoreExperienceDependencies.CreateSeedStore, new CoreExperienceDependencies.SetupMarkerCodec(),
             ManagedSetupTransactionCodec.MaximumDocumentBytes, MaximumSetupDescriptorBytes,
-            ManagedImmutableBootstrapIdentity.MaximumExecutableBytes);
+            Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity.MaximumExecutableBytes);
     }
 
     /// <inheritdoc />
@@ -37,7 +37,7 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
 
     /// <inheritdoc />
     public ValueTask<ManagedFirstInstallationMaterializationResult> MaterializeAsync(
-        string managedRoot, string statePathIdentity, IManagedDistributionPayloadCapture payload,
+        string managedRoot, string statePathIdentity, Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture payload,
         FreshInstallationCandidate candidate, VersionManagerState seed, CancellationToken cancellationToken)
     {
         return MaterializeAsync(managedRoot, statePathIdentity, payload, candidate, seed, null, cancellationToken);
@@ -45,15 +45,13 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
 
     /// <inheritdoc />
     public async ValueTask<ManagedFirstInstallationMaterializationResult> MaterializeAsync(
-        string managedRoot, string statePathIdentity, IManagedDistributionPayloadCapture payload,
+        string managedRoot, string statePathIdentity, Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture payload,
         FreshInstallationCandidate candidate, VersionManagerState seed,
         IProgress<ManagedFirstInstallationProgress>? progress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
-        return payload is not CoreExperienceDependencies.PayloadCapture capture
-            ? new(null, ManagedFirstInstallationMaterializationIssue.SourceChanged)
-            : CoreExperienceTranslation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
-                capture.Source, _translation.ToCore(candidate), seed,
-                progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress), cancellationToken).ConfigureAwait(false));
+        return CoreExperienceTranslation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
+            payload, _translation.ToCore(candidate), seed,
+            progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress), cancellationToken).ConfigureAwait(false));
     }
 }
