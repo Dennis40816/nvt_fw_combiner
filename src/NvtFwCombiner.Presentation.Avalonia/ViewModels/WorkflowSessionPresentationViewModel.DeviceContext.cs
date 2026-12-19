@@ -412,42 +412,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             value));
         InvalidateFirmwareNumberMismatch();
         AcceptedFirmwareMismatchSelection? acceptedMismatch = ConsumeAcceptedFirmwareMismatchSelection();
-        InvalidateFirmwareInspection(
-            owner,
-            clearBaseProjection: owner is null or WorkflowInspectionOwner.Replace,
-            clearSlotProjections: true);
-        if (owner is null or WorkflowInspectionOwner.Replace)
-        {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
-        }
-        if (owner == WorkflowInspectionOwner.Merge)
-        {
-            _ = _merge.StageAuthorableModeForCatalogReconciliation(
-                workflowId => IsPublishedWorkflowAuthorable(value, workflowId));
-        }
-        bool replaceModeReconciled = owner == WorkflowInspectionOwner.Replace &&
-            _replace.StageAuthorableModeForCatalogReconciliation(
-                workflowId => IsPublishedWorkflowAuthorable(value, workflowId));
-        if (replaceModeReconciled)
-        {
-            ActivateReplaceModeNumberContext();
-        }
+        InvalidateSelectionContext(owner, clearBaseProjection: true, clearSlotProjections: true);
+        CoordinateSelectionsAfterIcChange(value, owner);
 
-        IsRefreshingFirmwareInspectionContext = true;
-        try
-        {
-            RefreshNumberChoicesForSelectedIc();
-        }
-        finally
-        {
-            IsRefreshingFirmwareInspectionContext = false;
-        }
-
-        RefreshContextState(
-            owner,
-            resetRunResult: true,
-            preserveReplaceSlotFiles: owner == WorkflowInspectionOwner.Replace &&
-                acceptedMismatch?.Context.Owner == WorkflowInspectionOwner.Replace);
+        RefreshContextState(owner, resetRunResult: true, preserveReplaceSlotFiles:
+            owner == WorkflowInspectionOwner.Replace && acceptedMismatch?.Context.Owner == WorkflowInspectionOwner.Replace);
         WorkflowInspectionContext? refreshContext = acceptedMismatch is { } accepted
             ? InspectionContext(accepted.Context.Owner)
             : ActiveInspectionContext;
@@ -466,13 +435,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 Text.FormatFirmwareSelectionNotRetainedToast(Path.GetFileName(missingSelection.Path)));
         }
 
-        _ = refreshContext?.Owner switch
-        {
-            WorkflowInspectionOwner.Merge => RefreshSelectedMergeFirmwareInspectionsAsync(acceptedMismatchSlotId),
-            WorkflowInspectionOwner.Replace => RefreshSelectedReplaceFirmwareInspectionsAsync(acceptedMismatchSlotId),
-            null => Task.CompletedTask,
-            _ => throw new InvalidOperationException("Unknown workflow inspection owner."),
-        };
+        StartSelectionFirmwareInspections(refreshContext?.Owner, acceptedMismatchSlotId);
         StoreWorkflowPageContext(owner, SelectedIc, SelectedNumber);
     }
 
@@ -506,17 +469,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             value,
             SelectedIc));
 
-        bool clearSlotProjections = owner is not WorkflowInspectionOwner.Replace &&
-            _merge.IsAbCodeMergeModeSelected && _merge.HasAbMergeTopologyChoices;
-        InvalidateFirmwareInspection(owner, clearSlotProjections: clearSlotProjections);
-        if (owner is null or WorkflowInspectionOwner.Replace)
-        {
-            _replace.InvalidateCtrlRamFirmwareVersionContextState();
-        }
+        InvalidateSelectionContext(owner, clearBaseProjection: false, clearSlotProjections:
+            owner is not WorkflowInspectionOwner.Replace &&
+            _merge.IsAbCodeMergeModeSelected && _merge.HasAbMergeTopologyChoices);
         OnPropertyChanged(nameof(SelectedNumberChoice));
-        RefreshContextState(
-            owner,
-            resetRunResult: true,
+        RefreshContextState(owner, resetRunResult: true,
             preserveReplaceSlotFiles: owner is null or WorkflowInspectionOwner.Replace);
         if (owner is not WorkflowInspectionOwner.Replace)
         {
@@ -529,12 +486,58 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         if (ActiveInspectionContext is { IsCtrlRamReplace: true } context &&
             InspectionSlots(context).Any(static slot => slot.HasFile))
         {
-            _ = RefreshSelectedReplaceFirmwareInspectionsAsync();
+            StartSelectionFirmwareInspections(WorkflowInspectionOwner.Replace, null);
         }
         else if (!IsApplyingFirmwareInspectionContext)
         {
             RefreshCtrlRamDisplayFromInspection();
         }
+    }
+
+    private void InvalidateSelectionContext(WorkflowInspectionOwner? owner,
+        bool clearBaseProjection, bool clearSlotProjections)
+    {
+        InvalidateFirmwareInspection(owner, clearBaseProjection, clearSlotProjections);
+        if (owner is null or WorkflowInspectionOwner.Replace)
+        {
+            _replace.InvalidateCtrlRamFirmwareVersionContextState();
+        }
+    }
+
+    private void CoordinateSelectionsAfterIcChange(string value, WorkflowInspectionOwner? owner)
+    {
+        if (owner == WorkflowInspectionOwner.Merge)
+        {
+            _ = _merge.StageAuthorableModeForCatalogReconciliation(
+                workflowId => IsPublishedWorkflowAuthorable(value, workflowId));
+        }
+        if (owner == WorkflowInspectionOwner.Replace &&
+            _replace.StageAuthorableModeForCatalogReconciliation(
+                workflowId => IsPublishedWorkflowAuthorable(value, workflowId)))
+        {
+            ActivateReplaceModeNumberContext();
+        }
+
+        IsRefreshingFirmwareInspectionContext = true;
+        try
+        {
+            RefreshNumberChoicesForSelectedIc();
+        }
+        finally
+        {
+            IsRefreshingFirmwareInspectionContext = false;
+        }
+    }
+
+    private void StartSelectionFirmwareInspections(WorkflowInspectionOwner? owner, string? acceptedMismatchSlotId)
+    {
+        _ = owner switch
+        {
+            WorkflowInspectionOwner.Merge => RefreshSelectedMergeFirmwareInspectionsAsync(acceptedMismatchSlotId),
+            WorkflowInspectionOwner.Replace => RefreshSelectedReplaceFirmwareInspectionsAsync(acceptedMismatchSlotId),
+            null => Task.CompletedTask,
+            _ => throw new InvalidOperationException("Unknown workflow inspection owner."),
+        };
     }
 
     private void RefreshAbMergeInputsAfterTopologyChange()
