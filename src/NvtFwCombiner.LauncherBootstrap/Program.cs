@@ -1,5 +1,6 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using ImmutableBootstrapExitCodeCodec = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitCodeCodec;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
 
 namespace NvtFwCombiner.LauncherBootstrap;
 

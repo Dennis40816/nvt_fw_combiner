@@ -6,6 +6,7 @@ using Avalonia.Platform.Storage;
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
 
 namespace NvtFwCombiner.DistributionLauncher;
 

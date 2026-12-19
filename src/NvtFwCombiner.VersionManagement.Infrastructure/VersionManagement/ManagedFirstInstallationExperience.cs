@@ -2,9 +2,9 @@
 
 using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Persistence;
+using Nvt.Core.Launcher.Transport;
 using S = Nvt.Core.Launcher.Setup;
 using P = Nvt.Core.Launcher.Persistence;
-using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -17,7 +17,7 @@ public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallati
     /// <summary>Creates the Core flow with NFC's product adapters and existing startup port.</summary>
     public ManagedFirstInstallationExperience(
         string statePathIdentity, JsonVersionManagerStateStore stateStore,
-        IManagedInstallationRootProbe rootProbe, IManagedDistributionPayloadSource payloadSource,
+        S.IManagedInstallationRootProbe rootProbe, S.IManagedDistributionPayloadSource payloadSource,
         IFreshInstallationCandidateSource candidateSource, IManagedFirstInstallationRootMaterializer rootMaterializer,
         IImmutableBootstrapLeaseHandoff handoff, TimeProvider? timeProvider = null)
         : this(statePathIdentity, stateStore, rootProbe, payloadSource, candidateSource, rootMaterializer,
@@ -28,18 +28,17 @@ public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallati
 
     internal ManagedFirstInstallationExperience(
         string statePathIdentity, IVersionManagerStateStore stateStore,
-        IManagedInstallationRootProbe rootProbe, IManagedDistributionPayloadSource payloadSource,
+        S.IManagedInstallationRootProbe rootProbe, S.IManagedDistributionPayloadSource payloadSource,
         IFreshInstallationCandidateSource candidateSource, IManagedFirstInstallationRootMaterializer rootMaterializer,
         IImmutableBootstrapLeaseHandoff handoff, TimeProvider? timeProvider,
         Func<TimeSpan, CancellationToken, ValueTask<P.VersionManagerWriteLeaseResult>> acquireWriter)
     {
         _experience = new(statePathIdentity,
             new CoreExperienceDependencies.StateStore(stateStore, statePathIdentity, acquireWriter),
-            new CoreExperienceDependencies.RecoveryRootProbe(rootProbe),
-            new CoreExperienceDependencies.FirstInstallationPayloadSource(payloadSource),
+            rootProbe, payloadSource,
             new CoreExperienceDependencies.FirstInstallationCandidateSource(candidateSource, _translation),
             new CoreExperienceDependencies.FirstInstallationMaterializer(rootMaterializer, _translation),
-            new CoreExperienceDependencies.FirstInstallationHandoff(handoff), timeProvider);
+            handoff, timeProvider);
     }
 
     /// <summary>Prepares the immutable user-reviewed plan through Core.</summary>
@@ -50,7 +49,7 @@ public sealed class ManagedFirstInstallationExperience : IManagedFirstInstallati
             managedRoot, cancellationToken).ConfigureAwait(false);
         return new(result.Plan is { } plan
                 ? new(plan, plan.ManagedRoot, plan.StatePathIdentity,
-                    ToNfc(plan.Payload), _translation.ToNfc(plan.Candidate)) : null,
+                    plan.Payload, _translation.ToNfc(plan.Candidate)) : null,
             (ManagedFirstInstallationOutcome)result.Outcome);
     }
 

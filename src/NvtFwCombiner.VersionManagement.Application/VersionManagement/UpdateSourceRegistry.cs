@@ -134,7 +134,13 @@ public sealed class UpdateSourceRegistrySnapshot
 
     internal static bool IsLowerSha256(string? value)
     {
-        return ManagedDistributionPayloadIdentity.IsLowerHex(value, 64);
+        return IsLowerHex(value, 64);
+    }
+
+    internal static bool IsLowerHex(string? value, int length)
+    {
+        return value?.Length == length &&
+            value.All(static character => character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
     }
 
     private static StringComparer PathComparer => OperatingSystem.IsWindows()

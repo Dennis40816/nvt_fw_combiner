@@ -1,6 +1,7 @@
 using Avalonia;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
 
 namespace NvtFwCombiner.DistributionLauncher;
 

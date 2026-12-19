@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
+using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
+using ManagedInstallationRootStatus = Nvt.Core.Launcher.Setup.ManagedInstallationRootStatus;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

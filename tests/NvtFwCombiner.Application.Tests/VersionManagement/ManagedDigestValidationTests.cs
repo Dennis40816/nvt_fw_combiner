@@ -33,7 +33,7 @@ public sealed class ManagedDigestValidationTests
     [MemberData(nameof(HexInputs))]
     public void LowercaseHexPreservesExactWidthAndAlphabet(string? value, int length, bool expected)
     {
-        Assert.Equal(expected, ManagedDistributionPayloadIdentity.IsLowerHex(value, length));
+        Assert.Equal(expected, UpdateSourceRegistrySnapshot.IsLowerHex(value, length));
     }
 
     /// <summary>The Registry SHA-256 entry never admits a source commit as a digest.</summary>

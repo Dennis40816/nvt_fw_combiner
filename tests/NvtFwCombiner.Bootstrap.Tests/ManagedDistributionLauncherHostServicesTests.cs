@@ -1,7 +1,9 @@
 using Nvt.Core.Launcher.Recovery;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
+using ManagedLauncherEntryResult = Nvt.Core.Launcher.Setup.ManagedLauncherEntryResult;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 

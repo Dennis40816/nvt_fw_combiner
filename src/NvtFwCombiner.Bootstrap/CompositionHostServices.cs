@@ -23,6 +23,10 @@ using NvtFwCombiner.Infrastructure.Time;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using IApplicationReadySignal = Nvt.Core.Launcher.Coordination.IApplicationReadySignal;
+using IInheritedManagedProcessLifetimeCapture = Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
 using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 

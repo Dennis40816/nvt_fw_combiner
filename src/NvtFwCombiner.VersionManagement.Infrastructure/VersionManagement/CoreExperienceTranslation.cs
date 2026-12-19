@@ -205,36 +205,6 @@ internal sealed class CoreExperienceTranslation
         FileSystemManagedFirstInstallationRootMaterializer.DistributionLauncherFileName,
         FileSystemManagedFirstInstallationRootMaterializer.SeedFileName, ".nfc-setup-probe-");
 
-    internal static C.ManagedImmutableBootstrapIdentity ToCore(A.ManagedImmutableBootstrapIdentity value)
-    {
-        return C.ManagedImmutableBootstrapIdentity.Create(Product, value.FileName, value.Length, value.Sha256);
-    }
-
-    internal static A.ImmutableBootstrapStartResult ToNfc(Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult value)
-    {
-#pragma warning disable CA2000 // The returned result transfers receipt custody to the NFC caller.
-        return new(value.Launch is { } launch ? new CoreExperienceDependencies.BootstrapLaunch(launch) : null,
-            (A.ImmutableBootstrapStartIssue)value.Issue);
-#pragma warning restore CA2000
-    }
-
-    internal static A.ManagedImmutableBootstrapIdentity ToNfc(C.ManagedImmutableBootstrapIdentity value)
-    {
-        return new(value.FileName, value.Length, value.Sha256);
-    }
-
-    internal static S.ManagedDistributionPayloadIdentity ToCore(A.ManagedDistributionPayloadIdentity value)
-    {
-        return new(MaximumSetupDescriptorBytes, value.LauncherVersion, value.SourceCommit,
-            value.LauncherSize, value.LauncherSha256, value.DescriptorSize, value.DescriptorSha256, ToCore(value.Bootstrap));
-    }
-
-    internal static A.ManagedDistributionPayloadIdentity ToNfc(S.ManagedDistributionPayloadIdentity value)
-    {
-        return new(value.LauncherVersion, value.SourceCommit, value.LauncherSize, value.LauncherSha256,
-            value.DescriptorSize, value.DescriptorSha256, ToNfc(value.Bootstrap));
-    }
-
     internal static A.ManagedFirstInstallationProgress ToNfc(S.ManagedFirstInstallationProgress value)
     {
         return new((A.ManagedFirstInstallationProgressStage)value.Stage, value.CompletedWork, value.TotalWork);

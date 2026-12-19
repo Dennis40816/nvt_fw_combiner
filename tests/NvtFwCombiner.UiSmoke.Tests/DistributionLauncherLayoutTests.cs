@@ -11,6 +11,7 @@ using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
