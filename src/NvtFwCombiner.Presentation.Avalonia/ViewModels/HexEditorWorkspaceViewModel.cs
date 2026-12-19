@@ -307,7 +307,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         IsSaveConfirmationOpen = false;
     }
 
-    private void ApplyOperation(RawBinaryEditorOperationResult result, long? selectedAddress)
+    private void ApplyOperation(RawBinaryEditorOperationResult result, long? selectedAddress, bool updateHistoryFeedback = false)
     {
         if (result.Issue is { } issue)
         {
@@ -320,7 +320,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         SearchResult = null;
         RefreshChangeTracking();
         ViewportStartRow = Math.Min(ViewportStartRow, DocumentScrollMaximum);
-        RefreshViewportSnapshot();
+        RefreshViewportSnapshot(updateHistoryFeedback);
         if (selectedAddress is long address)
         {
             UpdateSelection(IsInDocument(address) ? address : null);
@@ -341,17 +341,21 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         RefreshViewportSnapshot();
     }
 
-    private void RefreshViewportSnapshot()
+    private void RefreshViewportSnapshot(bool updateHistoryFeedback = false)
     {
         _selections.Clear();
-        if (TotalRowCount == 0)
+        long start = checked((long)ViewportStartRow * BytesPerRow);
+        RawBinaryEditorViewport? page = TotalRowCount == 0 ? null : _editor.CreatePage(start, VisibleRowCount);
+        if (updateHistoryFeedback)
+        {
+            UpdateHistoryFeedback(page?.Rows ?? []);
+        }
+        if (page is null)
         {
             ViewportSnapshot = HexViewportSnapshot.Empty(HexViewportCapabilityProfile.RawEditor, AddressSpace);
         }
         else
         {
-            long start = checked((long)ViewportStartRow * BytesPerRow);
-            RawBinaryEditorViewport page = _editor.CreatePage(start, VisibleRowCount);
             if (page.Issue is { } issue)
             {
                 EditorStatus = DescribeIssue(issue);
