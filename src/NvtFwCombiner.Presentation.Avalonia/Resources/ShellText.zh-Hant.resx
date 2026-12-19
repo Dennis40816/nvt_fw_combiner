@@ -1067,7 +1067,9 @@
     <value>搜尋 ASCII</value>
   </data>
   <data name="HexEditorAsciiSearchNotFoundDetail" xml:space="preserve">
-    <value>目前記憶體 BIN 中找不到 ASCII 文字。</value>
+    <value>找不到指定的 ASCII 文字。
+搜尋文字：{0}；記憶體內 BIN：{1} 位元組。
+請輸入其他 ASCII 文字。</value>
   </data>
   <data name="HexEditorAsciiSearchWrappedLabel" xml:space="preserve">
     <value>已從開頭繼續搜尋。</value>
@@ -1148,7 +1150,8 @@
     <value>編輯 byte</value>
   </data>
   <data name="HexEditorFileOperationFailedDetail" xml:space="preserve">
-    <value>無法完成 BIN 操作。</value>
+    <value>無法完成 Hex 操作。
+請重試編輯。</value>
   </data>
   <data name="HexEditorFillGuidance" xml:space="preserve">
     <value>以單一 byte 填滿 Start 至 End 的所有位址。</value>
@@ -1169,7 +1172,9 @@
     <value>A5 5A 或 FF</value>
   </data>
   <data name="HexEditorInputExceedsRangeDetail" xml:space="preserve">
-    <value>輸入 bytes 太多：覆寫會從 Start 開始，最後一個 byte 不得超過 End。</value>
+    <value>輸入的位元組超出選取範圍。
+選取範圍：{0} 至 {1}，包含兩端。
+請減少輸入的位元組。</value>
   </data>
   <data name="HexEditorInsertByteCountLabel" xml:space="preserve">
     <value>Byte 數量</value>
@@ -1190,28 +1195,42 @@
     <value>允許範圍：1 至 {0:N0} bytes</value>
   </data>
   <data name="HexEditorInvalidAddressDetail" xml:space="preserve">
-    <value>請以 0xABCDEF 格式輸入有效且在範圍內的十六進位位址。</value>
+    <value>位址格式無效。
+Start：{0}；End：{1}；記憶體內 BIN：{2} 位元組。
+請以 0x 前綴輸入記憶體內 BIN 範圍內的位址。</value>
   </data>
   <data name="HexEditorInvalidAsciiSearchDetail" xml:space="preserve">
-    <value>請輸入可顯示的 ASCII 文字。</value>
+    <value>搜尋文字含有不支援的字元。
+可接受的格式：可列印的 ASCII 文字。
+請在尋找 ASCII 中輸入可列印的 ASCII 文字。</value>
   </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
-    <value>Byte 數量必須位於支援的插入上限內。</value>
+    <value>無法插入指定數量的位元組。
+指定數量：{0}；單次插入上限：{1}；目前 BIN：{2} 位元組。
+請輸入較小的正整數。</value>
   </data>
   <data name="HexEditorInvalidByteDetail" xml:space="preserve">
-    <value>請輸入一個十六進位 byte，例如 A5。</value>
+    <value>位元組值無效。
+輸入值：{0}。
+請輸入一個十六進位位元組，例如 A5。</value>
   </data>
   <data name="HexEditorInvalidRangeDetail" xml:space="preserve">
-    <value>Start 與 End 必須形成 BIN 內有效的含頭含尾範圍。</value>
+    <value>選取範圍無效。
+Start：{0}；End：{1}；BIN 長度：{2} 位元組。
+請將 End 設在 Start 或其後，且位於 BIN 範圍內。</value>
   </data>
   <data name="HexEditorNoChangedBlocksDetail" xml:space="preserve">
     <value>套用修改後會列在這裡，方便快速跳轉。</value>
   </data>
   <data name="HexEditorNothingToRedoDetail" xml:space="preserve">
-    <value>沒有可重做的修改。</value>
+    <value>沒有可重做的變更。
+重做記錄：{0} 筆變更。
+請先選擇復原，再使用重做。</value>
   </data>
   <data name="HexEditorNothingToUndoDetail" xml:space="preserve">
-    <value>沒有可復原的記憶體修改。</value>
+    <value>沒有可復原的變更。
+復原記錄：{0} 筆變更。
+請先編輯，再使用復原。</value>
   </data>
   <data name="HexEditorOverwriteGuidance" xml:space="preserve">
     <value>由 Start 起依序覆寫輸入的 bytes；可少於選取範圍，但不得超過 End。</value>
@@ -4100,4 +4119,82 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="RuleRangesRequired" xml:space="preserve"><value>請先填好來源範圍。</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。請檢查檔案後再試一次。</value></data>
+  <data name="HexEditorAddressOutOfRangeDetail" xml:space="preserve">
+    <value>位址超出記憶體內 BIN 的範圍。
+Start：{0}；End：{1}；記憶體內 BIN：{2} 位元組。
+請以 0x 前綴輸入記憶體內 BIN 範圍內的位址。</value>
+  </data>
+  <data name="HexEditorInvalidBytesDetail" xml:space="preserve">
+    <value>位元組序列無效。
+輸入值：{0}。
+請輸入完整的十六進位位元組配對，例如 A5 5A。</value>
+  </data>
+  <data name="HexEditorFileOperationFailedContextDetail" xml:space="preserve">
+    <value>無法完成 Hex 操作。
+選取路徑：{0}。
+{1}</value>
+  </data>
+  <data name="HexEditorRetryOpenAction" xml:space="preserve">
+    <value>請重試開啟 BIN。</value>
+  </data>
+  <data name="HexEditorRetrySaveAction" xml:space="preserve">
+    <value>請重試另存新檔…</value>
+  </data>
+  <data name="HexEditorNoBinSelectedDetail" xml:space="preserve">
+    <value>尚未選取 BIN。
+請選擇瀏覽以選取 BIN。</value>
+  </data>
+  <data name="HexEditorNoParentFolderDetail" xml:space="preserve">
+    <value>BIN 沒有可用的上層資料夾。
+選取路徑：{0}。
+請選取本機資料夾中的 BIN。</value>
+  </data>
+  <data name="HexEditorDocumentTooLargeDetail" xml:space="preserve">
+    <value>BIN 過大，無法在 Hex Editor 中開啟。
+選取的 BIN：{0}；上限：{2} 位元組。
+請選取較小的 BIN。</value>
+  </data>
+  <data name="HexEditorOpenFailedDetail" xml:space="preserve">
+    <value>無法開啟 BIN。
+選取的 BIN：{0}。
+請選取可讀取的 BIN。</value>
+  </data>
+  <data name="HexEditorNoExportDocumentDetail" xml:space="preserve">
+    <value>尚未開啟可匯出的 BIN。
+請選擇瀏覽以開啟 BIN。</value>
+  </data>
+  <data name="HexEditorNoOutputDestinationDetail" xml:space="preserve">
+    <value>尚未選取輸出目的地。
+請在另存新檔…中選取目的地。</value>
+  </data>
+  <data name="HexEditorSourceReadOnlyDetail" xml:space="preserve">
+    <value>編輯後的 BIN 無法取代來源 BIN。
+來源：{1}；輸出：{0}。
+請選擇其他輸出路徑。</value>
+  </data>
+  <data name="HexEditorInvalidOutputDestinationDetail" xml:space="preserve">
+    <value>輸出目的地無效。
+選取的目的地：{0}。
+請選擇有效資料夾中的 BIN 檔名。</value>
+  </data>
+  <data name="HexEditorOutputExistsDetail" xml:space="preserve">
+    <value>輸出目的地已有 BIN。
+輸出：{0}。
+請選擇其他輸出檔名。</value>
+  </data>
+  <data name="HexEditorSaveFailedDetail" xml:space="preserve">
+    <value>無法儲存編輯後的 BIN。
+輸出：{0}。
+請選擇可寫入的新輸出路徑。</value>
+  </data>
+  <data name="HexEditorInvalidAddressValueDetail" xml:space="preserve">
+    <value>位址格式無效。
+位址：{0}；記憶體內 BIN：{2} 位元組。
+請以 0x 前綴輸入記憶體內 BIN 範圍內的位址。</value>
+  </data>
+  <data name="HexEditorAddressOutOfRangeValueDetail" xml:space="preserve">
+    <value>位址超出記憶體內 BIN 的範圍。
+位址：{0}；記憶體內 BIN：{2} 位元組。
+請以 0x 前綴輸入記憶體內 BIN 範圍內的位址。</value>
+  </data>
 </root>

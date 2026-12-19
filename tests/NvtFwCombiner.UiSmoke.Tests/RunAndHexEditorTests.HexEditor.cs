@@ -338,8 +338,8 @@ public sealed partial class RunAndHexEditorTests
         editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.True(editor.HasEditFeedback);
-        Assert.Equal(editor.Text.HexEditorInputExceedsRangeDetail, editor.EditFeedback);
-        Assert.Equal(editor.Text.HexEditorInputExceedsRangeDetail, editor.EditNotice);
+        Assert.Equal(editor.Text.FormatInvariant(nameof(editor.Text.HexEditorInputExceedsRangeDetail), editor.RangeStartAddress, editor.RangeEndAddress), editor.EditFeedback);
+        Assert.Equal(editor.EditFeedback, editor.EditNotice);
         Assert.Equal((byte)0xA5, editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue);
         Assert.Equal((byte)0x20, editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue);
         Assert.Equal((byte)0x30, editor.ViewportSnapshot.Rows[0].Cells[2].PrimaryValue);

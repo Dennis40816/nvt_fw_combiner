@@ -1,0 +1,199 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Application.HexEditor;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+/// <summary>Localized Hex diagnostics retain caller facts without exposing adapter diagnostics.</summary>
+[Collection(UiAvaloniaRuntimeCollection.Name)]
+public sealed class HexEditorMessageTests
+{
+    /// <summary>Each typed editing outcome selects its own localized message and retained facts.</summary>
+    [Theory]
+    [InlineData(RawBinaryEditorIssueCode.InvalidAddress, "HexEditorInvalidAddressDetail")]
+    [InlineData(RawBinaryEditorIssueCode.AddressOutOfRange, "HexEditorAddressOutOfRangeDetail")]
+    [InlineData(RawBinaryEditorIssueCode.InvalidHexByte, "HexEditorInvalidByteDetail")]
+    [InlineData(RawBinaryEditorIssueCode.InvalidHexBytes, "HexEditorInvalidBytesDetail")]
+    [InlineData(RawBinaryEditorIssueCode.InvalidRange, "HexEditorInvalidRangeDetail")]
+    [InlineData(RawBinaryEditorIssueCode.InputExceedsRange, "HexEditorInputExceedsRangeDetail")]
+    [InlineData(RawBinaryEditorIssueCode.InvalidByteCount, "HexEditorInvalidByteCountDetail")]
+    [InlineData(RawBinaryEditorIssueCode.NothingToUndo, "HexEditorNothingToUndoDetail")]
+    [InlineData(RawBinaryEditorIssueCode.NothingToRedo, "HexEditorNothingToRedoDetail")]
+    [InlineData(RawBinaryEditorIssueCode.InvalidAsciiText, "HexEditorInvalidAsciiSearchDetail")]
+    [InlineData(RawBinaryEditorIssueCode.AsciiTextNotFound, "HexEditorAsciiSearchNotFoundDetail")]
+    public async Task EditingIssuesUseLocalizedFacts(RawBinaryEditorIssueCode code, string key)
+    {
+        using var workspace = TempWorkspace.Create("hex-message-facts");
+        string source = workspace.Write("source.bin", [0x10, 0x20, 0x30]);
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            var editor = new HexEditorWorkspaceViewModel(
+                ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+            editor.RangeStartAddress = "0x2";
+            editor.RangeEndAddress = "0x1";
+            editor.RangeValue = "F";
+            editor.AsciiSearchText = "missing";
+            editor.InsertByteCount = 17;
+            string expected =
+                code is RawBinaryEditorIssueCode.InvalidAddress or RawBinaryEditorIssueCode.AddressOutOfRange
+                    or RawBinaryEditorIssueCode.InvalidRange
+                    ? editor.Text.FormatInvariant(key, "0x2", "0x1", 3)
+                : code is RawBinaryEditorIssueCode.InvalidHexByte or RawBinaryEditorIssueCode.InvalidHexBytes
+                    ? editor.Text.FormatInvariant(key, "F")
+                : code == RawBinaryEditorIssueCode.InputExceedsRange
+                    ? editor.Text.FormatInvariant(key, "0x2", "0x1")
+                : code == RawBinaryEditorIssueCode.InvalidByteCount
+                    ? editor.Text.FormatInvariant(key, 17, editor.MaximumInsertByteCount, 3)
+                : code is RawBinaryEditorIssueCode.NothingToUndo or RawBinaryEditorIssueCode.NothingToRedo
+                    ? editor.Text.FormatInvariant(key, 0)
+                : code == RawBinaryEditorIssueCode.AsciiTextNotFound
+                    ? editor.Text.FormatInvariant(key, "missing", 3)
+                : editor.Text.Get(key);
+            Assert.Equal(expected, editor.DescribeIssue(new RawBinaryEditorIssue(code)));
+            Assert.Equal(3, expected.Split('\n').Length);
+        }
+    }
+
+    /// <summary>A one-byte insert from the context menu names one byte, not the count left in the insert prompt.</summary>
+    [Fact]
+    public async Task OneByteInsertFailureNamesTheRequestedCount()
+    {
+        using var workspace = TempWorkspace.Create("hex-message-one-byte");
+        string source = workspace.Write("source.bin", [0x10, 0x20, 0x30]);
+        var editor = new HexEditorWorkspaceViewModel(
+            ShellTextResources.For(ShellLanguage.English), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+        await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+        editor.InsertByteCount = 17;
+        string message = editor.DescribeIssue(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidByteCount), null, 1);
+        Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", 1, editor.MaximumInsertByteCount, 3), message);
+    }
+
+    /// <summary>Legacy adapter sentences map as whole messages; their text never becomes visible.</summary>
+    [Theory]
+    [InlineData("Select a BIN file to open in Hex Editor.", false, "HexEditorNoBinSelectedDetail", 2)]
+    [InlineData("The selected BIN path has no usable parent folder.", false, "HexEditorNoParentFolderDetail", 3)]
+    [InlineData("The selected BIN exceeds the 8388608 byte Hex Editor limit.", false, "HexEditorDocumentTooLargeDetail", 3)]
+    [InlineData("The selected BIN could not be opened.", false, "HexEditorOpenFailedDetail", 3)]
+    [InlineData("Open a BIN before exporting an edited copy.", true, "HexEditorNoExportDocumentDetail", 2)]
+    [InlineData("Choose a new BIN output path.", true, "HexEditorNoOutputDestinationDetail", 2)]
+    [InlineData("Choose a valid new BIN output path.", true, "HexEditorInvalidOutputDestinationDetail", 3)]
+    [InlineData("The output BIN was not written. Choose a new writable path that does not already exist.", true, "HexEditorSaveFailedDetail", 3)]
+    public void FileFailuresUseLocalizedResources(string diagnostic, bool isSave, string key, int lines)
+    {
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            var editor = new HexEditorWorkspaceViewModel(
+                ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            string message = editor.DescribeFileFailure(RawBinaryEditorFileResult.Failure(diagnostic), "selected.bin", isSave);
+            Assert.Equal(editor.Text.FormatInvariant(key, "selected.bin", null, RawBinaryEditorSession.MaximumDocumentLength), message);
+            Assert.Equal(lines, message.Split('\n').Length);
+        }
+    }
+
+    /// <summary>Unknown adapter diagnostics are replaced by a contextual retry instruction.</summary>
+    [Theory]
+    [InlineData(false, "HexEditorRetryOpenAction")]
+    [InlineData(true, "HexEditorRetrySaveAction")]
+    public void UnknownFileFailureKeepsOnlyCallerContext(bool isSave, string actionKey)
+    {
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            var editor = new HexEditorWorkspaceViewModel(
+                ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorFileOperationFailedContextDetail", "selected.bin", editor.Text.Get(actionKey)),
+                editor.DescribeFileFailure(RawBinaryEditorFileResult.Failure("raw diagnostic"), "selected.bin", isSave));
+            Assert.Equal(2, editor.Text.HexEditorFileOperationFailedDetail.Split('\n').Length);
+        }
+    }
+
+    /// <summary>Real submissions retain the correct field values and leave the narrow status at its headline.</summary>
+    [Fact]
+    public async Task CommandsRetainSubmittedValuesAndSeparateHeadlineFromTooltip()
+    {
+        using var workspace = TempWorkspace.Create("hex-message-commands");
+        string source = workspace.Write("source.bin", [0x10, 0x20, 0x30]);
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            var editor = new HexEditorWorkspaceViewModel(
+                ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+            editor.ViewportAddress = "0x3";
+            editor.GoToCommand.Execute(null);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", "0x3", "0x0", 3), editor.EditorStatus);
+            Assert.Equal(editor.EditorStatus.Split('\n')[0], editor.EditorStatusHeadline);
+            editor.ViewportAddress = "bad";
+            editor.GoToCommand.Execute(null);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidAddressValueDetail", "bad", "0x0", 3), editor.EditorStatus);
+            editor.BeginByteEditCommand.Execute(0L);
+            editor.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(0, "F"));
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteDetail", "F"), editor.EditorStatus);
+            editor.CancelByteEditCommand.Execute(0L);
+            editor.RangeStartAddress = "0x0";
+            editor.RangeEndAddress = "0x2";
+            editor.RangeValue = "A5 F";
+            editor.ApplyRangeEditCommand.Execute(null);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidBytesDetail", "A5 F"), editor.EditNotice);
+            editor.IsFillModeSelected = true;
+            editor.RangeValue = "F";
+            editor.ApplyRangeEditCommand.Execute(null);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteDetail", "F"), editor.EditNotice);
+            editor.IsFillModeSelected = false;
+            editor.RangeValue = "A5 5A";
+            editor.ApplyRangeEditCommand.Execute(null);
+            Assert.False(editor.HasEditFeedback);
+            Assert.Equal((byte)0x5A, editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue);
+            await editor.SaveAsAsync(source, TestContext.Current.CancellationToken);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorSourceReadOnlyDetail", source, source, RawBinaryEditorSession.MaximumDocumentLength), editor.EditorStatus);
+            string existing = workspace.Write("existing.bin", [0xFF]);
+            await editor.SaveAsAsync(existing, TestContext.Current.CancellationToken);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorOutputExistsDetail", existing, source, RawBinaryEditorSession.MaximumDocumentLength), editor.EditorStatus);
+            editor.AsciiSearchText = "absent";
+            await editor.FindAsciiCommand.ExecuteAsync(null);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorAsciiSearchNotFoundDetail", "absent", 3), editor.EditorStatus);
+            editor.AsciiSearchText = "中文";
+            await editor.FindAsciiCommand.ExecuteAsync(null);
+            Assert.Equal(editor.Text.HexEditorInvalidAsciiSearchDetail, editor.EditorStatus);
+            editor.RequestInsertBytesBeforeCommand.Execute(0L);
+            editor.InsertByteCount = 0;
+            editor.ConfirmInsertBytesCommand.Execute(null);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", 0, editor.MaximumInsertByteCount, 3), editor.InsertBytesFeedback);
+        }
+    }
+
+    /// <summary>The existing status binding renders only the headline and keeps all three lines in its tooltip.</summary>
+    [AvaloniaFact]
+    public async Task StatusLabelUsesHeadlineAndExistingTooltip()
+    {
+        using var workspace = TempWorkspace.Create("hex-message-status");
+        string source = workspace.Write("source.bin", [0x10]);
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            var editor = new HexEditorWorkspaceViewModel(
+                ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+            var panel = new HexEditorPanel { DataContext = editor };
+            var window = new Window { Content = panel };
+            try
+            {
+                window.Show();
+                editor.ViewportAddress = "0x2";
+                editor.GoToCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                TextBlock label = Assert.Single(panel.GetVisualDescendants().OfType<TextBlock>(),
+                    label => label.Text == editor.EditorStatusHeadline);
+                Assert.Equal(editor.EditorStatus, ToolTip.GetTip(label));
+                Assert.DoesNotContain('\n', label.Text!);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+}

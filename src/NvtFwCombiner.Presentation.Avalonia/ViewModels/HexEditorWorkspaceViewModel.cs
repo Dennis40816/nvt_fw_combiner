@@ -97,7 +97,10 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     public partial string? SourcePath { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditorStatusHeadline))]
     public partial string EditorStatus { get; set; } = string.Empty;
+
+    public string EditorStatusHeadline => EditorStatus.Split('\n')[0];
 
     public string SourceName => string.IsNullOrWhiteSpace(SourcePath)
         ? Text.NoBinSelectedLabel
@@ -175,9 +178,11 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     [RelayCommand]
     private void GoTo()
     {
-        if (!RawBinaryEditorSession.TryParseAddress(ViewportAddress, out long address) || !IsInDocument(address))
+        bool parsed = RawBinaryEditorSession.TryParseAddress(ViewportAddress, out long address);
+        if (!parsed || !IsInDocument(address))
         {
-            EditorStatus = Text.HexEditorInvalidAddressDetail;
+            EditorStatus = DescribeIssue(new RawBinaryEditorIssue(parsed
+                ? RawBinaryEditorIssueCode.AddressOutOfRange : RawBinaryEditorIssueCode.InvalidAddress), ViewportAddress);
             return;
         }
 
@@ -245,7 +250,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
             ActiveInlineEditAddress = null;
         }
 
-        ApplyOperation(result, request.Address);
+        ApplyOperation(result, request.Address, request.Value);
     }
 
     [RelayCommand]
@@ -310,11 +315,12 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         IsSaveConfirmationOpen = false;
     }
 
-    private void ApplyOperation(RawBinaryEditorOperationResult result, long? selectedAddress, bool updateHistoryFeedback = false)
+    private void ApplyOperation(RawBinaryEditorOperationResult result, long? selectedAddress, string? submittedValue = null, bool updateHistoryFeedback = false)
     {
         if (result.Issue is { } issue)
         {
-            EditorStatus = DescribeIssue(issue);
+            // The only count failure that reaches here is the one-byte insert of the context menu.
+            EditorStatus = DescribeIssue(issue, submittedValue, requestedByteCount: 1);
             return;
         }
 
