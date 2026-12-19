@@ -6,10 +6,12 @@ using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Nvt.Core.Processes;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
+using IInheritedManagedProcessLifetimeCapture = Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -30,7 +32,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         using var workspace = TempWorkspace.Create();
         string state = workspace.PathFor("state/version-manager.v1.json");
         using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(
-            InheritedManagedProcessLifetime.Protocol, state, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind);
+            InheritedManagedProcessLifetime.Protocol, state, kind);
         Assert.NotNull(lease);
         var info = new ProcessStartInfo();
         lease.ApplyInheritedContext(info);
@@ -245,7 +247,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         ManagedProcessLifetimeKind inheritedKind = wrongRole
             ? ManagedProcessLifetimeKind.Launcher
             : ManagedProcessLifetimeKind.Application;
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)inheritedKind);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, inheritedKind);
         Assert.NotNull(lease);
         var startInfo = new ProcessStartInfo
         {

@@ -21,6 +21,7 @@ using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionInteg
 using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
 using UpdateCatalogLoadResult = Nvt.Core.Launcher.Integration.UpdateCatalogLoadResult;
 using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

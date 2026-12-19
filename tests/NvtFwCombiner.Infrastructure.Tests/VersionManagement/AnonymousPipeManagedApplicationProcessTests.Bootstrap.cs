@@ -3,9 +3,13 @@ using CoreContracts = Nvt.Core.Launcher.Contracts;
 using System.IO.Pipes;
 using System.Diagnostics;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -15,7 +19,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
     {
         string executable = Path.Combine(managedRoot, "NvtFwCombiner.Bootstrap.exe");
         byte[] bytes = File.ReadAllBytes(executable);
-        return new(
+        return ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             bytes.LongLength,
             Convert.ToHexStringLower(SHA256.HashData(bytes)));
@@ -58,7 +63,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             "NvtFwCombiner.ReadyProbe.exe");
         File.Copy(probe, Path.Combine(boundRoot, "NvtFwCombiner.Bootstrap.exe"));
         File.Copy(probe, Path.Combine(otherRoot, "NvtFwCombiner.Bootstrap.exe"));
-        CoreContracts.ManagedImmutableBootstrapIdentity identity = CoreExperienceTranslation.ToCore(CreateBootstrapIdentity(otherRoot));
+        CoreContracts.ManagedImmutableBootstrapIdentity identity = CreateBootstrapIdentity(otherRoot);
         string? startedPath = null;
         using LauncherProcessObserver launched = new();
         CoreTransport.StableLauncherHandoff handoff = new(
@@ -113,7 +118,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         string executable = Path.Combine(workspace.Root, "NvtFwCombiner.Bootstrap.exe");
-        ManagedImmutableBootstrapIdentity identity = new(
+        ManagedImmutableBootstrapIdentity identity = ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             1,
             new string('a', 64));
@@ -141,7 +147,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         string executable = Path.Combine(workspace.Root, "NvtFwCombiner.Bootstrap.exe");
-        ManagedImmutableBootstrapIdentity identity = new(
+        ManagedImmutableBootstrapIdentity identity = ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             1,
             new string('a', 64));
@@ -170,7 +177,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         string target = Path.Combine(workspace.Root, "NvtFwCombiner.Bootstrap.exe");
         File.Copy(source, target);
         byte[] bytes = await File.ReadAllBytesAsync(target, TestContext.Current.CancellationToken);
-        ManagedImmutableBootstrapIdentity exact = new(
+        ManagedImmutableBootstrapIdentity exact = ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             bytes.LongLength,
             Convert.ToHexStringLower(SHA256.HashData(bytes)));

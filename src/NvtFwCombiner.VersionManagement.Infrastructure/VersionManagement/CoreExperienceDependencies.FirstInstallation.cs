@@ -4,52 +4,11 @@ using A = NvtFwCombiner.Application.VersionManagement;
 using C = Nvt.Core.Launcher.Contracts;
 using M = Nvt.Core.Launcher.Activation;
 using S = Nvt.Core.Launcher.Setup;
-using T = Nvt.Core.Launcher.Transport;
-using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 internal static partial class CoreExperienceDependencies
 {
-    internal sealed class FirstInstallationPayloadSource(A.IManagedDistributionPayloadSource source)
-        : S.IManagedDistributionPayloadSource
-    {
-        public async ValueTask<S.ManagedDistributionPayloadEntryAdmissionResult> AdmitEntryAsync(CancellationToken cancellationToken)
-        {
-            A.ManagedDistributionPayloadEntryAdmissionResult result = await source.AdmitEntryAsync(cancellationToken).ConfigureAwait(false);
-            return new(result.LauncherVersion, result.Bootstrap is { } bootstrap ? ToCore(bootstrap) : null,
-                (S.ManagedDistributionPayloadIssue)result.Issue);
-        }
-
-        public async ValueTask<S.ManagedDistributionPayloadInspectionResult> InspectAsync(CancellationToken cancellationToken)
-        {
-            A.ManagedDistributionPayloadInspectionResult result = await source.InspectAsync(cancellationToken).ConfigureAwait(false);
-            return new(result.Identity is { } identity ? ToCore(identity) : null, (S.ManagedDistributionPayloadIssue)result.Issue);
-        }
-
-        public async ValueTask<S.ManagedDistributionPayloadCaptureResult> CaptureExactAsync(
-            S.ManagedDistributionPayloadIdentity expected, CancellationToken cancellationToken)
-        {
-            A.ManagedDistributionPayloadCaptureResult result = await source.CaptureExactAsync(ToNfc(expected), cancellationToken).ConfigureAwait(false);
-#pragma warning disable CA2000 // The returned typed result transfers custody to Core.
-            return new(result.Capture is { } capture ? new FirstInstallationPayloadCapture(capture) : null,
-                (S.ManagedDistributionPayloadIssue)result.Issue);
-#pragma warning restore CA2000
-        }
-    }
-
-    internal sealed class FirstInstallationPayloadCapture(A.IManagedDistributionPayloadCapture source)
-        : S.IManagedDistributionPayloadCapture
-    {
-        internal A.IManagedDistributionPayloadCapture Source { get; } = source;
-        public S.ManagedDistributionPayloadIdentity Identity => ToCore(Source.Identity);
-
-        public void Dispose()
-        {
-            Source.Dispose();
-        }
-    }
-
     internal sealed class FirstInstallationCandidateSource(A.IFreshInstallationCandidateSource source, CoreExperienceTranslation translation)
         : S.IFreshInstallationCandidateSource
     {
@@ -90,7 +49,7 @@ internal static partial class CoreExperienceDependencies
             IProgress<S.ManagedFirstInstallationProgress>? progress, CancellationToken cancellationToken)
         {
             A.ManagedFirstInstallationMaterializationResult result = await source.MaterializeAsync(
-                managedRoot, statePathIdentity, ((FirstInstallationPayloadCapture)payload).Source,
+                managedRoot, statePathIdentity, payload,
                 translation.ToNfc(candidate), seed,
                 progress is null ? null : new FirstInstallationProgress(progress), cancellationToken).ConfigureAwait(false);
 #pragma warning disable CA2000 // The returned typed result transfers custody to Core.
@@ -123,50 +82,12 @@ internal static partial class CoreExperienceDependencies
         public ValueTask<C.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
             C.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
         {
-            return source.AcquireBootstrapLaunchLeaseAsync(ToNfc(expectedIdentity), cancellationToken);
+            return source.AcquireBootstrapLaunchLeaseAsync(expectedIdentity, cancellationToken);
         }
 
         public async ValueTask<S.ManagedFirstInstallationTransactionIssue> CompleteAsync(CancellationToken cancellationToken)
         {
             return (S.ManagedFirstInstallationTransactionIssue)await source.CompleteAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        public void Dispose()
-        {
-            source.Dispose();
-        }
-    }
-
-    internal sealed class FirstInstallationHandoff(A.IImmutableBootstrapLeaseHandoff source) : T.IImmutableBootstrapLeaseHandoff
-    {
-        public async ValueTask<T.ImmutableBootstrapStartResult> StartAsync(
-            string managedRoot, C.ManagedImmutableBootstrapIdentity expectedIdentity,
-            C.IManagedExecutableLaunchLease ownedLease, CancellationToken cancellationToken)
-        {
-            A.ImmutableBootstrapStartResult result = await source.StartAsync(managedRoot, ToNfc(expectedIdentity),
-                ownedLease, cancellationToken).ConfigureAwait(false);
-#pragma warning disable CA2000 // The returned typed result transfers custody to Core.
-            return new(result.Launch is { } launch ? new FirstInstallationLaunch(launch) : null, (T.ImmutableBootstrapStartIssue)result.Issue);
-#pragma warning restore CA2000
-        }
-    }
-
-    internal sealed class FirstInstallationLaunch(A.IImmutableBootstrapLaunch source) : T.IImmutableBootstrapLaunch
-    {
-        public async ValueTask<T.ImmutableBootstrapAdmissionResult> WaitForAdmissionAsync(
-            T.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
-        {
-            A.ImmutableBootstrapAdmissionResult result = await source.WaitForAdmissionAsync(
-                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
-            return new((T.ImmutableBootstrapAdmissionOutcome)result.Outcome, result.ExitCode, (T.ImmutableBootstrapExitIssue)result.ExitIssue);
-        }
-
-        public async ValueTask<T.ImmutableBootstrapCompletionResult> WaitForCompletionAsync(
-            T.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
-        {
-            A.ImmutableBootstrapCompletionResult result = await source.WaitForCompletionAsync(
-                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
-            return new((T.ImmutableBootstrapCompletionOutcome)result.Outcome, result.ExitCode, (T.ImmutableBootstrapExitIssue)result.ExitIssue);
         }
 
         public void Dispose()

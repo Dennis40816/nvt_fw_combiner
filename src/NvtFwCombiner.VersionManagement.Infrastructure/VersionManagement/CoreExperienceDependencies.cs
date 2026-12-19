@@ -26,24 +26,6 @@ internal static partial class CoreExperienceDependencies
             PackageLimits, new AdmissionCodec());
     }
 
-    internal sealed class RecoveryRootProbe(A.IManagedInstallationRootProbe source) : S.IManagedInstallationRootProbe
-    {
-        public async ValueTask<S.ManagedInstallationRootObservation> ObserveAsync(string managedRoot, CancellationToken cancellationToken)
-        {
-            A.ManagedInstallationRootObservation result = await source.ObserveAsync(managedRoot, cancellationToken).ConfigureAwait(false);
-            return new((S.ManagedInstallationRootStatus)result.Status);
-        }
-    }
-
-    internal sealed class RecoveryLifetimeProbe(A.IManagedProcessLifetimeProbe source) : Recovery.IManagedProcessLifetimeProbe
-    {
-        public ValueTask<Q.ManagedProcessLifetimeStatus> ObserveAsync(
-            string statePath, Q.ManagedProcessLifetimeKind kind, CancellationToken cancellationToken)
-        {
-            return source.ObserveAsync(statePath, (A.ManagedProcessLifetimeKind)kind, cancellationToken);
-        }
-    }
-
     internal static T.LauncherBootstrapRuntimeServices CreateBootstrapServices(string managedRoot, string statePath)
     {
         string seedPath = Path.Combine(managedRoot, FileSystemManagedFirstInstallationRootMaterializer.SeedFileName);
@@ -105,32 +87,6 @@ internal static partial class CoreExperienceDependencies
                 ? new C.ManagedVersionAdmission(version, document.AdmissionIdentity, document.ReleaseManifestSha256)
                 : null;
             return admission is not null;
-        }
-    }
-
-    internal sealed class BootstrapLaunch(T.IImmutableBootstrapLaunch source) : A.IImmutableBootstrapLaunch
-    {
-        public async ValueTask<A.ImmutableBootstrapAdmissionResult> WaitForAdmissionAsync(
-            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
-        {
-            T.ImmutableBootstrapAdmissionResult result = await source.WaitForAdmissionAsync(
-                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
-            return new((A.ImmutableBootstrapAdmissionOutcome)result.Outcome, result.ExitCode,
-                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
-        }
-
-        public async ValueTask<A.ImmutableBootstrapCompletionResult> WaitForCompletionAsync(
-            A.ImmutableBootstrapWaitBudget budget, CancellationToken cancellationToken)
-        {
-            T.ImmutableBootstrapCompletionResult result = await source.WaitForCompletionAsync(
-                new(budget.RemainingOperation, budget.RemainingTotal), cancellationToken).ConfigureAwait(false);
-            return new((A.ImmutableBootstrapCompletionOutcome)result.Outcome, result.ExitCode,
-                (A.ImmutableBootstrapExitIssue)result.ExitIssue);
-        }
-
-        public void Dispose()
-        {
-            source.Dispose();
         }
     }
 
@@ -230,17 +186,6 @@ internal static partial class CoreExperienceDependencies
         }
     }
 
-    internal sealed class PayloadCapture(S.IManagedDistributionPayloadCapture source) : A.IManagedDistributionPayloadCapture
-    {
-        internal S.IManagedDistributionPayloadCapture Source { get; } = source;
-        public A.ManagedDistributionPayloadIdentity Identity => ToNfc(Source.Identity);
-
-        public void Dispose()
-        {
-            Source.Dispose();
-        }
-    }
-
     internal sealed class SetupProgress(IProgress<A.ManagedFirstInstallationProgress> source) : IProgress<S.ManagedFirstInstallationProgress>
     {
         public void Report(S.ManagedFirstInstallationProgress value)
@@ -261,9 +206,9 @@ internal static partial class CoreExperienceDependencies
         }
 
         public ValueTask<C.ManagedExecutableLaunchLeaseResult> AcquireBootstrapLaunchLeaseAsync(
-            A.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
+            C.ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
         {
-            return source.AcquireBootstrapLaunchLeaseAsync(ToCore(expectedIdentity), cancellationToken);
+            return source.AcquireBootstrapLaunchLeaseAsync(expectedIdentity, cancellationToken);
         }
 
         public async ValueTask<A.ManagedFirstInstallationTransactionIssue> CompleteAsync(CancellationToken cancellationToken)
