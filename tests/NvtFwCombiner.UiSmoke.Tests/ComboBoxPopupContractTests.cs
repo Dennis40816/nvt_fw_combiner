@@ -96,6 +96,7 @@ public sealed class ComboBoxPopupContractTests
         Point rowOrigin = Assert.IsType<Point>(rows[0].TranslatePoint(default, host.Window));
         Assert.Equal(surfaceOrigin.X + 1 + 4, rowOrigin.X);
         Assert.Equal(28, Assert.IsType<Point>(rows[1].TranslatePoint(default, host.Window)).Y - rowOrigin.Y);
+        Assert.All(rows, static row => Assert.Null(row.FocusAdorner));
         Assert.True(Check(chosen).IsVisible);
         Assert.All(rows.Where(row => row != chosen), row => Assert.False(Check(row).IsVisible));
         picker.IsDropDownOpen = false;
