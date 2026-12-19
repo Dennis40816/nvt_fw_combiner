@@ -4056,6 +4056,9 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  Complement {1:X2}, should be {2:X2}</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>These scripts run after Customized Merge mappings. Scripts can access other files, the network and processes. Approve only source you trust. Consent applies to this Build only.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
+  <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length.

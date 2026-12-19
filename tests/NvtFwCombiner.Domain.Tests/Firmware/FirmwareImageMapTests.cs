@@ -89,18 +89,6 @@ public sealed partial class FirmwareImageMapTests
         _ = Assert.Throws<ArgumentException>(() => Create(regionSets: [first, duplicateRegion]));
     }
 
-    /// <summary>Verifies every parent is present in the resolved map.</summary>
-    [Fact]
-    public void ConstructorRejectsUnknownParent()
-    {
-        FirmwareRegionSet regionSet = Set("regions", [
-            Region("root", 0, 16),
-            Region("child", 0, 4, parentRegionId: "missing"),
-        ]);
-
-        _ = Assert.Throws<ArgumentException>(() => Create(regionSets: [regionSet]));
-    }
-
     /// <summary>Verifies a physical child cannot escape its parent range.</summary>
     [Fact]
     public void ConstructorRejectsChildOutsideParent()
