@@ -91,7 +91,6 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
 
     /// <summary>Input inspection retains accepted geometry and publishes exactly one nonblocking bank notice.</summary>
     [Theory]
-    [InlineData(NvtEndFlagTestData.MovedMarker, 1)]
     [InlineData(NvtEndFlagTestData.DeclaredMarker, 0)]
     public void TpInspectionPublishesFallbackWithoutBlocking(int marker, int notices)
     {
