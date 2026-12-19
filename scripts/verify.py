@@ -1600,6 +1600,8 @@ def verify_repository_scripts(
                 "-m",
                 "pytest",
                 *verbosity,
+                # The 25 slowest tests of each shard go to the CI log, so shard balance uses measured seconds.
+                "--durations=25",
                 "-p",
                 "no:cacheprovider",
                 f"--confcutdir={REPOSITORY_SCRIPT_TESTS}",
