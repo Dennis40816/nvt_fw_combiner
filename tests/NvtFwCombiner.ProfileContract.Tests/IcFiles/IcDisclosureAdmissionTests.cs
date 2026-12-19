@@ -48,34 +48,25 @@ public sealed class IcDisclosureAdmissionTests
         Assert.Empty(actual.Summaries.GetValueOrDefault());
     }
 
-    /// <summary>A declaration cannot claim a different IC from its explicit document membership.</summary>
-    [Fact]
-    public void ForeignDisclosureIdentityIsRejected()
+    /// <summary>Foreign and duplicate disclosure identities are rejected.</summary>
+    [Theory]
+    [InlineData("""
+        ic: ["SYNTHETIC"]
+        disclosure:
+          -
+            ic: "OTHER"
+        """)]
+    [InlineData("""
+        ic: ["SYNTHETIC"]
+        disclosure:
+          -
+            ic: "SYNTHETIC"
+          -
+            ic: "SYNTHETIC"
+        """)]
+    public void InvalidDisclosureIdentityIsRejected(string yaml)
     {
-        YamlMapping document = IcMetadataTestFactory.Parse("""
-            ic: ["SYNTHETIC"]
-            disclosure:
-              -
-                ic: "OTHER"
-            """);
-
-        IcBindingException error = Assert.Throws<IcBindingException>(() => IcDisclosureAdmission.Read(document));
-
-        Assert.Equal("Disclosure.IcIdentity", error.Error.Subject);
-    }
-
-    /// <summary>Duplicate identities cannot overwrite one another.</summary>
-    [Fact]
-    public void DuplicateDisclosureIdentityIsRejected()
-    {
-        YamlMapping document = IcMetadataTestFactory.Parse("""
-            ic: ["SYNTHETIC"]
-            disclosure:
-              -
-                ic: "SYNTHETIC"
-              -
-                ic: "SYNTHETIC"
-            """);
+        YamlMapping document = IcMetadataTestFactory.Parse(yaml);
 
         IcBindingException error = Assert.Throws<IcBindingException>(() => IcDisclosureAdmission.Read(document));
 
