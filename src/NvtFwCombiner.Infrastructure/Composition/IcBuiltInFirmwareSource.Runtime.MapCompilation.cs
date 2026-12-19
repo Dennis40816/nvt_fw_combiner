@@ -253,7 +253,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         IcFileResult<CompiledComposition> projected = IcContractProjector.ProjectDynamicComposition(_source.Catalog.Require(),
             selection, plan, sourceIdentity, profile, physical.ImageMap.MapId, request.Inputs, physical.TopologySelection,
-            [.. physical.ArtifactIdentities], physical);
+            [.. physical.ArtifactIdentities], physical,
+            _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.FlashOutput, "NfcAbAdditionalFlashCode"));
         if (projected is IcFileResult<CompiledComposition>.Failure projectionFailure)
         {
             return DynamicFailure<CanonicalCompiledRoute>(projectionFailure.Error);

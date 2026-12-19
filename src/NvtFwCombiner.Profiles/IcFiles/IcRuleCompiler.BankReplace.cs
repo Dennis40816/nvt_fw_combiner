@@ -261,6 +261,7 @@ internal static partial class IcRuleCompiler
             {
                 PreparedReference = bank.PreparedReference,
                 FirmwareVersionEdit = bank.FirmwareVersionEdit,
+                FirmwareVersionEditEnabled = bank.FirmwareVersionEditEnabled,
                 FirmwareVersionMap = bank.FirmwareVersionMap,
             };
     }
