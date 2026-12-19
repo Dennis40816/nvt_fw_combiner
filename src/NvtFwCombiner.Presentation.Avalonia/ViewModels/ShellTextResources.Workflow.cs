@@ -100,7 +100,10 @@ internal sealed partial class ShellTextResources
     public string CtrlRamFirmwareSubVersionByteLabel => Get(nameof(CtrlRamFirmwareSubVersionByteLabel));
     public string CtrlRamFirmwareVersionSourceDetail => Get(nameof(CtrlRamFirmwareVersionSourceDetail));
     public string CtrlRamFirmwareVersionEditUnavailableDetail => Get(nameof(CtrlRamFirmwareVersionEditUnavailableDetail));
-    public string CtrlRamFirmwareVersionInvalidByteDetail => Get(nameof(CtrlRamFirmwareVersionInvalidByteDetail));
+    public string FormatCtrlRamFirmwareVersionInvalidByteDetail(string version, string subversion)
+    {
+        return Format("CtrlRamFirmwareVersionInvalidByteDetail", version, subversion);
+    }
     public string AbCodeMergeTitle => Get(nameof(AbCodeMergeTitle));
     public string AbCodeMergeDetail => Get(nameof(AbCodeMergeDetail));
     public string AbSameTpOptionLabel => Get(nameof(AbSameTpOptionLabel));
