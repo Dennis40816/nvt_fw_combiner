@@ -16,6 +16,10 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatNavigationLabel => Get(nameof(EventBufferFormatNavigationLabel));
     public string EventBufferFormatTitle => Get(nameof(EventBufferFormatTitle));
     public string EventBufferVersionLabel => Get(nameof(EventBufferVersionLabel));
+    public string FirmwareFooterDateLabel => Get(nameof(FirmwareFooterDateLabel));
+    public string FirmwareFooterMethodLabel => Get(nameof(FirmwareFooterMethodLabel));
+    public string FirmwareFooterTimeLabel => Get(nameof(FirmwareFooterTimeLabel));
+    public string FirmwareFooterValueLabel => Get(nameof(FirmwareFooterValueLabel));
 
     /// <summary>Label for the profile-selected version in an LDC input.</summary>
     public string LdcVersionLabel => Get(nameof(LdcVersionLabel));

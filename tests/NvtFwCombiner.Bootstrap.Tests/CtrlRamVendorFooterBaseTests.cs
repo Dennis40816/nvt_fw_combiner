@@ -41,6 +41,13 @@ public sealed class CtrlRamVendorFooterBaseTests
         Assert.Equal(FileStamp.FromBytes(reference), inspection.ReferenceStamp);
         Assert.Equal((new ByteRange(0, payload.Length), new VendorFooterIntent("inx", "inx-footer", algorithm)),
             inspection.VendorFooter);
+        VendorFooterReadResult read = VendorFooterReader.Read(
+            reference, [payload.Length], new Dictionary<byte, string> { [code] = algorithm });
+        CtrlRamBaseFooterFields fields = Assert.IsType<CtrlRamBaseFooterFields>(inspection.VendorFooterFields);
+        Assert.Equal((code, algorithm, (2026, 12, 15), (12, 34, 56)),
+            (fields.MethodCode, fields.Algorithm, fields.Date, fields.Time));
+        Assert.Equal(4, fields.Value.Length);
+        Assert.True(read.Value!.Value.Span.SequenceEqual(fields.Value.Span));
     }
 
     /// <summary>Editing the firmware version re-inspects only the payload of an accepted footer-bearing Base.</summary>

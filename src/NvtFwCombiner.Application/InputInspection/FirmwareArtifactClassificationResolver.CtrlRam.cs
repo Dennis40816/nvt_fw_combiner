@@ -40,6 +40,9 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         }
         (ByteRange PayloadRange, VendorFooterIntent Intent)? footer = intent is not null && payload.PayloadRange is { } range
             ? (range, intent) : null;
+        CtrlRamBaseFooterFields? footerFields =
+            footer is not null && payload is { Method: { } method, Date: { } date, Time: { } time, Value: { } value }
+                ? new(method.Code, method.Algorithm, date, time, value) : null;
         if (footer is { } recognizedFooter)
         {
             candidate = candidate[..checked((int)recognizedFooter.PayloadRange.Length)];
@@ -84,10 +87,12 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                         publication.ResolutionToken, referenceStamp)
                     : recognized.Length == 1
                     ? new(CtrlRamBaseKind.AbFlash, draft as AbCtrlRamDraftState ?? new AbCtrlRamDraftState(),
-                        recognized[0].Facts, recognized[0].Issues, publication.ResolutionToken, referenceStamp, vendorFooter: footer)
+                        recognized[0].Facts, recognized[0].Issues, publication.ResolutionToken, referenceStamp,
+                        vendorFooter: footer, vendorFooterFields: footerFields)
                     : new(CtrlRamBaseKind.AbFlash, draft as AbCtrlRamDraftState ?? new AbCtrlRamDraftState(), [],
                         [new("input.bank-reference.ambiguous", "More than one AB bank layout matches this Reference with equal evidence.",
-                            CompositionSlotIds.ReplaceBase)], publication.ResolutionToken, referenceStamp, vendorFooter: footer);
+                            CompositionSlotIds.ReplaceBase)], publication.ResolutionToken, referenceStamp,
+                            vendorFooter: footer, vendorFooterFields: footerFields);
             }
         }
 
@@ -136,7 +141,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
                 : kind == CtrlRamBaseKind.Unknown
                     ? [new("input.reference.unrecognized", "The captured Base is not an unambiguous Standard or trusted AB Reference.", CompositionSlotIds.ReplaceBase)]
                     : fallbackNotice is null ? [] : [fallbackNotice],
-            publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn, footer);
+            publication.ResolutionToken, referenceStamp, standardEventBufferFormat, standardTpSvn, footer, footerFields);
     }
 
     private List<(CompiledComposition Layout, ResolvedCapability Capability)> CompileAbLayoutsForReference(
