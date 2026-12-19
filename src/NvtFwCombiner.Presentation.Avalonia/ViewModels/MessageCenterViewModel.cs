@@ -50,6 +50,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ToggleDebugActivityCommand = new RelayCommand(() => IsDebugActivityExpanded = !IsDebugActivityExpanded);
         RefreshCommand = new AsyncRelayCommand(
             RefreshExplicitAsync);
+        NotifyActivityChanged();
     }
 
     public ShellTextResources Text => _textProvider();
@@ -80,9 +81,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool IsRunReportsSelected => !IsSystemInformationSelected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasNoActivityItems))]
     [NotifyPropertyChangedFor(nameof(IsImportantActivitySelected))]
     [NotifyPropertyChangedFor(nameof(IsWarningActivitySelected))]
     [NotifyPropertyChangedFor(nameof(IsExportStatusVisible))]
@@ -90,12 +88,18 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public partial SystemActivityFilter SelectedActivityFilter { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasNoActivityItems))]
     [NotifyPropertyChangedFor(nameof(DebugActivityActionLabel))]
-    [NotifyPropertyChangedFor(nameof(SessionActivitySummary))]
     public partial bool IsDebugActivityExpanded { get; private set; }
+
+    partial void OnSelectedActivityFilterChanged(SystemActivityFilter value)
+    {
+        NotifyActivityChanged();
+    }
+
+    partial void OnIsDebugActivityExpandedChanged(bool value)
+    {
+        NotifyActivityChanged();
+    }
 
     public bool IsImportantActivitySelected => SelectedActivityFilter == SystemActivityFilter.Important;
 
@@ -111,39 +115,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ? Text.FormatSessionActivitySummary(_systemInformation.Activity.Count)
         : string.Empty;
 
-    public IReadOnlyList<MessageCenterActivityItem> ActivityItems =>
-    [
-        .. Current.ActiveDiagnostics
-            .Where(_ => SelectedActivityFilter != SystemActivityFilter.Errors)
-            .Select(diagnostic => new MessageCenterActivityItem(
-                Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-                Text.GetSystemDiagnosticMessage(diagnostic),
-                ShellTextResources.GetSystemDiagnosticAction(diagnostic),
-                IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
-                Text.GetSystemActivityStatus(SystemActivitySeverity.Warning),
-                SystemActivitySeverity.Warning)),
-        .. _systemInformation.Activity
-            .Where(activity => IsDebugActivityExpanded ||
-                (activity.Importance == SystemActivityImportance.Important &&
-                (activity.Code != SystemActivityCodes.DiagnosticActivated ||
-                    !Current.ActiveDiagnostics.Any(diagnostic =>
-                        StringComparer.Ordinal.Equals(diagnostic.Code, activity.SubjectId)))))
-            .Where(activity => SelectedActivityFilter switch
-            {
-                SystemActivityFilter.Important => true,
-                SystemActivityFilter.Warnings => activity.Severity == SystemActivitySeverity.Warning,
-                SystemActivityFilter.Errors => activity.Severity == SystemActivitySeverity.Error,
-                _ => throw new ArgumentOutOfRangeException(),
-            })
-            .OrderByDescending(static activity => activity.Sequence)
-            .Select(activity => new MessageCenterActivityItem(
-                activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-                Text.GetSystemActivityTitle(activity, IsDebugActivityExpanded),
-                IsDebugActivityExpanded ? Text.GetSystemActivityDetail(activity) : string.Empty,
-                IsDebugActivityExpanded ? Text.GetSystemActivityCategory(activity.Category) : string.Empty,
-                Text.GetSystemActivityStatus(activity.Severity),
-                activity.Severity)),
-    ];
+    public IReadOnlyList<MessageCenterActivityItem> ActivityItems { get; private set; } = [];
 
     public bool HasActivityItems => ActivityItems.Count > 0;
 
@@ -156,15 +128,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool HasNoActiveDiagnostics => !HasActiveDiagnostics;
 
     /// <summary>Localized diagnostic projections; stable codes remain Application-owned.</summary>
-    public IReadOnlyList<MessageCenterDiagnosticItem> ActiveDiagnostics =>
-    [
-        .. Current.ActiveDiagnostics.Select(diagnostic => new MessageCenterDiagnosticItem(
-            diagnostic.Code,
-            Text.GetSystemDiagnosticCategory(diagnostic.Category),
-            diagnostic.Severity,
-            Text.GetSystemDiagnosticMessage(diagnostic),
-            ShellTextResources.GetSystemDiagnosticAction(diagnostic))),
-    ];
+    public IReadOnlyList<MessageCenterDiagnosticItem> ActiveDiagnostics { get; private set; } = [];
 
     public ActionableSystemDiagnostic? GlobalBuildBlocker => Current.ActiveDiagnostics
         .FirstOrDefault(static diagnostic =>
@@ -366,6 +330,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     internal void ApplyLanguageChanged()
     {
+        NotifyActivityChanged();
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(ActiveDiagnostics));
         OnPropertyChanged(nameof(CatalogSummary));
@@ -374,8 +339,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(SystemStatusAnnouncement));
         OnPropertyChanged(nameof(GlobalBuildBlockerText));
         OnPropertyChanged(nameof(RefreshActionLabel));
-        OnPropertyChanged(nameof(ActivityItems));
-        OnPropertyChanged(nameof(SessionActivitySummary));
         OnPropertyChanged(nameof(DebugActivityActionLabel));
         ExportStatus = HasExportFailure ? Text.DiagnosticsExportFailedLabel : string.Empty;
     }
@@ -387,6 +350,45 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     internal void NotifyActivityChanged()
     {
+        ActiveDiagnostics =
+        [
+            .. Current.ActiveDiagnostics.Select(diagnostic => new MessageCenterDiagnosticItem(
+                diagnostic.Code, Text.GetSystemDiagnosticCategory(diagnostic.Category),
+                diagnostic.Severity,
+                Text.GetSystemDiagnosticMessage(diagnostic),
+                ShellTextResources.GetSystemDiagnosticAction(diagnostic))),
+        ];
+        ActivityItems =
+        [
+            .. Current.ActiveDiagnostics
+                .Where(_ => SelectedActivityFilter != SystemActivityFilter.Errors)
+                .Select(diagnostic => new MessageCenterActivityItem(
+                    Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    Text.GetSystemDiagnosticMessage(diagnostic),
+                    ShellTextResources.GetSystemDiagnosticAction(diagnostic),
+                    IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
+                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning)),
+            .. _systemInformation.Activity
+                .Where(activity => IsDebugActivityExpanded ||
+                    (activity.Importance == SystemActivityImportance.Important &&
+                    (activity.Code != SystemActivityCodes.DiagnosticActivated ||
+                        !Current.ActiveDiagnostics.Any(diagnostic =>
+                            StringComparer.Ordinal.Equals(diagnostic.Code, activity.SubjectId)))))
+                .Where(activity => SelectedActivityFilter switch
+                {
+                    SystemActivityFilter.Important => true,
+                    SystemActivityFilter.Warnings => activity.Severity == SystemActivitySeverity.Warning,
+                    SystemActivityFilter.Errors => activity.Severity == SystemActivitySeverity.Error,
+                    _ => throw new ArgumentOutOfRangeException(),
+                })
+                .OrderByDescending(static activity => activity.Sequence)
+                .Select(activity => new MessageCenterActivityItem(
+                    activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    Text.GetSystemActivityTitle(activity, IsDebugActivityExpanded),
+                    IsDebugActivityExpanded ? Text.GetSystemActivityDetail(activity) : string.Empty,
+                    IsDebugActivityExpanded ? Text.GetSystemActivityCategory(activity.Category) : string.Empty,
+                    Text.GetSystemActivityStatus(activity.Severity), activity.Severity)),
+        ];
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasNoActivityItems)));
@@ -562,6 +564,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     private void NotifySystemStateChanged()
     {
+        PresentationObserver.Invoke(NotifyActivityChanged);
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Current)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ActiveBadgeCount)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActiveDiagnostics)));
@@ -574,7 +577,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MessageCenterAccessibleName)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SystemStatusAnnouncement)));
-        PresentationObserver.Invoke(NotifyActivityChanged);
     }
 }
 
