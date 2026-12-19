@@ -199,7 +199,7 @@ public sealed partial class ShellNavigationSystemTests
             progress(1, 1);
             return new ExternalProcessorRuntimeEnvironment(
                 null,
-                UnusedReadinessProvider.Instance,
+                UnsupportedReadinessProvider.Instance,
                 0);
         });
         StubCatalog catalog = new();

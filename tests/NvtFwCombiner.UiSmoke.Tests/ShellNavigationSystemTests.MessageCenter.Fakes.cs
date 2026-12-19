@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -21,19 +20,6 @@ public sealed partial class ShellNavigationSystemTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             _index = Math.Min(_index + 1, results.Length - 1);
-        }
-    }
-
-    private sealed class UnusedReadinessProvider : IRuntimeDependencyReadinessProvider
-    {
-        internal static UnusedReadinessProvider Instance { get; } = new();
-
-        public ValueTask<RuntimeDependencyReadinessSnapshot> RefreshAsync(
-            RuntimeDependencyReadinessRequest request,
-            long generation,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
         }
     }
 
