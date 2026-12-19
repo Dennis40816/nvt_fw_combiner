@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -80,7 +81,7 @@ public sealed partial class CompositionRunService
         ReadOnlySpan<byte> slice = bytes.Slice(checked((int)range.Start), checked((int)range.Length));
         if (slice.Length != 1)
         {
-            return ToSha256Hex(slice);
+            return CanonicalSha256.Compute(slice);
         }
 
         byte value = slice[0];
@@ -90,7 +91,7 @@ public sealed partial class CompositionRunService
             return cached;
         }
 
-        string computed = ToSha256Hex(slice);
+        string computed = CanonicalSha256.Compute(slice);
         return Interlocked.CompareExchange(ref SingleByteSha256Hex[value], computed, null) ?? computed;
     }
 

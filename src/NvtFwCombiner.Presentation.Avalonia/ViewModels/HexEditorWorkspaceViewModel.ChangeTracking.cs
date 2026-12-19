@@ -93,7 +93,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     {
         (long start, long end) = DisplayBounds(range);
         return new HexEditorChangedBlockViewModel(
-            index, FormatAddress(start), FormatAddress(end), FormattableString.Invariant($"0x{range.Length:X} bytes"),
+            index, HexRangeViewModel.FormatAddress(start), HexRangeViewModel.FormatAddress(end), FormattableString.Invariant($"0x{range.Length:X} bytes"),
             range.ChangeKind, CreateChangedBlockReason(range));
     }
 
@@ -157,7 +157,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
         if (valueChangeCount > 0)
         {
             RawBinaryEditorValueChange first = range.ValueChanges[0];
-            string address = FormatAddress(first.Start);
+            string address = HexRangeViewModel.FormatAddress(first.Start);
             string before = first.FirstOriginalValue.ToString("X2", CultureInfo.InvariantCulture);
             string after = first.FirstCurrentValue.ToString("X2", CultureInfo.InvariantCulture);
             reasons.Add(valueChangeCount == 1
@@ -174,7 +174,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
                 CultureInfo.InvariantCulture,
                 template,
                 change.Count,
-                FormatAddress(change.Address)));
+                HexRangeViewModel.FormatAddress(change.Address)));
         }
 
         return reasons.Count == 0 ? Text.HexEditorChangedBlockReasonFallback : string.Join(Environment.NewLine, reasons);
@@ -220,17 +220,17 @@ internal sealed partial class HexEditorWorkspaceViewModel
         long address = useEnd == true ? end : start;
         if (useEnd.HasValue)
         {
-            ViewportAddress = FormatAddress(address);
+            ViewportAddress = HexRangeViewModel.FormatAddress(address);
         }
         else
         {
-            RangeStartAddress = FormatAddress(start);
-            RangeEndAddress = FormatAddress(end);
+            RangeStartAddress = HexRangeViewModel.FormatAddress(start);
+            RangeEndAddress = HexRangeViewModel.FormatAddress(end);
         }
 
         NavigateTo(address);
         EditorStatus = string.Format(CultureInfo.InvariantCulture, Text.HexEditorChangedBlockSelectedDetail,
-            index + 1, ChangedBlockCount, FormatAddress(start), FormatAddress(end));
+            index + 1, ChangedBlockCount, HexRangeViewModel.FormatAddress(start), HexRangeViewModel.FormatAddress(end));
     }
 }
 

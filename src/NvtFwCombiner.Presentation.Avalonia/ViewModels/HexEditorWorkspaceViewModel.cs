@@ -236,7 +236,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
             return;
         }
 
-        RawBinaryEditorOperationResult result = _editor.OverwriteByte(FormatAddress(request.Address), request.Value);
+        RawBinaryEditorOperationResult result = _editor.OverwriteByte(HexRangeViewModel.FormatAddress(request.Address), request.Value);
         if (result.Succeeded)
         {
             ActiveInlineEditAddress = null;
@@ -288,7 +288,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     {
         if (IsInDocument(address))
         {
-            ApplyOperation(edit(FormatAddress(address)), after ? checked(address + 1) : address);
+            ApplyOperation(edit(HexRangeViewModel.FormatAddress(address)), after ? checked(address + 1) : address);
         }
     }
 
