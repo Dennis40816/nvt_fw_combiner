@@ -25,21 +25,4 @@ internal static class BuiltInFirmwareSourceTpRegions
             _ => throw new InvalidOperationException("Unknown built-in firmware source result."),
         };
     }
-
-    internal static BuiltInFirmwareSourceResult<IReadOnlyList<TpFlashMapRegion>> ReadTpFlashRegionsForPlan(
-        this IBuiltInFirmwareSource source, string icId, string? commonFwVersion,
-        LegacyCombinerPostbuildCommandPlan plan, TpFlashMapRegionKind? kind = null)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(plan);
-        return source.ReadTpFlashMap(icId, commonFwVersion) switch
-        {
-            BuiltInFirmwareSourceResult<TpFlashMapProfile>.Available available =>
-                new BuiltInFirmwareSourceResult<IReadOnlyList<TpFlashMapRegion>>.Available(
-                    BuiltInTpFlashMapCatalog.GetRegionsForPlan(available.Value, plan, kind)),
-            BuiltInFirmwareSourceResult<TpFlashMapProfile>.Refused refused =>
-                new BuiltInFirmwareSourceResult<IReadOnlyList<TpFlashMapRegion>>.Refused(refused.Refusal),
-            _ => throw new InvalidOperationException("Unknown built-in firmware source result."),
-        };
-    }
 }

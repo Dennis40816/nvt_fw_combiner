@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -234,7 +235,7 @@ public sealed partial class CompositionRunService
                     .ReadAsync(binding.ArtifactId, cancellationToken)
                     .ConfigureAwait(false);
                 buffer = bytes.ToArray();
-                sha256 = ToSha256Hex(buffer);
+                sha256 = CanonicalSha256.Compute(buffer);
                 artifactSnapshots.Add(binding.ArtifactId, new ArtifactReadSnapshot(buffer, sha256));
             }
 

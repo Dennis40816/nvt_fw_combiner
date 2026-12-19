@@ -19,8 +19,6 @@ public sealed partial class HostInfrastructureBoundaryTests
     [Fact]
     public void ProductionProcessStartsAreOwnedOnlyByPlatformGate()
     {
-        string transport = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedProcessTransport.cs");
         string app = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs");
         string launcher = ReadText(
@@ -32,8 +30,6 @@ public sealed partial class HostInfrastructureBoundaryTests
         string explorer = ReadText(
             "src/NvtFwCombiner.Infrastructure/Shell/WindowsExplorerFileRevealService.cs");
 
-        AssertContainsAll(transport, "using Nvt.Core.Processes;",
-            "ProcessLaunchGate.StartContained(startInfo, inheritedHandles, validateImmediatelyBeforeStart)");
         Assert.Contains("using Nvt.Core.Processes;", explorer, StringComparison.Ordinal);
         Assert.Contains("using Nvt.Core.Processes;", external, StringComparison.Ordinal);
         AssertDoesNotContainAny(ReadProductionSources(), "class ProcessLaunchGate", "class WindowsContainedProcessStarter",
@@ -41,12 +37,12 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(app, "using CoreProcess = Nvt.Core.Launcher.Transport.AnonymousPipeManagedApplicationProcess;",
             "_process.StartUntilReadyAsync(", "executableLease, readyDeadline, cancellationToken");
         AssertDoesNotContainAny(app, "ProcessStartInfo", "StartCoreAsync", "ReadReadyAsync",
-            "Task.WhenAny", "ManagedStartDeadline", "ManagedProcessTransport.StartContained(");
-        AssertDoesNotContainAny(launcher, "ProcessStartInfo", "ManagedProcessTransport.StartContained(",
+            "Task.WhenAny", "ManagedStartDeadline");
+        AssertDoesNotContainAny(launcher, "ProcessStartInfo",
             "Task.Run", "Task.WhenAny");
         AssertContainsAll(bootstrap, "using CoreHandoff = Nvt.Core.Launcher.Transport.StableLauncherHandoff;",
             "_handoff.TryStartLauncherAsync(", "_handoff.StartAsync(");
-        AssertDoesNotContainAny(bootstrap, "ProcessStartInfo", "ManagedProcessTransport.StartContained(",
+        AssertDoesNotContainAny(bootstrap, "ProcessStartInfo",
             "class ImmutableBootstrapProcessLaunch", "Task.Run", "Task.WhenAny");
         Assert.Equal(1, CountOccurrences(external, "SystemExternalProcessRunner runner = new("));
         Assert.Equal(1, CountOccurrences(explorer, "ProcessLaunchGate.Start("));

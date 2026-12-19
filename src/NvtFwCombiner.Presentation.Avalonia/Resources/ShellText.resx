@@ -4047,7 +4047,6 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="OutputLayoutRangeCount" xml:space="preserve"><value>{0} ranges</value></data>
   <data name="OutputLayoutPath" xml:space="preserve"><value>Path</value></data>
   <data name="OutputLayoutDefinedBy" xml:space="preserve"><value>Defined by</value></data>
-  <data name="OutputLayoutUndeclared" xml:space="preserve"><value>No declaration</value></data>
   <data name="OutputLayoutProblemsCount" xml:space="preserve"><value>Problems ({0})</value></data>
   <data name="OutputLayoutWarning" xml:space="preserve"><value>Warning</value></data>
   <data name="OutputLayoutConflict" xml:space="preserve"><value>Conflict</value></data>

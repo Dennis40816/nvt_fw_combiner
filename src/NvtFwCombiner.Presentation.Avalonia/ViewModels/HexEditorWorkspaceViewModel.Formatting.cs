@@ -31,9 +31,4 @@ internal sealed partial class HexEditorWorkspaceViewModel
             _ => Text.HexEditorFileOperationFailedDetail,
         };
     }
-
-    private static string FormatAddress(long address)
-    {
-        return FormattableString.Invariant($"0x{address:X6}");
-    }
 }

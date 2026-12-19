@@ -4047,7 +4047,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="OutputLayoutRangeCount" xml:space="preserve"><value>{0} 個範圍</value></data>
   <data name="OutputLayoutPath" xml:space="preserve"><value>路徑</value></data>
   <data name="OutputLayoutDefinedBy" xml:space="preserve"><value>定義來源</value></data>
-  <data name="OutputLayoutUndeclared" xml:space="preserve"><value>未宣告</value></data>
   <data name="OutputLayoutProblemsCount" xml:space="preserve"><value>問題 ({0})</value></data>
   <data name="OutputLayoutWarning" xml:space="preserve"><value>警告</value></data>
   <data name="OutputLayoutConflict" xml:space="preserve"><value>衝突</value></data>

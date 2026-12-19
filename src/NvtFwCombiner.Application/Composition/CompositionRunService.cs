@@ -365,7 +365,7 @@ public sealed partial class CompositionRunService
             _deliveryWriter is not null)
         {
             ReadOnlyMemory<byte> deliveryBytes = looseDeliveryBytes;
-            string deliverySha256 = ToSha256Hex(deliveryBytes.Span);
+            string deliverySha256 = CanonicalSha256.Compute(deliveryBytes.Span);
             try
             {
                 string deliveryOutputId = await _deliveryWriter.CommitAsync(
@@ -517,14 +517,14 @@ public sealed partial class CompositionRunService
                 additionalDelivery.DeliveryKind,
                 expectedFileName: null,
                 additionalBytes.Length,
-                ToSha256Hex(additionalBytes.Span));
+                CanonicalSha256.Compute(additionalBytes.Span));
             sourceOffset++;
         }
 
         if (intermediate is not null)
         {
             ValidateBundleArtifact(artifacts[sourceOffset], intermediate.Role, intermediate.BindingId,
-                intermediate.SuggestedFileName, intermediate.Bytes.Length, ToSha256Hex(intermediate.Bytes.Span));
+                intermediate.SuggestedFileName, intermediate.Bytes.Length, CanonicalSha256.Compute(intermediate.Bytes.Span));
             sourceOffset++;
         }
 
