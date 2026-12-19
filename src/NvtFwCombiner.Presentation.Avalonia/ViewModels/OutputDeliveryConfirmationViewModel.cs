@@ -427,7 +427,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (nameIssue is not null)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = nameIssue.Message;
+            ValidationMessage = DestinationIssueText(nameIssue);
             NotifyValidation();
             return null;
         }
@@ -462,7 +462,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         catch (ArgumentException exception)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = exception.Message;
+            ValidationMessage = Text.Get(exception.ParamName == "folderName"
+                ? "OutputDeliveryFolderNameInvalid"
+                : "OutputDeliveryDestinationInvalid");
             NotifyValidation();
             return null;
         }
@@ -483,8 +485,21 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         IsBundleDestinationValid = validation.IsValid;
         ValidationMessage = validation.Issues.Count == 0
             ? string.Empty
-            : validation.Issues[0].Message;
+            : DestinationIssueText(validation.Issues[0]);
         NotifyValidation();
+    }
+
+    private string DestinationIssueText(CompositionOutputBundleValidationIssue issue)
+    {
+        return Text.Get(issue.Code switch
+        {
+            CompositionOutputBundleValidationIssueCodes.NameInvalid => "OutputDeliveryNameInvalid",
+            CompositionOutputBundleValidationIssueCodes.NameReserved => "OutputDeliveryNameReserved",
+            CompositionOutputBundleValidationIssueCodes.PathTooLong => "OutputDeliveryPathTooLong",
+            CompositionOutputBundleValidationIssueCodes.ParentInvalid => "OutputDeliveryParentInvalid",
+            CompositionOutputBundleValidationIssueCodes.ProtectedAlias => "OutputDeliveryProtectedAlias",
+            _ => "OutputDeliveryDestinationInvalid",
+        });
     }
 
     private void NotifyValidation()

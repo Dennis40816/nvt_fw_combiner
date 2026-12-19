@@ -91,9 +91,9 @@ public sealed partial class GeneralMergeSources : UserControl
         {
             // Some storage providers signal picker cancellation with an exception.
         }
-        catch (Exception exception)
+        catch (Exception)
         {
-            merge.Issues.SetRuleMessage("saved-rule.action.failed", text => text.Format("RuleActionFailed", exception.Message));
+            merge.Issues.SetRuleMessage("saved-rule.action.failed", text => text.Get("RuleActionFailed"));
         }
     }
 

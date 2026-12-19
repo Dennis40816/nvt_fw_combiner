@@ -162,7 +162,7 @@ internal sealed partial class MergePresentationViewModel
         return RefuseRule(issue.Code, text => issue.Code switch
         {
             "saved-rule.destination.input" => text.Get("RuleDestinationInput"),
-            "saved-rule.write.failed" => text.Format("RuleWriteFailed", issue.Message),
+            "saved-rule.write.failed" => text.Get("RuleWriteFailed"),
             _ => text.Format("RuleInvalid", issue.Path, issue.Code, issue.Message),
         });
     }

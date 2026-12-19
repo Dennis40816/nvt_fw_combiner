@@ -61,7 +61,9 @@ public sealed partial class GeneralWorkflowTests
             GeneralAuthoringAdmissionIssue issue = Assert.Single(host.Shell.Merge.GeneralMergeAdmission!.Issues);
             Assert.Equal(GeneralAuthoringIssueCodes.TargetOutOfBounds, issue.Code);
             Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-            Assert.Equal($"{issue.Message} {issue.Code}", host.Model.Notice.Reason);
+            Assert.Equal(
+                host.Shell.Merge.Text.Get("MappingTargetOutOfBounds") + Environment.NewLine + string.Join(" · ", issue.MappingIds),
+                host.Model.Notice.Reason);
         }
         else if (preparedBefore)
         {

@@ -60,7 +60,8 @@ internal sealed class OutputLayoutPanelModel
             var blocker = IssueCardViewModel.FromBuildAvailability(availability, slots, text, false, string.Empty, admission);
             notice = merge
                 ? new(OutputLayoutNoticeKind.Blocked, blocker.Subject,
-                    string.Join(" ", new[] { blocker.Summary, blocker.DiagnosticCode }.Where(static value => !string.IsNullOrWhiteSpace(value))),
+                    string.Join(Environment.NewLine, new[] { blocker.Summary, string.Join(" · ", admission.Issues.SelectMany(static issue => issue.MappingIds).Distinct(StringComparer.Ordinal)) }
+                        .Where(static line => line.Length > 0)),
                     [.. admission.Issues.Select(static issue => new CompositionIssueGeneralDetail(issue))])
                 : new(OutputLayoutNoticeKind.Blocked, blocker.Subject, blocker.AutomationText);
         }
