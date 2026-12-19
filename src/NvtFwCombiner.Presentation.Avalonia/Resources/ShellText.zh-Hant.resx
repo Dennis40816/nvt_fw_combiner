@@ -1375,6 +1375,15 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InitialRunTitle" xml:space="preserve">
     <value>尚未執行</value>
   </data>
+  <data name="InitializerCapacityInvalid" xml:space="preserve">
+    <value>輸出長度必須是正數，例如 0x40000。</value>
+  </data>
+  <data name="InitializerCapacityUnsupported" xml:space="preserve">
+    <value>輸出長度過大。請輸入較小的長度。</value>
+  </data>
+  <data name="InitializerFillByteInvalid" xml:space="preserve">
+    <value>填充位元組必須介於 0x00 到 0xFF。</value>
+  </data>
   <data name="InputActionReviewIgnoredTrailingBytes" xml:space="preserve">
     <value>請確認將忽略的尾端位元組。</value>
   </data>
@@ -1648,8 +1657,26 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
     <value>發生未預期的錯誤</value>
   </data>
+  <data name="MappingCountExceeded" xml:space="preserve">
+    <value>映射數量超過此 IC 的上限。請移除一個映射。</value>
+  </data>
+  <data name="MappingFileSizeExceeded" xml:space="preserve">
+    <value>所選檔案超過允許的大小。請改選較小的檔案。</value>
+  </data>
+  <data name="MappingInputDuplicate" xml:space="preserve">
+    <value>同一個輸入被重複使用。請移除重複的項目。</value>
+  </data>
   <data name="MappingInputResourceMissing" xml:space="preserve">
     <value>映射需要已檢查的輸入。</value>
+  </data>
+  <data name="MappingLimitsEmpty" xml:space="preserve">
+    <value>目前沒有同時符合所有規則的大小上限。請檢查 IC 與模式。</value>
+  </data>
+  <data name="MappingSlotLengthRejected" xml:space="preserve">
+    <value>所選檔案的長度不符合此 slot。請改選其他檔案。</value>
+  </data>
+  <data name="MappingSlotMissing" xml:space="preserve">
+    <value>此 IC 沒有對應所選檔案的 slot。請移除該檔案或改選其他 IC。</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
     <value>映射讀取範圍超出輸入結尾。</value>
@@ -1659,6 +1686,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
     <value>映射寫入範圍超出輸出結尾。</value>
+  </data>
+  <data name="MappingTotalWriteExceeded" xml:space="preserve">
+    <value>映射寫入的總位元組數超過上限。請縮短一個映射。</value>
   </data>
   <data name="MemoryActionCopy" xml:space="preserve">
     <value>複製</value>
@@ -1885,6 +1915,27 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>輸出範圍將由 {0} 寫入。</value>
   </data>
+  <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
+    <value>請檢查資料夾與檔案名稱後再試一次。</value>
+  </data>
+  <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
+    <value>請使用單一的資料夾名稱，不要輸入 / 或 \。</value>
+  </data>
+  <data name="OutputDeliveryNameInvalid" xml:space="preserve">
+    <value>請使用不含資料夾與特殊字元的檔案名稱。</value>
+  </data>
+  <data name="OutputDeliveryNameReserved" xml:space="preserve">
+    <value>此名稱是 Windows 保留名稱。請改用其他名稱。</value>
+  </data>
+  <data name="OutputDeliveryParentInvalid" xml:space="preserve">
+    <value>無法使用此目的地資料夾。請改選其他資料夾。</value>
+  </data>
+  <data name="OutputDeliveryPathTooLong" xml:space="preserve">
+    <value>路徑太長。請使用較短的名稱或資料夾。</value>
+  </data>
+  <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
+    <value>此目的地會覆寫輸入檔。請改選其他資料夾或名稱。</value>
+  </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
     <value>DP 檔案太短，放不下 {0} 的 LDC 資料（LDC 資料結束於 {1}）。</value>
   </data>
@@ -1904,7 +1955,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>請確認所選輸入。</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
-    <value>此映射無法通過檢查，請確認其診斷代碼。</value>
+    <value>此映射無法通過檢查。請確認映射內容後再試一次。</value>
   </data>
   <data name="MergeIssueOperation" xml:space="preserve">
     <value>作業：</value>
@@ -4026,7 +4077,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="RuleScriptsUnsupported" xml:space="preserve"><value>此版本無法執行儲存規則中的指令碼。請先移除下列指令碼再開啟規則：{0}。</value></data>
   <data name="RuleSelectIc" xml:space="preserve"><value>此規則適用於 {0}。請先選取該 IC。</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>此檔案是已選取的 BIN，請選擇其他儲存位置。</value></data>
-  <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。{0}</value></data>
+  <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。請確認資料夾可以寫入，再試一次。</value></data>
   <data name="RuleInvalid" xml:space="preserve"><value>{2}（{0}）</value></data>
   <data name="RuleMissingBin" xml:space="preserve"><value>請為「{0}」槽位選取 BIN。</value></data>
   <data name="OpenRule" xml:space="preserve"><value>開啟規則</value></data>
@@ -4034,5 +4085,5 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>開啟規則會取代目前的來源。</value></data>
   <data name="RuleRangesRequired" xml:space="preserve"><value>請先填好來源範圍。</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
-  <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。{0}</value></data>
+  <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。請檢查檔案後再試一次。</value></data>
 </root>

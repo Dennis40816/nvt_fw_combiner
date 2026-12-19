@@ -74,7 +74,9 @@ public sealed class OutputLayoutIntegratedBehaviorTests
             candidate => candidate.Code == GeneralAuthoringIssueCodes.SourceOutOfBounds);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.Equal(OutputLayoutNoticeKind.Blocked, host.Model.Notice!.Kind);
-        Assert.Equal($"{issue.Message} {issue.Code}", host.Model.Notice.Reason);
+        Assert.Equal(
+            host.Shell.Merge.Text.Get("MappingSourceOutOfBounds") + Environment.NewLine + string.Join(" · ", issue.MappingIds),
+            host.Model.Notice.Reason);
         Assert.Equal(host.Shell.MergeBuildBlockerCard.Subject, host.Model.Notice.Title);
         Assert.False(host.Panel.FindControl<OutputLayoutRowList>("LayoutTree")!.IsEffectivelyVisible);
         mapping.SourceStartAddress = "0x0"; await host.SettleAsync();

@@ -1375,6 +1375,15 @@ Trailing {2} will be ignored.</value>
   <data name="InitialRunTitle" xml:space="preserve">
     <value>No run yet</value>
   </data>
+  <data name="InitializerCapacityInvalid" xml:space="preserve">
+    <value>Output length must be a positive number, for example 0x40000.</value>
+  </data>
+  <data name="InitializerCapacityUnsupported" xml:space="preserve">
+    <value>Output length is too large. Enter a smaller length.</value>
+  </data>
+  <data name="InitializerFillByteInvalid" xml:space="preserve">
+    <value>Fill byte must be a value from 0x00 to 0xFF.</value>
+  </data>
   <data name="InputActionReviewIgnoredTrailingBytes" xml:space="preserve">
     <value>Review the ignored trailing bytes.</value>
   </data>
@@ -1648,8 +1657,26 @@ Trailing {2} will be ignored.</value>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
     <value>an unexpected error occurred</value>
   </data>
+  <data name="MappingCountExceeded" xml:space="preserve">
+    <value>There are more mappings than this IC allows. Remove a mapping.</value>
+  </data>
+  <data name="MappingFileSizeExceeded" xml:space="preserve">
+    <value>A selected file is larger than allowed. Select a smaller file.</value>
+  </data>
+  <data name="MappingInputDuplicate" xml:space="preserve">
+    <value>The same input is used twice. Remove the duplicate.</value>
+  </data>
   <data name="MappingInputResourceMissing" xml:space="preserve">
     <value>A mapping requires an inspected input.</value>
+  </data>
+  <data name="MappingLimitsEmpty" xml:space="preserve">
+    <value>No size limit fits every active rule. Review the IC and mode.</value>
+  </data>
+  <data name="MappingSlotLengthRejected" xml:space="preserve">
+    <value>A selected file has a length this slot does not accept. Select another file.</value>
+  </data>
+  <data name="MappingSlotMissing" xml:space="preserve">
+    <value>This IC has no slot for one of the selected files. Remove that file or choose another IC.</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
     <value>A mapping reads past the input end.</value>
@@ -1659,6 +1686,9 @@ Trailing {2} will be ignored.</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
     <value>A mapping writes past the output end.</value>
+  </data>
+  <data name="MappingTotalWriteExceeded" xml:space="preserve">
+    <value>The mappings write more bytes in total than allowed. Shorten a mapping.</value>
   </data>
   <data name="MemoryActionCopy" xml:space="preserve">
     <value>Copy</value>
@@ -1885,6 +1915,27 @@ Trailing {2} will be ignored.</value>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>Output range will be written from {0}.</value>
   </data>
+  <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
+    <value>Check the folder and file names, then try again.</value>
+  </data>
+  <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
+    <value>Use one plain folder name. Do not type / or \.</value>
+  </data>
+  <data name="OutputDeliveryNameInvalid" xml:space="preserve">
+    <value>Use a plain file name without folders or special characters.</value>
+  </data>
+  <data name="OutputDeliveryNameReserved" xml:space="preserve">
+    <value>This name is reserved by Windows. Choose another name.</value>
+  </data>
+  <data name="OutputDeliveryParentInvalid" xml:space="preserve">
+    <value>The destination folder cannot be used. Choose another folder.</value>
+  </data>
+  <data name="OutputDeliveryPathTooLong" xml:space="preserve">
+    <value>The path is too long. Use a shorter name or folder.</value>
+  </data>
+  <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
+    <value>This destination would overwrite an input file. Choose another folder or name.</value>
+  </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
     <value>The DP file is too short to hold the LDC data for {0}, which ends at {1}.</value>
   </data>
@@ -1904,7 +1955,7 @@ Trailing {2} will be ignored.</value>
     <value>Review the selected input.</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
-    <value>The mapping cannot be admitted; review its diagnostic code.</value>
+    <value>The mapping cannot be accepted. Check the mapping rows and try again.</value>
   </data>
   <data name="MergeIssueOperation" xml:space="preserve">
     <value>Operation: </value>
@@ -4026,7 +4077,7 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RuleScriptsUnsupported" xml:space="preserve"><value>This version cannot run Saved Rule scripts. Remove these scripts before opening the rule: {0}.</value></data>
   <data name="RuleSelectIc" xml:space="preserve"><value>This rule is for {0}. Select that IC first.</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>Choose another destination. This file is a selected BIN.</value></data>
-  <data name="RuleWriteFailed" xml:space="preserve"><value>Could not save the rule. {0}</value></data>
+  <data name="RuleWriteFailed" xml:space="preserve"><value>Could not save the rule. Check that you can write to the folder, then try again.</value></data>
   <data name="RuleInvalid" xml:space="preserve"><value>{2} ({0})</value></data>
   <data name="RuleMissingBin" xml:space="preserve"><value>Select a BIN for slot “{0}”.</value></data>
   <data name="OpenRule" xml:space="preserve"><value>Open rule</value></data>
@@ -4034,5 +4085,5 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>Opening a rule replaces the current sources.</value></data>
   <data name="RuleRangesRequired" xml:space="preserve"><value>Complete the source ranges first.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
-  <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. {0}</value></data>
+  <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
 </root>

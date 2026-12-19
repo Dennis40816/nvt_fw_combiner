@@ -38,7 +38,8 @@ internal sealed record IssueCardViewModel(
         if (!globalBlocked && admission is { IsAdmitted: false, Issues.Count: > 0 })
         {
             return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
-                string.Join(Environment.NewLine, admission.Issues.Select(static issue => issue.Message)),
+                string.Join(Environment.NewLine, admission.Issues
+                    .Select(issue => MergeIssueText.GeneralSentence(issue.Code, text)).Distinct(StringComparer.Ordinal)),
                 string.Empty, string.Empty, IsError: true, DiagnosticCode: admission.Issues[0].Code,
                 IsBuildStatus: true);
         }
