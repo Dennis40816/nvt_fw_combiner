@@ -65,9 +65,9 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal(GeneralSelectedFileWarningCodes.Changed, warning.Title);
         Assert.Equal(mapping.MappingId, warning.Meta);
         Assert.True(warning.IsWarning);
-        Assert.Contains(FileStamp.FromBytes([0x10, 0x11, 0x12, 0x13]).Sha256[..12], warning.Detail,
+        Assert.Contains(FileStamp.FromBytes([0x10, 0x11, 0x12, 0x13]).Sha256[..12], warning.CodeBlock,
             StringComparison.Ordinal);
-        Assert.Contains(FileStamp.FromBytes([0x20, 0x21, 0x22, 0x23]).Sha256[..12], warning.Detail,
+        Assert.Contains(FileStamp.FromBytes([0x20, 0x21, 0x22, 0x23]).Sha256[..12], warning.CodeBlock,
             StringComparison.Ordinal);
         byte[] expected = [.. Enumerable.Repeat((byte)0xFF, 16)];
         byte[] acceptedBytes = [0x10, 0x11, 0x12, 0x13];

@@ -62,8 +62,8 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal(0, viewModel.Reports.LoadedReport.BlockingIssueCount);
         Assert.Equal(1, viewModel.Reports.LoadedReport.WarningCount);
         Assert.Equal("Succeeded with 1 warning(s)", viewModel.Reports.LoadedReport.OutcomeTitle);
-        Assert.Equal("Review warning", viewModel.Reports.LoadedReport.NextStepTitle);
-        Assert.Contains("truncated", viewModel.Reports.LoadedReport.NextStepDetail, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedTitle"), viewModel.Reports.LoadedReport.NextStepTitle);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedHint"), viewModel.Reports.LoadedReport.NextStepDetail);
         Assert.Equal("1 warning", Assert.Single(viewModel.Reports.ReportHistoryEntries).IssueSummary);
     }
 

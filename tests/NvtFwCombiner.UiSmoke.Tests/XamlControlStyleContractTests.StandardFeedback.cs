@@ -80,11 +80,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(new Thickness(3, 0, 0, 0), warning.BorderThickness);
             Assert.Contains(content.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, chinese ? "警告" : "Warning"));
-            Assert.Contains(content.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.IsEffectivelyVisible && block.Text == (chinese ? "診斷碼" : "Code"));
-            TextBlock codeFact = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "TP_UNIFORM_CONTENT_WARNING");
-            TextBlock stepFact = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "inspect-tp");
-            Assert.InRange(Math.Abs(codeFact.TranslatePoint(default, content)!.Value.Y - stepFact.TranslatePoint(default, content)!.Value.Y), 0, 2);
+            // The diagnostic code moved from a fact into the raw diagnostic block, so it stays in the original text.
+            Assert.Contains(chinese ? "診斷碼: TP_UNIFORM_CONTENT_WARNING" : "Code: TP_UNIFORM_CONTENT_WARNING", raw.Text, StringComparison.Ordinal);
+            _ = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "inspect-tp");
             content.Content = presentation.LoadedReport.Issues[2];
             Dispatcher.UIThread.RunJobs();
             Border info = Assert.Single(content.GetVisualDescendants().OfType<Border>(),

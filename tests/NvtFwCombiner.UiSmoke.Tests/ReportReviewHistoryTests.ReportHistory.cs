@@ -536,7 +536,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("startup storage unavailable", sourceResult.Diagnostic);
         Assert.False(sourceFailure.Reports.HasLoadedReport);
         // The toast gives the retry action; the original reason stays readable in the report list details.
-        Assert.Equal(sourceFailure.Text.ReportLoadFailedToast, sourceFailure.Reports.ReportToastText);
+        Assert.Equal(sourceFailure.Text.Format("ReportLoadFailedSourceToast", "missing-startup.json"), sourceFailure.Reports.ReportToastText);
         Assert.Equal("startup storage unavailable", sourceFailure.Reports.ReportLoadFailureReason);
         Assert.Equal(string.Empty, sourceFailure.Reports.LoadedReportJson);
         Assert.Empty(sourceFailure.Reports.ReportHistoryEntries);
@@ -686,7 +686,7 @@ public sealed partial class ReportReviewHistoryTests
         LoadHistory(shell, [stored[1]]);
 
         Assert.Equal(older.SourceName, Assert.Single(shell.Reports.ReportHistoryEntries).SourceName);
-        Assert.Equal("Invalid report file", shell.Reports.LoadedReport.Status);
+        Assert.Equal(shell.Text.Get("ReportLoadError"), shell.Reports.LoadedReport.Status);
         Assert.Equal(damaged.ReportJson, shell.Reports.LoadedReportJson);
     }
 
@@ -705,7 +705,7 @@ public sealed partial class ReportReviewHistoryTests
         LoadHistory(viewModel, [invalid]);
 
         Assert.Equal(1, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("Invalid report file", viewModel.Reports.LoadedReport.Status);
+        Assert.Equal(viewModel.Text.Get("ReportLoadError"), viewModel.Reports.LoadedReport.Status);
         Assert.True(viewModel.Reports.LoadedReport.HasPrimaryIssue);
         Assert.Equal("[]", viewModel.Reports.LoadedReportJson);
     }

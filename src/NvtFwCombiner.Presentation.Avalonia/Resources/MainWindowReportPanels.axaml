@@ -142,7 +142,8 @@
             <TextBlock Classes="tableHeader" Text="{Binding Text.PrimaryReasonLabel}" />
             <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace2}">
               <TextBlock Classes="bodyStrongText" Text="{Binding LoadedReport.PrimaryIssue.IssueDescription}" TextWrapping="Wrap" />
-              <TextBlock Classes="technicalDetail" Text="{Binding LoadedReport.PrimaryIssue.Title}" TextWrapping="Wrap" />
+              <TextBlock Classes="technicalDetail" Text="{Binding LoadedReport.NextStepTitle}" TextWrapping="Wrap"
+                         IsVisible="{Binding LoadedReport.HasDistinctNextStepTitle}" />
             </StackPanel>
 
             <TextBlock Grid.Row="1" Classes="tableHeader" Text="{Binding Text.FailedStepLabel}" />

@@ -2380,16 +2380,18 @@ Map ID: {0}</value>
     <value>Base flash image</value>
   </data>
   <data name="ReportCheckBase" xml:space="preserve">
-    <value>Check Base firmware</value>
+    <value>The Base firmware's postbuild category is unavailable.</value>
   </data>
   <data name="ReportCheckBaseHint" xml:space="preserve">
-    <value>Select a complete FlashCode or TP FW whose verified metadata matches the chosen IC/profile. The filename alone cannot select a postbuild category.</value>
+    <value>IC: {0}; profile: {1}.
+Select a compatible complete FlashCode or TP FW as Base firmware.</value>
   </data>
   <data name="ReportCheckIcAndRoles" xml:space="preserve">
-    <value>Check IC and input roles</value>
+    <value>The selected Replace workflow is not supported.</value>
   </data>
   <data name="ReportCheckIcAndRolesHint" xml:space="preserve">
-    <value>Confirm that IC, Number, and Mode match the Base firmware, then place region-specific CtrlRAM BINs in their matching slots. A complete FlashCode is valid only as Base firmware; it is not a CtrlRAM replacement BIN.</value>
+    <value>IC: {0}; profile: {1}; mode: {2}.
+Select a supported Replace workflow.</value>
   </data>
   <data name="ReportCleanExpected" xml:space="preserve">
     <value>No blocking issues or warnings. All reported byte changes are classified as expected.</value>
@@ -2410,10 +2412,10 @@ Map ID: {0}</value>
     <value>Committed output</value>
   </data>
   <data name="ReportCopyFailedDetail" xml:space="preserve">
-    <value>Try again, or use Save report.</value>
+    <value>Select Save report.</value>
   </data>
   <data name="ReportCopyFailedTitle" xml:space="preserve">
-    <value>Copy failed</value>
+    <value>Report text could not be copied.</value>
   </data>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} expected / {1} review</value>
@@ -2503,7 +2505,9 @@ Map ID: {0}</value>
     <value>Postbuild updated {0}.</value>
   </data>
   <data name="ReportDifferencePreservedReason" xml:space="preserve">
-    <value>Bytes changed in a range declared to remain unchanged.</value>
+    <value>Bytes changed in a region that should stay unchanged.
+Output range: {0}; changed bytes: {1}.
+Review this range in Changes.</value>
   </data>
   <data name="ReportDifferenceReason" xml:space="preserve">
     <value>Reason</value>
@@ -2518,10 +2522,11 @@ Map ID: {0}</value>
     <value>review</value>
   </data>
   <data name="ReportDifferenceReviewDetail" xml:space="preserve">
-    <value>Unexpected or unaccepted changes are present. Review the detailed ranges before using the output.</value>
+    <value>{0} of {1} changes are expected.
+Review the ranges in Changes.</value>
   </data>
   <data name="ReportDifferenceReviewRequired" xml:space="preserve">
-    <value>Review required</value>
+    <value>Output changes need review.</value>
   </data>
   <data name="ReportDifferenceSubjectId" xml:space="preserve">
     <value>Subject id</value>
@@ -2536,7 +2541,9 @@ Map ID: {0}</value>
     <value>Unexpected range</value>
   </data>
   <data name="ReportDifferenceUnknownReason" xml:space="preserve">
-    <value>No specific cause was recorded for this change.</value>
+    <value>The cause of this byte change was not recorded.
+Output range: {0}; changed bytes: {1}.
+Review this range in Changes.</value>
   </data>
   <data name="ReportEmptyDetail" xml:space="preserve">
     <value>Load a run report JSON to review it here.</value>
@@ -2548,13 +2555,14 @@ Map ID: {0}</value>
     <value>Report file</value>
   </data>
   <data name="ReportFixInputSize" xml:space="preserve">
-    <value>Fix input size</value>
+    <value>The input BIN does not meet the required size.</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>Use a BIN whose byte length matches the selected IC/profile range, or switch to a workflow that explicitly allows padding/truncation. This run stays blocked because no relaxation policy applies.</value>
+    <value>Select a BIN that covers the required range.</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
-    <value>Fix the reported issue, then run Build again.</value>
+    <value>Step: {0}.
+Open the first issue in Issues.</value>
   </data>
   <data name="ReportFlowApplyReplacements" xml:space="preserve">
     <value>Apply replacement BINs</value>
@@ -2623,7 +2631,9 @@ Map ID: {0}</value>
     <value>The persisted range contains complete before/output bytes and aligned context.</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
-    <value>The reported ranges do not fit the declared output bounds.</value>
+    <value>Hex Diff cannot be shown.
+Reported output size: {0} bytes.
+Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffNoSelection" xml:space="preserve">
     <value>No Hex Diff byte selected.</value>
@@ -2641,7 +2651,9 @@ Map ID: {0}</value>
     <value>Address {0}, output {1}, original 0x{2:X2}, {3}.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
-    <value>The in-session bytes do not match this report; the exact persisted range replay is shown.</value>
+    <value>The session bytes do not match this report.
+Report: run {0}, {1} bytes, SHA-256 {2}; session: run {3}, {4} bytes, SHA-256 {5}; using the persisted range.
+Inspect the persisted range in Hex Diff.</value>
   </data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>Hex Diff unavailable</value>
@@ -2656,19 +2668,23 @@ Map ID: {0}</value>
     <value>{0} stored locally</value>
   </data>
   <data name="ReportHistoryStorageWarning" xml:space="preserve">
-    <value>Run reports use {0}, above the {1} limit. Select Clear all to free space.</value>
+    <value>Report history is using a lot of local storage.
+Stored: {0}; warning threshold: {1}.
+Select Clear all to free space.</value>
   </data>
   <data name="ReportIdle" xml:space="preserve">
     <value>Idle</value>
   </data>
   <data name="ReportIncomplete" xml:space="preserve">
-    <value>Incomplete report</value>
+    <value>The report is incomplete or unrecognized.</value>
   </data>
   <data name="ReportIncompleteData" xml:space="preserve">
     <value>Incomplete data</value>
   </data>
   <data name="ReportIncompleteOutcome" xml:space="preserve">
-    <value>Report data is incomplete or unrecognized. A run outcome cannot be determined.</value>
+    <value>The report is incomplete or unrecognized.
+Source: {0}.
+Load a complete run report.</value>
   </data>
   <data name="ReportInputBaseImage" xml:space="preserve">
     <value>Base image</value>
@@ -2698,22 +2714,25 @@ Map ID: {0}</value>
     <value>Inspect raw report</value>
   </data>
   <data name="ReportInvalidFile" xml:space="preserve">
-    <value>Invalid report file</value>
+    <value>The report could not be read.</value>
   </data>
   <data name="ReportIssueToast" xml:space="preserve">
-    <value>An error report was created. Open it in Run reports.</value>
+    <value>The report could not be loaded.
+Source: {0}; an error entry was created.
+Open the error entry in Run reports.</value>
   </data>
   <data name="ReportLoadError" xml:space="preserve">
-    <value>Report could not be loaded</value>
+    <value>The report could not be read.</value>
   </data>
   <data name="ReportLoadFailedLabel" xml:space="preserve">
     <value>Load failed</value>
   </data>
   <data name="ReportLoadFailedStatus" xml:space="preserve">
-    <value>Report loading failed. Retry.</value>
+    <value>The report could not be loaded.</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
-    <value>The report could not load. Select Load report to try another file.</value>
+    <value>The report could not be loaded.
+Select Load report to choose another file.</value>
   </data>
   <data name="ReportLoadMore" xml:space="preserve">
     <value>Load {0} more ({1} remaining)</value>
@@ -2743,7 +2762,9 @@ Map ID: {0}</value>
     <value>No output hash</value>
   </data>
   <data name="ReportNoOutputHint" xml:space="preserve">
-    <value>The run did not produce an output artifact. Start with the first issue below.</value>
+    <value>No output is recorded in this report.
+Report: {0}.
+Open the first issue in Issues.</value>
   </data>
   <data name="ReportNoRuntimeInvocation" xml:space="preserve">
     <value>No runtime invocation was recorded.</value>
@@ -2797,7 +2818,7 @@ Map ID: {0}</value>
     <value>Profile-declared plan</value>
   </data>
   <data name="ReportRawHint" xml:space="preserve">
-    <value>The original JSON is preserved in Raw. Obtain a complete report before relying on its outcome.</value>
+    <value>Load a complete run report.</value>
   </data>
   <data name="ReportReadPolicy" xml:space="preserve">
     <value>postbuild read policy</value>
@@ -2806,7 +2827,9 @@ Map ID: {0}</value>
     <value>Reason</value>
   </data>
   <data name="ReportReviewIssuesHint" xml:space="preserve">
-    <value>Start with the first issue below, then verify the related inputs, operations, and output evidence.</value>
+    <value>The report contains blocking issues.
+Blocking issues: {0}; report: {1}.
+Open the first issue in Issues.</value>
   </data>
   <data name="ReportReviewOperations" xml:space="preserve">
     <value>Review operation trace</value>
@@ -2815,10 +2838,12 @@ Map ID: {0}</value>
     <value>No output comparison changes were reported. Review Operations for the {0} recorded step(s).</value>
   </data>
   <data name="ReportReviewWarning" xml:space="preserve">
-    <value>Review warning</value>
+    <value>The run completed with warnings.</value>
   </data>
   <data name="ReportReviewWarningHint" xml:space="preserve">
-    <value>The run completed, but review the warning before treating the output as final evidence.</value>
+    <value>The run completed with warnings.
+Warnings: {0}; report: {1}.
+Open the first warning in Issues.</value>
   </data>
   <data name="ReportRuntimeInvocation" xml:space="preserve">
     <value>Runtime invocation</value>
@@ -2827,19 +2852,23 @@ Map ID: {0}</value>
     <value>Runtime invocation {0}</value>
   </data>
   <data name="ReportSaveFailedToast" xml:space="preserve">
-    <value>Report save failed. The file may be incomplete. Save it again.</value>
+    <value>The report could not be saved.
+Select Save report to try again.</value>
   </data>
   <data name="ReportSavedToast" xml:space="preserve">
     <value>Report saved: {0}</value>
   </data>
   <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
-    <value>The report was saved, but interrupted replacement may leave it incomplete; save a local copy.</value>
+    <value>Report replacement may leave an incomplete file if interrupted.
+Destination: {0}; saved through the storage provider.
+Save a local copy.</value>
   </data>
   <data name="ReportSelectCtrlRam" xml:space="preserve">
-    <value>Select a CtrlRAM BIN</value>
+    <value>No CtrlRAM replacement BIN is selected.</value>
   </data>
   <data name="ReportSelectCtrlRamHint" xml:space="preserve">
-    <value>Select at least one region-specific CtrlRAM BIN in an available replacement slot, then run Build again.</value>
+    <value>IC: {0}; profile: {1}.
+Select a CtrlRAM BIN in an available replacement slot.</value>
   </data>
   <data name="ReportShowingCount" xml:space="preserve">
     <value>Showing {0}/{1}</value>
@@ -2851,7 +2880,7 @@ Map ID: {0}</value>
     <value>source unknown</value>
   </data>
   <data name="ReportStartWithIssue" xml:space="preserve">
-    <value>Start with this issue</value>
+    <value>The run is blocked.</value>
   </data>
   <data name="ReportStartupArguments" xml:space="preserve">
     <value>Startup arguments</value>
@@ -2908,7 +2937,7 @@ Map ID: {0}</value>
     <value>Tool</value>
   </data>
   <data name="ReportTruncatedHint" xml:space="preserve">
-    <value>The selected profile allowed truncation for this CtrlRAM input. Review the warning and output differences before using the artifact as evidence.</value>
+    <value>Review the truncated range in Changes.</value>
   </data>
   <data name="ReportUpdatesTarget" xml:space="preserve">
     <value>{0}{1} updates {2}</value>
@@ -4100,4 +4129,78 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RuleRangesRequired" xml:space="preserve"><value>Complete the source ranges first.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
+  <data name="ReportReadHint" xml:space="preserve">
+    <value>Source: {0}.
+Load a valid run report JSON file.</value>
+  </data>
+  <data name="ReportLoadHint" xml:space="preserve">
+    <value>Source: {0}.
+Select Load report to try again.</value>
+  </data>
+  <data name="ReportLoadFailedSourceToast" xml:space="preserve">
+    <value>The report could not be loaded.
+Report: {0}.
+Select Load report to choose another file.</value>
+  </data>
+  <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
+    <value>The report could not be saved.
+Destination: {0}.
+Select Save report to try again.</value>
+  </data>
+  <data name="ReportFirstWarningAction" xml:space="preserve">
+    <value>Open the first warning in Issues.</value>
+  </data>
+  <data name="ReportInputSizeFacts" xml:space="preserve">
+    <value>Input: {0}{1}{2}.
+</value>
+  </data>
+  <data name="ReportTruncatedTitle" xml:space="preserve">
+    <value>The CtrlRAM input was truncated.</value>
+  </data>
+  <data name="ReportUnknownIssue" xml:space="preserve">
+    <value>An issue was recorded in this report.</value>
+  </data>
+  <data name="ReportUnknownIssueHint" xml:space="preserve">
+    <value>Step: {0}.
+Open the Raw tab to inspect the report.</value>
+  </data>
+  <data name="ReportHexDiffMissingReplay" xml:space="preserve">
+    <value>This range cannot be replayed.
+Range: {0} in {1}; complete replay bytes are unavailable.
+Load a report with complete range bytes.</value>
+  </data>
+  <data name="ReportHexDiffReviewRange" xml:space="preserve">
+    <value>Output changes in this range need review.
+Range: {0} in {1}.
+Review this range in Changes before release.</value>
+  </data>
+  <data name="ReportHexDiffRangeExpected" xml:space="preserve">
+    <value>Expected</value>
+  </data>
+  <data name="ReportHexDiffRangeReview" xml:space="preserve">
+    <value>Review required</value>
+  </data>
+  <data name="ReportHexDiffRangeAccepted" xml:space="preserve">
+    <value>Accepted by the selected profile.</value>
+  </data>
+  <data name="ReportHexDiffAccessibleRange" xml:space="preserve">
+    <value>{0} half-open range</value>
+  </data>
+  <data name="ReportHexDiffReplayCoverage" xml:space="preserve">
+    <value>The report retains the complete changed range and up to two aligned context rows on each side.</value>
+  </data>
+  <data name="ReportHistoryOpenFailed" xml:space="preserve">
+    <value>A saved report could not be opened.
+Source: {0}.
+Load the original report file.</value>
+  </data>
+  <data name="ReportDiagnosticRead" xml:space="preserve">
+    <value>; read: {0} bytes</value>
+  </data>
+  <data name="ReportDiagnosticEnd" xml:space="preserve">
+    <value>; required end: {0}</value>
+  </data>
+  <data name="ReportDiagnosticRange" xml:space="preserve">
+    <value>; source range: {0}</value>
+  </data>
 </root>

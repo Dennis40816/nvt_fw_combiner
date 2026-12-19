@@ -36,7 +36,7 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.Contains("IsExpanded=\"{Binding LoadedReport.HasPrimaryIssue}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.PrimaryIssue.IssueDescription}\"", panels, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding LoadedReport.PrimaryIssue.Title}\"", panels, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding LoadedReport.NextStepTitle}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.PrimaryIssue.Meta}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.OutcomeDetail}\"", panels, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding LoadedReport.NextStepDetail}\"", panels, StringComparison.Ordinal);

@@ -245,7 +245,8 @@ internal sealed partial class ReportReviewViewModel
         string sectionLabel = GetOutputDifferenceSectionLabel(difference, classification, language);
         string reason = !string.IsNullOrWhiteSpace(semanticExplanation)
             ? semanticExplanation
-            : FormatDifferenceReason(classification, recordedExplanation, sectionLabel, language);
+            : FormatDifferenceReason(classification, recordedExplanation, sectionLabel, language,
+                GetRangeOrNull(difference, "Range") ?? string.Empty, GetLong(difference, "ChangedByteCount"));
         string title = !string.IsNullOrWhiteSpace(semanticSubjectLabel)
             ? semanticSubjectLabel
             : GetString(difference, "DifferenceId");
@@ -303,7 +304,8 @@ internal sealed partial class ReportReviewViewModel
         string sectionLabel = GetOutputDifferenceSectionLabel(difference, language);
         string reason = !string.IsNullOrWhiteSpace(difference.Semantic?.Explanation)
             ? difference.Semantic.Explanation
-            : FormatDifferenceReason(difference.Classification, difference.Explanation, sectionLabel, language);
+            : FormatDifferenceReason(difference.Classification, difference.Explanation, sectionLabel, language,
+                AuthoringByteRangeCodec.FormatRange(difference.Range), difference.ChangedByteCount);
         string title = !string.IsNullOrWhiteSpace(difference.Semantic?.SubjectLabel)
             ? difference.Semantic.SubjectLabel
             : difference.DifferenceId;
@@ -463,7 +465,7 @@ internal sealed partial class ReportReviewViewModel
         string classification,
         string? recordedExplanation,
         string sectionLabel,
-        ShellLanguage language)
+        ShellLanguage language, string range, long changedByteCount)
     {
         var text = ShellTextResources.For(language);
         return !string.IsNullOrWhiteSpace(recordedExplanation)
@@ -473,8 +475,8 @@ internal sealed partial class ReportReviewViewModel
                 OutputDifferenceClassifications.DeclaredReplacement => text.Format("ReportDifferenceReplacementReason",
                     string.IsNullOrWhiteSpace(sectionLabel) ? text.Get("ReportDifferenceDefaultRange") : sectionLabel),
                 OutputDifferenceClassifications.PostbuildCrcHeader => text.Format("ReportDifferencePostbuildReason", NormalizePostbuildSectionForReason(sectionLabel)),
-                OutputDifferenceClassifications.PreservedReference => text.Get("ReportDifferencePreservedReason"),
-                _ => text.Get("ReportDifferenceUnknownReason"),
+                OutputDifferenceClassifications.PreservedReference => text.FormatInvariant("ReportDifferencePreservedReason", range, changedByteCount),
+                _ => text.FormatInvariant("ReportDifferenceUnknownReason", range, changedByteCount),
             };
     }
 

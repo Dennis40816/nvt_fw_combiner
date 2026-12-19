@@ -21,18 +21,18 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
         Reason = detail.Reason;
         ChangedSummary = detail.ChangedSummary;
         Status = IsAccepted
-            ? text.SelectLanguage("Expected", "預期")
-            : text.SelectLanguage("Review required", "待審查");
+            ? text.Get("ReportHexDiffRangeExpected")
+            : text.Get("ReportHexDiffRangeReview");
         Result = IsAccepted
-            ? text.SelectLanguage("Accepted by the selected profile.", "所選 profile 已接受此區段。")
-            : text.SelectLanguage("Review this range before release.", "請在 release 前審查此區段。");
+            ? text.Get("ReportHexDiffRangeAccepted")
+            : text.Format("ReportHexDiffReviewRange", DisplayRange, OutputSpaceId);
         string addresses = FormattableString.Invariant($"{OutputSpaceId} 0x{Start:X}-0x{EndExclusive:X}");
-        AccessibleRange = text.SelectLanguage($"{addresses} half-open range", $"{addresses} 半開區間");
+        AccessibleRange = text.Format("ReportHexDiffAccessibleRange", addresses);
         AccessibleLabel = string.Join("; ", Status, detail.Title, AccessibleRange, ChangedSummary);
         Replay = replay;
         ReplayCoverage = HasReplay
-            ? text.SelectLanguage("The report retains the complete changed range and up to two aligned context rows on each side.", "報告已保留完整變更區段與前後最多各兩列對齊 context，可重現此 viewport。")
-            : text.SelectLanguage("This report does not retain complete replay bytes; the byte viewport is unavailable.", "此報告未保留完整 replay bytes；byte viewport 不可用。");
+            ? text.Get("ReportHexDiffReplayCoverage")
+            : text.Format("ReportHexDiffMissingReplay", DisplayRange, OutputSpaceId);
     }
 
     internal ReportHexDiffRangeDescriptor Descriptor { get; }

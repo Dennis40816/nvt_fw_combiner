@@ -142,7 +142,7 @@ public sealed class ApprovedInputMessageTests
             Assert.Equal(expectedTitle, row.IssueSummary);
             Assert.Equal((chinese ? "錯誤: " : "Error: ") + expectedTitle, review.SummaryIssueDescriptions);
             Assert.Equal(code, row.Title);
-            Assert.Equal(issue.Message, row.CodeBlock);
+            Assert.EndsWith(issue.Message, row.CodeBlock, StringComparison.Ordinal);
             Assert.Equal(issue.OperationId, row.Meta);
             Assert.Equal(1, review.BlockingIssueCount);
         }

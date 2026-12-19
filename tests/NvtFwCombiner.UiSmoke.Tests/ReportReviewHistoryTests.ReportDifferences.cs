@@ -42,9 +42,9 @@ public sealed partial class ReportReviewHistoryTests
     [Theory]
     [InlineData(OutputDifferenceClassifications.PostbuildCrcHeader, "Header / CRC fields", "Postbuild updated Header / CRC fields.", "Postbuild 已更新 Header / CRC fields。")]
     [InlineData(OutputDifferenceClassifications.DeclaredReplacement, "Normal CtrlRAM", "Source bytes copied into Normal CtrlRAM.", "來源 bytes 已複製至Normal CtrlRAM。")]
-    [InlineData(OutputDifferenceClassifications.PreservedReference, "Reference base", "Bytes changed in a range declared to remain unchanged.", "宣告應保持不變的區段中出現 byte 變更。")]
-    [InlineData(OutputDifferenceClassifications.Unexpected, "DLM CRC 0", "No specific cause was recorded for this change.", "此變更未記錄具體原因。")]
-    [InlineData("future-classification", "DLM CRC 0", "No specific cause was recorded for this change.", "此變更未記錄具體原因。")]
+    [InlineData(OutputDifferenceClassifications.PreservedReference, "Reference base", "ReportDifferencePreservedReason", "ReportDifferencePreservedReason")]
+    [InlineData(OutputDifferenceClassifications.Unexpected, "DLM CRC 0", "ReportDifferenceUnknownReason", "ReportDifferenceUnknownReason")]
+    [InlineData("future-classification", "DLM CRC 0", "ReportDifferenceUnknownReason", "ReportDifferenceUnknownReason")]
     [InlineData(OutputDifferenceClassifications.PostbuildCrcHeader, "", "Postbuild updated CRC/header.", "Postbuild 已更新 CRC/header。")]
     [InlineData(OutputDifferenceClassifications.DeclaredReplacement, "", "Source bytes copied into the declared replacement range.", "來源 bytes 已複製至宣告的替換區段。")]
     public void ReportDifferenceCauseFallbackDoesNotInferFromAcceptanceOrSection(
@@ -63,16 +63,22 @@ public sealed partial class ReportReviewHistoryTests
                 difference["IsAccepted"] = accepted;
                 var report = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-no-cause.json");
                 ReportLineViewModel row = Assert.Single(report.OutputDifferences);
-                Assert.Equal(expected, row.Reason);
+                ArgumentNullException.ThrowIfNull(expected);
+                ArgumentNullException.ThrowIfNull(chineseExpected);
+                string englishReason = expected.StartsWith("ReportDifference", StringComparison.Ordinal)
+                    ? ShellTextResources.Neutral.FormatInvariant(expected, row.Range, 4) : expected;
+                string chineseReason = chineseExpected.StartsWith("ReportDifference", StringComparison.Ordinal)
+                    ? ShellTextResources.For(ShellLanguage.ChineseTraditional).FormatInvariant(chineseExpected, row.Range, 4) : chineseExpected;
+                Assert.Equal(englishReason, row.Reason);
                 Assert.Equal(accepted && classification != OutputDifferenceClassifications.Unexpected, row.IsAccepted);
                 var chinese = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-no-cause.json",
                     language: ShellLanguage.ChineseTraditional);
-                Assert.Equal(chineseExpected, Assert.Single(chinese.OutputDifferences).Reason);
+                Assert.Equal(chineseReason, Assert.Single(chinese.OutputDifferences).Reason);
                 if (unusableCause is null)
                 {
                     Assert.True(difference.AsObject().Remove("Explanation"));
                     var missing = ReportReviewViewModel.FromJson(root.ToJsonString(), "missing-cause.json");
-                    Assert.Equal(expected, Assert.Single(missing.OutputDifferences).Reason);
+                    Assert.Equal(englishReason, Assert.Single(missing.OutputDifferences).Reason);
                 }
             }
         }

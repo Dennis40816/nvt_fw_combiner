@@ -188,16 +188,17 @@ internal sealed partial class ReportReviewViewModel
             "info" => text.Get("InfoLabel"),
             _ => severity,
         };
-        List<ReportLineFactViewModel> facts = [new(text.Get("ReportCode"), code, isTechnical: true)];
+        List<ReportLineFactViewModel> facts = [];
         if (evidence is not null)
         {
             facts.Add(new(text.Get("InputWord"), evidence.AddressSpaceId, isTechnical: true));
         }
         facts.Add(new(text.Get("ReportStep"), operationId, isTechnical: true));
-        return new ReportLineViewModel(code, help?.Detail ?? message, operationId,
-            codeBlock: help is not null ? message : string.Empty,
+        return new ReportLineViewModel(code, help?.Detail ?? text.Format("ReportUnknownIssueHint", operationId), operationId,
+            codeBlock: $"{text.Get("ReportCode")}: {code}\n{message}",
             codeBlockLabel: text.Get("ReportOriginalDiagnostic"), severity: severity,
-            issueSummary: help?.Title ?? string.Empty, badges: [new(badge)], facts: facts);
+            issueSummary: help?.Title ?? text.Get("ReportUnknownIssue"), badges: [new(badge)], facts: facts,
+            diagnosticEvidence: evidence);
     }
 
     private static (string Code, long Actual, long[] Expected)? ParseDpWarningFacts(JsonElement root)

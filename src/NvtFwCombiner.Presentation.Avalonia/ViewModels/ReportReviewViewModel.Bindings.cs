@@ -200,6 +200,9 @@ internal sealed partial class ReportReviewViewModel
 
     public string NextStepTitle { get; }
 
+    /// <summary>False when the next-step title repeats the reason shown right above it.</summary>
+    public bool HasDistinctNextStepTitle => HasPrimaryIssue && !string.Equals(NextStepTitle, PrimaryIssue.IssueDescription, StringComparison.Ordinal);
+
     public string NextStepDetail { get; }
 
 }

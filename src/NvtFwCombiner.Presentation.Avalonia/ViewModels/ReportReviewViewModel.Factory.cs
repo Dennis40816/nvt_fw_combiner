@@ -170,7 +170,7 @@ internal sealed partial class ReportReviewViewModel
     public static ReportReviewViewModel Error(
         string sourceName,
         string message,
-        string issueTitle = "Parse error",
+        string issueTitle = "report-json",
         string? status = null,
         ShellLanguage language = ShellLanguage.English)
     {
@@ -184,9 +184,9 @@ internal sealed partial class ReportReviewViewModel
             string.Empty,
             string.Empty,
             string.Empty,
-            text.Get("ReportLoadError"),
+            text.Get(issueTitle == "report-load" ? "ReportLoadFailedStatus" : "ReportLoadError"),
             sourceName,
-            status ?? text.Get("ReportInvalidFile"),
+            status ?? "report-json",
             string.Empty,
             string.Empty,
             0,
@@ -198,7 +198,9 @@ internal sealed partial class ReportReviewViewModel
             [],
             [],
             OutputDifferenceProjection.Empty,
-            [new ReportLineViewModel(issueTitle, message, "report-json")],
+            [new ReportLineViewModel(issueTitle, text.Format(issueTitle == "report-load" ? "ReportLoadHint" : "ReportReadHint", sourceName),
+                string.Empty, codeBlock: message, codeBlockLabel: text.Get("ReportOriginalDiagnostic"),
+                issueSummary: text.Get(issueTitle == "report-load" ? "ReportLoadFailedStatus" : "ReportLoadError"))],
             language);
     }
 }

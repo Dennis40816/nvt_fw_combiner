@@ -131,12 +131,12 @@ public sealed partial class ReportReviewHistoryTests
             ShellLanguage.ChineseTraditional);
 
         Assert.Equal("Review required", englishReview.Status);
-        Assert.Equal("Review this range before release.", englishReview.Result);
+        Assert.Equal(ShellTextResources.Neutral.Format("ReportHexDiffReviewRange", englishReview.DisplayRange, englishReview.OutputSpaceId), englishReview.Result);
         Assert.Equal("evidence-00000", englishReview.TraceId);
         Assert.Equal("Expected", englishAccepted.Status);
         Assert.Equal("Accepted by the selected profile.", englishAccepted.Result);
-        Assert.Equal("待審查", chineseReview.Status);
-        Assert.Equal("請在 release 前審查此區段。", chineseReview.Result);
+        Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).Get("ReportHexDiffRangeReview"), chineseReview.Status);
+        Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).Format("ReportHexDiffReviewRange", chineseReview.DisplayRange, chineseReview.OutputSpaceId), chineseReview.Result);
         Assert.Contains("Review required", englishReview.AccessibleLabel, StringComparison.Ordinal);
     }
 
@@ -213,7 +213,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(report.HexDiff.IsReportedRangeMode);
         ReportHexDiffRangeViewModel range = Assert.IsType<ReportHexDiffRangeViewModel>(report.HexDiff.SelectedRange);
         Assert.False(range.HasReplay);
-        Assert.Contains("does not retain complete replay bytes", range.ReplayCoverage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ShellTextResources.Neutral.Format("ReportHexDiffMissingReplay", range.DisplayRange, range.OutputSpaceId), range.ReplayCoverage);
         Assert.Contains("unavailable", report.HexDiff.AvailabilityDetail, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(report.HexDiff.ViewportSnapshot.Rows);
     }

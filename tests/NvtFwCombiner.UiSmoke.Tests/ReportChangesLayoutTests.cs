@@ -44,7 +44,7 @@ public sealed class ReportChangesLayoutTests
         Assert.Empty(view.Snapshot.Rows);
         Assert.Null(view.Snapshot.SelectedAddress);
         Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible &&
-            text.Classes.Contains("hexInspectorNotice") && text.Text!.Contains("does not retain complete replay bytes", StringComparison.Ordinal));
+            text.Classes.Contains("hexInspectorNotice") && text.Text == host.Shell.Reports.LoadedReport.HexDiff.SelectedRange!.ReplayCoverage);
         for (int i = 2; i < ranges.ItemCount; i++) { host.Press(PhysicalKey.ArrowDown); }
         Assert.Equal(ranges.ItemCount - 1, ranges.SelectedIndex);
         Assert.True(scroll.Offset.Y > 0);
@@ -113,7 +113,7 @@ public sealed class ReportChangesLayoutTests
                 $"Range card {cardBounds} overlaps the scrollbar gutter {scrollbarBounds}.");
             Assert.Equal(shell.Text.HexDiffRangeNavigatorTitle, AutomationProperties.GetName(ranges));
 
-            string expectedStatus = chinese ? "待審查" : "Review required";
+            string expectedStatus = shell.Text.Get("ReportHexDiffRangeReview");
             Label status = Assert.Single(
                 first.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, expectedStatus));
