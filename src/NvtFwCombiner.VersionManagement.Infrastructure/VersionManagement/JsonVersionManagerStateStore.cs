@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Activation;
@@ -150,7 +149,7 @@ public sealed class JsonVersionManagerStateStore :
             if (admission is null ||
                 !ManagedAppVersion.TryParse(admission.Version, out ManagedAppVersion version) ||
                 string.IsNullOrWhiteSpace(admission.AdmissionIdentity) ||
-                !UpdateSourceRegistrySnapshot.IsLowerSha256(admission.ReleaseManifestSha256))
+                !ContractValidation.IsLowerHex(admission.ReleaseManifestSha256, 64))
             {
                 return null;
             }
@@ -190,7 +189,7 @@ public sealed class JsonVersionManagerStateStore :
                 mutationDocument.Admission is not { } admissionDocument ||
                 !ManagedAppVersion.TryParse(admissionDocument.Version, out ManagedAppVersion mutationVersion) ||
                 string.IsNullOrWhiteSpace(admissionDocument.AdmissionIdentity) ||
-                !UpdateSourceRegistrySnapshot.IsLowerSha256(admissionDocument.ReleaseManifestSha256))
+                !ContractValidation.IsLowerHex(admissionDocument.ReleaseManifestSha256, 64))
             {
                 return null;
             }

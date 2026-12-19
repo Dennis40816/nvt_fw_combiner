@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Setup;
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
@@ -102,7 +103,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
                 "Release 1.0.4")]);
         UpdateCatalogVersionSnapshot package = Assert.IsType<UpdateCatalogSnapshot>(
             UpdateCatalogValidator.Validate(document).Snapshot).Versions[0];
-        var identity = new FreshInstallationCandidateIdentity(
+        FreshInstallationCandidateIdentity identity = new(
+            VersionManagementCoreLimits.Value.MaximumRegistryIdCharacters,
             "nvt-fw-combiner-production",
             1,
             HashA,
@@ -111,7 +113,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             HashB,
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
+            FreshInstallationSourceStatus.Latest,
             package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,

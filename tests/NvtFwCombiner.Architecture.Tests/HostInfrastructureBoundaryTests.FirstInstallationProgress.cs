@@ -20,25 +20,36 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         AssertContainsAll(
             contract,
-            "public enum ManagedFirstInstallationProgressStage",
-            "public readonly record struct ManagedFirstInstallationProgress",
-            "public int? Percent =>",
+            "using Nvt.Core.Launcher.Setup;",
+            "public interface IManagedFirstInstallationExperience",
             "IProgress<ManagedFirstInstallationProgress>? progress");
         AssertContainsAll(
             setup,
             "S.ManagedFirstInstallationExperience _experience",
             "_experience.PrepareAsync(",
             "_experience.InstallAndLaunchAsync(",
-            "new CoreExperienceDependencies.SetupProgress(progress)");
+            "return _experience.InstallAndLaunchAsync(plan, progress, cancellationToken)");
         AssertContainsAll(
             materializer,
             "_materializer.MaterializeAsync(",
-            "new CoreExperienceDependencies.SetupProgress(progress)",
+            "payload, candidate, seed, progress, cancellationToken)",
             "CoreExperienceDependencies.CreateSeedStore");
         string dependencies = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
-        AssertContainsAll(dependencies, "IProgress<S.ManagedFirstInstallationProgress>",
-            "source.Report(ToNfc(value))", "new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true)");
+        AssertContainsAll(dependencies, "new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true)");
+        AssertDoesNotContainAny(ReadProductionSources(),
+            "enum FreshInstallationCandidateIssue", "record FreshInstallationCandidateIdentity",
+            "record FreshInstallationCandidate", "record FreshInstallationCandidateResult",
+            "interface IFreshInstallationCandidateSource", "enum ManagedFirstInstallationMaterializationIssue",
+            "enum ManagedFirstInstallationTransactionIssue", "interface IManagedPromotedFirstInstallation",
+            "record ManagedFirstInstallationMaterializationResult", "enum ManagedFirstInstallationProgressStage",
+            "record struct ManagedFirstInstallationProgress", "interface IManagedFirstInstallationRootMaterializer",
+            "enum ManagedFirstInstallationOutcome", "class ManagedFirstInstallationPlan",
+            "record ManagedFirstInstallationPlanResult", "enum ManagedFirstInstallationLaunchStage",
+            "enum ManagedFirstInstallationLaunchIssue", "record ManagedFirstInstallationLaunchFailure",
+            "record ManagedFirstInstallationResult");
+        Assert.False(File.Exists(Path.Combine(Root.FullName,
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.FirstInstallation.cs")));
         AssertContainsAll(
             launcher,
             "new Progress<ManagedFirstInstallationProgress>(PresentOperationProgressSafely)",

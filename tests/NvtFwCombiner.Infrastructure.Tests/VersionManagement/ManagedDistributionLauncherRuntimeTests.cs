@@ -1,4 +1,4 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using ManagedDistributionPayloadCaptureResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadCaptureResult;
 using ManagedDistributionPayloadEntryAdmissionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadEntryAdmissionResult;

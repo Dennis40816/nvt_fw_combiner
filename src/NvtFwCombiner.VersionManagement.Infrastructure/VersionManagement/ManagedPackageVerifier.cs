@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
@@ -72,10 +71,10 @@ internal static class ManagedPackageVerifier
             !string.Equals(manifest.SourceTag, $"v{version}", StringComparison.Ordinal) ||
             !string.Equals(manifest.RuntimeIdentifier, "win-x64", StringComparison.Ordinal) ||
             !IsAcceptedLicense(manifest.LicenseSpdx) ||
-            !UpdateSourceRegistrySnapshot.IsLowerHex(manifest.SourceCommit, 40) ||
-            !UpdateSourceRegistrySnapshot.IsLowerHex(manifest.ProcessorBundleSha256, 64) ||
-            !UpdateSourceRegistrySnapshot.IsLowerHex(manifest.EmbeddedProfileCatalogSha256, 64) ||
-            !UpdateSourceRegistrySnapshot.IsLowerHex(manifest.EmbeddedSchemaBundleSha256, 64) ||
+            !ContractValidation.IsLowerHex(manifest.SourceCommit, 40) ||
+            !ContractValidation.IsLowerHex(manifest.ProcessorBundleSha256, 64) ||
+            !ContractValidation.IsLowerHex(manifest.EmbeddedProfileCatalogSha256, 64) ||
+            !ContractValidation.IsLowerHex(manifest.EmbeddedSchemaBundleSha256, 64) ||
             manifest.WorkerProtocolVersions is null ||
             manifest.WorkerProtocolVersions.Count == 0 ||
             manifest.Files is null ||
@@ -96,7 +95,7 @@ internal static class ManagedPackageVerifier
             if (!ManagedPathSafety.IsSafeRelativePayloadPath(file.Path) ||
                 file.Path.Equals(FileSystemManagedVersionRepository.AdmissionFileName, StringComparison.OrdinalIgnoreCase) ||
                 file.Size <= 0 ||
-                !UpdateSourceRegistrySnapshot.IsLowerHex(file.Sha256, 64) ||
+                !ContractValidation.IsLowerHex(file.Sha256, 64) ||
                 !declared.Add(file.Path))
             {
                 return false;
@@ -135,7 +134,7 @@ internal static class ManagedPackageVerifier
                 CoreExperienceTranslation.LauncherExecutablePath,
                 StringComparison.Ordinal) ||
             launcher.Size is null or <= 0 or > Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity.MaximumExecutableBytes ||
-            !UpdateSourceRegistrySnapshot.IsLowerHex(launcher.Sha256, 64))
+            !ContractValidation.IsLowerHex(launcher.Sha256, 64))
         {
             return false;
         }
