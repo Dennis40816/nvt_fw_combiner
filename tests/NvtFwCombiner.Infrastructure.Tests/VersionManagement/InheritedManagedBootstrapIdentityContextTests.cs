@@ -13,6 +13,15 @@ public sealed class InheritedManagedBootstrapIdentityContextTests
         12_345,
         new string('a', 64));
 
+    /// <summary>The Core-owned startup budgets match the accepted launcher startup contract.</summary>
+    [Fact]
+    public void LauncherStartupBudgetsMatchTheAcceptedContract()
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(250), Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator.ProgressDelay);
+        Assert.Equal(TimeSpan.FromSeconds(60), Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator.StartupHangGuard);
+        Assert.Equal(TimeSpan.FromMilliseconds(500), Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
+    }
+
     /// <summary>The Core-owned Bootstrap executable ceiling stays at the schema maximum.</summary>
     [Fact]
     public void BootstrapExecutableCeilingMatchesTheSchemaMaximum()

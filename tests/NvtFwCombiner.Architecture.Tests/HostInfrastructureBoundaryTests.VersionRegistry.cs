@@ -152,6 +152,9 @@ public sealed partial class HostInfrastructureBoundaryTests
             "stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter");
         Assert.False(File.Exists(Path.Combine(Root.FullName,
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryDiagnosis.cs")));
+        AssertDoesNotContainAny(ReadProductionSources(), "class ManagedLauncherEntryCoordinator",
+            "interface IManagedProcessLifetimeProbe", "interface IManagedSetupRecoveryStateReader",
+            "class ImmutableBootstrapExitCodeCodec", "enum ManagedProcessLifetimeKind");
         AssertContainsAll(probe, "Nvt.Core.Launcher.Recovery.FileSystemManagedSetupRecoveryProbe",
             "new CoreExperienceDependencies.SetupMarkerCodec()", "_probe.ObserveAsync(");
         string coreDependencies = ReadText(
