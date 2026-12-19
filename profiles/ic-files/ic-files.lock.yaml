@@ -180,7 +180,7 @@
   uses: ["definitions/initial-code-version.yaml", "ic/nt51917.yaml", "ic/nt51927.yaml", "parts/nt51927.dp-code.yaml", "parts/nt51927.tp-code.yaml", "parts/nt51928.facts.yaml", "rules/ctrlram-replace.nt51928.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml"]
 -
   path: "ic/nt51928bt.yaml"
-  sha256: "ee1065e642ee7087eec2b7a3dabc099cda59bedacfc7ed371bb8b1dcfdb1df73"
+  sha256: "05cdeeddb0877b3de0d3713c093e68bab8dd1449e14fcd1f3544cd416e05eedd"
   uses: ["definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "rules/standard-merge.nt51928bt.yaml", "tools/integrity-methods.yaml"]
 -
   path: "ic/nt51929.yaml"
