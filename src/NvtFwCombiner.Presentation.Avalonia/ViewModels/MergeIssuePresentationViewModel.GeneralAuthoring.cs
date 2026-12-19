@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class MergeIssuePresentationViewModel
 {
-    internal string? RuleIssueCode { get; private set; }
+    public string? RuleIssueCode { get; private set; }
     private Func<ShellTextResources, string>? _ruleMessage;
     private string? InitializerMessage { get; set; }
     public string RuleIssueMessage => _ruleMessage?.Invoke(Text) ?? string.Empty;
@@ -25,6 +25,7 @@ internal sealed partial class MergeIssuePresentationViewModel
     private void NotifyRuleMessage()
     {
         OnPropertyChanged(nameof(RuleIssueMessage));
+        OnPropertyChanged(nameof(RuleIssueCode));
         OnPropertyChanged(nameof(HasRuleIssue));
     }
 

@@ -123,7 +123,10 @@ public sealed partial class GeneralWorkflowTests
 
     /// <summary>Every refusal leaves the current rule and its file selections untouched.</summary>
     [AvaloniaTheory]
-    [InlineData("{", "saved-rule.json.invalid", "saved-rule.json.invalid")]
+    [InlineData("{", "saved-rule.json.invalid", "Saved Rule JSON is invalid")]
+    [InlineData("{\"schemaVersion\":\"3.0\",\"name\":\"Broken\",\"ic\":\"NT51926\",\"mode\":\"customized-merge\"," +
+        "\"output\":{\"size\":\"0x10\",\"fill\":\"0xA5\"},\"copies\":5,\"scripts\":[]}",
+        "saved-rule.v3.contract-invalid", "Expected an array of copies. ($.copies)")]
     [InlineData("{\"schemaVersion\":\"2.0\"}", "saved-rule.v2.unsupported", "1.3.0")]
     [InlineData("scripts", "saved-rule.scripts.unsupported", "check.py")]
     [InlineData("ic", "saved-rule.ic.mismatch", "NT51929")]
@@ -149,6 +152,9 @@ public sealed partial class GeneralWorkflowTests
         Assert.False(await merge.OpenRuleAsync(workspace.Write("other.json", Encoding.UTF8.GetBytes(json))));
         Assert.Equal(code, merge.Issues.RuleIssueCode);
         Assert.Contains(detail, merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
+        // The code is one hover away (the card tooltip), not part of the visible sentence.
+        Assert.DoesNotContain(code, merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
+        Assert.Equal(code, merge.Issues.RuleIssueCode);
         Assert.False(merge.Issues.HasGeneralMergeInitializerIssue);
         Assert.Equal(previous, merge.GeneralMergeMappings);
         Assert.Equal(path, previous[0].FilePath);

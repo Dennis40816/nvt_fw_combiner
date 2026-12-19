@@ -4027,7 +4027,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="RuleSelectIc" xml:space="preserve"><value>此規則適用於 {0}。請先選取該 IC。</value></data>
   <data name="RuleDestinationInput" xml:space="preserve"><value>此檔案是已選取的 BIN，請選擇其他儲存位置。</value></data>
   <data name="RuleWriteFailed" xml:space="preserve"><value>無法儲存規則。{0}</value></data>
-  <data name="RuleInvalid" xml:space="preserve"><value>規則在 {0} 發生錯誤（{1}）：{2}</value></data>
+  <data name="RuleInvalid" xml:space="preserve"><value>{2}（{0}）</value></data>
   <data name="RuleMissingBin" xml:space="preserve"><value>請為「{0}」槽位選取 BIN。</value></data>
   <data name="OpenRule" xml:space="preserve"><value>開啟規則</value></data>
   <data name="SaveRule" xml:space="preserve"><value>儲存規則</value></data>

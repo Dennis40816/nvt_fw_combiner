@@ -41,7 +41,7 @@
                       Stroke="{DynamicResource NfcWarningTextBrush}" StrokeThickness="1.8" />
                   <TextBlock Grid.Column="1" Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Text.ToolchainInvalidHint}" TextWrapping="Wrap" />
                 </Grid>
-                <TextBlock Classes="supportingText" AutomationProperties.LiveSetting="Polite" Text="{Binding Settings.ToolchainIssueText}" TextWrapping="Wrap" />
+                <TextBlock Classes="supportingText" AutomationProperties.LiveSetting="Polite" Text="{Binding Settings.ToolchainIssueText}" ToolTip.Tip="{Binding Settings.ToolchainIssueCodes}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
           </Border>

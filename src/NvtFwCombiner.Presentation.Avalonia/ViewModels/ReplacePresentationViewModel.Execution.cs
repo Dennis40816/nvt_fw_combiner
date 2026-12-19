@@ -281,7 +281,7 @@ internal sealed partial class ReplacePresentationViewModel
                         ? "Replace requires one accepted selected-input inspection."
                         : string.Join(
                             Environment.NewLine,
-                            issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
+                            issues.Select(static issue => issue.Message)));
                 }
 
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(

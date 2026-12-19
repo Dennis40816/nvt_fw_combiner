@@ -64,7 +64,7 @@ public sealed class ToolchainSettingsTests
         await vm.Settings.DetectToolchainCommand.ExecuteAsync(null);
 
         Assert.Empty(vm.Settings.ToolchainCandidates);
-        Assert.Contains("untrusted", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain("untrusted", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
         Assert.Contains("Microsoft trust unavailable", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
     }
 
@@ -287,6 +287,12 @@ public sealed class ToolchainSettingsTests
         Assert.True(vm.Settings.IsBundledToolchainSelected);
         Assert.Equal(vm.Text.ToolchainFailedLabel, vm.Settings.ToolchainVerification);
         Assert.Contains("missing", vm.Settings.ToolchainIssueText, StringComparison.Ordinal);
+        // The code is a hover, not part of the visible sentence.
+        Assert.NotEmpty(vm.Settings.ToolchainIssueCodes);
+        foreach (string code in vm.Settings.ToolchainIssueCodes.Split(", "))
+        {
+            Assert.DoesNotContain(code + ":", vm.Settings.ToolchainIssueText, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>A publication race rejects metadata from an older selection generation.</summary>

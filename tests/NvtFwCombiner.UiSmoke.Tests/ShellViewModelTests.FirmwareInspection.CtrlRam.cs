@@ -132,7 +132,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.CanBuildReplace);
         Assert.Equal(WorkflowInspectionAttemptState.Failed, viewModel.Replace.Inspection.State);
         FirmwareSlotViewModel baseSlot = viewModel.Replace.ReplaceBaseSlot;
-        string diagnostic = $"input.address-space.length-mismatch [replace-base]: Base firmware BIN length 0x{validBase.Length + 1:X} is unsupported for {ic} / single DP/CtrlRAM Replace; accepted exact reference lengths are {accepted}.";
+        string diagnostic = $"Base firmware BIN length 0x{validBase.Length + 1:X} is unsupported for {ic} / single DP/CtrlRAM Replace; accepted exact reference lengths are {accepted}.";
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, baseSlot.InputInspectionSeverity);
         Assert.Equal(diagnostic, baseSlot.InputInspectionStatus);
         Assert.True(baseSlot.BlocksBuild);

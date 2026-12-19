@@ -38,7 +38,9 @@ internal sealed partial class SettingsViewModel
         (IsBundledToolchainSelected || _toolchainInspection is { Verification: ToolchainRuntimeCandidateVerification.Verified, Identity: not null });
     public bool CanDiscardToolchain => CanEditToolchain && HasToolchainUnsavedChanges;
     public bool HasToolchainIssues => _toolchainIssues.Count > 0 || _toolchainInspection?.Verification == ToolchainRuntimeCandidateVerification.Rejected;
-    public string ToolchainIssueText => string.Join("\n", _toolchainIssues.Select(issue => $"{issue.Code}: {issue.Message}"));
+    public string ToolchainIssueText => string.Join("\n", _toolchainIssues.Select(static issue => issue.Message));
+    // The codes stay one hover away for support; the visible text is the message alone.
+    public string ToolchainIssueCodes => string.Join(", ", _toolchainIssues.Select(static issue => issue.Code).Distinct(StringComparer.Ordinal));
     public string ToolchainRuntime => _toolchainInspection?.Identity is { } identity ? Path.GetFileName(identity.Path) : "—";
     public string ToolchainVersion => _toolchainInspection?.Identity?.FileVersion ?? "—";
     public string ToolchainArchitecture => _toolchainInspection?.Identity?.Architecture ?? "—";
@@ -171,7 +173,7 @@ internal sealed partial class SettingsViewModel
             if (rejectedIssues.Length > 0)
             {
                 ToolchainOperationStatus = string.Join(Environment.NewLine,
-                    rejectedIssues.Select(static issue => $"{issue.Code}: {issue.Message}"));
+                    rejectedIssues.Select(static issue => issue.Message));
             }
             else if (ToolchainCandidates.Count == 0)
             {
@@ -267,7 +269,7 @@ internal sealed partial class SettingsViewModel
     private void RefreshToolchainLabels()
     {
         foreach (string property in new[] { nameof(IsBundledToolchainSelected), nameof(IsUserToolchainSelected), nameof(HasToolchainUnsavedChanges),
-            nameof(CanEditToolchain), nameof(CanSaveToolchain), nameof(CanDiscardToolchain), nameof(HasToolchainIssues), nameof(ToolchainIssueText),
+            nameof(CanEditToolchain), nameof(CanSaveToolchain), nameof(CanDiscardToolchain), nameof(HasToolchainIssues), nameof(ToolchainIssueText), nameof(ToolchainIssueCodes),
             nameof(ToolchainRuntime), nameof(ToolchainVersion), nameof(ToolchainArchitecture), nameof(ToolchainSource), nameof(ToolchainVerification), nameof(ToolchainDraftStatus) })
         { OnPropertyChanged(property); }
         SelectBundledToolchainCommand.NotifyCanExecuteChanged();
