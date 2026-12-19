@@ -402,10 +402,9 @@ internal sealed partial class SettingsViewModel
         _eventBufferFormatOperationIssues = result.Issues;
         IsEventBufferFormatAvailable = true;
         IEventBufferFormatConfigurationSession session = _eventBufferFormatConfigurationSession!;
-        _eventBufferFormatBaseline = state.UsesBuiltInDefaults
-            ? session.CreateDefaultsDraft()
-            : session.CreateSavedDraft() ?? session.CreateDefaultsDraft();
-        ReplaceEventBufferFormatRows(preferDefaultsForUnavailable && state.Status != EventBufferFormatConfigurationStatus.Ready
+        IReadOnlyList<EventBufferFormatDraftEntry?>? savedDraft = state.UsesBuiltInDefaults ? null : session.CreateSavedDraft();
+        _eventBufferFormatBaseline = savedDraft ?? session.CreateDefaultsDraft();
+        ReplaceEventBufferFormatRows(preferDefaultsForUnavailable && savedDraft is not null && state.Status != EventBufferFormatConfigurationStatus.Ready
             ? session.CreateDefaultsDraft() : _eventBufferFormatBaseline);
         EventBufferFormatStatus = FormatEventBufferFormatStatus(state, reapplyFailed: false);
         OnPropertyChanged(nameof(IsEventBufferFormatMissingOrInvalid));
