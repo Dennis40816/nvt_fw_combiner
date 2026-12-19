@@ -1,6 +1,6 @@
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
-using System.Security.Cryptography;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -71,23 +71,23 @@ public sealed class OutputDifferenceReplaySegmentTests
             after,
             difference);
 
-        Assert.Equal(Hash(replay.BeforeBytes.Span), replay.BeforeSha256);
-        Assert.Equal(Hash(replay.AfterBytes.Span), replay.AfterSha256);
+        Assert.Equal(TestSha256.Compute(replay.BeforeBytes.Span), replay.BeforeSha256);
+        Assert.Equal(TestSha256.Compute(replay.AfterBytes.Span), replay.AfterSha256);
         Assert.True(replay.MatchesDifferenceEvidence(
             difference,
             4,
-            Hash(before.AsSpan(0x31, 4)),
-            Hash(after.AsSpan(0x31, 4))));
+            TestSha256.Compute(before.AsSpan(0x31, 4)),
+            TestSha256.Compute(after.AsSpan(0x31, 4))));
         Assert.False(replay.MatchesDifferenceEvidence(
             difference,
             3,
-            Hash(before.AsSpan(0x31, 4)),
-            Hash(after.AsSpan(0x31, 4))));
+            TestSha256.Compute(before.AsSpan(0x31, 4)),
+            TestSha256.Compute(after.AsSpan(0x31, 4))));
         Assert.False(replay.MatchesDifferenceEvidence(
             difference,
             4,
-            Hash(new byte[4]),
-            Hash(after.AsSpan(0x31, 4))));
+            TestSha256.Compute(new byte[4]),
+            TestSha256.Compute(after.AsSpan(0x31, 4))));
     }
 
     /// <summary>Context clips to image bounds without dropping the complete changed range.</summary>
@@ -132,10 +132,5 @@ public sealed class OutputDifferenceReplaySegmentTests
         Assert.True(canonical.MatchesPersistableAlignedContext(before.Length, difference));
         Assert.False(shortened.MatchesPersistableAlignedContext(before.Length, difference));
         Assert.False(complete.MatchesPersistableAlignedContext(0x40, new ByteRange(0x10, 0x10)));
-    }
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     }
 }
