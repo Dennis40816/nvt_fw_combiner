@@ -22,7 +22,7 @@ public sealed partial class AbMergeCliCommandTests
         args[0] = build ? "build" : "preview";
         args = build ? [.. args, "--loose-files"] : args;
         int acquisitions = 0;
-        var destinations = new CliRefusalDestinations();
+        CliRefusalDestinations destinations = new("Rejected configuration must not prepare a destination.");
         var execution = new CompositionExecutionExperience(host.Catalog, destinations, () =>
         {
             acquisitions++;
@@ -74,14 +74,17 @@ public sealed partial class AbMergeCliCommandTests
         }
     }
 
-    private sealed class CliRefusalDestinations : ICompositionExecutionDestinationProvider
+    /// <summary>Counts and rejects destination preparation for refused execution.</summary>
+    internal sealed class CliRefusalDestinations(string message) : ICompositionExecutionDestinationProvider
     {
+        /// <summary>Gets the number of destination preparation attempts.</summary>
         internal int Calls { get; private set; }
 
+        /// <summary>Counts and rejects a destination preparation attempt.</summary>
         public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
         {
             Calls++;
-            throw new InvalidOperationException("Rejected configuration must not prepare a destination.");
+            throw new InvalidOperationException(message);
         }
     }
 
