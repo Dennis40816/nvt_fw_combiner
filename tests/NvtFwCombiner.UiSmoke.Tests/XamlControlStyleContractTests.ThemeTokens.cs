@@ -117,6 +117,11 @@ public sealed partial class XamlControlStyleContractTests
                               StringComparer.Ordinal.Equals(value, definition.Groups["value"].Value));
         }
 
+        // The drop-down popup tokens mirror Core values and live in their own file next to the theme tokens.
+        definedKeys.UnionWith(ResourceKeyRegex().Matches(ReadPresentationFile("Styles/ComboBoxPopupTokens.axaml"))
+            .Select(static match => match.Groups["key"].Value)
+            .Where(static key => key.StartsWith("Nfc", StringComparison.Ordinal)));
+
         string[] migratedPaths =
         [
             "MainWindow.axaml",
@@ -396,6 +401,9 @@ public sealed partial class XamlControlStyleContractTests
 
     [GeneratedRegex("\"(?<key>Nfc[A-Za-z0-9]+)\"", RegexOptions.CultureInvariant)]
     private static partial Regex PresentationThemeResourceRegex();
+
+    [GeneratedRegex("x:Key=\"(?<key>[^\"]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex ResourceKeyRegex();
 
     private static bool IsMergeReadinessProjection(XElement element)
     {

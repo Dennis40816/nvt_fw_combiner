@@ -256,6 +256,20 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="MaxDropDownHeight" Value="{DynamicResource NfcComboBoxPopupMaxHeight}" />
+    <Style.Resources>
+      <StaticResource x:Key="OverlayCornerRadius" ResourceKey="NfcCompactCornerRadius" />
+    </Style.Resources>
+  </Style>
+  <Style Selector="ComboBox /template/ Popup#PART_Popup">
+    <Setter Property="Placement" Value="BottomEdgeAlignedLeft" />
+    <Setter Property="HorizontalOffset" Value="{DynamicResource NfcComboBoxPopupHorizontalOffset}" />
+    <Setter Property="VerticalOffset" Value="{DynamicResource NfcComboBoxPopupVerticalOffset}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#PopupBorder">
+    <Setter Property="Margin" Value="{DynamicResource NfcComboBoxPopupShadowMargin}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource NfcComboBoxPopupShadow}" />
+    <Setter Property="MinWidth" Value="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}" />
   </Style>
   <Style Selector="ComboBox:focus-visible">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
@@ -263,6 +277,43 @@
   <Style Selector="ComboBoxItem">
     <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <Setter Property="Margin" Value="4,1" />
+    <Setter Property="Padding" Value="7,4,32,6" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Foreground="{TemplateBinding Foreground}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Content="{TemplateBinding Content}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Padding="{TemplateBinding Padding}" />
+          <Path Name="SelectedCheck"
+                Width="12"
+                Height="12"
+                Margin="0,0,8,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                IsVisible="False"
+                IsHitTestVisible="False"
+                Data="{StaticResource NfcDoneIconGeometry}"
+                Stretch="Uniform"
+                Stroke="{DynamicResource NfcAccentStrongBrush}"
+                StrokeThickness="1.8"
+                StrokeLineCap="Round"
+                StrokeJoin="Round" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ComboBoxItem:selected /template/ Path#SelectedCheck">
+    <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
