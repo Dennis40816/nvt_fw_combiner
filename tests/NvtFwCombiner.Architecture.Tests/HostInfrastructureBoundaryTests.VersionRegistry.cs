@@ -79,7 +79,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         AssertContainsAll(materializer,
             "Nvt.Core.Launcher.Recovery.FileSystemManagedFirstInstallationRootMaterializer",
             "SetupLayout, CoreExperienceDependencies.CreateSeedStore, new CoreExperienceDependencies.SetupMarkerCodec()",
-            "_materializer.MaterializeAsync(", "payload, _translation.ToCore(candidate)");
+            "_materializer.MaterializeAsync(", "payload, candidate, seed, progress, cancellationToken)");
         AssertDoesNotContainAny(materializer, "TryAcquireImmutableTree(", "Directory.Move(", "recursive: true");
         Assert.False(File.Exists(Path.Combine(Root.FullName,
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs")));

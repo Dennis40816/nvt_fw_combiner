@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Setup;
 using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Security.Cryptography;
@@ -5,7 +6,6 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Tests.VersionManagement;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Bootstrap.Tests;
 using NvtFwCombiner.Contracts.VersionManagement;
