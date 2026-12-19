@@ -18,17 +18,6 @@ internal static class OutputLayoutVisuals
             Math.Clamp(current + (key is Key.Left or Key.Up ? -1 : 1), 0, count - 1);
     }
 
-    internal static double Pixels(double width, double distance, long length)
-    {
-        return width * distance / length;
-    }
-
-    internal static void Place(Control block, double width, long length, long offset, long size)
-    {
-        Canvas.SetLeft(block, Pixels(width, offset, length));
-        block.Width = Pixels(width, size, length);
-    }
-
     internal static void Resource(AvaloniaObject target, AvaloniaProperty property, string key)
     {
         _ = target.Bind(property, new DynamicResourceExtension(key));
