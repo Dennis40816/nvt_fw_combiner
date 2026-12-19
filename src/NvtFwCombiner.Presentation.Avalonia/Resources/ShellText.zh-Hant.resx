@@ -4025,6 +4025,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  反碼 {1:X2}，應為 {2:X2}</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>這些 scripts 會在 Customized Merge 映射完成後執行，可存取其他檔案、網路及程序。請只同意可信任的程式。本次同意僅適用於這一次 Build。</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>允許這次執行 {0} 支全域腳本（可存取檔案與網路）</value></data>
+  <data name="ScriptConsentPartial" xml:space="preserve"><value>允許這次執行 {1} 支全域腳本中的 {0} 支（可存取檔案與網路）</value></data>
+  <data name="ScriptConsentNone" xml:space="preserve"><value>這次 Build 不會執行全域腳本</value></data>
+  <data name="RunScriptThisBuild" xml:space="preserve"><value>這次 Build 要執行</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>未發布輸出。請重新 Build 並確認長度變更，才能發布指令碼輸出。</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>全域指令碼將輸出長度從 {0} 位元組（映射輸出）變更為 {1} 位元組。確認後發布此輸出，或取消且不發布任何輸出。</value></data>
