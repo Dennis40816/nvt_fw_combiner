@@ -2,10 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
@@ -53,7 +51,7 @@ public sealed partial class IssueHexRangeTests
         try
         {
             window.Show();
-            Render(window);
+            XamlControlStyleContractTests.RenderIconStates(window);
             Border chip = Assert.Single(modal.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("issueListChip"));
             Assert.Equal(new Thickness(2), chip.BorderThickness);
             Assert.NotNull(chip.BorderBrush);
@@ -78,7 +76,7 @@ public sealed partial class IssueHexRangeTests
             Assert.True(viewport.TranslatePoint(new Point(0, viewport.Bounds.Height), modal)!.Value.Y <=
                 notice.TranslatePoint(default, modal)!.Value.Y);
             modal.DataContext = Range(new byte[4160], model.Range, language: model.Text.Language);
-            Render(window);
+            XamlControlStyleContractTests.RenderIconStates(window);
             Assert.False(notice.IsEffectivelyVisible);
         }
         finally { window.Close(); }
@@ -96,18 +94,18 @@ public sealed partial class IssueHexRangeTests
         try
         {
             window.Show();
-            Render(window);
+            XamlControlStyleContractTests.RenderIconStates(window);
             Assert.Null(viewport.ColumnHeaderLabel);
             Assert.True(viewport.TryGetCellBounds(17, out Rect original));
             Assert.Equal(0, original.Top);
             viewport.ColumnHeaderLabel = model.Text.HexEditorAddressColumnLabel;
-            Render(window);
+            XamlControlStyleContractTests.RenderIconStates(window);
             Rect[] headers = [.. Enumerable.Range(0, 16).Select(viewport.GetColumnHeaderTextBounds)];
             foreach (int scroll in new[] { 0, 5, model.RangeScrollMaximum })
             {
                 model.RangeScrollRow = scroll;
                 viewport.Snapshot = model.ViewportSnapshot;
-                Render(window);
+                XamlControlStyleContractTests.RenderIconStates(window);
                 for (int column = 0; column < 16; column++)
                 {
                     Rect header = viewport.GetColumnHeaderTextBounds(column);
@@ -123,13 +121,5 @@ public sealed partial class IssueHexRangeTests
             }
         }
         finally { window.Close(); }
-    }
-
-    private static void Render(Window window)
-    {
-        Dispatcher.UIThread.RunJobs();
-        window.UpdateLayout();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
     }
 }
