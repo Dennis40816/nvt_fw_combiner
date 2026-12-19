@@ -41,6 +41,21 @@ public readonly record struct ByteRange
         return new ByteRange(start, checked(endExclusive - start));
     }
 
+    /// <summary>Returns the sorted union of overlapping or adjacent ranges; empty input produces an empty list.</summary>
+    public static List<ByteRange> Union(IEnumerable<ByteRange> ranges)
+    {
+        List<ByteRange> result = [];
+        foreach (ByteRange range in ranges.OrderBy(static range => range.Start))
+        {
+            if (result.Count > 0 && range.Start <= result[^1].EndExclusive)
+            {
+                result[^1] = FromStartEndExclusive(result[^1].Start, Math.Max(result[^1].EndExclusive, range.EndExclusive));
+            }
+            else { result.Add(range); }
+        }
+        return result;
+    }
+
     /// <summary>Returns true when this range contains the supplied absolute offset.</summary>
     public bool Contains(long offset)
     {

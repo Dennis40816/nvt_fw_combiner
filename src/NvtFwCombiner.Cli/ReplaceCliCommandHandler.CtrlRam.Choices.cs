@@ -71,8 +71,8 @@ internal static partial class ReplaceCliCommandHandler
             return false;
         }
 
-        if (!CtrlRamFirmwareVersionDraftState.TryParseHexByte(versionText, out byte version) ||
-            !CtrlRamFirmwareVersionDraftState.TryParseHexByte(subVersionText, out byte subVersion))
+        if (!AuthoringByteRangeCodec.TryParseHexByte(versionText, out byte version) ||
+            !AuthoringByteRangeCodec.TryParseHexByte(subVersionText, out byte subVersion))
         {
             error.WriteLine($"error: {versionOption} and {subVersionOption} require two hexadecimal digits (00..FF)");
             return false;

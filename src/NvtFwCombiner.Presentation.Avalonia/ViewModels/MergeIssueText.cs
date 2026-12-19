@@ -108,7 +108,7 @@ internal static class MergeIssueText
                 ? string.Empty : text.FormatCapabilityActionBlocker(blocker.Blocker),
             CompositionIssueGeneralDetail general => general.Issue.Message + Environment.NewLine +
                 string.Join(" · ", general.Issue.MappingIds) +
-                (general.Issue.Intersection is { } range ? " " + Range(range) : string.Empty),
+                (general.Issue.Intersection is { } range ? " " + AuthoringByteRangeCodec.FormatHalfOpenRange(range) : string.Empty),
             CompositionIssueNamingDetail naming => naming.Issue.Code,
             CompositionIssueSystemDetail system => system.Diagnostic.Code,
             CompositionIssueTpSvnDetail svn => svn.Observation.IssueCode ?? string.Empty,
@@ -126,7 +126,7 @@ internal static class MergeIssueText
                 .OfType<MemoryLayoutOutputWriteKey>().Distinct().Select(write =>
                     text.Get("MergeIssueOperation") + write.OperationId + " · " +
                     text.Get("MergeIssuePlannedOutput") + write.OutputRange.AddressSpaceId + " " +
-                    Range(write.OutputRange.Range) + Environment.NewLine));
+                    AuthoringByteRangeCodec.FormatHalfOpenRange(write.OutputRange.Range) + Environment.NewLine));
     }
 
     private static string InputFacts(CompiledInputArtifactInspectionResult? inspection, ShellTextResources text)
@@ -183,17 +183,12 @@ internal static class MergeIssueText
         if (ids.Length == 0 && location.AddressSpaceId is { } space) { ids = [space]; }
         List<string> parts = [.. ids.Select(id => locationName?.Invoke(id) ?? id).Distinct(StringComparer.Ordinal)];
         if (location.SourceRange is { } source) { parts.Add(SourceRange(source, text)); }
-        if (location.OutputRange is { } output) { parts.Add(text.Get("OutputLabel") + " " + Range(output)); }
+        if (location.OutputRange is { } output) { parts.Add(text.Get("OutputLabel") + " " + AuthoringByteRangeCodec.FormatHalfOpenRange(output)); }
         return string.Join(" · ", parts);
     }
 
     internal static string SourceRange(ByteRange range, ShellTextResources text)
     {
-        return text.Get("MemorySourceLabel") + " " + Range(range);
-    }
-
-    internal static string Range(ByteRange range)
-    {
-        return FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X})");
+        return text.Get("MemorySourceLabel") + " " + AuthoringByteRangeCodec.FormatHalfOpenRange(range);
     }
 }

@@ -55,7 +55,7 @@ internal sealed partial class OutputFillByteOptionsViewModel : ObservableObject
     public string DefaultNote => UsesDefault ? "\u2002" + Text.OutputFillByteDefaultLabel : string.Empty;
 
     /// <summary>Gets a value that is true when the box can be closed with the tick and Continue is free.</summary>
-    public bool IsValid => !IsEditing || CtrlRamFirmwareVersionDraftState.TryParseHexByte(CustomText, out _);
+    public bool IsValid => !IsEditing || AuthoringByteRangeCodec.TryParseHexByte(CustomText, out _);
 
     public bool HasValidation => !IsValid;
 

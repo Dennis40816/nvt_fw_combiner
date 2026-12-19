@@ -77,9 +77,8 @@ internal static class WorkflowNavigationTransaction
         }
         else
         {
-            mode = page == ShellPage.Merge
-                ? merge.ResolveAuthorableModeForCatalogReconciliation(IsAuthorable)
-                : replace.ResolveAuthorableModeForCatalogReconciliation(IsAuthorable);
+            mode = WorkflowSelectorProjection.Mode(page,
+                page == ShellPage.Merge ? merge.SelectedMergeMode : replace.SelectedReplaceMode, IsAuthorable);
         }
 
         return (icId, mode, WorkflowSelectorProjection.Number(publication, icId, retainedNumber, mode), changed);

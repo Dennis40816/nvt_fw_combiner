@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
@@ -123,7 +124,7 @@ public sealed partial class MergeIssueHostTests
                     Assert.Equal("FC", item.Message!.EmphasizedValue);
                 }
                 Assert.Equal(dialog.Range.Start, dialog.ViewportSnapshot.SelectedAddress);
-                if (!primary) { Assert.Contains(MergeIssueText.Range(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal); }
+                if (!primary) { Assert.Contains(AuthoringByteRangeCodec.FormatHalfOpenRange(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal); }
                 Assert.Same((findings[index].Identity.SlotId == a.SlotId ? a : b)
                     .CurrentInspectionProjection!.Capture, dialog.Capture);
                 projection.CloseHex();

@@ -6,6 +6,14 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static class WorkflowSelectorProjection
 {
+    internal static string Mode(ShellPage page, string selectedMode, Func<string, bool> isAuthorable)
+    {
+        ArgumentNullException.ThrowIfNull(isAuthorable);
+        return !string.IsNullOrWhiteSpace(selectedMode) && isAuthorable(selectedMode)
+            ? selectedMode
+            : WorkflowPageModeCatalog.ForPage(page).FirstOrDefault(isAuthorable) ?? string.Empty;
+    }
+
     internal static ReadOnlyCollection<string> WorkflowIcChoices(
         CapabilitySelectorPublication publication,
         string workflowId)
