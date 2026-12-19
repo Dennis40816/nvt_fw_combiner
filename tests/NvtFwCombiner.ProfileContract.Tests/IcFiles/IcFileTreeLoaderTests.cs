@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
@@ -8,6 +9,8 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks source-tree loading and strict rejection against one in-memory snapshot.</summary>
 public sealed class IcFileTreeLoaderTests
 {
+    private static readonly Lazy<ImmutableArray<IcFileSource>> SharedSources = new(ReadSources);
+
     /// <summary>Verifies the complete source tree loads declared ICs, rules, regions, naming and tool metadata.</summary>
     [Fact]
     public void CompleteSourceTreeLoadsTypedIcRuleAndInvocationFacts()
@@ -202,6 +205,11 @@ public sealed class IcFileTreeLoaderTests
 
     internal static IcFileSource[] Snapshot()
     {
+        return [.. SharedSources.Value];
+    }
+
+    private static ImmutableArray<IcFileSource> ReadSources()
+    {
         string root = RepositoryPaths.ExpandedIcTree;
         string[] folders = ["ic", "parts", "definitions", "rules", "tools"];
         string[] paths = [.. Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
@@ -231,6 +239,7 @@ public sealed class IcFileTreeLoaderTests
         int index = source.Text.IndexOf(before, StringComparison.Ordinal);
         Assert.True(index >= 0, $"Expected source text was absent in {path}.");
         string changed = source.Text[..index] + after + source.Text[(index + before.Length)..];
-        return [.. sources.Select(item => item.Path == path ? item with { Text = changed } : item)];
+        sources[Array.IndexOf(sources, source)] = source with { Text = changed };
+        return sources;
     }
 }
