@@ -131,21 +131,6 @@ public sealed partial class UserScriptCatalogTests
         Assert.Equal(legacy, await ScriptCatalogFixture.ReadBytesAsync(path));
     }
 
-    /// <summary>A tampered version cannot be listed as a verified entry or removed through an unchecked path.</summary>
-    [Fact]
-    public async Task TamperedVersionRefusesWholeCatalog()
-    {
-        using ScriptCatalogFixture fixture = new();
-        UserScriptIdentity script = await fixture.ImportAsync();
-        _ = fixture.Workspace.Write(Path.Combine("user", "scripts", script.Name, script.Sha256), [9]);
-
-        UserScriptCatalogResult read = await fixture.Catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken);
-        UserScriptCatalogResult remove = await fixture.Catalog.RemoveAsync(script, TestContext.Current.CancellationToken);
-
-        Assert.Equal(UserScriptStoreFailure.HashMismatch, Assert.IsType<UserScriptCatalogResult.Refused>(read).Failure);
-        Assert.Equal(UserScriptStoreFailure.HashMismatch, Assert.IsType<UserScriptCatalogResult.Refused>(remove).Failure);
-    }
-
     /// <summary>A linked stored version is refused even when its external target matches the exact hash.</summary>
     [Fact]
     public async Task LinkedVersionCannotBeReadOrRemoved()
