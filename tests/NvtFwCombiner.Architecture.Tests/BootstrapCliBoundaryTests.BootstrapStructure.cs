@@ -169,37 +169,21 @@ public sealed partial class BootstrapCliBoundaryTests
         }
     }
 
-    /// <summary>Verifies the retired Bootstrap workflow-token mirror cannot return.</summary>
-    [Fact]
-    public void BootstrapWorkflowIdMirrorIsRetired()
+    /// <summary>Verifies retired Bootstrap workflow, output-difference and composition-issue mirrors cannot return.</summary>
+    [Theory]
+    [InlineData("WorkbenchWorkflowIds.cs",
+        TestDisplayName = "BootstrapWorkflowIdMirrorIsRetired")]
+    [InlineData("WorkbenchOutputDifferenceClassifications.cs",
+        TestDisplayName = "BootstrapOutputDifferenceClassificationMirrorIsRetired")]
+    [InlineData("WorkbenchCompositionIssueCodes.cs",
+        TestDisplayName = "BootstrapCompositionIssueCodeMirrorIsRetired")]
+    public void BootstrapWorkflowIdMirrorIsRetired(string fileName)
     {
         Assert.False(File.Exists(Path.Combine(
             Root.FullName,
             "src",
             "NvtFwCombiner.Bootstrap",
-            "WorkbenchWorkflowIds.cs")));
-    }
-
-    /// <summary>Verifies report output-difference classifications are projected from the report contract.</summary>
-    [Fact]
-    public void BootstrapOutputDifferenceClassificationMirrorIsRetired()
-    {
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchOutputDifferenceClassifications.cs")));
-    }
-
-    /// <summary>Verifies the retired Bootstrap composition-issue mirror cannot return.</summary>
-    [Fact]
-    public void BootstrapCompositionIssueCodeMirrorIsRetired()
-    {
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "WorkbenchCompositionIssueCodes.cs")));
+            fileName)));
     }
 
     /// <summary>Verifies planning/report issue codes stay centralized in Application for every typed client.</summary>

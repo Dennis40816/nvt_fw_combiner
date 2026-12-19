@@ -145,26 +145,19 @@ public sealed class BuiltInPostbuildProfileCatalogTests
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
-    /// <summary>Every catalog row records an explicit effective version, including evidence-only rows.</summary>
-    [Fact]
-    public void LoadRejectsMissingEffectiveCommonFwVersion()
+    /// <summary>Every catalog profile must explicitly declare its required fields.</summary>
+    [Theory]
+    [InlineData("effectiveCommonFwVersion",
+        TestDisplayName = "LoadRejectsMissingEffectiveCommonFwVersion")]
+    [InlineData("planSelectors",
+        TestDisplayName = "LoadRejectsMissingPlanSelectors")]
+    [InlineData("firmwareConfigWriteRoute",
+        TestDisplayName = "LoadRejectsMissingFirmwareConfigWriteRoute")]
+    public void LoadRejectsMissingEffectiveCommonFwVersion(string fieldName)
     {
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
         JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        Assert.True(profile.Remove("effectiveCommonFwVersion"));
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>Every catalog profile must declare its supported plan topology explicitly.</summary>
-    [Fact]
-    public void LoadRejectsMissingPlanSelectors()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        Assert.True(profile.Remove("planSelectors"));
+        Assert.True(profile.Remove(fieldName));
         byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
 
         _ = Assert.Throws<InvalidDataException>(() =>
@@ -203,37 +196,18 @@ public sealed class BuiltInPostbuildProfileCatalogTests
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
-    /// <summary>Runtime intervals for one IC cannot share an effective lower bound.</summary>
-    [Fact]
-    public void LoadRejectsDuplicateRuntimeEffectiveVersion()
+    /// <summary>Runtime profiles reject duplicate or late interval bounds and unknown topology sources.</summary>
+    [Theory]
+    [InlineData("nfc.nt51926.ctrlram-postbuild-v1", "effectiveCommonFwVersion", "1.0.0",
+        TestDisplayName = "LoadRejectsDuplicateRuntimeEffectiveVersion")]
+    [InlineData("nfc.nt51926.ctrlram-postbuild-fw1.4.1", "effectiveCommonFwVersion", "1.0.1",
+        TestDisplayName = "LoadRejectsRuntimeIntervalsStartingAfterMinimum")]
+    [InlineData("nfc.nt51925.ctrlram-postbuild-v1", "topologySource", "filename",
+        TestDisplayName = "LoadRejectsUnknownTopologySource")]
+    public void LoadRejectsDuplicateRuntimeEffectiveVersion(string processorId, string fieldName, string value)
     {
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        FindProfile(root, "nfc.nt51926.ctrlram-postbuild-v1")["effectiveCommonFwVersion"] = "1.0.0";
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>The first runtime interval for every IC begins at the owner-defined 1.0.0 minimum.</summary>
-    [Fact]
-    public void LoadRejectsRuntimeIntervalsStartingAfterMinimum()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        FindProfile(root, "nfc.nt51926.ctrlram-postbuild-fw1.4.1")["effectiveCommonFwVersion"] = "1.0.1";
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>Every profile must distinguish a reviewed FWConfig write route from an omitted field.</summary>
-    [Fact]
-    public void LoadRejectsMissingFirmwareConfigWriteRoute()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        Assert.True(profile.Remove("firmwareConfigWriteRoute"));
+        FindProfile(root, processorId)[fieldName] = value;
         byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
 
         _ = Assert.Throws<InvalidDataException>(() =>
@@ -264,18 +238,6 @@ public sealed class BuiltInPostbuildProfileCatalogTests
         Assert.Equal("2.0.0", derived.EffectiveCommonFwVersion.ToString());
         Assert.All(BuiltInPostbuildProfileCatalog.All.Where(profile => !ReferenceEquals(profile, derived)),
             static profile => Assert.Equal(TopologySelectionSource.Requested, profile.TopologySource));
-    }
-
-    /// <summary>Unknown topology source declarations cannot fall back to request authority.</summary>
-    [Fact]
-    public void LoadRejectsUnknownTopologySource()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        FindProfile(root, "nfc.nt51925.ctrlram-postbuild-v1")["topologySource"] = "filename";
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
     private static byte[] ReadCatalog()
