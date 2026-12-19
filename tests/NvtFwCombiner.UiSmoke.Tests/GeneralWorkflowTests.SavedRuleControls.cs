@@ -66,7 +66,7 @@ public sealed partial class GeneralWorkflowTests
         Assert.False(name.IsVisible);
         Assert.False(save.IsEnabled);
         Assert.True(ToolTip.GetShowOnDisabled(save));
-        Assert.Equal(chinese ? "請先填好來源範圍。" : "Complete the source ranges first.", ToolTip.GetTip(save));
+        Assert.Equal(host.Shell.Text.Get("RuleRangesRequired"), ToolTip.GetTip(save));
         Assert.Equal(chinese ? "開啟規則" : "Open rule", open.Content);
         Assert.Equal(chinese ? "儲存規則" : "Save rule", save.Content);
         string fullName = new('M', 60);
@@ -207,6 +207,28 @@ public sealed partial class GeneralWorkflowTests
         Assert.Equal(2, suggestions.Count);
         Assert.Contains("0x42", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken),
             StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A storage-provider failure uses the localized action message and retains the code for the tooltip.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RulePickerFailureShowsPlainLocalizedMessage(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, chinese: chinese);
+        host.Shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        GeneralMergeSources card = RuleCard(host);
+        card.PickOpenRuleAsync = (_, _) => throw new IOException("Storage provider unavailable");
+
+        card.FindControl<Button>("OpenRuleButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        host.Render();
+
+        Assert.Equal(host.Shell.Text.Get("RuleActionFailed"), host.Shell.Merge.Issues.RuleIssueMessage);
+        Assert.Equal("saved-rule.action.failed", host.Shell.Merge.Issues.RuleIssueCode);
+        TextBlock message = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == host.Shell.Merge.Issues.RuleIssueMessage);
+        Assert.Equal("saved-rule.action.failed", ToolTip.GetTip(Assert.IsType<Control>(message.Parent, exactMatch: false)));
     }
 
     /// <summary>Refusal appears once, inside the source card.</summary>

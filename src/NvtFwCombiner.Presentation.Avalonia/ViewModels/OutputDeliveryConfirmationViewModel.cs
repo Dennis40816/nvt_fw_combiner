@@ -113,7 +113,13 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public string ValidationMessage
     {
         get => field.Length != 0 ? field :
-            _nameEditReverted ? Text.OutputDeliveryNameRestored : string.Empty;
+            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", Text.Get(_revertedName.Field switch
+            {
+                OutputNameField.Primary => "OutputLabel",
+                OutputNameField.Additional => "OutputDeliveryAdditionalLabel",
+                OutputNameField.Folder => "OutputDeliveryFolderNameLabel",
+                _ => "OutputDeliveryFolderNameLabel",
+            }), _revertedName.Entered, _revertedName.Restored) : string.Empty;
         private set;
     } = string.Empty;
 
@@ -411,7 +417,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (FillByteOptions is { IsValid: false })
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = Text.OutputFillByteFix;
+            ValidationMessage = Text.Format("OutputFillByteFix", FillByteOptions.CustomText);
             NotifyValidation();
             return null;
         }
@@ -438,7 +444,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         {
             IsBundleDestinationValid = false;
             ValidationMessage = BundleEnabled
-                ? Text.OutputDeliveryDestinationRequired
+                ? FormatDestinationIssue("OutputDeliveryDestinationRequired")
                 : string.Empty;
             NotifyValidation();
             return null;
@@ -462,7 +468,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         catch (ArgumentException exception)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = Text.Get(exception.ParamName == "folderName"
+            ValidationMessage = FormatDestinationIssue(exception.ParamName == "folderName"
                 ? "OutputDeliveryFolderNameInvalid"
                 : "OutputDeliveryDestinationInvalid");
             NotifyValidation();
@@ -491,7 +497,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private string DestinationIssueText(CompositionOutputBundleValidationIssue issue)
     {
-        return Text.Get(issue.Code switch
+        return FormatDestinationIssue(issue.Code switch
         {
             CompositionOutputBundleValidationIssueCodes.NameInvalid => "OutputDeliveryNameInvalid",
             CompositionOutputBundleValidationIssueCodes.NameReserved => "OutputDeliveryNameReserved",
@@ -502,13 +508,22 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         });
     }
 
+    private string FormatDestinationIssue(string key)
+    {
+        return Text.Format(key, ParentDirectory, BundleFolderName,
+            string.Join(", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
+                BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => $"“{name}”")));
+    }
+
+    public string FillByteValidationMessage => Text.Format("OutputFillByteValidation", FillByteOptions?.CustomText);
+
     private void NotifyValidation()
     {
         OnPropertyChanged(nameof(IsBundleDestinationValid));
         OnPropertyChanged(nameof(ValidationMessage));
         OnPropertyChanged(nameof(HasValidationMessage));
         OnPropertyChanged(nameof(HasFillByteFix));
-        OnPropertyChanged(nameof(FillByteFixMessage));
+        OnPropertyChanged(nameof(FillByteValidationMessage));
         OnPropertyChanged(nameof(HasBlockingMessage));
         OnPropertyChanged(nameof(CanConfirm));
         NotifyVendorOptions();

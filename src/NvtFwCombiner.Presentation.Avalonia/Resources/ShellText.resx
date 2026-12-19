@@ -1388,13 +1388,19 @@ Trailing {2} will be ignored.</value>
     <value>No run yet</value>
   </data>
   <data name="InitializerCapacityInvalid" xml:space="preserve">
-    <value>Output length must be a positive number, for example 0x40000.</value>
+    <value>The output length is invalid.
+Entered output length: “{0}”. A positive byte count is required.
+Enter a positive output length.</value>
   </data>
   <data name="InitializerCapacityUnsupported" xml:space="preserve">
-    <value>Output length is too large. Enter a smaller length.</value>
+    <value>The output length is too large.
+Entered output length: “{0}”. Maximum: {1} bytes (0x{1:X}).
+Enter a smaller output length.</value>
   </data>
   <data name="InitializerFillByteInvalid" xml:space="preserve">
-    <value>Fill byte must be a value from 0x00 to 0xFF.</value>
+    <value>The fill byte is invalid.
+Entered fill byte: “{0}”. Expected: one byte from 0x00 to 0xFF.
+Enter a valid fill byte.</value>
   </data>
   <data name="InputActionReviewIgnoredTrailingBytes" xml:space="preserve">
     <value>Review the ignored trailing bytes.</value>
@@ -1928,25 +1934,39 @@ Trailing {2} will be ignored.</value>
     <value>Output range will be written from {0}.</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
-    <value>Check the folder and file names, then try again.</value>
+    <value>The output destination is invalid.
+Parent folder: {0}. Bundle folder: {1}.
+Choose another destination.</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
-    <value>Use one plain folder name. Do not type / or \.</value>
+    <value>The bundle folder name is invalid.
+Entered folder name: “{1}”.
+Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
-    <value>Use a plain file name without folders or special characters.</value>
+    <value>A file or folder name is invalid.
+Entered names: {2}.
+Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
-    <value>This name is reserved by Windows. Choose another name.</value>
+    <value>A file or folder name is reserved by Windows.
+Entered names: {2}.
+Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
-    <value>The destination folder cannot be used. Choose another folder.</value>
+    <value>The destination folder cannot be used.
+Parent folder: {0}.
+Choose another parent folder.</value>
   </data>
   <data name="OutputDeliveryPathTooLong" xml:space="preserve">
-    <value>The path is too long. Use a shorter name or folder.</value>
+    <value>A destination name or path is too long.
+Parent folder: {0}. Bundle folder: {1}.
+Shorten a destination name.</value>
   </data>
   <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
-    <value>This destination would overwrite an input file. Choose another folder or name.</value>
+    <value>The destination conflicts with an input file.
+Parent folder: {0}. Bundle folder: {1}.
+Choose another parent folder.</value>
   </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
     <value>The DP file is too short to hold the LDC data for {0}, which ends at {1}.</value>
@@ -2125,7 +2145,9 @@ Map ID: {0}</value>
     <value>TP firmware (TPFW)</value>
   </data>
   <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
-    <value>{0} does not support exporting the A code by itself.</value>
+    <value>A code cannot be exported by itself.
+IC: {0}.
+Turn off “Also export A code only”.</value>
   </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
     <value>Also export A code only</value>
@@ -2137,7 +2159,9 @@ Map ID: {0}</value>
     <value>Choose parent folder</value>
   </data>
   <data name="OutputDeliveryDestinationRequired" xml:space="preserve">
-    <value>Choose a parent folder and enter a valid bundle folder name.</value>
+    <value>The bundle destination is incomplete.
+The parent folder or the bundle folder name is empty.
+Complete the bundle destination.</value>
   </data>
   <data name="OutputDeliveryDoneAdditionalNameLabel" xml:space="preserve">
     <value>Finish editing A FlashCode filename</value>
@@ -2161,7 +2185,9 @@ Map ID: {0}</value>
     <value>Bundle folder name</value>
   </data>
   <data name="OutputDeliveryNameRestored" xml:space="preserve">
-    <value>Name not applied. Restored the last accepted name.</value>
+    <value>The edited name was not applied.
+{0}: entered “{1}”; restored “{2}”.
+Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>Parent folder</value>
@@ -2179,7 +2205,8 @@ Map ID: {0}</value>
     <value>{0} input sources</value>
   </data>
   <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
-    <value>The accepted inputs changed. Close this confirmation and build again.</value>
+    <value>The accepted inputs have changed.
+Close Build settings and build again.</value>
   </data>
   <data name="OutputDeliverySummary" xml:space="preserve">
     <value>Review the output, then confirm optional changes.</value>
@@ -2200,10 +2227,14 @@ Map ID: {0}</value>
     <value>Finish editing fill byte</value>
   </data>
   <data name="OutputFillByteValidation" xml:space="preserve">
-    <value>Enter two hex digits, 00 to FF.</value>
+    <value>The fill byte is incomplete or invalid.
+Entered hex digits: “{0}”. Expected: two digits from 00 to FF.
+Enter two valid hex digits.</value>
   </data>
   <data name="OutputFillByteFix" xml:space="preserve">
-    <value>Fix the fill byte to continue</value>
+    <value>The fill byte is invalid.
+Entered hex digits: “{0}”. Expected: two digits from 00 to FF.
+Correct the fill byte.</value>
   </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>Output impact</value>
@@ -4027,7 +4058,9 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
-  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Global scripts changed the output length from {0} bytes (mapping output) to {1} bytes. Confirm to publish this output, or cancel to publish nothing.</value></data>
+  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length.
+Mapping output: {0} bytes. Script output: {1} bytes.
+Confirm to publish this output.</value></data>
   <data name="ScriptRunRefused" xml:space="preserve"><value>Global scripts did not complete</value></data>
   <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published. Check the scripts and interpreter settings, then start a new Build and confirm the current versions.</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
@@ -4084,17 +4117,33 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="MemoryEndFlagRuleMissing" xml:space="preserve"><value>rule position not provided</value></data>
   <data name="MemoryEndFlagMatches" xml:space="preserve"><value>matches rule position</value></data>
   <data name="MemoryEndFlagSource" xml:space="preserve"><value>source file position</value></data>
-  <data name="RuleVersionTwo" xml:space="preserve"><value>NFC 1.3.0 does not convert 2.0 rules. Save the rule again in 3.0 format.</value></data>
-  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>This version cannot run Saved Rule scripts. Remove these scripts before opening the rule: {0}.</value></data>
-  <data name="RuleSelectIc" xml:space="preserve"><value>This rule is for {0}. Select that IC first.</value></data>
-  <data name="RuleDestinationInput" xml:space="preserve"><value>Choose another destination. This file is a selected BIN.</value></data>
-  <data name="RuleWriteFailed" xml:space="preserve"><value>Could not save the rule. Check that you can write to the folder, then try again.</value></data>
-  <data name="RuleInvalid" xml:space="preserve"><value>{2} ({0})</value></data>
-  <data name="RuleMissingBin" xml:space="preserve"><value>Select a BIN for slot “{0}”.</value></data>
+  <data name="RuleVersionTwo" xml:space="preserve"><value>This Saved Rule format is not supported.
+Read format: 2.0. Required format: 3.0.
+Open a rule saved in 3.0 format.</value></data>
+  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>Saved Rule scripts are not supported.
+Scripts in this rule: {0}.
+Remove the listed scripts from the rule.</value></data>
+  <data name="RuleSelectIc" xml:space="preserve"><value>The Saved Rule is for a different IC.
+Rule IC: {0}. Selected IC: {1}.
+Select {0}.</value></data>
+  <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN.
+Destination: {0}.
+Choose another save location.</value></data>
+  <data name="RuleWriteFailed" xml:space="preserve"><value>The Saved Rule could not be saved.
+Destination: {0}.
+Choose another save location.</value></data>
+  <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used.
+Reported location: {0}.
+Review the reported location in the rule file.</value></data>
+  <data name="RuleMissingBin" xml:space="preserve"><value>An input BIN is missing.
+Slot: “{0}”. No BIN is selected.
+Select a BIN for this slot.</value></data>
   <data name="OpenRule" xml:space="preserve"><value>Open rule</value></data>
   <data name="SaveRule" xml:space="preserve"><value>Save rule</value></data>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>Opening a rule replaces the current sources.</value></data>
-  <data name="RuleRangesRequired" xml:space="preserve"><value>Complete the source ranges first.</value></data>
+  <data name="RuleRangesRequired" xml:space="preserve"><value>The rule is not ready to save.
+Review the rule settings.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
-  <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
+  <data name="RuleActionFailed" xml:space="preserve"><value>The rule action could not be completed.
+Retry the same rule action.</value></data>
 </root>

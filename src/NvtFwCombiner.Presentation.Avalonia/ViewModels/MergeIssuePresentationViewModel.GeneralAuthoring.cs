@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -14,10 +15,10 @@ internal sealed partial class MergeIssuePresentationViewModel
     public string GeneralMergeInitializerIssueMessage => InitializerCode switch
     {
         null => string.Empty,
-        GeneralMergeInitializerIssueCodes.CapacityInvalid => Text.Get("InitializerCapacityInvalid"),
-        GeneralMergeInitializerIssueCodes.CapacityUnsupported => Text.Get("InitializerCapacityUnsupported"),
-        GeneralMergeInitializerIssueCodes.FillByteInvalid => Text.Get("InitializerFillByteInvalid"),
-        _ => Text.Get("InitializerCapacityInvalid"),
+        GeneralMergeInitializerIssueCodes.CapacityInvalid => Text.Format("InitializerCapacityInvalid", _merge?.GeneralMergeOutputLength),
+        GeneralMergeInitializerIssueCodes.CapacityUnsupported => Text.Format("InitializerCapacityUnsupported", _merge?.GeneralMergeOutputLength, GeneralMergeOutputInitializer.MaximumCapacity),
+        GeneralMergeInitializerIssueCodes.FillByteInvalid => Text.Format("InitializerFillByteInvalid", _merge?.GeneralMergeOutputFillByte),
+        _ => Text.Format("InitializerCapacityInvalid", _merge?.GeneralMergeOutputLength),
     };
 
     public bool HasGeneralMergeInitializerIssue => !string.IsNullOrEmpty(GeneralMergeInitializerIssueMessage);

@@ -5,6 +5,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     private string _acceptedOutputFileName = string.Empty;
     private string _acceptedBundleFolderName = string.Empty;
     private bool _nameEditReverted;
+    private (OutputNameField Field, string Entered, string Restored) _revertedName;
     private bool IsOutputNameValid { get; set; }
     private enum OutputNameField { Primary, Additional, Folder }
 
@@ -64,6 +65,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     private (string Name, bool Editing) CompleteNameEdit(OutputNameField field, string name, ref string accepted)
     {
         _nameEditReverted = !IsEditedNameAcceptable(field);
+        if (_nameEditReverted) { _revertedName = (field, name, accepted); }
         return (_nameEditReverted ? accepted : accepted = name, false);
     }
 

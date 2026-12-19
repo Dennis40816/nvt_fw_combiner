@@ -177,7 +177,7 @@ public sealed class CustomizedMergeScriptRunTests
             Assert.False(File.Exists(workspace.PathFor("output.bin")));
             Assert.False(Directory.Exists(bundlePath));
             Assert.False(build.IsCompleted);
-            Assert.Equal("Global scripts changed the output length from 8 bytes (mapping output) to 9 bytes. Confirm to publish this output, or cancel to publish nothing.",
+            Assert.Equal(shell.Text.FormatScriptOutputLengthWarning(8, 9),
                 modal.FindControl<TextBlock>("ScriptOutputLengthWarning")!.Text);
             if (confirm)
             {
