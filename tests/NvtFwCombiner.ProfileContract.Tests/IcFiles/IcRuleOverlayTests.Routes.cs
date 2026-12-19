@@ -141,7 +141,7 @@ public sealed partial class IcRuleOverlayTests
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection, IcRuleCompileRequest Request) RouteExample(
         string icId, int dpLength, int tpLength, int ldcLength, int tpIcCount = 0)
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         string capacity = dpLength switch { 0x80000 => "512k", 0x100000 => "1024k", _ => "256k" };
         string layout = icId.ToLowerInvariant() + "-standard-merge-" + capacity;
         string binding = icId.ToLowerInvariant() + "-standard-merge-dp-perspective@" + layout;

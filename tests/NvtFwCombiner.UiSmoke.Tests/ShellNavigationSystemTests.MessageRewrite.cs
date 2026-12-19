@@ -303,6 +303,38 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Same(snapshot, diagnostics.Current);
     }
 
+    /// <summary>Filter changes replace the shared activity projection with the matching complete rows.</summary>
+    [Fact]
+    public void ActivityFilterChangesRefreshSharedProjection()
+    {
+        StubCatalog catalog = new();
+        MessageRewriteEnvironment environment = new(ExternalProcessorEnvironmentState.Unavailable);
+        SystemInformationService diagnostics = new("test", catalog, catalog, environment,
+            new StubRuntimeProbe(), new StubClock(), admissionStatus: new MessageRewriteAdmission());
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        MessageCenterViewModel center = new(() => text, diagnostics, environment,
+            new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
+            static _ => { });
+        center.ReportExportFailure();
+        IReadOnlyList<MessageCenterActivityItem> important = center.ActivityItems;
+        MessageCenterActivityItem[] warnings = [.. important.Where(row => row.IsWarning)];
+        MessageCenterActivityItem error = Assert.Single(important, row => row.IsError);
+        Assert.NotEmpty(warnings);
+        Assert.Same(important, center.ActivityItems);
+
+        center.ShowErrorActivityCommand.Execute(null);
+
+        Assert.Equal(error, Assert.Single(center.ActivityItems));
+        IReadOnlyList<MessageCenterActivityItem> errors = center.ActivityItems;
+        Assert.Same(errors, center.ActivityItems);
+        Assert.True(center.HasActivityItems);
+        Assert.False(center.HasNoActivityItems);
+        center.ShowWarningActivityCommand.Execute(null);
+        Assert.Equal(warnings, center.ActivityItems);
+        center.ShowImportantActivityCommand.Execute(null);
+        Assert.Equal(important, center.ActivityItems);
+    }
+
     /// <summary>Local-state technical text uses the same existing Debug disclosure as activity.</summary>
     [Theory]
     [InlineData(false)]

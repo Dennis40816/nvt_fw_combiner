@@ -30,6 +30,8 @@ public sealed partial class RawBinaryEditorSession
     private List<byte>? _working;
     private int _differenceCount;
     private bool _hasUnsavedChanges;
+    private static readonly object EmptyHistory = new();
+    private object? _savedPoint;
 
     /// <summary>Changes on every load or applied edit, including undo and redo.</summary>
     public long WorkingRevision { get; private set; }
@@ -37,7 +39,7 @@ public sealed partial class RawBinaryEditorSession
     /// <summary>Gets the current memory-only editor state.</summary>
     public RawBinaryEditorState State => new(
         _working is not null, _original?.LongLength ?? 0, _working?.Count ?? 0,
-        _undo.Count, _redo.Count, _hasUnsavedChanges);
+        _undo.Count, _redo.Count, _hasUnsavedChanges && !ReferenceEquals(SavePoint, _savedPoint));
 
     /// <summary>Replaces the session with a defensive in-memory copy of a loaded binary document.</summary>
     public RawBinaryEditorState Load(ReadOnlySpan<byte> source)
@@ -62,6 +64,7 @@ public sealed partial class RawBinaryEditorSession
         _identityChangedRanges = [];
         _differenceCount = 0;
         _hasUnsavedChanges = false;
+        _savedPoint = null;
         return State;
     }
 
@@ -288,6 +291,15 @@ public sealed partial class RawBinaryEditorSession
     {
         bytes = _working?.ToArray();
         return bytes is not null;
+    }
+
+    /// <summary>The current position in the edit history; undo and redo return to the same position object.</summary>
+    public object SavePoint => _undo.TryPeek(out HistoryEntry? top) ? top : EmptyHistory;
+
+    /// <summary>Records that the buffer at <paramref name="savePoint"/> was exported, so it no longer counts as unsaved.</summary>
+    public void MarkSaved(object savePoint)
+    {
+        _savedPoint = savePoint;
     }
 
     private RawBinaryEditorOperationResult Overwrite(long offset, byte[] values)
