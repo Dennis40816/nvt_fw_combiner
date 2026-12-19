@@ -12,7 +12,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
     [Fact]
     public void EveryRetainedFlashCodeRouteDeclaresFooter()
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
+        IcRuleCatalog catalog = LoadFooterCatalog();
         IcVendorCapability capability = Assert.Single(catalog.VendorCapabilities);
 
         Assert.Equal("inx", capability.VendorId);
@@ -66,8 +66,7 @@ public sealed partial class IcVendorOptionsDeclarationTests
     [Fact]
     public void UnknownRouteFailsClosed()
     {
-        IcFileSource[] sources = Snapshot();
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(sources));
+        IcRuleCatalog catalog = LoadFooterCatalog();
         string route = catalog.VendorCapabilities[0].RouteIds[0];
 
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(Change("catalog/vendor-options.yaml", route, "unknown-route")),
