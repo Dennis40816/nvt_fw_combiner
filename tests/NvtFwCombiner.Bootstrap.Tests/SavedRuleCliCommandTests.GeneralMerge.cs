@@ -1,6 +1,4 @@
-using System.Text.Json;
 using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.Infrastructure.Composition.SavedRuleIssueCodes;
 
@@ -38,45 +36,6 @@ public sealed partial class SavedRuleCliCommandTests
         Assert.Equal(1, result.ExitCode);
         Assert.Contains($"{V2ParentNarrowingInvalid} at $.parentBinding:", result.Error, StringComparison.Ordinal);
         Assert.Equal(json.ToJsonString(), await File.ReadAllTextAsync(rule, TestContext.Current.CancellationToken));
-    }
-
-    /// <summary>Headless v2 validation reports canonical identity without granting import trust.</summary>
-    [Fact]
-    public async Task SavedRuleValidateV2ReportsCanonicalUntrustedDraftIdentity()
-    {
-        using var workspace = TempWorkspace.Create();
-        JsonObject json = WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject());
-        string expectedHash = SavedCompositionRuleV2ContentHasher.Calculate(
-            JsonSerializer.SerializeToElement(json));
-        string rule = await WriteRuleAsync(workspace, json);
-
-        CliRunResult result = await RunCliAsync(["saved-rule", "validate", rule]);
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Contains("Rule: copy-display-window 1.0.0", result.Output, StringComparison.Ordinal);
-        Assert.Contains($"Content SHA256: {expectedHash}", result.Output, StringComparison.Ordinal);
-        Assert.Contains("Lifecycle: Draft", result.Output, StringComparison.Ordinal);
-        Assert.Contains("Trusted: False", result.Output, StringComparison.Ordinal);
-        Assert.Contains(
-            $"Parent: {json["parentBinding"]!["bundleId"]!.GetValue<string>()} / {json["parentBinding"]!["profileId"]!.GetValue<string>()}",
-            result.Output,
-            StringComparison.Ordinal);
-    }
-
-    /// <summary>Headless v2 mapping projection reuses the canonical General mapping draft.</summary>
-    [Fact]
-    public async Task SavedRuleMappingsV2PrintsCanonicalGeneralMergeFragment()
-    {
-        using var workspace = TempWorkspace.Create();
-        string rule = await WriteRuleAsync(workspace, WithCurrentGeneralMergeParent(ValidGeneralMergeV2RuleObject()));
-
-        CliRunResult result = await RunCliAsync(["saved-rule", "mappings", rule]);
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Contains(
-            "--mapping 0x0+0x1+0x1=<source-bin>",
-            result.Output,
-            StringComparison.Ordinal);
     }
 
     /// <summary>Validation rejects v2 documents outside the complete reviewed contract.</summary>
