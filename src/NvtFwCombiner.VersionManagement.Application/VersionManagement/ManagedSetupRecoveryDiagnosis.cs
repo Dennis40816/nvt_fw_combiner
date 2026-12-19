@@ -1,3 +1,6 @@
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>

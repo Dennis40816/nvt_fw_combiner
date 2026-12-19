@@ -2,6 +2,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 

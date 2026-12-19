@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 

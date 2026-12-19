@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Persistence;
 using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
@@ -193,7 +196,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
                     : LeaseIssue;
             if (issue != VersionManagerWriteLeaseIssue.None)
             {
-                return new((Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue)issue);
+                return new(issue);
             }
             CoreWriter writer = await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(
                 StatePath(), waitTimeout, cancellationToken);

@@ -1,7 +1,7 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -15,7 +15,7 @@ public sealed class JsonVersionManagerStateStoreTests
         using var workspace = TempWorkspace.Create();
         string path = workspace.PathFor("state/version-manager.v1.json");
         var store = new JsonVersionManagerStateStore(path);
-        IManagedSetupRecoveryStateReader recoveryReader = store;
+        JsonVersionManagerStateStore recoveryReader = store;
 
         VersionManagerStateLoadResult missing = await recoveryReader.LoadAsync(
             TestContext.Current.CancellationToken);

@@ -5,6 +5,9 @@ using System.Globalization;
 using Microsoft.Win32.SafeHandles;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using VersionManagerStateLoadResult = Nvt.Core.Launcher.Activation.VersionManagerStateLoadResult;
+using ManagedVersionSeedPolicy = Nvt.Core.Launcher.Coordination.ManagedVersionSeedPolicy;
 
 const string handleKey = "NVT_FW_COMBINER_READY_PIPE_HANDLE";
 const string versionKey = "NVT_FW_COMBINER_EXPECTED_VERSION";

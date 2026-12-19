@@ -1,5 +1,6 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Persistence;
 using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
 using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;

@@ -13,6 +13,9 @@ using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using VersionManagerStateLoadResult = Nvt.Core.Launcher.Activation.VersionManagerStateLoadResult;
+using ManagedVersionSeedPolicy = Nvt.Core.Launcher.Coordination.ManagedVersionSeedPolicy;
+using InstalledLauncherResult = Nvt.Core.Launcher.Contracts.InstalledLauncherResult;
 using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 using Recovery = Nvt.Core.Launcher.Recovery;
@@ -65,7 +68,7 @@ public sealed partial class DistributionLauncherLayoutTests
         int? exit = null;
         using LauncherWindow window = new(entry, host.ManagedRoot, code => exit = code);
         Button primary = await WaitForActionAsync(window, window.Show);
-        using ManagedProcessLifetimeLease? active = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, host.StatePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Bootstrap);
+        using ManagedProcessLifetimeLease? active = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, host.StatePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Bootstrap);
         Assert.NotNull(active);
 
         _ = await WaitForActionAsync(window, () => primary.RaiseEvent(new(Button.ClickEvent)));
@@ -143,7 +146,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.True(installed.IsSuccess, installed.Issue.ToString());
         ManagedVersionAdmission expected = new(package.Version, package.Identity, package.ReleaseManifestSha256);
         Assert.True(ManagedVersionSeedPolicy.IsCanonicalBoundFirstRunState(installed.State!, host.ManagedRoot, expected));
-        InstalledLauncherResult launcher = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherResult launcher = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .VerifyAsync(host.ManagedRoot, expected, TestContext.Current.CancellationToken);
         Assert.True(launcher.IsVerified, launcher.Issue.ToString());
         Assert.False(File.Exists(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(host.ManagedRoot)));

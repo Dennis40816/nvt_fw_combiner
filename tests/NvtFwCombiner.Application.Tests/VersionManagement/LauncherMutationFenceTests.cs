@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
 using LauncherMutationFenceIssue = Nvt.Core.Launcher.Activation.LauncherMutationFenceIssue;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;

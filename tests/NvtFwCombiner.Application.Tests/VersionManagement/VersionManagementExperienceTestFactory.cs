@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
 using System.Runtime.CompilerServices;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Persistence;
 using ILauncherMutationFence = Nvt.Core.Launcher.Activation.ILauncherMutationFence;
 using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
 using IUpdateCatalogSource = Nvt.Core.Launcher.Integration.IUpdateCatalogSource;
@@ -66,7 +67,7 @@ internal static class VersionManagementExperienceTestFactory
 #pragma warning disable CA2000 // Ownership of either Core writer result transfers to the experience.
         return policy.IsAcquired
             ? await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token)
-            : new((Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue)policy.Issue);
+            : new(policy.Issue);
 #pragma warning restore CA2000
     }
 

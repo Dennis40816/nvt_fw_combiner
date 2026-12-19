@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -131,9 +132,9 @@ internal static class ManagedPackageVerifier
             !ManagedAppVersion.TryParse(launcher.LauncherVersion, out _) ||
             !string.Equals(
                 launcher.ExecutableRelativePath,
-                ManagedLauncherIdentity.ExecutablePath,
+                CoreExperienceTranslation.LauncherExecutablePath,
                 StringComparison.Ordinal) ||
-            launcher.Size is null or <= 0 or > ManagedLauncherIdentity.MaximumExecutableBytes ||
+            launcher.Size is null or <= 0 or > Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity.MaximumExecutableBytes ||
             !ManagedDistributionPayloadIdentity.IsLowerHex(launcher.Sha256, 64))
         {
             return false;
@@ -143,7 +144,7 @@ internal static class ManagedPackageVerifier
         [.. manifest.Files!.Where(file => string.Equals(file.Role, "launcher", StringComparison.Ordinal))];
         return launcherFiles is
         [
-        { Path: ManagedLauncherIdentity.ExecutablePath } file,
+        { Path: CoreExperienceTranslation.LauncherExecutablePath } file,
         ] &&
         file.Size == launcher.Size &&
         string.Equals(file.Sha256, launcher.Sha256, StringComparison.Ordinal);

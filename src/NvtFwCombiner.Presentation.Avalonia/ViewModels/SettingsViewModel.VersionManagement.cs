@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.VersionManagement;
 using Nvt.Core.Launcher.Activation;
 using Nvt.Core.Launcher.Contracts;
-using VersionManagerStateLoadIssue = NvtFwCombiner.Application.VersionManagement.VersionManagerStateLoadIssue;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 

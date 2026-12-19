@@ -54,7 +54,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         string statePath = workspace.PathFor("state/version-manager.v1.json");
         string launcherStatePath = workspace.PathFor("state/launcher-bootstrap.v1.json");
         string stateDirectory = Path.GetDirectoryName(statePath)!;
-        string writerLockPath = FileSystemVersionManagerWriteLease.GetLockPath(statePath);
+        string writerLockPath = Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.GetLockPath(statePath);
         string managedRoot = workspace.PathFor("managed-root");
         UpdateCatalogVersionSnapshot package = CreatePackage(original, "0.10.6");
         await WriteCatalogAsync(original, [package]);

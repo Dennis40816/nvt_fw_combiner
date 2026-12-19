@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
 using CoreMaterializer = Nvt.Core.Launcher.Recovery.FileSystemManagedFirstInstallationRootMaterializer;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 
@@ -52,7 +53,7 @@ public sealed class FileSystemManagedFirstInstallationRootMaterializer : IManage
         return payload is not CoreExperienceDependencies.PayloadCapture capture
             ? new(null, ManagedFirstInstallationMaterializationIssue.SourceChanged)
             : CoreExperienceTranslation.ToNfc(await _materializer.MaterializeAsync(managedRoot, statePathIdentity,
-                capture.Source, _translation.ToCore(candidate), _translation.ToCore(seed),
+                capture.Source, _translation.ToCore(candidate), seed,
                 progress is null ? null : new CoreExperienceDependencies.SetupProgress(progress), cancellationToken).ConfigureAwait(false));
     }
 }

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NvtFwCombiner.Application.VersionManagement;
-using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
 using P = Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
@@ -82,8 +82,7 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
                 Project(state),
                 JsonContext.LauncherBootstrapStateDocument);
-            return new((LauncherBootstrapStateSaveIssue)(
-                await _file.TryWriteAsync(bytes, cancellationToken).ConfigureAwait(false)).Issue);
+            return new((await _file.TryWriteAsync(bytes, cancellationToken).ConfigureAwait(false)).Issue);
         }
         catch (InvalidOperationException)
         {
@@ -164,6 +163,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
         try
         {
             identity = ManagedLauncherIdentity.Create(
+                CoreExperienceTranslation.Product,
+                CoreExperienceTranslation.PackageLimits.MaximumExecutableBytes,
                 ManagedAppVersion.Parse(document.OwnerAppVersion ?? string.Empty),
                 document.OwnerAdmissionIdentity ?? string.Empty,
                 document.OwnerReleaseManifestSha256 ?? string.Empty,

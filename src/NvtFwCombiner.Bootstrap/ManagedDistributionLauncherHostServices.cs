@@ -245,17 +245,14 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             exactStatePath);
         var markerProbe = new FileSystemManagedSetupRecoveryProbe();
         var lifetimeProbe = new FileSystemManagedProcessLifetimeProbe();
-        CoreExperienceTranslation recoveryTranslation = new();
-        CoreExperienceDependencies.StateStore recoveryState =
-            CoreExperienceDependencies.CreateRecoveryStateStore(stateStore, recoveryTranslation);
         CoreExperienceDependencies.RecoveryRootProbe recoveryRoot = new(rootProbe);
         CoreExperienceDependencies.RecoveryLifetimeProbe recoveryLifetime = new(lifetimeProbe);
         Recovery.FileSystemManagedSetupRecoveryExecution recoveryAdapter =
             CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath);
         Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(
-            recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter);
+            stateStore, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter);
         Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(
-            recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter);
+            stateStore, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter);
         return new(
             managedRoot,
             exactStatePath,

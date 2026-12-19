@@ -1,5 +1,7 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Persistence;
 using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
 using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
 using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;

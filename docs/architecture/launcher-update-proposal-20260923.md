@@ -174,6 +174,6 @@ Launcher-only 發布與所有舊安裝原位置無人操作遷移各可能再增
 - [Registry contract](../contracts/update-source-registry-v1.md)：現有 strict schema 與路徑限制。
 - [Catalog source adapter](../../src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateCatalogSource.cs)、
   [package repository](../../src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs)：local／UNC、完整 ZIP 驗證。
-- [Launcher coordinator](../../src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.cs)、
+- Launcher coordinator (`LauncherBootstrapCoordinator`, now Nvt.Core `Launcher/Coordination`)、
   [entry coordinator](../../src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedLauncherEntry.cs)：既有 state／lease／READY 及本機啟動。
 - [Release package](../ci/release-package.md)：目前 package/signing 政策；本提案不回溯修改它。

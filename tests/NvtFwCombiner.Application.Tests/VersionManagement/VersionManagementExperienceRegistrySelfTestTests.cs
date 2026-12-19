@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
 using UpdateCatalogContentIdentity = Nvt.Core.Launcher.Integration.UpdateCatalogContentIdentity;

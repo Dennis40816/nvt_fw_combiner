@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using StableLauncherStartOutcome = Nvt.Core.Launcher.Transport.StableLauncherStartOutcome;
+using StableLauncherStartResult = Nvt.Core.Launcher.Transport.StableLauncherStartResult;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

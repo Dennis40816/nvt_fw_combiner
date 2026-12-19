@@ -91,7 +91,7 @@ internal static partial class CoreExperienceDependencies
         {
             A.ManagedFirstInstallationMaterializationResult result = await source.MaterializeAsync(
                 managedRoot, statePathIdentity, ((FirstInstallationPayloadCapture)payload).Source,
-                translation.ToNfc(candidate), translation.ToNfc(seed),
+                translation.ToNfc(candidate), seed,
                 progress is null ? null : new FirstInstallationProgress(progress), cancellationToken).ConfigureAwait(false);
 #pragma warning disable CA2000 // The returned typed result transfers custody to Core.
             return new(result.Installation is { } installation ? new FirstInstallationPromoted(installation) : null,

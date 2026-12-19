@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

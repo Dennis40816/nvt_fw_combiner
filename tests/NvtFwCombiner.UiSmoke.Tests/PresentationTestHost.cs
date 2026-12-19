@@ -181,7 +181,7 @@ internal static class PresentationTestHost
     internal static PresentationHostServices CreateServices(
         string applicationVersion,
         Application.VersionManagement.IVersionManagementExperience versionManagement,
-        Application.VersionManagement.IStableLauncherHandoff? stableLauncherHandoff = null)
+        Nvt.Core.Launcher.Transport.IStableLauncherHandoff? stableLauncherHandoff = null)
     {
         ArgumentNullException.ThrowIfNull(versionManagement);
         var externalEnvironment = new ExternalProcessorEnvironmentLoader(ExternalEnvironment.Value);
@@ -285,15 +285,15 @@ internal static class PresentationTestHost
     }
 
     private sealed class UnmanagedApplicationReadySignal
-        : Application.VersionManagement.IApplicationReadySignal
+        : Nvt.Core.Launcher.Coordination.IApplicationReadySignal
     {
-        public ValueTask<Application.VersionManagement.ApplicationReadySignalOutcome> ReportReadyAsync(
+        public ValueTask<Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome> ReportReadyAsync(
             Nvt.Core.Launcher.Contracts.ManagedAppVersion version,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(
-                Application.VersionManagement.ApplicationReadySignalOutcome.NotInherited);
+                Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome.NotInherited);
         }
     }
 }

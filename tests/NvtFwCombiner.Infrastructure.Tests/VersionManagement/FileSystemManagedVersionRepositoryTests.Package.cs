@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
@@ -87,7 +88,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         }
         if (includeManagedLauncher)
         {
-            files[ManagedLauncherIdentity.ExecutablePath] = managedLauncherBytes ?? [0x4d, 0x5a, 0x03];
+            files[CoreExperienceTranslation.LauncherExecutablePath] = managedLauncherBytes ?? [0x4d, 0x5a, 0x03];
         }
         for (int index = 0; index < additionalPayloadFiles; index++)
         {
@@ -205,7 +206,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 "THIRD-PARTY-NOTICES.txt" => "notices",
                 "LICENSE.txt" or "licenses/Nvt.Core/LICENSE" => "license",
                 "README.txt" => "readme",
-                ManagedLauncherIdentity.ExecutablePath => "launcher",
+                CoreExperienceTranslation.LauncherExecutablePath => "launcher",
                 "docs/contracts/canonical-capability-policy-v1.json" => "capabilityPolicy",
                 _ when pair.Key.StartsWith("profiles/built-in/", StringComparison.Ordinal) => "builtInProfile",
                 _ when pair.Key.StartsWith("external-tools/", StringComparison.Ordinal) => "externalTool",
@@ -234,14 +235,14 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         JsonObject document = JsonNode.Parse(bytes)!.AsObject();
         if (includeManagedLauncher)
         {
-            byte[] launcher = files[ManagedLauncherIdentity.ExecutablePath];
+            byte[] launcher = files[CoreExperienceTranslation.LauncherExecutablePath];
             document["versionManagementProtocolVersion"] =
                 ManagedLauncherIdentity.SupportedProtocolVersion;
             document["launcher"] = JsonSerializer.SerializeToNode(new
             {
                 launcherVersion = version,
                 protocolVersion = ManagedLauncherIdentity.SupportedProtocolVersion,
-                executableRelativePath = ManagedLauncherIdentity.ExecutablePath,
+                executableRelativePath = CoreExperienceTranslation.LauncherExecutablePath,
                 size = launcher.LongLength,
                 sha256 = Convert.ToHexStringLower(SHA256.HashData(launcher)),
             });
