@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Automation;
@@ -274,8 +273,8 @@ public sealed class ReportChangesLayoutTests
         after[1] = 0x22;
         after[2] = 0x33;
         after[3] = 0x44;
-        difference["BeforeSha256"] = Hash(before.AsSpan(0, 4));
-        difference["AfterSha256"] = Hash(after.AsSpan(0, 4));
+        difference["BeforeSha256"] = TestSha256.Compute(before.AsSpan(0, 4));
+        difference["AfterSha256"] = TestSha256.Compute(after.AsSpan(0, 4));
         difference["Replay"] = new JsonObject
         {
             ["Range"] = new JsonObject
@@ -286,8 +285,8 @@ public sealed class ReportChangesLayoutTests
             },
             ["BeforeBytes"] = Convert.ToBase64String(before),
             ["AfterBytes"] = Convert.ToBase64String(after),
-            ["BeforeSha256"] = Hash(before),
-            ["AfterSha256"] = Hash(after),
+            ["BeforeSha256"] = TestSha256.Compute(before),
+            ["AfterSha256"] = TestSha256.Compute(after),
         };
         return root.ToJsonString();
     }
@@ -301,22 +300,17 @@ public sealed class ReportChangesLayoutTests
         byte[] after = new byte[64];
         new byte[] { 0xAA, 0xBB, 0xCC, 0xDD }.CopyTo(before, 28);
         new byte[] { 0x11, 0x22, 0x33, 0x44 }.CopyTo(after, 28);
-        difference["BeforeSha256"] = Hash(before.AsSpan(28, 4));
-        difference["AfterSha256"] = Hash(after.AsSpan(28, 4));
+        difference["BeforeSha256"] = TestSha256.Compute(before.AsSpan(28, 4));
+        difference["AfterSha256"] = TestSha256.Compute(after.AsSpan(28, 4));
         difference["Replay"] = new JsonObject
         {
             ["Range"] = new JsonObject { ["Start"] = 0, ["EndExclusive"] = 64, ["Length"] = 64 },
             ["BeforeBytes"] = Convert.ToBase64String(before),
             ["AfterBytes"] = Convert.ToBase64String(after),
-            ["BeforeSha256"] = Hash(before),
-            ["AfterSha256"] = Hash(after),
+            ["BeforeSha256"] = TestSha256.Compute(before),
+            ["AfterSha256"] = TestSha256.Compute(after),
         };
         return root.ToJsonString();
-    }
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
     private static Rect BoundsIn(Control control, Visual ancestor)
