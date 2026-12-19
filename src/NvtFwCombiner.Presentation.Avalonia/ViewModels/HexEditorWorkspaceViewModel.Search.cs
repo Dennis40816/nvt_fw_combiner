@@ -67,9 +67,9 @@ internal sealed partial class HexEditorWorkspaceViewModel
         SearchResult = result;
         ViewportStartRow = Math.Clamp(checked((int)(result.Address / BytesPerRow)) - 4, 0, DocumentScrollMaximum);
         RefreshViewportSnapshot();
-        ViewportAddress = FormatAddress(result.Address);
+        ViewportAddress = HexRangeViewModel.FormatAddress(result.Address);
         RangeStartAddress = ViewportAddress;
-        RangeEndAddress = FormatAddress(result.Address + result.Length - 1L);
+        RangeEndAddress = HexRangeViewModel.FormatAddress(result.Address + result.Length - 1L);
         UpdateSelection(result.Address);
         EditorStatus = string.Format(
             CultureInfo.InvariantCulture, Text.HexEditorAsciiSearchFoundDetail,
