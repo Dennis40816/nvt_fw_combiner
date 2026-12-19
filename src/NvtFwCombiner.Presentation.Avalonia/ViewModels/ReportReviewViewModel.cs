@@ -1,3 +1,5 @@
+using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Readable UI projection of a CLI/application run report JSON file.</summary>
@@ -110,13 +112,14 @@ internal sealed partial class ReportReviewViewModel
         ByteDifferenceDetail = CreateByteDifferenceDetail(compositionKind, outputDifferences, language);
         ByteDifferenceMeta = CreateByteDifferenceMeta(outputDifferences, language);
         OutputDifferenceSummaryRows = outputDifferences.SummaryRows;
-        OutputDifferenceSummaryPage = ReportPagedListViewModel.Create(OutputDifferenceSummaryRows, 8, language);
-        OutputDifferenceGroupPage = ReportPagedListViewModel.Create(OutputDifferenceGroups, 8, language);
-        MutationPage = ReportPagedListViewModel.Create(Mutations, 40, language);
-        OperationFlowPage = ReportPagedListViewModel.Create(OperationFlow, 24, language);
-        StepOperationPage = ReportPagedListViewModel.Create(StepOperations, 24, language);
-        PostbuildInvocationPage = ReportPagedListViewModel.Create(PostbuildInvocations, 24, language);
-        IssuePage = ReportPagedListViewModel.Create(Issues, 40, language);
+        Nvt.Core.Avalonia.ReportList.ReportListLabels reportListLabels = text.CreateReportListLabels();
+        OutputDifferenceSummaryPage = CoreReportPagedListViewModel.Create(OutputDifferenceSummaryRows, 8, reportListLabels);
+        OutputDifferenceGroupPage = CoreReportPagedListViewModel.Create(OutputDifferenceGroups, 8, reportListLabels);
+        MutationPage = CoreReportPagedListViewModel.Create(Mutations, 40, reportListLabels);
+        OperationFlowPage = CoreReportPagedListViewModel.Create(OperationFlow, 24, reportListLabels);
+        StepOperationPage = CoreReportPagedListViewModel.Create(StepOperations, 24, reportListLabels);
+        PostbuildInvocationPage = CoreReportPagedListViewModel.Create(PostbuildInvocations, 24, reportListLabels);
+        IssuePage = CoreReportPagedListViewModel.Create(Issues, 40, reportListLabels);
         if (isOutcomeUnknown)
         {
             OutcomeTitle = text.Get("UnknownLabel");

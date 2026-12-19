@@ -1129,6 +1129,18 @@
   <data name="HexEditorDetail" xml:space="preserve">
     <value>純 BIN 工具。修改只存在記憶體工作副本，另存新檔才輸出；不套用 IC、profile、CRC 或 postbuild 規則。</value>
   </data>
+  <data name="HexEditorDiscardCancelLabel" xml:space="preserve">
+    <value>繼續編輯</value>
+  </data>
+  <data name="HexEditorDiscardConfirmLabel" xml:space="preserve">
+    <value>放棄編輯</value>
+  </data>
+  <data name="HexEditorDiscardDetail" xml:space="preserve">
+    <value>目前的變更尚未儲存。放棄後將關閉目前的文件，這些變更不會保留。</value>
+  </data>
+  <data name="HexEditorDiscardTitle" xml:space="preserve">
+    <value>放棄編輯？</value>
+  </data>
   <data name="HexEditorDocumentScrollBarAutomationName" xml:space="preserve">
     <value>Hex 文件捲軸</value>
   </data>
