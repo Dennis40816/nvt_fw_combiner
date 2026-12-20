@@ -17,16 +17,7 @@ internal sealed partial class IcBuiltInFirmwareSource
             return new BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused(refused.Refusal);
         }
         string ic = IcIdentifier.Normalize(icId);
-        Dictionary<string, BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>> index = Publication.CtrlRamBaseNvtEndFlags;
-        lock (index)
-        {
-            if (!index.TryGetValue(ic, out BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>? result))
-            {
-                result = ComputeCtrlRamBaseNvtEndFlag(ic);
-                index.Add(ic, result);
-            }
-            return result;
-        }
+        return Publication.CtrlRamBaseNvtEndFlags.GetOrAdd(ic, ComputeCtrlRamBaseNvtEndFlag);
     }
 
     private BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ComputeCtrlRamBaseNvtEndFlag(string ic)
