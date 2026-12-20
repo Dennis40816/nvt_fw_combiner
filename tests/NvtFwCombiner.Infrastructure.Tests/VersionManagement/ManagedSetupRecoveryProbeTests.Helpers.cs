@@ -116,12 +116,12 @@ public sealed partial class ManagedSetupRecoveryProbeTests
 
     private static async Task<byte[]> CaptureMaterializerStagingMarkerAsync()
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "NvtFwCombiner");
-        string state = Path.Combine(temporary.Path, "state", "version-manager.v1.json");
-        FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Path);
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "NvtFwCombiner");
+        string state = Path.Combine(temporary.Root, "state", "version-manager.v1.json");
+        FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Root);
         File.Delete(Path.Combine(candidate.Identity.SourceRoot, candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar)));
-        using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Path);
+        using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Root);
         ManagedVersionAdmission admission = new(candidate.Package.Version, candidate.Package.Identity, candidate.Package.ReleaseManifestSha256);
         ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(
             root, state, payload, candidate, ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission), TestContext.Current.CancellationToken);
@@ -131,11 +131,11 @@ public sealed partial class ManagedSetupRecoveryProbeTests
 
     private static async Task<byte[]> CaptureMaterializerPromotedMarkerAsync(bool recordBootstrapLaunch)
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "NvtFwCombiner");
-        string state = Path.Combine(temporary.Path, "state", "version-manager.v1.json");
-        FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Path);
-        using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Path);
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "NvtFwCombiner");
+        string state = Path.Combine(temporary.Root, "state", "version-manager.v1.json");
+        FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Root);
+        using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Root);
         ManagedVersionAdmission admission = new(candidate.Package.Version, candidate.Package.Identity, candidate.Package.ReleaseManifestSha256);
         ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(
             root, state, payload, candidate, ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission), TestContext.Current.CancellationToken);
@@ -177,21 +177,4 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool AssignProcessToJobObjectForTest(nint job, nint process);
 
-    private sealed class TemporaryDirectory : IDisposable
-    {
-        private readonly TempWorkspace _workspace;
-
-        internal TemporaryDirectory()
-        {
-            _workspace = TempWorkspace.Create("nfc-recovery");
-            Path = _workspace.Root;
-        }
-
-        internal string Path { get; }
-
-        public void Dispose()
-        {
-            _workspace.Dispose();
-        }
-    }
 }

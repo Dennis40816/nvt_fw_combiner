@@ -219,6 +219,10 @@ public sealed partial class GeneralWorkflowTests
                 Assert.Equal("0x00002-0x00003 (len 0x2)", overlap.RangeLabel);
                 Assert.Contains(first.MappingId, overlap.Detail, StringComparison.Ordinal);
                 Assert.Contains(second.MappingId, overlap.Detail, StringComparison.Ordinal);
+                string expected = viewModel.Text.Format("MemoryMappingConflict",
+                    overlap.AddressSpaceId, 2, 4, $"{first.MappingId}, {second.MappingId}");
+                Assert.Equal(expected, overlap.Detail);
+                Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.Detail == expected);
             });
         }
         finally

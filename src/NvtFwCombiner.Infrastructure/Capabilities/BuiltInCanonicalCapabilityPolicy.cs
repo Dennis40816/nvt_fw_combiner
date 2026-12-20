@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Capabilities;
@@ -57,7 +58,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
             : new CanonicalCapabilityPolicySnapshot(
                 document.CatalogId,
                 document.CatalogVersion,
-                PinnedJsonCatalogLoader.ComputeSha256(bytes),
+                CanonicalSha256.Compute(bytes),
                 Array.AsReadOnly(routes));
     }
 
