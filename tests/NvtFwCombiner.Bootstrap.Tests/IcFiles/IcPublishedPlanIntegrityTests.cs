@@ -115,7 +115,7 @@ public sealed class IcPublishedPlanIntegrityTests(IcCatalogBaselineFixture fixtu
         IcPublishedRoute declared = route with { Publication = route.Publication with { Selections = [declaration] } };
         IcPublishedPlanBinding binding = Assert.IsType<IcPublishedPlanBinding>(IcPublishedPlanBinding.Admit(
             declared, declaration, plan, projection.Routes[0].Selections[0].SelectionFacts, fixture.Catalog).Binding);
-        IcRuleCatalog anotherCapture = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcRuleCatalog anotherCapture = IcRuleRouteComparisonFixture.LoadFreshCatalog();
         IcPublishedRoute anotherRoute = anotherCapture.PublishedRoutes.First(row => row.RouteId == route.RouteId);
         IcCatalogProjection anotherProjection = ProjectUnknown(anotherCapture, anotherRoute);
 

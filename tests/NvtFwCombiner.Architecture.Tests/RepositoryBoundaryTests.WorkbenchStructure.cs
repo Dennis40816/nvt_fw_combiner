@@ -335,7 +335,7 @@ public sealed partial class RepositoryBoundaryTests
         Assert.DoesNotContain("File.Exists", mergeMapping, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", mergeMapping, StringComparison.Ordinal);
         Assert.Contains(
-            "generalExecution: (plan.Admission, draft.Mappings)",
+            "generalPlan?.Admission.ToSummary(),",
             mergeRun,
             StringComparison.Ordinal);
         Assert.Contains(
@@ -347,7 +347,7 @@ public sealed partial class RepositoryBoundaryTests
             mergeDisplay,
             StringComparison.Ordinal);
         Assert.Contains(
-            "(GeneralAuthoringAdmissionResult Admission, GeneralMappingDraftState Draft)? generalExecution",
+            "generalPlan is null ? null : ((GeneralMergeDraftState)request.AcceptedSession.DraftState!).Mappings,",
             runner,
             StringComparison.Ordinal);
     }

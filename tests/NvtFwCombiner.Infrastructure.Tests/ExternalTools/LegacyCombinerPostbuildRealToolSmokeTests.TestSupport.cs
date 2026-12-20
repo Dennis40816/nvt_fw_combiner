@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
@@ -112,8 +111,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
     private static string Sha256(string path)
     {
-        using FileStream stream = File.OpenRead(path);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        return ExternalToolTestSupport.Sha256(path);
     }
 
 }

@@ -226,10 +226,9 @@ Catalog registration alone grants no execution consent.
 Owner approval: 2026-12-02; [ADR 0092](../adr/0092-generic-vendor-options-port.md)
 replaces the footer-only selection design before any production implementation.
 Port: `IVendorOptionsSession` (`Vendors`, `SelectedVendor`, `Capabilities`,
-`SetToggle`, `SetChoice`, `OutputLength`, `Problem`, `Changed`).
-The dialog and synthetic fake consume this contract. Profile data, its data file
-and schema, the production adapter and Standard Merge wiring are not built yet;
-this contract does not claim changed firmware output.
+`SetToggle`, `SetChoice`, `BaseFooter`, `SetBaseFooter`, `DisableFooter`,
+`OutputLength`, `Problem`, `Changed`).
+The dialog, synthetic fake and production vendor session consume this contract.
 
 `VendorChoice(Id, Kind, DisplayName)` publishes literal names in `VendorKind`
 order (`PanelMaker`, `Tier1`, `Oem`), preserving data order within each group.
@@ -240,6 +239,15 @@ accepts a published value or null (None). None activates no capabilities and
 leaves the existing output unchanged. Selection writes immediately. A new
 session, IC or mode starts with no vendor selected; selection is never persisted.
 Switching vendors retains their settings within the current context.
+
+`BaseFooter` is the accepted Base inspection's `ReferenceFooter`, or null for
+no Base/footer. `SetBaseFooter` publishes observation changes through `Changed`
+without changing the independent `DisableFooter` choice. New vendor sessions
+default `DisableFooter` to false (Recalculate footer on). Capture it in
+`AcceptedCompositionExecutionRequest.DisableFooter`: true skips explicit intent
+and Base fallback, leaving the complete payload without a footer, footer
+mutation or filename mark. False retains explicit `FooterIntent` first, then
+the Base footer fallback. Saved Rule and run-report schemas are unchanged.
 
 While a dialog is open, the host keeps the IC and mode fixed, and a setting the
 dialog has changed stays writable until the dialog closes, so Cancel can write

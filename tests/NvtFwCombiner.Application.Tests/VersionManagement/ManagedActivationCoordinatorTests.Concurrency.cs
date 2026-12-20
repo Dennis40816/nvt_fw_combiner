@@ -75,7 +75,7 @@ public sealed partial class ManagedActivationCoordinatorTests
 #pragma warning disable CA2000 // Ownership transfers to VersionManagerWriteLeaseResult.
             var result = new VersionManagerWriteLeaseResult(
                 VersionManagerWriteLeaseIssue.None,
-                new ReleaseHandle(this));
+                new ReleaseWriter(() => _ = Interlocked.Exchange(ref _writerOwned, 0)));
 #pragma warning restore CA2000
             return ValueTask.FromResult(result);
         }
@@ -90,14 +90,6 @@ public sealed partial class ManagedActivationCoordinatorTests
         {
             State = stateToSave;
             return ValueTask.CompletedTask;
-        }
-
-        private sealed class ReleaseHandle(ExclusiveStateStore owner) : IDisposable
-        {
-            public void Dispose()
-            {
-                _ = Interlocked.Exchange(ref owner._writerOwned, 0);
-            }
         }
     }
 

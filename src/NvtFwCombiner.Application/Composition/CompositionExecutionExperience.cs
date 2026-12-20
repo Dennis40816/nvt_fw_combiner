@@ -226,8 +226,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                     AcceptedSessionCompositionExecution.CreateGeneralSelectionCheckBindings(bindings, generalPlan.InputBindings),
                     _contentInspector, cancellationToken, warnChanges: true).ConfigureAwait(false)
                 : [];
-        VendorFooterIntent? footerIntent = request.FooterIntent ?? request.AcceptedSession.InputSlotStatuses
-            .SingleOrDefault(static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase)?.Inspection?.ReferenceFooter;
+        VendorFooterIntent? footerIntent = request.DisableFooter ? null : request.FooterIntent ?? request.AcceptedSession.ReferenceFooter;
         VendorFooterDefinition? footer = footerIntent is not { } intent ? null
             : AcceptedSessionCompositionExecution.ResolveVendorFooter(request.AcceptedSession.SelectedRouteId,
                 composition, intent, _compiler?.Value);

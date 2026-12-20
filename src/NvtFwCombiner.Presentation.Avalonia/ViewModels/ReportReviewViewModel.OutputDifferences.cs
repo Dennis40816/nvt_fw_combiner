@@ -207,10 +207,10 @@ internal sealed partial class ReportReviewViewModel
         var text = ShellTextResources.For(language);
         string classification = GetString(difference, "Classification");
         bool accepted = IsAcceptedOutputDifference(difference, classification);
-        string beforeFullHex = GetStringOrNull(difference, "BeforeHex") ?? string.Empty;
-        string afterFullHex = GetStringOrNull(difference, "AfterHex") ?? string.Empty;
-        string beforePreviewHex = GetStringOrNull(difference, "BeforeHexPreview") ?? string.Empty;
-        string afterPreviewHex = GetStringOrNull(difference, "AfterHexPreview") ?? string.Empty;
+        string beforeFullHex = GetString(difference, "BeforeHex");
+        string afterFullHex = GetString(difference, "AfterHex");
+        string beforePreviewHex = GetString(difference, "BeforeHexPreview");
+        string afterPreviewHex = GetString(difference, "AfterHexPreview");
         bool hasFullHex = !string.IsNullOrWhiteSpace(beforeFullHex) || !string.IsNullOrWhiteSpace(afterFullHex);
         long previewByteCount = GetLong(difference, "HexPreviewByteCount");
         bool useBeforeFullHex = string.IsNullOrWhiteSpace(beforePreviewHex) && !string.IsNullOrWhiteSpace(beforeFullHex);
@@ -495,7 +495,7 @@ internal sealed partial class ReportReviewViewModel
     {
         return difference.TryGetProperty("Semantic", out JsonElement semantic) &&
                semantic.ValueKind == JsonValueKind.Object
-            ? GetStringOrNull(semantic, propertyName) ?? string.Empty
+            ? GetString(semantic, propertyName)
             : string.Empty;
     }
 

@@ -37,7 +37,6 @@ internal enum MemoryCoverageFillRole
 internal sealed class MemoryCoverageSegmentViewModel
 {
     private readonly string _accessibleBody;
-    private readonly string _baseDisplayTitle;
 
     public MemoryCoverageSegmentViewModel(
         string rangeLabel,
@@ -148,7 +147,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         string additionalDetail = HasDistinctDetail ? $" {Detail}" : string.Empty;
         string preservation = preservationAccessibility.Length == 0 ? string.Empty : $" {preservationAccessibility}.";
         _accessibleBody = $"{RangeLabel}. {stateAccessibility}{PreservationSummary}.{preservation}{additionalDetail}";
-        _baseDisplayTitle = DisplayTitle;
         AccessibleDetail = ComposeAccessibleDetail();
     }
 
@@ -159,22 +157,6 @@ internal sealed class MemoryCoverageSegmentViewModel
             ? $"{DisplayTitle}. {SourceCaption}. {plain}"
             : DisplayTitle == SourceLabel ? plain : $"{DisplayTitle}. {SourceFieldLabel}: {SourceLabel}. {plain}";
     }
-
-    /// <summary>
-    /// Numbers a legend title that repeats on one rail; 0 restores the plain title. Only a row whose title
-    /// is its source label may be numbered, so the ordinal replaces the source label in the accessible text.
-    /// </summary>
-    internal void SetDisplayOrdinal(int ordinal)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-        DisplayTitle = ordinal > 0 ? FormattableString.Invariant($"{_baseDisplayTitle} #{ordinal}") : _baseDisplayTitle;
-        AccessibleDetail = ordinal > 0 ? $"{DisplayTitle}. {_accessibleBody}" : ComposeAccessibleDetail();
-    }
-
-    /// <summary>True for a primary row whose title is its source label, the only rows a repeated title may number.</summary>
-    internal bool CanNumberRepeatedTitle => IsPrimaryContent &&
-        ContentRole is not (MemoryContentRole.CtrlRam or MemoryContentRole.Unmapped or MemoryContentRole.Reserved) &&
-        !UsesKeptPattern && StringComparer.Ordinal.Equals(_baseDisplayTitle, SourceLabel);
 
     /// <summary>Original physical parts used only to retain partial-fill geometry in a focus cell.</summary>
     public IReadOnlyList<MemoryCoverageSegmentViewModel> DisplayParts { get; }
@@ -217,10 +199,6 @@ internal sealed class MemoryCoverageSegmentViewModel
     public string CompactDetail { get; }
 
     public MemoryCoverageFillRole FillRole { get; }
-
-    /// <summary>Shared theme foreground for text drawn directly on this range's fill.</summary>
-    public string FillLabelForegroundResourceKey => FillRole is MemoryCoverageFillRole.Neutral or MemoryCoverageFillRole.Kept
-        ? "NfcTextStrongBrush" : "NfcSurfaceBrush";
 
     public double BarWidth { get; }
 

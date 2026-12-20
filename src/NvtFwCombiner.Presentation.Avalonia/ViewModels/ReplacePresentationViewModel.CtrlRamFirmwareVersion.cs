@@ -88,7 +88,7 @@ internal sealed partial class ReplacePresentationViewModel
             : [.. acceptedSession.InputSlotStatuses.Single(static status =>
                     status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase).Observation.ReferenceBanks
                 .Select(bank => new CtrlRamFirmwareVersionEditorViewModel(bank.BankId,
-                    bank.BankId == "a-bank" ? "TPA Version" : "TPB Version", bank.Version,
+                    Text.Get(bank.BankId == "a-bank" ? "AbVersionTpA" : "AbVersionTpB"), bank.Version,
                     bank.BankId == "a-bank" ? ab.AVersion : ab.BVersion, Text))];
         _ctrlRamFirmwareVersionAcceptedSessionLease = new(
             Volatile.Read(ref _ctrlRamFirmwareVersionContextGeneration), acceptedSession);
