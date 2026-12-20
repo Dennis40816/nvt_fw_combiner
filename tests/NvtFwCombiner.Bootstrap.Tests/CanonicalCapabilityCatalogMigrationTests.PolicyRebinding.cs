@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Infrastructure;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.TestSupport;
 
@@ -65,7 +65,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         resource.CopyTo(bytes);
         const string sourceSha256 = "dbd8a1b8f19b56f1dad4aa472b412bbe1bff4b2f5d0a6494e8f8bef9da3c739d";
         byte[] original = bytes.ToArray();
-        if (PinnedJsonCatalogLoader.ComputeSha256(original) != sourceSha256)
+        if (CanonicalSha256.Compute(original) != sourceSha256)
         {
             throw new InvalidDataException("The frozen V2 policy resource changed.");
         }
@@ -81,7 +81,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         }
         byte[] active = JsonSerializer.SerializeToUtf8Bytes(document);
         CanonicalCapabilityPolicySnapshot loaded = BuiltInCanonicalCapabilityPolicy.Load(
-            active, PinnedJsonCatalogLoader.ComputeSha256(active));
+            active, CanonicalSha256.Compute(active));
         return loaded with
         {
             SourceSha256 = sourceSha256,

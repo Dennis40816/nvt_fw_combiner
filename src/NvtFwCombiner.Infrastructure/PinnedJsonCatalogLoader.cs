@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Infrastructure;
 
@@ -70,18 +71,11 @@ internal static class PinnedJsonCatalogLoader
         string expectedSha256,
         string catalogName)
     {
-        string actualHash = ComputeSha256(bytes);
+        string actualHash = CanonicalSha256.Compute(bytes);
         if (!StringComparer.Ordinal.Equals(actualHash, expectedSha256))
         {
             throw new InvalidDataException($"{catalogName} hash mismatch: {actualHash}.");
         }
-    }
-
-    internal static string ComputeSha256(ReadOnlySpan<byte> bytes)
-    {
-        Span<byte> hashBytes = stackalloc byte[SHA256.HashSizeInBytes];
-        _ = SHA256.HashData(bytes, hashBytes);
-        return Convert.ToHexStringLower(hashBytes);
     }
 
     internal static string ComputeCanonicalSha256(ReadOnlySpan<byte> bytes)

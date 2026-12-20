@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.TestSupport;
 
@@ -201,7 +202,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         Assert.True(File.Exists(deployedPath), deployedPath);
         Assert.Equal(
             BuiltInCanonicalCapabilityPolicy.ExpectedSha256,
-            PinnedJsonCatalogLoader.ComputeSha256(
+            CanonicalSha256.Compute(
                 File.ReadAllBytes(deployedPath)));
         Assert.Equal(
             BuiltInCanonicalCapabilityPolicy.RelativePath,
@@ -224,7 +225,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         Assert.Contains("*.json text eol=lf", attributes, StringComparison.Ordinal);
         Assert.Equal(
             BuiltInCanonicalCapabilityPolicy.ExpectedSha256,
-            PinnedJsonCatalogLoader.ComputeSha256(cleanExportBytes));
+            CanonicalSha256.Compute(cleanExportBytes));
     }
 
     /// <summary>Raw-byte identity rejects rewriting the reviewed line endings.</summary>
@@ -258,7 +259,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             BuiltInCanonicalCapabilityPolicy.Load(
                 bytes,
-                PinnedJsonCatalogLoader.ComputeSha256(bytes)));
+                CanonicalSha256.Compute(bytes)));
 
         Assert.Contains("JSON is invalid", exception.Message, StringComparison.Ordinal);
     }
@@ -276,7 +277,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             BuiltInCanonicalCapabilityPolicy.Load(
                 bytes,
-                PinnedJsonCatalogLoader.ComputeSha256(bytes)));
+                CanonicalSha256.Compute(bytes)));
 
         Assert.Contains("routeId", exception.Message, StringComparison.Ordinal);
     }
@@ -294,7 +295,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             BuiltInCanonicalCapabilityPolicy.Load(
                 bytes,
-                PinnedJsonCatalogLoader.ComputeSha256(bytes)));
+                CanonicalSha256.Compute(bytes)));
 
         Assert.Contains("publication pin", exception.Message, StringComparison.Ordinal);
     }
@@ -368,7 +369,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         _ = Assert.Throws<InvalidDataException>(() =>
             BuiltInCanonicalCapabilityPolicy.Load(
                 bytes,
-                PinnedJsonCatalogLoader.ComputeSha256(bytes)));
+                CanonicalSha256.Compute(bytes)));
     }
 
     /// <summary>Even a correctly pinned route cannot reintroduce a retired or unknown workflow.</summary>
@@ -398,7 +399,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         byte[] bytes = Encoding.UTF8.GetBytes(policy.ToJsonString());
 
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
-            BuiltInCanonicalCapabilityPolicy.Load(bytes, PinnedJsonCatalogLoader.ComputeSha256(bytes)));
+            BuiltInCanonicalCapabilityPolicy.Load(bytes, CanonicalSha256.Compute(bytes)));
 
         Assert.Contains("workflowId", failure.Message, StringComparison.Ordinal);
     }
@@ -411,7 +412,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
         policy["schemaVersion"] = "1.0";
         byte[] bytes = Encoding.UTF8.GetBytes(policy.ToJsonString());
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() =>
-            BuiltInCanonicalCapabilityPolicy.Load(bytes, PinnedJsonCatalogLoader.ComputeSha256(bytes)));
+            BuiltInCanonicalCapabilityPolicy.Load(bytes, CanonicalSha256.Compute(bytes)));
 
         Assert.Contains("schemaVersion", failure.Message, StringComparison.Ordinal);
     }
