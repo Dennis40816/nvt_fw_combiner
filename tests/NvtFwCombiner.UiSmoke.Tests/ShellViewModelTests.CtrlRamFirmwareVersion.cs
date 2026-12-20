@@ -261,6 +261,8 @@ public sealed partial class CtrlRamWorkflowTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-version-choice");
         byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
+        Assert.Equal(viewModel.Text.Get("ReplaceSelectionReady"), viewModel.Replace.ReplaceSelectionStatusLabel);
+        Assert.Equal(viewModel.Text.Get("ReplaceSelectionBuildHint"), viewModel.Replace.ReplaceSelectionRunHint);
 
         Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
         Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionModalOpen);
@@ -284,7 +286,12 @@ public sealed partial class CtrlRamWorkflowTests
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "04";
         (bool invalidSucceeded, _) = await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.False(invalidSucceeded);
-        Assert.Equal(viewModel.Text.CtrlRamFirmwareVersionInvalidByteDetail, viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        Assert.Equal(viewModel.Text.FormatCtrlRamFirmwareVersionInvalidByteDetail("A", "04"), viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        viewModel.SelectedLanguage = "Traditional Chinese";
+        Assert.Equal(viewModel.Text.Format("CtrlRamFirmwareVersionInvalidByteDetail", "A", "04"),
+            viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        Assert.Equal(3, viewModel.Replace.CtrlRamFirmwareVersionValidationDetail.Split('\n').Length);
+        viewModel.SelectedLanguage = "English";
 
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
