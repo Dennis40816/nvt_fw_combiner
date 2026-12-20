@@ -323,7 +323,9 @@
             Foreground="{DynamicResource NfcWarningTextMutedBrush}"
             Text="{ReflectionBinding Detail}"
             TextWrapping="Wrap"
-            ToolTip.Tip="{ReflectionBinding DetailToolTip}" />
+            ToolTip.Placement="TopEdgeAlignedLeft"
+            ToolTip.Tip="{ReflectionBinding DetailToolTip}"
+            ToolTip.VerticalOffset="-12" />
         <Button
             x:Name="LocalStateSaveRetryButton"
             Grid.Column="4"
