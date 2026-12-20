@@ -37,8 +37,6 @@ internal sealed partial class GeneralAuthoringExperience
         string? subject = null,
         string code = CapabilityCatalogIssueCodes.RouteUnavailable)
     {
-        return new GeneralAuthoringSessionPreparation(
-            AcceptedSession: null,
-            [new CompositionIssue(code, message, subject)]);
+        return Failed([new CompositionIssue(code, message, subject)]);
     }
 }

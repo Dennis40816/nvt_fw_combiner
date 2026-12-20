@@ -121,7 +121,8 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         Assert.Null(status.AcceptedBytes);
     }
 
-    private static byte[] CreateSingleIcTp()
+    /// <summary>Creates a single-IC TP image with its original marker and count.</summary>
+    internal static byte[] CreateSingleIcTp()
     {
         byte[] tp = new byte[0x40000];
         tp[0] = 0xA7;
