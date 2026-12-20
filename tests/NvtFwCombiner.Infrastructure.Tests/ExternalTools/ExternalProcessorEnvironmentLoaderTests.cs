@@ -67,8 +67,8 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [Fact]
     public async Task UnpublishedEnvironmentProvidesBlockedReadinessWithoutProcessAuthority()
     {
-        using var root = new TemporaryDirectory();
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         ExternalProcessorEnvironmentLease lease = loader.AcquireCurrent();
         RuntimeDependencyReadinessSnapshot readiness = await lease.ReadinessProvider.RefreshAsync(
@@ -99,8 +99,8 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [Fact]
     public async Task EmptyEnvironmentPublishesOneImmutableGeneration()
     {
-        using var root = new TemporaryDirectory();
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         List<ExternalProcessorEnvironmentLoadUpdate> updates = await ReadAsync(loader.LoadAsync(
             TestContext.Current.CancellationToken));
@@ -121,9 +121,9 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [Fact]
     public async Task ValidManifestReportsExactWorkBeforePublishing()
     {
-        using var root = new TemporaryDirectory();
-        WriteTool(root.Path, "tool-a", "1.0.0", "binding-a", [1, 2, 3]);
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
+        WriteTool(root.Root, "tool-a", "1.0.0", "binding-a", [1, 2, 3]);
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         List<ExternalProcessorEnvironmentLoadUpdate> updates = await ReadAsync(loader.LoadAsync(
             TestContext.Current.CancellationToken));
@@ -384,19 +384,19 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [InlineData(true)]
     public async Task InvalidCandidateFailsWithoutPublishing(bool corruptExecutable)
     {
-        using var root = new TemporaryDirectory();
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
         if (corruptExecutable)
         {
-            WriteTool(root.Path, "tool-a", "1.0.0", "binding-a", [1, 2, 3]);
-            File.WriteAllBytes(Path.Combine(root.Path, "tool-a", "1.0.0", "Tool.exe"), [4]);
+            WriteTool(root.Root, "tool-a", "1.0.0", "binding-a", [1, 2, 3]);
+            File.WriteAllBytes(Path.Combine(root.Root, "tool-a", "1.0.0", "Tool.exe"), [4]);
         }
         else
         {
             string directory = Directory.CreateDirectory(
-                Path.Combine(root.Path, "tool-a", "1.0.0")).FullName;
+                Path.Combine(root.Root, "tool-a", "1.0.0")).FullName;
             File.WriteAllText(Path.Combine(directory, "manifest.json"), "{");
         }
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         ExternalProcessorEnvironmentLoadResult result = Terminal(await ReadAsync(loader.LoadAsync(
             TestContext.Current.CancellationToken)));
@@ -418,9 +418,9 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [InlineData("cumulative-bytes")]
     public async Task ClosedDiscoveryBoundsFailBeforePublishing(string scenario)
     {
-        using var root = new TemporaryDirectory();
-        PrepareBoundViolation(root.Path, scenario);
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
+        PrepareBoundViolation(root.Root, scenario);
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         ExternalProcessorEnvironmentLoadResult result = Terminal(await ReadAsync(loader.LoadAsync(
             TestContext.Current.CancellationToken)));
@@ -435,19 +435,19 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [Fact]
     public async Task ReparsePointEscapeCannotEnterTheCandidate()
     {
-        using var root = new TemporaryDirectory();
-        using var outside = new TemporaryDirectory();
-        File.WriteAllText(Path.Combine(outside.Path, "manifest.json"), "{}");
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
+        using TempWorkspace outside = TempWorkspace.Create("nfc-external-environment");
+        File.WriteAllText(Path.Combine(outside.Root, "manifest.json"), "{}");
         try
         {
-            _ = Directory.CreateSymbolicLink(Path.Combine(root.Path, "escape"), outside.Path);
+            _ = Directory.CreateSymbolicLink(Path.Combine(root.Root, "escape"), outside.Root);
         }
         catch (Exception exception) when (exception is
             UnauthorizedAccessException or PlatformNotSupportedException or IOException)
         {
             return;
         }
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         ExternalProcessorEnvironmentLoadResult result = Terminal(await ReadAsync(loader.LoadAsync(
             TestContext.Current.CancellationToken)));
@@ -462,14 +462,14 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     [Fact]
     public async Task OversizedManifestFailsWithoutPublishing()
     {
-        using var root = new TemporaryDirectory();
-        string manifestDirectory = Path.Combine(root.Path, "tool", "1.0.0");
+        using TempWorkspace root = TempWorkspace.Create("nfc-external-environment");
+        string manifestDirectory = Path.Combine(root.Root, "tool", "1.0.0");
         _ = Directory.CreateDirectory(manifestDirectory);
         await File.WriteAllBytesAsync(
             Path.Combine(manifestDirectory, "manifest.json"),
             new byte[ExternalProcessorEnvironmentLoader.MaximumManifestBytes + 1],
             TestContext.Current.CancellationToken);
-        var loader = new ExternalProcessorEnvironmentLoader(root.Path);
+        var loader = new ExternalProcessorEnvironmentLoader(root.Root);
 
         ExternalProcessorEnvironmentLoadResult result = Terminal(await ReadAsync(loader.LoadAsync(
             TestContext.Current.CancellationToken)));
@@ -659,21 +659,4 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
         }
     }
 
-    private sealed class TemporaryDirectory : IDisposable
-    {
-        internal TemporaryDirectory()
-        {
-            Path = System.IO.Path.Combine(
-                System.IO.Path.GetTempPath(),
-                $"nfc-external-environment-{Guid.NewGuid():N}");
-            _ = Directory.CreateDirectory(Path);
-        }
-
-        internal string Path { get; }
-
-        public void Dispose()
-        {
-            Directory.Delete(Path, recursive: true);
-        }
-    }
 }
