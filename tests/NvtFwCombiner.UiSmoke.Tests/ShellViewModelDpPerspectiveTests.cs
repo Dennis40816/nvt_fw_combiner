@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -192,7 +193,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             unmapped.AfterSource);
 
         string conflictDetail = chinese.FormatMemoryLayoutConflictDetail(
-            ["mapping-1", "mapping-2"]);
+            "output", new ByteRange(2, 2), ["mapping-1", "mapping-2"]);
         var conflict = new MemoryMapRowViewModel(
             "0x00002-0x00003 (len 0x2)",
             new MemoryPlanSource(MemoryPlanSourceKind.Output),
@@ -203,7 +204,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.Equal("輸出", conflict.BeforeSource);
         Assert.Equal("已阻擋", conflict.ActionLabel);
         Assert.Equal("範圍重疊錯誤", conflict.AfterSource);
-        Assert.Contains("下列對應的輸出範圍重疊", conflict.Detail, StringComparison.Ordinal);
+        Assert.Equal(chinese.Format("MemoryMappingConflict", "output", 2, 4, "mapping-1, mapping-2"), conflict.Detail);
         Assert.Contains("mapping-1", conflict.Detail, StringComparison.Ordinal);
         Assert.Contains("mapping-2", conflict.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("Mappings:", conflict.Detail, StringComparison.Ordinal);
