@@ -4,12 +4,18 @@ using Avalonia;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Automation.Peers;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Nvt.Core.Avalonia.Focus;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -40,6 +46,64 @@ public sealed partial class XamlControlStyleContractTests
     private static readonly Regex RawCommonSpacingPattern = RawCommonSpacingRegex();
 
     private static readonly Regex RawCommonFontSizePattern = RawCommonFontSizeRegex();
+
+    /// <summary>Literal hexadecimal glyphs reach production text, editable presenters and separate top-level roots.</summary>
+    [AvaloniaFact]
+    public async Task HexFontFeaturesReachMainWindowToolTipAndEditableText()
+    {
+        using var workspace = TempWorkspace.Create("hex-font-features");
+        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            services, ShellPreferenceSnapshot.Default);
+        window.Show();
+        try
+        {
+            await ReportControlTestHost.AwaitHistoryReadyAsync(window);
+            MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            shell.BeginGeneralMergeFromHomeCommand.Execute(null);
+            shell.WorkflowSession.WorkflowContextSetup.SelectedIc = "NT51929";
+            shell.WorkflowSession.ConfirmWorkflowContextCommand.Execute(null);
+            shell.Merge.GeneralMergeOutputLength = "0x100";
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            FontFeatureCollection expected = FontFeatureCollection.Parse("-calt,-liga");
+            TextBlock label = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Classes.Contains("fieldLabel") &&
+                    text.Text == shell.Text.OutputLengthLabel);
+            Assert.Equal(expected, label.FontFeatures);
+
+            TextBox editor = Assert.Single(window.GetVisualDescendants().OfType<TextBox>(),
+                text => text.IsEffectivelyVisible &&
+                    Avalonia.Automation.AutomationProperties.GetName(text) == shell.Text.OutputLengthLabel);
+            Assert.False(editor.IsReadOnly);
+            Assert.Equal("0x100", editor.Text);
+            Assert.Equal(expected, editor.FontFeatures);
+            TextPresenter presenter = Assert.Single(editor.GetVisualDescendants().OfType<TextPresenter>());
+            Assert.Equal(expected, presenter.FontFeatures);
+
+            // Headless hosts popups in the window overlay, so a PopupRoot cannot be created here.
+            // A second top level, unrelated to the main window, proves the application style
+            // reaches separate roots. PopupRoot is such a top level on the desktop.
+            var separateText = new TextBlock { Text = "0x100" };
+            var separateRoot = new Window { Content = separateText };
+            separateRoot.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(expected, TextElement.GetFontFeatures(separateRoot));
+                Assert.Equal(expected, separateText.FontFeatures);
+            }
+            finally
+            {
+                separateRoot.Close();
+            }
+        }
+        finally
+        {
+            await ReportControlTestHost.CloseAndFlushAsync(window);
+        }
+    }
 
     /// <summary>Keeps every technical hexadecimal field on one canonical display format.</summary>
     [AvaloniaFact]
