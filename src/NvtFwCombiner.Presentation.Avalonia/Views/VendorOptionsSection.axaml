@@ -26,6 +26,13 @@
           </ComboBox.ItemTemplate>
         </ComboBox>
       </Grid>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" IsVisible="{Binding ShowsBaseFooter}">
+        <TextBlock VerticalAlignment="Center" Text="{Binding Text.RecalculateFooter}" />
+        <ToggleSwitch x:Name="RecalculateFooterSwitch" Grid.Column="1" Classes="buildSettingChoice" Width="42" MinHeight="24"
+                      VerticalAlignment="Center" OnContent="{x:Null}" OffContent="{x:Null}"
+                      IsChecked="{Binding RecalculateFooter, Mode=TwoWay}"
+                      AutomationProperties.Name="{Binding Text.RecalculateFooter}" />
+      </Grid>
       <ItemsControl x:Name="VendorSettings" ItemsSource="{Binding Settings}" IsVisible="{Binding HasSettings}"
                     ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
         <ItemsControl.ItemsPanel>

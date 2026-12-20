@@ -247,7 +247,9 @@ default `DisableFooter` to false (Recalculate footer on). Capture it in
 `AcceptedCompositionExecutionRequest.DisableFooter`: true skips explicit intent
 and Base fallback, leaving the complete payload without a footer, footer
 mutation or filename mark. False retains explicit `FooterIntent` first, then
-the Base footer fallback. Saved Rule and run-report schemas are unchanged.
+the Base footer fallback. Another method chosen on the Base's own footer is
+explicit intent without the enabled toggle. Saved Rule and run-report schemas
+are unchanged.
 
 While a dialog is open, the host keeps the IC and mode fixed, and a setting the
 dialog has changed stays writable until the dialog closes, so Cancel can write

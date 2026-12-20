@@ -3795,6 +3795,9 @@ Select a footer method.</value>
     <value>This vendor setting cannot be changed.
 Select None in Vendor to skip the option.</value>
   </data>
+  <data name="VendorRecalculateFooter" xml:space="preserve">
+    <value>Recalculate footer</value>
+  </data>
   <data name="VendorUnavailable" xml:space="preserve">
     <value>The vendor option is unavailable.
 Select None in Vendor.</value>

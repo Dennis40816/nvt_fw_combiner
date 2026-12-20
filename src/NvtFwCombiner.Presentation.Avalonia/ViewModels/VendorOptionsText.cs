@@ -9,6 +9,7 @@ internal sealed class VendorOptionsText(ShellLanguage language)
     public string Vendor => _text.Get("VendorLabel");
     public string None => _text.Get("VendorOptionsNone");
     public string FooterMethod => _text.Get("VendorOptionsFooterMethod");
+    public string RecalculateFooter => _text.Get("VendorRecalculateFooter");
 
     internal string Group(VendorKind kind)
     {
