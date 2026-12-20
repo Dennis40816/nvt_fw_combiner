@@ -739,9 +739,6 @@ Review Build status.</value>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
   </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>Display-only alias</value>
-  </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
   </data>
@@ -951,6 +948,9 @@ Review Build status.</value>
   </data>
   <data name="FirmwareFooterMethodLabel" xml:space="preserve">
     <value>INX Footer method</value>
+  </data>
+  <data name="FirmwareFooterNotSupportedLabel" xml:space="preserve">
+    <value>Not supported</value>
   </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
     <value>INX Footer time</value>
@@ -1768,9 +1768,6 @@ Trailing {2} will be ignored.</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>Partially replaced</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM detail</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -1844,9 +1841,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>Technical details</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} ranges</value>
@@ -2320,9 +2314,6 @@ Map ID: {0}</value>
   </data>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>Refreshing…</value>
-  </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>Remove mapping</value>
   </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} replaceable areas. Add files only for areas you want to change.</value>
@@ -3637,9 +3628,6 @@ Select another IC.</value>
   </data>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>System</value>
-  </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>Target start</value>
   </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>Targets</value>
