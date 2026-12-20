@@ -26,7 +26,7 @@ public sealed partial class ReportReviewHistoryTests
 
         var report = ReportReviewViewModel.FromJson(json, "preview-report.json");
 
-        Assert.Equal("Needs attention", report.OutcomeTitle);
+        Assert.Equal(report.PrimaryIssue.IssueDescription, report.OutcomeTitle);
         Assert.Equal(ShellTextResources.Neutral.Get("ReportStartWithIssue"), report.NextStepTitle);
         Assert.Equal("processor.tool.missing", report.PrimaryIssue.Title);
         Assert.True(report.IsOutputNotGenerated);

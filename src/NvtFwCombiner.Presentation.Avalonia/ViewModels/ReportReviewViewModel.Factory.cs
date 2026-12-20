@@ -199,7 +199,7 @@ internal sealed partial class ReportReviewViewModel
             [],
             OutputDifferenceProjection.Empty,
             [new ReportLineViewModel(issueTitle, text.Format(issueTitle == "report-load" ? "ReportLoadHint" : "ReportReadHint", sourceName),
-                string.Empty, codeBlock: message, codeBlockLabel: text.Get("ReportOriginalDiagnostic"),
+                issueTitle, codeBlock: message, codeBlockLabel: text.Get("ReportOriginalDiagnostic"),
                 issueSummary: text.Get(issueTitle == "report-load" ? "ReportLoadFailedStatus" : "ReportLoadError"))],
             language);
     }

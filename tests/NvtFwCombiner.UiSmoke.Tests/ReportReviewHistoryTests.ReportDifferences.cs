@@ -40,13 +40,13 @@ public sealed partial class ReportReviewHistoryTests
 
     /// <summary>Legacy reports without a usable cause describe only their recorded classification.</summary>
     [Theory]
-    [InlineData(OutputDifferenceClassifications.PostbuildCrcHeader, "Header / CRC fields", "Postbuild updated Header / CRC fields.", "Postbuild 已更新 Header / CRC fields。")]
-    [InlineData(OutputDifferenceClassifications.DeclaredReplacement, "Normal CtrlRAM", "Source bytes copied into Normal CtrlRAM.", "來源 bytes 已複製至Normal CtrlRAM。")]
+    [InlineData(OutputDifferenceClassifications.PostbuildCrcHeader, "Header / CRC fields", "Postbuild updated Header / CRC fields.", "建置後處理已更新 Header / CRC fields。")]
+    [InlineData(OutputDifferenceClassifications.DeclaredReplacement, "Normal CtrlRAM", "Source bytes copied into Normal CtrlRAM.", "來源位元組已複製至Normal CtrlRAM。")]
     [InlineData(OutputDifferenceClassifications.PreservedReference, "Reference base", "ReportDifferencePreservedReason", "ReportDifferencePreservedReason")]
     [InlineData(OutputDifferenceClassifications.Unexpected, "DLM CRC 0", "ReportDifferenceUnknownReason", "ReportDifferenceUnknownReason")]
     [InlineData("future-classification", "DLM CRC 0", "ReportDifferenceUnknownReason", "ReportDifferenceUnknownReason")]
-    [InlineData(OutputDifferenceClassifications.PostbuildCrcHeader, "", "Postbuild updated CRC/header.", "Postbuild 已更新 CRC/header。")]
-    [InlineData(OutputDifferenceClassifications.DeclaredReplacement, "", "Source bytes copied into the declared replacement range.", "來源 bytes 已複製至宣告的替換區段。")]
+    [InlineData(OutputDifferenceClassifications.PostbuildCrcHeader, "", "Postbuild updated CRC/header.", "建置後處理已更新 CRC/header。")]
+    [InlineData(OutputDifferenceClassifications.DeclaredReplacement, "", "Source bytes copied into the declared replacement range.", "來源位元組已複製至宣告的替換範圍。")]
     public void ReportDifferenceCauseFallbackDoesNotInferFromAcceptanceOrSection(
         string classification, string section, string expected, string chineseExpected)
     {
@@ -98,7 +98,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("DLM CRC 0", difference.Title);
         Assert.Equal("Header", difference.SectionLabel);
         Assert.Equal("0x1C-0x1F (len 0x4)", difference.Range);
-        Assert.Equal("4 bytes changed", difference.ChangedSummary);
+        Assert.Equal("4 bytes changed", difference.ChangedSummary);
         Assert.Equal("Expected: postbuild recalculated DLM CRC 0.", difference.Reason);
         Assert.Contains(difference.Badges, badge => badge.Text == "expected");
         Assert.Contains(difference.Badges, badge => badge.Text == "CRC/header");
@@ -142,7 +142,7 @@ public sealed partial class ReportReviewHistoryTests
         ReportLineViewModel localizedDifference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
         Assert.Contains(localizedDifference.Badges, badge => badge.Text == "預期");
         Assert.Equal("Header", localizedDifference.SectionLabel);
-        Assert.Equal("變更前 bytes", localizedDifference.BeforeLabel);
+        Assert.Equal("變更前位元組", localizedDifference.BeforeLabel);
         Assert.Equal("AA BB CC DD", localizedDifference.BeforeValue);
         Assert.Contains(viewModel.Reports.LoadedReport.OutputDifferenceSummaryRows, row =>
             row.Label == "Header" &&
@@ -162,8 +162,8 @@ public sealed partial class ReportReviewHistoryTests
         viewModel.Reports.LoadReportJson(json, "replace-report.json");
 
         ReportLineViewModel difference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
-        Assert.Equal("Before preview, first 2 bytes", difference.BeforeLabel);
-        Assert.Equal("After preview, first 2 bytes", difference.AfterLabel);
+        Assert.Equal("Before preview, first 2 bytes", difference.BeforeLabel);
+        Assert.Equal("After preview, first 2 bytes", difference.AfterLabel);
     }
 
     /// <summary>Verifies report inputs use readable CtrlRAM region labels instead of raw slot ids.</summary>

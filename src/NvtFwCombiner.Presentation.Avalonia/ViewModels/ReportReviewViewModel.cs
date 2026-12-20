@@ -90,7 +90,8 @@ internal sealed partial class ReportReviewViewModel
         PrimaryIssue = issues.FirstOrDefault(IsBlocking) ?? ReportLineViewModel.Empty;
         InputGroups = CreateInputGroups(inputs, language);
         OperationFlow = CreateOperationFlow(inputs, operations, outputFileName, status, language);
-        OutcomeTitle = CreateOutcomeTitle(status, issues, language);
+        OutcomeTitle = HasPrimaryIssue ? PrimaryIssue.IssueDescription
+            : HasWarnings ? Issues.First(IsWarning).IssueDescription : CreateOutcomeTitle(status, issues, language);
         OutcomeDetail = CreateOutcomeDetail(IsOutputNotGenerated ? string.Empty : output, issues, compositionKind, outputDifferences, language);
         OutcomeMeta = CreateOutcomeMeta(issues, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
@@ -125,14 +126,14 @@ internal sealed partial class ReportReviewViewModel
         IssuePage = CoreReportPagedListViewModel.Create(Issues, 40, reportListLabels);
         if (isOutcomeUnknown)
         {
-            OutcomeTitle = text.Get("ReportIncomplete");
+            OutcomeTitle = text.Get("ReportOutcomeUnknown");
             OutcomeDetail = text.Format("ReportIncompleteOutcome", sourceName);
             OutcomeMeta = text.Get("ReportIncompleteData");
             OutcomeIcon = "?";
             OutcomeAccessibilityLabel = text.Get("ReportOutcomeUnknown");
             NextStepTitle = text.Get("ReportInspectRaw");
             NextStepDetail = text.Get("ReportRawHint");
-            ByteDifferenceTitle = OutcomeTitle;
+            ByteDifferenceTitle = text.Get("UnknownLabel");
             ByteDifferenceDetail = OutcomeDetail;
             ByteDifferenceMeta = OutcomeMeta;
         }

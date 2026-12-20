@@ -19,7 +19,6 @@ public sealed partial class RetirementBoundaryTests
             [
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCommonFwSelector.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.cs",
-                "src/NvtFwCombiner.Infrastructure/Composition/BuiltInFirmwareSourceTpRegions.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Tools.cs",
                 "src/NvtFwCombiner.Infrastructure/Composition/BuiltInCtrlRamAuthoringAdapter.Context.cs",
             ]);

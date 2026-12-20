@@ -739,9 +739,6 @@ Review Build status.</value>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
   </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>Display-only alias</value>
-  </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
   </data>
@@ -1768,9 +1765,6 @@ Trailing {2} will be ignored.</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>Partially replaced</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM detail</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -1844,9 +1838,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>Technical details</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} ranges</value>
@@ -2288,9 +2279,6 @@ Map ID: {0}</value>
   <data name="PreviewRunProgressAccessibleLabel" xml:space="preserve">
     <value>Preview in progress</value>
   </data>
-  <data name="PrimaryReasonLabel" xml:space="preserve">
-    <value>Primary reason</value>
-  </data>
   <data name="ProductTitle" xml:space="preserve">
     <value>NVT FW Combiner</value>
   </data>
@@ -2320,9 +2308,6 @@ Map ID: {0}</value>
   </data>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>Refreshing…</value>
-  </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>Remove mapping</value>
   </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} replaceable areas. Add files only for areas you want to change.</value>
@@ -2391,18 +2376,16 @@ Select another IC.</value>
     <value>Base flash image</value>
   </data>
   <data name="ReportCheckBase" xml:space="preserve">
-    <value>The Base firmware's postbuild category is unavailable.</value>
+    <value>The Base firmware's postbuild category is unavailable</value>
   </data>
   <data name="ReportCheckBaseHint" xml:space="preserve">
-    <value>IC: {0}; profile: {1}.
-Select a compatible complete FlashCode or TP FW as Base firmware.</value>
+    <value>Select a compatible complete FlashCode or TP FW as Base firmware.</value>
   </data>
   <data name="ReportCheckIcAndRoles" xml:space="preserve">
-    <value>The selected Replace workflow is not supported.</value>
+    <value>The selected Replace workflow is not supported</value>
   </data>
   <data name="ReportCheckIcAndRolesHint" xml:space="preserve">
-    <value>IC: {0}; profile: {1}; mode: {2}.
-Select a supported Replace workflow.</value>
+    <value>Select a supported Replace workflow.</value>
   </data>
   <data name="ReportCleanExpected" xml:space="preserve">
     <value>No blocking issues or warnings. All reported byte changes are classified as expected.</value>
@@ -2438,7 +2421,7 @@ Select a supported Replace workflow.</value>
     <value>After range hash</value>
   </data>
   <data name="ReportDifferenceAfterPreview" xml:space="preserve">
-    <value>After preview, first {0} bytes</value>
+    <value>After preview, first {0} bytes</value>
   </data>
   <data name="ReportDifferenceApproved" xml:space="preserve">
     <value>profile-approved changes</value>
@@ -2450,10 +2433,10 @@ Select a supported Replace workflow.</value>
     <value>Before range hash</value>
   </data>
   <data name="ReportDifferenceBeforePreview" xml:space="preserve">
-    <value>Before preview, first {0} bytes</value>
+    <value>Before preview, first {0} bytes</value>
   </data>
   <data name="ReportDifferenceBytesChanged" xml:space="preserve">
-    <value>{0} bytes changed</value>
+    <value>{0} bytes changed</value>
   </data>
   <data name="ReportDifferenceCrcHeader" xml:space="preserve">
     <value>CRC/header</value>
@@ -2498,7 +2481,7 @@ Select a supported Replace workflow.</value>
     <value>No final output changes were reported against the reference/base comparison scope.</value>
   </data>
   <data name="ReportDifferenceNoCheck" xml:space="preserve">
-    <value>No Replace diff check</value>
+    <value>No reference comparison</value>
   </data>
   <data name="ReportDifferenceNoCheckDetail" xml:space="preserve">
     <value>This workflow is not reference-based; use Evidence when you need operation-order details.</value>
@@ -2507,7 +2490,7 @@ Select a supported Replace workflow.</value>
     <value>0 differences</value>
   </data>
   <data name="ReportDifferenceOneByteChanged" xml:space="preserve">
-    <value>1 byte changed</value>
+    <value>1 byte changed</value>
   </data>
   <data name="ReportDifferenceOneFieldUpdate" xml:space="preserve">
     <value>1 expected field update</value>
@@ -2516,9 +2499,7 @@ Select a supported Replace workflow.</value>
     <value>Postbuild updated {0}.</value>
   </data>
   <data name="ReportDifferencePreservedReason" xml:space="preserve">
-    <value>Bytes changed in a region that should stay unchanged.
-Output range: {0}; changed bytes: {1}.
-Review this range in Changes.</value>
+    <value>Bytes changed in a region that should stay unchanged</value>
   </data>
   <data name="ReportDifferenceReason" xml:space="preserve">
     <value>Reason</value>
@@ -2533,11 +2514,11 @@ Review this range in Changes.</value>
     <value>review</value>
   </data>
   <data name="ReportDifferenceReviewDetail" xml:space="preserve">
-    <value>{0} of {1} changes are expected.
+    <value>Expected changes: {0} of {1}.
 Review the ranges in Changes.</value>
   </data>
   <data name="ReportDifferenceReviewRequired" xml:space="preserve">
-    <value>Output changes need review.</value>
+    <value>Output changes need review</value>
   </data>
   <data name="ReportDifferenceSubjectId" xml:space="preserve">
     <value>Subject id</value>
@@ -2552,9 +2533,7 @@ Review the ranges in Changes.</value>
     <value>Unexpected range</value>
   </data>
   <data name="ReportDifferenceUnknownReason" xml:space="preserve">
-    <value>The cause of this byte change was not recorded.
-Output range: {0}; changed bytes: {1}.
-Review this range in Changes.</value>
+    <value>The cause of this byte change was not recorded</value>
   </data>
   <data name="ReportEmptyDetail" xml:space="preserve">
     <value>Load a run report JSON to review it here.</value>
@@ -2566,14 +2545,13 @@ Review this range in Changes.</value>
     <value>Report file</value>
   </data>
   <data name="ReportFixInputSize" xml:space="preserve">
-    <value>The input BIN does not meet the required size.</value>
+    <value>The input BIN does not meet the required size</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>Select a BIN that covers the required range.</value>
+    <value>Select a BIN that covers the required range before retrying Build.</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
-    <value>Step: {0}.
-Open the first issue in Issues.</value>
+    <value>Open the first issue in Issues.</value>
   </data>
   <data name="ReportFlowApplyReplacements" xml:space="preserve">
     <value>Apply replacement BINs</value>
@@ -2643,7 +2621,7 @@ Open the first issue in Issues.</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
     <value>Hex Diff cannot be shown.
-Reported output size: {0} bytes.
+Reported output size: {0} bytes.
 Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffNoSelection" xml:space="preserve">
@@ -2663,7 +2641,7 @@ Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
     <value>The session bytes do not match this report.
-Report: run {0}, {1} bytes, SHA-256 {2}; session: run {3}, {4} bytes, SHA-256 {5}; using the persisted range.
+Report: run {0}, {1} bytes, SHA-256 {2}; session: run {3}, {4} bytes, SHA-256 {5}; using the persisted range.
 Inspect the persisted range in Hex Diff.</value>
   </data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
@@ -2687,15 +2665,13 @@ Select Clear all to free space.</value>
     <value>Idle</value>
   </data>
   <data name="ReportIncomplete" xml:space="preserve">
-    <value>The report is incomplete or unrecognized.</value>
+    <value>Incomplete report</value>
   </data>
   <data name="ReportIncompleteData" xml:space="preserve">
     <value>Incomplete data</value>
   </data>
   <data name="ReportIncompleteOutcome" xml:space="preserve">
-    <value>The report is incomplete or unrecognized.
-Source: {0}.
-Load a complete run report.</value>
+    <value>Source: {0}.</value>
   </data>
   <data name="ReportInputBaseImage" xml:space="preserve">
     <value>Base image</value>
@@ -2733,13 +2709,13 @@ Source: {0}; an error entry was created.
 Open the error entry in Run reports.</value>
   </data>
   <data name="ReportLoadError" xml:space="preserve">
-    <value>The report could not be read.</value>
+    <value>The report could not be read</value>
   </data>
   <data name="ReportLoadFailedLabel" xml:space="preserve">
     <value>Load failed</value>
   </data>
   <data name="ReportLoadFailedStatus" xml:space="preserve">
-    <value>The report could not be loaded.</value>
+    <value>The report could not be loaded</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
     <value>The report could not be loaded.
@@ -2773,9 +2749,7 @@ Select Load report to choose another file.</value>
     <value>No output hash</value>
   </data>
   <data name="ReportNoOutputHint" xml:space="preserve">
-    <value>No output is recorded in this report.
-Report: {0}.
-Open the first issue in Issues.</value>
+    <value>Report: {0}; no output recorded.</value>
   </data>
   <data name="ReportNoRuntimeInvocation" xml:space="preserve">
     <value>No runtime invocation was recorded.</value>
@@ -2838,9 +2812,7 @@ Open the first issue in Issues.</value>
     <value>Reason</value>
   </data>
   <data name="ReportReviewIssuesHint" xml:space="preserve">
-    <value>The report contains blocking issues.
-Blocking issues: {0}; report: {1}.
-Open the first issue in Issues.</value>
+    <value>Blocking issues: {0}; report: {1}.</value>
   </data>
   <data name="ReportReviewOperations" xml:space="preserve">
     <value>Review operation trace</value>
@@ -2849,12 +2821,10 @@ Open the first issue in Issues.</value>
     <value>No output comparison changes were reported. Review Operations for the {0} recorded step(s).</value>
   </data>
   <data name="ReportReviewWarning" xml:space="preserve">
-    <value>The run completed with warnings.</value>
+    <value>The run completed with warnings</value>
   </data>
   <data name="ReportReviewWarningHint" xml:space="preserve">
-    <value>The run completed with warnings.
-Warnings: {0}; report: {1}.
-Open the first warning in Issues.</value>
+    <value>Warnings: {0}; report: {1}.</value>
   </data>
   <data name="ReportRuntimeInvocation" xml:space="preserve">
     <value>Runtime invocation</value>
@@ -2875,11 +2845,10 @@ Destination: {0}; saved through the storage provider.
 Save a local copy.</value>
   </data>
   <data name="ReportSelectCtrlRam" xml:space="preserve">
-    <value>No CtrlRAM replacement BIN is selected.</value>
+    <value>No CtrlRAM replacement BIN is selected</value>
   </data>
   <data name="ReportSelectCtrlRamHint" xml:space="preserve">
-    <value>IC: {0}; profile: {1}.
-Select a CtrlRAM BIN in an available replacement slot.</value>
+    <value>Select a CtrlRAM BIN in an available replacement slot.</value>
   </data>
   <data name="ReportShowingCount" xml:space="preserve">
     <value>Showing {0}/{1}</value>
@@ -2891,7 +2860,7 @@ Select a CtrlRAM BIN in an available replacement slot.</value>
     <value>source unknown</value>
   </data>
   <data name="ReportStartWithIssue" xml:space="preserve">
-    <value>The run is blocked.</value>
+    <value>The run is blocked</value>
   </data>
   <data name="ReportStartupArguments" xml:space="preserve">
     <value>Startup arguments</value>
@@ -2900,10 +2869,10 @@ Select a CtrlRAM BIN in an available replacement slot.</value>
     <value>Startup report</value>
   </data>
   <data name="ReportStatusBlocked" xml:space="preserve">
-    <value>{0} blocking issue(s)</value>
+    <value>Blocking issues: {0}</value>
   </data>
   <data name="ReportStatusBlockedWithWarnings" xml:space="preserve">
-    <value>{0} blocking issue(s), {1} warning(s)</value>
+    <value>Blocking issues: {0} · warnings: {1}</value>
   </data>
   <data name="ReportStatusSucceeded" xml:space="preserve">
     <value>Succeeded</value>
@@ -2912,7 +2881,7 @@ Select a CtrlRAM BIN in an available replacement slot.</value>
     <value>status unknown</value>
   </data>
   <data name="ReportStatusWarnings" xml:space="preserve">
-    <value>Succeeded with {0} warning(s)</value>
+    <value>Succeeded · warnings: {0}</value>
   </data>
   <data name="ReportStep" xml:space="preserve">
     <value>Step</value>
@@ -3667,9 +3636,6 @@ Select a CtrlRAM BIN in an available replacement slot.</value>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>Target start</value>
-  </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>Targets</value>
   </data>
@@ -4029,7 +3995,7 @@ Review the selected footer method before continuing.</value>
     <value>Waiting for required inputs</value>
   </data>
   <data name="WarningCount" xml:space="preserve">
-    <value>{0} warning(s)</value>
+    <value>Warnings: {0}</value>
   </data>
   <data name="WarningLabel" xml:space="preserve">
     <value>Warning</value>
@@ -4153,12 +4119,10 @@ Choose an available input area.</value>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
   <data name="ReportReadHint" xml:space="preserve">
-    <value>Source: {0}.
-Load a valid run report JSON file.</value>
+    <value>Load a valid run report JSON file.</value>
   </data>
   <data name="ReportLoadHint" xml:space="preserve">
-    <value>Source: {0}.
-Select Load report to try again.</value>
+    <value>Select Load report to try again.</value>
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
     <value>The report could not be loaded.
@@ -4178,10 +4142,10 @@ Select Save report to try again.</value>
 </value>
   </data>
   <data name="ReportTruncatedTitle" xml:space="preserve">
-    <value>The CtrlRAM input was truncated.</value>
+    <value>The CtrlRAM input was truncated</value>
   </data>
   <data name="ReportUnknownIssue" xml:space="preserve">
-    <value>An issue was recorded in this report.</value>
+    <value>An issue was recorded in this report</value>
   </data>
   <data name="ReportUnknownIssueHint" xml:space="preserve">
     <value>Step: {0}.
@@ -4193,9 +4157,7 @@ Range: {0} in {1}; complete replay bytes are unavailable.
 Load a report with complete range bytes.</value>
   </data>
   <data name="ReportHexDiffReviewRange" xml:space="preserve">
-    <value>Output changes in this range need review.
-Range: {0} in {1}.
-Review this range in Changes before release.</value>
+    <value>Inspect the before and output bytes before release.</value>
   </data>
   <data name="ReportHexDiffRangeExpected" xml:space="preserve">
     <value>Expected</value>
@@ -4218,7 +4180,7 @@ Source: {0}.
 Load the original report file.</value>
   </data>
   <data name="ReportDiagnosticRead" xml:space="preserve">
-    <value>; read: {0} bytes</value>
+    <value>; read: {0} bytes</value>
   </data>
   <data name="ReportDiagnosticEnd" xml:space="preserve">
     <value>; required end: {0}</value>
@@ -4261,4 +4223,8 @@ Reopen Build settings.</value>
   <data name="ReplaceSelectionSingleCount" xml:space="preserve">
     <value>{0} / {1} target selected</value>
   </data>
+  <data name="ReportSourceFacts" xml:space="preserve"><value>Source: {0}.</value></data>
+  <data name="ReportContextFacts" xml:space="preserve"><value>IC: {0}; profile: {1}; mode: {2}.</value></data>
+  <data name="ReportUnknownWarning" xml:space="preserve"><value>A warning was recorded in this report</value></data>
+  <data name="ReportOutputBytes" xml:space="preserve"><value>{0} bytes</value></data>
 </root>

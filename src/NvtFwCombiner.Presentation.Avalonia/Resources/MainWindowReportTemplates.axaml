@@ -26,10 +26,10 @@
 </DataTemplate>
 
 <DataTemplate x:Key="ReportLineFactTemplate" DataType="vm:ReportLineFactViewModel">
-  <Grid Margin="0,1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+  <Grid Margin="0,1" ColumnDefinitions="112,*" ColumnSpacing="10">
     <TextBlock Classes="tableHeader" Text="{Binding Label}" TextWrapping="Wrap" />
-    <TextBlock Grid.Column="1" FontSize="{DynamicResource NfcFontSize11}" Foreground="{DynamicResource NfcTextSecondaryBrush}" Text="{Binding Value}" TextWrapping="Wrap" IsVisible="{Binding IsPlainText}" />
-    <TextBlock Grid.Column="1" Classes="technicalCompactDetail" Text="{Binding Value}" TextWrapping="Wrap" IsVisible="{Binding IsTechnical}" />
+    <TextBlock Grid.Column="1" FontSize="{DynamicResource NfcFontSize11}" Foreground="{DynamicResource NfcTextSecondaryBrush}" Text="{Binding Value}" TextWrapping="WrapWithOverflow" IsVisible="{Binding IsPlainText}" />
+    <TextBlock Grid.Column="1" Classes="technicalCompactDetail" Text="{Binding Value}" TextWrapping="WrapWithOverflow" IsVisible="{Binding IsTechnical}" />
   </Grid>
 </DataTemplate>
 

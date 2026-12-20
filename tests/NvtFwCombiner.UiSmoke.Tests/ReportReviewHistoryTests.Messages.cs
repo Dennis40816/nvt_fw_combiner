@@ -22,7 +22,6 @@ public sealed partial class ReportReviewHistoryTests
         Assert.NotEmpty(reports.LoadedReport.PrimaryIssue.CodeBlock);
         reports.LoadReportError("unreadable.json", "raw failure");
         Assert.Equal(text.Get("ReportLoadFailedStatus"), reports.LoadedReport.PrimaryIssue.IssueSummary);
-        Assert.Equal(reports.LoadedReport.PrimaryIssue.IssueDescription == reports.LoadedReport.NextStepTitle, !reports.LoadedReport.HasDistinctNextStepTitle);
         Assert.Equal(text.Format("ReportLoadHint", "unreadable.json"), reports.LoadedReport.NextStepDetail);
         Assert.Equal(text.Format("ReportIssueToast", "unreadable.json"), reports.ReportToastText);
 
@@ -88,7 +87,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("invalid json", reports.LoadedReportJson);
         ReportHistoryEntryViewModel entry = Assert.Single(reports.ReportHistoryEntries);
         Assert.Equal(text.Get("ReportLoadError"), entry.Status);
-        Assert.Equal(text.Get("ReportLoadError") + "\n" + text.Format("ReportReadHint", "broken.json"), entry.ResultDetail);
+        Assert.Equal(string.Join("\n", text.Get("ReportLoadError"), text.Format("ReportSourceFacts", "broken.json"), text.Get("ReportReadHint")), entry.ResultDetail);
     }
 
     /// <summary>Review cards choose the approved issue action and use only optional recorded input evidence.</summary>
@@ -100,7 +99,7 @@ public sealed partial class ReportReviewHistoryTests
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var text = ShellTextResources.For(language);
         var incomplete = ReportReviewViewModel.FromJson("{}", "old.json", language: language);
-        Assert.Equal(text.Get("ReportIncomplete"), incomplete.OutcomeTitle);
+        Assert.Equal(text.Get("ReportOutcomeUnknown"), incomplete.OutcomeTitle);
         Assert.Equal(text.Format("ReportIncompleteOutcome", "old.json"), incomplete.OutcomeDetail);
         Assert.Equal(text.Get("ReportRawHint"), incomplete.NextStepDetail);
         (string Code, string Title, string Hint)[] cases =
@@ -149,8 +148,8 @@ public sealed partial class ReportReviewHistoryTests
                 var withEvidence = ReportReviewViewModel.FromJson(root.ToJsonString(), "run.json", language: language);
                 string boundary = text.Format(code == CompositionIssueCodes.InputAddressSpaceTruncated
                     ? "ReportDiagnosticRange" : "ReportDiagnosticEnd", code == CompositionIssueCodes.InputAddressSpaceTruncated ? "[0x0, 0x8)" : "0x8");
-                Assert.Equal(text.Format("ReportInputSizeFacts", "ctrlram-input", text.FormatInvariant("ReportDiagnosticRead", 16), boundary)
-                    + expected, withEvidence.NextStepDetail);
+                Assert.Equal(text.Format("ReportInputSizeFacts", "ctrlram-input", text.FormatInvariant("ReportDiagnosticRead", 16), boundary).TrimEnd(), withEvidence.OutcomeDetail);
+                Assert.Equal(expected, withEvidence.NextStepDetail);
                 CompositionRunReport typed = ReportInputFeedbackTests.Report(
                     [new CompositionIssue(code, "raw diagnostic", "step", severity)],
                     [new InputDiagnosticSummary(0, "ctrlram-input", new InputDiagnosticEvidence("ctrlram-input", 16, 8, new ByteRange(0, 8), null))]);
@@ -170,7 +169,7 @@ public sealed partial class ReportReviewHistoryTests
         var warning = ReportReviewViewModel.FromJson(ReportJsonSamples.CtrlRamWarning(issueCode: "other-warning"), "run.json", language: language);
         Assert.Equal(text.Get("ReportFirstWarningAction"), warning.NextStepDetail);
         ReportLineViewModel unknown = Assert.Single(warning.Issues);
-        Assert.Equal(text.Get("ReportUnknownIssue"), unknown.IssueSummary);
+        Assert.Equal(text.Get("ReportUnknownWarning"), unknown.IssueSummary);
         Assert.Equal(text.Format("ReportUnknownIssueHint", unknown.Meta), unknown.Detail);
         Assert.Contains("other-warning", unknown.CodeBlock, StringComparison.Ordinal);
         Assert.DoesNotContain(unknown.Facts, fact => fact.Label == text.Get("ReportCode"));
@@ -199,18 +198,31 @@ public sealed partial class ReportReviewHistoryTests
             ReportHexDiffRangeViewModel range = Assert.IsType<ReportHexDiffRangeViewModel>(report.HexDiff.SelectedRange);
             Assert.Equal(text.Format("ReportHexDiffMissingReplay", range.DisplayRange, range.OutputSpaceId), range.ReplayCoverage);
             Assert.Equal(text.Format("ReportHexDiffReviewRange", range.DisplayRange, range.OutputSpaceId), range.Result);
+            Assert.Equal(new[] { range.Reason, range.DisplayRange + " · " + range.ChangedSummary, range.Result },
+                range.Tooltip.Split(Environment.NewLine));
+            Assert.DoesNotContain("\n", range.Reason, StringComparison.Ordinal);
             root["Output"]!["Size"] = 3;
             var invalid = ReportReviewViewModel.FromJson(root.ToJsonString(), "invalid-bounds.json", language: language);
             Assert.Equal(text.FormatInvariant("ReportHexDiffInvalidRange", 3), invalid.HexDiff.AvailabilityDetail);
         }
+        JsonNode hashes = JsonNode.Parse(CompositionRunReportJson.Serialize(CreateHistoricalReplaceInspectionResult()))!;
+        JsonNode hashRange = hashes["OutputDifferences"]![0]!;
+        hashRange["BeforeHexPreview"] = null;
+        hashRange["AfterHexPreview"] = null;
+        var hashReport = ReportReviewViewModel.FromJson(hashes.ToJsonString(), "hash-only.json", language: language);
+        ReportLineViewModel hashRow = Assert.Single(hashReport.OutputDifferences);
+        Assert.Equal(ReportReviewViewModel.Shorten(hashRange["BeforeSha256"]!.GetValue<string>(), 16), hashRow.BeforeValue);
+        Assert.Equal(ReportReviewViewModel.Shorten(hashRange["AfterSha256"]!.GetValue<string>(), 16), hashRow.AfterValue);
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
         JsonNode mismatchRoot = JsonNode.Parse(CompositionRunReportJson.Serialize(result))!;
         mismatchRoot["RunId"] = "other-run";
         var mismatch = ReportReviewViewModel.FromJsonCancellable(mismatchRoot.ToJsonString(), "mismatch.json", null,
             result.InspectionSnapshot, language, TestContext.Current.CancellationToken);
         Assert.True(mismatch.HexDiff.IsReportedRangeMode);
+        Assert.Equal(mismatch.HexDiff.AvailabilityDetail, mismatch.HexDiff.AvailabilitySummary);
+        Assert.DoesNotContain(result.OutputSha256, mismatch.HexDiff.AvailabilitySummary, StringComparison.Ordinal);
         Assert.Equal(text.FormatInvariant("ReportHexDiffSessionMismatch", "other-run", result.OutputSize,
-            result.OutputSha256, result.InspectionSnapshot!.RunId, result.InspectionSnapshot.OutputBytes.Length,
-            result.InspectionSnapshot.OutputSha256), mismatch.HexDiff.AvailabilityDetail);
+            ReportReviewViewModel.Shorten(result.OutputSha256, 16), result.InspectionSnapshot!.RunId, result.InspectionSnapshot.OutputBytes.Length,
+            ReportReviewViewModel.Shorten(result.InspectionSnapshot.OutputSha256, 16)), mismatch.HexDiff.AvailabilityDetail);
     }
 }

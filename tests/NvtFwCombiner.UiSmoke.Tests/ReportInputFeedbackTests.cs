@@ -75,7 +75,7 @@ public sealed class ReportInputFeedbackTests
             "Input range is a repeated-byte placeholder and cannot be used.", "tp-content-plausibility", "warning")]);
         var review = ReportReviewViewModel.FromJson(Json(source), "warning.json", language: language);
         Assert.True(review.HasWarningsWithoutBlockingIssues);
-        Assert.Equal(chinese ? "警告: TP 範圍疑似為填充值" : "Warning: TP range contains repeated data", review.SummaryIssueDescriptions);
+        Assert.Equal(chinese ? "警告：TP 範圍疑似為填充值" : "Warning: TP range contains repeated data", review.SummaryIssueDescriptions);
         Assert.Equal(ShellTextResources.For(language).Get("ReportFirstWarningAction"), review.NextStepDetail);
         Assert.Contains(chinese ? "此警告不會阻擋 Build" : "This warning does not block Build", Assert.Single(review.Issues).Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("cannot be used", review.NextStepDetail, StringComparison.Ordinal);
@@ -126,7 +126,7 @@ public sealed class ReportInputFeedbackTests
         CompositionRunReport source = Report([new("TP_UNIFORM_CONTENT_WARNING", "Informational raw finding", severity: "info")]);
         var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
         var loaded = ReportReviewViewModel.FromJson(Json(source), "info.json", language: language);
-        Assert.Equal((chinese ? "資訊: " : "Info: ") + ShellTextResources.For(language).Get("ReportUnknownIssue"), loaded.SummaryIssueDescriptions);
+        Assert.Equal((chinese ? "資訊：" : "Info: ") + ShellTextResources.For(language).Get("ReportUnknownIssue"), loaded.SummaryIssueDescriptions);
         Assert.Equal(loaded.SummaryIssueDescriptions, live.SummaryIssueDescriptions);
         Assert.Equal(0, loaded.BlockingIssueCount);
         Assert.Equal(0, loaded.WarningCount);

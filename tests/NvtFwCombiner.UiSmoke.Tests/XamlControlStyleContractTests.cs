@@ -506,7 +506,8 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    private static string ReadPresentationFile(string relativePath)
+    /// <summary>Reads a presentation source file relative to the repository root.</summary>
+    internal static string ReadPresentationFile(string relativePath)
     {
         return File.ReadAllText(
             RepositoryPaths.FromRepositoryRoot("src", "NvtFwCombiner.Presentation.Avalonia", relativePath));

@@ -45,7 +45,6 @@ internal sealed partial class ShellTextResources
     public string RunLabel => Get(nameof(RunLabel));
     public string OutputLabel => Get(nameof(OutputLabel));
     public string RunResultReportReadyLabel => Get(nameof(RunResultReportReadyLabel));
-    public string PrimaryReasonLabel => Get(nameof(PrimaryReasonLabel));
     public string FailedStepLabel => Get(nameof(FailedStepLabel));
     public string OutputImpactLabel => Get(nameof(OutputImpactLabel));
     public string NextActionLabel => Get(nameof(NextActionLabel));

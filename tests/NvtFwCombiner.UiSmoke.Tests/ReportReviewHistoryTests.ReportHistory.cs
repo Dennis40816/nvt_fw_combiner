@@ -119,7 +119,7 @@ public sealed partial class ReportReviewHistoryTests
                     ReportHistoryEntryViewModel entry =
                         viewModel.Reports.ReportHistoryEntries[index];
                     string expected = entry.ReportJson == warningJson
-                        ? chinese ? "成功，含 1 個警告" : "Succeeded with 1 warning(s)"
+                        ? chinese ? "成功 · 警告數：1" : "Succeeded · warnings: 1"
                         : chinese ? "成功" : "Succeeded";
                     Assert.Equal(expected, entry.Status);
                     Assert.Equal(original[index].ReportJson, entry.ReportJson);

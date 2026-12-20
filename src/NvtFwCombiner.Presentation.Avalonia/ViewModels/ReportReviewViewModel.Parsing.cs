@@ -194,10 +194,18 @@ internal sealed partial class ReportReviewViewModel
             facts.Add(new(text.Get("InputWord"), evidence.AddressSpaceId, isTechnical: true));
         }
         facts.Add(new(text.Get("ReportStep"), operationId, isTechnical: true));
-        return new ReportLineViewModel(code, help?.Detail ?? text.Format("ReportUnknownIssueHint", operationId), operationId,
-            codeBlock: $"{text.Get("ReportCode")}: {code}\n{message}",
+        string summary = help?.Title ?? CreateNextStepTitle(new ReportLineViewModel(code, string.Empty, operationId), language);
+        if (summary == text.Get("ReportStartWithIssue"))
+        {
+            summary = text.Get(severity == "warning" ? "ReportUnknownWarning" : "ReportUnknownIssue");
+        }
+        return new ReportLineViewModel(code, code == CompositionIssueCodes.InputAddressSpaceLengthMismatch
+            ? (evidence is null ? string.Empty : string.Join(Environment.NewLine, help!.Value.Detail.Split(Environment.NewLine).Skip(1)) + Environment.NewLine)
+                + text.Get("ReportFixInputSizeHint")
+            : help?.Detail ?? text.Format("ReportUnknownIssueHint", operationId), operationId,
+            codeBlock: $"{text.Get("ReportCode")}{(language == ShellLanguage.ChineseTraditional ? "：" : ": ")}{code}\n{message}",
             codeBlockLabel: text.Get("ReportOriginalDiagnostic"), severity: severity,
-            issueSummary: help?.Title ?? text.Get("ReportUnknownIssue"), badges: [new(badge)], facts: facts,
+            issueSummary: summary, badges: [new(badge)], facts: facts,
             diagnosticEvidence: evidence);
     }
 

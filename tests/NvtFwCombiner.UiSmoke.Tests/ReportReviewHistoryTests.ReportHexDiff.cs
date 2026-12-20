@@ -109,7 +109,7 @@ public sealed partial class ReportReviewHistoryTests
             "diff-00000",
             "reported-output",
             "evidence-00000",
-            changedSummary: "4 bytes changed",
+            changedSummary: "4 bytes changed",
             reason: "Not accepted by the selected profile; review before release.");
         ReportHexDiffRangeDescriptor reviewDescriptor = new(0, 0, 4, 4, 4, IsAccepted: false);
         ReportHexDiffRangeDescriptor acceptedDescriptor = reviewDescriptor with { IsAccepted = true };

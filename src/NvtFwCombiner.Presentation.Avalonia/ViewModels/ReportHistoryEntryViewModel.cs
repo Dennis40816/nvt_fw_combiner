@@ -36,7 +36,8 @@ internal sealed class ReportHistoryEntryViewModel
         bool readFailed = snapshot.Metadata.Status == "report-json";
         bool loadFailed = Status == text.ReportLoadFailedStatus || readFailed;
         ResultLabel = loadFailed ? text.ReportLoadFailedLabel : Status;
-        ResultDetail = loadFailed ? Status + "\n" + text.Format(readFailed ? "ReportReadHint" : "ReportLoadHint", snapshot.SourceName) : null;
+        ResultDetail = loadFailed ? string.Join("\n", Status, text.Format("ReportSourceFacts", snapshot.SourceName),
+            text.Get(readFailed ? "ReportReadHint" : "ReportLoadHint")) : null;
         StoredByteCount = GetStoredByteCount(snapshot, reportJsonUtf8ByteCount);
     }
 

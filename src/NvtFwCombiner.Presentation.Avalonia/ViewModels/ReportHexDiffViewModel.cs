@@ -25,8 +25,8 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
             snapshot.RunId == reportRunId && snapshot.OutputSha256.Equals(reportOutputSha256, StringComparison.OrdinalIgnoreCase);
         return new(verified ? snapshot : null, source, language, verified ? snapshot!.OutputBytes.Length : size,
             reportOutputSize, snapshot is not null && !verified ? ShellTextResources.For(language).FormatInvariant(
-                "ReportHexDiffSessionMismatch", reportRunId, reportOutputSize, reportOutputSha256,
-                snapshot.RunId, snapshot.OutputBytes.Length, snapshot.OutputSha256) : null);
+                "ReportHexDiffSessionMismatch", reportRunId, reportOutputSize, ReportReviewViewModel.Shorten(reportOutputSha256, 16),
+                snapshot.RunId, snapshot.OutputBytes.Length, ReportReviewViewModel.Shorten(snapshot.OutputSha256, 16)) : null);
     }
 
     private ReportHexDiffViewModel(CompositionRunInspectionSnapshot? verifiedSnapshot, ReportHexDiffSource source,
@@ -58,7 +58,7 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAvailable), nameof(IsReportedRangeMode), nameof(HasNoViewportBytes),
-        nameof(AvailabilityTitle), nameof(AvailabilityDetail))]
+        nameof(AvailabilityTitle), nameof(AvailabilityDetail), nameof(AvailabilitySummary))]
     public partial ReportHexDiffRangeViewModel? SelectedRange { get; set; }
 
     [ObservableProperty]
@@ -73,6 +73,8 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
         : IsReportedRangeMode
             ? _text.Get("ReportHexDiffReplayable")
             : _text.Get("ReportHexDiffUnavailable");
+
+    public string AvailabilitySummary => HasNoViewportBytes ? AvailabilityTitle : AvailabilityDetail;
 
     public string AvailabilityDetail => _verifiedSnapshot switch
     {

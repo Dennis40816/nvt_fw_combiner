@@ -55,13 +55,13 @@ public sealed partial class XamlControlStyleContractTests
         {
             Dispatcher.UIThread.RunJobs();
             TextBlock summary = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == presentation.LoadedReport.SummaryIssueDescriptions);
+                block => block.Text == presentation.LoadedReport.PrimaryIssue.IssueSummary);
             Assert.True(summary.IsEffectivelyVisible);
             Assert.True(summary.Bounds.Height > 0);
             Assert.Equal(TextWrapping.Wrap, summary.TextWrapping);
             Assert.All(summary.TextLayout.TextLines, static line => Assert.False(line.HasCollapsed));
             Assert.Contains(chinese ? "無法讀取輸入檔" : "Input file cannot be read", summary.Text, StringComparison.Ordinal);
-            Assert.Contains(chinese ? "警告:" : "Warning:", summary.Text, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "警告：" : "Warning:", presentation.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
 
             Assert.True(host.TryGetResource("ReportIssueRowTemplate", host.RequestedThemeVariant, out object? issueTemplate));
             content.ContentTemplate = Assert.IsType<IDataTemplate>(issueTemplate, exactMatch: false);
@@ -81,7 +81,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Contains(content.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, chinese ? "警告" : "Warning"));
             // The diagnostic code moved from a fact into the raw diagnostic block, so it stays in the original text.
-            Assert.Contains(chinese ? "診斷碼: TP_UNIFORM_CONTENT_WARNING" : "Code: TP_UNIFORM_CONTENT_WARNING", raw.Text, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "診斷碼：TP_UNIFORM_CONTENT_WARNING" : "Code: TP_UNIFORM_CONTENT_WARNING", raw.Text, StringComparison.Ordinal);
             _ = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "inspect-tp");
             content.Content = presentation.LoadedReport.Issues[2];
             Dispatcher.UIThread.RunJobs();

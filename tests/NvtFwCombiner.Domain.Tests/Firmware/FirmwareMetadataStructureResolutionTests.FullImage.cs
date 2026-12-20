@@ -13,7 +13,7 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
         FirmwareMetadataStructure structure = Structure(Absolute(4, 2, "allowed"),
             fields: [BytesField("value", 0, 2)],
             assertions: [FirmwareMetadataByteAssertion.Exact(0, [0x41])]);
-        FirmwareMetadataSet set = MetadataSet("metadata", structure);
+        FirmwareMetadataSet set = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", structure);
         FirmwareImageMap map = Map("map", [set]);
         var binding = new FirmwareFullImageMetadataBinding("selected", structure,
             [new(FirmwareMetadataReferenceTargetKind.Field, "value")], ["evidence"]);

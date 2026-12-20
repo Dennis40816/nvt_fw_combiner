@@ -51,7 +51,7 @@ public sealed class ReportImportOutcomeControlTests
             Border background = Assert.Single(icon.Children.OfType<Border>(), item => item.IsVisible);
             Assert.True(window.TryFindResource("NfcTextSecondaryBrush", window.ActualThemeVariant, out object? neutralBrush));
             Assert.Equal(neutralBrush, background.Background);
-            Assert.Equal(shell.Text.Get("ReportIncomplete"), shell.Reports.LoadedReport.OutcomeTitle);
+            Assert.Equal(shell.Text.Get("ReportOutcomeUnknown"), shell.Reports.LoadedReport.OutcomeTitle);
             TextBlock title = Assert.Single(icon.GetVisualParent()!.GetVisualDescendants().OfType<TextBlock>(),
                 item => item.Classes.Contains("cardTitle") && item.Text == shell.Reports.LoadedReport.OutcomeTitle);
             Assert.True(title.IsEffectivelyVisible);

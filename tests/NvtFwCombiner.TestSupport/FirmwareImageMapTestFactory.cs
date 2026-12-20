@@ -5,6 +5,14 @@ namespace NvtFwCombiner.TestSupport;
 /// <summary>Builds alias-free physical maps used only by synthetic tests.</summary>
 public static class FirmwareImageMapTestFactory
 {
+    /// <summary>Creates a metadata set with synthetic evidence for firmware tests.</summary>
+    public static FirmwareMetadataSet CreateMetadataSet(
+        string metadataSetId,
+        params FirmwareMetadataStructure[] structures)
+    {
+        return new FirmwareMetadataSet(metadataSetId, structures, ["metadata-evidence"]);
+    }
+
     /// <summary>Creates direct member/map bindings without adding a production construction seam.</summary>
     public static FirmwareImageMap CreateDirect(
         string mapId,

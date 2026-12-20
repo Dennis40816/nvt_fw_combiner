@@ -18,7 +18,7 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
         Descriptor = descriptor;
         OutputSpaceId = outputSpaceId;
         TraceId = detail.Meta;
-        Reason = detail.Reason;
+        Reason = detail.Reason.Split('\n')[0].TrimEnd('\r');
         ChangedSummary = detail.ChangedSummary;
         Status = IsAccepted
             ? text.Get("ReportHexDiffRangeExpected")
@@ -37,6 +37,7 @@ internal sealed partial class ReportHexDiffRangeViewModel : ObservableObject
 
     internal ReportHexDiffRangeDescriptor Descriptor { get; }
     internal OutputDifferenceReplaySegment? Replay { get; }
+    public string Tooltip => string.Join(Environment.NewLine, Reason, DisplayRange + " · " + ChangedSummary, Result);
     public string TraceId { get; }
     public string Reason { get; }
     public string Status { get; }

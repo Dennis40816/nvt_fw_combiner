@@ -64,13 +64,8 @@ public sealed class VersionSourceBusyCompletionTests
     [InlineData("Check", true)]
     public async Task RevokedCompletionReturnsWithoutPublicationOrCancellingCommit(string action, bool fail)
     {
-        var experience = new HeldSourceExperience();
-        SettingsViewModel settings = CreateSettings(experience);
-        var lease = new WindowPublicationLease();
-        settings.WindowPublication = lease;
-        Task operation = ExecuteAsync(settings, action);
-        Assert.True(settings.IsSourceChecking);
-        Assert.True(settings.IsVersionBusy);
+        (HeldSourceExperience experience, SettingsViewModel settings, WindowPublicationLease lease, Task operation) =
+            StartSourceOperationWithLease(action);
         Assert.Null(experience.CommittedSource);
         List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
 
@@ -96,13 +91,8 @@ public sealed class VersionSourceBusyCompletionTests
     [InlineData("Check")]
     public async Task SourceDenialPublishesOnlyAfterResume(string action)
     {
-        var experience = new HeldSourceExperience();
-        SettingsViewModel settings = CreateSettings(experience);
-        var lease = new WindowPublicationLease();
-        settings.WindowPublication = lease;
-        Task operation = ExecuteAsync(settings, action);
-        Assert.True(settings.IsSourceChecking);
-        Assert.True(settings.IsVersionBusy);
+        (HeldSourceExperience experience, SettingsViewModel settings, WindowPublicationLease lease, Task operation) =
+            StartSourceOperationWithLease(action);
         List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
 
         lease.Suspend();
@@ -134,13 +124,8 @@ public sealed class VersionSourceBusyCompletionTests
     [InlineData("Check", true)]
     public async Task ClosedPublicationPreservesFailureWithoutClearingFlags(string action, bool revoke)
     {
-        var experience = new HeldSourceExperience();
-        SettingsViewModel settings = CreateSettings(experience);
-        var lease = new WindowPublicationLease();
-        settings.WindowPublication = lease;
-        Task operation = ExecuteAsync(settings, action);
-        Assert.True(settings.IsSourceChecking);
-        Assert.True(settings.IsVersionBusy);
+        (HeldSourceExperience experience, SettingsViewModel settings, WindowPublicationLease lease, Task operation) =
+            StartSourceOperationWithLease(action);
         List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
         if (revoke)
         {
@@ -192,6 +177,18 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.Equal("candidate-source", settings.UpdateSourceDraft);
         Assert.Equal("Recovery required", settings.CurrentStatusLabel);
         Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
+    }
+
+    private static (HeldSourceExperience, SettingsViewModel, WindowPublicationLease, Task) StartSourceOperationWithLease(string action)
+    {
+        HeldSourceExperience experience = new HeldSourceExperience();
+        SettingsViewModel settings = CreateSettings(experience);
+        WindowPublicationLease lease = new WindowPublicationLease();
+        settings.WindowPublication = lease;
+        Task operation = ExecuteAsync(settings, action);
+        Assert.True(settings.IsSourceChecking);
+        Assert.True(settings.IsVersionBusy);
+        return (experience, settings, lease, operation);
     }
 
     private static SettingsViewModel CreateSettings(HeldSourceExperience experience)

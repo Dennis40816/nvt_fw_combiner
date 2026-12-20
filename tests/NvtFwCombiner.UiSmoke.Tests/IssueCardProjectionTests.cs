@@ -80,15 +80,15 @@ public sealed class IssueCardProjectionTests
         Assert.Contains("[0x7000, 0x40000)", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("262,143", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains("262,144", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "缺少：1 bytes" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN。" : "The selected BIN is too short; select a complete, compatible BIN.", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "缺少：1 位元組" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "所選 BIN 太短，請選擇完整且相容的 BIN" : "The selected BIN is too short; select a complete, compatible BIN", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Contains("≥ 256 KiB", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Contains("≥ 256 KiB", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Equal(live.Issues.Select(static row => row.Detail), reopened.Issues.Select(static row => row.Detail));
         Assert.Equal(issues.Select(static issue => issue.Message), reopened.Issues.Select(static row => row.CodeBlock[(row.CodeBlock.IndexOf('\n', StringComparison.Ordinal) + 1)..]));
         Assert.Equal(1, reopened.BlockingIssueCount);
         Assert.Equal(2, reopened.WarningCount);
-        Assert.Contains(chinese ? "此報告未記錄輸出" : "No output is recorded in this report", reopened.OutcomeDetail, StringComparison.Ordinal);
+        Assert.Equal(chinese ? "報告：saved.json；未記錄輸出。" : "Report: saved.json; no output recorded.", reopened.OutcomeDetail);
     }
 
     /// <summary>Invalid optional evidence cannot break or reclassify a durable report.</summary>

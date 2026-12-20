@@ -333,7 +333,7 @@ public sealed partial class RunReportsListTests
             ReportTableText cell = Assert.Single(host.Window.GetVisualDescendants().OfType<ReportTableText>(), block =>
                 block.IsEffectivelyVisible && block.Text == (translatedChinese ? "載入失敗" : "Load failed"));
             Assert.DoesNotContain(cell.TextLayout.TextLines, line => line.HasCollapsed);
-            Assert.Equal(expected + "\n" + reports.Text.Format("ReportLoadHint", "unreadable.json"), ToolTip.GetTip(cell));
+            Assert.Equal(string.Join("\n", expected, reports.Text.Format("ReportSourceFacts", "unreadable.json"), reports.Text.Get("ReportLoadHint")), ToolTip.GetTip(cell));
             // Previously the Chinese report title was also fixed English; English is a preservation check.
             Assert.Equal(reports.Text.Get("ReportLoadFailedStatus"), reports.LoadedReport.Title);
             // Preservation: localization cannot change the original error judgment, reason or raw payload.

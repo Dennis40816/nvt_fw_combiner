@@ -11,6 +11,28 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>CLI footer intent uses the declared route and shared execution.</summary>
 public sealed class CliFooterOptionTests
 {
+    /// <summary>Explicit CLI off reaches the shared request without creating a vendor footer intent.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.StandardMerge)]
+    [InlineData(ExperienceIds.GeneralMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public async Task ExplicitOffReachesExecution(string workflow)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
+        CliChoiceRecordingExecution recording = new(CreateExecution(host));
+
+        CliRunResult run = await CliTestHarness.RunAsync(host, workflow,
+            ["build", "--profile", "NT51929", .. Inputs(workspace, workflow), "--inx-footer", "off",
+                "--output", workspace.PathFor("out.bin")], TestContext.Current.CancellationToken, recording);
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
+        Assert.True(request.DisableFooter);
+        Assert.Null(request.FooterIntent);
+        Assert.True(File.Exists(workspace.PathFor("out.bin")));
+    }
+
     /// <summary>Each command preserves footer-off bytes and matches shared execution with the option.</summary>
     [Theory]
     [InlineData(ExperienceIds.StandardMerge, false)]
