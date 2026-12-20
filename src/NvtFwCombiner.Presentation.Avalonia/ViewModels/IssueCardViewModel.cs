@@ -51,8 +51,17 @@ internal sealed record IssueCardViewModel(
         string summary = input?.Summary ?? (globalBlocked ? globalBlockerText
             : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker));
         string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], nextInput, text, summary);
-        string action = paused ? text.Get("BuildPausedAction") : input?.Action ??
-            (globalBlocked || blocker is null ? string.Empty : BlockerDetail(blocker, text));
+        string action = paused ? text.Get("BuildPausedAction") : input?.Action ?? string.Empty;
+        string reason = paused || input is not null || globalBlocked || blocker is null
+            ? string.Empty : BlockerDetail(blocker, text);
+        if (reason.Length > 0)
+        {
+            // Same order as an input card: the problem, then the reason before the next step.
+            string[] lines = summary.Split('\n', 2);
+            summary = lines[0];
+            action = reason + Environment.NewLine + lines[1];
+        }
+
         return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
             summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),

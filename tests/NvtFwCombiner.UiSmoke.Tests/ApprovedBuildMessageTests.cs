@@ -39,11 +39,13 @@ public sealed class ApprovedBuildMessageTests
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
-        Assert.Equal(expected, card.Summary);
         // Only the English card of these two blockers keeps the producer reason.
         bool keepsReason = !chinese && code is CapabilityActionReadinessIssueCodes.InputBlocked or
             CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
-        Assert.Equal(keepsReason ? blocker.Message : string.Empty, card.Action);
+        ArgumentNullException.ThrowIfNull(expected);
+        string[] lines = expected.Split('\n');
+        Assert.Equal(keepsReason ? lines[0] : expected, card.Summary);
+        Assert.Equal(keepsReason ? blocker.Message + Environment.NewLine + lines[1] : string.Empty, card.Action);
         Assert.Equal(keepsReason, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
         Assert.Equal(code, card.DiagnosticCode);
         Assert.True(card.IsError);

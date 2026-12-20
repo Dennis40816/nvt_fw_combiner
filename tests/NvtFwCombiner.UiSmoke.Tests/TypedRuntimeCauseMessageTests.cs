@@ -36,9 +36,11 @@ public sealed class TypedRuntimeCauseMessageTests
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
-        Assert.Equal(expected, card.Summary);
-        // The English card keeps the producer reason; the Chinese card shows only the localized sentence.
-        Assert.Equal(chinese ? string.Empty : blocker.Message, card.Action);
+        // The English card keeps the producer reason before the next step; the Chinese card has no reason.
+        ArgumentNullException.ThrowIfNull(expected);
+        string[] lines = expected.Split('\n');
+        Assert.Equal(chinese ? expected : lines[0], card.Summary);
+        Assert.Equal(chinese ? string.Empty : blocker.Message + Environment.NewLine + lines[1], card.Action);
         Assert.Equal(!chinese, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(second.SubjectId, card.AutomationText, StringComparison.Ordinal);
