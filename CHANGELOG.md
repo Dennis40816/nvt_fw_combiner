@@ -13,34 +13,31 @@ Later changes remain assigned by the canonical roadmap.
 
 ### Summary
 
-You can now try Standard Merge and CtrlRAM Replace on NT51925. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. NT51951 256k is the exception and stops if DP and TP data conflict.
+You can now try Standard Merge and CtrlRAM Replace on NT51925, and Standard Merge on NT51928BT. Normal AB Merge saves a separate TP file alongside the FlashCode. NT51951 AB Merge now accepts an optional LDC BIN. On NT51950 and NT51951, Standard Merge pastes the TP BIN over the DP BIN in its TP area. NT51951 Standard Merge no longer offers 256k.
 
 Desktop now shows where each input goes in the output. You can open an input error in a read-only Hex view when its location is known.
 
-General Merge is now called Customized Merge. Update command-line jobs to use `customized-merge` with explicit mappings. The command line can build a BIN from a Saved Rule in the new 3.0 format. A Saved Rule from 1.2.1 cannot be inspected or built. Recreate it in the 3.0 format or use explicit mappings. General Replace has been removed. Existing run reports remain readable.
+General Merge is now called Customized Merge. Update command-line jobs to use `customized-merge` with explicit mappings. Desktop can open and save a Saved Rule in the new 3.0 format, and the command line can build from it. Customized Merge can run imported global scripts after you confirm them for that build. A Saved Rule from 1.2.1 cannot be inspected or built. Recreate it in the 3.0 format or use explicit mappings. General Replace has been removed. Existing run reports remain readable.
 
 Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new license file path.
 
 ### Product changes
 
-- Standard Merge fills blank output bytes with `0xFF` for every IC. Customized Merge now also defaults unmapped bytes to `0xFF`; an explicit UI, CLI or Saved Rule fill value, including `0x00`, is preserved. AB Merge and Replace retain their existing behavior.
-- Fixed: NT51950 and NT51951 Standard Merge paste the TP BIN and the primary LDC windows over the DP BIN without a conflict check. NT51951 256k still checks DP, TP and LDC data for conflicts, also when no LDC BIN is selected. A TP BIN longer than the DP BIN, or a longer LDC BIN on 256k, extends the output. TP bytes outside the TP area are not copied.
-
 #### 1. NT51925 can be used for experimental builds
 
-- Before → After: 1.2.1 could not build NT51925 images. Standard Merge and CtrlRAM Replace now accept NT51925, including Common FW 1.x and 2.0.0 or later, with the layout selected from the firmware version and chip count. Common FW 1.x Cascade also allows replacing the S0 CtrlRAM. This lets you try NT51925 without treating its output as fully verified.
-- Affected: NT51925 Standard Merge and CtrlRAM Replace, IC selection and Support Matrix.
+- Before → After: 1.2.1 could not build NT51925 images. Standard Merge and DP/CtrlRAM Replace now accept NT51925, including Common FW 1.x and 2.0.0 or later. NFC selects the layout from the firmware version and chip count. Common FW 1.x Cascade also allows replacing the S0 CtrlRAM.
+- Affected: NT51925 Standard Merge, DP/CtrlRAM Replace, IC selection and Support Matrix.
 - Support status: Experimental. This change does not certify NT51925 for production use.
-- Compatibility: NT51925 output names end in `_UNVERIFIED`, including when you supply a custom name. For Common FW 2.0.0 CtrlRAM Replace, the chip count comes from the Base BIN.
+- Compatibility: NT51925 output names end in `_UNVERIFIED`, including custom names. For Common FW 2.0.0 DP/CtrlRAM Replace, the chip count comes from the Base BIN.
 - Verification: Tests cover layout selection, chip count, replacement and the filename marker. One Common FW 2.0.0 Standard Merge case compares the entire BIN with a reference output.
-- Limitations: The Common FW 2.0.0 CtrlRAM Replace comparison allows differences in four CRC words. Check the output before production use. AB Merge is unavailable for NT51925. The nine NT51925 combinations have no 1.2.1 comparison because that version cannot build them (comparison record `RP-1.3.0-02`).
+- Limitations: The Common FW 2.0.0 replacement comparison allows differences in four CRC words. Other combinations lack equivalent reference comparisons. Check the output before production use. AB Merge is unavailable for NT51925.
 
 #### 2. Output layouts are easier to inspect
 
 - Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
 - Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. The first time you open the detail view, it selects the largest part. You can zoom in on CtrlRAM and switch banks.
-- The NT51923 multi-chip flash map now shows two 3,072-byte DIFF CtrlRAM regions. Both use the same DiffDLM file.
-- The CtrlRAM Replace Golden notice now has an opaque background so you can read it over the page.
+- The NT51923 multi-chip layout now shows both DIFF CtrlRAM regions. Both use the same DiffDLM file.
+- The CtrlRAM Replace verification notice now has an opaque background so you can read it over the page.
 
 - Affected: Merge and CtrlRAM Replace output layout displays.
 - Support status: No additional IC is certified by this display change.
@@ -83,12 +80,12 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 6. AB Merge saves the TP file in the output folder
 
-- Normal AB bundle confirmation now reserves the required TPFW name before assigning suffixes to source copies. With `--loose-files`, the CLI lists the TP file alongside the primary output. The report records both output hashes.
+- An input copy with the same name as the TP output now receives a suffix, so both files can be saved in the bundle. With `--loose-files`, the CLI lists the TP file alongside the primary output. The report records both output hashes.
 - Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF`. The FlashCode is unchanged.
 - Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. On supported builds, `--include-a-flashcode` adds an A FlashCode to the folder or beside the loose files.
 - Support status: Available ICs and Dummy DP availability are unchanged.
 - Compatibility: An explicit Dummy build defaults to a single file. The CLI creates the folder in the current directory unless you specify `--bundle-parent`. Use `--loose-files` for separate files. A normal build requires this option when you specify `--output`. An existing output folder receives a numbered sibling instead of being overwritten.
-- Verification: Tests compare complete intermediate outputs with explicit Dummy outputs from the same execution model, and cover both names, local dates, explicit Dummy builds, delivery defaults and destination conflicts. This comparison is not independent TP-firmware reference evidence.
+- Verification: Tests compare complete TP outputs with explicit Dummy outputs and cover names, local dates, delivery defaults and destination conflicts. These comparisons do not provide an independent TP-firmware reference output.
 - Limitations: The TP file does not replace the normal DP image. The run report still needs to be saved separately.
 
 #### 7. Automatic filenames use the computer's local date
@@ -104,8 +101,8 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 - Before → After: Use `workflows list` to find CLI workflows, then add `--workflow` with one of the listed IDs to see that workflow's ICs, AB topologies and CtrlRAM slot IDs. General Replace preview and build commands now return an unknown-command error.
 - Affected: `ab-merge` preview and build accept `--dp-mode dummy --acknowledge-non-tp-ff` in place of `--dp-ab`. Supply both TP files. Dummy DP starts with `0xFF` outside the TP areas.
-- Support status: The selected IC and Base BIN determine which CtrlRAM banks you can edit.
-- Compatibility: Use `ctrlram-replace` with `--bank a`, `--bank b` or `--bank both` for an AB Base. Omitting the option keeps the default selection.
+- Support status: The selected IC and Base BIN determine which CtrlRAM banks you can edit. These command-line choices do not certify additional ICs.
+- Compatibility: Use `ctrlram-replace` with `--bank a`, `--bank b` or `--bank both` for an AB Base. Omitting the option keeps the default selection. A-only output is unavailable for NT51950 and NT51951; Desktop explains why, and the command line refuses that choice.
 - Verification: Tests cover workflow discovery, Dummy acknowledgement, bank selection, version arguments and removed commands.
 - Limitations: Only `ctrlram-replace build` can change versions. Supply `--firmware-version` and `--firmware-sub-version` together for a Standard Base. For a selected AB bank, prefix both option names with `a-` or `b-`, as in `--a-firmware-version` and `--a-firmware-sub-version`. Use two hexadecimal digits per value. Omitted pairs preserve the existing versions.
 
@@ -132,36 +129,33 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Verification: Existing tests cover matrix labels, tooltip placement, input details and the collapsible failure card.
 - Limitations: On a very small screen, a tooltip can still be clipped by the screen edge.
 
-#### 11. Scripts can be managed in Settings
+#### 11. Customized Merge can run scripts managed in Settings
 
-- Fixed: Saving a missing interpreter path now shows the existing interpreter error and recovery actions in Settings.
-- Before → After: There was no Scripts settings page. Settings now lets you manage imported scripts and configure their interpreters, including recovery when an interpreter is missing. You can reorder global scripts, remove them from the list and set their timeouts.
-- Affected: Settings, Scripts.
-- Support status: Adding a script does not certify its output or add IC support.
-- Compatibility: Importing a script or saving its settings does not grant permission to execute it. Execution requires consent for the exact script contents for that run.
-- Verification: Existing tests cover library settings, interpreter configuration, missing-interpreter recovery and run-specific consent.
-- Limitations: Desktop builds do not run these scripts.
+- Before → After: Settings now lets you import Python and PowerShell scripts, configure interpreters, reorder global scripts, remove them and set timeouts. Customized Merge can run the configured global scripts after mapping the inputs. Build Settings lets you run or skip each script for that build.
+- Affected: Settings > Scripts, Customized Merge Build in Desktop, and command-line Customized Merge and Saved Rule builds.
+- Support status: Adding or running a script does not certify its output or add IC support.
+- Compatibility: Execution needs consent for the exact script contents on each build. On the command line, use `--allow-global-scripts` for consent and `--skip-global-script <name>=<sha256>` to skip an individual global script. A changed output length needs separate confirmation in Desktop or `--allow-script-length-change` on the command line.
+- Verification: Tests cover library settings, interpreter errors and recovery, per-build consent, skipping scripts, execution order and confirmation of changed output lengths.
+- Limitations: NFC does not bundle script interpreters. Preview, Standard Merge, AB Merge and DP/CtrlRAM Replace do not run global scripts. A 3.0 Saved Rule cannot select its own scripts.
 
 #### 12. General Merge is now Customized Merge
 
 - Before → After: Choose Customized Merge on the Desktop home page or Customized in the Merge mode selector. The CLI now accepts `customized-merge preview` and `customized-merge build`. The old `general-merge` command returns an unknown-command error.
 - Affected: The default filename changes from `nt51950-general-merge.bin` to `nt51950-customized-merge.bin` for NT51950. Other ICs follow the same pattern.
-- Desktop numbers the mappings and hides range fields until you select a file. It pads addresses with leading zeros when you leave a field. You can swap in a file of the same length or clear the last source. Size and fill errors appear beneath their fields.
+- Desktop numbers the mappings and renumbers them after a row is removed. It hides range fields until you select a file. It pads addresses with leading zeros when you leave a field. You can swap in a file of the same length or clear the last source. Size and fill errors appear beneath their fields.
 - Support status: A Saved Rule cannot add support for an IC or operation. General Replace rules are rejected.
-- Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Use `--fill` to override the default `0xFF`. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
+- Compatibility: Replace `--rule` and `--slot` with `--size` and one or more `--mapping source-start+target-start+length=path` arguments. Unmapped bytes now default to `0xFF`. Use `--fill` or the Desktop Build Settings to choose another value; an explicit `0x00` is preserved. Update automated comparisons for the new workflow and composition identifiers and the AB format source hash.
 - Verification: Tests cover manual builds, the default filename and opening older reports from history.
 - Limitations: `saved-rule validate` and `saved-rule mappings` only inspect documents. For a 2.0 Saved Rule, they recognize the old General Merge name but still check the referenced built-in definitions. A Saved Rule from 1.2.1 fails this check, so both commands refuse it. `saved-rule mappings` prints the rule's `--mapping` arguments, and you fill in each file path. NFC does not build from a 2.0 Saved Rule. A 3.0 Saved Rule builds with `run`.
 
-#### 13. The package updates its bundled tools and removes unused reference files
+#### 13. The package updates its bundled tools and uses embedded IC definitions
 
-- Before → After: AB Merge and CtrlRAM Replace used Combiner 1.13.0, and the package included flash-map reference files that the application did not read. It now bundles Windows x64 Combiner 1.14.0, includes the Nvt.Core license file, and omits those unused references. You receive the required runtime files without the extra reference documents.
-- The application now reads embedded IC definitions. The package keeps the CtrlRAM postbuild catalog and flash map.
-- The new updater accepts either `MIT` or `LicenseRef-Proprietary` in the manifest license field. The 1.3.0 package still declares `MIT`.
-- Affected: The Windows x64 package, AB Merge and CtrlRAM Replace.
+- Before → After: AB Merge and DP/CtrlRAM Replace used Combiner 1.13.0. The package now bundles Windows x64 Combiner 1.14.0 and the Nvt.Core license. NFC reads embedded IC definitions instead of editable definition files beside the application. Unused flash-map reference documents are no longer included.
+- Affected: The Windows x64 package, AB Merge and DP/CtrlRAM Replace.
 - Support status: Updating the bundled tool does not add supported ICs.
-- Compatibility: The Combiner replacement preserves the compared output bytes. The 1.2.0 and 1.2.1 verifiers accept only `LICENSE.txt` for the license role. They reject the 1.3.0 manifest because it also lists `licenses/Nvt.Core/LICENSE`. The 1.3.0 verifier accepts both paths.
-- Verification: The legacy package check uses the verifier from v1.2.1. It is a diagnostic check and is expected to fail on this package.
-- Limitations: Earlier packages and their contents are unchanged.
+- Compatibility: The compared firmware output bytes are preserved. The 1.2.0 and 1.2.1 updaters reject the additional license file, so install the complete 1.3.0 package. The new updater accepts both license locations and either `MIT` or `LicenseRef-Proprietary` in a package manifest; this package still declares `MIT`.
+- Verification: Package checks cover the declared contents and licenses. Firmware comparisons cover the bundled Combiner replacement.
+- Limitations: Files from an earlier installation do not substitute for the complete new package.
 
 #### 14. Managed starts and external-tool failures retain better diagnostics
 
@@ -185,51 +179,67 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 16. Standard Merge pastes TP over DP on NT51950 and NT51951
 
-- Before → After: In 1.2.1 the DP BIN determined the output length. TP data replaced the DP bytes in its area. Now the output is as long as the longer DP or TP BIN, and bytes that no input fills are `0xFF`. The DP BIN is placed whole, and the TP BIN then replaces the DP bytes in its TP area. TP bytes outside the TP area are not copied.
-- Optional LDC BIN on NT51951 512k and 1024k: NFC reads the IC count from the selected TP BIN and pastes only the LDC windows of the flash map. With 1 IC, the windows are `[0x41000, 0x42000)` and `[0x43000, 0x5E000)`, and the page `[0x42000, 0x43000)` keeps the DP bytes. With 2 ICs, the window is `[0x41000, 0x5E000)`. Inside a window, every LDC byte replaces the DP byte, including `0xFF`. LDC bytes outside the windows are not used.
-- NT51951 256k: DP, the TP area and the whole optional LDC BIN are checked for overlapping data, also when no LDC BIN is selected. For that check, `0xFF` counts as empty. Matching non-empty bytes produce a warning. Different non-empty bytes stop the build before it writes output. A longer LDC BIN can extend the output.
-- Affected: NT51950 and NT51951 Standard Merge in Desktop and the command line.
-- Support status: Available ICs and operations are unchanged. An output built with an LDC BIN is marked unverified.
-- Compatibility: The existing reference outputs keep the same bytes. The LDC-window changes do not alter outputs when no LDC BIN is selected. On NT51951 256k, select matching files if the build reports a conflict. On NT51951 512k and 1024k, an LDC BIN must be at least `0x5E000` bytes, and the TP BIN must declare 1 or 2 ICs, or the run is refused.
-- Verification: Existing tests compare the existing reference outputs and cover longer inputs, the LDC windows for each IC count, equal and different values at one address, and refusal without output.
-- Limitations: Only the existing reference cases have a reference output. Other DP sizes, longer TP BINs and runs with an LDC BIN have none, so check those outputs before use.
+- Before → After: In 1.2.1 the DP BIN determined the output length. Now the output is as long as the longer DP or TP BIN, and bytes that no input fills are `0xFF`. NFC copies the whole DP BIN, then pastes TP bytes over it within the TP area. Standard Merge now uses `0xFF` for blank bytes on every IC.
+- Affected: NT51950 and NT51951 Standard Merge in Desktop and the command line. NT51951 also accepts an optional LDC BIN and copies only its declared LDC areas, including `0xFF` bytes. Other DP bytes are preserved.
+- Support status: Outputs built with an LDC BIN remain unverified. NT51951 Standard Merge 256k has been removed.
+- Compatibility: Existing reference outputs keep the same bytes. Without an LDC BIN, the LDC change does not alter output. With LDC, the TP BIN must declare 1 or 2 ICs and the LDC BIN must cover the required areas. AB Merge and Replace keep their existing blank-byte behavior.
+- Verification: Tests compare existing reference outputs and cover longer inputs, TP boundaries, LDC areas for each IC count and invalid inputs.
+- Limitations: Other DP sizes, longer TP BINs and runs with an LDC BIN lack equivalent reference outputs. Check those outputs before use.
 
 #### 17. NT51951 AB Merge accepts an optional LDC BIN
 
-- Before → After: NT51951 AB Merge refused an LDC BIN. The 1024k AB Merge now offers an optional LDC input. NFC copies the primary LDC windows selected by the TP IC count, as Standard Merge does. It also copies `[0xC0000, 0xD8000)` and `[0xDF000, 0xE1000)` from the same addresses in the LDC BIN.
-- Affected: NT51951 1024k AB Merge, normal and Dummy DP, in Desktop and with `--ldc <path>` on `ab-merge preview` or `ab-merge build`.
-- Support status: The route stays unverified. Desay-format AB Merge still does not accept an LDC BIN.
-- Compatibility: Without an LDC BIN, every AB output is unchanged. The LDC BIN must be at least `0xE1000` bytes, and TP A and TP B must declare the same IC count, or the run is refused.
-- Verification: Tests compare NFC's own output without an LDC BIN plus the window rule. No independent reference output exists for AB Merge with an LDC BIN.
+- Before → After: NT51951 AB Merge refused an LDC BIN. Its normal AB Merge now accepts one and copies the declared primary and additional LDC areas from that file.
+- Affected: NT51951 AB Merge, normal and Dummy DP, in Desktop and with `--ldc <path>` on `ab-merge preview` or `ab-merge build`.
+- Support status: AB Merge with an LDC BIN remains unverified.
+- Compatibility: Without an LDC BIN, AB output bytes are unchanged. The LDC BIN must cover all required areas, and TP A and TP B must declare the same IC count, or the run is refused.
+- Verification: Tests compare NFC's output without an LDC BIN plus the declared LDC copies. No independent reference output exists for AB Merge with an LDC BIN.
 - Limitations: Check the output before production use.
 
 #### 18. NT51951 shows the LDC version and adds it to the output name
 
-- Before → After: The LDC BIN card showed no version. Now NT51951 Standard Merge 512k and 1024k and AB Merge 1024k show `LDC version` on the LDC BIN card, as two hexadecimal digits. The default output name adds `L` and that version after the TP version, for example `T2700L80`.
-- Affected: NT51951 Standard Merge 512k and 1024k, and NT51951 1024k AB Merge. Desktop shows the version. The output name changes in Desktop and on the command line.
-- Support status: Available ICs and operations are unchanged.
-- Compatibility: Output bytes do not change. Without an LDC BIN, the card and the output name are unchanged.
-- Verification: Tests read the version for 1 IC and 2 ICs, show it in both languages and themes, and check the output name with and without an LDC BIN.
-- Limitations: NFC reads the version at LDC offset `0x4320A` for 1 IC and `0x4420A` for 2 ICs. The 1 IC location matches a real sample. The 2 IC location is not yet confirmed with a real sample. NT51951 256k does not show the LDC version.
+- Before → After: The LDC BIN card showed no version. NT51951 Standard Merge and AB Merge now show `LDC version` as two hexadecimal digits. The default output name adds `L` and that version after the TP version, for example `T2700L80`.
+- Affected: NT51951 Standard Merge and AB Merge with an LDC BIN. Desktop shows the version; output names change in Desktop and on the command line.
+- Support status: Available ICs and operations are unchanged by this display change.
+- Compatibility: Reading and displaying the version does not change output bytes. Without an LDC BIN, the card and output name are unchanged.
+- Verification: Tests read the version for 1 IC and 2 ICs, show it in both languages and themes, and check names with and without an LDC BIN.
+- Limitations: The version location for 1 IC matches a real sample. The location for 2 ICs is not yet confirmed with a real sample.
 
-#### 19. The command line builds a BIN from a Saved Rule
+#### 19. Desktop and the command line can reuse a 3.0 Saved Rule
 
-- Before → After: 1.2.1 built from a 2.0 Saved Rule with `general-merge build --rule`. 1.3.0 introduces the 3.0 Saved Rule format and the `run` command. A 3.0 rule holds the IC, the output size and fill, and the copies from named inputs. Give each name a file, as in `run rule.json --slot tp=TP.bin --slot dp=DP.bin --output out.bin`.
-- Affected: The command line. `run` is new, and `saved-rule validate` and `saved-rule mappings` also read 3.0 files. `run` uses the same checks, default output name and delivery options as `customized-merge build`.
+- Before → After: 1.2.1 used 2.0 Saved Rules. Desktop now opens, saves and saves copies of 3.0 rules in Customized Merge. The command line builds with `run rule.json --slot tp=TP.bin --slot dp=DP.bin --output out.bin`. A rule stores the IC, output size and fill, and mappings from named inputs.
+- Affected: Desktop Customized Merge, `run`, `saved-rule validate` and `saved-rule mappings`.
 - Support status: A Saved Rule cannot add support for an IC or operation.
-- Compatibility: A rule stores no file paths, so you can use it again with other files. NFC does not convert a 2.0 Saved Rule, and `run` refuses one.
-- Verification: Tests compare the BIN from `run` with the BIN from `customized-merge build`, and cover a short input, a 2.0 rule, a rule that lists scripts and attempts to overwrite the rule file.
-- Limitations: `run` has no preview. It refuses a rule that lists scripts. Desktop does not open, save or build from a 3.0 Saved Rule.
+- Compatibility: Rules store no file paths. After opening one, select the required input files. Desktop requires the matching IC to be selected. NFC does not convert 2.0 rules; recreate them in 3.0 or use explicit mappings. `run` uses the same output naming and delivery choices as `customized-merge build`.
+- Verification: Tests cover Desktop opening and saving, input assignment and invalid rules, and compare the complete BIN from `run` with `customized-merge build`.
+- Limitations: `run` has no preview. Desktop and `run` refuse rules that list their own scripts; configured global scripts use the per-build consent described above.
+
+#### 20. NT51928BT is available for experimental Standard Merge
+
+- Before → After: 1.2.1 could not build NT51928BT images. Standard Merge now accepts NT51928BT DP and TP inputs, copies the DP BIN and pastes the declared TP area over it.
+- Affected: NT51928BT Standard Merge in Desktop and the command line, IC selection and Support Matrix.
+- Support status: Experimental; this is not production certification.
+- Compatibility: Select NT51928BT explicitly. Its output is marked unverified.
+- Verification: Tests cover input checks, DP copying and TP placement with constructed inputs.
+- Limitations: No real firmware sample or independent reference output is available. Firmware-owner review is still pending. This does not add AB Merge or DP/CtrlRAM Replace for NT51928BT.
+
+#### 21. Builds can append or refresh an optional checksum footer
+
+- Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
+- Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields.
+- Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
+- Compatibility: Enabling the footer changes output bytes, length and naming. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method.
+- Verification: Tests cover footer calculation, Base detection, replacement, output names and an NT51929 complete-output reference comparison.
+- Limitations: A footer does not certify the rest of the image. Check unverified combinations before production use.
 
 ### Security
 
-Source BINs remain read-only during composition. Importing a script does not authorize it to run. The read-only Hex view cannot change an input file.
+Source BINs remain read-only during composition. Importing a script does not authorize it to run; each build requires consent for the selected script contents. Scripts run with your account permissions and are not isolated from other files or the network. Run only scripts you trust. The read-only Hex view cannot change an input file.
 
 ### Known issues
 
-- NT51925 remains experimental. Common FW 2.0.0 CtrlRAM Replace can differ from the reference output in four CRC words.
-- Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`).
-- The three Standard Merge routes of the IC added in 1.3.0 have no 1.2.1 comparison because 1.2.1 cannot build that IC (comparison record `RP-1.3.0-03`).
+- NT51925 and NT51928BT remain experimental. NT51925 Common FW 2.0.0 DP/CtrlRAM Replace can differ from its reference output in four CRC words. NT51928BT has no independent reference output and still needs firmware-owner review.
+- Available means you can select the operation. Some operations lack an independent reference output. Comparison with 1.2.1 also omits some AB-image replacement and multi-chip AB Merge cases, and cannot cover the newly added ICs.
+- NT51951 builds with an LDC BIN and most optional checksum-footer combinations remain unverified. The LDC version location for 2 ICs still needs confirmation with a real sample.
 
 ### Upgrade and rollback
 
