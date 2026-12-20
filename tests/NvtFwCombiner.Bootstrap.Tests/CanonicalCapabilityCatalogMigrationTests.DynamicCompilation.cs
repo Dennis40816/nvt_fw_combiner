@@ -59,17 +59,4 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
                 CapabilityDefinitionFingerprint.MapBoundCompilerSemanticId,
                 allowsLogicalOutput: true));
     }
-
-    private static PinnedCapabilityDecision<TValue> Repin<TValue>(
-        PinnedCapabilityDecision<TValue> decision,
-        string fingerprint)
-        where TValue : struct, Enum
-    {
-        return new(
-            decision.DecisionId,
-            decision.RouteId,
-            fingerprint,
-            decision.Value,
-            decision.SourceReference);
-    }
 }
