@@ -237,5 +237,9 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal(text.FormatInvariant("ReportHexDiffSessionMismatch", "other-run", result.OutputSize,
             ReportReviewViewModel.Shorten(result.OutputSha256, 16), result.InspectionSnapshot!.RunId, result.InspectionSnapshot.OutputBytes.Length,
             ReportReviewViewModel.Shorten(result.InspectionSnapshot.OutputSha256, 16)), mismatch.HexDiff.AvailabilityDetail);
+        string[] mismatchLines = mismatch.HexDiff.AvailabilityDetail.Split('\n');
+        Assert.Equal(3, mismatchLines.Length);
+        Assert.Contains("SHA-256", mismatchLines[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("SHA-256", mismatchLines[2], StringComparison.Ordinal);
     }
 }

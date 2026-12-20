@@ -2548,7 +2548,7 @@ Review the ranges in Changes.</value>
     <value>The input BIN does not meet the required size</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>Select a BIN that covers the required range before retrying Build.</value>
+    <value>Select a BIN whose size matches the required range before retrying Build.</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
     <value>Open the first issue in Issues.</value>
@@ -2641,8 +2641,8 @@ Load a report with valid output bounds and ranges.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
     <value>The session bytes do not match this report
-Report {0}: {1} bytes, SHA-256 {2}.
-Session {3}: {4} bytes, SHA-256 {5}. Inspect the persisted range in Hex Diff.</value>
+Report {0}: {1} bytes, SHA-256 {2}. Session {3}: {4} bytes, SHA-256 {5}.
+Inspect the persisted range in Hex Diff.</value>
   </data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>Hex Diff unavailable</value>

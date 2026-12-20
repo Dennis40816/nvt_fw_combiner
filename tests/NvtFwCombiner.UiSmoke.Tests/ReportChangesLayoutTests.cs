@@ -250,7 +250,7 @@ public sealed class ReportChangesLayoutTests
         }
     }
 
-    /// <summary>The session mismatch notice fits three lines and keeps each byte quantity intact.</summary>
+    /// <summary>The session mismatch notice has three message lines (the facts line may wrap once) and keeps each byte quantity intact.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -271,7 +271,8 @@ public sealed class ReportChangesLayoutTests
             item => item.IsEffectivelyVisible && item.Text == host.Shell.Reports.LoadedReport.HexDiff.AvailabilitySummary);
         Assert.Equal(mismatch.HexDiff.AvailabilitySummary, notice.Text);
         SaveFrame(host.Window, $"report-session-mismatch-{(chinese ? "zh" : "en")}.png");
-        Assert.Equal(3, notice.TextLayout.TextLines.Count);
+        Assert.Equal(3, notice.Text!.Split((char)10).Length);
+        Assert.InRange(notice.TextLayout.TextLines.Count, 3, 4);
         if (chinese)
         {
             Assert.Equal(2, notice.Text!.Split("262144\u00a0位\u2060元\u2060組", StringSplitOptions.None).Length - 1);

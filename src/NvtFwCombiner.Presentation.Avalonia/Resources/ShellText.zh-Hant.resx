@@ -2548,7 +2548,7 @@ IC：{0}。模式：{1}。
     <value>輸入 BIN 不符合所需大小</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>請選擇涵蓋所需範圍的 BIN，再重試「建立」。</value>
+    <value>請選擇大小符合所需範圍的 BIN，再重試「建立」。</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
     <value>請在「問題」中開啟第一則問題。</value>
@@ -2641,8 +2641,8 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
     <value>本次工作階段的位元組與報告不符
-報告 {0}：{1} 位⁠元⁠組，SHA-256 {2}。
-本次 {3}：{4} 位⁠元⁠組，SHA-256 {5}。請在十六進位差異中檢查報告保留的範圍。</value>
+報告 {0}：{1} 位⁠元⁠組，SHA-256 {2}。本次 {3}：{4} 位⁠元⁠組，SHA-256 {5}。
+請在十六進位差異中檢查報告保留的範圍。</value>
   </data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>無法使用十六進位差異</value>
@@ -2683,7 +2683,7 @@ IC：{0}。模式：{1}。
     <value>CtrlRAM 替換 BIN</value>
   </data>
   <data name="ReportInputCtrlRamHint" xml:space="preserve">
-    <value>替換流程使用的區域 payload。</value>
+    <value>替換流程使用的各區域取代資料。</value>
   </data>
   <data name="ReportInputOther" xml:space="preserve">
     <value>其他輸入</value>
