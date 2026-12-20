@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
@@ -22,7 +23,7 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return ValueTask.FromResult(new ExternalProcessorRuntimeEnvironment(
-                    new StubExternalProcessor(), StubReadinessProvider.Instance, 1, null, session.Current.Generation));
+                    new StubExternalProcessor(), UnsupportedReadinessProvider.Instance, 1, null, session.Current.Generation));
             }, session);
         Assert.True(Terminal(await ReadAsync(loader.LoadAsync(TestContext.Current.CancellationToken))).Succeeded);
         ExternalProcessorEnvironmentLease admitted = loader.AcquireCurrent();
@@ -46,7 +47,7 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
             long captured = session.Current.Generation;
             entered.SetResult();
             await release.Task.WaitAsync(cancellationToken);
-            return new(new StubExternalProcessor(), StubReadinessProvider.Instance, 1, null, captured);
+            return new(new StubExternalProcessor(), UnsupportedReadinessProvider.Instance, 1, null, captured);
         }, session);
         Task<List<ExternalProcessorEnvironmentLoadUpdate>> load = ReadAsync(loader.LoadAsync(TestContext.Current.CancellationToken));
         await entered.Task;
@@ -199,7 +200,7 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
                 return invocation++ == 0
                     ? ValueTask.FromResult(new ExternalProcessorRuntimeEnvironment(
                         new StubExternalProcessor(),
-                        StubReadinessProvider.Instance,
+                        UnsupportedReadinessProvider.Instance,
                         1,
                         null,
                         session.Current.Generation))
@@ -235,7 +236,7 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
             {
                 return new(
                     new StubExternalProcessor(),
-                    StubReadinessProvider.Instance,
+                    UnsupportedReadinessProvider.Instance,
                     1,
                     null,
                     session.Current.Generation);
@@ -512,7 +513,7 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
 
     private static ExternalProcessorRuntimeEnvironment Environment(IExternalProcessor processor)
     {
-        return new(processor, StubReadinessProvider.Instance, 1);
+        return new(processor, UnsupportedReadinessProvider.Instance, 1);
     }
 
     private static void WriteTool(
@@ -621,19 +622,6 @@ public sealed class ExternalProcessorEnvironmentLoaderTests
     {
         public ValueTask<ExternalProcessorResult> TransformAsync(
             ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-    }
-
-    private sealed class StubReadinessProvider : IRuntimeDependencyReadinessProvider
-    {
-        internal static StubReadinessProvider Instance { get; } = new();
-
-        public ValueTask<RuntimeDependencyReadinessSnapshot> RefreshAsync(
-            RuntimeDependencyReadinessRequest request,
-            long generation,
             CancellationToken cancellationToken)
         {
             throw new NotSupportedException();
