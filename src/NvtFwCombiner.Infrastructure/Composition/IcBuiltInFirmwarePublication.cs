@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -25,6 +26,11 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     // One immutable normalization snapshot preserves Domain map/metadata identity.
     private readonly Lazy<BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>> _metadataFamilies;
+    private readonly Lazy<Dictionary<string, BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>>> _ctrlRamBaseNvtEndFlags =
+        new(() => new(StringComparer.Ordinal), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>Per-IC results; the source locks this index while computing and publishing each entry.</summary>
+    internal Dictionary<string, BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>> CtrlRamBaseNvtEndFlags => _ctrlRamBaseNvtEndFlags.Value;
 
     /// <summary>Projects publication products from one captured catalog and its policy.</summary>
     internal IcBuiltInFirmwarePublication(IcRuleCatalog catalog, BuiltInIcTreeCapture capture,
