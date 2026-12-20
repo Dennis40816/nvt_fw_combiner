@@ -33,8 +33,7 @@ internal sealed class VendorOptionsText(ShellLanguage language)
 
     internal string Message(UiPortMessage? message)
     {
-        if (message is null) { return string.Empty; }
-        string text = message.Code switch
+        return message is null ? string.Empty : message.Code switch
         {
             "vendor-options.unavailable" => _text.Get("VendorUnavailable"),
             "vendor-options.read-only" => _text.Get("VendorReadOnly"),
@@ -42,10 +41,7 @@ internal sealed class VendorOptionsText(ShellLanguage language)
             "vendor-options.unknown-choice" => _text.Get("VendorUnknownChoice"),
             "vendor-options.unknown-vendor" => _text.Get("VendorUnknownVendor"),
             "vendor-options.unknown-setting" => _text.Get("VendorUnknownSetting"),
-            _ => message.Code,
+            _ => _text.Get("VendorProblem"),
         };
-        return message.Arguments.Count == 0 ? text : text + " · " + string.Join(" · ",
-            message.Arguments.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
-                .Select(static pair => pair.Key + ": " + RuleValueDisplay.Format(pair.Value)));
     }
 }

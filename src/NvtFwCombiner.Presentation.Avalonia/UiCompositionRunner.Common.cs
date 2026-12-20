@@ -40,7 +40,7 @@ internal static partial class UiCompositionRunner
             FormatMemoryRange(output).Label,
             [
                 .. layout.AfterSegments.Where(static segment => segment.IsPrimaryContent).Select(segment => ToMemoryMapRow(layout, segment, text)),
-                .. conflicts.Select(conflict => ToMemoryMapRow(conflict, text)),
+                .. conflicts.Select(conflict => ToMemoryMapRow(layout, conflict, text)),
             ],
             [
                 .. layout.AfterSegments.Select(segment => ToMemoryCoverageSegment(layout, segment, text, sources)),
@@ -158,6 +158,7 @@ internal static partial class UiCompositionRunner
     }
 
     private static MemoryMapRowViewModel ToMemoryMapRow(
+        MemoryLayoutSnapshot layout,
         MemoryLayoutConflict conflict,
         ShellTextResources text)
     {
@@ -166,7 +167,7 @@ internal static partial class UiCompositionRunner
             new MemoryPlanSource(MemoryPlanSourceKind.Output),
             MemoryPlanActionKind.Blocked,
             new MemoryPlanSource(MemoryPlanSourceKind.OverlapError),
-            text.FormatMemoryLayoutConflictDetail(conflict.MappingIds),
+            text.FormatMemoryLayoutConflictDetail(layout.AddressSpaceId, conflict.Range, conflict.MappingIds),
             text);
     }
 
@@ -230,7 +231,7 @@ internal static partial class UiCompositionRunner
         MemoryLayoutConflict conflict,
         ShellTextResources text)
     {
-        string detail = text.FormatMemoryLayoutConflictDetail(conflict.MappingIds);
+        string detail = text.FormatMemoryLayoutConflictDetail(layout.AddressSpaceId, conflict.Range, conflict.MappingIds);
         (string Label, string Address, string Length) = FormatMemoryRange(conflict.Range);
         return new MemoryCoverageSegmentViewModel(
             Label,

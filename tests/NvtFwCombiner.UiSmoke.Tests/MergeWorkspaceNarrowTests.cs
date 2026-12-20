@@ -11,6 +11,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.MergeWorkspaceLayoutTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -304,13 +305,5 @@ public sealed class MergeWorkspaceNarrowTests
     private static Rect Bounds(Control control, Visual window)
     {
         return new Rect(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
-    }
-
-    private static void AssertContained(Rect viewport, Rect control)
-    {
-        Assert.True(control.Width > 0 && control.Height > 0);
-        Assert.True(control.Left >= viewport.Left - 0.5 && control.Top >= viewport.Top - 0.5 &&
-            control.Right <= viewport.Right + 0.5 && control.Bottom <= viewport.Bottom + 0.5,
-            $"Control {control} leaves viewport {viewport}.");
     }
 }

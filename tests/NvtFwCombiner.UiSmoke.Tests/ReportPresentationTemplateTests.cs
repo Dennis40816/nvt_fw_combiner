@@ -1,4 +1,4 @@
-using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.XamlControlStyleContractTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -25,11 +25,5 @@ public sealed class ReportPresentationTemplateTests
         Assert.Contains("<Expander IsExpanded=\"False\">", operationTemplates, StringComparison.Ordinal);
         Assert.Contains("PostbuildInvocations", auditTemplates, StringComparison.Ordinal);
         Assert.Contains("PostbuildInvocationCount", auditTemplates, StringComparison.Ordinal);
-    }
-
-    private static string ReadPresentationFile(string relativePath)
-    {
-        return File.ReadAllText(
-            RepositoryPaths.FromRepositoryRoot("src", "NvtFwCombiner.Presentation.Avalonia", relativePath));
     }
 }
