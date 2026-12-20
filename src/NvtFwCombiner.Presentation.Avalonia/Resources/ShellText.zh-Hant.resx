@@ -739,9 +739,6 @@ IC：{0}。模式：{1}。
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>新增值</value>
   </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>僅供顯示的別名</value>
-  </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>別名</value>
   </data>
@@ -1643,33 +1640,33 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>載入中</value>
   </data>
   <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
-    <value>無法儲存本機狀態。
+    <value>本機狀態寫入遭拒
 {0}：存取遭拒。
 請允許寫入本機狀態資料夾。</value>
   </data>
   <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
-    <value>無法儲存本機狀態。
+    <value>本機狀態檔案使用中
 {0}：檔案正被其他程式使用。
 請關閉使用狀態檔案的程式。</value>
   </data>
   <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
-    <value>本次執行無法儲存本機狀態。
-Windows 重新導向了 NFC 的本機狀態資料夾。
-請直接啟動 NFC。</value>
+    <value>本機狀態資料夾遭重新導向
+作業系統重新導向了本機狀態資料夾。
+請直接啟動本程式。</value>
   </data>
   <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
-    <value>無法儲存本機狀態。
+    <value>本機狀態磁碟空間不足
 {0}：磁碟空間不足。
-請釋出磁碟空間。</value>
+請釋放磁碟空間。</value>
   </data>
   <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
-    <value>無法將最新報告保留在歷史紀錄中。
-執行報告：最新報告超過歷史紀錄的儲存容量。
+    <value>報告超過歷史紀錄大小上限
+{0}：最新報告超過歷史紀錄大小上限。
 請將報告另存為獨立檔案。</value>
   </data>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
-    <value>無法儲存本機狀態。
-受影響的狀態：{0}。
+    <value>本機狀態儲存失敗
+{0}：儲存失敗，原因不明。
 請選取「重試」。</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
@@ -1765,9 +1762,6 @@ Windows 重新導向了 NFC 的本機狀態資料夾。
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>部分替換</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM 局部位置</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>客戶資訊</value>
   </data>
@@ -1841,9 +1835,6 @@ Windows 重新導向了 NFC 的本機狀態資料夾。
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0}（順序 {1}）</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>技術細節</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} 個區間</value>
@@ -2317,9 +2308,6 @@ Windows 重新導向了 NFC 的本機狀態資料夾。
   </data>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>正在重新整理…</value>
-  </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>移除 mapping</value>
   </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} 個可取代區域；只需為要變更的區域加入檔案。</value>
@@ -3635,9 +3623,6 @@ IC：{0}。模式：{1}。
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>跟隨系統</value>
   </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>目標起始</value>
-  </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>目標</value>
   </data>
@@ -4120,40 +4105,40 @@ IC：{0}。模式：{1}。
   <data name="RuleRangesRequired" xml:space="preserve"><value>請先填好來源範圍。</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
   <data name="LocalStatePreferencesReadFailed" xml:space="preserve">
-    <value>無法載入偏好設定。
+    <value>無法載入偏好設定
 檔案：{0}；已載入預設偏好設定。
 請在「設定」中重新設定偏好。</value>
   </data>
   <data name="LocalStateReportHistoryReadFailed" xml:space="preserve">
-    <value>無法載入報告歷史紀錄。
+    <value>無法載入報告歷史紀錄
 檔案：{0}；未載入已儲存的歷史紀錄。
 請載入原始報告檔案。</value>
   </data>
   <data name="RuleActionOpenFailed" xml:space="preserve">
-    <value>無法完成規則操作。
+    <value>無法開啟規則
 檔案：{0}。
 請再次選取「開啟規則」。</value>
   </data>
   <data name="RuleActionSaveFailed" xml:space="preserve">
-    <value>無法完成規則操作。
+    <value>無法儲存規則
 目的地：{0}。
 請再次選取「儲存規則」。</value>
   </data>
   <data name="RuleActionSaveAsFailed" xml:space="preserve">
-    <value>無法完成規則操作。
+    <value>無法將規則另存新檔
 目的地：{0}。
 請再次選取「另存新檔…」。</value>
   </data>
   <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
-    <value>無法完成規則操作。
+    <value>無法將規則另存新檔
 請再次選取「另存新檔…」。</value>
   </data>
   <data name="RuleActionOpenUnavailable" xml:space="preserve">
-    <value>無法完成規則操作。
+    <value>無法開啟規則
 請再次選取「開啟規則」。</value>
   </data>
   <data name="RuleActionSaveUnavailable" xml:space="preserve">
-    <value>無法完成規則操作。
+    <value>無法儲存規則
 請再次選取「儲存規則」。</value>
   </data>
   <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。請檢查檔案後再試一次。</value></data>

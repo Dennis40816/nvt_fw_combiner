@@ -366,7 +366,10 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Equal(expectedMessage, notice.AccessibleStatus);
         Assert.DoesNotContain("technical", notice.Detail, StringComparison.Ordinal);
-        Assert.Contains("technical access failure", notice.DetailToolTip, StringComparison.Ordinal);
+        Assert.Equal(shell.Text.Format("LocalStateSaveAccessDeniedReason", shell.Text.LocalStateReportHistoryLabel)
+            + Environment.NewLine + "technical access failure" + Environment.NewLine
+            + shell.Text.Format("LocalStateSaveStorageFullReason", shell.Text.LocalStatePreferencesLabel)
+            + Environment.NewLine + "technical disk failure", notice.DetailToolTip);
         Assert.Contains("technical disk failure", notice.DetailToolTip, StringComparison.Ordinal);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.Detail), changed);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.DetailToolTip), changed);
@@ -395,7 +398,7 @@ public sealed partial class ShellNavigationSystemTests
         notice.ObserveSave(LocalStateSaveTarget.Preferences,
             new IOException("technical redirect failure", unchecked((int)0x8007112B)));
 
-        Assert.Equal(debug ? (chinese ? "偏好設定: " : "Preferences: ") + "technical redirect failure"
+        Assert.Equal(debug ? shell.Text.LocalStateSaveRedirectedReason + Environment.NewLine + "technical redirect failure"
             : shell.Text.LocalStateSaveRedirectedReason, notice.DetailToolTip);
         Assert.Equal(shell.Text.LocalStateSaveRedirectedReason, notice.AccessibleStatus);
         Assert.DoesNotContain("technical", notice.Detail, StringComparison.Ordinal);

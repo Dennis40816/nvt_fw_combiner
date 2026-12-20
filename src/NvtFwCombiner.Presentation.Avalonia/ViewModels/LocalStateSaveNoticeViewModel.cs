@@ -53,7 +53,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     /// <summary>The facts and next action, without raw diagnostics in either disclosure state.</summary>
     public string Detail => IsVisible ? Message.Split('\n', 2)[1] : string.Empty;
 
-    /// <summary>Each unsaved state's message, or its diagnostic while debug activity is shown.</summary>
+    /// <summary>Each unsaved state's three-line message, with diagnostics appended while debug activity is shown.</summary>
     public string DetailToolTip => FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
 
     public string AccessibleStatus => Message;
@@ -62,7 +62,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         ? string.Format(CultureInfo.CurrentCulture, DescribeReason(_text(), failure), TargetLabel(_text(), _latestFailure))
         : string.Empty;
 
-    /// <summary>The icon-only Retry button's tooltip and accessible name.</summary>
+    /// <summary>The Retry button's label, tooltip and accessible name.</summary>
     public string RetryLabel => _text().RetryLabel;
 
     private Exception? LatestFailure => _failures.TryGetValue(_latestFailure, out Exception? latest)
@@ -147,8 +147,8 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     {
         ShellTextResources text = _text();
         return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
-            debug ? $"{TargetLabel(text, pair.Key)}: {Diagnostic(pair.Value)}"
-                : string.Format(CultureInfo.CurrentCulture, DescribeReason(text, pair.Value), TargetLabel(text, pair.Key))));
+            string.Format(CultureInfo.CurrentCulture, DescribeReason(text, pair.Value), TargetLabel(text, pair.Key))
+                + (debug ? Environment.NewLine + Diagnostic(pair.Value) : string.Empty)));
     }
 
     private static string TargetLabel(ShellTextResources text, LocalStateSaveTarget target)

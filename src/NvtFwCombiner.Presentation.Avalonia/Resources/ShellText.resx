@@ -739,9 +739,6 @@ Review Build status.</value>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
   </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>Display-only alias</value>
-  </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
   </data>
@@ -1643,34 +1640,34 @@ Trailing {2} will be ignored.</value>
     <value>Loading</value>
   </data>
   <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
-    <value>Local state could not be saved.
+    <value>Local state save denied
 {0}: access denied.
 Allow write access to the local state folder.</value>
   </data>
   <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
-    <value>Local state could not be saved.
+    <value>Local state file in use
 {0}: the file is in use.
 Close the program using the state file.</value>
   </data>
   <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
-    <value>Local state cannot be saved in this session.
+    <value>Local state folder redirected
 Windows redirected NFC's local state folder.
 Launch NFC directly.</value>
   </data>
   <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
-    <value>Local state could not be saved.
+    <value>Local state disk full
 {0}: the disk is full.
 Free space on the disk.</value>
   </data>
   <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
-    <value>The newest report could not be kept in history.
-Run reports: the newest report exceeds the history envelope.
+    <value>Report exceeds history limit
+{0}: the newest report exceeds the history size limit.
 Save the report to a separate file.</value>
   </data>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
-    <value>Local state could not be saved.
-Affected state: {0}.
-Select Retry.</value>
+    <value>Local state save failed
+{0}: the save failed for an unknown reason.
+Select “Retry”.</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
     <value>There are more mappings than this IC allows. Remove a mapping.</value>
@@ -1765,9 +1762,6 @@ Select Retry.</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>Partially replaced</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM detail</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -1841,9 +1835,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>Technical details</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} ranges</value>
@@ -2317,9 +2308,6 @@ Map ID: {0}</value>
   </data>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>Refreshing…</value>
-  </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>Remove mapping</value>
   </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} replaceable areas. Add files only for areas you want to change.</value>
@@ -3635,9 +3623,6 @@ Select another IC.</value>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>Target start</value>
-  </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>Targets</value>
   </data>
@@ -4120,41 +4105,41 @@ Choose an available input area.</value>
   <data name="RuleRangesRequired" xml:space="preserve"><value>Complete the source ranges first.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="LocalStatePreferencesReadFailed" xml:space="preserve">
-    <value>Preferences could not be loaded.
+    <value>Preferences could not be loaded
 File: {0}; default preferences were loaded.
 Set your preferences again in Settings.</value>
   </data>
   <data name="LocalStateReportHistoryReadFailed" xml:space="preserve">
-    <value>Report history could not be loaded.
+    <value>Report history could not be loaded
 File: {0}; no saved history was loaded.
 Load the original report files.</value>
   </data>
   <data name="RuleActionOpenFailed" xml:space="preserve">
-    <value>The rule action could not be completed.
+    <value>The rule could not be opened
 File: {0}.
-Retry Open rule.</value>
+Select “Open rule” again.</value>
   </data>
   <data name="RuleActionSaveFailed" xml:space="preserve">
-    <value>The rule action could not be completed.
+    <value>The rule could not be saved
 Destination: {0}.
-Retry Save rule.</value>
+Select “Save rule” again.</value>
   </data>
   <data name="RuleActionSaveAsFailed" xml:space="preserve">
-    <value>The rule action could not be completed.
+    <value>The rule could not be saved as a new file
 Destination: {0}.
-Retry Save as….</value>
+Select “Save as…” again.</value>
   </data>
   <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
-    <value>The rule action could not be completed.
-Retry Save as….</value>
+    <value>The rule could not be saved as a new file
+Select “Save as…” again.</value>
   </data>
   <data name="RuleActionOpenUnavailable" xml:space="preserve">
-    <value>The rule action could not be completed.
-Retry Open rule.</value>
+    <value>The rule could not be opened
+Select “Open rule” again.</value>
   </data>
   <data name="RuleActionSaveUnavailable" xml:space="preserve">
-    <value>The rule action could not be completed.
-Retry Save rule.</value>
+    <value>The rule could not be saved
+Select “Save rule” again.</value>
   </data>
   <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
   <data name="ReplaceSelectionIncomplete" xml:space="preserve">

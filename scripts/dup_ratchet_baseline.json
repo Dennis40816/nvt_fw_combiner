@@ -8,18 +8,12 @@
  },
  "repos": {
   "nfc": {
-   "tokens": 2372,
-   "commit": "17192fb121eb290fed7543dd1bcb17421ae70d77",
+   "tokens": 844,
+   "commit": "4aca0cbb29eb76147ac00a9edf95330ce6f687cd",
    "files": {
-    "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2DynamicCompilationAdapter.cs": 195,
     "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareRouteCompilation.PublishedPlan.cs": 156,
-    "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs": 195,
-    "src/NvtFwCombiner.Profiles/V2/V2BankReferenceStages.cs": 494,
-    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/LauncherBootstrapCoordinator.cs": 174,
-    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Activation.cs": 266,
-    "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementExperience.Install.cs": 81,
-    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/AnonymousPipeManagedApplicationProcess.cs": 220,
-    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs": 194
+    "src/NvtFwCombiner.Profiles/Composition/BankReferenceAdmission.cs": 494,
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceTranslation.cs": 194
    }
   }
  }

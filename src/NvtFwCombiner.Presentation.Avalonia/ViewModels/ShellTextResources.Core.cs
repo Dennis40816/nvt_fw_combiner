@@ -37,7 +37,7 @@ internal sealed partial class ShellTextResources
     public string LocalStateSaveTooLargeReason => Get(nameof(LocalStateSaveTooLargeReason));
     public string LocalStateSaveUnexpectedReason => Get(nameof(LocalStateSaveUnexpectedReason));
     public string LocalStateSaveRedirectedReason => Get(nameof(LocalStateSaveRedirectedReason));
-    public string LocalStateReportHistoryLabel => Get("RunReportsLabel");
+    public string LocalStateReportHistoryLabel => Get("PreloadHistoryTitle");
     public string LocalStatePreferencesLabel => Get("SettingsPreferencesTitle");
     public string BuildActionLabel => Get(nameof(BuildActionLabel));
     public string PreviewRunProgressAccessibleLabel => Get(nameof(PreviewRunProgressAccessibleLabel));
