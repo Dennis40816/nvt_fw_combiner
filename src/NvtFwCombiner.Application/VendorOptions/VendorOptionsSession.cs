@@ -29,8 +29,8 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     /// <inheritdoc />
     public string ResolveOutputFileName(string fileName)
     {
-        return !string.IsNullOrWhiteSpace(fileName) &&
-            ((IVendorOptionsSession)this).FooterIntent is { } footer && _resolveOutputFileName is not null
+        return !DisableFooter && !string.IsNullOrWhiteSpace(fileName) &&
+            (((IVendorOptionsSession)this).FooterIntent ?? BaseFooter) is { } footer && _resolveOutputFileName is not null
             ? _resolveOutputFileName(fileName, footer) : fileName;
     }
 
@@ -55,6 +55,29 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     /// <inheritdoc />
     public IReadOnlyList<VendorCapability> Capabilities => _selected is { } vendor &&
         _capabilities.TryGetValue(vendor.Id, out ImmutableArray<VendorCapability> capabilities) ? capabilities : [];
+
+    /// <inheritdoc />
+    public VendorFooterIntent? BaseFooter { get; private set; }
+
+    /// <inheritdoc />
+    public void SetBaseFooter(VendorFooterIntent? footer)
+    {
+        if (BaseFooter == footer) { return; }
+        BaseFooter = footer;
+        Publish();
+    }
+
+    /// <inheritdoc />
+    public bool DisableFooter
+    {
+        get;
+        set
+        {
+            if (field == value) { return; }
+            field = value;
+            Publish();
+        }
+    }
 
     /// <inheritdoc />
     public long? OutputLength { get; private set; }
@@ -129,6 +152,7 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
         _selected = null;
         Problem = null;
         OutputLength = null;
+        BaseFooter = null;
         Publish();
     }
 

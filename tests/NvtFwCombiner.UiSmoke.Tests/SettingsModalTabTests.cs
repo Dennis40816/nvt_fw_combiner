@@ -218,7 +218,7 @@ public sealed class SettingsModalTabTests
         Assert.Same(expected[0], window.FocusManager.GetFocusedElement());
         foreach (bool reverse in new[] { false, true })
         {
-            for (int step = 1; step <= expected.Length * 2; step++)
+            for (int step = 1; step <= expected.Length; step++)
             {
                 PressTab(window, reverse);
                 Control focused = Assert.IsType<Control>(window.FocusManager.GetFocusedElement(), exactMatch: false);

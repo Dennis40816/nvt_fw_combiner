@@ -89,6 +89,7 @@ internal static class CliCompositionRunSupport
                 userScriptSettingsRevision: scripts?.ExpectedRevision, skippedScripts: scripts?.SkippedScripts)
             {
                 FooterIntent = ResolveFooterIntent(services, session, options),
+                DisableFooter = options.Values.GetValueOrDefault("--inx-footer") == "off",
                 ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
                     ? static (_, _, _) => ValueTask.FromResult(true) : null,
             };
@@ -119,7 +120,7 @@ internal static class CliCompositionRunSupport
             }
             return result.Succeeded && result.IsDeliveryComplete ? Success : CompositionFailed;
 
-            Task WriteRunReportAsync(string path)
+            async Task WriteRunReportAsync(string path)
             {
                 if (replace)
                 {
@@ -133,7 +134,7 @@ internal static class CliCompositionRunSupport
                 {
                     ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
                 }
-                return WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken);
+                await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -141,7 +142,7 @@ internal static class CliCompositionRunSupport
     private static VendorFooterIntent? ResolveFooterIntent(
         CliCompositionServices services, ActiveSessionSnapshot session, ParsedCliOptions options)
     {
-        if (!options.Values.TryGetValue("--inx-footer", out string? method))
+        if (!options.Values.TryGetValue("--inx-footer", out string? method) || method == "off")
         {
             return null;
         }

@@ -19,19 +19,47 @@ SCRIPT = REPOSITORY / "scripts/check_ic_files.py"
 IC_FILES = REPOSITORY / "profiles/ic-files"
 
 
-@pytest.fixture
-def checker(monkeypatch):
-    monkeypatch.syspath_prepend(str(SCRIPT.parent))
-    spec = importlib.util.spec_from_file_location("check_ic_files", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+@pytest.fixture(scope="module")
+def checker_module():
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(str(SCRIPT.parent))
+        spec = importlib.util.spec_from_file_location("check_ic_files", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
     return module
 
 
 @pytest.fixture
-def registration_tree(checker):
+def checker(checker_module, monkeypatch):
+    monkeypatch.syspath_prepend(str(SCRIPT.parent))
+    return checker_module
+
+
+@pytest.fixture(scope="module")
+def _baseline_tree(checker_module):
+    # Validate once per module and copy before any test changes the tree.
+    return checker_module.Tree(IC_FILES)
+
+
+@pytest.fixture
+def tree(_baseline_tree):
+    return copy.deepcopy(_baseline_tree)
+
+
+@pytest.fixture(scope="module")
+def _baseline_documents(checker_module):
+    # Parse once for schema tests and copy before changing the documents.
+    return checker_module.load_documents(IC_FILES)
+
+
+@pytest.fixture
+def documents(_baseline_documents):
+    return copy.deepcopy(_baseline_documents)
+
+
+@pytest.fixture
+def registration_tree(tree):
     """Use the ICs under test; command tests admit the full tree."""
-    tree = checker.Tree(IC_FILES)
     files = {"ic/nt51926.yaml", "ic/nt51950.yaml"}
     tree.documents = {
         file: document for file, document in tree.documents.items()
@@ -40,16 +68,14 @@ def registration_tree(checker):
     return tree
 
 
-def test_standard_merge_requires_an_explicit_integrity_treatment(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_standard_merge_requires_an_explicit_integrity_treatment(checker, tree) -> None:
     layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
     layout["integrity"] = [x for x in layout["integrity"] if x["id"] != "header-crc"]
     with pytest.raises(ValueError, match="Standard Merge requires an integrity treatment"):
         tree.validate_links()
 
 
-def test_integrity_write_must_fit_its_declared_workspace(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_integrity_write_must_fit_its_declared_workspace(checker, tree) -> None:
     layout = tree.layout("ic/nt51950.yaml", "nt51950-ab-merge-512k-ab-merge-banks")
     run = next(x["run"] for x in layout["integrity"] if x["id"] == "nt51950-ab-combiner")
     region = tree.invocations[run]["may-write"][0]["region"]
@@ -80,8 +106,8 @@ def test_fallback_enforces_contract_string_bounds_and_dependencies(checker, docu
     ("dangling", "alias target is not a declared identity"),
     ("collision", "alias collides with a declared identity of the same kind"),
 ])
-def test_ic_alias_table_refuses_ambiguous_or_dangling_ids(checker, fault, message) -> None:
-    documents = copy.deepcopy(checker.Tree(IC_FILES).documents)
+def test_ic_alias_table_refuses_ambiguous_or_dangling_ids(checker, tree, fault, message) -> None:
+    documents = tree.documents
     aliases = documents["ic/nt51926.yaml"]["aliases"]
     alias = aliases[-1]
     if fault == "previous":
@@ -99,9 +125,9 @@ def test_ic_alias_table_refuses_ambiguous_or_dangling_ids(checker, fault, messag
 
 
 @pytest.mark.parametrize("fallback", [False, True])
-def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fallback) -> None:
+def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, documents, fallback) -> None:
     schema = checker.read(IC_FILES / "schema/rule.schema.json")
-    document = checker.load_documents(IC_FILES)["rules/customized-merge.yaml"]
+    document = documents["rules/customized-merge.yaml"]
     slot = document["contracts"][0]["inputs"][0]
     slot["acceptedExtensions"] = slot.pop("accepted-extensions")
     if fallback:
@@ -120,9 +146,9 @@ def test_contract_schema_refuses_old_key_spelling_and_decimal_length(checker, fa
 
 
 @pytest.mark.parametrize("fallback", [False, True])
-def test_rule_schema_requires_an_id_on_a_source_check(checker, fallback) -> None:
+def test_rule_schema_requires_an_id_on_a_source_check(checker, documents, fallback) -> None:
     schema = checker.read(IC_FILES / "schema/rule.schema.json")
-    document = checker.load_documents(IC_FILES)["rules/standard-merge.yaml"]
+    document = documents["rules/standard-merge.yaml"]
     step = next(plan for plan in document["plans"] if plan["pre"])["pre"][0]
     assert step.pop("id")
     if fallback:
@@ -133,16 +159,14 @@ def test_rule_schema_requires_an_id_on_a_source_check(checker, fallback) -> None
         assert list(Draft202012Validator(schema).iter_errors(document))
 
 
-def test_general_merge_rejects_runs_absent_from_linked_profile(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_general_merge_rejects_runs_absent_from_linked_profile(checker, tree) -> None:
     layout = tree.layout("ic/nt51950.yaml", "logical-output")
     layout["integrity"].append({"id": "unexpected", "run": next(iter(tree.invocations))})
     with pytest.raises(ValueError, match="Integrity run absent from built-in processor stages"):
         checker.general_merge_checks(tree)
 
 
-def test_standard_merge_refuses_none_even_with_an_unknown_record(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_standard_merge_refuses_none_even_with_an_unknown_record(checker, tree) -> None:
     layout = tree.layout("ic/nt51951.yaml", "nt51951-standard-merge-512k")
     layout["integrity"].append({"id": "unsupported-integrity", "kind": "none"})
     with pytest.raises(ValueError, match="Standard Merge none lacks built-in evidence"):
@@ -150,8 +174,7 @@ def test_standard_merge_refuses_none_even_with_an_unknown_record(checker) -> Non
 
 
 @pytest.mark.parametrize("fault", ["extra", "missing", "invocation", "kind"])
-def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, tree, fault) -> None:
     layout = tree.layout("ic/nt51950.yaml", "nt51950-ab-merge-512k-ab-merge-banks")
     item = next(x for x in layout["integrity"] if x["id"] == "nt51950-ab-combiner")
     if fault == "extra":
@@ -173,8 +196,7 @@ def test_all_same_id_bindings_require_the_exact_builtin_stage_set(checker, fault
     ("no-mappings", "CtrlRAM Replace requires a user mapping"),
     ("no-targets", "CtrlRAM mapping requires allowed regions"),
 ])
-def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault, message) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_nt51925_cascade_mapping_matches_builtin_access(checker, tree, fault, message) -> None:
     rule = tree.rules["ctrlram-replace.nt51925"]
     targets = rule["plans"][0]["user-mappings"][0]["allowed-regions"]
     layout = tree.layout("ic/nt51925.yaml", "nt51925-ctrlram-fw141-cascade-tp-work-192k")
@@ -198,8 +220,7 @@ def test_nt51925_cascade_mapping_matches_builtin_access(checker, fault, message)
 
 
 @pytest.mark.parametrize(("ic", "plan"), [("nt51926", 1), ("nt51926", 3), ("nt51950", 1), ("nt51951", 1)])
-def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, ic, plan) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, tree, ic, plan) -> None:
     targets = tree.rules["ctrlram-replace." + ic]["plans"][plan]["user-mappings"][0]["allowed-regions"]
     assert "diff-ctrlram" not in targets
     targets.append("diff-ctrlram")
@@ -207,8 +228,7 @@ def test_single_chip_mapping_does_not_admit_diff_ctrlram(checker, ic, plan) -> N
         checker.processor_stage_checks(tree)
 
 
-def test_logical_output_has_unknown_header_crc_wherever_declared(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_logical_output_has_unknown_header_crc_wherever_declared(checker, tree) -> None:
     reasons = set()
     for file in tree.ics.values():
         if "logical-output" not in checker.index(tree.documents[file]["layouts"]):
@@ -222,8 +242,7 @@ def test_logical_output_has_unknown_header_crc_wherever_declared(checker) -> Non
 
 
 @pytest.mark.parametrize("chip", ["nt51919", "nt51929", "nt51932", "nt51950", "nt51951"])
-def test_delivered_cascade_nf_blocks_match_the_builtin_catalog(checker, chip) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_delivered_cascade_nf_blocks_match_the_builtin_catalog(checker, tree, chip) -> None:
     catalog = tree.postbuild_catalog
     profile = next(x for x in catalog["profiles"] if x["icId"].lower() == chip)
     command = next(x for x in profile["cascadeCommands"] if x["commandId"].endswith("-merge-crc"))
@@ -254,8 +273,7 @@ def test_delivered_cascade_nf_blocks_match_the_builtin_catalog(checker, chip) ->
     assert len(checked) == (7 if chip in {"nt51919", "nt51929", "nt51932"} else 1)
 
 
-def test_every_cascade_command_matches_catalog_nf_and_block_order(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_every_cascade_command_matches_catalog_nf_and_block_order(checker, tree) -> None:
     commands, instances, nf_blocks, layouts = checker.cascade_command_checks(tree)
     assert commands == 58
     assert instances == 94
@@ -264,8 +282,7 @@ def test_every_cascade_command_matches_catalog_nf_and_block_order(checker) -> No
 
 
 @pytest.mark.parametrize("fault", ["missing-command", "other-ic", "mode", "crc"])
-def test_each_invocation_requires_its_complete_catalog_commands(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_each_invocation_requires_its_complete_catalog_commands(checker, tree, fault) -> None:
     run = next(r for r in tree.invocations.values() if r.get("commands", [{}])[0].get("id") == "nt51929-cascade-merge-crc")
     if fault == "missing-command":
         run["commands"].pop()
@@ -281,8 +298,7 @@ def test_each_invocation_requires_its_complete_catalog_commands(checker, fault) 
 @pytest.mark.parametrize("block", ["normal", "vn", "header-copy", "diff-write-0"])
 @pytest.mark.parametrize("side", ["from", "to"])
 @pytest.mark.parametrize("endpoint", ["start", "end"])
-def test_catalog_checks_every_block_endpoint(checker, block, side, endpoint) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_catalog_checks_every_block_endpoint(checker, tree, block, side, endpoint) -> None:
     run = next(r for r in tree.invocations.values() if r.get("commands", [{}])[0].get("id") == "nt51929-cascade-merge-crc")
     item = next(b for b in run["commands"][0]["blocks"] if b["id"] == block)
     layout = tree.layout("ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2")
@@ -294,8 +310,7 @@ def test_catalog_checks_every_block_endpoint(checker, block, side, endpoint) -> 
 
 @pytest.mark.parametrize("side", ["from", "to"])
 @pytest.mark.parametrize("member", ["offset", "length"])
-def test_nf_references_cannot_hide_slices(checker, side, member) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_nf_references_cannot_hide_slices(checker, tree, side, member) -> None:
     run = next(r for r in tree.invocations.values() if r.get("commands", [{}])[0].get("id") == "nt51929-cascade-merge-crc")
     next(b for b in run["commands"][0]["blocks"] if b["id"] == "nf")[side][member] = "0x1"
     with pytest.raises(ValueError, match="Catalog block reference must name a complete region"):
@@ -304,8 +319,7 @@ def test_nf_references_cannot_hide_slices(checker, side, member) -> None:
 
 @pytest.mark.parametrize("fault", ["missing-size", "extra-size"])
 @pytest.mark.parametrize("file", sorted(p.name for p in (IC_FILES / "ic").glob("*.yaml")))
-def test_every_ic_capacity_list_matches_fixed_layouts(checker, file, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_every_ic_capacity_list_matches_fixed_layouts(checker, tree, file, fault) -> None:
     document = tree.documents["ic/" + file]
     if fault == "missing-size":
         document["sizes"].pop()
@@ -316,8 +330,7 @@ def test_every_ic_capacity_list_matches_fixed_layouts(checker, file, fault) -> N
 
 
 @pytest.mark.parametrize("fault", ["input", "same-name-input", "extent", "private-slice", "unselected-fact-set"])
-def test_unused_declarations_fail_closed(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_unused_declarations_fail_closed(checker, tree, fault) -> None:
     layout = tree.layout("ic/nt51951.yaml", "nt51951-ctrlram-fw200-single-tp-work")
     if fault == "unselected-fact-set":
         tree.parts["parts/nt51951.facts.yaml"]["fact-sets"].append({"id": "unused", "regions": []})
@@ -331,8 +344,7 @@ def test_unused_declarations_fail_closed(checker, fault) -> None:
 
 
 @pytest.mark.parametrize("fault", ["b-offset", "missing-write", "changed-write", "read"])
-def test_ab_catalog_and_stage_ranges_are_exact(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_ab_catalog_and_stage_ranges_are_exact(checker, tree, fault) -> None:
     layout = tree.layout("ic/nt51950.yaml", "nt51950-ab-merge-512k-ab-merge-banks")
     run = tree.invocations[next(x["run"] for x in layout["integrity"] if x["id"] == "nt51950-ab-combiner")]
     if fault == "b-offset":
@@ -351,8 +363,7 @@ def test_ab_catalog_and_stage_ranges_are_exact(checker, fault) -> None:
 
 
 @pytest.mark.parametrize("fault", ["start", "length"])
-def test_placed_write_matches_catalog_policy(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_placed_write_matches_catalog_policy(checker, tree, fault) -> None:
     layout = tree.layout("ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2")
     run = tree.invocations[next(x["run"] for x in layout["integrity"] if x["id"] == "nt51929-fw1x-cascade-combiner")]
     if fault == "length":
@@ -364,8 +375,7 @@ def test_placed_write_matches_catalog_policy(checker, fault) -> None:
         checker.cascade_command_checks(tree)
 
 
-def test_exact_capacity_input_list_matches_builtin_profile(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_exact_capacity_input_list_matches_builtin_profile(checker, tree) -> None:
     layout = tree.layout("ic/nt51950.yaml", "nt51950-ctrlram-fw200-single-tp-work")
     next(x for x in layout["inputs"] if x["id"] == "reference-base")["sizes"].append("0x100000")
     with pytest.raises(ValueError, match="Input sizes differ from built-in exact capacity"):
@@ -384,8 +394,7 @@ def test_ab_reference_is_pinned_to_csharp_catalog_source(checker) -> None:
     assert actual == reference["invocations"]
 
 
-def test_general_merge_plan_cannot_bind_a_ctrlram_profile(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_general_merge_plan_cannot_bind_a_ctrlram_profile(checker, tree) -> None:
     plan = tree.rules["ctrlram-replace.nt51925"]["plans"][0]
     plan["kind"] = "customized-merge"
     with pytest.raises(ValueError, match="^Plan kind differs from built-in experience: ic/nt51925.yaml:") as error:
@@ -410,8 +419,7 @@ def test_builtin_staged_sources_have_no_ic_file_declaration(checker, registratio
     assert str(error.value) == "Built-in staged sources have no IC file declaration: " + context
 
 
-def test_registered_profile_cannot_bind_a_different_ic(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_registered_profile_cannot_bind_a_different_ic(checker, tree) -> None:
     binding = next(b for b in tree.documents["ic/nt51926.yaml"]["rules"] if b["id"].startswith("nt51926-ctrlram-replace-fw141-runtime-cascade@"))
     binding["ic-refs"] = ["NT51923"]
     tree.documents = {"ic/nt51926.yaml": {**tree.documents["ic/nt51926.yaml"], "rules": [binding]}}
@@ -450,8 +458,8 @@ def test_registration_removal_rejects_existing_binding(checker, registration_tre
 
 @pytest.mark.parametrize("field", ["may-read", "may-write"])
 @pytest.mark.parametrize("fault", ["missing", "range"])
-def test_every_reused_builtin_stage_rejects_range_drift(checker, field, fault) -> None:
-    baseline = checker.Tree(IC_FILES)
+def test_every_reused_builtin_stage_rejects_range_drift(checker, tree, field, fault) -> None:
+    baseline = tree
     stage_ids = {s["processorStageId"] for p in checker.builtin_documents() if isinstance(p, dict) and "profileId" in p for s in p["processorStages"]}
     checked = set()
     for file, document in baseline.documents.items():
@@ -474,8 +482,7 @@ def test_every_reused_builtin_stage_rejects_range_drift(checker, field, fault) -
     assert len(checked) == 50
 
 
-def test_stage_coverage_counts_match_current_document(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_stage_coverage_counts_match_current_document(checker, tree) -> None:
     stages = {
         (s["processorStageId"], s["kind"], s.get("invocationProfileId"))
         for p in checker.builtin_documents() if isinstance(p, dict) and "profileId" in p
@@ -501,8 +508,7 @@ def test_stage_coverage_counts_match_current_document(checker) -> None:
 
 
 @pytest.mark.parametrize("block", ["normal", "vn", "nf", "diff-write-0", "header-copy"])
-def test_every_block_space_matches_its_region(checker, block) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_every_block_space_matches_its_region(checker, tree, block) -> None:
     run = next(r for r in tree.invocations.values() if r.get("commands", [{}])[0].get("id") == "nt51929-cascade-merge-crc")
     next(b for b in run["commands"][0]["blocks"] if b["id"] == block)["to"]["space"] = "flash"
     message = "Cascade NF geometry differs from catalog" if block == "nf" else "Block/reference space differs from region"
@@ -511,8 +517,7 @@ def test_every_block_space_matches_its_region(checker, block) -> None:
 
 
 @pytest.mark.parametrize("fault", ["missing", "extra", "order", "source", "length", "target"])
-def test_cascade_catalog_rejects_nf_drift(checker, fault) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_cascade_catalog_rejects_nf_drift(checker, tree, fault) -> None:
     command = next(
         command for run in tree.invocations.values() for command in run.get("commands", [])
         if command["id"] == "nt51929-cascade-merge-crc"
@@ -538,9 +543,7 @@ def test_cascade_catalog_rejects_nf_drift(checker, fault) -> None:
 
 
 @pytest.mark.parametrize("error", [KeyError("unrelated"), ValueError("unrelated")])
-def test_negative_controls_do_not_accept_unrelated_failures(checker, monkeypatch, error) -> None:
-    tree = checker.Tree(IC_FILES)
-
+def test_negative_controls_do_not_accept_unrelated_failures(checker, tree, monkeypatch, error) -> None:
     def fail(_):
         raise error
 
@@ -549,8 +552,7 @@ def test_negative_controls_do_not_accept_unrelated_failures(checker, monkeypatch
         checker.rejection_cases(tree)
 
 
-def test_converted_layouts_keep_only_authorized_integrity_records(checker) -> None:
-    tree = checker.Tree(IC_FILES)
+def test_converted_layouts_keep_only_authorized_integrity_records(checker, tree) -> None:
     for file in ["ic/nt51950.yaml", "ic/nt51926.yaml"]:
         for item in tree.documents[file]["layouts"]:
             layout = tree.layout(file, item["id"])

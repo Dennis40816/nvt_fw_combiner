@@ -48,7 +48,7 @@ public sealed class TpCountAdmissionTests
         Assert.Contains(failed.Snapshot!.InputSlotStatuses, status => status.BlocksBuild && status.InspectionIssueCode == code);
         Assert.Contains(failed.Issues, issue => issue.Code == code && issue.OperationId == CompositionAddressSpaceIds.TpInput &&
             issue.Message.Contains(defect == "zero" ? "read as 0" : "unreadable", StringComparison.Ordinal));
-        var effects = new ForbiddenEffects();
+        ForbiddenEffects effects = new("Invalid TP must not publish output.", "Invalid TP must not invoke a processor.");
         var inputs = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             [CompositionAddressSpaceIds.DpInput] = new byte[0x6000],
@@ -107,15 +107,18 @@ public sealed class TpCountAdmissionTests
         return bytes;
     }
 
-    private sealed class ForbiddenEffects : ICompositionOutputWriter, IExternalProcessor
+    /// <summary>Rejects output publication and processor invocation during failed TP admission.</summary>
+    internal sealed class ForbiddenEffects(string outputMessage, string processorMessage) : ICompositionOutputWriter, IExternalProcessor
     {
+        /// <summary>Rejects output publication.</summary>
         public ValueTask<CompositionOutputCommitReceipt> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
-            throw new InvalidOperationException("Invalid TP must not publish output.");
+            throw new InvalidOperationException(outputMessage);
         }
+        /// <summary>Rejects processor invocation.</summary>
         public ValueTask<ExternalProcessorResult> TransformAsync(ExternalProcessorRequest request, CancellationToken cancellationToken)
         {
-            throw new InvalidOperationException("Invalid TP must not invoke a processor.");
+            throw new InvalidOperationException(processorMessage);
         }
     }
 }

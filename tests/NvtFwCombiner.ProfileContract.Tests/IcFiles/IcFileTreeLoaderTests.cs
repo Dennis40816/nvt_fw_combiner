@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
+using System.Collections.Immutable;
 using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
@@ -8,6 +9,8 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 /// <summary>Checks source-tree loading and strict rejection against one in-memory snapshot.</summary>
 public sealed class IcFileTreeLoaderTests
 {
+    private static readonly Lazy<ImmutableArray<IcFileSource>> SharedSources = new(ReadSources);
+
     /// <summary>Verifies the complete source tree loads declared ICs, rules, regions, naming and tool metadata.</summary>
     [Fact]
     public void CompleteSourceTreeLoadsTypedIcRuleAndInvocationFacts()
@@ -73,108 +76,33 @@ public sealed class IcFileTreeLoaderTests
         _ = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DuplicateId);
     }
 
-    /// <summary>Verifies source admission rejects a missing included file and names its path.</summary>
-    [Fact]
-    public void MissingIncludedFileFailsAdmission()
+    /// <summary>Verifies source admission rejects missing references and identifies the referenced subject.</summary>
+    [Theory]
+    [InlineData("ic/nt51917.yaml", "file: \"parts/nt51917.facts.yaml\"",
+        "file: \"parts/missing.facts.yaml\"", "parts/missing.facts.yaml")]
+    [InlineData("ic/nt51917.yaml", "fact-set: \"shared-regions-and-fields-mp-master\"",
+        "fact-set: \"missing-fact-set\"", "missing-fact-set")]
+    [InlineData("ic/nt51950.yaml", "rule: \"ab-merge.nt51950\"",
+        "rule: \"missing-rule\"", "missing-rule")]
+    [InlineData("ic/nt51950.yaml", "plan: \"ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks\"",
+        "plan: \"missing-plan\"", "missing-plan")]
+    [InlineData("ic/nt51950.yaml", "naming-ref: \"nt51950-ab-merge\"",
+        "naming-ref: \"missing-naming\"", "missing-naming")]
+    [InlineData("tools/legacy-combiner.yaml", "family: \"family-merge-mode\"",
+        "family: \"missing-family-parameter\"", "missing-family-parameter")]
+    [InlineData("rules/ab-merge.nt51950.yaml", "region: \"slice-steps-overlay-tpa-into-output-from-tp-a-input\"",
+        "region: \"missing-region\"", "missing-region")]
+    [InlineData("rules/ab-merge.nt51950.yaml", "extent: \"ab-combiner-work-length\"",
+        "extent: \"missing-extent\"", "missing-extent")]
+    public void MissingIncludedFileFailsAdmission(string path, string before, string after, string expectedSubject)
     {
-        IcFileSource[] sources = ReplaceOnce("ic/nt51917.yaml", "file: \"parts/nt51917.facts.yaml\"",
-            "file: \"parts/missing.facts.yaml\"");
+        ArgumentNullException.ThrowIfNull(before);
+        IcFileSource[] sources = ReplaceOnce(path, before, after);
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
             IcFileErrorCode.DanglingReference);
 
-        Assert.Equal("parts/missing.facts.yaml", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown included fact set.</summary>
-    [Fact]
-    public void MissingIncludedFactSetFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("ic/nt51917.yaml",
-            "fact-set: \"shared-regions-and-fields-mp-master\"", "fact-set: \"missing-fact-set\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-fact-set", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown rule reference.</summary>
-    [Fact]
-    public void MissingReferencedRuleFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("ic/nt51950.yaml", "rule: \"ab-merge.nt51950\"",
-            "rule: \"missing-rule\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-rule", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown plan binding.</summary>
-    [Fact]
-    public void MissingPlanBindingFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("ic/nt51950.yaml",
-            "plan: \"ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks\"", "plan: \"missing-plan\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-plan", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown output naming binding.</summary>
-    [Fact]
-    public void MissingNamingBindingFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("ic/nt51950.yaml", "naming-ref: \"nt51950-ab-merge\"",
-            "naming-ref: \"missing-naming\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-naming", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown tool parameter reference.</summary>
-    [Fact]
-    public void MissingToolParameterFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("tools/legacy-combiner.yaml", "family: \"family-merge-mode\"",
-            "family: \"missing-family-parameter\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-family-parameter", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown endpoint region.</summary>
-    [Fact]
-    public void MissingEndpointRegionFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("rules/ab-merge.nt51950.yaml",
-            "region: \"slice-steps-overlay-tpa-into-output-from-tp-a-input\"", "region: \"missing-region\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-region", error.Subject);
-    }
-
-    /// <summary>Verifies source admission rejects an unknown extent reference.</summary>
-    [Fact]
-    public void MissingExtentReferenceFailsAdmission()
-    {
-        IcFileSource[] sources = ReplaceOnce("rules/ab-merge.nt51950.yaml",
-            "extent: \"ab-combiner-work-length\"", "extent: \"missing-extent\"");
-
-        IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources),
-            IcFileErrorCode.DanglingReference);
-
-        Assert.Equal("missing-extent", error.Subject);
+        Assert.Equal(expectedSubject, error.Subject);
     }
 
     /// <summary>Verifies source admission rejects a malformed hexadecimal size and identifies its source.</summary>
@@ -201,6 +129,11 @@ public sealed class IcFileTreeLoaderTests
     }
 
     internal static IcFileSource[] Snapshot()
+    {
+        return [.. SharedSources.Value];
+    }
+
+    private static ImmutableArray<IcFileSource> ReadSources()
     {
         string root = RepositoryPaths.ExpandedIcTree;
         string[] folders = ["ic", "parts", "definitions", "rules", "tools"];
@@ -231,6 +164,7 @@ public sealed class IcFileTreeLoaderTests
         int index = source.Text.IndexOf(before, StringComparison.Ordinal);
         Assert.True(index >= 0, $"Expected source text was absent in {path}.");
         string changed = source.Text[..index] + after + source.Text[(index + before.Length)..];
-        return [.. sources.Select(item => item.Path == path ? item with { Text = changed } : item)];
+        sources[Array.IndexOf(sources, source)] = source with { Text = changed };
+        return sources;
     }
 }

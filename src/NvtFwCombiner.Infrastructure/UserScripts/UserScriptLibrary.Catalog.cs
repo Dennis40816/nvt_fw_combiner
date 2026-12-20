@@ -45,12 +45,12 @@ public sealed partial class UserScriptLibrary
                 string hash = Path.GetFileName(path);
                 // An interrupted import leaves only the atomic writer's own siblings. They are not versions.
                 if (File.Exists(path) && SiblingDestination(hash) is { } destination &&
-                    IsVersionFileName(destination))
+                    CanonicalSha256.IsValid(destination))
                 {
                     continue;
                 }
 
-                if (!IsVersionFileName(hash))
+                if (!CanonicalSha256.IsValid(hash))
                 {
                     throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.UnsafePath);
                 }
@@ -67,11 +67,6 @@ public sealed partial class UserScriptLibrary
         }
 
         return identities.ToImmutable();
-    }
-
-    private static bool IsVersionFileName(string name)
-    {
-        return CanonicalSha256.IsValid(name);
     }
 
     private static string? SiblingDestination(string fileName)
