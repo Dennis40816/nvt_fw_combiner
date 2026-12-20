@@ -170,7 +170,7 @@ Shell
 ## Resolved UI decisions
 
 - Home uses Replace, Merge, and Util Tools Hex Editor cards; Settings remains top navigation.
-- Replace quick jumps expose CtrlRAM and General; DP Replace has no ordinary-authoring entry while the retained capability is hidden.
+- Replace quick jumps expose CtrlRAM only; DP Replace and General Replace are retired.
 - Merge quick jumps expose Standard and AB Code when the canonical catalog declares an authorable route.
 - Memory coverage is visual-first with table support.
 - Workflow pages use left workspace plus right inspector.
