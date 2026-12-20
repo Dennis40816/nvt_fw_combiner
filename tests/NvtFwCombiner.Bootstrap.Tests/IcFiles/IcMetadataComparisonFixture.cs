@@ -107,10 +107,4 @@ public sealed partial class IcMetadataComparisonFixture
         targets.AddRange(bindings.Where(binding => binding.StructureId == structure.StructureId).SelectMany(static binding => binding.Targets));
         return [.. targets.Distinct()];
     }
-
-    internal static TopologySelection Topology(int count)
-    {
-        return new(count, "consumer-comparison", TopologySelectionSource.Requested, "consumer-comparison");
-    }
-
 }
