@@ -243,7 +243,7 @@ Switching vendors retains their settings within the current context.
 `BaseFooter` is the accepted Base inspection's `ReferenceFooter`, or null for
 no Base/footer. `SetBaseFooter` publishes observation changes through `Changed`
 without changing the independent `DisableFooter` choice. New vendor sessions
-default `DisableFooter` to false (Recalculate footer on). Capture it in
+default `DisableFooter` to false (Append footer on). Capture it in
 `AcceptedCompositionExecutionRequest.DisableFooter`: true skips explicit intent
 and Base fallback, leaving the complete payload without a footer, footer
 mutation or filename mark. False retains explicit `FooterIntent` first, then

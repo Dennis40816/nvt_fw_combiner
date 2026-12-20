@@ -115,7 +115,7 @@ public sealed partial class VendorOptionsDialogTests
         Assert.True(toggle.IsEffectivelyVisible);
         Assert.True(toggle.IsChecked);
         Assert.False(session.DisableFooter);
-        Assert.Equal("Recalculate footer", AutomationProperties.GetName(toggle));
+        Assert.Equal("Append footer", AutomationProperties.GetName(toggle));
         Assert.True(toggle.Focus());
         Press(host, Avalonia.Input.Key.Space, Avalonia.Input.PhysicalKey.Space);
         Assert.True(session.DisableFooter);
@@ -124,7 +124,7 @@ public sealed partial class VendorOptionsDialogTests
         Assert.False(session.DisableFooter);
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
-        Assert.Equal("重新計算 footer", AutomationProperties.GetName(toggle));
+        Assert.Equal("附加 footer", AutomationProperties.GetName(toggle));
         Select(host, Vendors[0]);
         Assert.Empty(VendorControls<ToggleSwitch>(host));
         session.SetToggle(FooterId, VendorFooterOptionIds.Enabled, true);

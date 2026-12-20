@@ -3795,9 +3795,6 @@ IC：{0}。模式：{1}。
     <value>此廠商設定無法變更。
 請在「廠商」選擇「無」以略過此選項。</value>
   </data>
-  <data name="VendorRecalculateFooter" xml:space="preserve">
-    <value>重新計算 footer</value>
-  </data>
   <data name="VendorUnavailable" xml:space="preserve">
     <value>此廠商選項無法使用。
 請在「廠商」選擇「無」。</value>

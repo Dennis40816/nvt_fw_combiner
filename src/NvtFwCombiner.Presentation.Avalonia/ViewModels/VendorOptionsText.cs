@@ -9,7 +9,7 @@ internal sealed class VendorOptionsText(ShellLanguage language)
     public string Vendor => _text.Get("VendorLabel");
     public string None => _text.Get("VendorOptionsNone");
     public string FooterMethod => _text.Get("VendorOptionsFooterMethod");
-    public string RecalculateFooter => _text.Get("VendorRecalculateFooter");
+    public string AppendFooter => _text.Get("VendorAppendFooter");
 
     internal string Group(VendorKind kind)
     {
@@ -24,7 +24,7 @@ internal sealed class VendorOptionsText(ShellLanguage language)
 
     internal string Capability(string titleKey)
     {
-        return titleKey == VendorFooterOptionIds.TitleKey ? _text.Get("VendorAppendFooter") : titleKey;
+        return titleKey == VendorFooterOptionIds.TitleKey ? AppendFooter : titleKey;
     }
 
     internal string Unverified(string method)
