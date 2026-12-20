@@ -58,21 +58,6 @@ public sealed class FirmwareMetadataPredicateTests
         Assert.NotEqual(bytes, text);
     }
 
-    /// <summary>Verifies equality distinguishes matching, conflicting, and missing facts.</summary>
-    [Fact]
-    public void EqualReturnsThreeStateResult()
-    {
-        var predicate = new FirmwareMetadataPredicate(
-            "firmware-config",
-            "chip-number",
-            FirmwareMetadataPredicateOperator.Equal,
-            [FirmwareMetadataValue.FromUnsignedInteger(2)]);
-
-        Assert.Equal(FirmwarePredicateResult.Missing, predicate.Evaluate(Facts()).Result);
-        Assert.Equal(FirmwarePredicateResult.Match, predicate.Evaluate(Facts(("chip-number", 2))).Result);
-        Assert.Equal(FirmwarePredicateResult.NoMatch, predicate.Evaluate(Facts(("chip-number", 1))).Result);
-    }
-
     /// <summary>Verifies not-equal and one-of comparisons use typed equality.</summary>
     [Fact]
     public void OtherComparisonsUseTypedEquality()

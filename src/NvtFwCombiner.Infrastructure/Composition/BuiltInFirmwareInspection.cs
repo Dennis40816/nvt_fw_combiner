@@ -324,7 +324,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         FirmwareConfigMetadata? firmwareConfig = null;
         if (!isAbReference && inspection._projection.IsKnownIcId(icId))
         {
-            FirmwareNvtEndFlagResolution endFlag = ResolveCtrlRamBaseNvtEndFlag(inspection._firmwareSource, icId);
+            FirmwareNvtEndFlagResolution endFlag = inspection._firmwareSource.ReadCtrlRamBaseNvtEndFlag(icId).Require();
             if (abStatus is not null && abStatus.FileStamp == imageStamp)
             {
                 firmwareConfig = abStatus.Inspection?.GetFullImageTpBackup(endFlag);

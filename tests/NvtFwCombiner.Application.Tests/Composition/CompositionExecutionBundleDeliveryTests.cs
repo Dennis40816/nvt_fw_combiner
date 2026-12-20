@@ -2,7 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
-using System.Security.Cryptography;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Composition;
 
@@ -106,7 +106,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [source],
                 additional,
-                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true),
                 output.AsMemory(0, 2));
 
         Assert.Equal(
@@ -116,7 +116,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
             CompiledAdditionalDelivery.AbAFlashCodeKind,
             actual.Artifacts[1].BindingId);
         Assert.Equal(2, actual.Artifacts[1].Size);
-        Assert.Equal(Sha256(output.AsSpan(0, 2)), actual.Artifacts[1].Sha256);
+        Assert.Equal(TestSha256.Compute(output.AsSpan(0, 2)), actual.Artifacts[1].Sha256);
     }
 
     /// <summary>A receipt that relabels A-only bytes as a source fails closed.</summary>
@@ -141,7 +141,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [],
                 additional,
-                new OutputArtifactSummary("output.bin", output.Length, Sha256(output), committed: true),
+                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true),
                 output.AsMemory(0, 1)));
     }
 
@@ -156,12 +156,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
             bindingId,
             fileName,
             bytes.Length,
-            Sha256(bytes));
-    }
-
-    private static string Sha256(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
+            TestSha256.Compute(bytes));
     }
 
     /// <summary>Retained delivery bytes are snapshotted with exact path-free manifest facts.</summary>

@@ -289,13 +289,14 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string FormatMemoryLayoutConflictDetail(IReadOnlyList<string> mappingIds)
+    public string FormatMemoryLayoutConflictDetail(
+        string addressSpaceId, ByteRange range, IReadOnlyList<string> mappingIds)
     {
         ArgumentNullException.ThrowIfNull(mappingIds);
         string mappings = mappingIds.Count == 0
             ? Get("MemoryNoMappingIds")
             : string.Join(", ", mappingIds);
-        return Format("MemoryMappingConflict", mappings);
+        return Format("MemoryMappingConflict", addressSpaceId, range.Start, range.EndExclusive, mappings);
     }
 
     public string FormatOutputLayoutSourceDetail(

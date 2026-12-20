@@ -13,8 +13,8 @@ internal sealed partial class ReplacePresentationViewModel
         : Issues.Projection.Model is { ErrorCount: > 0 } issues
             ? Text.FormatBlockedByInputIssues(issues.ErrorCount)
         : IsSelectedReplaceModeSupported
-            ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, CanRunReplace())
-            : Text.GetReplaceNotSupportedStatus(SelectedIc);
+            ? Text.GetReplaceReadinessStatus(SelectedReplaceMode, CanRunReplace(), SelectedIc)
+            : Text.GetReplaceNotSupportedStatus(SelectedIc, SelectedReplaceMode);
 
     private async Task RequestBuildFromCommandAsync()
     {

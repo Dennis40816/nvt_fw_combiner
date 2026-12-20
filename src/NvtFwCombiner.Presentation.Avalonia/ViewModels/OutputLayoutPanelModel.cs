@@ -233,5 +233,4 @@ internal sealed class OutputLayoutPanelModel
     public IReadOnlyList<string> InputErrors { get; }
     public ShellTextResources Text { get; }
     public OutputLayoutBankDisplay? Bank { get; }
-
 }
