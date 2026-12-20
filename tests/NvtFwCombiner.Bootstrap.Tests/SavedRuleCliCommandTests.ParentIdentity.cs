@@ -27,7 +27,7 @@ public sealed partial class SavedRuleCliCommandTests
         // 2026-12-14: merged with 1.3.0 #902 (INX vendor options). Measured on the merged tree.
         // Item 46 renames the logical rules, bindings and route IDs.
         // 2026-12-18: the NT51928BT Standard Merge files join the source union.
-        const string treeDigest = "54387bd3da4f408a3afd4048ae814b90d0cf1f1f6e739b699be089ac235a4560";
+        const string treeDigest = "da744c3d66d0fc762767e9b0d4bd6351d9e9d3d0d2251314211f32b9d3d5421d";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 
