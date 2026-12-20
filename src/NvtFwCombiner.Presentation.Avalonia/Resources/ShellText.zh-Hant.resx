@@ -3850,7 +3850,7 @@ IC：{0}。模式：{1}。
     <value>TP IC 數量必須是正整數</value>
   </data>
   <data name="TpChipCountRequiredAction" xml:space="preserve">
-    <value>請在 TP 的 FWConfig 中將 IC 數量設為正整數。</value>
+    <value>請在 TP 的 FWConfig 中將 Chip_Num 設為正整數。</value>
   </data>
   <data name="TpChipCountUnreadable" xml:space="preserve">
     <value>無法讀取 TP IC 數量</value>

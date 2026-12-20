@@ -3850,7 +3850,7 @@ Changes apply after saving.</value>
     <value>The TP IC Count must be positive</value>
   </data>
   <data name="TpChipCountRequiredAction" xml:space="preserve">
-    <value>Set the IC Count in the TP FWConfig to a positive number.</value>
+    <value>Set Chip_Num in the TP FWConfig to a positive number.</value>
   </data>
   <data name="TpChipCountUnreadable" xml:space="preserve">
     <value>The TP IC Count cannot be read</value>
