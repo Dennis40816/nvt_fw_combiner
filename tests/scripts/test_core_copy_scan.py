@@ -30,17 +30,14 @@ class NfcLinesInCoreCopiesTests(unittest.TestCase):
         self.assertGreater(total, 8)
         self.assertEqual(list(per_file), ["src/Copy.cs"])
 
-    def test_copies_inside_nfc_only_are_not_counted(self) -> None:
-        total, _ = MODULE.nfc_lines_in_core_copies(
-            [("src/A.cs", source("Same")), ("src/B.cs", source("Same"))], [("src/Other.cs", "class Other { }\n")]
-        )
-        self.assertEqual(total, 0)
-
-    def test_unrelated_code_is_not_counted(self) -> None:
-        total, _ = MODULE.nfc_lines_in_core_copies(
-            [("src/A.cs", source("Same"))], [("src/Other.cs", "class Other { int One() => 1; }\n")]
-        )
-        self.assertEqual(total, 0)
+    def test_code_without_core_copies_is_not_counted(self) -> None:
+        for nfc_files, core_source in [
+            ([("src/A.cs", source("Same")), ("src/B.cs", source("Same"))], "class Other { }\n"),
+            ([("src/A.cs", source("Same"))], "class Other { int One() => 1; }\n"),
+        ]:
+            with self.subTest(nfc_files=nfc_files, core_source=core_source):
+                total, _ = MODULE.nfc_lines_in_core_copies(nfc_files, [("src/Other.cs", core_source)])
+                self.assertEqual(total, 0)
 
     def test_blank_lines_do_not_count(self) -> None:
         spaced = source("Same").replace("        var total = 0;\n", "        var total = 0;\n\n\n")

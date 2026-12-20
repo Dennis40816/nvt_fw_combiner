@@ -165,13 +165,17 @@ class PollGithubReviewTests(unittest.TestCase):
         output.encode("cp950")
         self.assertIn("\\u2139", output)
 
-    def test_main_reports_head_change_with_distinct_exit_code(self) -> None:
-        client = _FakeClient("b" * 40)
+    def test_main_reports_polling_failures_with_distinct_exit_codes(self) -> None:
+        for client, expected_code, expected_message in (
+            (_FakeClient("b" * 40), 2, '"status": "head_changed"'),
+            (_FakeClient(self.head), 3, '"status": "timeout"'),
+            (_FakeClient(self.head, error=POLL.PollingError("API unavailable")), 4, '"status": "api_error"'),
+        ):
+            with self.subTest(status=expected_message):
+                exit_code, payload = self._run_main(client)
 
-        exit_code, payload = self._run_main(client)
-
-        self.assertEqual(exit_code, 2)
-        self.assertIn('"status": "head_changed"', payload)
+                self.assertEqual(exit_code, expected_code)
+                self.assertIn(expected_message, payload)
 
     def test_main_accepts_an_exact_head_review(self) -> None:
         client = _FakeClient(
@@ -203,22 +207,6 @@ class PollGithubReviewTests(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "does not belong"):
             POLL.request_time(client, "owner/repository", 1, 123, None)
-
-    def test_main_times_out_after_an_exact_head_single_poll(self) -> None:
-        client = _FakeClient(self.head)
-
-        exit_code, payload = self._run_main(client)
-
-        self.assertEqual(exit_code, 3)
-        self.assertIn('"status": "timeout"', payload)
-
-    def test_main_maps_api_failure_to_distinct_exit_code(self) -> None:
-        client = _FakeClient(self.head, error=POLL.PollingError("API unavailable"))
-
-        exit_code, payload = self._run_main(client)
-
-        self.assertEqual(exit_code, 4)
-        self.assertIn('"status": "api_error"', payload)
 
     def test_main_rejects_invalid_repository_before_api_access(self) -> None:
         output = io.StringIO()

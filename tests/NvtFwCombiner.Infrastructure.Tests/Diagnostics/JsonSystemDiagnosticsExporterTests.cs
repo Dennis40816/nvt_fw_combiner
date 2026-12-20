@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.Diagnostics;
 
@@ -115,16 +116,6 @@ public sealed class JsonSystemDiagnosticsExporterTests
         public SystemRuntimeFacts Probe()
         {
             return new SystemRuntimeFacts(".NET test", "Windows test", "x64");
-        }
-    }
-
-    private sealed class StubClock : ISystemClock
-    {
-        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
-
-        public DateTimeOffset ToLocalTime(DateTimeOffset instant)
-        {
-            return instant.ToUniversalTime();
         }
     }
 }
