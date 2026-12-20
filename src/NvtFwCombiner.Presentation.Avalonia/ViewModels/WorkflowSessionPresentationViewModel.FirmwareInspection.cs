@@ -167,7 +167,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             publishFacts, promptForMismatch, applyVerifiedContext && IsNumberSelectorVisible,
             context.IsAbMerge ? AbMergeAddressSpaceBySlotId.GetValueOrDefault(slot.SlotId) : null,
             context.IsAbMerge ? _merge.GetSelectedAbMergeTopologyToken() : null,
-            context.IsStandardMerge && _merge.IsStandardMergeSlot(slot) ? slot.AddressSpaceId : null,
+            context.IsStandardMerge && _merge.StandardMergeSlots.Contains(slot) ? slot.AddressSpaceId : null,
             // A CtrlRAM input is checked against the Base; without one only the file is read.
             context.IsCtrlRamReplace && ReplaceBaseSlot.HasFile &&
                 (ReferenceEquals(slot, ReplaceBaseSlot) ||

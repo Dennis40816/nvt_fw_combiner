@@ -146,7 +146,8 @@ public sealed partial class UserScriptCatalogTests
             TimeSpan.FromMinutes(5), environment);
     }
 
-    private static ValueTask<ImmutableArray<UserScriptRule>> NoRulesAsync(UserScriptIdentity script, CancellationToken cancellationToken)
+    /// <summary>Returns no rules after validating the script and observing cancellation.</summary>
+    internal static ValueTask<ImmutableArray<UserScriptRule>> NoRulesAsync(UserScriptIdentity script, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(script);
         cancellationToken.ThrowIfCancellationRequested();
