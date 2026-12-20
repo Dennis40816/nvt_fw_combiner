@@ -20,7 +20,7 @@ This document defines the owner-approved UI direction for the first usable NVT F
 - Report review: the shell may load a structured run report JSON and render it as a readable summary panel. This is a review surface for existing reports, not firmware file execution.
 - UI launch control: the desktop process accepts `--page home|settings|merge|replace|hex-editor`, `--load-report <path>` or `--report <path>`, and `--open-report` so repeatable review can open a page or report modal from command line. These arguments only shape UI state and load existing report JSON; they never execute firmware composition or change profile policy.
 - Explicit input startup supports Standard Merge, AB Merge and CtrlRAM Replace through the same Home context and Browse inspection owners. See [desktop input startup](#desktop-input-startup) for arguments and canonical examples.
-- Saved Rules: hidden in the first UI release until the saved-rule workflow is implemented and reviewed.
+- Saved Rules: the advanced mapping editor offers Open Rule and Save Rule controls.
 - Localization: UI implementation uses a bilingual English/Chinese-ready text architecture, with English as the initial default.
 - Typography: Inter for Latin/English UI text; Microsoft JhengHei UI for Traditional Chinese on Windows, falling back to Noto Sans CJK TC, Noto Sans TC, and Segoe UI.
 - UI priority: core/Application/CLI behavior leads; UI binds to application services after the C# core is ready.
@@ -111,15 +111,11 @@ preload only, not golden output parity, support promotion or release readiness.
 | Home | Clean launcher | workflow groups for Replace, Merge, and Util Tools | Memory coverage, reports, mixed workflow controls, IC/Number context |
 | Settings | Configure folders, profile packs, strictness, theme, diagnostics access | compact settings groups, profile catalog status, log/report access | direct GitHub secret editing, firmware mutation logic |
 | Merge | Standard / AB Code merge entry point | mode selector exposing Standard and canonical authorable AB profiles, shared IC/profile context, slot cards, visual-first memory coverage preview, preview/build actions | Replace controls, hard-coded copy/offset rules |
-| Replace | CtrlRAM Replace entry point; General Replace retired by ADR 0099; DP Replace retained but hidden by canonical policy through the initial `1.0.0` | shared IC/IC Count context, persona selector, base/reference slot cards, overlay slot cards, visual-first memory coverage preview, preview/build actions | Merge controls, region authorization logic in UI; reopening DP Replace contrary to the owner's retirement decision (implementation allocation below) |
+| Replace | CtrlRAM Replace entry point; General Replace retired by ADR 0099; DP Replace retired (ADR 0005) | shared IC/IC Count context, persona selector, base/reference slot cards, overlay slot cards, visual-first memory coverage preview, preview/build actions | Merge controls, region authorization logic in UI; reopening DP Replace |
 | Hex Editor | Raw BIN utility | source BIN, compact bounded 16-byte viewport with full-document scrollbar, in-memory edits, original rows, undo/redo, confirmed Save As | IC/Number context, Flash Map, profile restrictions, CRC/postbuild, General Replace, firmware report |
 
-2026-09-09 planning update: the owner decided to retire DP Replace;
-implementation is allocated to
-[`1.1.6`](../architecture/nfc_roadmap.md#dp-replace-retirement--owner-decision-2026-09-09).
-This supersedes the earlier unallocated decision, not the current retained
-implementation. Shared metadata/family migration and compatibility checks must
-precede runtime removal; the linked roadmap owns that TODO.
+DP Replace was retired in 1.1.10 ([ADR 0005](../adr/0005-replace-personas-and-general-mapping.md)).
+The CLI rejects it with `cli.retired-experience`.
 
 ## Production shell constraints
 
@@ -149,12 +145,12 @@ Shell
 
 - Build automatically performs Preview validation before committing output; the Preview action remains available as an explicit dry run.
 - Risky processors show readiness before execution.
-- Current implementation priority is Standard Merge, canonical authorable AB Merge, and CtrlRAM Replace. DP Replace remains regression-retained but hidden from ordinary authoring through the initial `1.0.0` release.
+- Current implementation priority is Standard Merge, canonical authorable AB Merge, and CtrlRAM Replace. DP Replace is retired.
 - IC and Number remain in the same fixed Device context location across Merge and Replace, and are hidden on Home, Settings, and Hex Editor.
 - Breadcrumb history stays visible across Home, Settings, Merge, Replace, and Hex Editor so users can return to earlier page levels.
 - Replace UI requires shared Number selection before showing profile-specific regions. First UI should render two-option IC count choices as text and render three-or-more concrete count choices as numeric selection, with future room for Other/custom exceptions.
 - Changing IC or Number invalidates workflow-local state that depends on profile context: available modes, selected profile, slot cards, memory coverage, validation issues, and build readiness must be refreshed before Preview or Build can run.
-- Saved Rules controls remain hidden in the first UI release.
+- Saved Rules are opened and saved with the Open Rule and Save Rule controls of the advanced mapping editor.
 - Reports and diagnostics are secondary surfaces opened from Preview/Build report modals; Settings may expose diagnostics configuration/export, but not run-specific evidence as a top-level page. The report modal may link to a dedicated in-modal History view, but history entries must not be rendered inline above the current report by default. Until the modal/history surface is complete, the shell may provide a non-navigational `Load report JSON` action that renders existing report JSON into a compact review panel.
 - Reports must tie UI state, operation trace, external processor invocation, mutation ranges, and output hash via `runId`.
 - Merge and Replace report modals must be persisted into a history view. History entries need the operation step list, IC/IC-num context, input/output hashes, external Combiner command sequence, warnings, artifact path, one-click clear, and local size warning/cleanup affordance so a user can audit or prune what happened after closing the modal.
@@ -183,7 +179,7 @@ Shell
 - Breadcrumb history is the always-visible navigation context for Home, Settings, Merge, and Replace.
 - Replace consumes the shared Number selector.
 - The UI uses a bilingual English/Chinese-ready architecture.
-- Saved Rules is hidden in the first UI release.
+- Saved Rules are opened and saved from the advanced mapping editor.
 - The initial default language is English.
 - The Avalonia UI font stack is fonts:Inter#Inter, Microsoft JhengHei UI, Noto Sans CJK TC, Noto Sans TC, and Segoe UI; technical fixed-width values use Cascadia Mono or Consolas.
 
