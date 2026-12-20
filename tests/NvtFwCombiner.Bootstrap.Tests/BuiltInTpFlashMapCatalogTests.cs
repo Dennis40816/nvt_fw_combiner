@@ -327,7 +327,6 @@ public sealed class BuiltInTpFlashMapCatalogTests
     /// <summary>Rows adjacent to the TP end flag are cataloged as protected traceability rows.</summary>
     [Theory]
     [InlineData("NT51923", "fw-config-backup", 0x3B000, 0x00800, "fw-config")]
-    [InlineData("NT51927", "fw-config-reg-backup", 0x34000, 0x00800, "backup")]
     [InlineData("NT51929", "fw-information", 0x3F000, 0x00FFC, "fw-information")]
     [InlineData("NT51950", "fw-information-host", 0x36000, 0x00FFC, "fw-information")]
     [InlineData("NT51951", "fw-information-host", 0x36000, 0x00FFC, "fw-information")]

@@ -33,7 +33,7 @@ public sealed class AcceptedExecutionAdmissionTests
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    accepted.CreateBuildRequest(outputPath),
+                    BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -63,7 +63,7 @@ public sealed class AcceptedExecutionAdmissionTests
         string outputPath = workspace.PathFor("admitted.bin");
 
         CompositionRunResult result = await execution.ExecuteAsync(
-            accepted.CreateBuildRequest(outputPath),
+            BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, outputPath),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 
@@ -77,7 +77,7 @@ public sealed class AcceptedExecutionAdmissionTests
         string nextOutputPath = workspace.PathFor("next.bin");
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    accepted.CreateBuildRequest(nextOutputPath),
+                    BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, nextOutputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -172,17 +172,7 @@ public sealed class AcceptedExecutionAdmissionTests
     private sealed record AcceptedGeneralRun(
         ActiveSessionSnapshot Session,
         CapabilityActionReadinessSnapshot Readiness,
-        int OutputLength)
-    {
-        internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
-        {
-            return new AcceptedCompositionExecutionRequest(
-                Session,
-                build: true,
-                outputPath: outputPath,
-                actionReadiness: Readiness);
-        }
-    }
+        int OutputLength);
 
     /// <summary>Counts destination preparation and runs an optional change while it happens.</summary>
     private sealed class ObservedDestinations(Action? onPrepare) : ICompositionExecutionDestinationProvider

@@ -294,8 +294,8 @@ public sealed class CliExecutionRefusalTests
         [
             "build", "--profile", "NT51929",
             "--dp-ab", workspace.Write("dp-ab.bin", new byte[0x80000]),
-            "--tp-a", workspace.Write("tp-a.bin", CreateAbTp()),
-            "--tp-b", workspace.Write("tp-b.bin", CreateAbTp()),
+            "--tp-a", workspace.Write("tp-a.bin", FirmwareInspectionExtensionAdmissionTests.CreateSingleIcTp()),
+            "--tp-b", workspace.Write("tp-b.bin", FirmwareInspectionExtensionAdmissionTests.CreateSingleIcTp()),
             "--loose-files", "--output", outputPath, "--report", reportPath,
         ];
     }
@@ -303,16 +303,6 @@ public sealed class CliExecutionRefusalTests
     private static string[] WorkspaceEntries(TempWorkspace workspace)
     {
         return [.. Directory.EnumerateFileSystemEntries(workspace.Root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
-    }
-
-    private static byte[] CreateAbTp()
-    {
-        byte[] tp = new byte[0x40000];
-        tp[0] = 0xA7;
-        tp[1] = 0x58;
-        tp[0x17] = 1;
-        "\0NVT"u8.CopyTo(tp.AsSpan(0xFFC));
-        return tp;
     }
 
     private static CliCompositionServices CreateServices(

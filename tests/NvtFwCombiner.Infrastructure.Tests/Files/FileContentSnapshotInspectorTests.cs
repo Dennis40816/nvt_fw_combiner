@@ -82,9 +82,10 @@ public sealed partial class FileContentSnapshotInspectorTests
         await using var stream = new MemoryStream([1, 2, 3, 4, 5, 6, 7, 8]);
 
         _ = await Assert.ThrowsAsync<SelectedFileChangedDuringInspectionException>(() =>
-            FileContentSnapshotInspector.HashExactLengthAsync(
+            FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
                 stream,
                 observedLength: 4,
+                SelectedFileContentInspectionMode.IdentityOnly,
                 TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(5, stream.Position);
@@ -97,9 +98,10 @@ public sealed partial class FileContentSnapshotInspectorTests
         await using var stream = new MemoryStream([1, 2, 3]);
 
         _ = await Assert.ThrowsAsync<SelectedFileChangedDuringInspectionException>(() =>
-            FileContentSnapshotInspector.HashExactLengthAsync(
+            FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
                 stream,
                 observedLength: 4,
+                SelectedFileContentInspectionMode.IdentityOnly,
                 TestContext.Current.CancellationToken).AsTask());
     }
 
@@ -112,9 +114,10 @@ public sealed partial class FileContentSnapshotInspectorTests
         await using var stream = new MemoryStream([1, 2, 3, 4]);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            FileContentSnapshotInspector.HashExactLengthAsync(
+            FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
                 stream,
                 observedLength: 4,
+                SelectedFileContentInspectionMode.IdentityOnly,
                 cancellation.Token).AsTask());
     }
 

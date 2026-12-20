@@ -232,8 +232,8 @@ public sealed partial class XamlControlStyleContractTests
         string[] localizedGuidance =
         [
             text.GetReplaceMemorySummary(ExperienceIds.CtrlRamReplace),
-            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: true),
-            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: false),
+            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: true, icId: "NT51927"),
+            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: false, icId: "NT51927"),
             text.GetMergeMemorySummary(
                 ExperienceIds.StandardMerge,
                 isStandardMergeSupported: true,

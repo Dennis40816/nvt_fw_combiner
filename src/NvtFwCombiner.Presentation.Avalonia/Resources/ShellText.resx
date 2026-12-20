@@ -530,10 +530,14 @@
     <value>Set new</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>The NVT Backup version metadata is unavailable or invalid, so only keeping the original version is allowed.</value>
+    <value>The firmware version cannot be edited.
+The NVT Backup version metadata is unavailable or invalid.
+Keep the original version.</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
-    <value>Enter each version field as one hexadecimal byte from 00 to FF.</value>
+    <value>A firmware version field is invalid.
+Version: “{0}”; subversion: “{1}”. Each must be one hex byte from 00 to FF.
+Correct the version fields.</value>
   </data>
   <data name="CtrlRamFirmwareVersionKeepLabel" xml:space="preserve">
     <value>Keep base</value>
@@ -557,7 +561,9 @@
     <value>Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.</value>
+    <value>DP/CtrlRAM Replace is not ready.
+IC: {0}. Mode: {1}.
+Review Build status.</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
@@ -1823,7 +1829,9 @@ Enter a valid fill byte.</value>
     <value>Memory layout unavailable</value>
   </data>
   <data name="MemoryMappingConflict" xml:space="preserve">
-    <value>These mappings overlap in this output range: {0} Adjust Start or Length to remove the overlap.</value>
+    <value>Two or more mappings overlap.
+Output range: {0} [0x{1:X}, 0x{2:X}). Mappings: {3}.
+Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryNoMappingIds" xml:space="preserve">
     <value>No mapping IDs were reported.</value>
@@ -2381,13 +2389,16 @@ Correct the fill byte.</value>
     <value>Slave R</value>
   </data>
   <data name="ReplaceModeMissing" xml:space="preserve">
-    <value>Build blocked: select a Replace mode.</value>
+    <value>A Replace mode has not been selected.
+Select a Replace mode.</value>
   </data>
   <data name="ReplaceNoneSelected" xml:space="preserve">
     <value>{0} areas. None selected.</value>
   </data>
   <data name="ReplaceNotSupportedStatus" xml:space="preserve">
-    <value>Replace is unavailable for the selected IC and mode; choose another IC or mode.</value>
+    <value>Replace is unavailable for this selection.
+IC: {0}. Mode: {1}.
+Select another IC.</value>
   </data>
   <data name="ReplacePreviewDetail" xml:space="preserve">
     <value>Choose a replacement workflow.</value>
@@ -3801,7 +3812,9 @@ Changes apply after saving.</value>
     <value>Vendor</value>
   </data>
   <data name="VendorMethodRequired" xml:space="preserve">
-    <value>Select a footer method.</value>
+    <value>A footer method has not been selected.
+A footer method is required to enable the footer.
+Select a footer method.</value>
   </data>
   <data name="VendorOptionsFooterMethod" xml:space="preserve">
     <value>Footer method</value>
@@ -3810,22 +3823,29 @@ Changes apply after saving.</value>
     <value>None</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
-    <value>Read only</value>
+    <value>This vendor setting cannot be changed.
+Select None in Vendor to skip the option.</value>
   </data>
   <data name="VendorUnavailable" xml:space="preserve">
-    <value>Unavailable for the current IC and mode.</value>
+    <value>The vendor option is unavailable.
+Select None in Vendor.</value>
   </data>
   <data name="VendorUnknownChoice" xml:space="preserve">
-    <value>The selected value is not available.</value>
+    <value>The selected vendor value is unavailable.
+Choose a value from the list.</value>
   </data>
   <data name="VendorUnknownSetting" xml:space="preserve">
-    <value>The setting is not available.</value>
+    <value>The vendor setting is unavailable.
+Reopen Build settings.</value>
   </data>
   <data name="VendorUnknownVendor" xml:space="preserve">
-    <value>The selected vendor is not available.</value>
+    <value>The selected vendor is unavailable.
+Choose a vendor from the list.</value>
   </data>
   <data name="VendorUnverified" xml:space="preserve">
-    <value>Ready · {0} not yet matched to a real sample</value>
+    <value>The footer method has not been matched to a real sample.
+Method: {0}.
+Review the selected footer method before continuing.</value>
   </data>
   <data name="VerificationEvidence" xml:space="preserve">
     <value>{0} ({1})</value>
@@ -4069,7 +4089,10 @@ Confirm to publish this output.</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
-  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>File selection is unavailable for this slot.</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve">
+    <value>This input area cannot accept a file.
+Choose an available input area.</value>
+  </data>
   <data name="OutputLayoutOta" xml:space="preserve"><value>OTA</value></data>
   <data name="OutputLayoutNotUpdatable" xml:space="preserve"><value>Not updatable</value></data>
   <data name="OutputLayoutOtaLegend" xml:space="preserve"><value>* Not updatable by OTA</value></data>
@@ -4149,4 +4172,39 @@ Review the rule settings.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>The rule action could not be completed.
 Retry the same rule action.</value></data>
+  <data name="ReplaceSelectionIncomplete" xml:space="preserve">
+    <value>Required inputs are incomplete.
+Review the missing inputs listed below.</value>
+  </data>
+  <data name="ReplaceSelectionEmpty" xml:space="preserve">
+    <value>No replacement BIN is selected.
+Mode: {0}.
+Select a BIN for an area you want to replace.</value>
+  </data>
+  <data name="ReplaceSelectionBaseMissing" xml:space="preserve">
+    <value>Base firmware is missing.
+Input: {0}. No BIN is selected.
+Select the base firmware BIN.</value>
+  </data>
+  <data name="ReplaceSelectionCtrlRamMissing" xml:space="preserve">
+    <value>No CtrlRAM replacement BIN is selected.
+Selected CtrlRAM region BINs: 0.
+Select a BIN for one CtrlRAM region.</value>
+  </data>
+  <data name="VendorProblem" xml:space="preserve">
+    <value>The vendor option could not be applied.
+Reopen Build settings.</value>
+  </data>
+  <data name="ReplaceSelectionReady" xml:space="preserve">
+    <value>Ready for Build</value>
+  </data>
+  <data name="ReplaceSelectionBuildHint" xml:space="preserve">
+    <value>Build will validate selected inputs, ask for an output BIN path, then record the report details.</value>
+  </data>
+  <data name="ReplaceSelectionCount" xml:space="preserve">
+    <value>{0} / {1} targets selected</value>
+  </data>
+  <data name="ReplaceSelectionSingleCount" xml:space="preserve">
+    <value>{0} / {1} target selected</value>
+  </data>
 </root>
