@@ -1,10 +1,7 @@
 using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO.Pipes;
-using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
 using Nvt.Core.Processes;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
@@ -98,7 +95,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
             : null;
         if (pipe is not null)
         {
-            handle = DuplicateLifetimeClientHandle(pipe);
+            handle = AnonymousPipeManagedApplicationProcessTests.DuplicateApplicationReadyClientHandle(pipe);
         }
         string? priorContext = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment);
         string? priorHandle = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment);
@@ -166,7 +163,7 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         using var pipe = new AnonymousPipeServerStream(
             PipeDirection.In,
             HandleInheritability.Inheritable);
-        string inheritedDuplicate = DuplicateLifetimeClientHandle(pipe);
+        string inheritedDuplicate = AnonymousPipeManagedApplicationProcessTests.DuplicateApplicationReadyClientHandle(pipe);
         string? priorContext = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.ContextEnvironment);
         string? priorHandle = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.HandleEnvironment);
         string? priorJob = Environment.GetEnvironmentVariable(InheritedManagedProcessLifetime.JobEnvironment);
@@ -331,44 +328,4 @@ public sealed partial class ManagedProcessLifetimeLeaseTests
         using ManagedProcessLifetimeLease? restarted = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeLease.ApplicationSuffix);
         Assert.NotNull(restarted);
     }
-
-    private static string DuplicateLifetimeClientHandle(AnonymousPipeServerStream pipe)
-    {
-        IntPtr process = GetLifetimeCurrentProcess();
-        IntPtr source = new(long.Parse(
-            pipe.GetClientHandleAsString(),
-            NumberStyles.None,
-            CultureInfo.InvariantCulture));
-        if (!DuplicateLifetimeHandle(
-                process,
-                source,
-                process,
-                out SafeFileHandle duplicate,
-                desiredAccess: 0,
-                inheritHandle: true,
-                options: 2))
-        {
-            throw new Win32Exception(Marshal.GetLastPInvokeError());
-        }
-#pragma warning disable CA2000 // Ownership transfers to the lifetime capture through the raw handle.
-        string value = duplicate.DangerousGetHandle().ToInt64().ToString(CultureInfo.InvariantCulture);
-        duplicate.SetHandleAsInvalid();
-        duplicate.Dispose();
-#pragma warning restore CA2000
-        return value;
-    }
-
-    [LibraryImport("kernel32.dll", EntryPoint = "DuplicateHandle", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DuplicateLifetimeHandle(
-        IntPtr sourceProcess,
-        IntPtr sourceHandle,
-        IntPtr targetProcess,
-        out SafeFileHandle targetHandle,
-        uint desiredAccess,
-        [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
-        uint options);
-
-    [LibraryImport("kernel32.dll", EntryPoint = "GetCurrentProcess")]
-    private static partial IntPtr GetLifetimeCurrentProcess();
 }

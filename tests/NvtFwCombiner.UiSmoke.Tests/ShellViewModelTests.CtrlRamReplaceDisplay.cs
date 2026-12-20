@@ -490,7 +490,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.DoesNotContain("base flash", viewModel.Text.CtrlRamInputFilesDetail, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("base flash", traditionalChinese.CtrlRamInputFilesDetail, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("FlashCode", traditionalChinese.CtrlRamFirmwareVersionSourceDetail, StringComparison.Ordinal);
-        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "Base firmware" && row.Meta == "Required reference firmware before any Replace build.");
+        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[0] &&
+            row.Meta == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[2]);
 
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Equal("基底韌體", viewModel.Replace.ReplaceBaseSlot.Title);
@@ -651,10 +652,10 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("0 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, static segment => segment.IsChanged);
         Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
-        Assert.Equal("DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
+        Assert.Equal(viewModel.Text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
             viewModel.Replace.ReplaceSelectionStatusLabel);
-        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "Base firmware");
-        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "CtrlRAM replacement");
+        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[0]);
+        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionCtrlRamMissing").Split('\n')[0]);
         FirmwareSlotGroupViewModel slaveLGroup = viewModel.Replace.ReplaceSlotGroups.Single(group => group.Title == "Slave L");
         Assert.Equal("0/2", slaveLGroup.CountLabel);
         Assert.Equal("2 areas. None selected.", slaveLGroup.SelectionSummary);
@@ -674,7 +675,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("1 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.Equal("1/2", sharedGroup.CountLabel);
         Assert.Equal("1 selected / 2 areas.", sharedGroup.SelectionSummary);
-        Assert.Equal("DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
+        Assert.Equal(viewModel.Text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
             viewModel.Replace.ReplaceSelectionStatusLabel);
         Assert.Empty(viewModel.Replace.ReplaceSelectionMissingRows);
         ReportLineViewModel selectedRow = Assert.Single(viewModel.Replace.ReplaceSelectionRows);
@@ -693,7 +694,7 @@ public sealed partial class CtrlRamWorkflowTests
             "VN CtrlRAM（右側從屬）：上限 5728 B → 0x25BD0；" +
             "VN CtrlRAM（左側從屬）：上限 5728 B → 0x2EBD0",
             localizedRow.Meta);
-        Assert.Contains("Complete the required inputs", viewModel.Replace.ReplaceSelectionRunHint, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReplaceSelectionIncomplete"), viewModel.Replace.ReplaceSelectionRunHint);
 
         Assert.False(viewModel.Replace.IsReplaceSelectionModalOpen);
         viewModel.Replace.ShowReplaceSelectionCommand.Execute(null);
