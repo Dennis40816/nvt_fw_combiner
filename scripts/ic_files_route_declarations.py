@@ -12,17 +12,14 @@ try:
 except ImportError:
     import ic_files_dynamic_declarations as dynamic_checks
 
+require = dynamic_checks.require
+
 if __package__:
     from . import ic_files_metadata_envelopes as metadata_checks
     from . import ic_files_static_trace as static_trace
 else:
     import ic_files_metadata_envelopes as metadata_checks
     import ic_files_static_trace as static_trace
-
-
-def require(condition, message):
-    if not condition:
-        raise ValueError(message)
 
 
 def profile_value(profile, map_id, dynamic=False, publish_static=False, trace_layouts=None,

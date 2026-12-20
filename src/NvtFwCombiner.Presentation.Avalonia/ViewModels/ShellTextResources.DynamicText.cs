@@ -328,12 +328,12 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string GetReplaceReadinessStatus(string mode, bool canRun)
+    public string GetReplaceReadinessStatus(string mode, bool canRun, string icId)
     {
         return mode switch
         {
             ExperienceIds.CtrlRamReplace when canRun => Get("CtrlRamReady"),
-            ExperienceIds.CtrlRamReplace => Get("CtrlRamNotReady"),
+            ExperienceIds.CtrlRamReplace => Format("CtrlRamNotReady", icId, WorkflowModeDisplayConverters.GetDisplayName(mode)),
             _ => Get("ReplaceModeMissing"),
         };
     }

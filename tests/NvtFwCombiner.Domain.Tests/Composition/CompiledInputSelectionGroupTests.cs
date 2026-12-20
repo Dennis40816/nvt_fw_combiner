@@ -1,4 +1,5 @@
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Domain.Tests.Composition;
 
@@ -199,6 +200,49 @@ public sealed class CompiledInputSelectionGroupTests
                 minimumSelected: 1,
                 maximumSelected: 1,
                 reasons));
+    }
+
+    /// <summary>Invalid ID snapshots retain their exact exception contracts at each input boundary.</summary>
+    [Theory]
+    [InlineData("fieldIds", null, true)]
+    [InlineData("fieldIds", null, false)]
+    [InlineData("fieldIds", " ", false)]
+    [InlineData("fieldIds", "slot", false)]
+    [InlineData("seriesIds", null, true)]
+    [InlineData("seriesIds", null, false)]
+    [InlineData("seriesIds", " ", false)]
+    [InlineData("seriesIds", "slot", false)]
+    [InlineData("applicableMemberSlotIds", null, true)]
+    [InlineData("applicableMemberSlotIds", null, false)]
+    [InlineData("applicableMemberSlotIds", " ", false)]
+    [InlineData("applicableMemberSlotIds", "slot", false)]
+    [InlineData("selectedSlotIds", null, true)]
+    [InlineData("selectedSlotIds", null, false)]
+    [InlineData("selectedSlotIds", " ", false)]
+    [InlineData("selectedSlotIds", "slot", false)]
+    public void InvalidIdSnapshotsPreserveExceptionContracts(
+        string parameterName, string? invalidId, bool nullCollection)
+    {
+        string[]? ids = nullCollection ? null : [invalidId!, invalidId!];
+        Func<object> create = parameterName switch
+        {
+            "fieldIds" => () => new FirmwareMetadataFieldGroup("group", ids!, []),
+            "seriesIds" => () => new FirmwareMetadataFieldGroup("group", [], ids!),
+            "applicableMemberSlotIds" => () => CreateGroup("group", ["slot"], ids!, [], 0, 1),
+            _ => () => CreateGroup("group", ["slot"], ["slot"], ids!, 0, 1),
+        };
+        string message = parameterName is "fieldIds" or "seriesIds"
+            ? "Metadata group references must be nonblank and unique."
+            : "Selection-group ids must be non-empty and ordinally unique.";
+        ArgumentException actual = nullCollection
+            ? Assert.Throws<ArgumentNullException>(create)
+            : Assert.Throws<ArgumentException>(create);
+
+        Assert.Equal(nullCollection ? "values" : parameterName, actual.ParamName);
+        if (!nullCollection)
+        {
+            Assert.StartsWith(message, actual.Message, StringComparison.Ordinal);
+        }
     }
 
     private static CompiledInputSelectionGroup CreateGroup(

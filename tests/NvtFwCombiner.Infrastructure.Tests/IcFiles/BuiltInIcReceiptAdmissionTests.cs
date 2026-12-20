@@ -19,7 +19,7 @@ public sealed class BuiltInIcReceiptAdmissionTests
         bytes[0] ^= 1;
         fixture.Replace(path, bytes);
 
-        AssertRefusal(fixture, BuiltInIcTreeRefusalCode.HashMismatch);
+        BuiltInIcTreeSourceRefusalTests.Refusal(fixture, BuiltInIcTreeRefusalCode.HashMismatch);
     }
 
     /// <summary>Receipt rows are ordered even when resource enumeration is not.</summary>
@@ -35,7 +35,7 @@ public sealed class BuiltInIcReceiptAdmissionTests
             files.Add(first);
         });
 
-        AssertRefusal(fixture, BuiltInIcTreeRefusalCode.ReceiptOrderMismatch);
+        BuiltInIcTreeSourceRefusalTests.Refusal(fixture, BuiltInIcTreeRefusalCode.ReceiptOrderMismatch);
     }
 
     /// <summary>A correct hash cannot hide a false declared raw length.</summary>
@@ -49,7 +49,7 @@ public sealed class BuiltInIcReceiptAdmissionTests
             entry["Length"] = entry["Length"]!.GetValue<int>() + 1;
         });
 
-        AssertRefusal(fixture, BuiltInIcTreeRefusalCode.ReceiptLengthMismatch);
+        BuiltInIcTreeSourceRefusalTests.Refusal(fixture, BuiltInIcTreeRefusalCode.ReceiptLengthMismatch);
     }
 
     /// <summary>Missing raw-byte authority cannot fall back to normalized hashes.</summary>
@@ -63,7 +63,7 @@ public sealed class BuiltInIcReceiptAdmissionTests
             _ = entry.Remove("RawSha256");
         });
 
-        AssertRefusal(fixture, BuiltInIcTreeRefusalCode.InvalidReceipt);
+        BuiltInIcTreeSourceRefusalTests.Refusal(fixture, BuiltInIcTreeRefusalCode.InvalidReceipt);
     }
 
     /// <summary>An empty declared inventory is never an admitted built-in source.</summary>
@@ -73,7 +73,7 @@ public sealed class BuiltInIcReceiptAdmissionTests
         IcTreeResourceFixture fixture = new();
         fixture.EditReceipt(static receipt => receipt["Files"] = new JsonArray());
 
-        AssertRefusal(fixture, BuiltInIcTreeRefusalCode.InvalidReceipt);
+        BuiltInIcTreeSourceRefusalTests.Refusal(fixture, BuiltInIcTreeRefusalCode.InvalidReceipt);
     }
 
     /// <summary>An empty assembly inventory cannot satisfy a nonempty receipt.</summary>
@@ -85,7 +85,7 @@ public sealed class BuiltInIcReceiptAdmissionTests
             NamesOverride = [BuiltInIcTreeSource.ReceiptName],
         };
 
-        AssertRefusal(fixture, BuiltInIcTreeRefusalCode.MissingResource);
+        BuiltInIcTreeSourceRefusalTests.Refusal(fixture, BuiltInIcTreeRefusalCode.MissingResource);
     }
 
     /// <summary>The package identity hashes the exact admitted receipt bytes.</summary>
@@ -99,12 +99,5 @@ public sealed class BuiltInIcReceiptAdmissionTests
         BuiltInIcTreeCapture capture = IcTreeResourceFixture.Success(fixture.Source().Capture());
 
         Assert.Equal(expected, capture.ReceiptSha256);
-    }
-
-    private static void AssertRefusal(IcTreeResourceFixture fixture, BuiltInIcTreeRefusalCode expected)
-    {
-        BuiltInIcTreeCaptureResult result = fixture.Source().Capture();
-        Assert.Null(result.Capture);
-        Assert.Equal(expected, Assert.IsType<BuiltInIcTreeRefusal>(result.Refusal).Code);
     }
 }

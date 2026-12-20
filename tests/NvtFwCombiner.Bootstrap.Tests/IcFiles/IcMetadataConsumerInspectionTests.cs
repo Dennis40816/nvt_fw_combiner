@@ -9,13 +9,7 @@ public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparis
     /// <summary>Retains all 109 explicit comparison pairs, including every reference-base pair.</summary>
     public static TheoryData<string, string, string, string, int> LayoutCases()
     {
-        TheoryData<string, string, string, string, int> rows = [];
-        foreach ((string file, string layout, string family, string map, int pins) in IcMetadataComparisonInventory.Rows())
-        {
-            rows.Add(file, layout, family, map, pins);
-        }
-
-        return rows;
+        return IcMetadataProjectionComparisonTests.LayoutCases();
     }
 
     /// <summary>Every row has executable metadata, with only independent integrity diagnostics remaining.</summary>
