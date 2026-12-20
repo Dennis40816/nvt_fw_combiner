@@ -311,11 +311,13 @@ internal sealed partial class ShellTextResources
             : Get("IcSupportDetail");
     }
 
-    private static string FormatInputLength(long bytes)
+    private string FormatInputLength(long bytes)
     {
+        // A no-break space keeps the number on the same line as its unit.
         return bytes > 0 && bytes % 1024 == 0
-            ? FormattableString.Invariant($"{bytes / 1024} KiB")
-            : FormattableString.Invariant($"{bytes} {(bytes == 1 ? "byte" : "bytes")}");
+            ? FormattableString.Invariant($"{bytes / 1024}\u00a0KiB")
+            : FormattableString.Invariant(
+                $"{bytes}\u00a0{(bytes == 1 && UseOriginalEnglishText ? "byte" : Get("InputIssueBytesUnit"))}");
     }
 
     public string GetReplaceMemorySummary(string mode)

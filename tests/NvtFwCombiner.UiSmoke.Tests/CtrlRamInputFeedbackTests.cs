@@ -8,12 +8,12 @@ public sealed class CtrlRamInputFeedbackTests
 {
     /// <summary>Warning details use actual typed sizes across source sizes, languages and diagnostic names.</summary>
     [Theory]
-    [InlineData(false, 655360, 23552, "640 KiB", "23 KiB", "617 KiB", "CTRLRAM_SIZE_WARNING")]
-    [InlineData(true, 655360, 23552, "640 KiB", "23 KiB", "617 KiB", "CTRLRAM_SIZE_WARNING")]
-    [InlineData(false, 4097, 4096, "4097 bytes", "4 KiB", "1 byte", "CUSTOM_TRAILING_WARNING")]
-    [InlineData(true, 4097, 4096, "4097 bytes", "4 KiB", "1 byte", "CUSTOM_TRAILING_WARNING")]
+    [InlineData(false, 655360, 23552, "640\u00a0KiB", "23\u00a0KiB", "617\u00a0KiB", "617\u00a0KiB", "CTRLRAM_SIZE_WARNING")]
+    [InlineData(true, 655360, 23552, "640\u00a0KiB", "23\u00a0KiB", "617\u00a0KiB", "617\u00a0KiB", "CTRLRAM_SIZE_WARNING")]
+    [InlineData(false, 4097, 4096, "4097\u00a0bytes", "4\u00a0KiB", "1\u00a0byte", "1\u00a0位元組", "CUSTOM_TRAILING_WARNING")]
+    [InlineData(true, 4097, 4096, "4097\u00a0位元組", "4\u00a0KiB", "1\u00a0位元組", "1\u00a0byte", "CUSTOM_TRAILING_WARNING")]
     public void IgnoredTrailingWarningUsesTypedCounts(
-        bool chinese, int actual, long accepted, string actualText, string acceptedText, string ignoredText, string code)
+        bool chinese, int actual, long accepted, string actualText, string acceptedText, string ignoredText, string switchedText, string code)
     {
         AuthoringInputSlotStatus status = StandardMergeFeedbackTests.Status(
             code, AuthoringSlotLifecycle.Warning, actual, accepted, ignoredTrailingBytes: true);
@@ -38,7 +38,7 @@ public sealed class CtrlRamInputFeedbackTests
 
         slot.ApplyExperienceText(ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional));
         Assert.Contains(chinese ? "Trailing" : "尾端", slot.IssueCard!.Summary, StringComparison.Ordinal);
-        Assert.Contains(ignoredText, slot.IssueCard.Summary, StringComparison.Ordinal);
+        Assert.Contains(switchedText, slot.IssueCard.Summary, StringComparison.Ordinal);
         slot.FilePath = @"C:\firmware\different.bin";
         Assert.DoesNotContain(ignoredText, slot.SemanticStateAutomationText, StringComparison.Ordinal);
     }

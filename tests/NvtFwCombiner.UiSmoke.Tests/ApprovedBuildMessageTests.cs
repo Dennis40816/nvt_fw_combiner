@@ -40,8 +40,11 @@ public sealed class ApprovedBuildMessageTests
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
         Assert.Equal(expected, card.Summary);
-        Assert.Empty(card.Action);
-        Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
+        // Only the English card of these two blockers keeps the producer reason.
+        bool keepsReason = !chinese && code is CapabilityActionReadinessIssueCodes.InputBlocked or
+            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
+        Assert.Equal(keepsReason ? blocker.Message : string.Empty, card.Action);
+        Assert.Equal(keepsReason, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
         Assert.Equal(code, card.DiagnosticCode);
         Assert.True(card.IsError);
         Assert.True(card.IsBuildStatus);
@@ -57,8 +60,9 @@ public sealed class ApprovedBuildMessageTests
                 Assert.Same(next, second);
             });
         Assert.Equal(1, card.AdditionalBlockerCount);
-        Assert.Equal(text.FormatAdditionalBuildBlockers(1, expected), card.AdditionalBlockerText);
-        Assert.DoesNotContain(next.Message, card.AdditionalBlockerText, StringComparison.Ordinal);
+        Assert.Equal(text.FormatAdditionalBuildBlockers(1,
+            keepsReason ? expected + Environment.NewLine + next.Message : expected), card.AdditionalBlockerText);
+        Assert.Equal(keepsReason, card.AdditionalBlockerText.Contains(next.Message, StringComparison.Ordinal));
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(next.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.Equal("first", blocker.SubjectId);

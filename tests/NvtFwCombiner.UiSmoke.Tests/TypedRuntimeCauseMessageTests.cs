@@ -37,8 +37,9 @@ public sealed class TypedRuntimeCauseMessageTests
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
         Assert.Equal(expected, card.Summary);
-        Assert.Empty(card.Action);
-        Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
+        // The English card keeps the producer reason; the Chinese card shows only the localized sentence.
+        Assert.Equal(chinese ? string.Empty : blocker.Message, card.Action);
+        Assert.Equal(!chinese, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(second.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.Equal(blocker.Code, card.DiagnosticCode);
@@ -55,7 +56,8 @@ public sealed class TypedRuntimeCauseMessageTests
                 Assert.Same(second, next);
             });
         Assert.Equal(1, card.AdditionalBlockerCount);
-        Assert.Equal(text.FormatAdditionalBuildBlockers(1, expected), card.AdditionalBlockerText);
+        Assert.Equal(text.FormatAdditionalBuildBlockers(1,
+            chinese ? expected : expected + Environment.NewLine + second.Message), card.AdditionalBlockerText);
         Assert.Equal(CapabilityReadinessNextAction.RefreshRuntimeDependencies, blocker.NextAction);
     }
 

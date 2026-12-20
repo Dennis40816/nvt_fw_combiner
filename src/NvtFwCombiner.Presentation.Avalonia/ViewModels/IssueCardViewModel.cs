@@ -51,7 +51,8 @@ internal sealed record IssueCardViewModel(
         string summary = input?.Summary ?? (globalBlocked ? globalBlockerText
             : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker));
         string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], nextInput, text, summary);
-        string action = paused ? text.Get("BuildPausedAction") : input?.Action ?? string.Empty;
+        string action = paused ? text.Get("BuildPausedAction") : input?.Action ??
+            (globalBlocked || blocker is null ? string.Empty : BlockerDetail(blocker, text));
         return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
             summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),
@@ -63,10 +64,18 @@ internal sealed record IssueCardViewModel(
         ShellTextResources text, string primarySummary)
     {
         string sentence = input?.Summary ?? text.FormatCapabilityActionBlocker(blocker);
-        string detail = input?.Action ?? string.Empty;
+        string detail = input?.Action ?? BlockerDetail(blocker, text);
         // An input detail names its BIN, so a repeated sentence adds nothing there.
         return input is not null && sentence == primarySummary ? detail
             : detail.Length == 0 ? sentence : sentence + Environment.NewLine + detail;
+    }
+
+    // The localized sentence replaces the message, so keep the reason only these blockers carry.
+    private static string BlockerDetail(CapabilityActionBlocker blocker, ShellTextResources text)
+    {
+        bool specific = blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or
+            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
+        return specific && text.UseOriginalEnglishText ? blocker.Message : string.Empty;
     }
 
     private static IssueCardViewModel? FindInputCard(CapabilityActionBlocker? blocker, IEnumerable<FirmwareSlotViewModel> slots)
