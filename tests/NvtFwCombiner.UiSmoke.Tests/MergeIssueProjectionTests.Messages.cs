@@ -1,4 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
@@ -13,7 +16,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed partial class MergeIssueProjectionTests
 {
     /// <summary>General rows select the localized headline and render only their typed admission facts.</summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(GeneralAuthoringIssueCodes.TargetIntersection, "MappingTargetIntersection")]
     [InlineData(GeneralAuthoringIssueCodes.SourceOutOfBounds, "MappingSourceOutOfBounds")]
     [InlineData(GeneralAuthoringIssueCodes.InputResourceMissing, "MappingInputResourceMissing")]
@@ -35,34 +38,37 @@ public sealed partial class MergeIssueProjectionTests
             CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
                 new(Identity, new CapabilityActionAvailability([])), [], generalAdmission: new(Identity, admission));
             MergeIssueProjection projection = new();
-            projection.Publish(snapshot, text, InputName, general: admission);
+            projection.Publish(snapshot, text, id => InputName(id, text), general: admission);
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
             Assert.Equal(text.Get(key), item.Sentence);
             Assert.Equal(item.Sentence, message.Headline);
             Assert.Equal(text.Get(key + "Action"), message.Action);
             Assert.Equal(code, message.Code);
+            string firstName = text.Format("SourceCardNumber", 1);
+            string secondName = text.Format("SourceCardNumber", 2);
             string? expected = code switch
             {
                 GeneralAuthoringIssueCodes.TargetIntersection => text.FormatInvariant("MappingIntersectionFacts",
-                    "Input 1 · Input 2", "output-image [0xE, 0x12)"),
+                    firstName + " · " + secondName, "[0xE, 0x12)"),
                 GeneralAuthoringIssueCodes.MappingCountExceeded => text.FormatInvariant("MappingCountFacts", 2, 1),
                 GeneralAuthoringIssueCodes.TotalWriteBytesExceeded or GeneralAuthoringIssueCodes.TotalWriteBytesOverflow =>
                     text.FormatInvariant("MappingTotalWriteFacts", 12, 8),
-                GeneralAuthoringIssueCodes.FileSizeExceeded => "Input 1 · first.bin: " + text.FormatInvariant("MappingFileSizeFacts", 10, 8),
-                GeneralAuthoringIssueCodes.SourceOutOfBounds => "Input 1 · first.bin: " + text.FormatInvariant("MappingSourceFacts", "[0x4, 0xC)", 10),
-                GeneralAuthoringIssueCodes.TrustedParentSlotMissing => text.FormatInvariant("MappingSlotMissingFacts", "Input 1 · first.bin", "Input 2"),
-                GeneralAuthoringIssueCodes.SlotLengthRejected => "Input 1 · first.bin: " + text.FormatInvariant("MappingSlotLengthFacts", 10,
-                    text.FormatInvariant("MappingSlotAllowedFacts", "2, 4")),
+                GeneralAuthoringIssueCodes.FileSizeExceeded => text.FormatInvariant("MergeIssueFileFacts", firstName + " · first.bin", text.FormatInvariant("MappingFileSizeFacts", 10, 8)),
+                GeneralAuthoringIssueCodes.SourceOutOfBounds => text.FormatInvariant("MergeIssueFileFacts", firstName + " · first.bin", text.FormatInvariant("MappingSourceFacts", "[0x4, 0xC)", 10)),
+                GeneralAuthoringIssueCodes.TrustedParentSlotMissing => text.FormatInvariant("MappingSlotMissingFacts", firstName + " · first.bin", secondName),
+                GeneralAuthoringIssueCodes.SlotLengthRejected => text.FormatInvariant("MergeIssueFileFacts", firstName + " · first.bin",
+                    text.FormatInvariant("MappingSlotLengthFacts", 10, text.FormatInvariant("MappingSlotAllowedFacts", "2, 4"))),
                 _ => null,
             };
             Assert.Equal(expected, message.ValueSentence);
             Assert.DoesNotContain("Engine diagnostic", message.Tooltip, StringComparison.Ordinal);
+            AssertVisibleNames(item, text);
         }
     }
 
     /// <summary>An interval-only slot reports its actual length and both accepted boundaries.</summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void SlotLengthMessageUsesIntervalWhenNoDiscreteLengthsAreDeclared(bool chinese)
@@ -72,9 +78,11 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
             new(Identity, new CapabilityActionAvailability([])), [], generalAdmission: new(Identity, admission));
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, text, InputName, general: admission);
-        Assert.Equal("Input 1 · first.bin: " + text.FormatInvariant("MappingSlotLengthFacts", 10,
-            text.FormatInvariant("MappingSlotIntervalFacts", 2, 4)), Assert.Single(projection.Model!.Issues).Message!.ValueSentence);
+        projection.Publish(snapshot, text, id => InputName(id, text), general: admission);
+        Assert.Equal(text.FormatInvariant("MergeIssueFileFacts", text.Format("SourceCardNumber", 1) + " · first.bin",
+            text.FormatInvariant("MappingSlotLengthFacts", 10, text.FormatInvariant("MappingSlotIntervalFacts", 2, 4))),
+            Assert.Single(projection.Model!.Issues).Message!.ValueSentence);
+        AssertVisibleNames(Assert.Single(projection.Model!.Issues), text);
     }
 
     /// <summary>Missing admission context cannot invent a count, file length or limit.</summary>
@@ -90,7 +98,7 @@ public sealed partial class MergeIssueProjectionTests
     }
 
     /// <summary>AB values come from the producer's one-byte ranges in their own captured files.</summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData("firmware-config.chip-count-required", "TpChipCountRequired", "AbCountFacts", 0, 0)]
     [InlineData("AB_TP_TOPOLOGY_MISMATCH", "AbTpTopologyMismatch", "AbPairCountFacts", 2, 3)]
     [InlineData("AB_TP_TOPOLOGY_SELECTION_MISMATCH", "AbTpTopologySelectionMismatch", "AbPairCountFacts", 2, 2)]
@@ -106,21 +114,22 @@ public sealed partial class MergeIssueProjectionTests
             bool pair = code != "firmware-config.chip-count-required";
             MergeIssueProjection projection = new();
             projection.PublishFindings(pair ? [("a.bin", first), ("b.bin", second)] : [("a.bin", first)],
-                text, static id => id, [issue], selectedTopology: "Single IC");
+                text, static id => id == "tp-a-input" ? "TPA BIN" : "TPB BIN", [issue], selectedTopology: "single");
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
             Assert.Equal(text.Get(key), item.Sentence);
             Assert.Equal(text.Get(key + "Action"), message.Action);
-            string expected = "a.bin: " + text.FormatInvariant(factsKey, a);
-            if (pair) { expected += Environment.NewLine + "b.bin: " + text.FormatInvariant(factsKey, b); }
+            string expected = text.FormatInvariant("MergeIssueFileFacts", "a.bin", text.FormatInvariant(factsKey, a));
+            if (pair) { expected += Environment.NewLine + text.FormatInvariant("MergeIssueFileFacts", "b.bin", text.FormatInvariant(factsKey, b)); }
             if (code == "AB_TP_TOPOLOGY_SELECTION_MISMATCH")
             {
-                expected += Environment.NewLine + text.FormatInvariant("AbSelectedTopologyFacts", "Single IC");
+                expected += Environment.NewLine + text.FormatInvariant("AbSelectedTopologyFacts", text.Get("TopologySingle"));
             }
             Assert.Equal(expected, message.ValueSentence);
-            Assert.Contains("a.bin · tp-a-input " + MergeIssueText.SourceRange(new ByteRange(0x17, 1), text), message.LocationText, StringComparison.Ordinal);
+            Assert.Contains("a.bin · " + MergeIssueText.SourceRange(new ByteRange(0x17, 1), text), message.LocationText, StringComparison.Ordinal);
             Assert.Equal(pair ? 2 : 1, item.HexLocations.Count);
             Assert.DoesNotContain(issue.Message, message.Tooltip, StringComparison.Ordinal);
+            AssertVisibleNames(item, text);
         }
     }
 
@@ -149,7 +158,7 @@ public sealed partial class MergeIssueProjectionTests
     }
 
     /// <summary>A short LDC destination uses the DP capture even when the longer TP has the same file name.</summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void LdcShortDpMessageUsesOnlyTheDpCapture(bool chinese)
@@ -162,17 +171,18 @@ public sealed partial class MergeIssueProjectionTests
         FileStamp stamp = FileStamp.FromBytes(longer);
         tp = tp with { FileStamp = stamp, Capture = new(stamp, longer) };
         MergeIssueProjection projection = new();
-        projection.PublishFindings([("input.bin", tp), ("input.bin", dp)], text, static id => id, [issue],
+        projection.PublishFindings([("input.bin", tp), ("input.bin", dp)], text, static _ => "DP BIN", [issue],
             inputForSpace: space => space == "dp-input" ? ("input.bin", dp) : null);
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         Assert.Equal(text.Get("StandardLdcDpTooShort"), message.Headline);
         Assert.Equal(text.FormatInvariant("StandardLdcDpFacts", "NT51951", "0x5E000", 32), message.ValueSentence);
-        Assert.Equal("input.bin · dp-input", message.LocationText);
+        Assert.Equal("input.bin", message.LocationText);
+        AssertVisibleNames(Assert.Single(projection.Model!.Issues), text);
         Assert.Equal(text.Get("StandardLdcDpTooShortAction"), message.Action);
     }
 
     /// <summary>TP SVN anomalies render owner-decoded flags or the missing stamp, with their exact source range.</summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -191,8 +201,9 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Equal(missing ? text.Get("MergeIssueTpSvnNotStampedFacts")
             : text.FormatInvariant("MergeIssueTpSvnFlagsFacts", 0x81, 1), message.ValueSentence);
         Assert.Contains("tp.bin", message.LocationText, StringComparison.Ordinal);
-        Assert.Contains("tp-input " + MergeIssueText.SourceRange(new ByteRange(0x24, 4), text), message.LocationText, StringComparison.Ordinal);
+        Assert.Contains(MergeIssueText.SourceRange(new ByteRange(0x24, 4), text), message.LocationText, StringComparison.Ordinal);
         Assert.Equal(text.Get("MergeIssueTpSvnAction"), message.Action);
+        AssertVisibleNames(Assert.Single(projection.Model!.Issues), text);
     }
 
     /// <summary>Output naming keeps token diagnostics in details and supplies a localized next step without a guessed range.</summary>
@@ -248,7 +259,7 @@ public sealed partial class MergeIssueProjectionTests
     }
 
     /// <summary>Unknown input help uses a problem headline, observed lengths and the existing typed next action.</summary>
-    [Theory]
+    [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
     [InlineData(true, false)]
@@ -269,43 +280,75 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssueOccurrence occurrence = new(new(Identity, cause), severity,
             [new(cause, severity, new CompositionIssueInputDetail(inspection, action),
                 [new("input-space", "input", sourceRange: error ? new ByteRange(0, 4) : new ByteRange(4, 2))])], null);
-        IssueListItem item = MergeIssueText.Format("input", [occurrence], text, static _ => "Input", fileName: static _ => "input.bin");
+        IssueListItem item = MergeIssueText.Format("input", [occurrence], text, _ => text.Format("SourceCardNumber", 1), fileName: static _ => "input.bin");
         IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
-        Assert.Equal(text.Get(error ? "MergeIssueInputError" : "MergeIssueInputWarning"), item.Sentence);
+        Assert.Equal(text.Get(error ? "InputIssueTooShort" : "MergeIssueInputWarning"), item.Sentence);
         string facts = text.FormatInvariant("MergeIssueInputFacts", error ? 2 : 6, 4);
         if (!error) { facts += " " + text.FormatInvariant("MergeIssueIgnoredFacts", "[0x4, 0x6)"); }
         Assert.Equal(facts, message.ValueSentence);
-        Assert.Equal("input.bin · input-space " + MergeIssueText.SourceRange(error ? new ByteRange(0, 4) : new ByteRange(4, 2), text), message.LocationText);
+        Assert.Equal("input.bin · " + MergeIssueText.SourceRange(error ? new ByteRange(0, 4) : new ByteRange(4, 2), text), message.LocationText);
         Assert.Equal(text.Get(error ? "InputActionSelectCompatibleInput" : "InputActionReviewIgnoredTrailingBytes"), message.Action);
         Assert.Equal(inspection.IssueCode, message.Code);
+        AssertVisibleNames(item, text);
     }
 
     /// <summary>Pre-compilation fallback findings retain their file, exact source range and observed length facts.</summary>
-    [Theory]
-    [InlineData(false, false, true)]
-    [InlineData(true, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, true, true)]
-    public void FallbackFindingMessagesKeepFileRangeAndTypedAction(bool chinese, bool error, bool noAction)
+    [AvaloniaTheory]
+    [InlineData(false, false, true, false)]
+    [InlineData(true, false, false, false)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, true, true, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, true, false, true)]
+    public void FallbackFindingMessagesKeepFileRangeAndTypedAction(bool chinese, bool error, bool noAction, bool shortInput)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string severity = error ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning;
-        CompiledInputArtifactInspectionFinding finding = new(new("input", "input-space", "future.input-finding", new ByteRange(4, 2), null),
+        ByteRange range = new(shortInput ? 0 : 4, 2);
+        CompiledInputArtifactInspectionFinding finding = new(new("input", "input-space", "future.input-finding", range, null),
             severity, noAction ? CompiledInputArtifactInspectionNextAction.None : CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-            new InputDiagnosticEvidence("input-space", 6, 4, new ByteRange(4, 2), null));
+            new InputDiagnosticEvidence("input-space", shortInput ? 2 : 6, 4, range, null));
         FirmwareInspectionSnapshot inspection = new(null, null, null, null, null, null)
         {
             AuthoringCompilationFindings = [finding],
         };
         MergeIssueProjection projection = new();
-        projection.PublishFindings([("input.bin", inspection)], text, static _ => "Input");
+        projection.PublishFindings([("input.bin", inspection)], text, _ => text.Format("SourceCardNumber", 1));
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         string key = error ? "MergeIssueInputError" : "MergeIssueInputWarning";
-        Assert.Equal(text.Get(key), message.Headline);
-        Assert.Equal(text.FormatInvariant("MergeIssueInputFacts", 6, 4), message.ValueSentence);
-        Assert.Equal("input.bin · input-space " + MergeIssueText.SourceRange(new ByteRange(4, 2), text), message.LocationText);
+        Assert.Equal(text.Get(shortInput ? "InputIssueTooShort" : key), message.Headline);
+        Assert.Equal(text.FormatInvariant("MergeIssueInputFacts", shortInput ? 2 : 6, 4), message.ValueSentence);
+        Assert.Equal("input.bin · " + MergeIssueText.SourceRange(range, text), message.LocationText);
         Assert.Equal(text.Get(noAction ? key + "Action" : "InputActionSelectCompatibleInput"), message.Action);
         Assert.Equal(finding.Identity.IssueCode, message.Code);
+        AssertVisibleNames(Assert.Single(projection.Model!.Issues), text);
+    }
+
+    private static void AssertVisibleNames(IssueListItem item, ShellTextResources text)
+    {
+        using IssueListTestHost host = new(new([item]), width: 420,
+            chinese: text.Language == ShellLanguage.ChineseTraditional, selectedKey: item.Key);
+        string visible = string.Join(Environment.NewLine, host.List.GetVisualDescendants().OfType<TextBlock>()
+            .Where(static block => block.IsEffectivelyVisible).Select(static block => block.Text)
+            // The shared card shows the diagnostic code on its own line; it is not a sentence or a name.
+            .Where(value => value is null || !item.DetailLines.Contains(value)));
+        Assert.NotEmpty(visible);
+        string[] lines = [visible, item.Sentence, item.Message?.Tooltip ?? string.Empty,
+            .. item.LocationChips, .. item.HexLocations.Select(static location => location.AccessibleName)];
+        foreach (string line in lines)
+        {
+            foreach (string id in new[] { "tp-a-input", "tp-b-input", "dp-input", "tp-input", "input-space", "output-image" })
+            {
+                Assert.DoesNotContain(id, line, StringComparison.Ordinal);
+            }
+            if (text.Language == ShellLanguage.ChineseTraditional)
+            {
+                foreach (string word in new[] { "Input 1", "Input 2", "slot", "Single IC" })
+                {
+                    Assert.DoesNotContain(word, line, StringComparison.Ordinal);
+                }
+            }
+        }
     }
 
     private static readonly string[] MessageMappingPair = ["first", "second"];
@@ -315,9 +358,9 @@ public sealed partial class MergeIssueProjectionTests
     private static readonly long[] MessageExpectedLengths = [4];
     private static readonly ShellLanguage[] MessageLanguages = [ShellLanguage.English, ShellLanguage.ChineseTraditional];
 
-    private static string InputName(string id)
+    private static string InputName(string id, ShellTextResources text)
     {
-        return id == "first" ? "Input 1" : "Input 2";
+        return MergeIssueText.Mapping(id == "first" ? 1 : 2, text);
     }
 
     private static GeneralAuthoringAdmissionResult MessageAdmission(string code, bool interval = false)

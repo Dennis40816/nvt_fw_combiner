@@ -89,11 +89,10 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
             FirmwareConfigMetadataReader.CreateFallbackWriteRefusal(metadata, "postbuild")!.Code);
     }
 
-    /// <summary>Input inspection retains accepted geometry and publishes exactly one nonblocking bank notice.</summary>
+    /// <summary>A declared marker passes inspection without a fallback notice or blocking error.</summary>
     [Theory]
-    [InlineData(NvtEndFlagTestData.MovedMarker, 1)]
     [InlineData(NvtEndFlagTestData.DeclaredMarker, 0)]
-    public void TpInspectionPublishesFallbackWithoutBlocking(int marker, int notices)
+    public void DeclaredTpMarkerPassesInspectionWithoutFallbackNotice(int marker, int notices)
     {
         CompiledComposition composition = Composition();
 

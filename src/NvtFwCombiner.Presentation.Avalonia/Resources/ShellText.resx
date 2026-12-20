@@ -11,7 +11,7 @@
     <value>AB Code Merge</value>
   </data>
   <data name="AbCountFacts" xml:space="preserve">
-    <value>IC Count is {0}.</value>
+    <value>IC Count is {0}</value>
   </data>
   <data name="AbDpSlot" xml:space="preserve">
     <value>Complete two-bank DP container. Size requirements are available after format detection.</value>
@@ -38,31 +38,31 @@
     <value>{0} input error(s) · </value>
   </data>
   <data name="AbFormatConfigurationInvalid" xml:space="preserve">
-    <value>The Event Buffer Format configuration is invalid.</value>
+    <value>The Event Buffer Format configuration is invalid</value>
   </data>
   <data name="AbFormatConfigurationInvalidAction" xml:space="preserve">
     <value>Save a valid Event Buffer Format configuration before continuing.</value>
   </data>
   <data name="AbFormatFacts" xml:space="preserve">
-    <value>Event Buffer Format is {0:X2}.</value>
+    <value>Event Buffer Format is {0:X2}</value>
   </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
     <value>The selected inputs do not match the AB input mode. Select the required inputs again.</value>
   </data>
   <data name="AbFormatMapUnavailable" xml:space="preserve">
-    <value>No unique AB layout matches the format and topology.</value>
+    <value>No unique AB layout matches the format and topology</value>
   </data>
   <data name="AbFormatMapUnavailableAction" xml:space="preserve">
     <value>Review the IC profile.</value>
   </data>
   <data name="AbFormatMismatch" xml:space="preserve">
-    <value>TPA and TPB use different Event Buffer Formats.</value>
+    <value>TPA and TPB use different Event Buffer Formats</value>
   </data>
   <data name="AbFormatMismatchAction" xml:space="preserve">
     <value>Select TP inputs with matching formats.</value>
   </data>
   <data name="AbFormatNotDeclared" xml:space="preserve">
-    <value>AB format rules are unavailable for this IC.</value>
+    <value>AB format rules are unavailable for this IC</value>
   </data>
   <data name="AbFormatNotDeclaredAction" xml:space="preserve">
     <value>Review the IC profile.</value>
@@ -71,31 +71,31 @@
     <value>The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.</value>
   </data>
   <data name="AbFormatPublicationStale" xml:space="preserve">
-    <value>The AB profile changed during inspection.</value>
+    <value>The AB profile changed during inspection</value>
   </data>
   <data name="AbFormatPublicationStaleAction" xml:space="preserve">
     <value>Inspect the inputs again.</value>
   </data>
   <data name="AbFormatRouteMismatch" xml:space="preserve">
-    <value>The compiled AB layout differs from the admitted format.</value>
+    <value>The compiled AB layout differs from the admitted format</value>
   </data>
   <data name="AbFormatRouteMismatchAction" xml:space="preserve">
     <value>Inspect the inputs again.</value>
   </data>
   <data name="AbFormatRouteUnavailable" xml:space="preserve">
-    <value>The detected AB format has no unique output route.</value>
+    <value>The detected AB format has no unique output route</value>
   </data>
   <data name="AbFormatRouteUnavailableAction" xml:space="preserve">
     <value>Review the IC profile.</value>
   </data>
   <data name="AbFormatTopologyRequired" xml:space="preserve">
-    <value>The AB topology has not been selected.</value>
+    <value>The AB topology has not been selected</value>
   </data>
   <data name="AbFormatTopologyRequiredAction" xml:space="preserve">
     <value>Select the AB topology before continuing.</value>
   </data>
   <data name="AbFormatTopologyUnexpected" xml:space="preserve">
-    <value>This IC does not accept a topology selection.</value>
+    <value>This IC does not accept a topology selection</value>
   </data>
   <data name="AbFormatTopologyUnexpectedAction" xml:space="preserve">
     <value>Review the IC selection.</value>
@@ -116,10 +116,10 @@
     <value>AB Code Merge is reserved for a later workflow.</value>
   </data>
   <data name="AbPairCountFacts" xml:space="preserve">
-    <value>IC Count is {0}.</value>
+    <value>IC Count is {0}</value>
   </data>
   <data name="AbPrimaryUnreadableNoInput" xml:space="preserve">
-    <value>The TP FWConfig cannot be read.</value>
+    <value>The TP FWConfig cannot be read</value>
   </data>
   <data name="AbReady" xml:space="preserve">
     <value>Ready: Build will validate the current AB inputs and produce one report.</value>
@@ -143,7 +143,7 @@
     <value>Use the same TP for A and B</value>
   </data>
   <data name="AbSelectedTopologyFacts" xml:space="preserve">
-    <value>Selected topology: {0}.</value>
+    <value>Selected topology: {0}</value>
   </data>
   <data name="AbSelectionCount" xml:space="preserve">
     <value>{0}/{1} selected</value>
@@ -167,13 +167,13 @@
     <value>The TP inputs do not share a compatible source layout. Select complete, compatible BINs.</value>
   </data>
   <data name="AbTpTopologyMismatch" xml:space="preserve">
-    <value>TPA and TPB have different IC Counts.</value>
+    <value>TPA and TPB have different IC Counts</value>
   </data>
   <data name="AbTpTopologyMismatchAction" xml:space="preserve">
     <value>Select TP inputs with matching counts.</value>
   </data>
   <data name="AbTpTopologySelectionMismatch" xml:space="preserve">
-    <value>The selected topology does not match the TP IC Counts.</value>
+    <value>The selected topology does not match the TP IC Counts</value>
   </data>
   <data name="AbTpTopologySelectionMismatchAction" xml:space="preserve">
     <value>Review the topology or TP inputs.</value>
@@ -578,10 +578,14 @@
     <value>Set new</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>The NVT Backup version metadata is unavailable or invalid, so only keeping the original version is allowed.</value>
+    <value>The firmware version cannot be edited.
+The NVT Backup version metadata is unavailable or invalid.
+Keep the original version.</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
-    <value>Enter each version field as one hexadecimal byte from 00 to FF.</value>
+    <value>A firmware version field is invalid.
+Version: “{0}”; subversion: “{1}”. Each must be one hex byte from 00 to FF.
+Correct the version fields.</value>
   </data>
   <data name="CtrlRamFirmwareVersionKeepLabel" xml:space="preserve">
     <value>Keep base</value>
@@ -605,7 +609,9 @@
     <value>Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.</value>
+    <value>DP/CtrlRAM Replace is not ready.
+IC: {0}. Mode: {1}.
+Review Build status.</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
@@ -780,9 +786,6 @@
   </data>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
-  </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>Display-only alias</value>
   </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
@@ -1718,40 +1721,40 @@ Trailing {2} will be ignored.</value>
     <value>an unexpected error occurred</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
-    <value>There are more mappings than this IC allows.</value>
+    <value>There are more mappings than this IC allows</value>
   </data>
   <data name="MappingCountExceededAction" xml:space="preserve">
     <value>Remove a mapping.</value>
   </data>
   <data name="MappingCountFacts" xml:space="preserve">
-    <value>Mappings: {0:N0}. Maximum: {1:N0}.</value>
+    <value>Mappings: {0:N0}. Maximum: {1:N0}</value>
   </data>
   <data name="MappingFileSizeExceeded" xml:space="preserve">
-    <value>A selected file is larger than allowed.</value>
+    <value>A selected file is larger than allowed</value>
   </data>
   <data name="MappingFileSizeExceededAction" xml:space="preserve">
     <value>Select a smaller file.</value>
   </data>
   <data name="MappingFileSizeFacts" xml:space="preserve">
-    <value>Input length: {0:N0} bytes. Maximum: {1:N0} bytes.</value>
+    <value>Input length: {0:N0} bytes. Maximum: {1:N0} bytes</value>
   </data>
   <data name="MappingInputDuplicate" xml:space="preserve">
-    <value>The same input is used twice.</value>
+    <value>The same input is used twice</value>
   </data>
   <data name="MappingInputDuplicateAction" xml:space="preserve">
     <value>Remove the duplicate.</value>
   </data>
   <data name="MappingInputResourceMissing" xml:space="preserve">
-    <value>A mapping requires an inspected input.</value>
+    <value>A mapping requires an inspected input</value>
   </data>
   <data name="MappingInputResourceMissingAction" xml:space="preserve">
     <value>Select the BIN for this mapping and inspect it again.</value>
   </data>
   <data name="MappingIntersectionFacts" xml:space="preserve">
-    <value>{0}: overlapping output range {1}.</value>
+    <value>{0}: overlapping output range {1}</value>
   </data>
   <data name="MappingLimitsEmpty" xml:space="preserve">
-    <value>No size limit fits every active rule.</value>
+    <value>No size limit fits every active rule</value>
   </data>
   <data name="MappingLimitsEmptyAction" xml:space="preserve">
     <value>Review the IC and mode.</value>
@@ -1766,49 +1769,49 @@ Trailing {2} will be ignored.</value>
     <value>{0:N0}–{1:N0} bytes</value>
   </data>
   <data name="MappingSlotLengthFacts" xml:space="preserve">
-    <value>Input length: {0:N0} bytes. Accepted: {1}.</value>
+    <value>Input length: {0:N0} bytes. Accepted: {1}</value>
   </data>
   <data name="MappingSlotLengthRejected" xml:space="preserve">
-    <value>A selected file has a length this slot does not accept.</value>
+    <value>A selected file has a length this slot does not accept</value>
   </data>
   <data name="MappingSlotLengthRejectedAction" xml:space="preserve">
     <value>Select another file.</value>
   </data>
   <data name="MappingSlotMissing" xml:space="preserve">
-    <value>This IC has no slot for one of the selected files.</value>
+    <value>This IC has no slot for one of the selected files</value>
   </data>
   <data name="MappingSlotMissingAction" xml:space="preserve">
     <value>Remove that file or choose another IC.</value>
   </data>
   <data name="MappingSlotMissingFacts" xml:space="preserve">
-    <value>Selected input: {0}. Available slots: {1}.</value>
+    <value>Selected input: {0}. Available slots: {1}</value>
   </data>
   <data name="MappingSourceFacts" xml:space="preserve">
-    <value>Source range: {0}. Input length: {1:N0} bytes.</value>
+    <value>Source range: {0}. Input length: {1:N0} bytes</value>
   </data>
   <data name="MappingSourceOutOfBounds" xml:space="preserve">
-    <value>A mapping reads past the input end.</value>
+    <value>A mapping reads past the input end</value>
   </data>
   <data name="MappingSourceOutOfBoundsAction" xml:space="preserve">
     <value>Shorten the source range or select a complete BIN.</value>
   </data>
   <data name="MappingTargetIntersection" xml:space="preserve">
-    <value>Mappings write to overlapping output ranges.</value>
+    <value>Mappings write to overlapping output ranges</value>
   </data>
   <data name="MappingTargetIntersectionAction" xml:space="preserve">
     <value>Change the target ranges so they do not overlap.</value>
   </data>
   <data name="MappingTargetOutOfBounds" xml:space="preserve">
-    <value>A mapping writes past the output end.</value>
+    <value>A mapping writes past the output end</value>
   </data>
   <data name="MappingTotalWriteExceeded" xml:space="preserve">
-    <value>The mappings write more bytes in total than allowed.</value>
+    <value>The mappings write more bytes in total than allowed</value>
   </data>
   <data name="MappingTotalWriteExceededAction" xml:space="preserve">
     <value>Shorten a mapping.</value>
   </data>
   <data name="MappingTotalWriteFacts" xml:space="preserve">
-    <value>Total write length: {0:N0} bytes. Maximum: {1:N0} bytes.</value>
+    <value>Total write length: {0:N0} bytes. Maximum: {1:N0} bytes</value>
   </data>
   <data name="MemoryActionCopy" xml:space="preserve">
     <value>Copy</value>
@@ -1870,9 +1873,6 @@ Trailing {2} will be ignored.</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>Partially replaced</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM detail</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -1925,7 +1925,9 @@ Trailing {2} will be ignored.</value>
     <value>Memory layout unavailable</value>
   </data>
   <data name="MemoryMappingConflict" xml:space="preserve">
-    <value>These mappings overlap in this output range: {0} Adjust Start or Length to remove the overlap.</value>
+    <value>Two or more mappings overlap.
+Output range: {0} [0x{1:X}, 0x{2:X}). Mappings: {3}.
+Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryNoMappingIds" xml:space="preserve">
     <value>No mapping IDs were reported.</value>
@@ -1944,9 +1946,6 @@ Trailing {2} will be ignored.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>Technical details</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} ranges</value>
@@ -2036,7 +2035,7 @@ Trailing {2} will be ignored.</value>
     <value>Output range will be written from {0}.</value>
   </data>
   <data name="MergeIssueIgnoredFacts" xml:space="preserve">
-    <value>Ignored trailing range: {0}.</value>
+    <value>Ignored trailing range: {0}</value>
   </data>
   <data name="MergeIssueInputErrorAction" xml:space="preserve">
     <value>Select a compatible BIN.</value>
@@ -2057,16 +2056,16 @@ Trailing {2} will be ignored.</value>
     <value>Generate the TP BIN again with a valid SVN stamp.</value>
   </data>
   <data name="MergeIssueTpSvnFlagsFacts" xml:space="preserve">
-    <value>Flag byte: {0:X2}; undefined bits {1:X2} must be zero.</value>
+    <value>Flag byte: {0:X2}; undefined bits {1:X2} must be zero</value>
   </data>
   <data name="MergeIssueTpSvnNotStamped" xml:space="preserve">
-    <value>The TP SVN stamp is missing.</value>
+    <value>The TP SVN stamp is missing</value>
   </data>
   <data name="MergeIssueTpSvnNotStampedFacts" xml:space="preserve">
-    <value>All four stamp bytes are 00. A valid SVN stamp is expected.</value>
+    <value>All four stamp bytes are 00. A valid SVN stamp is expected</value>
   </data>
   <data name="MergeIssueTpSvnUndefinedFlags" xml:space="preserve">
-    <value>The TP SVN stamp contains undefined flag bits.</value>
+    <value>The TP SVN stamp contains undefined flag bits</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
     <value>Check the folder and file names, then try again.</value>
@@ -2090,10 +2089,10 @@ Trailing {2} will be ignored.</value>
     <value>This destination would overwrite an input file. Choose another folder or name.</value>
   </data>
   <data name="StandardLdcDpFacts" xml:space="preserve">
-    <value>IC: {0}. LDC data ends at {1}. DP length: {2:N0} bytes (0x{2:X}).</value>
+    <value>IC: {0}. LDC data ends at {1}. DP length: {2:N0} bytes (0x{2:X})</value>
   </data>
   <data name="StandardLdcDpTooShort" xml:space="preserve">
-    <value>The DP file is too short to hold the LDC data.</value>
+    <value>The DP file is too short to hold the LDC data</value>
   </data>
   <data name="MergeCompilationRefused" xml:space="preserve">
     <value>Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.</value>
@@ -2102,31 +2101,31 @@ Trailing {2} will be ignored.</value>
     <value>Display payload for Standard Merge</value>
   </data>
   <data name="MergeIssueInputError" xml:space="preserve">
-    <value>The selected input does not meet the requirements.</value>
+    <value>The selected input does not meet the requirements</value>
   </data>
   <data name="MergeIssueInputFacts" xml:space="preserve">
-    <value>Input length: {0:N0} bytes (0x{0:X}). Required: at least {1:N0} bytes (0x{1:X}).</value>
+    <value>Input length: {0:N0} bytes (0x{0:X}). Required: at least {1:N0} bytes (0x{1:X})</value>
   </data>
   <data name="MergeIssueInputWarning" xml:space="preserve">
-    <value>The selected input needs attention.</value>
+    <value>The selected input needs attention</value>
   </data>
   <data name="MergeIssueMappingRefused" xml:space="preserve">
-    <value>The mapping cannot be accepted.</value>
+    <value>The mapping cannot be accepted</value>
   </data>
   <data name="MergeIssueOperation" xml:space="preserve">
     <value>Operation: </value>
   </data>
   <data name="MergeIssueOutputName" xml:space="preserve">
-    <value>The output file name contains unknown metadata.</value>
+    <value>The output file name contains unknown metadata</value>
   </data>
   <data name="MergeIssuePlannedOutput" xml:space="preserve">
     <value>Planned output range: </value>
   </data>
   <data name="MergeIssueSystemDiagnostic" xml:space="preserve">
-    <value>A system problem needs attention.</value>
+    <value>A system problem needs attention</value>
   </data>
   <data name="MergeIssueTpSvn" xml:space="preserve">
-    <value>The TP SVN metadata needs attention.</value>
+    <value>The TP SVN metadata needs attention</value>
   </data>
   <data name="MergeLdcSlotDescription" xml:space="preserve">
     <value>Optional LDC input when the selected profile exposes an LDC region</value>
@@ -2457,9 +2456,6 @@ Map ID: {0}</value>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>Refreshing…</value>
   </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>Remove mapping</value>
-  </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} replaceable areas. Add files only for areas you want to change.</value>
   </data>
@@ -2494,13 +2490,16 @@ Map ID: {0}</value>
     <value>Slave R</value>
   </data>
   <data name="ReplaceModeMissing" xml:space="preserve">
-    <value>Build blocked: select a Replace mode.</value>
+    <value>A Replace mode has not been selected.
+Select a Replace mode.</value>
   </data>
   <data name="ReplaceNoneSelected" xml:space="preserve">
     <value>{0} areas. None selected.</value>
   </data>
   <data name="ReplaceNotSupportedStatus" xml:space="preserve">
-    <value>Replace is unavailable for the selected IC and mode; choose another IC or mode.</value>
+    <value>Replace is unavailable for this selection.
+IC: {0}. Mode: {1}.
+Select another IC.</value>
   </data>
   <data name="ReplacePreviewDetail" xml:space="preserve">
     <value>Choose a replacement workflow.</value>
@@ -3774,9 +3773,6 @@ Map ID: {0}</value>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>Target start</value>
-  </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>Targets</value>
   </data>
@@ -3851,13 +3847,13 @@ Changes apply after saving.</value>
     <value>Single</value>
   </data>
   <data name="TpChipCountRequired" xml:space="preserve">
-    <value>The TP IC Count must be positive.</value>
+    <value>The TP IC Count must be positive</value>
   </data>
   <data name="TpChipCountRequiredAction" xml:space="preserve">
     <value>Set the IC Count in the TP FWConfig to a positive number.</value>
   </data>
   <data name="TpChipCountUnreadable" xml:space="preserve">
-    <value>The TP IC Count cannot be read.</value>
+    <value>The TP IC Count cannot be read</value>
   </data>
   <data name="TpChipCountUnreadableAction" xml:space="preserve">
     <value>Select a BIN with a valid FWConfig Backup.</value>
@@ -3923,7 +3919,9 @@ Changes apply after saving.</value>
     <value>Vendor</value>
   </data>
   <data name="VendorMethodRequired" xml:space="preserve">
-    <value>Select a footer method.</value>
+    <value>A footer method has not been selected.
+A footer method is required to enable the footer.
+Select a footer method.</value>
   </data>
   <data name="VendorOptionsFooterMethod" xml:space="preserve">
     <value>Footer method</value>
@@ -3932,22 +3930,29 @@ Changes apply after saving.</value>
     <value>None</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
-    <value>Read only</value>
+    <value>This vendor setting cannot be changed.
+Select None in Vendor to skip the option.</value>
   </data>
   <data name="VendorUnavailable" xml:space="preserve">
-    <value>Unavailable for the current IC and mode.</value>
+    <value>The vendor option is unavailable.
+Select None in Vendor.</value>
   </data>
   <data name="VendorUnknownChoice" xml:space="preserve">
-    <value>The selected value is not available.</value>
+    <value>The selected vendor value is unavailable.
+Choose a value from the list.</value>
   </data>
   <data name="VendorUnknownSetting" xml:space="preserve">
-    <value>The setting is not available.</value>
+    <value>The vendor setting is unavailable.
+Reopen Build settings.</value>
   </data>
   <data name="VendorUnknownVendor" xml:space="preserve">
-    <value>The selected vendor is not available.</value>
+    <value>The selected vendor is unavailable.
+Choose a vendor from the list.</value>
   </data>
   <data name="VendorUnverified" xml:space="preserve">
-    <value>Ready · {0} not yet matched to a real sample</value>
+    <value>The footer method has not been matched to a real sample.
+Method: {0}.
+Review the selected footer method before continuing.</value>
   </data>
   <data name="VerificationEvidence" xml:space="preserve">
     <value>{0} ({1})</value>
@@ -4171,13 +4176,16 @@ This reports verification only; it is not a product-support promise.</value>
     <value>Bytes</value>
   </data>
   <data name="AbPrimaryMismatch" xml:space="preserve"><value>{0} firmware version and its complement do not match</value></data>
-  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>Cannot read FWConfig from {0}.</value></data>
+  <data name="AbPrimaryUnreadable" xml:space="preserve"><value>Cannot read FWConfig from {0}</value></data>
   <data name="AbPrimaryValuePrefix" xml:space="preserve"><value>Version is {0:X2}. The complement should be {1:X2} but is </value></data>
   <data name="AbPrimaryAction" xml:space="preserve"><value>Check that you selected the right TP BIN, or generate this file again.</value></data>
   <data name="AbPrimaryVersionMark" xml:space="preserve"><value>0x{0:X}  FW version {1:X2}</value></data>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  Complement {1:X2}, should be {2:X2}</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>These scripts run after Customized Merge mappings. Scripts can access other files, the network and processes. Approve only source you trust. Consent applies to this Build only.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
+  <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Global scripts changed the output length from {0} bytes (mapping output) to {1} bytes. Confirm to publish this output, or cancel to publish nothing.</value></data>
@@ -4186,7 +4194,10 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
-  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>File selection is unavailable for this slot.</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve">
+    <value>This input area cannot accept a file.
+Choose an available input area.</value>
+  </data>
   <data name="OutputLayoutOta" xml:space="preserve"><value>OTA</value></data>
   <data name="OutputLayoutNotUpdatable" xml:space="preserve"><value>Not updatable</value></data>
   <data name="OutputLayoutOtaLegend" xml:space="preserve"><value>* Not updatable by OTA</value></data>
@@ -4250,4 +4261,42 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RuleRangesRequired" xml:space="preserve"><value>Complete the source ranges first.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
+  <data name="ReplaceSelectionIncomplete" xml:space="preserve">
+    <value>Required inputs are incomplete.
+Review the missing inputs listed below.</value>
+  </data>
+  <data name="ReplaceSelectionEmpty" xml:space="preserve">
+    <value>No replacement BIN is selected.
+Mode: {0}.
+Select a BIN for an area you want to replace.</value>
+  </data>
+  <data name="ReplaceSelectionBaseMissing" xml:space="preserve">
+    <value>Base firmware is missing.
+Input: {0}. No BIN is selected.
+Select the base firmware BIN.</value>
+  </data>
+  <data name="ReplaceSelectionCtrlRamMissing" xml:space="preserve">
+    <value>No CtrlRAM replacement BIN is selected.
+Selected CtrlRAM region BINs: 0.
+Select a BIN for one CtrlRAM region.</value>
+  </data>
+  <data name="VendorProblem" xml:space="preserve">
+    <value>The vendor option could not be applied.
+Reopen Build settings.</value>
+  </data>
+  <data name="ReplaceSelectionReady" xml:space="preserve">
+    <value>Ready for Build</value>
+  </data>
+  <data name="ReplaceSelectionBuildHint" xml:space="preserve">
+    <value>Build will validate selected inputs, ask for an output BIN path, then record the report details.</value>
+  </data>
+  <data name="ReplaceSelectionCount" xml:space="preserve">
+    <value>{0} / {1} targets selected</value>
+  </data>
+  <data name="ReplaceSelectionSingleCount" xml:space="preserve">
+    <value>{0} / {1} target selected</value>
+  </data>
+  <data name="MergeIssueFileFacts" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
 </root>

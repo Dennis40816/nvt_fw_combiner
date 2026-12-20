@@ -188,8 +188,7 @@ internal sealed class StandardMergeAuthoringExperience :
             {
                 ResolvedCapabilityRoute route = versionRoute ?? throw new InvalidOperationException(
                     string.Join(" | ", versionIssues.Select(static issue => issue.Message)));
-                CanonicalCapabilityCatalogSnapshot publication = owner._catalog.TryGetCurrentSnapshot() ??
-                    throw new InvalidOperationException("Canonical capability publication is unavailable.");
+                CanonicalCapabilityCatalogSnapshot publication = owner._catalog.GetCurrentSnapshot();
                 string[] slots = [.. owner.GetInputAddressSpaces(icId)];
                 return new CompiledAuthoringWorkflowDiscovery(null, slots, prerequisite!.SlotId,
                     publication.ResolveReviewedDiscoveryTransition(route, prerequisite.SlotId),
@@ -206,10 +205,7 @@ internal sealed class StandardMergeAuthoringExperience :
                         declarationIssues.Count == 0
                             ? $"No published Standard source-envelope route exists for '{icId}'."
                             : string.Join(" | ", declarationIssues.Select(static issue => issue.Message)));
-                CanonicalCapabilityCatalogSnapshot publication =
-                    owner._catalog.TryGetCurrentSnapshot() ??
-                    throw new InvalidOperationException(
-                        "Canonical capability publication is unavailable.");
+                CanonicalCapabilityCatalogSnapshot publication = owner._catalog.GetCurrentSnapshot();
                 string[] slots = [.. owner.GetInputAddressSpaces(icId)];
                 return new CompiledAuthoringWorkflowDiscovery(
                     DiscoveryCapability: null,
@@ -260,9 +256,7 @@ internal sealed class StandardMergeAuthoringExperience :
                 : null;
             ReviewedDiscoveryTransition? discoveryTransition = prerequisiteSlotId is null
                 ? null
-                : (owner._catalog.TryGetCurrentSnapshot() ??
-                        throw new InvalidOperationException(
-                            "Canonical capability publication is unavailable."))
+                : owner._catalog.GetCurrentSnapshot()
                     .ResolveReviewedDiscoveryTransition(
                     resolvedCapability,
                     prerequisiteSlotId);

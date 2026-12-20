@@ -204,8 +204,8 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 {
                     item.Message = message with
                     {
-                        LocationText = fileName + " · " + finding.Identity.AddressSpaceId +
-                            (finding.Identity.SourceRange is { } source ? " " + MergeIssueText.SourceRange(source, text) : string.Empty),
+                        LocationText = fileName + (finding.Identity.SourceRange is { } source
+                            ? " · " + MergeIssueText.SourceRange(source, text) : string.Empty),
                     };
                 }
                 if (HexRange(fileName, finding.ToLocation(), inspection!, text) is { } range)

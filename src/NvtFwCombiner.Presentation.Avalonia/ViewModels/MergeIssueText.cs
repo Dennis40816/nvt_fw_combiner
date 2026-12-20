@@ -30,7 +30,8 @@ internal static partial class MergeIssueText
     {
         (string Title, string Detail)? help = text.GetInputIssueHelp(finding.Identity.IssueCode, finding.Severity, finding.DiagnosticEvidence);
         IssueListItem item = new(key, finding.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
-            help?.Title ?? UnnamedInputSentence(finding.Severity, text),
+            help?.Title ?? UnnamedInputSentence(finding.Severity, text,
+                finding.DiagnosticEvidence?.ActualLength, finding.DiagnosticEvidence?.RequiredEndExclusive),
             [Location(finding.ToLocation(), text, locationName)], 1,
             [finding.Identity.IssueCode, help?.Detail ?? InputAction(finding.NextAction, text)]);
         if (help is null)
@@ -87,7 +88,7 @@ internal static partial class MergeIssueText
             CompositionIssueSelectedFileDetail selected => text.FormatGeneralSelectedFileWarning(selected.Issue),
             CompositionIssueInputDetail input => text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
                 occurrence.Severity, grouped ? null : input.Inspection?.DiagnosticEvidence, grouped ? null : input.Inspection)?.Title ??
-                UnnamedInputSentence(occurrence.Severity, text),
+                UnnamedInputSentence(occurrence.Severity, text, input.Inspection?.ActualLength, input.Inspection?.RequiredEndExclusive),
             CompositionIssueBlockerDetail blocker => text.FormatCapabilityActionBlocker(blocker.Blocker),
             CompositionIssueGeneralDetail general => GeneralSentence(general.Issue.Code, text),
             CompositionIssueNamingDetail => text.Get("MergeIssueOutputName"),
@@ -97,11 +98,11 @@ internal static partial class MergeIssueText
         };
     }
 
-    private static string UnnamedInputSentence(string severity, ShellTextResources text)
+    private static string UnnamedInputSentence(string severity, ShellTextResources text,
+        long? actual = null, long? required = null)
     {
-        return severity == CompositionIssueSeverity.Error
-            ? text.Get("MergeIssueInputError")
-            : text.Get("MergeIssueInputWarning");
+        return severity != CompositionIssueSeverity.Error ? text.Get("MergeIssueInputWarning")
+            : text.Get(actual < required ? "InputIssueTooShort" : "MergeIssueInputError");
     }
 
     private static string Detail(CompositionIssueDetail detail, CompositionIssueOccurrence occurrence, ShellTextResources text)
@@ -200,8 +201,8 @@ internal static partial class MergeIssueText
     {
         string[] ids = [.. new[] { location.SlotId, location.MappingId, location.OperationId, location.RegionId }
             .OfType<string>()];
-        // An address space is internal; it names the place only when nothing else does.
-        if (ids.Length == 0 && location.AddressSpaceId is { } space) { ids = [space]; }
+        // Output ranges already carry their localized label below.
+        if (ids.Length == 0 && location.OutputRange is null && location.AddressSpaceId is { } space) { ids = [space]; }
         List<string> parts = [.. ids.Select(id => locationName?.Invoke(id) ?? id).Distinct(StringComparer.Ordinal)];
         if (location.SourceRange is { } source) { parts.Add(SourceRange(source, text)); }
         if (location.OutputRange is { } output) { parts.Add(text.Get("OutputLabel") + " " + AuthoringByteRangeCodec.FormatHalfOpenRange(output)); }

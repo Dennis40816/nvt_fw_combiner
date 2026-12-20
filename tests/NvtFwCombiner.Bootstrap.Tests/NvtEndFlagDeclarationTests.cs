@@ -16,8 +16,6 @@ public sealed class NvtEndFlagDeclarationTests
 {
     private static readonly FirmwareAddressedRange Nt5195xEndFlag = new("flash", new ByteRange(0x36FFC, 4));
     private static readonly string[] MigratedIcIds = ["NT51950", "NT51951"];
-    private static readonly string[] PendingIcIds =
-        ["NT51919", "NT51929", "NT51932"];
 
     /// <summary>
     /// F-3 retirement gate: when the migration inventory is empty, the compatibility state and the no-declaration

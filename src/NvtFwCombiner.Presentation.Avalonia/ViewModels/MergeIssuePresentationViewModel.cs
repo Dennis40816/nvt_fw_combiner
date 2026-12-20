@@ -79,8 +79,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                 compilationFailed
                     ? issue => Affected(issue).Select(static slot => slot.Title)
                     : null,
-                _merge?.AbMergeTopologyChoices.FirstOrDefault(choice =>
-                    choice.Token == selectedTopology)?.DisplayLabel, InputForSpace);
+                selectedTopology, InputForSpace);
             // A refusal row names its inputs; each finding of an inspected input has its own row.
             MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) &&
                 (compilationFailed

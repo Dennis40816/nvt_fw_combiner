@@ -1,6 +1,5 @@
 // Copyright (c) 2026 MSP/FW3. All rights reserved.
 
-using System.Diagnostics;
 using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
@@ -79,27 +78,6 @@ public sealed partial class IcFileSchemaReuseTests
         IcFileSource[] sources = [.. ReadEmbedded(), new IcFileSource("schema/unused.schema.json", "{")];
 
         AssertCompleteValue(Success(ReadLegacy(sources)), Success(IcFileTreeLoader.Load(sources)));
-    }
-
-    /// <summary>Logs one warmed oracle/cache sample without an absolute timing assertion.</summary>
-    [Fact]
-    public void LogLoaderOnlyBeforeAndAfterSample()
-    {
-        IcFileSource[] beforeSources = ReadEmbedded();
-        IcFileSource[] afterSources = ReadEmbedded();
-        _ = Success(ReadLegacy(beforeSources));
-        _ = Success(IcFileTreeLoader.Load(afterSources));
-        var timer = Stopwatch.StartNew();
-        IcRuleCatalog before = Success(ReadLegacy(beforeSources));
-        timer.Stop();
-        double beforeMilliseconds = timer.Elapsed.TotalMilliseconds;
-        timer.Restart();
-        IcRuleCatalog after = Success(IcFileTreeLoader.Load(afterSources));
-        timer.Stop();
-
-        TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
-            $"Per-file schema oracle / cached loader, warmed single sample: before={beforeMilliseconds:F3} ms after={timer.Elapsed.TotalMilliseconds:F3} ms. Concurrent machine load is uncontrolled."));
-        AssertCompleteValue(before, after);
     }
 
     private static IcRuleCatalog Success(IcFileResult<IcRuleCatalog> result)

@@ -46,8 +46,7 @@ public sealed partial class IcPhysicalMapCompilationContext : V2CompilationConte
         for (int index = 0; index < snapshot.Length; index++)
         {
             IcPhysicalBankContext bank = snapshot[index];
-            if (snapshot.Skip(index + 1).Any(other =>
-                bank.Range.Start < other.Range.EndExclusive && other.Range.Start < bank.Range.EndExclusive))
+            if (snapshot.Skip(index + 1).Any(other => bank.Range.Overlaps(other.Range)))
             {
                 throw new ArgumentException("IC bank ranges must not overlap.", nameof(banks));
             }

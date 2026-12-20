@@ -49,19 +49,20 @@ internal static partial class MergeIssueText
                 _ => null,
             };
             if (key is null) { continue; }
-            facts.Add(fileName + ": " + text.FormatInvariant(key, value));
-            places.Add(fileName + " · " + finding.Identity.AddressSpaceId + " " + SourceRange(range, text));
+            facts.Add(text.FormatInvariant("MergeIssueFileFacts", fileName, text.FormatInvariant(key, value)));
+            places.Add(fileName + " · " + SourceRange(range, text));
         }
         if (issue.Code == "AB_TP_TOPOLOGY_SELECTION_MISMATCH" && selectedTopology is not null && facts.Count > 0)
         {
-            facts.Add(text.FormatInvariant("AbSelectedTopologyFacts", selectedTopology));
+            facts.Add(text.FormatInvariant("AbSelectedTopologyFacts",
+                text.FormatOutputNumber(IcNumberSelection.FromToken(selectedTopology))));
         }
         if (issue.Code == "STANDARD_LDC_DP_TOO_SHORT" && issue.Arguments is [{ } ic, { } end] &&
             issue.OperationId is { } space && inputForSpace?.Invoke(space) is { } dp &&
             dp.Inspection?.Capture is { } dpCapture && dpCapture.FileStamp == dp.Inspection.FileStamp)
         {
             facts.Add(text.FormatInvariant("StandardLdcDpFacts", ic, end, dpCapture.Bytes.Length));
-            places.Add(dp.FileName + " · " + space);
+            places.Add(dp.FileName);
         }
         return message with
         {
@@ -83,7 +84,8 @@ internal static partial class MergeIssueText
             CompositionIssueNamingDetail => "MergeIssueOutputName",
             CompositionIssueSystemDetail => "MergeIssueSystemDiagnostic",
             CompositionIssueTpSvnDetail => "MergeIssueTpSvn",
-            CompositionIssueInputDetail when headline == UnnamedInputSentence(first.Severity, text) =>
+            CompositionIssueInputDetail input when text.GetInputIssueHelp(code, first.Severity,
+                input.Inspection?.DiagnosticEvidence, input.Inspection) is null =>
                 first.Severity == CompositionIssueSeverity.Error ? "MergeIssueInputError" : "MergeIssueInputWarning",
             _ => null,
         };
@@ -109,9 +111,9 @@ internal static partial class MergeIssueText
                     string? file = location.SlotId is { } slot ? fileName?.Invoke(slot) : null;
                     return file is null ? Location(location, text, locationName)
                         : file + (location.SourceRange is { } source
-                            ? " · " + location.AddressSpaceId + " " + SourceRange(source, text) : string.Empty);
+                            ? " · " + SourceRange(source, text) : string.Empty);
                 }));
-                facts.Add(members.Length > 1 && place.Length > 0 ? place + ": " + fact : fact);
+                facts.Add(members.Length > 1 && place.Length > 0 ? text.FormatInvariant("MergeIssueFileFacts", place, fact) : fact);
                 if (item is CompositionIssueInputDetail && place.Length > 0)
                 {
                     places.Add(place);
@@ -134,8 +136,7 @@ internal static partial class MergeIssueText
         }
         if (issue.Intersection is { } intersection)
         {
-            string? space = admission?.Draft.Rows.FirstOrDefault(candidate => issue.MappingIds.Contains(candidate.MappingId))?.TargetAddressSpaceId;
-            return text.FormatInvariant("MappingIntersectionFacts", Names(issue.MappingIds), space + " " + AuthoringByteRangeCodec.FormatHalfOpenRange(intersection));
+            return text.FormatInvariant("MappingIntersectionFacts", Names(issue.MappingIds), AuthoringByteRangeCodec.FormatHalfOpenRange(intersection));
         }
         if (admission is null) { return null; }
         GeneralResourceLimits? limits = admission.EffectiveLimits;
@@ -163,7 +164,7 @@ internal static partial class MergeIssueText
             _ => null,
         };
         return fact is null || row is null || issue.Code == GeneralAuthoringIssueCodes.TrustedParentSlotMissing
-            ? fact : name + ": " + fact;
+            ? fact : text.FormatInvariant("MergeIssueFileFacts", name, fact);
     }
 
     private static string SvnHeadline(TpSvnObservation observation, ShellTextResources text)

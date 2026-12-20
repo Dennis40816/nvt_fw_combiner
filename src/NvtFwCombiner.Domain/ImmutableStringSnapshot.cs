@@ -157,9 +157,10 @@ internal static class ImmutableStringSnapshot
         string parameterName,
         string? requiredMessage,
         string invalidValueMessage,
-        string duplicateMessage)
+        string duplicateMessage,
+        string? nullParameterName = null)
     {
-        ArgumentNullException.ThrowIfNull(values, parameterName);
+        ArgumentNullException.ThrowIfNull(values, nullParameterName ?? parameterName);
         string[] snapshot = [.. values];
         if (requiredMessage is not null && snapshot.Length == 0)
         {
