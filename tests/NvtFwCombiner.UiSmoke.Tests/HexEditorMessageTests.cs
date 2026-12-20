@@ -129,7 +129,7 @@ public sealed class HexEditorMessageTests
             Assert.Equal(editor.EditorStatus.Split('\n')[0], editor.EditorStatusHeadline);
             editor.ViewportAddress = "bad";
             editor.GoToCommand.Execute(null);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidAddressValueDetail", "bad", "0x0", 3), editor.EditorStatus);
+            Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", "0xBAD", "0x0", 3), editor.EditorStatus);
             editor.BeginByteEditCommand.Execute(0L);
             editor.CommitByteEditCommand.Execute(new HexEditorByteEditRequest(0, "F"));
             Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteDetail", "F"), editor.EditorStatus);
@@ -160,9 +160,40 @@ public sealed class HexEditorMessageTests
             await editor.FindAsciiCommand.ExecuteAsync(null);
             Assert.Equal(editor.Text.HexEditorInvalidAsciiSearchDetail, editor.EditorStatus);
             editor.RequestInsertBytesBeforeCommand.Execute(0L);
-            editor.InsertByteCount = 0;
-            editor.ConfirmInsertBytesCommand.Execute(null);
-            Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", 0, editor.MaximumInsertByteCount, 3), editor.InsertBytesFeedback);
+            foreach (decimal count in new[] { 0, editor.MaximumInsertByteCount + 1 })
+            {
+                editor.InsertByteCount = count;
+                editor.ConfirmInsertBytesCommand.Execute(null);
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", count, editor.MaximumInsertByteCount, 3), editor.InsertBytesFeedback);
+                Assert.Equal(language == ShellLanguage.English
+                    ? "Enter a whole number from 1 to 1,048,576."
+                    : "請輸入 1 至 1,048,576 的整數。", editor.InsertBytesFeedback.Split('\n')[2]);
+            }
+        }
+    }
+
+    /// <summary>Examples and quantity units stay together; insertion facts use the hint's grouped count.</summary>
+    [Fact]
+    public void LocalizedMessagesKeepExamplesAndQuantitiesTogether()
+    {
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            ShellTextResources text = ShellTextResources.For(language);
+            string bytes = text.FormatInvariant("HexEditorInvalidBytesDetail", "A5 F");
+            Assert.Contains("A5\u00a05A", bytes, StringComparison.Ordinal);
+            string count = text.FormatInvariant("HexEditorInvalidByteCountDetail", 0.5m, 1048576, 64);
+            Assert.Contains("0.5", count, StringComparison.Ordinal);
+            Assert.Contains("1,048,576", count, StringComparison.Ordinal);
+            Assert.Contains("64\u00a0", count, StringComparison.Ordinal);
+            Assert.DoesNotContain("64 ", count, StringComparison.Ordinal);
+            if (language != ShellLanguage.English)
+            {
+                Assert.Contains("64\u00a0位\u2060元\u2060組", count, StringComparison.Ordinal);
+            }
+            Assert.Equal(3, count.Split('\n').Length);
+            Assert.DoesNotContain(count.Split('\n')[0][^1], ".。");
+            string invalidAddress = text.Get("HexEditorInvalidAddressValueDetail");
+            Assert.Contains("0x10", invalidAddress.Split('\n')[2], StringComparison.Ordinal);
         }
     }
 
@@ -182,8 +213,16 @@ public sealed class HexEditorMessageTests
             try
             {
                 window.Show();
-                editor.ViewportAddress = "0x2";
+                TextBox addressBox = panel.FindControl<TextBox>("GoToAddressTextBox")!;
+                editor.ViewportAddress = "bad";
                 editor.GoToCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(addressBox.Text, editor.ViewportAddress);
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorAddressOutOfRangeValueDetail", addressBox.Text, "0x0", 1), editor.EditorStatus);
+                addressBox.Text = "0x";
+                Dispatcher.UIThread.RunJobs();
+                editor.GoToCommand.Execute(null);
+                Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidAddressValueDetail", addressBox.Text, "0x0", 1), editor.EditorStatus);
                 Dispatcher.UIThread.RunJobs();
                 TextBlock label = Assert.Single(panel.GetVisualDescendants().OfType<TextBlock>(),
                     label => label.Text == editor.EditorStatusHeadline);

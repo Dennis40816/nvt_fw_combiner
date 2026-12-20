@@ -136,7 +136,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         ? CreateAccessibleLabel(cell)
         : SelectedByteAddress ?? string.Empty;
 
-    public string WorkingLengthLabel => FormattableString.Invariant($"0x{_state.WorkingLength:X} bytes");
+    public string WorkingLengthLabel => Text.FormatInvariant("HexEditorWorkingLengthTemplate", _state.WorkingLength);
 
     public int TotalRowCount => checked((int)((_state.WorkingLength + BytesPerRow - 1) / BytesPerRow));
 
@@ -178,6 +178,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     [RelayCommand]
     private void GoTo()
     {
+        ViewportAddress = Behaviors.HexTextInputBehavior.NormalizeAddress(ViewportAddress, 0).Text;
         bool parsed = RawBinaryEditorSession.TryParseAddress(ViewportAddress, out long address);
         if (!parsed || !IsInDocument(address))
         {

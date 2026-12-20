@@ -16,7 +16,7 @@ public sealed class CliChoiceUsageTests
             line.Contains(" build --profile", StringComparison.Ordinal) ||
             line.Contains("nvt_fw_combiner run <rule.json>", StringComparison.Ordinal))];
         Assert.Equal(9, producing.Length);
-        Assert.All(producing, static line => Assert.Contains("[--inx-footer <method>]", line, StringComparison.Ordinal));
+        Assert.All(producing, static line => Assert.Contains("[--inx-footer <method|off>]", line, StringComparison.Ordinal));
         foreach (string option in new[] { "workflows list", "--workflow", "--dp-mode", "--acknowledge-non-tp-ff",
                      "--bank", "--firmware-version", "--firmware-sub-version", "--a-firmware-version",
                      "--a-firmware-sub-version", "--b-firmware-version", "--b-firmware-sub-version" })
