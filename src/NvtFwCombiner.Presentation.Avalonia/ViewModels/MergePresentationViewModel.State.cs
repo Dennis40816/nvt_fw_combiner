@@ -42,11 +42,6 @@ internal sealed partial class MergePresentationViewModel
         addressSpaceId: CompositionAddressSpaceIds.LdcInput);
     internal IReadOnlyList<FirmwareSlotViewModel> StandardMergeSlots => field ??= [MergeDpSlot, MergeTpSlot, MergeLdcSlot];
 
-    internal bool IsStandardMergeSlot(FirmwareSlotViewModel slot)
-    {
-        return StandardMergeSlots.Contains(slot);
-    }
-
     private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
     {
         [NormalMergeMode] = new(),
