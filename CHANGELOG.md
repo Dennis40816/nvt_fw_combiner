@@ -28,7 +28,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: 1.2.1 could not build NT51925 images. Standard Merge and DP/CtrlRAM Replace now accept NT51925, including Common FW 1.x and 2.0.0 or later. NFC selects the layout from the firmware version and chip count. Common FW 1.x Cascade also allows replacing the S0 CtrlRAM.
 - Affected: NT51925 Standard Merge, DP/CtrlRAM Replace, IC selection and Support Matrix.
 - Support status: Experimental. This change does not certify NT51925 for production use.
-- Compatibility: NT51925 output names end in `_UNVERIFIED`, including custom names. For Common FW 2.0.0 DP/CtrlRAM Replace, the chip count comes from the Base BIN.
+- Compatibility: NT51925 output names always include `_UNVERIFIED`, and a custom output file name is refused. For Common FW 2.0.0 DP/CtrlRAM Replace, the chip count comes from the Base BIN.
 - Verification: Tests cover layout selection, chip count, replacement and the filename marker. One Common FW 2.0.0 Standard Merge case compares the entire BIN with a reference output.
 - Limitations: The Common FW 2.0.0 replacement comparison allows differences in four CRC words. Other combinations lack equivalent reference comparisons. Check the output before production use. AB Merge is unavailable for NT51925.
 
