@@ -56,18 +56,6 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
         return writer.ToString();
     }
 
-    /// <summary>Reuses the publication serializer for on-demand report metadata.</summary>
-    internal static string DescribeMetadataPlan(MetadataPlanDefinition plan)
-    {
-        var writer = new CanonicalTextWriter();
-        WriteSourceIdentity(writer, "source", plan.SourceIdentity);
-        for (int index = 0; index < plan.Entries.Count; index++)
-        {
-            WritePlanEntry(writer, CanonicalTextWriter.Indexed("entry", index), plan.Entries[index]);
-        }
-        return writer.ToString();
-    }
-
     internal static CanonicalCatalogSnapshotDigest Create(
         CanonicalCapabilityCatalogSnapshot snapshot)
     {

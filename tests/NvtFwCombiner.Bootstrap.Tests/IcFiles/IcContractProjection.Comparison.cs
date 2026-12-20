@@ -6,7 +6,4 @@ using NvtFwCombiner.Profiles.IcFiles;
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 internal sealed record IcContractProjectionComparisonResult(
-    ImmutableArray<PlanDifference> Differences, ImmutableArray<IcFileError> Blockers)
-{
-    internal ImmutableArray<string> UsedAliases { get; init; } = [];
-}
+    ImmutableArray<PlanDifference> Differences, ImmutableArray<IcFileError> Blockers);
