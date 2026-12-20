@@ -146,7 +146,8 @@ public sealed class MergeWorkspaceLayoutTests
         return new Rect(control.TranslatePoint(default, window)!.Value, control.Bounds.Size);
     }
 
-    private static void AssertContained(Rect viewport, Rect control)
+    /// <summary>Asserts positive control bounds contained within the viewport tolerance.</summary>
+    internal static void AssertContained(Rect viewport, Rect control)
     {
         Assert.True(control.Width > 0 && control.Height > 0);
         Assert.True(control.Left >= viewport.Left - 0.5 && control.Top >= viewport.Top - 0.5 &&
