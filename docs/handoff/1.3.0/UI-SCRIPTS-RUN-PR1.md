@@ -384,3 +384,10 @@ What the screen can use:
 Decision still open (not made here): where the user's skip choice is stored. This change
 stores nothing. The documented port says run-local skips do not change the settings
 revision, so a stored choice that changes the revision needs its own decision.
+
+## N-45 screen (2026-12-19)
+
+Customized Merge starts each Build with all globals checked in Detail. Changing a row
+clears consent. Skipping every row hides the consent box and allows Build without it.
+Confirmation sends the original revision, checked hashes and unchecked name/hash pairs
+for this Build only. A Fill byte change keeps the selection and consent. Nothing is saved.

@@ -104,7 +104,7 @@ public sealed class ManagedApplicationStartupCoordinatorTests
         VersionManagementSnapshot initial = await experience.InitializeAsync(
             TestContext.Current.CancellationToken);
         Assert.Equal("before-ready", initial.State!.UpdateSource);
-        IDisposable launcherLease = store.HoldExternalWriter();
+        ReleaseWriter launcherLease = store.HoldExternalWriter();
         store.ReplaceDurableState(State("launcher-committed"));
 
         Task<VersionManagementSnapshot> waiting = experience.InitializeAfterManagedReadyAsync(
@@ -130,7 +130,7 @@ public sealed class ManagedApplicationStartupCoordinatorTests
             store,
             new EmptyCatalogSource(),
             new EmptyRepository());
-        using IDisposable launcherLease = store.HoldExternalWriter();
+        using ReleaseWriter launcherLease = store.HoldExternalWriter();
 
         VersionManagementSnapshot result = await experience.InitializeAsync(
             TestContext.Current.CancellationToken);
@@ -303,13 +303,13 @@ public sealed class ManagedApplicationStartupCoordinatorTests
 
         internal Task WaitObserved { get; private set; } = Task.CompletedTask;
 
-        internal IDisposable HoldExternalWriter()
+        internal ReleaseWriter HoldExternalWriter()
         {
             Assert.Equal(0, Interlocked.Exchange(ref _writerOwned, 1));
             var observed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             WaitObserved = observed.Task;
             _waitObserved = observed;
-            return new ReleaseExternalWriter(this);
+            return new ReleaseWriter(() => _ = Interlocked.Exchange(ref _writerOwned, 0));
         }
 
         private TaskCompletionSource? _waitObserved;
@@ -369,24 +369,8 @@ public sealed class ManagedApplicationStartupCoordinatorTests
 #pragma warning disable CA2000 // Ownership transfers to VersionManagerWriteLeaseResult.
             return new VersionManagerWriteLeaseResult(
                 VersionManagerWriteLeaseIssue.None,
-                new ReleaseOwnedWriter(this));
+                new ReleaseWriter(() => _ = Interlocked.Exchange(ref _writerOwned, 0)));
 #pragma warning restore CA2000
-        }
-
-        private sealed class ReleaseExternalWriter(DelayedLeaseStateStore owner) : IDisposable
-        {
-            public void Dispose()
-            {
-                _ = Interlocked.Exchange(ref owner._writerOwned, 0);
-            }
-        }
-
-        private sealed class ReleaseOwnedWriter(DelayedLeaseStateStore owner) : IDisposable
-        {
-            public void Dispose()
-            {
-                _ = Interlocked.Exchange(ref owner._writerOwned, 0);
-            }
         }
     }
 

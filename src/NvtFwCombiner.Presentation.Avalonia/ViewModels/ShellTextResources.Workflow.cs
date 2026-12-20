@@ -100,7 +100,10 @@ internal sealed partial class ShellTextResources
     public string CtrlRamFirmwareSubVersionByteLabel => Get(nameof(CtrlRamFirmwareSubVersionByteLabel));
     public string CtrlRamFirmwareVersionSourceDetail => Get(nameof(CtrlRamFirmwareVersionSourceDetail));
     public string CtrlRamFirmwareVersionEditUnavailableDetail => Get(nameof(CtrlRamFirmwareVersionEditUnavailableDetail));
-    public string CtrlRamFirmwareVersionInvalidByteDetail => Get(nameof(CtrlRamFirmwareVersionInvalidByteDetail));
+    public string FormatCtrlRamFirmwareVersionInvalidByteDetail(string version, string subversion)
+    {
+        return Format("CtrlRamFirmwareVersionInvalidByteDetail", version, subversion);
+    }
     public string AbCodeMergeTitle => Get(nameof(AbCodeMergeTitle));
     public string AbCodeMergeDetail => Get(nameof(AbCodeMergeDetail));
     public string AbSameTpOptionLabel => Get(nameof(AbSameTpOptionLabel));
@@ -161,6 +164,10 @@ internal sealed partial class ShellTextResources
     public string HexEditorContextSetToFfLabel => Get(nameof(HexEditorContextSetToFfLabel));
     public string HexEditorContextGoToBlockStartLabel => Get(nameof(HexEditorContextGoToBlockStartLabel));
     public string HexEditorContextGoToBlockEndLabel => Get(nameof(HexEditorContextGoToBlockEndLabel));
+    public string HexEditorDiscardCancelLabel => Get(nameof(HexEditorDiscardCancelLabel));
+    public string HexEditorDiscardConfirmLabel => Get(nameof(HexEditorDiscardConfirmLabel));
+    public string HexEditorDiscardDetail => Get(nameof(HexEditorDiscardDetail));
+    public string HexEditorDiscardTitle => Get(nameof(HexEditorDiscardTitle));
     public string HexEditorSourceReadyDetail => Get(nameof(HexEditorSourceReadyDetail));
     public string HexEditorSourceEmptyDetail => Get(nameof(HexEditorSourceEmptyDetail));
     public string HexEditorSaveCompletedDetail => Get(nameof(HexEditorSaveCompletedDetail));
