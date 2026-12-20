@@ -78,6 +78,11 @@ internal static class PinnedJsonCatalogLoader
         }
     }
 
+    internal static string ComputeSha256(ReadOnlySpan<byte> bytes)
+    {
+        return CanonicalSha256.Compute(bytes);
+    }
+
     internal static string ComputeCanonicalSha256(ReadOnlySpan<byte> bytes)
     {
         byte[]? normalizedBytes = null;
