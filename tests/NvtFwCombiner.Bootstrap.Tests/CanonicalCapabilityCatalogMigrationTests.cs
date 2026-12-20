@@ -490,38 +490,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Empty(standardIssues);
     }
 
-    private static CompiledComposition WithBundleContentHash(
-        CompiledComposition composition,
-        string contentHash)
-    {
-        V2CompiledCompositionDetails source = composition.V2Details;
-        V2CompilationProvenance provenance = source.Provenance;
-        var bundle = new ProfileBundleIdentity(
-            provenance.Bundle.BundleId,
-            provenance.Bundle.BundleVersion,
-            contentHash,
-            provenance.Bundle.TrustAnchorBindingId);
-        var changedProvenance = new V2CompilationProvenance(
-            bundle,
-            provenance.ProfileEntry,
-            provenance.Context,
-            provenance.Promotion,
-            provenance.ProfileEvidenceRefs,
-            provenance.ValidationRequirements,
-            provenance.RequiredCapabilities);
-        var details = new V2CompiledCompositionDetails(
-            composition.V2Details.ProfileId,
-            composition.V2Details.ProfileVersion,
-            composition.V2Details.ExperienceId,
-            composition.V2Details.CompositionKind,
-            changedProvenance,
-            source.InputContract,
-            source.RegionAccessContract,
-            source.OutputNamingRequirement,
-            source.IcNumberInputMode);
-        return CompiledComposition.CreateV2RuntimeExecutable(composition.Plan, details);
-    }
-
     private sealed class SingleCandidateSource(
         CanonicalCapabilityCatalogCandidate candidate) :
         ICanonicalCapabilityCatalogSource
