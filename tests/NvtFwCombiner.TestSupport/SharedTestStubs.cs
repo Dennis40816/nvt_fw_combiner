@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Diagnostics;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.TestSupport;
@@ -33,5 +34,37 @@ public sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
     public void Report(T value)
     {
         report(value);
+    }
+}
+
+/// <summary>Creates deterministic byte sequences for artifact tests.</summary>
+public static class TestByteSequence
+{
+    /// <summary>Creates bytes cycling through values from zero to 250.</summary>
+    public static byte[] Sequence(int length)
+    {
+        byte[] bytes = new byte[length];
+        for (int index = 0; index < bytes.Length; index++)
+        {
+            bytes[index] = checked((byte)(index % 251));
+        }
+
+        return bytes;
+    }
+}
+
+/// <summary>Rejects readiness refreshes in tests that do not use them.</summary>
+public sealed class UnsupportedReadinessProvider : IRuntimeDependencyReadinessProvider
+{
+    /// <summary>Gets the shared readiness provider.</summary>
+    public static UnsupportedReadinessProvider Instance { get; } = new();
+
+    /// <summary>Rejects an unsupported readiness refresh.</summary>
+    public ValueTask<RuntimeDependencyReadinessSnapshot> RefreshAsync(
+        RuntimeDependencyReadinessRequest request,
+        long generation,
+        CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException();
     }
 }
