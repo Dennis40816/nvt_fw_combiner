@@ -473,7 +473,8 @@ internal sealed partial class ReportReviewViewModel
             : classification switch
             {
                 OutputDifferenceClassifications.DeclaredReplacement => text.Format("ReportDifferenceReplacementReason",
-                    string.IsNullOrWhiteSpace(sectionLabel) ? text.Get("ReportDifferenceDefaultRange") : sectionLabel),
+                    string.IsNullOrWhiteSpace(sectionLabel) ? text.Get("ReportDifferenceDefaultRange")
+                        : sectionLabel == "DP payload" ? text.Get("ReportDifferenceDpPayload") : sectionLabel),
                 OutputDifferenceClassifications.PostbuildCrcHeader => text.Format("ReportDifferencePostbuildReason", NormalizePostbuildSectionForReason(sectionLabel)),
                 OutputDifferenceClassifications.PreservedReference => text.FormatInvariant("ReportDifferencePreservedReason", range, changedByteCount),
                 _ => text.FormatInvariant("ReportDifferenceUnknownReason", range, changedByteCount),

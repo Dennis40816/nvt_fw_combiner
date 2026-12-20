@@ -2409,7 +2409,7 @@ Select another IC.</value>
     <value>Select Save report.</value>
   </data>
   <data name="ReportCopyFailedTitle" xml:space="preserve">
-    <value>Report text could not be copied.</value>
+    <value>Report text could not be copied</value>
   </data>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
     <value>{0} expected / {1} review</value>
@@ -2620,7 +2620,7 @@ Review the ranges in Changes.</value>
     <value>The persisted range contains complete before/output bytes and aligned context.</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
-    <value>Hex Diff cannot be shown.
+    <value>Hex Diff cannot be shown
 Reported output size: {0} bytes.
 Load a report with valid output bounds and ranges.</value>
   </data>
@@ -2640,9 +2640,9 @@ Load a report with valid output bounds and ranges.</value>
     <value>Address {0}, output {1}, original 0x{2:X2}, {3}.</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
-    <value>The session bytes do not match this report.
-Report: run {0}, {1} bytes, SHA-256 {2}; session: run {3}, {4} bytes, SHA-256 {5}; using the persisted range.
-Inspect the persisted range in Hex Diff.</value>
+    <value>The session bytes do not match this report
+Report {0}: {1} bytes, SHA-256 {2}.
+Session {3}: {4} bytes, SHA-256 {5}. Inspect the persisted range in Hex Diff.</value>
   </data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>Hex Diff unavailable</value>
@@ -2657,7 +2657,7 @@ Inspect the persisted range in Hex Diff.</value>
     <value>{0} stored locally</value>
   </data>
   <data name="ReportHistoryStorageWarning" xml:space="preserve">
-    <value>Report history is using a lot of local storage.
+    <value>Report history is using a lot of local storage
 Stored: {0}; warning threshold: {1}.
 Select Clear all to free space.</value>
   </data>
@@ -2704,7 +2704,7 @@ Select Clear all to free space.</value>
     <value>The report could not be read.</value>
   </data>
   <data name="ReportIssueToast" xml:space="preserve">
-    <value>The report could not be loaded.
+    <value>The report could not be loaded
 Source: {0}; an error entry was created.
 Open the error entry in Run reports.</value>
   </data>
@@ -2718,7 +2718,7 @@ Open the error entry in Run reports.</value>
     <value>The report could not be loaded</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
-    <value>The report could not be loaded.
+    <value>The report could not be loaded
 Select Load report to choose another file.</value>
   </data>
   <data name="ReportLoadMore" xml:space="preserve">
@@ -2833,14 +2833,14 @@ Select Load report to choose another file.</value>
     <value>Runtime invocation {0}</value>
   </data>
   <data name="ReportSaveFailedToast" xml:space="preserve">
-    <value>The report could not be saved.
+    <value>The report could not be saved
 Select Save report to try again.</value>
   </data>
   <data name="ReportSavedToast" xml:space="preserve">
     <value>Report saved: {0}</value>
   </data>
   <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
-    <value>Report replacement may leave an incomplete file if interrupted.
+    <value>Report replacement may leave an incomplete file if interrupted
 Destination: {0}; saved through the storage provider.
 Save a local copy.</value>
   </data>
@@ -4125,12 +4125,12 @@ Choose an available input area.</value>
     <value>Select Load report to try again.</value>
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
-    <value>The report could not be loaded.
+    <value>The report could not be loaded
 Report: {0}.
 Select Load report to choose another file.</value>
   </data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
-    <value>The report could not be saved.
+    <value>The report could not be saved
 Destination: {0}.
 Select Save report to try again.</value>
   </data>
@@ -4152,7 +4152,7 @@ Select Save report to try again.</value>
 Open the Raw tab to inspect the report.</value>
   </data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
-    <value>This range cannot be replayed.
+    <value>This range cannot be replayed
 Range: {0} in {1}; complete replay bytes are unavailable.
 Load a report with complete range bytes.</value>
   </data>
@@ -4175,7 +4175,7 @@ Load a report with complete range bytes.</value>
     <value>The report retains the complete changed range and up to two aligned context rows on each side.</value>
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
-    <value>A saved report could not be opened.
+    <value>A saved report could not be opened
 Source: {0}.
 Load the original report file.</value>
   </data>
@@ -4227,4 +4227,5 @@ Reopen Build settings.</value>
   <data name="ReportContextFacts" xml:space="preserve"><value>IC: {0}; profile: {1}; mode: {2}.</value></data>
   <data name="ReportUnknownWarning" xml:space="preserve"><value>A warning was recorded in this report</value></data>
   <data name="ReportOutputBytes" xml:space="preserve"><value>{0} bytes</value></data>
+  <data name="ReportDifferenceDpPayload" xml:space="preserve"><value>DP payload</value></data>
 </root>

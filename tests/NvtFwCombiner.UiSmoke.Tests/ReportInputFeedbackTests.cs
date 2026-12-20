@@ -50,7 +50,8 @@ public sealed class ReportInputFeedbackTests
             Assert.Contains(original.Code, row.CodeBlock, StringComparison.Ordinal);
             Assert.Equal((row.Title, row.Detail, row.Meta, row.CodeBlock),
                 (reopened.Title, reopened.Detail, reopened.Meta, reopened.CodeBlock));
-            Assert.Contains("Build", row.Detail, StringComparison.Ordinal);
+            Assert.Contains(chinese && index >= 3 ? ShellTextResources.For(language).BuildActionLabel : "Build",
+                row.Detail, StringComparison.Ordinal);
             Assert.DoesNotContain(original.Code, row.Detail, StringComparison.Ordinal);
         }
         Assert.Equal(3, live.WarningCount);

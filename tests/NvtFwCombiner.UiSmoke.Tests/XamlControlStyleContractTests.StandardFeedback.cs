@@ -19,7 +19,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Production report templates expose the concise summary and preserve visible original diagnostics.</summary>
+    /// <summary>Production report templates expose the summary and reveal original diagnostics only on demand.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -67,6 +67,18 @@ public sealed partial class XamlControlStyleContractTests
             content.ContentTemplate = Assert.IsType<IDataTemplate>(issueTemplate, exactMatch: false);
             content.Content = presentation.LoadedReport.Issues[1];
             Dispatcher.UIThread.RunJobs();
+            Expander disclosure = Assert.Single(content.GetVisualDescendants().OfType<Expander>());
+            Assert.Contains("inlineDisclosure", disclosure.Classes);
+            Assert.False(disclosure.IsExpanded);
+            Assert.Equal(presentation.LoadedReport.Issues[1].CodeBlockLabel, disclosure.Header);
+            Assert.DoesNotContain(content.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.IsEffectivelyVisible && block.Text == presentation.LoadedReport.Issues[1].CodeBlock);
+            ToggleButton toggle = Assert.Single(disclosure.GetVisualDescendants().OfType<ToggleButton>());
+            Assert.True(toggle.Focus());
+            host.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            host.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(disclosure.IsExpanded);
             TextBlock raw = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.Text == presentation.LoadedReport.Issues[1].CodeBlock);
             Assert.True(raw.IsEffectivelyVisible);

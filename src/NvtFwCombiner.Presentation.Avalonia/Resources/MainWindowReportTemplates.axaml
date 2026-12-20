@@ -100,10 +100,11 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <StackPanel Margin="0,4,0,0" Spacing="{DynamicResource NfcSpace4}" IsVisible="{Binding HasCodeBlock}">
-        <TextBlock Classes="fieldLabel" Text="{Binding CodeBlockLabel}" />
-        <TextBlock Classes="technicalDetail" Text="{Binding CodeBlock}" TextWrapping="Wrap" />
-      </StackPanel>
+      <Expander Margin="0,4,0,0" Classes="inlineDisclosure" Header="{Binding CodeBlockLabel}" IsExpanded="False" IsVisible="{Binding HasCodeBlock}">
+        <ScrollViewer MaxHeight="160" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">
+          <TextBlock Classes="technicalDetail" Text="{Binding CodeBlock}" TextWrapping="Wrap" />
+        </ScrollViewer>
+      </Expander>
     </StackPanel>
   </Border>
 </DataTemplate>

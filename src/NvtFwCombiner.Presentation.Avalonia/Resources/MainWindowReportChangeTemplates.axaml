@@ -97,7 +97,8 @@
       AutomationProperties.Name="{Binding AccessibleLabel}"
       AutomationProperties.HelpText="{Binding Reason}"
       Spacing="{DynamicResource NfcSpace8}"
-      ToolTip.Tip="{Binding Tooltip}">
+      ToolTip.Tip="{Binding Tooltip}"
+      ToolTip.Placement="BottomEdgeAlignedRight">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
       <TextBlock Classes="bodyStrongText" FontSize="{DynamicResource NfcFontSize13}" VerticalAlignment="Center" Text="{Binding ChangedSummary}" />
       <Label
@@ -125,7 +126,7 @@
         </StackPanel>
       </StackPanel>
     </Border>
-    <TextBlock Classes="technicalCaption" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding $self.Text}" AutomationProperties.Name="{Binding $self.Text}">
+    <TextBlock Classes="technicalCaption" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding $self.Text}" ToolTip.Placement="BottomEdgeAlignedRight" AutomationProperties.Name="{Binding $self.Text}">
       <TextBlock.Text>
         <MultiBinding StringFormat="{}{0} · {1}">
           <Binding Path="OutputSpaceId" /><Binding Path="TraceId" />

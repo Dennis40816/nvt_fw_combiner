@@ -56,6 +56,12 @@ public sealed class ReportImportOutcomeControlTests
                 item => item.Classes.Contains("cardTitle") && item.Text == shell.Reports.LoadedReport.OutcomeTitle);
             Assert.True(title.IsEffectivelyVisible);
             Assert.DoesNotContain("error", title.Classes);
+            Expander summary = Assert.Single(icon.GetVisualAncestors().OfType<Expander>());
+            summary.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            _ = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                item => item.IsEffectivelyVisible && item.Text == shell.Reports.LoadedReport.OutcomeDetail);
+            Assert.Empty(shell.Reports.LoadedReport.ByteDifferenceDetail);
             if (severity is not null)
             {
                 Assert.Contains("Original issue", Assert.Single(shell.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);

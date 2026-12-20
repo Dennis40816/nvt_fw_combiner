@@ -1448,7 +1448,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>輸入檔在檢查後已變更</value>
   </data>
   <data name="InputIssueChangedDetail" xml:space="preserve">
-    <value>目前輸入與先前檢查的檔案不一致。請重新選擇並檢查目前的檔案，再重試 Build。</value>
+    <value>目前輸入與先前檢查的檔案不一致。請重新選擇並檢查目前的檔案，再重試「建立」。</value>
   </data>
   <data name="InputIssueCheckBin" xml:space="preserve">
     <value>請確認這是預期的 BIN。</value>
@@ -1457,7 +1457,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>不接受此副檔名，請選擇使用允許副檔名的檔案。</value>
   </data>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
-    <value>此輸入不接受該副檔名；請選擇相容的 BIN，再重試 Build。</value>
+    <value>此輸入不接受該副檔名；請選擇相容的 BIN，再重試「建立」。</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
@@ -1469,7 +1469,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>缺少必要輸入檔</value>
   </data>
   <data name="InputIssueMissingDetail" xml:space="preserve">
-    <value>缺少必要輸入。請選擇目前 IC/profile 所需的 BIN，再重試 Build。</value>
+    <value>缺少必要輸入。請選擇目前 IC/profile 所需的 BIN，再重試「建立」。</value>
   </data>
   <data name="InputIssueNonblocking" xml:space="preserve">
     <value>不會阻擋 Build。</value>
@@ -1490,13 +1490,13 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>輸入檔大小不符</value>
   </data>
   <data name="InputIssueSizeMismatchDetail" xml:space="preserve">
-    <value>BIN 大小不符合所選 IC/profile。請選擇正確容量的檔案，再重試 Build；不要自行猜測補齊或截斷。</value>
+    <value>BIN 大小不符合所選 IC/profile。請選擇正確容量的檔案，再重試「建立」；不要自行猜測補齊或截斷。</value>
   </data>
   <data name="InputIssueTooShort" xml:space="preserve">
     <value>輸入檔太短</value>
   </data>
   <data name="InputIssueTooShortDetail" xml:space="preserve">
-    <value>BIN 太短，未涵蓋必要的來源範圍。請選擇完整且相容的 BIN，再重試 Build。</value>
+    <value>BIN 太短，未涵蓋必要的來源範圍。請選擇完整且相容的 BIN，再重試「建立」。</value>
   </data>
   <data name="InputIssueTpChipCountRequired" xml:space="preserve">
     <value>TP 韌體的 IC 數量為零，請選擇 IC 數量有效的 BIN。</value>
@@ -1520,7 +1520,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無法讀取輸入檔</value>
   </data>
   <data name="InputIssueUnreadableDetail" xml:space="preserve">
-    <value>無法讀取輸入檔。請確認路徑存在且有讀取權限，重新選擇檔案後再重試 Build。</value>
+    <value>無法讀取輸入檔。請確認路徑存在且有讀取權限，重新選擇檔案後再重試「建立」。</value>
   </data>
   <data name="InputWord" xml:space="preserve">
     <value>輸入</value>
@@ -2409,10 +2409,10 @@ IC：{0}。模式：{1}。
     <value>請選擇「儲存報告」。</value>
   </data>
   <data name="ReportCopyFailedTitle" xml:space="preserve">
-    <value>無法複製報告文字。</value>
+    <value>無法複製報告文字</value>
   </data>
   <data name="ReportDifferenceAcceptedAndReviewCount" xml:space="preserve">
-    <value>{0} 預期 / {1} 待檢查</value>
+    <value>{0} 預期 / {1} 待審查</value>
   </data>
   <data name="ReportDifferenceAfterBytes" xml:space="preserve">
     <value>變更後位元組</value>
@@ -2466,13 +2466,13 @@ IC：{0}。模式：{1}。
     <value>{0} 筆預期欄位更新</value>
   </data>
   <data name="ReportDifferenceFieldUpdatesAndReview" xml:space="preserve">
-    <value>{0} 筆預期，{1} 筆需檢查</value>
+    <value>{0} 筆預期，{1} 筆需審查</value>
   </data>
   <data name="ReportDifferenceHeaderRefresh" xml:space="preserve">
     <value>標頭 / CRC 更新</value>
   </data>
   <data name="ReportDifferenceNeedsReview" xml:space="preserve">
-    <value>包含需要檢查的差異</value>
+    <value>包含需要審查的差異</value>
   </data>
   <data name="ReportDifferenceNoChanges" xml:space="preserve">
     <value>沒有輸出差異</value>
@@ -2511,14 +2511,14 @@ IC：{0}。模式：{1}。
     <value>來源位元組已複製至{0}。</value>
   </data>
   <data name="ReportDifferenceReviewBadge" xml:space="preserve">
-    <value>待檢查</value>
+    <value>待審查</value>
   </data>
   <data name="ReportDifferenceReviewDetail" xml:space="preserve">
     <value>預期變更：{0} / {1} 項。
-請在「差異」中檢查各範圍。</value>
+請在「差異」中審查各範圍。</value>
   </data>
   <data name="ReportDifferenceReviewRequired" xml:space="preserve">
-    <value>輸出變更需要檢查</value>
+    <value>輸出變更需要審查</value>
   </data>
   <data name="ReportDifferenceSubjectId" xml:space="preserve">
     <value>欄位 ID</value>
@@ -2548,7 +2548,7 @@ IC：{0}。模式：{1}。
     <value>輸入 BIN 不符合所需大小</value>
   </data>
   <data name="ReportFixInputSizeHint" xml:space="preserve">
-    <value>請選擇涵蓋所需範圍的 BIN，再重試 Build。</value>
+    <value>請選擇涵蓋所需範圍的 BIN，再重試「建立」。</value>
   </data>
   <data name="ReportFixIssueHint" xml:space="preserve">
     <value>請在「問題」中開啟第一則問題。</value>
@@ -2620,7 +2620,7 @@ IC：{0}。模式：{1}。
     <value>報告範圍已保留完整變更前／輸出位元組與對齊前後文。</value>
   </data>
   <data name="ReportHexDiffInvalidRange" xml:space="preserve">
-    <value>無法顯示十六進位差異。
+    <value>無法顯示十六進位差異
 報告中的輸出大小：{0} 位元組。
 請載入輸出邊界與範圍有效的報告。</value>
   </data>
@@ -2640,9 +2640,9 @@ IC：{0}。模式：{1}。
     <value>位址 {0}，輸出 {1}，原始值 0x{2:X2}，{3}。</value>
   </data>
   <data name="ReportHexDiffSessionMismatch" xml:space="preserve">
-    <value>本次工作階段的位元組與報告不符。
-報告：執行 {0}，{1} 位元組，SHA-256 {2}；工作階段：執行 {3}，{4} 位元組，SHA-256 {5}；目前使用報告保留的範圍。
-請在十六進位差異中檢查報告保留的範圍。</value>
+    <value>本次工作階段的位元組與報告不符
+報告 {0}：{1} 位⁠元⁠組，SHA-256 {2}。
+本次 {3}：{4} 位⁠元⁠組，SHA-256 {5}。請在十六進位差異中檢查報告保留的範圍。</value>
   </data>
   <data name="ReportHexDiffUnavailable" xml:space="preserve">
     <value>無法使用十六進位差異</value>
@@ -2657,7 +2657,7 @@ IC：{0}。模式：{1}。
     <value>{0} 儲存在本機</value>
   </data>
   <data name="ReportHistoryStorageWarning" xml:space="preserve">
-    <value>報告歷史紀錄佔用了較多本機儲存空間。
+    <value>報告歷史紀錄佔用了較多本機儲存空間
 已儲存：{0}；警告門檻：{1}。
 請選擇「清除全部」釋放空間。</value>
   </data>
@@ -2704,7 +2704,7 @@ IC：{0}。模式：{1}。
     <value>無法讀取報告。</value>
   </data>
   <data name="ReportIssueToast" xml:space="preserve">
-    <value>無法載入報告。
+    <value>無法載入報告
 來源：{0}；已建立錯誤紀錄。
 請在「執行報告」中開啟該錯誤紀錄。</value>
   </data>
@@ -2718,7 +2718,7 @@ IC：{0}。模式：{1}。
     <value>無法載入報告</value>
   </data>
   <data name="ReportLoadFailedToast" xml:space="preserve">
-    <value>無法載入報告。
+    <value>無法載入報告
 請選擇「載入報告」並選取其他檔案。</value>
   </data>
   <data name="ReportLoadMore" xml:space="preserve">
@@ -2833,14 +2833,14 @@ IC：{0}。模式：{1}。
     <value>實際呼叫 {0}</value>
   </data>
   <data name="ReportSaveFailedToast" xml:space="preserve">
-    <value>無法儲存報告。
+    <value>無法儲存報告
 請選擇「儲存報告」重試。</value>
   </data>
   <data name="ReportSavedToast" xml:space="preserve">
     <value>報告已儲存：{0}</value>
   </data>
   <data name="ReportSavedWithCleanupWarning" xml:space="preserve">
-    <value>取代報告時若中斷，可能留下不完整的檔案。
+    <value>取代報告時若中斷，可能留下不完整的檔案
 目的地：{0}；已透過儲存提供者儲存。
 請另存本機副本。</value>
   </data>
@@ -4125,12 +4125,12 @@ IC：{0}。模式：{1}。
     <value>請選擇「載入報告」重試。</value>
   </data>
   <data name="ReportLoadFailedSourceToast" xml:space="preserve">
-    <value>無法載入報告。
+    <value>無法載入報告
 報告：{0}。
 請選擇「載入報告」並選取其他檔案。</value>
   </data>
   <data name="ReportSaveFailedDestinationToast" xml:space="preserve">
-    <value>無法儲存報告。
+    <value>無法儲存報告
 目的地：{0}。
 請選擇「儲存報告」重試。</value>
   </data>
@@ -4152,7 +4152,7 @@ IC：{0}。模式：{1}。
 請開啟「原始資料」分頁檢查報告。</value>
   </data>
   <data name="ReportHexDiffMissingReplay" xml:space="preserve">
-    <value>無法重現此範圍。
+    <value>無法重現此範圍
 範圍：{1} 中的 {0}；未保留完整的重現位元組。
 請載入保留完整範圍位元組的報告。</value>
   </data>
@@ -4163,7 +4163,7 @@ IC：{0}。模式：{1}。
     <value>預期</value>
   </data>
   <data name="ReportHexDiffRangeReview" xml:space="preserve">
-    <value>待檢查</value>
+    <value>待審查</value>
   </data>
   <data name="ReportHexDiffRangeAccepted" xml:space="preserve">
     <value>所選設定檔已接受此範圍。</value>
@@ -4175,7 +4175,7 @@ IC：{0}。模式：{1}。
     <value>報告已保留完整變更範圍與前後各最多兩列對齊的前後文。</value>
   </data>
   <data name="ReportHistoryOpenFailed" xml:space="preserve">
-    <value>無法開啟已儲存的報告。
+    <value>無法開啟已儲存的報告
 來源：{0}。
 請載入原始報告檔。</value>
   </data>
@@ -4227,4 +4227,5 @@ IC：{0}。模式：{1}。
   <data name="ReportContextFacts" xml:space="preserve"><value>IC：{0}；設定檔：{1}；模式：{2}。</value></data>
   <data name="ReportUnknownWarning" xml:space="preserve"><value>此報告記錄了一則警告</value></data>
   <data name="ReportOutputBytes" xml:space="preserve"><value>{0} 位元組</value></data>
+  <data name="ReportDifferenceDpPayload" xml:space="preserve"><value>DP 取代資料</value></data>
 </root>

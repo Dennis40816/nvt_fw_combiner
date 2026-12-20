@@ -32,6 +32,15 @@ public sealed partial class ReportReviewHistoryTests
         Assert.NotEmpty(reports.ReportLoadFailureReason!);
         reports.NotifyReportLoadFailed("picker failure");
         Assert.Equal(text.Get("ReportLoadFailedToast"), reports.ReportToastText);
+        string[] headlineKeys = ["ReportLoadFailedToast", "ReportLoadFailedSourceToast", "ReportIssueToast",
+            "ReportSaveFailedToast", "ReportSaveFailedDestinationToast", "ReportSavedWithCleanupWarning",
+            "ReportCopyFailedTitle", "ReportHistoryStorageWarning", "ReportHistoryOpenFailed",
+            "ReportHexDiffMissingReplay", "ReportHexDiffInvalidRange", "ReportHexDiffSessionMismatch"];
+        Assert.All(headlineKeys, key =>
+        {
+            string headline = text.Get(key).Split('\n')[0];
+            Assert.False(headline.EndsWith('.') || headline.EndsWith('。'), headline);
+        });
         reports.NotifyReportSaveFailed("destination.json");
         Assert.Equal(text.Format("ReportSaveFailedDestinationToast", "destination.json"), reports.ReportToastText);
         Assert.DoesNotContain("raw save failure", reports.ReportToastText, StringComparison.Ordinal);
@@ -211,6 +220,10 @@ public sealed partial class ReportReviewHistoryTests
         hashRange["AfterHexPreview"] = null;
         var hashReport = ReportReviewViewModel.FromJson(hashes.ToJsonString(), "hash-only.json", language: language);
         ReportLineViewModel hashRow = Assert.Single(hashReport.OutputDifferences);
+        Assert.Equal(chinese ? "來源位元組已複製至DP 取代資料。" : "Source bytes copied into DP payload.", hashRow.Reason);
+        Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceReviewRequired"), StringComparison.Ordinal);
+        Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceReviewBadge"), StringComparison.Ordinal);
+        Assert.Contains(chinese ? "審查" : "review", text.Get("ReportDifferenceNeedsReview"), StringComparison.Ordinal);
         Assert.Equal(ReportReviewViewModel.Shorten(hashRange["BeforeSha256"]!.GetValue<string>(), 16), hashRow.BeforeValue);
         Assert.Equal(ReportReviewViewModel.Shorten(hashRange["AfterSha256"]!.GetValue<string>(), 16), hashRow.AfterValue);
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();

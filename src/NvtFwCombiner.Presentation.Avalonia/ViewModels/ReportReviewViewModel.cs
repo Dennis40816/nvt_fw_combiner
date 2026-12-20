@@ -134,7 +134,7 @@ internal sealed partial class ReportReviewViewModel
             NextStepTitle = text.Get("ReportInspectRaw");
             NextStepDetail = text.Get("ReportRawHint");
             ByteDifferenceTitle = text.Get("UnknownLabel");
-            ByteDifferenceDetail = OutcomeDetail;
+            ByteDifferenceDetail = string.Empty;
             ByteDifferenceMeta = OutcomeMeta;
         }
     }
