@@ -739,9 +739,6 @@ Review Build status.</value>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
   </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>Display-only alias</value>
-  </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
   </data>
@@ -1394,17 +1391,17 @@ Trailing {2} will be ignored.</value>
     <value>No run yet</value>
   </data>
   <data name="InitializerCapacityInvalid" xml:space="preserve">
-    <value>The output length is invalid.
+    <value>The output length is invalid
 Entered output length: “{0}”. A positive byte count is required.
 Enter a positive output length.</value>
   </data>
   <data name="InitializerCapacityUnsupported" xml:space="preserve">
-    <value>The output length is too large.
+    <value>The output length is too large
 Entered output length: “{0}”. Maximum: {1} bytes (0x{1:X}).
 Enter a smaller output length.</value>
   </data>
   <data name="InitializerFillByteInvalid" xml:space="preserve">
-    <value>The fill byte is invalid.
+    <value>The fill byte is invalid
 Entered fill byte: “{0}”. Expected: one byte from 0x00 to 0xFF.
 Enter a valid fill byte.</value>
   </data>
@@ -1774,9 +1771,6 @@ Enter a valid fill byte.</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>Partially replaced</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM detail</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -1850,9 +1844,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>Technical details</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} ranges</value>
@@ -1942,37 +1933,37 @@ Change one mapping’s Start or Length to remove the overlap.</value>
     <value>Output range will be written from {0}.</value>
   </data>
   <data name="OutputDeliveryDestinationInvalid" xml:space="preserve">
-    <value>The output destination is invalid.
+    <value>The output destination is invalid
 Parent folder: {0}. Bundle folder: {1}.
 Choose another destination.</value>
   </data>
   <data name="OutputDeliveryFolderNameInvalid" xml:space="preserve">
-    <value>The bundle folder name is invalid.
+    <value>The bundle folder name is invalid
 Entered folder name: “{1}”.
 Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
-    <value>A file or folder name is invalid.
+    <value>A file or folder name is invalid
 Entered names: {2}.
 Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
-    <value>A file or folder name is reserved by Windows.
+    <value>A file or folder name is reserved by Windows
 Entered names: {2}.
 Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
-    <value>The destination folder cannot be used.
+    <value>The destination folder cannot be used
 Parent folder: {0}.
 Choose another parent folder.</value>
   </data>
   <data name="OutputDeliveryPathTooLong" xml:space="preserve">
-    <value>A destination name or path is too long.
+    <value>A destination name or path is too long
 Parent folder: {0}. Bundle folder: {1}.
 Shorten a destination name.</value>
   </data>
   <data name="OutputDeliveryProtectedAlias" xml:space="preserve">
-    <value>The destination conflicts with an input file.
+    <value>The destination conflicts with an input file
 Parent folder: {0}. Bundle folder: {1}.
 Choose another parent folder.</value>
   </data>
@@ -2153,9 +2144,9 @@ Map ID: {0}</value>
     <value>TP firmware (TPFW)</value>
   </data>
   <data name="OutputDeliveryAdditionalUnavailable" xml:space="preserve">
-    <value>A code cannot be exported by itself.
+    <value>A code cannot be exported by itself
 IC: {0}.
-Turn off “Also export A code only”.</value>
+Export the main output without a separate A code file.</value>
   </data>
   <data name="OutputDeliveryAdditionalLabel" xml:space="preserve">
     <value>Also export A code only</value>
@@ -2167,7 +2158,7 @@ Turn off “Also export A code only”.</value>
     <value>Choose parent folder</value>
   </data>
   <data name="OutputDeliveryDestinationRequired" xml:space="preserve">
-    <value>The bundle destination is incomplete.
+    <value>The bundle destination is incomplete
 The parent folder or the bundle folder name is empty.
 Complete the bundle destination.</value>
   </data>
@@ -2193,7 +2184,7 @@ Complete the bundle destination.</value>
     <value>Bundle folder name</value>
   </data>
   <data name="OutputDeliveryNameRestored" xml:space="preserve">
-    <value>The edited name was not applied.
+    <value>The edited name was not applied
 {0}: entered “{1}”; restored “{2}”.
 Enter a different name.</value>
   </data>
@@ -2213,7 +2204,7 @@ Enter a different name.</value>
     <value>{0} input sources</value>
   </data>
   <data name="OutputDeliveryStaleAcceptedSession" xml:space="preserve">
-    <value>The accepted inputs have changed.
+    <value>The accepted inputs have changed
 Close Build settings and build again.</value>
   </data>
   <data name="OutputDeliverySummary" xml:space="preserve">
@@ -2235,12 +2226,12 @@ Close Build settings and build again.</value>
     <value>Finish editing fill byte</value>
   </data>
   <data name="OutputFillByteValidation" xml:space="preserve">
-    <value>The fill byte is incomplete or invalid.
+    <value>The fill byte is incomplete or invalid
 Entered hex digits: “{0}”. Expected: two digits from 00 to FF.
 Enter two valid hex digits.</value>
   </data>
   <data name="OutputFillByteFix" xml:space="preserve">
-    <value>The fill byte is invalid.
+    <value>The fill byte is invalid
 Entered hex digits: “{0}”. Expected: two digits from 00 to FF.
 Correct the fill byte.</value>
   </data>
@@ -2351,9 +2342,6 @@ Correct the fill byte.</value>
   </data>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>Refreshing…</value>
-  </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>Remove mapping</value>
   </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} replaceable areas. Add files only for areas you want to change.</value>
@@ -3669,9 +3657,6 @@ Select another IC.</value>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>Target start</value>
-  </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>Targets</value>
   </data>
@@ -4081,9 +4066,9 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
-  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length.
+  <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Scripts changed the output length
 Mapping output: {0} bytes. Script output: {1} bytes.
-Confirm to publish this output.</value></data>
+Select “{2}” to publish this output.</value></data>
   <data name="ScriptRunRefused" xml:space="preserve"><value>Global scripts did not complete</value></data>
   <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>No output was published. Check the scripts and interpreter settings, then start a new Build and confirm the current versions.</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
@@ -4143,34 +4128,34 @@ Choose an available input area.</value>
   <data name="MemoryEndFlagRuleMissing" xml:space="preserve"><value>rule position not provided</value></data>
   <data name="MemoryEndFlagMatches" xml:space="preserve"><value>matches rule position</value></data>
   <data name="MemoryEndFlagSource" xml:space="preserve"><value>source file position</value></data>
-  <data name="RuleVersionTwo" xml:space="preserve"><value>This Saved Rule format is not supported.
+  <data name="RuleVersionTwo" xml:space="preserve"><value>This Saved Rule format is not supported
 Read format: 2.0. Required format: 3.0.
 Open a rule saved in 3.0 format.</value></data>
-  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>Saved Rule scripts are not supported.
+  <data name="RuleScriptsUnsupported" xml:space="preserve"><value>Saved Rule scripts are not supported
 Scripts in this rule: {0}.
 Remove the listed scripts from the rule.</value></data>
-  <data name="RuleSelectIc" xml:space="preserve"><value>The Saved Rule is for a different IC.
+  <data name="RuleSelectIc" xml:space="preserve"><value>The Saved Rule is for a different IC
 Rule IC: {0}. Selected IC: {1}.
 Select {0}.</value></data>
-  <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN.
+  <data name="RuleDestinationInput" xml:space="preserve"><value>The rule destination is a selected input BIN
 Destination: {0}.
 Choose another save location.</value></data>
-  <data name="RuleWriteFailed" xml:space="preserve"><value>The Saved Rule could not be saved.
+  <data name="RuleWriteFailed" xml:space="preserve"><value>The Saved Rule could not be saved
 Destination: {0}.
 Choose another save location.</value></data>
-  <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used.
+  <data name="RuleInvalid" xml:space="preserve"><value>The Saved Rule could not be used
 Reported location: {0}.
 Review the reported location in the rule file.</value></data>
-  <data name="RuleMissingBin" xml:space="preserve"><value>An input BIN is missing.
+  <data name="RuleMissingBin" xml:space="preserve"><value>An input BIN is missing
 Slot: “{0}”. No BIN is selected.
 Select a BIN for this slot.</value></data>
   <data name="OpenRule" xml:space="preserve"><value>Open rule</value></data>
   <data name="SaveRule" xml:space="preserve"><value>Save rule</value></data>
   <data name="RuleReplacePrompt" xml:space="preserve"><value>Opening a rule replaces the current sources.</value></data>
-  <data name="RuleRangesRequired" xml:space="preserve"><value>The rule is not ready to save.
+  <data name="RuleRangesRequired" xml:space="preserve"><value>The rule is not ready to save
 Review the rule settings.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
-  <data name="RuleActionFailed" xml:space="preserve"><value>The rule action could not be completed.
+  <data name="RuleActionFailed" xml:space="preserve"><value>The rule action could not be completed
 Retry the same rule action.</value></data>
   <data name="ReplaceSelectionIncomplete" xml:space="preserve">
     <value>Required inputs are incomplete.

@@ -47,6 +47,13 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(supported, option.IsEnabled);
             Assert.False(option.IsChecked);
             Assert.Equal(supported ? null : vm.Text.Format(reason, ic), ToolTip.GetTip(option));
+            if (!supported)
+            {
+                Assert.Equal(chinese
+                    ? "請匯出主要輸出，不另存純 A code 檔案。"
+                    : "Export the main output without a separate A code file.",
+                    ((string)ToolTip.GetTip(option)!).Split('\n')[2]);
+            }
             ToolTip.SetShowDelay(option, 0);
             window.MouseMove(new Point(1, 1));
             window.MouseMove(option.TranslatePoint(new Point(option.Bounds.Width / 2, option.Bounds.Height / 2), window)!.Value);

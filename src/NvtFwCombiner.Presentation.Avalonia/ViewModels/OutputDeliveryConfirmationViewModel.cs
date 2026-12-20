@@ -1,3 +1,4 @@
+using System.Globalization;
 using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -540,9 +541,11 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private string FormatDestinationIssue(string key)
     {
+        bool chinese = Text.Language == ShellLanguage.ChineseTraditional;
+        string quotes = chinese ? "「{0}」" : "“{0}”";
         return Text.Format(key, ParentDirectory, BundleFolderName,
-            string.Join(", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
-                BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => $"“{name}”")));
+            string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
+                BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => string.Format(CultureInfo.InvariantCulture, quotes, name))));
     }
 
     public string FillByteValidationMessage => Text.Format("OutputFillByteValidation", FillByteOptions?.CustomText);

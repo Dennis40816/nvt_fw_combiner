@@ -7,6 +7,34 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class OutputConfirmationTests
 {
+    /// <summary>Build settings and Saved Rule diagnostics use headlines and name the available action.</summary>
+    [Fact]
+    public void LocalizedMessageHeadlinesAndNextStepsMatchTheControls()
+    {
+        string[] keys =
+        [
+            "InitializerCapacityInvalid", "InitializerCapacityUnsupported", "InitializerFillByteInvalid",
+            "OutputDeliveryDestinationInvalid", "OutputDeliveryFolderNameInvalid", "OutputDeliveryNameInvalid",
+            "OutputDeliveryNameReserved", "OutputDeliveryParentInvalid", "OutputDeliveryPathTooLong",
+            "OutputDeliveryProtectedAlias", "OutputDeliveryAdditionalUnavailable", "OutputDeliveryDestinationRequired",
+            "OutputDeliveryNameRestored", "OutputDeliveryStaleAcceptedSession", "OutputFillByteValidation",
+            "OutputFillByteFix", "ScriptOutputLengthWarning", "RuleVersionTwo", "RuleScriptsUnsupported",
+            "RuleSelectIc", "RuleDestinationInput", "RuleWriteFailed", "RuleInvalid", "RuleMissingBin",
+            "RuleRangesRequired", "RuleActionFailed",
+        ];
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            ShellTextResources text = ShellTextResources.For(language);
+            foreach (string key in keys)
+            {
+                string headline = text.Get(key).Split('\n')[0];
+                Assert.False(headline.EndsWith('.') || headline.EndsWith('。'), key);
+            }
+            Assert.Contains(text.OutputDeliveryConfirmLabel, text.FormatScriptOutputLengthWarning(8, 9), StringComparison.Ordinal);
+            Assert.Contains("IC", text.Get("RuleSelectIc"), StringComparison.Ordinal);
+        }
+    }
+
     /// <summary>Typed destination refusals show current facts without leaking adapter messages or codes.</summary>
     [AvaloniaTheory]
     [InlineData("bundle-destination.name.invalid", "OutputDeliveryNameInvalid")]
@@ -23,6 +51,7 @@ public sealed partial class OutputConfirmationTests
         DelayedConfirmationNaming naming = new(host.CompositionOutputNaming) { DestinationIssueCode = code };
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
+            bool chinese = language == ShellLanguage.ChineseTraditional;
             ShellTextResources text = ShellTextResources.For(language);
             OutputDeliveryConfirmationViewModel vm = new(naming, () => text);
             vm.Open(new(proposal, false, null, () => true, null, null, null, _ => Task.CompletedTask));
@@ -31,7 +60,10 @@ public sealed partial class OutputConfirmationTests
             vm.SetBundleFolderName("release");
 
             Assert.False(vm.CanConfirm);
-            Assert.Equal(text.Format(key, workspace.Root, "release", $"“{vm.DeliveryOutputFileName}”, “release”"),
+            Assert.Equal(chinese ? "組合資料夾名稱" : "Bundle folder name", text.OutputDeliveryFolderNameLabel);
+            Assert.Equal(text.Format(key, workspace.Root, "release", chinese
+                ? $"「{vm.DeliveryOutputFileName}」，「release」"
+                : $"“{vm.DeliveryOutputFileName}”, “release”"),
                 vm.ValidationMessage);
             Assert.Equal(3, vm.ValidationMessage.Split('\n').Length);
             Assert.DoesNotContain(code, vm.ValidationMessage, StringComparison.Ordinal);

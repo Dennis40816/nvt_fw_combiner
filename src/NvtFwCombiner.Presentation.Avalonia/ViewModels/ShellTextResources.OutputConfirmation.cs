@@ -18,7 +18,7 @@ internal sealed partial class ShellTextResources
 
     internal string FormatScriptOutputLengthWarning(long mappingLength, long outputLength)
     {
-        return Format("ScriptOutputLengthWarning", mappingLength, outputLength);
+        return Format("ScriptOutputLengthWarning", mappingLength, outputLength, OutputDeliveryConfirmLabel);
     }
 
     public string OutputDeliveryEditAdditionalNameLabel => Get(nameof(OutputDeliveryEditAdditionalNameLabel));
