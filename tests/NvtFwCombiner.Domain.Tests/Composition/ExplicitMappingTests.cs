@@ -15,9 +15,9 @@ public sealed class ExplicitMappingTests
                 0,
                 ExplicitMappingOperationKind.CopyRange,
                 "input-1",
-                Range(0, 16),
+                new ByteRange(0, 16),
                 "output",
-                Range(0, 8),
+                new ByteRange(0, 8),
                 OverlapPolicy.Reject,
                 1,
                 "test"));
@@ -33,9 +33,9 @@ public sealed class ExplicitMappingTests
                 0,
                 ExplicitMappingOperationKind.ReplaceRange,
                 "input-1",
-                Range(0, 16),
+                new ByteRange(0, 16),
                 "work-buffer",
-                Range(3, 16),
+                new ByteRange(3, 16),
                 OverlapPolicy.Reject,
                 4,
                 "test"));
@@ -50,9 +50,9 @@ public sealed class ExplicitMappingTests
             0,
             ExplicitMappingOperationKind.CopyRange,
             "input-1",
-            Range(0, 16),
+            new ByteRange(0, 16),
             "output",
-            Range(0, 16),
+            new ByteRange(0, 16),
             OverlapPolicy.Reject,
             1,
             "test");
@@ -71,10 +71,5 @@ public sealed class ExplicitMappingTests
         Assert.Equal("saved-rule", provenance.Kind);
         Assert.Equal("rule-1", provenance.SourceId);
         Assert.Equal("1.2.3", provenance.SourceVersion);
-    }
-
-    private static ByteRange Range(long start, long length)
-    {
-        return new(start, length);
     }
 }

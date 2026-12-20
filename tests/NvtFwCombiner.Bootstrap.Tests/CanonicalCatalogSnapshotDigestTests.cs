@@ -42,7 +42,6 @@ public sealed partial class CanonicalCatalogSnapshotDigestTests
     // decisions of three AB Merge routes re-pin catalog and dynamic-routes. The dynamic-routes
     // length 277595 -> 277471 only follows the shorter evidence source references. Static
     // routes, full-image plans, disclosure, selector and certification are unchanged.
-    // PrebuiltProfileCatalogEquivalenceTests.AssertPinned pins the same published digest.
     // A change here is a published catalog change and needs its own review.
 
     private const int SequentialReloads = 5;

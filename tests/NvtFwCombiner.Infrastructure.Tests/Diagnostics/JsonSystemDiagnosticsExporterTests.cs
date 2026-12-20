@@ -110,14 +110,4 @@ public sealed class JsonSystemDiagnosticsExporterTests
             return new SystemRuntimeFacts(".NET test", "Windows test", "x64");
         }
     }
-
-    private sealed class StubClock : ISystemClock
-    {
-        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
-
-        public DateTimeOffset ToLocalTime(DateTimeOffset instant)
-        {
-            return instant.ToUniversalTime();
-        }
-    }
 }
