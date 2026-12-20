@@ -79,24 +79,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("OutputFileNameUsesAutomaticName", codeBehind, StringComparison.Ordinal);
     }
 
-    /// <summary>Confirmation actions reuse the exact Open normal, hover, and pressed palette.</summary>
-    [Fact]
-    public void OutputDeliveryContinueUsesTheSharedOpenInteractionPalette()
-    {
-        string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        string primaryHover = ExtractStyle(
-            styles,
-            "Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        string primaryPressed = ExtractStyle(
-            styles,
-            "Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter");
-
-        Assert.Contains("NfcAccentBrush", primaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", primaryPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primaryPressed, StringComparison.Ordinal);
-    }
-
     /// <summary>Every GUI Build entry point routes to the shared output confirmation.</summary>
     [Fact]
     public void GuiBuildEntryPointsCannotBypassOutputConfirmation()

@@ -467,8 +467,12 @@
       <Grid x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Margin="22,8"
             RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
         <CheckBox x:Name="ScriptConsentToggle" Content="{Binding ScriptConsentSummary}"
+                  IsVisible="{Binding NeedsScriptConsent}"
                   AutomationProperties.Name="{Binding ScriptConsentSummary}"
                   IsChecked="{Binding ScriptsConsented, Mode=TwoWay}" />
+        <Panel IsVisible="{Binding !NeedsScriptConsent}" MinHeight="{Binding #ScriptConsentToggle.MinHeight}">
+          <TextBlock Text="{Binding ScriptConsentSummary}" VerticalAlignment="Center" />
+        </Panel>
         <ToggleButton x:Name="ScriptDetailsDisclosure" Grid.Column="1" Classes="inlineDisclosure buildSettingsDisclosure"
                       Padding="4,2" MinHeight="24" VerticalAlignment="Center"
                       AutomationProperties.Name="{Binding Text.DetailLabel}"
@@ -488,10 +492,22 @@
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="{DynamicResource NfcSpace8}">
             <TextBlock Text="{Binding Text.ScriptConsentWarning}" TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding ScriptIdentities}">
+            <ItemsControl ItemsSource="{Binding ScriptRows}" Margin="28,0,0,0">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
+                <DataTemplate x:DataType="vm:ScriptRunRow">
+                  <Grid ColumnDefinitions="28,106,*" MinHeight="28">
+                    <CheckBox x:Name="RunToggle" MinWidth="20" MinHeight="24" VerticalAlignment="Center"
+                              Foreground="{DynamicResource NfcTextMutedBrush}"
+                              IsCheckedChanged="RunToggle_OnIsCheckedChanged" IsChecked="{Binding IsRun, Mode=TwoWay}"
+                              AutomationProperties.Name="{Binding Identity.Name}"
+                              ToolTip.Tip="{Binding $parent[ItemsControl].DataContext.Text.RunScriptThisBuild}" />
+                    <SelectableTextBlock Grid.Column="1" Classes="detailText" Text="{Binding Identity.Name}"
+                                         Foreground="{Binding #RunToggle.Foreground}" VerticalAlignment="Center"
+                                         Margin="0,0,8,0" TextWrapping="Wrap" />
+                    <SelectableTextBlock Grid.Column="2" Text="{Binding Identity.Sha256}" TextWrapping="Wrap"
+                                         Foreground="{Binding #RunToggle.Foreground}" VerticalAlignment="Center"
+                                         FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontSize="{DynamicResource NfcFontSize11}" />
+                  </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

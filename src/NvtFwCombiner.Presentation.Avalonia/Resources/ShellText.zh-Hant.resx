@@ -530,10 +530,14 @@
     <value>設定新版本</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>NVT Backup 的版本資訊不存在或驗證失敗，因此只能維持原本版本。</value>
+    <value>無法編輯韌體版本。
+NVT Backup 的版本中繼資料無法取得或無效。
+請保留原始版本。</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
-    <value>每個版本欄位須輸入 00 到 FF 的一個十六進位 byte。</value>
+    <value>韌體版本欄位無效。
+版本：「{0}」；子版本：「{1}」。各欄位必須是 00 到 FF 的一個十六進位位元組。
+請修正版本欄位。</value>
   </data>
   <data name="CtrlRamFirmwareVersionKeepLabel" xml:space="preserve">
     <value>沿用 Base</value>
@@ -557,7 +561,9 @@
     <value>實色標示已選取的 CtrlRAM 區域；斜線表示資料仍保留自基礎韌體。</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>DP/CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。</value>
+    <value>DP/CtrlRAM Replace 尚未就緒。
+IC：{0}。模式：{1}。
+請查看建置狀態。</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>已就緒：Build 會取代選定的 CtrlRAM 區域並執行 postbuild。</value>
@@ -1817,7 +1823,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無法顯示 Memory Layout</value>
   </data>
   <data name="MemoryMappingConflict" xml:space="preserve">
-    <value>下列對應的輸出範圍重疊：{0}。請調整起始位置或長度以移除重疊。</value>
+    <value>兩個以上的對應範圍重疊。
+輸出範圍：{0} [0x{1:X}, 0x{2:X})。對應：{3}。
+請變更其中一個對應的起點或長度，以消除重疊。</value>
   </data>
   <data name="MemoryNoMappingIds" xml:space="preserve">
     <value>未提供對應 ID。</value>
@@ -2350,13 +2358,16 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>右從 IC</value>
   </data>
   <data name="ReplaceModeMissing" xml:space="preserve">
-    <value>無法 Build：請選擇 Replace 模式。</value>
+    <value>尚未選擇 Replace 模式。
+請選擇 Replace 模式。</value>
   </data>
   <data name="ReplaceNoneSelected" xml:space="preserve">
     <value>{0} 個區域，尚未選擇。</value>
   </data>
   <data name="ReplaceNotSupportedStatus" xml:space="preserve">
-    <value>所選 IC 與模式無法使用 Replace，請選擇其他 IC 或模式。</value>
+    <value>目前的選擇無法使用 Replace。
+IC：{0}。模式：{1}。
+請選擇其他 IC。</value>
   </data>
   <data name="ReplacePreviewDetail" xml:space="preserve">
     <value>選擇取代流程。</value>
@@ -3770,7 +3781,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>廠商</value>
   </data>
   <data name="VendorMethodRequired" xml:space="preserve">
-    <value>請選擇 Footer 方法。</value>
+    <value>尚未選擇頁尾方法。
+啟用頁尾需要先選擇頁尾方法。
+請選擇頁尾方法。</value>
   </data>
   <data name="VendorOptionsFooterMethod" xml:space="preserve">
     <value>Footer 方法</value>
@@ -3779,22 +3792,29 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
-    <value>唯讀</value>
+    <value>此廠商設定無法變更。
+請在「廠商」選擇「無」以略過此選項。</value>
   </data>
   <data name="VendorUnavailable" xml:space="preserve">
-    <value>目前的 IC 與模式無法使用。</value>
+    <value>此廠商選項無法使用。
+請在「廠商」選擇「無」。</value>
   </data>
   <data name="VendorUnknownChoice" xml:space="preserve">
-    <value>無法使用所選的值。</value>
+    <value>所選的廠商設定值無法使用。
+請從清單選擇設定值。</value>
   </data>
   <data name="VendorUnknownSetting" xml:space="preserve">
-    <value>無法使用此設定。</value>
+    <value>此廠商設定無法使用。
+請重新開啟建置設定。</value>
   </data>
   <data name="VendorUnknownVendor" xml:space="preserve">
-    <value>無法使用所選廠商。</value>
+    <value>所選的廠商無法使用。
+請從清單選擇廠商。</value>
   </data>
   <data name="VendorUnverified" xml:space="preserve">
-    <value>可繼續 · {0} 尚未對過真實樣本</value>
+    <value>頁尾方法尚未與真實樣本比對。
+方法：{0}。
+請先確認所選的頁尾方法，再繼續。</value>
   </data>
   <data name="VerificationEvidence" xml:space="preserve">
     <value>{0}（{1}）</value>
@@ -4025,6 +4045,9 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  反碼 {1:X2}，應為 {2:X2}</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>這些 scripts 會在 Customized Merge 映射完成後執行，可存取其他檔案、網路及程序。請只同意可信任的程式。本次同意僅適用於這一次 Build。</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>允許這次執行 {0} 支全域腳本（可存取檔案與網路）</value></data>
+  <data name="ScriptConsentPartial" xml:space="preserve"><value>允許這次執行 {1} 支全域腳本中的 {0} 支（可存取檔案與網路）</value></data>
+  <data name="ScriptConsentNone" xml:space="preserve"><value>這次 Build 不會執行全域腳本</value></data>
+  <data name="RunScriptThisBuild" xml:space="preserve"><value>這次 Build 要執行</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>指令碼變更了輸出長度</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>未發布輸出。請重新 Build 並確認長度變更，才能發布指令碼輸出。</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>全域指令碼將輸出長度從 {0} 位元組（映射輸出）變更為 {1} 位元組。確認後發布此輸出，或取消且不發布任何輸出。</value></data>
@@ -4033,7 +4056,10 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
-  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>此欄位尚無法選取檔案。</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve">
+    <value>此輸入區域無法接受檔案。
+請選擇可用的輸入區域。</value>
+  </data>
   <data name="OutputLayoutOta" xml:space="preserve"><value>OTA</value></data>
   <data name="OutputLayoutNotUpdatable" xml:space="preserve"><value>不可更新</value></data>
   <data name="OutputLayoutOtaLegend" xml:space="preserve"><value>* 無法以 OTA 更新</value></data>
@@ -4097,4 +4123,39 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="RuleRangesRequired" xml:space="preserve"><value>請先填好來源範圍。</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。請檢查檔案後再試一次。</value></data>
+  <data name="ReplaceSelectionIncomplete" xml:space="preserve">
+    <value>必要輸入尚未齊全。
+請查看下方列出的缺少輸入。</value>
+  </data>
+  <data name="ReplaceSelectionEmpty" xml:space="preserve">
+    <value>尚未選擇替換用 BIN。
+模式：{0}。
+請為要替換的區域選擇 BIN。</value>
+  </data>
+  <data name="ReplaceSelectionBaseMissing" xml:space="preserve">
+    <value>缺少基底韌體。
+輸入：{0}。尚未選擇 BIN。
+請選擇基底韌體 BIN。</value>
+  </data>
+  <data name="ReplaceSelectionCtrlRamMissing" xml:space="preserve">
+    <value>尚未選擇 CtrlRAM 替換用 BIN。
+已選擇的 CtrlRAM 區域 BIN：0。
+請為一個 CtrlRAM 區域選擇 BIN。</value>
+  </data>
+  <data name="VendorProblem" xml:space="preserve">
+    <value>無法套用廠商選項。
+請重新開啟建置設定。</value>
+  </data>
+  <data name="ReplaceSelectionReady" xml:space="preserve">
+    <value>已可建置</value>
+  </data>
+  <data name="ReplaceSelectionBuildHint" xml:space="preserve">
+    <value>建置時會驗證所選輸入、詢問輸出 BIN 路徑，再記錄報告詳細資料。</value>
+  </data>
+  <data name="ReplaceSelectionCount" xml:space="preserve">
+    <value>已選擇 {0} / {1} 個目標</value>
+  </data>
+  <data name="ReplaceSelectionSingleCount" xml:space="preserve">
+    <value>已選擇 {0} / {1} 個目標</value>
+  </data>
 </root>
