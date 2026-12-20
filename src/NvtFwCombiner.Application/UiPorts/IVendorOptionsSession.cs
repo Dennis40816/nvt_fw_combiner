@@ -87,6 +87,15 @@ public interface IVendorOptionsSession
     /// </summary>
     IReadOnlyList<VendorCapability> Capabilities { get; }
 
+    /// <summary>The accepted Base's inspected footer, or null when no Base footer is present.</summary>
+    Domain.Firmware.Integrity.VendorFooterIntent? BaseFooter { get; }
+
+    /// <summary>Publishes the accepted Base observation without changing the user's footer choice.</summary>
+    void SetBaseFooter(Domain.Firmware.Integrity.VendorFooterIntent? footer);
+
+    /// <summary>Suppresses explicit and Base footers for this run; new sessions default to false.</summary>
+    bool DisableFooter { get; set; }
+
     /// <summary>Projects the delivery filename through the host's declared vendor naming owner.</summary>
     string ResolveOutputFileName(string fileName)
     {

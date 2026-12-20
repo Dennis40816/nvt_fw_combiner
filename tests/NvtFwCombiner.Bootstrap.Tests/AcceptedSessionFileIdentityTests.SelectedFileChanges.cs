@@ -404,7 +404,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
             reportPath: workspace.PathFor("not-created/report.json"));
     }
 
-    private static byte[] ReadSelectedFile(string path)
+    /// <summary>Reads the complete selected file through a read-only stream.</summary>
+    internal static byte[] ReadSelectedFile(string path)
     {
         using FileStream stream = File.OpenRead(path);
         byte[] bytes = new byte[checked((int)stream.Length)];

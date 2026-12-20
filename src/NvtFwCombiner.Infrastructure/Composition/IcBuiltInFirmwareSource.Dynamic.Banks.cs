@@ -12,25 +12,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
-    internal BuiltInFirmwareSourceResult<CompiledComposition> CompileBankReplace(
-        CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration, IcBankReplaceCompileRequest request,
-        CompiledComposition? declaredLayout = null)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-        ArgumentNullException.ThrowIfNull(declaration);
-        ArgumentNullException.ThrowIfNull(request);
-        BuiltInFirmwareSourceResult<IcRuleSelection> selected = SelectDynamicDeclaration(identity, declaration, declaration.Facts, out (IcPublishedRoute Route, IcCatalogSelectionDeclaration Declaration) published);
-        if (selected is BuiltInFirmwareSourceResult<IcRuleSelection>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(refused.Refusal);
-        }
-        IcRuleSelection selection = selected.Require();
-        BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest> resolved = ResolveBankFirmwareVersionMaps(identity, selection, request, null);
-        return resolved is BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Refused versionRefused
-            ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(versionRefused.Refusal)
-            : CompileSelectedBanks(identity, published.Route, published.Declaration, selection, resolved.Require(), declaredLayout, null);
-    }
-
     private BuiltInFirmwareSourceResult<CompiledComposition> CompileSelectedBanks(
         CapabilityRouteIdentity identity, IcPublishedRoute row, IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
         IcBankReplaceCompileRequest request, CompiledComposition? declaredLayout, ImmutableDictionary<string, IcFactValue>? runtimeFacts)

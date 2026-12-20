@@ -39,7 +39,7 @@ internal static class CompiledInputLoadValidationEvaluator
             }
 
             ReadOnlySpan<byte> candidate = bytes.Slice(checked((int)range.Start), checked((int)range.Length));
-            if (candidate[1..].IndexOfAnyExcept(candidate[0]) < 0)
+            if (IsUniform(candidate))
             {
                 CompositionIssue issue = Issue(requirement,
                     $"Input range {range} in '{requirement.AddressSpaceId}' is a repeated-byte placeholder and cannot be used.");
@@ -58,6 +58,11 @@ internal static class CompiledInputLoadValidationEvaluator
         {
             RangeFindings = Array.AsReadOnly<InputLoadValidationRangeFinding>([.. findings]),
         };
+    }
+
+    internal static bool IsUniform(ReadOnlySpan<byte> bytes)
+    {
+        return bytes.IsEmpty || bytes[1..].IndexOfAnyExcept(bytes[0]) < 0;
     }
 
     private static CompositionIssue Issue(

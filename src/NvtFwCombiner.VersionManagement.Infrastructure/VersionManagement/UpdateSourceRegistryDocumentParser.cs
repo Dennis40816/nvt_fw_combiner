@@ -6,7 +6,6 @@ using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSource
 using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
@@ -19,14 +18,6 @@ internal static class UpdateSourceRegistryDocumentParser
 {
     internal const int MaximumRegistryBytes = 64 * 1024;
     internal const int MaximumEntries = VersionManagementCoreLimits.MaximumRegistryEntries;
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 16,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-    private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
 
     internal static UpdateSourceRegistryLoadResult Parse(byte[] bytes)
     {
@@ -52,7 +43,7 @@ internal static class UpdateSourceRegistryDocumentParser
 
             UpdateSourceRegistryDocument? document = JsonSerializer.Deserialize(
                 bytes,
-                JsonContext.UpdateSourceRegistryDocument);
+                VersionManagementJsonContext.Read.UpdateSourceRegistryDocument);
             if (document?.Entries is not { Count: >= 1 and <= MaximumEntries } entries ||
                 document.SchemaVersion != 1 ||
                 string.IsNullOrWhiteSpace(document.RegistryId) ||

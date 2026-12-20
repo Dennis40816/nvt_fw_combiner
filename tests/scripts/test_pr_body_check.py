@@ -53,7 +53,10 @@ class CheckBodyTests(unittest.TestCase):
         self.assertTrue(any("Disposition" in problem for problem in MODULE.check_body(body)))
 
     def test_searched_line_needs_arrow_and_result(self) -> None:
-        for line in ("- searched: grep foo", "- searched: grep foo ->", "- searched: <query> -> <result>"):
+        for line in (
+            "- searched: grep foo", "- searched: grep foo ->", "- searched: <query> -> <result>",
+            "- searched: <query> -> 86 hits", "- searched: grep foo -> <result>",
+        ):
             with self.subTest(line=line):
                 body = FILLED.replace(
                     '- searched: grep -rn "SHA256.HashData" src -> 86 hits, reuse Sha256Digest', line
@@ -71,12 +74,6 @@ class FormatTests(unittest.TestCase):
         self.assertEqual(MODULE.check_body(body), [])
         junk = body.replace("86 hits, reuse Sha256Digest", "<result>")
         self.assertTrue(any("searched" in problem for problem in MODULE.check_body(junk)))
-
-    def test_one_sided_placeholder_fails(self) -> None:
-        for line in ("- searched: <query> -> 86 hits", "- searched: grep foo -> <result>"):
-            with self.subTest(line=line):
-                body = FILLED.replace('- searched: grep -rn "SHA256.HashData" src -> 86 hits, reuse Sha256Digest', line)
-                self.assertTrue(any("searched" in problem for problem in MODULE.check_body(body)))
 
     def test_bold_and_plain_field_names_pass(self) -> None:
         body = FILLED.replace("- Disposition:", "- **Disposition**:").replace("- New copies added:", "New copies added:")
