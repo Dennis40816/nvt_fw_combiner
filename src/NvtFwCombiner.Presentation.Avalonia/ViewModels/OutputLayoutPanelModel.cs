@@ -164,7 +164,8 @@ internal sealed class OutputLayoutPanelModel
             }
             string InputTitle(MemoryLayoutNode node)
             {
-                return node.Kind == MemoryLayoutNodeKind.Bank
+                return node.Kind == MemoryLayoutNodeKind.Bank ||
+                    node is { Kind: MemoryLayoutNodeKind.Region, File: MemoryArtifactKind.Ldc, BankId: not null }
                     ? Text.Format("OutputLayoutBankName", (char)('A' + Layout.Banks.ToList().FindIndex(bank => bank.BankId == node.BankId)))
                     : OutputLayoutPanelText.BankInputTitle(node, Layout) is { } bankFile ? bankFile
                     : node.SourceSlotId is { } slot && mappingNumbers is not null && mappingNumbers.TryGetValue(slot, out int number)
