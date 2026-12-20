@@ -19,8 +19,10 @@ public static class VersionManagerWriteLeaseTestSupport
         return new(VersionManagerWriteLeaseIssue.Busy);
     }
 
-    private sealed class LeaseHandle : IDisposable
+    /// <summary>Provides a disposable handle without side effects for writer-lease tests.</summary>
+    public sealed class LeaseHandle : IDisposable
     {
+        /// <summary>Releases the no-op test handle.</summary>
         public void Dispose()
         {
         }
