@@ -105,6 +105,20 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
+    /// <summary>Setup is a separate application, so it declares the same hexadecimal glyph style.</summary>
+    [Theory]
+    [InlineData("NvtFwCombiner.Presentation.Avalonia")]
+    [InlineData("NvtFwCombiner.DistributionLauncher")]
+    public void EveryDesktopApplicationTurnsOffHexadecimalLigatures(string project)
+    {
+        var application = XDocument.Load(RepositoryPaths.FromRepositoryRoot("src", project, "App.axaml"));
+        XElement style = Assert.Single(application.Descendants(),
+            element => element.Name.LocalName == "Style" && (string?)element.Attribute("Selector") == ":is(TopLevel)");
+        XElement setter = Assert.Single(style.Elements(),
+            element => (string?)element.Attribute("Property") == "TextElement.FontFeatures");
+        Assert.Equal("-calt,-liga", (string?)setter.Attribute("Value"));
+    }
+
     /// <summary>Keeps every technical hexadecimal field on one canonical display format.</summary>
     [AvaloniaFact]
     public void HexInputBehaviorNormalizesAddressesBytesAndExcelPaste()
