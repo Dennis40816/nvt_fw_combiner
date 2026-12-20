@@ -1207,6 +1207,16 @@ Enter a hexadecimal address with the 0x prefix, such as 0x10.</value>
 Expected: printable ASCII text.
 Enter printable ASCII text in Find ASCII.</value>
   </data>
+  <data name="HexEditorDocumentFullDetail" xml:space="preserve">
+    <value>The BIN is already at its size limit
+Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
+Undo an insert, or open a smaller BIN.</value>
+  </data>
+  <data name="HexEditorInsertExceedsRoomDetail" xml:space="preserve">
+    <value>The BIN has no room for that many bytes
+Requested: {0:#,0.############################}; room left: {1:N0} bytes; in-memory BIN: {2:N0} bytes.
+Enter a whole number from 1 to {1:N0}.</value>
+  </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
     <value>The requested byte count cannot be inserted
 Requested: {0:#,0.############################}; per-insert limit: {1:N0}; in-memory BIN: {2:N0} bytes.

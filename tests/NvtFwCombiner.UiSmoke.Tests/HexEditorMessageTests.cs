@@ -74,6 +74,28 @@ public sealed class HexEditorMessageTests
         Assert.Equal(editor.Text.FormatInvariant("HexEditorInvalidByteCountDetail", 1, editor.MaximumInsertByteCount, 3), message);
     }
 
+    /// <summary>Near the document limit the message names the room left, not the per-insert limit.</summary>
+    [Theory]
+    [InlineData(0, 1, "HexEditorDocumentFullDetail")]
+    [InlineData(2, 3, "HexEditorInsertExceedsRoomDetail")]
+    public async Task InsertPastTheDocumentLimitNamesTheRoomLeft(int room, int requested, string key)
+    {
+        using var workspace = TempWorkspace.Create("hex-message-room");
+        int length = RawBinaryEditorSession.MaximumDocumentLength - room;
+        string source = workspace.Write("source.bin", new byte[length]);
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            var editor = new HexEditorWorkspaceViewModel(
+                ShellTextResources.For(language), PresentationTestHost.CreateRawBinaryEditorFileSessionFactory());
+            await editor.LoadAsync(source, TestContext.Current.CancellationToken);
+            editor.RequestInsertBytesBeforeCommand.Execute(0L);
+            editor.InsertByteCount = requested;
+            editor.ConfirmInsertBytesCommand.Execute(null);
+            Assert.Equal(editor.Text.FormatInvariant(key, requested, room, length), editor.InsertBytesFeedback);
+            Assert.Equal(3, editor.InsertBytesFeedback.Split('\n').Length);
+        }
+    }
+
     /// <summary>Legacy adapter sentences map as whole messages; their text never becomes visible.</summary>
     [Theory]
     [InlineData("Select a BIN file to open in Hex Editor.", false, "HexEditorNoBinSelectedDetail", 2)]

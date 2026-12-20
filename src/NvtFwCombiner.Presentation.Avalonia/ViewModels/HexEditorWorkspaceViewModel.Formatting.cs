@@ -26,8 +26,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             RawBinaryEditorIssueCode.InvalidRange => Text.FormatInvariant(nameof(Text.HexEditorInvalidRangeDetail),
                 RangeStartAddress, RangeEndAddress, _state.WorkingLength),
             RawBinaryEditorIssueCode.InputExceedsRange => Text.FormatInvariant(nameof(Text.HexEditorInputExceedsRangeDetail), RangeStartAddress, RangeEndAddress),
-            RawBinaryEditorIssueCode.InvalidByteCount => Text.FormatInvariant(nameof(Text.HexEditorInvalidByteCountDetail),
-                requestedByteCount ?? InsertByteCount, MaximumInsertByteCount, _state.WorkingLength),
+            RawBinaryEditorIssueCode.InvalidByteCount => DescribeInvalidByteCount(requestedByteCount ?? InsertByteCount),
             RawBinaryEditorIssueCode.NothingToUndo => Text.FormatInvariant(nameof(Text.HexEditorNothingToUndoDetail), _state.UndoCount),
             RawBinaryEditorIssueCode.NothingToRedo => Text.FormatInvariant(nameof(Text.HexEditorNothingToRedoDetail), _state.RedoCount),
             RawBinaryEditorIssueCode.InvalidAsciiText => Text.HexEditorInvalidAsciiSearchDetail,
@@ -36,6 +35,16 @@ internal sealed partial class HexEditorWorkspaceViewModel
                 => Text.HexEditorFileOperationFailedDetail,
             _ => Text.HexEditorFileOperationFailedDetail,
         };
+    }
+
+    // The per-insert limit is wrong advice once the document limit leaves less room than that.
+    private string DescribeInvalidByteCount(decimal requested)
+    {
+        long room = RawBinaryEditorSession.MaximumDocumentLength - _state.WorkingLength;
+        return room >= MaximumInsertByteCount || requested <= room
+            ? Text.FormatInvariant(nameof(Text.HexEditorInvalidByteCountDetail), requested, MaximumInsertByteCount, _state.WorkingLength)
+            : Text.FormatInvariant(room > 0 ? "HexEditorInsertExceedsRoomDetail" : "HexEditorDocumentFullDetail",
+                requested, room, _state.WorkingLength);
     }
 
     internal string DescribeFileFailure(RawBinaryEditorFileResult result, string path, bool isSave)

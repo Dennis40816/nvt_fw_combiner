@@ -1207,6 +1207,16 @@ IC：{0}。模式：{1}。
 可接受的格式：可列印的 ASCII 文字。
 請在搜尋 ASCII 中輸入可列印的 ASCII 文字。</value>
   </data>
+  <data name="HexEditorDocumentFullDetail" xml:space="preserve">
+    <value>BIN 已達大小上限
+指定數量：{0:#,0.############################}；剩餘空間：{1:N0} 位⁠元⁠組；記憶體內 BIN：{2:N0} 位⁠元⁠組。
+請復原一次插入，或開啟較小的 BIN。</value>
+  </data>
+  <data name="HexEditorInsertExceedsRoomDetail" xml:space="preserve">
+    <value>記憶體內 BIN 的剩餘空間不足
+指定數量：{0:#,0.############################}；剩餘空間：{1:N0} 位⁠元⁠組；記憶體內 BIN：{2:N0} 位⁠元⁠組。
+請輸入 1 至 {1:N0} 的整數。</value>
+  </data>
   <data name="HexEditorInvalidByteCountDetail" xml:space="preserve">
     <value>無法插入指定數量的位元組
 指定數量：{0:#,0.############################}；單次插入上限：{1:N0}；記憶體內 BIN：{2:N0} 位⁠元⁠組。
