@@ -45,7 +45,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 IcFileResult<IcRuntimeReferenceInputs> admission = IcRuntimeReferenceInputs.Admit(local, bank.Replace);
                 if (admission is IcFileResult<IcRuntimeReferenceInputs>.Failure failure)
                 {
-                    throw LocalBankRefusal(failure.Error.CompilationIssues);
+                    return LocalBankRefusal<CompiledComposition>(failure.Error.CompilationIssues);
                 }
                 IcRuntimeReferenceInputs inputs = IcDocument.Value(admission);
                 BuiltInFirmwareSourceResult<ImmutableDictionary<string, IcResolvedProcessor>> processors =
@@ -103,7 +103,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         {
             return refused.Refusal.CompilationIssues.IsEmpty
                 ? new BuiltInFirmwareSourceResult<IcBankReplaceRequest>.Refused(refused.Refusal)
-                : throw LocalBankRefusal(refused.Refusal.CompilationIssues);
+                : LocalBankRefusal<IcBankReplaceRequest>(refused.Refusal.CompilationIssues);
         }
         request = resolved.Require();
         IcBankReplaceRequest bank = request.Banks[0];
@@ -114,12 +114,12 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             ? new BuiltInFirmwareSourceResult<IcBankReplaceRequest>.Available(bank with { PreparedLocal = IcDocument.Value(compiled) })
             : failure.Error.CompilationIssues.IsEmpty
                 ? DynamicFailure<IcBankReplaceRequest>(failure.Error)
-                : throw LocalBankRefusal(failure.Error.CompilationIssues);
+                : LocalBankRefusal<IcBankReplaceRequest>(failure.Error.CompilationIssues);
     }
 
-    // As in V2, a refused bank-local request leaves the bank loop as one message that the AB boundary reports on the Reference.
-    private static ArgumentException LocalBankRefusal(IReadOnlyList<CompositionIssue> issues)
+    private static BuiltInFirmwareSourceResult<T>.Refused LocalBankRefusal<T>(IReadOnlyList<CompositionIssue> issues)
     {
-        return new ArgumentException(string.Join("; ", issues.Select(static issue => issue.Message)));
+        return DynamicFailure<T>(new CompositionIssue(CompositionIssueCodes.BankReferenceInvalid,
+            string.Join("; ", issues.Select(static issue => issue.Message)), CompositionSlotIds.ReplaceBase));
     }
 }
