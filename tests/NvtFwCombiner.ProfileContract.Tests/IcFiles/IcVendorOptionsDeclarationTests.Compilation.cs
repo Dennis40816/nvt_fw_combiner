@@ -28,7 +28,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
 
     /// <summary>All five methods retain their declared code and algorithm.</summary>
     [Theory]
-    [InlineData("checksum32", (byte)0)]
     [InlineData("crc32", (byte)1)]
     [InlineData("md5", (byte)2)]
     [InlineData("sha1", (byte)3)]

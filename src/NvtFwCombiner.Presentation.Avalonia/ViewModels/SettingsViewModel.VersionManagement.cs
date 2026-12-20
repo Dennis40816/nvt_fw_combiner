@@ -328,13 +328,23 @@ internal sealed partial class SettingsViewModel
         ShellTextResources text = _textProvider();
         _versionSnapshot = snapshot;
         UpdateSourcePath = snapshot.State?.UpdateSource ?? string.Empty;
-        if (!IsUpdateSourceEditing)
+        if (!IsUpdateSourceEditing) { UpdateSourceDraft = UpdateSourcePath; }
+        bool inventoryAvailable = HasVersionInventory(snapshot);
+        ProjectCurrentVersion(snapshot, text, inventoryAvailable);
+        ProjectVersionSource(snapshot, text);
+        ProjectVersionList(snapshot, text, inventoryAvailable);
+        if (!inventoryAvailable) { CancelVersionConfirmation(); }
+        ProjectVerifiedUpdate(snapshot, text, inventoryAvailable);
+        if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
         {
-            UpdateSourceDraft = UpdateSourcePath;
+            BeginConfirmation(row, VersionConfirmationAction.Install);
         }
+    }
+
+    private void ProjectCurrentVersion(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
+    {
         ManagedAppVersion? activeVersion = snapshot.State?.ActiveVersion;
         CurrentVersionLabel = $"{text.ProductTitle} {activeVersion?.ToString() ?? _appVersion}";
-        bool inventoryAvailable = HasVersionInventory(snapshot);
         InstalledVersionSnapshot? activeInstallation = activeVersion is { } managedVersion
             ? snapshot.Inventory.Find(managedVersion)
             : null;
@@ -352,17 +362,25 @@ internal sealed partial class SettingsViewModel
                 : activeInstallation.AdmissionState != ManagedVersionAdmissionState.Admitted
                     ? text.Get("VersionRecoveryRequired")
                     : ActiveVersionStatus(activeInstallation.Integrity == ManagedVersionIntegrity.Damaged);
-        SourceStatusText = snapshot.SourceStatus switch
+    }
+
+    private void ProjectVersionSource(VersionManagementSnapshot snapshot, ShellTextResources text)
+    {
+        SourceStatusText = text.Get(snapshot.SourceStatus switch
         {
-            VersionSourceStatus.Checking => text.Get("CheckingLabel"),
-            VersionSourceStatus.Connected => text.Get("VersionSourceConnected"),
-            VersionSourceStatus.Offline => text.Get("VersionSourceOffline"),
-            VersionSourceStatus.PermissionDenied => text.Get("VersionSourcePermissionDenied"),
-            VersionSourceStatus.Invalid => text.Get("VersionSourceInvalid"),
-            VersionSourceStatus.NotConfigured => text.Get("VersionSourceNotConfigured"),
-            _ => text.Get("VersionSourceNotConfigured"),
-        };
+            VersionSourceStatus.Checking => "CheckingLabel",
+            VersionSourceStatus.Connected => "VersionSourceConnected",
+            VersionSourceStatus.Offline => "VersionSourceOffline",
+            VersionSourceStatus.PermissionDenied => "VersionSourcePermissionDenied",
+            VersionSourceStatus.Invalid => "VersionSourceInvalid",
+            VersionSourceStatus.NotConfigured => "VersionSourceNotConfigured",
+            _ => "VersionSourceNotConfigured",
+        });
         IsSourceConnected = snapshot.SourceStatus == VersionSourceStatus.Connected;
+    }
+
+    private void ProjectVersionList(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
+    {
         string recoverySummary = snapshot.Inventory.UnadmittedCount > 0
             ? text.Format("VersionNeedReview", snapshot.Inventory.UnadmittedCount)
             : string.Empty;
@@ -374,29 +392,19 @@ internal sealed partial class SettingsViewModel
         RetentionReviewMessage = HasRetentionReview
             ? text.Format("VersionRetentionReminder", VersionRetentionPolicy.DefaultHealthyVersionReminderThreshold)
             : string.Empty;
-        if (inventoryAvailable)
-        {
-            ProjectVersionRows(snapshot);
-        }
-        else
-        {
-            VersionRows.Clear();
-            CancelVersionConfirmation();
-        }
+        if (inventoryAvailable) { ProjectVersionRows(snapshot); }
+        else { VersionRows.Clear(); }
+    }
+
+    private void ProjectVerifiedUpdate(VersionManagementSnapshot snapshot, ShellTextResources text, bool inventoryAvailable)
+    {
         VerifiedUpdateCandidate? candidate = inventoryAvailable ? snapshot.VerifiedCandidate : null;
         HasVerifiedUpdate = candidate is not null;
         VerifiedCandidateRow = candidate is null ? null : VersionRows.FirstOrDefault(row => row.Version == candidate.Version);
-        if (VerifiedCandidateRow is null)
-        {
-            IsVerifiedReleaseNotesVisible = false;
-        }
+        if (VerifiedCandidateRow is null) { IsVerifiedReleaseNotesVisible = false; }
         VerifiedUpdateMessage = candidate is not null
             ? text.Format("VersionUpdateAvailable", candidate.Version)
             : string.Empty;
-        if (!IsVersionConfirmationOpen && snapshot.ShouldPromptForUpdate && VerifiedCandidateRow is { } row)
-        {
-            BeginConfirmation(row, VersionConfirmationAction.Install);
-        }
     }
 
     internal long? BeginUpdateSourceBrowse()
@@ -758,46 +766,42 @@ internal sealed partial class SettingsViewModel
         ShellTextResources text = _textProvider();
         Dictionary<ManagedAppVersion, UpdateCatalogVersionSnapshot> catalog =
             snapshot.Catalog?.Versions.ToDictionary(version => version.Version) ?? [];
-        var installed = snapshot.Inventory.Versions.ToDictionary(row => row.Version);
+        Dictionary<ManagedAppVersion, InstalledVersionSnapshot> installed = snapshot.Inventory.Versions.ToDictionary(row => row.Version);
         VersionRows.ReplaceRows(catalog.Keys.Union(installed.Keys).OrderDescending().Select(version =>
+            ProjectVersionRow(snapshot, text, version, catalog.GetValueOrDefault(version), installed.GetValueOrDefault(version))));
+    }
+
+    private SettingsVersionRowViewModel ProjectVersionRow(
+        VersionManagementSnapshot snapshot, ShellTextResources text, ManagedAppVersion version,
+        UpdateCatalogVersionSnapshot? available, InstalledVersionSnapshot? local)
+    {
+        bool admitted = local?.AdmissionState == ManagedVersionAdmissionState.Admitted;
+        bool active = admitted && local?.IsActive == true;
+        bool damaged = admitted && local?.Integrity == ManagedVersionIntegrity.Damaged;
+        SettingsVersionPrimaryAction action = local is null ? SettingsVersionPrimaryAction.Install
+            : admitted && !active && !damaged ? SettingsVersionPrimaryAction.Switch
+            : SettingsVersionPrimaryAction.None;
+        string status = local?.AdmissionState switch
         {
-            _ = catalog.TryGetValue(version, out UpdateCatalogVersionSnapshot? available);
-            _ = installed.TryGetValue(version, out InstalledVersionSnapshot? local);
-            bool admitted = local?.AdmissionState == ManagedVersionAdmissionState.Admitted;
-            bool active = admitted && local?.IsActive == true;
-            bool damaged = admitted && local?.Integrity == ManagedVersionIntegrity.Damaged;
-            SettingsVersionPrimaryAction action = local is null ? SettingsVersionPrimaryAction.Install
-                : admitted && !active && !damaged ? SettingsVersionPrimaryAction.Switch
-                : SettingsVersionPrimaryAction.None;
-            string status = local?.AdmissionState switch
-            {
-                ManagedVersionAdmissionState.RecoveryCandidate => text.Get("VersionRecoveryPending"),
-                ManagedVersionAdmissionState.Unadmitted => text.Get("VersionUnmanagedRecovery"),
-                ManagedVersionAdmissionState.Admitted when active => ActiveVersionStatus(damaged),
-                ManagedVersionAdmissionState.Admitted when damaged => text.Get("VersionDamaged"),
-                ManagedVersionAdmissionState.Admitted => text.Get("VersionInstalledVerified"),
-                _ => snapshot.VerifiedCandidate?.Version == version
-                    ? text.Get("VersionAvailableVerified") : text.Get("AvailableLabel"),
-            };
-            return new SettingsVersionRowViewModel(
-                version,
-                version.ToString(),
-                status,
-                available?.PublishedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—",
-                available?.ReleaseNotes ?? string.Empty,
-                action,
-                action == SettingsVersionPrimaryAction.Install
-                    ? text.Get("VersionInstall")
-                    : action == SettingsVersionPrimaryAction.Switch
-                        ? text.Get("VersionSwitch")
-                        : text.Get("CurrentLabel"),
-                text.Format("VersionDeleteInstalled", version),
-                active,
-                admitted,
-                damaged,
-                local is not null && VersionManagementPolicy.DecideDelete(snapshot.Inventory, version).IsAllowed,
-                admitted && local?.IsLastKnownGood == true);
-        }));
+            ManagedVersionAdmissionState.RecoveryCandidate => text.Get("VersionRecoveryPending"),
+            ManagedVersionAdmissionState.Unadmitted => text.Get("VersionUnmanagedRecovery"),
+            ManagedVersionAdmissionState.Admitted when active => ActiveVersionStatus(damaged),
+            ManagedVersionAdmissionState.Admitted when damaged => text.Get("VersionDamaged"),
+            ManagedVersionAdmissionState.Admitted => text.Get("VersionInstalledVerified"),
+            _ => snapshot.VerifiedCandidate?.Version == version
+                ? text.Get("VersionAvailableVerified") : text.Get("AvailableLabel"),
+        };
+        return new SettingsVersionRowViewModel(
+            version, version.ToString(), status,
+            available?.PublishedAt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—",
+            available?.ReleaseNotes ?? string.Empty,
+            action,
+            action == SettingsVersionPrimaryAction.Install ? text.Get("VersionInstall")
+                : action == SettingsVersionPrimaryAction.Switch ? text.Get("VersionSwitch") : text.Get("CurrentLabel"),
+            text.Format("VersionDeleteInstalled", version),
+            active, admitted, damaged,
+            local is not null && VersionManagementPolicy.DecideDelete(snapshot.Inventory, version).IsAllowed,
+            admitted && local?.IsLastKnownGood == true);
     }
 
     private string ActiveVersionStatus(bool damaged)

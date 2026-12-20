@@ -20,25 +20,6 @@ internal static class CanonicalPolicyValueRules
             : value;
     }
 
-    internal static string[] SnapshotCanonicalIds(
-        IEnumerable<string> values,
-        string parameterName,
-        bool requireValue)
-    {
-        string[] snapshot = ImmutableStringSnapshot.Create(
-            values,
-            parameterName,
-            requireValue ? "At least one identifier is required." : null,
-            "Identifiers must be non-empty values.",
-            "Identifiers must be ordinally unique.");
-        foreach (string value in snapshot)
-        {
-            _ = RequireCanonicalId(value, parameterName);
-        }
-
-        return snapshot;
-    }
-
     internal static string RequireIssueCode(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
