@@ -28,7 +28,6 @@ internal sealed partial class ShellTextResources
 
     public string MemoryLayoutUnavailableTitle => Get(nameof(MemoryLayoutUnavailableTitle));
     public string MemoryLayoutUnavailableDetail => Get(nameof(MemoryLayoutUnavailableDetail));
-    public string MemoryCtrlRamDetailLabel => Get(nameof(MemoryCtrlRamDetailLabel));
     public string MemorySectionContextDetail => Get(nameof(MemorySectionContextDetail));
     public string MemoryDpImageContextDetail => Get(nameof(MemoryDpImageContextDetail));
     public string MemoryTpOverlayContextDetail => Get(nameof(MemoryTpOverlayContextDetail));
@@ -75,7 +74,6 @@ internal sealed partial class ShellTextResources
     }
 
     public string MemoryCustomerInformationLabel => Get(nameof(MemoryCustomerInformationLabel));
-    public string MemoryProcessingDetailsLabel => Get(nameof(MemoryProcessingDetailsLabel));
     public string MemoryTargetAddressLabel => Get(nameof(MemoryTargetAddressLabel));
     public string MemoryAddressSpaceLabel => Get(nameof(MemoryAddressSpaceLabel));
     public string OutputLayoutFromLabel => Get(nameof(OutputLayoutFromLabel));

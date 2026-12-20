@@ -2,7 +2,6 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -12,12 +11,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>Visual construction only; colors and patterns reuse the existing memory templates.</summary>
 internal static class OutputLayoutVisuals
 {
-    internal static int NavigationIndex(Key key, int current, int count)
-    {
-        return key == Key.Home ? 0 : key == Key.End ? count - 1 :
-            Math.Clamp(current + (key is Key.Left or Key.Up ? -1 : 1), 0, count - 1);
-    }
-
     internal static double Pixels(double width, double distance, long length)
     {
         return width * distance / length;
