@@ -2,13 +2,13 @@
 
 Status: Active repository authority for current per-runtime agent model-tier defaults.
 
-Selection principles live in
-[`AGENTS.md`](../../AGENTS.md#delegation-and-model-selection);
-this document is their single current-mapping owner, so a model rename is a
-one-file edit instead of scattered prose:
+The delegation boundary lives in
+[`AGENTS.md`](../../AGENTS.md#delegation-and-model-selection). This document
+owns the selection principles and is the single current-mapping owner, so a
+model rename is a one-file edit instead of scattered prose:
 
-- Choose a model and reasoning effort by capability, task difficulty, and
-  risk. A model name is not a permanent role assignment.
+- Choose from the models the runtime actually exposes, by capability, task
+  difficulty, and risk. A model name is not a permanent role assignment.
 - An explicit, available, suitable owner model request wins; otherwise
   disclose the limitation instead of substituting silently.
 - A model or reasoning-effort choice never lowers repository risk
@@ -49,8 +49,11 @@ naming a model the tooling does not expose.
 
 ## Dispatch disclosure
 
-Dispatch disclosure follows root `AGENTS.md`: role, model or known inheritance,
-reasoning effort when exposed, read/write scope and selection reason. The
+Before dispatch, disclose the role, the configured model or known inheritance,
+the reasoning effort when exposed, the read/write scope and the selection
+reason. Tool configuration is evidence; never infer a model from prose or a role
+name. Give workers the bounded question, required context and expected
+evidence, and reuse workers and their evidence for follow-ups. The
 [handoff protocol](../handoff/README.md#dispatch-envelope) owns workstream
 assignments and reports. Select a strong reasoning model for ambiguous
 architecture or review, a capable implementation model for bounded changes,

@@ -114,28 +114,32 @@ public sealed class ApprovedBuildMessageTests
 
     /// <summary>Replace readiness uses the approved blocked sentence and preserves the ready branch.</summary>
     [Theory]
-    [InlineData(false, "ctrlram-replace", "DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.")]
-    [InlineData(true, "ctrlram-replace", "DP/CtrlRAM Replace 尚未就緒，請檢查基底 BIN、CtrlRAM 輸入及 Build 狀態。")]
-    public void ReplaceReadinessSentencePreservesReadyBranch(bool chinese, string mode, string expected)
+    [InlineData(false, "ctrlram-replace")]
+    [InlineData(true, "ctrlram-replace")]
+    public void ReplaceReadinessSentencePreservesReadyBranch(bool chinese, string mode)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         ShellTextResources text = ShellTextResources.For(language);
 
-        Assert.Equal(expected, text.GetReplaceReadinessStatus(mode, false));
-        Assert.NotEqual(expected, text.GetReplaceReadinessStatus(mode, true));
+        string expected = text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM");
+        Assert.Equal(expected, text.GetReplaceReadinessStatus(mode, false, "NT51927"));
+        Assert.Equal(3, expected.Split('\n').Length);
+        Assert.NotEqual(expected, text.GetReplaceReadinessStatus(mode, true, "NT51927"));
         Assert.StartsWith(language == ShellLanguage.ChineseTraditional ? "已就緒：" : "Ready:",
-            text.GetReplaceReadinessStatus(mode, true), StringComparison.Ordinal);
+            text.GetReplaceReadinessStatus(mode, true, "NT51927"), StringComparison.Ordinal);
     }
 
     /// <summary>Unavailable Replace retains the current IC identity below its approved sentence.</summary>
     [Theory]
-    [InlineData(false, "Replace is unavailable for the selected IC and mode; choose another IC or mode.")]
-    [InlineData(true, "所選 IC 與模式無法使用 Replace，請選擇其他 IC 或模式。")]
-    public void ReplaceUnavailableSentenceKeepsIc(bool chinese, string expected)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReplaceUnavailableSentenceKeepsIc(bool chinese)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
-        string message = ShellTextResources.For(language).GetReplaceNotSupportedStatus("NT51929");
-        Assert.Equal(expected + Environment.NewLine + "NT51929", message);
+        ShellTextResources text = ShellTextResources.For(language);
+        string message = text.GetReplaceNotSupportedStatus("NT51929", "ctrlram-replace");
+        Assert.Equal(text.Format("ReplaceNotSupportedStatus", "NT51929", "DP/CtrlRAM"), message);
+        Assert.Equal(3, message.Split('\n').Length);
     }
 
     /// <summary>Unrecognized codes use a localized generic reason and retain the typed next action and diagnostic code.</summary>

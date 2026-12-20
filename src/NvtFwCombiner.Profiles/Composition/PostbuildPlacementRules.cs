@@ -48,16 +48,6 @@ internal static class PostbuildPlacementRules
         ];
     }
 
-    internal static CompiledValidationRequirement[] CreateRulePostbuildSourceValidations(
-        V2RuntimeReferenceReplacePostbuildPolicy? policy)
-    {
-        return policy is { SourceAddressSpaceId: { } source, UniformSourceIssueCode: { } issue }
-            ? [CompiledValidationRequirements.RejectUniformInputRanges(
-                "verify-dynamic-diffdlm-active-source-records", CompiledValidationSeverity.Error,
-                issue, source, policy.RequiredNonuniformSourceRanges)]
-            : [];
-    }
-
     // Shared by profile and structure C binding. The range subtraction and
     // mapping-based authority narrowing retain one semantic owner.
     internal static CompositionOperation[] NarrowRuleProcessorAuthority(

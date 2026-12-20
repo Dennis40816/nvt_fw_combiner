@@ -53,7 +53,7 @@ public sealed class ApprovedInputMessageTests
 
         Assert.Equal(expected, card.Summary);
         Assert.Equal(1, card.AutomationText.Split(expected, StringSplitOptions.None).Length - 1);
-        Assert.Contains("≥ 262,144 " + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
+        Assert.Contains("≥\u00a0262,144\u00a0" + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
         Assert.True(slot.BlocksBuild);
         Assert.True(card.IsError);
     }
@@ -72,8 +72,8 @@ public sealed class ApprovedInputMessageTests
         Assert.Equal(expected, title);
         Assert.DoesNotContain(expected, detail, StringComparison.Ordinal);
         Assert.Contains("[0x0, 0x2)", detail, StringComparison.Ordinal);
-        Assert.Contains("1 " + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
-        Assert.Contains("2 " + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
+        Assert.Contains("1\u00a0" + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
+        Assert.Contains("2\u00a0" + text.Get("InputIssueBytesUnit"), detail, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -81,14 +81,14 @@ public sealed class ApprovedInputMessageTests
     /// set of allowed lengths when the evidence has one. The report review of the run shows the same line.
     /// </summary>
     [Theory]
-    [InlineData(false, 0x37001L, null, null, "Actual: 225,281 bytes (0x37001)")]
-    [InlineData(true, 0x37001L, null, null, "實際：225,281 位元組 (0x37001)")]
-    [InlineData(false, 0x36000L, 0x37000L, null, "Actual: 221,184 bytes (0x36000) · Required: ≥ 225,280 bytes (0x37000) · Missing: 4,096 bytes (0x1000)")]
-    [InlineData(true, 0x36000L, 0x37000L, null, "實際：221,184 位元組 (0x36000) · 需要：≥ 225,280 位元組 (0x37000) · 缺少：4,096 位元組 (0x1000)")]
+    [InlineData(false, 0x37001L, null, null, "Actual:\u00a0225,281\u00a0bytes (0x37001)")]
+    [InlineData(true, 0x37001L, null, null, "實際：\u2060225,281\u00a0位元組 (0x37001)")]
+    [InlineData(false, 0x36000L, 0x37000L, null, "Actual:\u00a0221,184\u00a0bytes (0x36000) · Required:\u00a0≥\u00a0225,280\u00a0bytes (0x37000) · Missing:\u00a04,096\u00a0bytes (0x1000)")]
+    [InlineData(true, 0x36000L, 0x37000L, null, "實際：\u2060221,184\u00a0位元組 (0x36000) · 需要：\u2060≥\u00a0225,280\u00a0位元組 (0x37000) · 缺少：\u20604,096\u00a0位元組 (0x1000)")]
     [InlineData(false, 0x37001L, null, new[] { 0x37000L, 0x40000L },
-        "Actual: 225,281 bytes (0x37001) · Allowed: 225,280 bytes (0x37000) / 262,144 bytes (0x40000)")]
+        "Actual:\u00a0225,281\u00a0bytes (0x37001) · Allowed:\u00a0225,280\u00a0bytes (0x37000) / 262,144\u00a0bytes (0x40000)")]
     [InlineData(true, 0x37001L, null, new[] { 0x37000L, 0x40000L },
-        "實際：225,281 位元組 (0x37001) · 允許：225,280 位元組 (0x37000) / 262,144 位元組 (0x40000)")]
+        "實際：\u2060225,281\u00a0位元組 (0x37001) · 允許：\u2060225,280\u00a0位元組 (0x37000) / 262,144\u00a0位元組 (0x40000)")]
     public void BaseLengthRowNamesTypedLengths(bool chinese, long actual, long? required, long[]? allowed, string facts)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -109,8 +109,8 @@ public sealed class ApprovedInputMessageTests
             TestContext.Current.CancellationToken);
         Assert.Equal(new[] { facts, sentence }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
         // The short-input row (item 20) keeps its approved decimal-only facts line.
-        Assert.Contains(chinese ? "實際：4,096 位元組 · 需要：≥ 24,576 位元組 · 缺少：20,480 位元組"
-            : "Actual: 4,096 bytes · Required: ≥ 24,576 bytes · Missing: 20,480 bytes",
+        Assert.Contains(chinese ? "實際：\u20604,096\u00a0位元組 · 需要：\u2060≥\u00a024,576\u00a0位元組 · 缺少：\u206020,480\u00a0位元組"
+            : "Actual:\u00a04,096\u00a0bytes · Required:\u00a0≥\u00a024,576\u00a0bytes · Missing:\u00a020,480\u00a0bytes",
             text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail,
             StringComparison.Ordinal);
     }
@@ -156,8 +156,8 @@ public sealed class ApprovedInputMessageTests
 
     /// <summary>Matching input cards retain the existing Chip_Num detail and the next step in either language and as the primary blocker.</summary>
     [Theory]
-    [InlineData(false, "FWConfig Chip_Num (offset 0x17): 0.", "Select a BIN with a valid IC count.")]
-    [InlineData(true, "FWConfig Chip_Num（offset 0x17）：0。", "請選擇 IC 數量有效的 BIN。")]
+    [InlineData(false, "FWConfig Chip_Num (offset\u00a00x17):\u00a00.", "Select a BIN with a valid IC count.")]
+    [InlineData(true, "FWConfig Chip_Num（位⁠移\u00a00x17）：\u20600。", "請選擇 IC 數量有效的 BIN。")]
     public void ChipCountInputDetailSurvivesBuildProjection(bool chinese, string expectedFacts, string expectedAction)
     {
         string expectedDetail = expectedFacts + Environment.NewLine + expectedAction;

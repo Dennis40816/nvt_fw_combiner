@@ -147,8 +147,8 @@ public sealed class InputMessageFormatTests
         Assert.Equal(3, lines.Length);
         Assert.Equal(text.Get("InputTooShortStatus"), lines[0]);
         Assert.Contains(slot.DisplayName, lines[1], StringComparison.Ordinal);
-        Assert.Contains("2 " + text.Get("InputIssueBytesUnit"), lines[1], StringComparison.Ordinal);
-        Assert.Contains("3 " + text.Get("InputIssueBytesUnit"), lines[1], StringComparison.Ordinal);
+        Assert.Contains("2\u00a0" + text.Get("InputIssueBytesUnit"), lines[1], StringComparison.Ordinal);
+        Assert.Contains("3\u00a0" + text.Get("InputIssueBytesUnit"), lines[1], StringComparison.Ordinal);
         Assert.Contains("source [0x0, 0x3)", lines[1], StringComparison.Ordinal);
         Assert.Equal(text.Get("InputIssueTooShortDetail"), lines[2]);
         Assert.Equal("input.source-view.incomplete", build.DiagnosticCode);

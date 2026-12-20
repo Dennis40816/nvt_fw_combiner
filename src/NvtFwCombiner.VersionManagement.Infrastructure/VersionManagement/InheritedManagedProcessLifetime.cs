@@ -43,12 +43,6 @@ public static class InheritedManagedProcessLifetime
     private static readonly Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetime Lifetime =
         new(ProtocolNames, JobNamePrefix);
 
-    /// <summary>Reports whether any lifetime field advertises a managed parent context.</summary>
-    public static bool IsContextAdvertised()
-    {
-        return Lifetime.IsContextAdvertised();
-    }
-
     /// <summary>Reports whether the Desktop READY channel advertises managed startup.</summary>
     public static bool IsApplicationReadyContextAdvertised()
     {

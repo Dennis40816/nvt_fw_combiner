@@ -548,10 +548,14 @@ Select Refresh under System activity in Message Center.</value>
     <value>Set new</value>
   </data>
   <data name="CtrlRamFirmwareVersionEditUnavailableDetail" xml:space="preserve">
-    <value>The NVT Backup version metadata is unavailable or invalid, so only keeping the original version is allowed.</value>
+    <value>The firmware version cannot be edited.
+The NVT Backup version metadata is unavailable or invalid.
+Keep the original version.</value>
   </data>
   <data name="CtrlRamFirmwareVersionInvalidByteDetail" xml:space="preserve">
-    <value>Enter each version field as one hexadecimal byte from 00 to FF.</value>
+    <value>A firmware version field is invalid.
+Version: “{0}”; subversion: “{1}”. Each must be one hex byte from 00 to FF.
+Correct the version fields.</value>
   </data>
   <data name="CtrlRamFirmwareVersionKeepLabel" xml:space="preserve">
     <value>Keep base</value>
@@ -575,7 +579,9 @@ Select Refresh under System activity in Message Center.</value>
     <value>Solid colors identify selected CtrlRAM regions; diagonal hatching means bytes remain from the base firmware.</value>
   </data>
   <data name="CtrlRamNotReady" xml:space="preserve">
-    <value>DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.</value>
+    <value>DP/CtrlRAM Replace is not ready.
+IC: {0}. Mode: {1}.
+Review Build status.</value>
   </data>
   <data name="CtrlRamReady" xml:space="preserve">
     <value>Ready: Build will replace selected CtrlRAM regions and run postbuild.</value>
@@ -702,13 +708,13 @@ Select Refresh under System activity in Message Center.</value>
     <value>Replacement DP payload declared by the compiled DP Replace profile.</value>
   </data>
   <data name="DpSizeActual" xml:space="preserve">
-    <value>DP BIN size is {0} bytes.</value>
+    <value>DP BIN size is {0} bytes.</value>
   </data>
   <data name="DpSizeActualAndExpected" xml:space="preserve">
-    <value>DP BIN size is {0} bytes; expected {1} bytes.</value>
+    <value>DP BIN size is {0} bytes; expected {1} bytes.</value>
   </data>
   <data name="DpSizeExpected" xml:space="preserve">
-    <value>Expected DP BIN size: {0} bytes.</value>
+    <value>Expected DP BIN size: {0} bytes.</value>
   </data>
   <data name="DpSizeMismatch" xml:space="preserve">
     <value>DP BIN size differs from the expected size for this IC.</value>
@@ -751,9 +757,6 @@ Select Refresh under System activity in Message Center.</value>
   </data>
   <data name="EventBufferFormatAddValueLabel" xml:space="preserve">
     <value>Add value</value>
-  </data>
-  <data name="EventBufferFormatAliasHint" xml:space="preserve">
-    <value>Display-only alias</value>
   </data>
   <data name="EventBufferFormatAliasLabel" xml:space="preserve">
     <value>Alias name</value>
@@ -1454,10 +1457,10 @@ Correct the selected Input before Build.</value>
     <value>The selected BIN does not meet the Input requirements.</value>
   </data>
   <data name="InputIssueActualLength" xml:space="preserve">
-    <value>Actual: {0}</value>
+    <value>Actual: {0}</value>
   </data>
   <data name="InputIssueAllowedPrefix" xml:space="preserve">
-    <value> · Allowed: </value>
+    <value> · Allowed: </value>
   </data>
   <data name="InputIssueBuildBlocked" xml:space="preserve">
     <value>Build is blocked.</value>
@@ -1487,10 +1490,10 @@ Correct the selected Input before Build.</value>
     <value>bytes</value>
   </data>
   <data name="InputIssueInspectedHash" xml:space="preserve">
-    <value>Inspected SHA-256: {0}</value>
+    <value>Inspected SHA-256: {0}</value>
   </data>
   <data name="InputIssueLengthFacts" xml:space="preserve">
-    <value>Actual: {0} · Required: ≥ {1} · Missing: {2}</value>
+    <value>Actual: {0} · Required: ≥ {1} · Missing: {2}</value>
   </data>
   <data name="InputIssueMissing" xml:space="preserve">
     <value>A required Input is missing.</value>
@@ -1532,7 +1535,7 @@ Correct the selected Input before Build.</value>
     <value>Select a BIN with a valid IC count.</value>
   </data>
   <data name="InputIssueTpChipCountRequiredFacts" xml:space="preserve">
-    <value>FWConfig Chip_Num (offset 0x17): 0.</value>
+    <value>FWConfig Chip_Num (offset 0x17): 0.</value>
   </data>
   <data name="InputIssueTpChipCountUnreadable" xml:space="preserve">
     <value>The TP firmware IC count could not be read.</value>
@@ -1550,7 +1553,7 @@ Correct the selected Input before Build.</value>
     <value>Check that this is the intended BIN before Build.</value>
   </data>
   <data name="InputIssueUniformValueFacts" xml:space="preserve">
-    <value>Byte value: 0x{0:X2} · {1}</value>
+    <value>Byte value: 0x{0:X2} · {1}</value>
   </data>
   <data name="InputIssueUnreadable" xml:space="preserve">
     <value>The selected BIN could not be read.</value>
@@ -1801,9 +1804,6 @@ Correct the selected Input before Build.</value>
   <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
     <value>Partially replaced</value>
   </data>
-  <data name="MemoryCtrlRamDetailLabel" xml:space="preserve">
-    <value>CtrlRAM detail</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -1856,7 +1856,9 @@ Correct the selected Input before Build.</value>
     <value>Memory layout unavailable</value>
   </data>
   <data name="MemoryMappingConflict" xml:space="preserve">
-    <value>These mappings overlap in this output range: {0} Adjust Start or Length to remove the overlap.</value>
+    <value>Two or more mappings overlap.
+Output range: {0} [0x{1:X}, 0x{2:X}). Mappings: {3}.
+Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryNoMappingIds" xml:space="preserve">
     <value>No mapping IDs were reported.</value>
@@ -1875,9 +1877,6 @@ Correct the selected Input before Build.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryProcessingDetailsLabel" xml:space="preserve">
-    <value>Technical details</value>
   </data>
   <data name="MemoryRangeCount" xml:space="preserve">
     <value>{0} ranges</value>
@@ -2352,9 +2351,6 @@ Map ID: {0}</value>
   <data name="RefreshingDiagnosticsLabel" xml:space="preserve">
     <value>Refreshing…</value>
   </data>
-  <data name="RemoveMappingTooltip" xml:space="preserve">
-    <value>Remove mapping</value>
-  </data>
   <data name="ReplaceAreasSummary" xml:space="preserve">
     <value>{0} replaceable areas. Add files only for areas you want to change.</value>
   </data>
@@ -2389,13 +2385,16 @@ Map ID: {0}</value>
     <value>Slave R</value>
   </data>
   <data name="ReplaceModeMissing" xml:space="preserve">
-    <value>Build blocked: select a Replace mode.</value>
+    <value>A Replace mode has not been selected.
+Select a Replace mode.</value>
   </data>
   <data name="ReplaceNoneSelected" xml:space="preserve">
     <value>{0} areas. None selected.</value>
   </data>
   <data name="ReplaceNotSupportedStatus" xml:space="preserve">
-    <value>Replace is unavailable for the selected IC and mode; choose another IC or mode.</value>
+    <value>Replace is unavailable for this selection.
+IC: {0}. Mode: {1}.
+Select another IC.</value>
   </data>
   <data name="ReplacePreviewDetail" xml:space="preserve">
     <value>Choose a replacement workflow.</value>
@@ -3666,9 +3665,6 @@ Map ID: {0}</value>
   <data name="SystemThemeChoiceLabel" xml:space="preserve">
     <value>System</value>
   </data>
-  <data name="TargetStartLabel" xml:space="preserve">
-    <value>Target start</value>
-  </data>
   <data name="TargetsLabel" xml:space="preserve">
     <value>Targets</value>
   </data>
@@ -3809,7 +3805,9 @@ Changes apply after saving.</value>
     <value>Vendor</value>
   </data>
   <data name="VendorMethodRequired" xml:space="preserve">
-    <value>Select a footer method.</value>
+    <value>A footer method has not been selected.
+A footer method is required to enable the footer.
+Select a footer method.</value>
   </data>
   <data name="VendorOptionsFooterMethod" xml:space="preserve">
     <value>Footer method</value>
@@ -3818,22 +3816,29 @@ Changes apply after saving.</value>
     <value>None</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
-    <value>Read only</value>
+    <value>This vendor setting cannot be changed.
+Select None in Vendor to skip the option.</value>
   </data>
   <data name="VendorUnavailable" xml:space="preserve">
-    <value>Unavailable for the current IC and mode.</value>
+    <value>The vendor option is unavailable.
+Select None in Vendor.</value>
   </data>
   <data name="VendorUnknownChoice" xml:space="preserve">
-    <value>The selected value is not available.</value>
+    <value>The selected vendor value is unavailable.
+Choose a value from the list.</value>
   </data>
   <data name="VendorUnknownSetting" xml:space="preserve">
-    <value>The setting is not available.</value>
+    <value>The vendor setting is unavailable.
+Reopen Build settings.</value>
   </data>
   <data name="VendorUnknownVendor" xml:space="preserve">
-    <value>The selected vendor is not available.</value>
+    <value>The selected vendor is unavailable.
+Choose a vendor from the list.</value>
   </data>
   <data name="VendorUnverified" xml:space="preserve">
-    <value>Ready · {0} not yet matched to a real sample</value>
+    <value>The footer method has not been matched to a real sample.
+Method: {0}.
+Review the selected footer method before continuing.</value>
   </data>
   <data name="VerificationEvidence" xml:space="preserve">
     <value>{0} ({1})</value>
@@ -4064,6 +4069,9 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="AbPrimaryComplementMark" xml:space="preserve"><value>0x{0:X}  Complement {1:X2}, should be {2:X2}</value></data>
   <data name="ScriptConsentWarning" xml:space="preserve"><value>These scripts run after Customized Merge mappings. Scripts can access other files, the network and processes. Approve only source you trust. Consent applies to this Build only.</value></data>
   <data name="ScriptConsentSummary" xml:space="preserve"><value>Allow {0} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptConsentPartial" xml:space="preserve"><value>Allow {0} of {1} global script(s) to run for this Build (they can access files and the network)</value></data>
+  <data name="ScriptConsentNone" xml:space="preserve"><value>No global script will run for this Build</value></data>
+  <data name="RunScriptThisBuild" xml:space="preserve"><value>Run in this Build</value></data>
   <data name="ScriptOutputLengthChanged" xml:space="preserve"><value>Script changed the output length</value></data>
   <data name="ScriptOutputLengthChangedDetail" xml:space="preserve"><value>No output was published. Start a new Build and confirm the length change to publish the script output.</value></data>
   <data name="ScriptOutputLengthWarning" xml:space="preserve"><value>Global scripts changed the output length from {0} bytes (mapping output) to {1} bytes. Confirm to publish this output, or cancel to publish nothing.</value></data>
@@ -4072,7 +4080,10 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
-  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve"><value>File selection is unavailable for this slot.</value></data>
+  <data name="ReplaceLayoutSlotUnavailable" xml:space="preserve">
+    <value>This input area cannot accept a file.
+Choose an available input area.</value>
+  </data>
   <data name="OutputLayoutOta" xml:space="preserve"><value>OTA</value></data>
   <data name="OutputLayoutNotUpdatable" xml:space="preserve"><value>Not updatable</value></data>
   <data name="OutputLayoutOtaLegend" xml:space="preserve"><value>* Not updatable by OTA</value></data>
@@ -4136,4 +4147,39 @@ This reports verification only; it is not a product-support promise.</value>
   <data name="RuleRangesRequired" xml:space="preserve"><value>Complete the source ranges first.</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>Saved rule (JSON)</value></data>
   <data name="RuleActionFailed" xml:space="preserve"><value>Could not complete the rule action. Check the file and try again.</value></data>
+  <data name="ReplaceSelectionIncomplete" xml:space="preserve">
+    <value>Required inputs are incomplete.
+Review the missing inputs listed below.</value>
+  </data>
+  <data name="ReplaceSelectionEmpty" xml:space="preserve">
+    <value>No replacement BIN is selected.
+Mode: {0}.
+Select a BIN for an area you want to replace.</value>
+  </data>
+  <data name="ReplaceSelectionBaseMissing" xml:space="preserve">
+    <value>Base firmware is missing.
+Input: {0}. No BIN is selected.
+Select the base firmware BIN.</value>
+  </data>
+  <data name="ReplaceSelectionCtrlRamMissing" xml:space="preserve">
+    <value>No CtrlRAM replacement BIN is selected.
+Selected CtrlRAM region BINs: 0.
+Select a BIN for one CtrlRAM region.</value>
+  </data>
+  <data name="VendorProblem" xml:space="preserve">
+    <value>The vendor option could not be applied.
+Reopen Build settings.</value>
+  </data>
+  <data name="ReplaceSelectionReady" xml:space="preserve">
+    <value>Ready for Build</value>
+  </data>
+  <data name="ReplaceSelectionBuildHint" xml:space="preserve">
+    <value>Build will validate selected inputs, ask for an output BIN path, then record the report details.</value>
+  </data>
+  <data name="ReplaceSelectionCount" xml:space="preserve">
+    <value>{0} / {1} targets selected</value>
+  </data>
+  <data name="ReplaceSelectionSingleCount" xml:space="preserve">
+    <value>{0} / {1} target selected</value>
+  </data>
 </root>

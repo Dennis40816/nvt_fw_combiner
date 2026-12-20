@@ -328,10 +328,7 @@ public sealed partial class MainWindow : Window, IDisposable
                         progress,
                         isCurrent,
                         cancellationToken),
-                    async (progress, cancellationToken) =>
-                        await viewModel.MessageCenter.RefreshExternalEnvironmentAfterStartupAsync(
-                            progress,
-                            cancellationToken)),
+                    viewModel.MessageCenter.RefreshExternalEnvironmentAfterStartupAsync),
                 startupCancellation);
             ShellPreloadStageState history = _preloadSession.Stage(ShellPreloadSession.HistoryStageId).State;
             bool hasStartupReport = _launchOptions.HasStartupReportStage;

@@ -171,8 +171,8 @@ internal sealed partial class ShellTextResources
         string unit = Get("InputIssueBytesUnit");
         string[] sizes = Array.ConvertAll<long, string>(
             [actual, required ?? 0, (required ?? 0) - actual, .. allowed ?? []],
-            value => hex ? FormattableString.Invariant($"{value:N0} {unit} (0x{value:X})")
-                : FormattableString.Invariant($"{value:N0} {unit}"));
+            value => hex ? FormattableString.Invariant($"{value:N0}\u00a0{unit} (0x{value:X})")
+                : FormattableString.Invariant($"{value:N0}\u00a0{unit}"));
         string facts = required > actual
             ? Format("InputIssueLengthFacts", sizes[0], sizes[1], sizes[2])
             : Format("InputIssueActualLength", sizes[0]);
@@ -183,7 +183,7 @@ internal sealed partial class ShellTextResources
     private string FormatDiagnosticRange(string addressSpaceId, ByteRange range)
     {
         return Get("InputIssueFirstFailingRange") +
-            FormattableString.Invariant($": {addressSpaceId} [0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0} {Get("InputIssueBytesUnit")})");
+            FormattableString.Invariant($":\u00a0{addressSpaceId} [0x{range.Start:X}, 0x{range.EndExclusive:X}) ({range.Length:N0}\u00a0{Get("InputIssueBytesUnit")})");
     }
 
     private (string Title, string Detail) UniformInputHelp(string input, InputDiagnosticEvidence? evidence)

@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using System.Xml.Linq;
 using NvtFwCombiner.Presentation.Avalonia.Views;
-using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.XamlControlStyleContractTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -95,11 +95,5 @@ public sealed class SpaciousPanelTests
         Assert.Equal(100, first.Bounds.Width);
         Assert.Equal(300, second.Bounds.Width);
         Assert.Equal(100, second.Bounds.X);
-    }
-
-    private static string ReadPresentationFile(string relativePath)
-    {
-        return File.ReadAllText(
-            RepositoryPaths.FromRepositoryRoot("src", "NvtFwCombiner.Presentation.Avalonia", relativePath));
     }
 }

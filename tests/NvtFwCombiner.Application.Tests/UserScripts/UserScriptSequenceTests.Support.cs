@@ -1,11 +1,11 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.UserScripts;
 
@@ -16,7 +16,7 @@ public sealed partial class UserScriptSequenceTests
     {
         byte[] bytes = Encoding.UTF8.GetBytes(source ?? name);
         using JsonDocument parameters = JsonDocument.Parse("{\"value\":7}");
-        return new(new(name, Convert.ToHexStringLower(SHA256.HashData(bytes))), UserScriptLanguage.Python,
+        return new(new(name, TestSha256.Compute(bytes)), UserScriptLanguage.Python,
             parameters.RootElement);
     }
 
@@ -102,16 +102,11 @@ public sealed partial class UserScriptSequenceTests
             UserScriptExecutionAudit execution = new(request.Script, request.Phase, request.StepNumber, request.Parameters,
                 new ExternalProcessInvocation("synthetic-interpreter", "synthetic-staging", ["script", "request.json"]),
                 "synthetic-version", FailName == request.Script.Name ? 7 : 0, Clock.GetElapsedTime(start), "stderr",
-                Hash(request.WorkBytes.Span), Hash(output));
+                TestSha256.Compute(request.WorkBytes.Span), TestSha256.Compute(output));
             return FailName == request.Script.Name
                 ? UserScriptOutcome.Unusable(request.Script, UserScriptFailureReason.NonZeroExit, "synthetic-failure", execution)
                 : UserScriptOutcome.FromAudit(output, Mutation?.Invoke(request) ?? new(request.WorkBytes.Length, [], [], []), execution,
                     [new UserScriptWarning(UserScriptWarningCode.Script, "synthetic-warning")], ["synthetic-note"]);
-        }
-
-        private static string Hash(ReadOnlySpan<byte> bytes)
-        {
-            return Convert.ToHexStringLower(SHA256.HashData(bytes));
         }
     }
 }

@@ -48,7 +48,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Build blocked", viewModel.MergeBuildBlockerCard.Subject);
         Assert.False(viewModel.MergeBuildBlockerCard.HasAdditionalBlockers);
         Assert.Equal("The selected BIN is too short.", viewModel.MergeBuildBlockerCard.Summary);
-        Assert.Contains("≥ 262,144 bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+        Assert.Contains("≥\u00a0262,144\u00a0bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
         window.Show();
         window.WindowState = WindowState.Normal;
         window.Width = 1710;
@@ -92,7 +92,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(inputKey, issues.SelectedKey);
             Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
                 control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
-            Assert.Contains("≥ 262,144 bytes", string.Join(" ", issues.Model!.Issues
+            Assert.Contains("≥\u00a0262,144\u00a0bytes", string.Join(" ", issues.Model!.Issues
                 .Single(item => item.Key == inputKey).DetailLines), StringComparison.Ordinal);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
@@ -107,7 +107,7 @@ public sealed partial class XamlControlStyleContractTests
             // Both inputs are short: the shared sentence appears once and each row names its own BIN.
             ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
             Assert.Contains("dp-short.bin", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
-            Assert.Contains("Required: ≥ 24,576 bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+            Assert.Contains("Required:\u00a0≥\u00a024,576\u00a0bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
             Assert.Equal(english.FormatAdditionalBuildBlockers(1, viewModel.Merge.MergeTpSlot.IssueCard!.Action),
                 viewModel.MergeBuildBlockerCard.AdditionalBlockerText);
             ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);

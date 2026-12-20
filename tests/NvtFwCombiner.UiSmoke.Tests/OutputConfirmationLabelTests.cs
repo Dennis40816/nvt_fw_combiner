@@ -32,8 +32,8 @@ public sealed class OutputConfirmationLabelTests
 
         string warning = text.FormatOutputInputWarning(input);
         string expected = (chinese
-            ? "DP BIN 大小為 1,048,576 位元組，預期 524,288 位元組。"
-            : "DP BIN size is 1,048,576 bytes; expected 524,288 bytes.") + Environment.NewLine + text.Get("DpSizeWarningAction");
+            ? "DP BIN 大小為 1,048,576\u00a0位元組，預期\u00a0524,288\u00a0位元組。"
+            : "DP BIN size is 1,048,576\u00a0bytes; expected\u00a0524,288\u00a0bytes.") + Environment.NewLine + text.Get("DpSizeWarningAction");
         Assert.Equal(expected, warning);
         IssueCardViewModel card = text.CreateInputIssueCard(status, "DP_AB BIN");
         Assert.Equal(text.Get("DpSizeMismatch"), card.Summary);
@@ -53,14 +53,14 @@ public sealed class OutputConfirmationLabelTests
             AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: [0x80000, 0x100000]);
         string detail = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: multiple.Inspection)!.Value.Detail;
-        Assert.Contains("786,432 " + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
-        Assert.Contains("524,288 / 1,048,576 " + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
+        Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
+        Assert.Contains("524,288 / 1,048,576\u00a0" + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
 
         AuthoringInputSlotStatus noExpected = StandardMergeFeedbackTests.Status("DP_NONSTANDARD_SIZE_WARNING",
             AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: []);
         string fallback = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: noExpected.Inspection)!.Value.Detail;
-        Assert.Contains("786,432 " + (chinese ? "位元組" : "bytes"), fallback, StringComparison.Ordinal);
+        Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), fallback, StringComparison.Ordinal);
         Assert.DoesNotContain("524,288", fallback, StringComparison.Ordinal);
     }
 
@@ -76,9 +76,9 @@ public sealed class OutputConfirmationLabelTests
                 AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: [0x80000, 0x100000]);
             string detail = ShellTextResources.For(ShellLanguage.English).GetInputIssueHelp(
                 "DP_NONSTANDARD_SIZE_WARNING", "warning", inspection: status.Inspection)!.Value.Detail;
-            Assert.Contains(0xC0000L.ToString("N0", CultureInfo.CurrentCulture) + " bytes", detail, StringComparison.Ordinal);
+            Assert.Contains(0xC0000L.ToString("N0", CultureInfo.CurrentCulture) + "\u00a0bytes", detail, StringComparison.Ordinal);
             Assert.Contains(0x80000L.ToString("N0", CultureInfo.CurrentCulture) + " / " +
-                0x100000L.ToString("N0", CultureInfo.CurrentCulture) + " bytes", detail, StringComparison.Ordinal);
+                0x100000L.ToString("N0", CultureInfo.CurrentCulture) + "\u00a0bytes", detail, StringComparison.Ordinal);
         }
         finally
         {
