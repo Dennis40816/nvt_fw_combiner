@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -159,17 +160,12 @@ public sealed record SavedRuleV3(
             }
 
             files[slot] = file;
-            AuthoringMappingState copy = GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
-                GeneralMergeIds.MappingId(rows.Count + 1), slot,
-                AuthoringByteRangeCodec.FormatHex(row.SourceRange.Start),
-                AuthoringByteRangeCodec.FormatHex(row.TargetRange.Start),
-                AuthoringByteRangeCodec.FormatHex(row.TargetRange.Length));
-            if (copy.Issue is { } range)
-            {
-                return new(range.Code, range.Message, $"$.copies[{rows.Count}]");
-            }
-
-            rows.Add(copy.Mapping!);
+            rows.Add(new GeneralMappingDraftRow(
+                GeneralMergeIds.MappingId(rows.Count + 1), ExplicitMappingOperationKind.CopyRange,
+                GeneralMappingSource.File(slot), row.SourceRange,
+                CompositionAddressSpaceIds.OutputImage, row.TargetRange, OverlapPolicy.Reject, 1,
+                GeneralAuthoringMappingUseCase.DefaultMappingReason, GeneralMergeIds.OutputRegionId,
+                fileRangePreset: GeneralMappingFileRangePreset.SourceSlice));
         }
 
         SavedRuleV3 candidate = new(name, ic, new(draft.OutputInitializer, new GeneralMappingDraftState(rows)), []);

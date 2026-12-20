@@ -300,7 +300,7 @@ handoff, workload completion, and exact-session cleanup.
 | Agent config, governance, normative or classifier-governed documents | `python scripts/verify.py --structure-only`, plus tests of any affected executable/contract behavior. |
 | Domain | `dotnet test tests/NvtFwCombiner.Domain.Tests/NvtFwCombiner.Domain.Tests.csproj` |
 | Application | `dotnet test tests/NvtFwCombiner.Application.Tests/NvtFwCombiner.Application.Tests.csproj` |
-| Profile/schema | `dotnet test tests/NvtFwCombiner.ProfileContract.Tests/NvtFwCombiner.ProfileContract.Tests.csproj`; a profile, bundle or catalog change also runs the whole `NvtFwCombiner.Bootstrap.Tests` project before owner approval, because more than one Bootstrap test pins the catalog snapshot digest (`CanonicalCatalogSnapshotDigestTests`, `PrebuiltProfileCatalogEquivalenceTests`; #490, 2026-09-30) |
+| Profile/schema | `dotnet test tests/NvtFwCombiner.ProfileContract.Tests/NvtFwCombiner.ProfileContract.Tests.csproj`; a profile, bundle or catalog change also runs the whole `NvtFwCombiner.Bootstrap.Tests` project before owner approval, because a Bootstrap test pins the catalog snapshot digest (`CanonicalCatalogSnapshotDigestTests`; #490, 2026-09-30; the second pin, `PrebuiltProfileCatalogEquivalenceTests`, was removed with the V2 built-in profile path on 2026-12-15) |
 | Infrastructure/process adapter | `dotnet test tests/NvtFwCombiner.Infrastructure.Tests/NvtFwCombiner.Infrastructure.Tests.csproj` |
 | Bootstrap/CLI | `dotnet test tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj` |
 | Avalonia/ViewModels | `dotnet test tests/NvtFwCombiner.UiSmoke.Tests/NvtFwCombiner.UiSmoke.Tests.csproj` |

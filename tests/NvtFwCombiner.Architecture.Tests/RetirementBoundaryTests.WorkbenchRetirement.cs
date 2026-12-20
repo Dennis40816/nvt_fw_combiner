@@ -216,9 +216,6 @@ public sealed partial class RetirementBoundaryTests
 
     private static string SliceInterface(string source, string startName, string endName)
     {
-        int start = source.IndexOf($"public interface {startName}", StringComparison.Ordinal);
-        int end = source.IndexOf($"public interface {endName}", start, StringComparison.Ordinal);
-        Assert.True(start >= 0 && end > start, $"Could not slice {startName} before {endName}.");
-        return source[start..end];
+        return ApplicationBoundaryTests.Slice(source, $"public interface {startName}", $"public interface {endName}", $"Could not slice {startName} before {endName}.");
     }
 }

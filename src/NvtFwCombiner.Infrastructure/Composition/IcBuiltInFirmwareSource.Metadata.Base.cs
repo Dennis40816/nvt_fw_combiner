@@ -17,6 +17,11 @@ internal sealed partial class IcBuiltInFirmwareSource
             return new BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused(refused.Refusal);
         }
         string ic = IcIdentifier.Normalize(icId);
+        return Publication.CtrlRamBaseNvtEndFlags.GetOrAdd(ic, ComputeCtrlRamBaseNvtEndFlag);
+    }
+
+    private BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> ComputeCtrlRamBaseNvtEndFlag(string ic)
+    {
         List<FirmwareNvtEndFlagResolution> resolutions = [];
         foreach (IcPublishedRoute row in _catalog.Value.Require().PublishedRoutes.Where(route =>
             route.Publication.Axes.IcId == ic && route.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&

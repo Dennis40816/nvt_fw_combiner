@@ -24,10 +24,17 @@ internal sealed partial record SavedRuleV2GeneralMergeAdmissionContext(
     IReadOnlyList<string> ValidationRuleIds,
     IReadOnlyList<string> ProcessorStageIds);
 
+/// <summary>One admitted rule with its checked source-slot references.</summary>
+internal sealed record SavedRuleV2AdmittedGeneralMergeRule(
+    string RuleId,
+    string RuleVersion,
+    IReadOnlyList<(JsonElement Fragment, string SourceSlotId)> Mappings);
+
 /// <summary>Result of complete schema and exact-parent admission.</summary>
 internal sealed record SavedCompositionRuleV2AdmissionResult(
     SavedRuleV2ParentBinding? ParentBinding,
     GeneralMergeOutputInitializer? Initializer,
+    SavedRuleV2AdmittedGeneralMergeRule? Rule,
     IReadOnlyList<SavedRuleValidationIssue> Issues)
 {
     internal bool IsValid =>
@@ -71,6 +78,7 @@ internal static partial class SavedCompositionRuleV2Admission
             return new SavedCompositionRuleV2AdmissionResult(
                 null,
                 null,
+                null,
                 issues);
         }
 
@@ -90,12 +98,19 @@ internal static partial class SavedCompositionRuleV2Admission
         ValidateUniqueObjectIds(root, issues);
         ValidateSlotNarrowing(root, context, issues);
         ValidateParentReferences(root, context, issues);
-        ValidateSourceSlotReferences(root, context, issues);
+        (JsonElement Fragment, string SourceSlotId)[] mappings =
+            ValidateSourceSlotReferences(root, context, issues);
         ValidateAccessNarrowing(root, issues);
 
         return new SavedCompositionRuleV2AdmissionResult(
             parentBinding,
             initializer,
+            issues.Count == 0
+                ? new SavedRuleV2AdmittedGeneralMergeRule(
+                    root.GetProperty("ruleId").GetString()!,
+                    root.GetProperty("ruleVersion").GetString()!,
+                    mappings)
+                : null,
             issues);
     }
 
@@ -355,11 +370,12 @@ internal static partial class SavedCompositionRuleV2Admission
         }
     }
 
-    private static void ValidateSourceSlotReferences(
+    private static (JsonElement Fragment, string SourceSlotId)[] ValidateSourceSlotReferences(
         JsonElement root,
         SavedRuleV2GeneralMergeAdmissionContext context,
         List<SavedRuleValidationIssue> issues)
     {
+        List<(JsonElement Fragment, string SourceSlotId)> mappings = [];
         var ruleSlots = root.GetProperty("slotTemplates")
             .EnumerateArray()
             .Select(static template =>
@@ -397,8 +413,11 @@ internal static partial class SavedCompositionRuleV2Admission
                     $"$.mappingFragments[{index}].sourceSlot"));
             }
 
+            mappings.Add((fragment, id));
             index++;
         }
+
+        return [.. mappings];
     }
 
     private static void ValidateAccessNarrowing(
