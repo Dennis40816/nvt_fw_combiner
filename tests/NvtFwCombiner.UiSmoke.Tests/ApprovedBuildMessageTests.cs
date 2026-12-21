@@ -70,8 +70,8 @@ public sealed class ApprovedBuildMessageTests
 
     /// <summary>The catalog diagnostic keeps its blocking severity and renders the complete sentence once.</summary>
     [Theory]
-    [InlineData(false, "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh.")]
-    [InlineData(true, "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。")]
+    [InlineData(false, "The capability catalog is unavailable.\nNo valid catalog snapshot is active; Build requires one.\nSelect Refresh in System activity.")]
+    [InlineData(true, "功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。")]
     public void CatalogSentencePreservesBlockingSeverity(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

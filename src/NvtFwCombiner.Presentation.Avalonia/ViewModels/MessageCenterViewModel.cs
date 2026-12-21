@@ -367,7 +367,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                     Text.GetSystemDiagnosticMessage(diagnostic),
                     ShellTextResources.GetSystemDiagnosticAction(diagnostic),
                     IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
-                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning)),
+                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning,
+                    $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}")),
             .. _systemInformation.Activity
                 .Where(activity => IsDebugActivityExpanded ||
                     (activity.Importance == SystemActivityImportance.Important &&
@@ -385,9 +386,11 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                 .Select(activity => new MessageCenterActivityItem(
                     activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
                     Text.GetSystemActivityTitle(activity, IsDebugActivityExpanded),
-                    IsDebugActivityExpanded ? Text.GetSystemActivityDetail(activity) : string.Empty,
+                    IsDebugActivityExpanded && activity.Diagnostic is null ? Text.GetSystemActivityDetail(activity) : string.Empty,
                     IsDebugActivityExpanded ? Text.GetSystemActivityCategory(activity.Category) : string.Empty,
-                    Text.GetSystemActivityStatus(activity.Severity), activity.Severity)),
+                    Text.GetSystemActivityStatus(activity.Severity), activity.Severity,
+                    activity.Diagnostic is { } diagnostic
+                        ? $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}" : string.Empty)),
         ];
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActivityItems)));
@@ -593,7 +596,8 @@ internal sealed record MessageCenterActivityItem(
     string Detail,
     string Category,
     string Status,
-    SystemActivitySeverity Severity)
+    SystemActivitySeverity Severity,
+    string ToolTip)
 {
     public bool IsInformation => Severity == SystemActivitySeverity.Information;
 

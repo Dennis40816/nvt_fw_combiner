@@ -210,7 +210,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(editor.Text.Failure(UserScriptStoreFailure.Unavailable), editor.Notice);
         language = ShellLanguage.ChineseTraditional;
         editor.RefreshText();
-        Assert.Equal("指令碼儲存空間無法使用。", editor.Notice);
+        Assert.Equal("指令碼儲存空間無法使用。\n請檢查指令碼儲存資料夾的存取權限。", editor.Notice);
         settings.FailSave = false;
         catalog.NextReadFailure = UserScriptStoreFailure.InterpreterNotFound;
         await editor.SaveCommand.ExecuteAsync(null);
@@ -218,7 +218,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(@"C:\missing\pwsh.exe", settings.Saves[1].Settings.PowerShellPath);
         Assert.Equal(1, catalog.Reads);
         Assert.True(editor.CanEdit);
-        Assert.Equal("解譯器無法使用。", editor.Notice);
+        Assert.Equal("所需的直譯器無法使用。\n請開啟「直譯器」並選擇已安裝的直譯器。", editor.Notice);
     }
 
     /// <summary>Stale settings discard both drafts and reload once; refusal keeps Save locked until a fresh read.</summary>
