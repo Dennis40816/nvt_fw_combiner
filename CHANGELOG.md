@@ -169,7 +169,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: Starting a managed process could leave an inconsistent state in some cases, installation conflicts could lose the failing step, and collecting an external tool's output could stall a build. The merged fixes close those cases, retain the failing installation step and collect process output independently. This makes failures easier to diagnose and avoids the reproduced output-collection stall.
 - Affected: Managed application startup, installation diagnostics and builds using external tools.
 - Support status: Available ICs are unchanged.
-- Compatibility: Use the new Setup for a managed installation from 1.2.0 or 1.2.1.
+- Compatibility: A managed installation from 1.2.0 or 1.2.1 cannot move to 1.3.0 in place. Use the portable package as described under Upgrade and rollback.
 - Verification: Existing startup, installation and external-tool tests cover the corrected cases.
 - Limitations: These tests do not run an installation or a recovery on a clean machine.
 
@@ -258,7 +258,7 @@ Source BINs remain read-only during composition. Importing a script does not aut
 
 ### Upgrade and rollback
 
-When upgrading from 1.2.0 or 1.2.1, install the complete 1.3.0 package. The old updater rejects the new license file path. For a managed installation, run Setup from the matching new Launcher.
+When upgrading from 1.2.0 or 1.2.1, use the complete 1.3.0 portable package in a separate folder. The old updater rejects the new license file path. A managed 1.2.x installation cannot move to 1.3.0 in place: the new Launcher opens the recovery window, which offers no action. Close it and use the portable package. Nothing in the old installation changes, so you can keep using it.
 
 Keep the previous application folder, settings, rules and outputs. Extract the portable package into a separate directory. Update batch jobs that use General Replace, General Merge or Saved Rules. Check scripts that rely on AB output paths, automatic dates, report identifiers or AB source hashes.
 
