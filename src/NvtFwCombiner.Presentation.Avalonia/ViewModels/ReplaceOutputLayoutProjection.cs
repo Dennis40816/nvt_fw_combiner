@@ -10,7 +10,6 @@ internal static class ReplaceOutputLayoutProjection
         OutputLayoutDisplayContext context, ShellTextResources text, string rangeLabel,
         IEnumerable<MemoryMapRowViewModel> rows,
         IReadOnlyList<MemoryCoverageSegmentViewModel> segments,
-        IEnumerable<MemoryCoverageLogicalItemViewModel> items,
         IReadOnlyList<MemoryCoverageSegmentViewModel> overview,
         OutputLayoutBankDisplay? bank,
         IEnumerable<FirmwareSlotViewModel> slots,
@@ -18,14 +17,19 @@ internal static class ReplaceOutputLayoutProjection
     {
         return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments,
             [.. slots], admission: null, availability: null, issues, summary, MemoryWorkflowDisposition.WillReplace,
-            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(items.SelectMany(static item => item.Ranges)
-                .Concat(segments.Where(static segment => !segment.IsPrimaryContent)), text),
+            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(segments, text),
             overview: context.Layout is null ? null : overview);
     }
 
-    private static string? SharedInputHint(IEnumerable<MemoryCoverageSegmentViewModel> ranges, ShellTextResources text)
+    private static string? SharedInputHint(IReadOnlyList<MemoryCoverageSegmentViewModel> segments, ShellTextResources text)
     {
-        // Preserve the existing shared-source projection, exposing absence before localization.
+        // Keep the existing source order, including retained prefixes and technical trace segments.
+        IEnumerable<MemoryCoverageSegmentViewModel> ranges = segments
+            .Where(static segment => segment.IsPrimaryContent)
+            .OrderBy(static segment => segment.RangeStart ?? long.MaxValue)
+            .GroupBy(static segment => segment.LogicalCoverageGroupId, StringComparer.Ordinal)
+            .SelectMany(static group => group)
+            .Concat(segments.Where(static segment => !segment.IsPrimaryContent));
         string sources = string.Join(" / ", ranges
             .Where(static range => range.IsSelectedForWrite && range.SourceSlotId is not null)
             .GroupBy(static range => range.SourceSlotId)

@@ -48,7 +48,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         bool usesBaseFirmwarePattern = false,
         string? regionId = null,
         string? sourceSlotId = null,
-        string? logicalSourceLabel = null,
         IReadOnlyList<MemoryLayoutPreservationDetail>? preservationDetails = null,
         ShellTextResources? text = null,
         ReplaceRegionGroup regionGroup = ReplaceRegionGroup.Common,
@@ -57,7 +56,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         string? addressRangeLabel = null,
         string? lengthLabel = null,
         string? compactDetail = null,
-        string? changeLabel = null,
         string? logicalCoverageGroupId = null,
         MemoryContentRole contentRole = MemoryContentRole.General,
         CtrlRamRegionRole ctrlRamRegionRole = CtrlRamRegionRole.Other,
@@ -76,7 +74,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         if (!Enum.IsDefined(ctrlRamRegionRole)) { throw new ArgumentOutOfRangeException(nameof(ctrlRamRegionRole)); }
         if (addressRangeLabel is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(addressRangeLabel); }
         if (compactDetail is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(compactDetail); }
-        if (logicalSourceLabel is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(logicalSourceLabel); }
         if (logicalCoverageGroupId is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(logicalCoverageGroupId); }
         if (rangeStart.HasValue != rangeEndExclusive.HasValue ||
             (rangeStart is { } start && rangeEndExclusive <= start))
@@ -95,7 +92,6 @@ internal sealed class MemoryCoverageSegmentViewModel
             : LengthLabel;
         ProcessingFacts = processingFacts?.ToArray() ?? [];
         SourceLabel = sourceLabel;
-        LogicalSourceLabel = logicalSourceLabel ?? sourceLabel;
         Detail = detail;
         CompactDetail = compactDetail ?? detail;
         FillRole = fillRole;
@@ -112,7 +108,7 @@ internal sealed class MemoryCoverageSegmentViewModel
         SourceFieldLabel = sourceFieldLabel ?? text.MemorySourceLabel;
         DisplayTitle = displayTitle ?? (contentRole == MemoryContentRole.CustomerInformation ? text.MemoryCustomerInformationLabel : sourceLabel);
         SourceCaption = contentRole == MemoryContentRole.CustomerInformation ? text.FormatMemorySourceCaption(sourceLabel) : string.Empty;
-        ChangeLabel = changeLabel ?? text.GetOutputLayoutStateLabel(disposition, observedChange);
+        ChangeLabel = text.GetOutputLayoutStateLabel(disposition, observedChange);
         RegionGroup = regionGroup;
         RegionGroupLabel = text.GetReplaceRegionGroupTitle(regionGroup);
         RangeStart = rangeStart;
@@ -171,9 +167,6 @@ internal sealed class MemoryCoverageSegmentViewModel
     public string SourceCaption { get; }
     public bool HasSourceCaption => SourceCaption.Length > 0;
 
-    /// <summary>Topology-neutral source identity used by a cross-group logical item.</summary>
-    public string LogicalSourceLabel { get; }
-
     public string Detail { get; }
 
     public bool HasDistinctDetail => !StringComparer.Ordinal.Equals(Detail, PreservationSummary);
@@ -204,10 +197,10 @@ internal sealed class MemoryCoverageSegmentViewModel
     /// <summary>Typed canonical input slot supplying this range, when one exists.</summary>
     public string? SourceSlotId { get; }
 
-    /// <summary>Application-owned physical/logical content role used only for compatible row coalescing.</summary>
+    /// <summary>Application-owned physical/logical content role.</summary>
     public MemoryContentRole ContentRole { get; }
 
-    /// <summary>Application-owned CtrlRAM subtype used only for compatible row coalescing.</summary>
+    /// <summary>Application-owned CtrlRAM subtype used by shared-source hints.</summary>
     public CtrlRamRegionRole CtrlRamRegionRole { get; }
 
     public string ChangeLabel { get; }
@@ -225,16 +218,6 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     /// <summary>Canonical target address space, never inferred from a display label.</summary>
     public string? AddressSpaceId { get; }
-
-    /// <summary>Physical display continuity requires known ranges in the same declared address space.</summary>
-    internal bool ImmediatelyFollows(MemoryCoverageSegmentViewModel previous)
-    {
-        return !string.IsNullOrWhiteSpace(AddressSpaceId) &&
-            StringComparer.Ordinal.Equals(AddressSpaceId, previous.AddressSpaceId) &&
-            RangeStart is >= 0 && previous.RangeStart is >= 0 &&
-            RangeEndExclusive > RangeStart && previous.RangeEndExclusive > previous.RangeStart &&
-            previous.RangeEndExclusive == RangeStart;
-    }
 
     public long? RangeEndExclusive { get; }
 

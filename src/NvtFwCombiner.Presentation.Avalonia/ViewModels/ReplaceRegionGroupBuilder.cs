@@ -37,27 +37,6 @@ internal static class ReplaceRegionGroupBuilder
         }
     }
 
-    public static IReadOnlyList<MemoryCoverageLogicalItemViewModel> CreateLogicalItems(
-        IEnumerable<MemoryCoverageSegmentViewModel> segments,
-        ShellTextResources text)
-    {
-        ArgumentNullException.ThrowIfNull(segments);
-        ArgumentNullException.ThrowIfNull(text);
-        return Array.AsReadOnly(
-        [
-            .. segments
-                .Where(static segment => segment.IsPrimaryContent)
-                .OrderBy(static segment => segment.RangeStart ?? long.MaxValue)
-                .Select(segment => (
-                    Key: segment.LogicalCoverageGroupId ??
-                        throw new InvalidOperationException(
-                            "Application memory projection must publish one logical coverage group id."),
-                    Segment: segment))
-                .GroupBy(static entry => entry.Key, StringComparer.Ordinal)
-                .Select(group => new MemoryCoverageLogicalItemViewModel(group.Select(static entry => entry.Segment), text)),
-        ]);
-    }
-
     private static bool RegionGroupDefaultExpanded(ReplaceRegionGroup group)
     {
         return group is ReplaceRegionGroup.Cascade or
