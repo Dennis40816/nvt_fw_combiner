@@ -3971,20 +3971,20 @@ IC：{0}。模式：{1}。
     <value>隨應用程式提供</value>
   </data>
   <data name="ToolchainInvalidHint" xml:space="preserve">
-    <value>所選執行階段無法通過驗證。
+    <value>所選 Runtime 無法通過驗證。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
-    <value>找不到本機執行階段。
+    <value>找不到本機 Runtime。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainOperationFailedLabel" xml:space="preserve">
-    <value>執行階段操作無法完成。
-請重試剛才的執行階段操作。</value>
+    <value>Runtime 操作無法完成。
+請重試剛才的 Runtime 操作。</value>
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
-    <value>執行階段就緒狀態無法重新整理。
-執行階段選擇已儲存。
+    <value>Runtime 就緒狀態無法重新整理。
+Runtime 選擇已儲存。
 請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="ToolchainRuntimeLabel" xml:space="preserve">
@@ -4704,21 +4704,21 @@ IC：{0}。模式：{1}。
     <value>{0}：{1}</value>
   </data>
   <data name="ToolchainSaveFailed" xml:space="preserve">
-    <value>執行階段選擇無法儲存。
+    <value>Runtime 選擇無法儲存。
 請再按一次「儲存並套用」。</value>
   </data>
   <data name="ToolchainReadFailed" xml:space="preserve">
-    <value>已儲存的執行階段選擇無法讀取。
-請檢查執行階段設定檔的讀取權限。</value>
+    <value>已儲存的 Runtime 選擇無法讀取。
+請檢查 Runtime 設定檔的讀取權限。</value>
   </data>
   <data name="ToolchainConfigurationInvalid" xml:space="preserve">
-    <value>已儲存的執行階段設定無法使用。
+    <value>已儲存的 Runtime 設定無法使用。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainIdentityChanged" xml:space="preserve">
-    <value>所選執行階段已變更。
+    <value>所選 Runtime 已變更。
 檢查的檔案不再符合已儲存的路徑與 SHA-256。
-請重新瀏覽選擇執行階段。</value>
+請重新瀏覽選擇 Runtime。</value>
   </data>
   <data name="ToolchainBundledMissing" xml:space="preserve">
     <value>內附 Runtime無法使用。
@@ -4729,23 +4729,23 @@ IC：{0}。模式：{1}。
 請修復應用程式套件，然後再試一次。</value>
   </data>
   <data name="ToolchainVerificationStartFailed" xml:space="preserve">
-    <value>無法啟動執行階段驗證。
+    <value>無法啟動 Runtime 驗證。
 請檢查暫存資料夾的存取權限，然後再試一次。</value>
   </data>
   <data name="ToolchainVerificationIncomplete" xml:space="preserve">
-    <value>無法完成執行階段驗證。
+    <value>無法完成 Runtime 驗證。
 請重新啟動應用程式，然後再試一次。</value>
   </data>
   <data name="ToolchainRevocationUnavailable" xml:space="preserve">
-    <value>Windows 無法查詢執行階段憑證的撤銷狀態。
+    <value>Windows 無法查詢 Runtime 憑證的撤銷狀態。
 請檢查網路連線，然後再試一次。</value>
   </data>
   <data name="ToolchainInspectFailed" xml:space="preserve">
-    <value>所選執行階段無法讀取或檢查。
-請瀏覽選擇可讀取的執行階段檔案。</value>
+    <value>所選 Runtime 無法讀取或檢查。
+請瀏覽選擇可讀取的 Runtime 檔案。</value>
   </data>
   <data name="ToolchainImageInvalid" xml:space="preserve">
-    <value>所選檔案不是有效的執行階段映像。
+    <value>所選檔案不是有效的 Runtime 映像。
 請選擇「內附 Runtime」。</value>
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
