@@ -247,12 +247,11 @@ public sealed partial class MergeIssueProjectionTests
             IssueListItem item = MergeIssueText.Format("system", [occurrence], text, null);
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
             string expected = text.GetSystemDiagnosticMessage(diagnostic);
-            string separator = language == ShellLanguage.English ? " " : string.Empty;
-            Assert.Equal(expected, message.Headline + separator + message.Action);
+            Assert.Equal(expected, string.Join("\n", new[] { message.Headline, message.ValueSentence, message.Action }
+                .Where(static line => line is not null)));
             Assert.Equal(message.Headline, item.Sentence);
             Assert.DoesNotContain(code, message.Headline, StringComparison.Ordinal);
             Assert.DoesNotContain("Engine", message.Tooltip, StringComparison.Ordinal);
-            Assert.Null(message.ValueSentence);
             Assert.Null(message.LocationText);
             Assert.Equal(code, message.Code);
         }

@@ -272,7 +272,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(1, viewModel.MessageCenter.ActiveBadgeCount);
         Assert.NotNull(viewModel.MessageCenter.GlobalBuildBlocker);
         Assert.Empty(viewModel.Reports.ReportHistoryEntries);
-        Assert.Contains("Build is blocked: the capability catalog is unavailable.", viewModel.MergeBuildBlockerText,
+        Assert.Contains("The capability catalog is unavailable.", viewModel.MergeBuildBlockerText,
             StringComparison.Ordinal);
 
         viewModel.MessageCenter.OpenCommand.Execute(null);
@@ -414,7 +414,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(viewModel.MessageCenter.IsSystemInformationSelected);
         Assert.Equal("無法使用", viewModel.MessageCenter.CatalogSummary);
         MessageCenterDiagnosticItem item = Assert.Single(viewModel.MessageCenter.ActiveDiagnostics);
-        Assert.Equal("Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。", item.Message);
+        Assert.Equal("功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。", item.Message);
         Assert.Empty(item.Action);
         Assert.Equal(SystemDiagnosticSeverity.Blocking, item.Severity);
         Assert.Contains("1 個目前診斷", viewModel.MessageCenter.MessageCenterAccessibleName,

@@ -79,11 +79,11 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Equal(chinese ? "重試" : "Retry", retry.Content);
         Assert.Equal(unknown
             ? chinese
-                ? "無法啟動穩定啟動器，也無法確認待處理的版本切換狀態；已在執行的清除作業仍可能改變它。關閉程式不會啟動啟動器，也不會再開始清除。"
-                : "The stable launcher could not be started, and the pending version switch could not be confirmed. A clear already in progress may still change it. Closing the app starts no launcher and no new clear."
+                ? "穩定啟動器無法啟動。\n無法確認已儲存的待切換狀態；進行中的清除仍可能改變狀態。\n請關閉應用程式。"
+                : "The stable launcher could not be started.\nThe saved pending switch could not be confirmed; an ongoing clear may still change it.\nClose the application."
             : chinese
-                ? "無法啟動穩定啟動器。版本切換仍待處理，設定未還原；關閉程式後也會保留。"
-                : "The stable launcher could not be started. The version switch is still pending and was not rolled back; it stays pending if you close the app.",
+                ? "穩定啟動器無法啟動。\n版本切換仍已儲存，關閉應用程式後也會保留。\n請按「重試」啟動啟動器。"
+                : "The stable launcher could not be started.\nThe version switch remains saved, including after closing the app.\nSelect Retry to start the launcher.",
             shell.Settings.PendingRecoveryMessage);
         Assert.Equal(shell.Settings.PendingRecoveryMessage, AutomationProperties.GetName(notice));
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(notice));
@@ -587,7 +587,7 @@ public sealed partial class VersionManagementSettingsTests
             Assert.Equal(PendingActivationRecoveryStatus.ConfirmedKept, shell.Settings.PendingRecoveryStatus);
             Assert.True(shell.Settings.CanRetryPendingActivation);
             Assert.Contains("could not be started", shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
-            Assert.Contains("still pending", shell.Settings.PendingRecoveryMessage, StringComparison.Ordinal);
+            Assert.Contains("remains saved", shell.Settings.PendingRecoveryMessage, StringComparison.Ordinal);
         }
     }
 
@@ -1350,10 +1350,10 @@ public sealed partial class VersionManagementSettingsTests
             shell.Settings.HandleLauncherHandoffFailureAsync(expiry.Token);
         expiry.Cancel();
         Assert.Equal(PendingActivationRecoveryStatus.Unknown, await recovery);
-        Assert.Contains("could not be confirmed", shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("unconfirmed", shell.Settings.VersionOperationStatus, StringComparison.Ordinal);
         shell.OpenSettingsCommand.Execute(null);
         shell.SelectedLanguage = "Traditional Chinese";
-        Assert.Contains("目前無法確認已儲存的待處理版本切換", shell.Settings.VersionOperationStatus,
+        Assert.Contains("已儲存的待切換狀態尚未確認", shell.Settings.VersionOperationStatus,
             StringComparison.Ordinal);
         SettingsVersionRowViewModel installed = Assert.Single(shell.Settings.VersionRows,
             row => row.Version == ManagedAppVersion.Parse("0.10.4"));
@@ -1427,7 +1427,7 @@ public sealed partial class VersionManagementSettingsTests
         Assert.Contains("remains saved", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
         viewModel.OpenSettingsCommand.Execute(null);
         viewModel.SelectedLanguage = "Traditional Chinese";
-        Assert.Contains("待處理的版本切換仍保存在", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+        Assert.Contains("待切換狀態仍已儲存", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
     }
 
     /// <summary>A failed handoff calls pending kept only after a fresh durable read confirms it.</summary>
@@ -1484,8 +1484,8 @@ public sealed partial class VersionManagementSettingsTests
 
     /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>
     [AvaloniaTheory]
-    [InlineData("English", "Activation could not be prepared because version state is unavailable or changed.")]
-    [InlineData("Traditional Chinese", "版本狀態目前無法使用或已變更，因此無法準備啟用。")]
+    [InlineData("English", "Version activation could not be prepared.\nVersion state is unavailable or changed.\nReopen Settings to reconcile the operation.")]
+    [InlineData("Traditional Chinese", "無法準備啟用版本。\n版本狀態無法使用或已變更。\n請重新開啟「設定」以確認操作狀態。")]
     public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language, string expected)
     {
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))

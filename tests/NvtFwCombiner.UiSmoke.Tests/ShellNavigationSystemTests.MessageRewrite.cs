@@ -65,8 +65,8 @@ public sealed partial class ShellNavigationSystemTests
             Assert.DoesNotContain(center.ActivityItems, row => row.Title == title);
         }
         string[] failureTitles = chinese
-            ? ["Preview 需要確認。請開啟「執行報告」查看詳細內容。", "Build 失敗。請開啟「執行報告」查看詳細內容。"]
-            : ["Preview needs attention. Open Run reports for details.", "Build failed. Open Run reports for details."];
+            ? ["Preview 需要確認。\n請開啟「執行報告」查看詳細內容。", "Build 失敗。\n請開啟「執行報告」查看詳細內容。"]
+            : ["Preview needs attention.\nOpen Run reports for details.", "Build failed.\nOpen Run reports for details."];
         foreach (string title in failureTitles)
         {
             // These visibility and Error-severity guards already pass before the change.
@@ -128,21 +128,21 @@ public sealed partial class ShellNavigationSystemTests
             static _ => { });
         string catalogMessage = blockedCatalog
             ? chinese
-                ? "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。"
-                : "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh."
+                ? "功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。"
+                : "The capability catalog is unavailable.\nNo valid catalog snapshot is active; Build requires one.\nSelect Refresh in System activity."
             : chinese
-                ? "目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。"
-                : "Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.";
+                ? "功能目錄無法重新整理。\n目前仍使用先前有效的目錄。\n請在「系統活動」按「重新整理」。"
+                : "The capability catalog could not be refreshed.\nThe previous valid catalog remains active.\nSelect Refresh in System activity.";
         string toolMessage = environmentState == ExternalProcessorEnvironmentState.LastKnownGood
             ? chinese
-                ? "工具重新整理失敗。請檢查工具設定檔再按「重新整理」，目前仍使用先前可用的工具。"
-                : "Tool refresh failed. Check tool configuration files and select Refresh while the previous tools remain active."
+                ? "外部工具無法重新整理。\n目前仍使用先前的工具環境。\n請在「系統活動」按「重新整理」。"
+                : "External tools could not be refreshed.\nThe previous tool environment remains active.\nSelect Refresh in System activity."
             : chinese
-                ? "外部工具無法使用。請檢查工具設定檔，再按「重新整理」。"
-                : "External tools are unavailable. Check their configuration files, then select Refresh.";
+                ? "外部工具無法使用。\n請檢查外部工具設定檔。"
+                : "External tools are unavailable.\nCheck the external tool configuration files.";
         string prebuiltMessage = chinese
-            ? "未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。"
-            : "The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.";
+            ? "目前未使用預建目錄。\n請修復應用程式套件。"
+            : "The prebuilt catalog is not in use.\nRepair the application package.";
         string[] expected = [catalogMessage, toolMessage, prebuiltMessage];
         SystemInformationSnapshot snapshot = diagnostics.Current;
         SystemActivityEntry[] activations = [.. diagnostics.Activity.Where(
@@ -194,10 +194,11 @@ public sealed partial class ShellNavigationSystemTests
         {
             MessageCenterActivityItem history = Assert.Single(center.ActivityItems,
                 row => row.Title == text.GetSystemActivityTitle(activation));
-            // Old details contain only identifiers; the original cause and action were missing.
+            // Producer diagnostics remain available on hover without entering the visible message.
             ActionableSystemDiagnostic diagnostic = Assert.IsType<ActionableSystemDiagnostic>(activation.Diagnostic);
-            Assert.Contains(diagnostic.Message, history.Detail, StringComparison.Ordinal);
-            Assert.Contains(diagnostic.Action, history.Detail, StringComparison.Ordinal);
+            Assert.Empty(history.Detail);
+            Assert.Contains(diagnostic.Message, history.ToolTip, StringComparison.Ordinal);
+            Assert.Contains(diagnostic.Action, history.ToolTip, StringComparison.Ordinal);
         }
         host.Render();
         host.Capture(capture + "-active-debug");
@@ -252,10 +253,11 @@ public sealed partial class ShellNavigationSystemTests
             host.Render();
             foreach (SystemActivityEntry entry in diagnostics.Activity.Where(entry => entry.Diagnostic is not null))
             {
-                // Rebuilding old rows must translate the saved issue, with its original detail still rendered.
+                // Retranslation preserves the producer detail in the hover disclosure.
                 MessageCenterActivityItem history = Assert.Single(center.ActivityItems,
                     row => row.Title == text.GetSystemActivityTitle(entry));
-                Assert.Contains(entry.Diagnostic!.Message, history.Detail, StringComparison.Ordinal);
+                Assert.Empty(history.Detail);
+                Assert.Contains(entry.Diagnostic!.Message, history.ToolTip, StringComparison.Ordinal);
                 Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
                     block => block.IsEffectivelyVisible && block.Text == history.Title);
             }
