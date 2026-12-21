@@ -21,16 +21,12 @@ public sealed class OutputLayoutPublicationTests
     public void PublicationOwnsItsCoverageAndInputErrorCollections()
     {
         var segment = new MemoryCoverageSegmentViewModel("0x00000-0x00063", "input.bin", "Selected source",
-            MemoryCoverageFillRole.Dp, 100, rangeStart: 0, rangeEndExclusive: 100, addressSpaceId: "flash");
+            MemoryCoverageFillRole.Dp, rangeStart: 0, rangeEndExclusive: 100, addressSpaceId: "flash");
         List<MemoryCoverageSegmentViewModel> segments = [segment];
         List<string> errors = ["Original input error"];
-        var model = new OutputLayoutPanelModel(segments, rowSegments: segments, coverageRows: segments,
-            contextRows: segments, inputErrors: errors);
+        var model = new OutputLayoutPanelModel(segments, inputErrors: errors);
         segments.Clear(); errors.Clear();
         Assert.Equal([segment], model.Segments);
-        Assert.Equal([segment], model.RowSegments);
-        Assert.Equal([segment], model.CoverageRows);
-        Assert.Equal([segment], model.ContextRows);
         Assert.Equal(["Original input error"], model.InputErrors);
     }
 
@@ -66,16 +62,17 @@ public sealed class OutputLayoutPublicationTests
         Assert.Same(current.Layout!.InputAreas, panel.InputAreas);
         Assert.NotEmpty(panel.NodeRoots);
         Assert.Equal(current.CoverageSegments, panel.Segments);
-        Assert.Equal(current.CoverageRows, panel.CoverageRows);
         Assert.Equal(current.RangeLabel, panel.RangeLabel);
         MemoryCoverageSegmentViewModel coverage = Assert.Single(current.CoverageSegments,
             static segment => segment.RangeStart == 8 && segment.RangeEndExclusive == 12);
         Assert.Equal("source.bin", coverage.DisplayTitle);
         Assert.Contains(coverage, panel.Segments);
         Assert.NotEmpty(coverage.Detail);
-        MemoryCoverageSegmentViewModel detail = Assert.Single(current.CoverageRows,
-            row => row.RangeStart == 8 && row.RangeEndExclusive == 12);
-        Assert.Equal(coverage.AccessibleDetail, detail.AccessibleDetail);
+        OutputLayoutNodeViewModel detail = Assert.Single(panel.Nodes,
+            node => node.Node.SourceSlotId == coverage.SourceSlotId);
+        Assert.Equal("0x00008–0x0000B", detail.AddressText);
+        Assert.Equal("0x00004", detail.HexLength);
+        Assert.Equal("map-1", detail.DisplayName);
         Assert.Contains(current.Rows, row => row.RangeLabel == coverage.RangeLabel && row.Detail == coverage.Detail);
         Assert.Equal("0x00000", current.StartAddress);
         Assert.Equal("0x0003F", current.EndAddress);
@@ -116,7 +113,6 @@ public sealed class OutputLayoutPublicationTests
         Assert.Equal(pending.RangeLabel, coverage.SourceLabel);
         Assert.Contains("source BIN", coverage.Detail, StringComparison.Ordinal);
         Assert.Equal(coverage.Detail, Assert.Single(pending.Rows).Detail);
-        Assert.NotEmpty(pending.CoverageRows);
     }
 
     /// <summary>Typed blocked status keeps its error, action and localized detail in the panel notice.</summary>
@@ -234,7 +230,6 @@ public sealed class OutputLayoutPublicationTests
         Assert.Same(publication, shell.Merge.OutputLayout.Current);
         Assert.NotNull(publication.Panel);
         Assert.Equal(publication.CoverageSegments, publication.Panel.Segments);
-        Assert.Equal(publication.CoverageRows, publication.Panel.CoverageRows);
         Assert.Equal(publication.RangeLabel, publication.Panel.RangeLabel);
     }
 
@@ -262,7 +257,6 @@ public sealed class OutputLayoutPublicationTests
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(child.Current.Panel);
         Assert.Null(panel.Notice);
         Assert.Equal(child.Current.CoverageSegments, panel.Segments);
-        Assert.Equal(child.Current.CoverageRows, panel.CoverageRows);
         Assert.Equal(child.Current.StartAddress, panel.StartAddress);
         Assert.Equal("0x7FFFF", panel.EndAddress);
         Assert.Equal([CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
@@ -273,7 +267,6 @@ public sealed class OutputLayoutPublicationTests
         Assert.Contains(child.Current.Rows, static row => row.AfterSource == "TPA");
         Assert.Contains(child.Current.Rows, static row => row.AfterSource == "TPB");
         Assert.Contains(child.Current.CoverageSegments, segment => segment.SourceFieldLabel == text.MemoryInitializationLabel);
-        Assert.NotEmpty(child.Current.CoverageRows);
         Assert.All(child.Current.CoverageSegments, static segment => Assert.NotEmpty(segment.Detail));
         Assert.Equal("0x00000", child.Current.StartAddress);
         Assert.Equal(panel.EndAddress, child.Current.EndAddress);
@@ -322,6 +315,40 @@ public sealed class OutputLayoutPublicationTests
             Assert.Equal(new MemoryDisplaySource(Path.GetFileName(file.Value)), sources[file.Key]);
         }
         Assert.All(panel.Nodes, static node => Assert.NotEmpty(node.DisplayName));
+    }
+
+    /// <summary>Removing legacy rows preserves the shared-source hint and its absence in both languages.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReplaceSharedInputHintKeepsCrossGroupSources(bool chinese)
+    {
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        MemoryCoverageSegmentViewModel[] segments =
+        [
+            Segment(0, 4, ReplaceRegionGroup.Common),
+            Segment(4, 8, ReplaceRegionGroup.Common, kept: true),
+            Segment(8, 12, ReplaceRegionGroup.Master),
+        ];
+        OutputLayoutPublication shared = Publish(segments);
+        Assert.Equal(text.FormatMemorySharedInputHint("NF"), shared.Panel!.SharedInputHint);
+        Assert.Null(Publish(segments[..2]).Panel!.SharedInputHint);
+
+        OutputLayoutPublication Publish(MemoryCoverageSegmentViewModel[] ranges)
+        {
+            return ReplaceOutputLayoutProjection.Create(new(), text, "range", [], ranges,
+                ReplaceRegionGroupBuilder.CreateLogicalItems(ranges, text), [], null, [], string.Empty);
+        }
+
+        MemoryCoverageSegmentViewModel Segment(long start, long end, ReplaceRegionGroup group, bool kept = false)
+        {
+            return new("range", "NF CtrlRAM", "detail", MemoryCoverageFillRole.CtrlRamNf,
+                disposition: kept ? MemoryWorkflowDisposition.Kept : MemoryWorkflowDisposition.WillReplace,
+                usesBaseFirmwarePattern: kept, sourceSlotId: kept ? "reference-base" : "ctrlram-nf",
+                text: text, regionGroup: group, rangeStart: start, rangeEndExclusive: end,
+                logicalCoverageGroupId: "slot:ctrlram-nf", contentRole: MemoryContentRole.CtrlRam,
+                ctrlRamRegionRole: CtrlRamRegionRole.Nf, addressSpaceId: "flash");
+        }
     }
 
     private static void PublishGeneral(OutputLayoutPresentationViewModel child,

@@ -199,8 +199,6 @@ internal sealed partial class ReplacePresentationViewModel
         RefreshCtrlRamViewport();
         _coverageItems = ReplaceRegionGroupBuilder.CreateLogicalItems(coverageSegments, Text);
         ReplaceCoverageSegments.ReplaceAll(coverageSegments);
-        ReplaceCoverageGroups.ReplaceRows(IsCtrlRamReplaceModeSelected && coverageSegments.All(static segment => segment.RegionId is not null)
-            ? ReplaceRegionGroupBuilder.GroupLogicalItems(_coverageItems, Text) : []);
     }
 
     private void PublishReplaceMemoryContext()

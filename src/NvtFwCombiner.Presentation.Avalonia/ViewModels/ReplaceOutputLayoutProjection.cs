@@ -16,19 +16,11 @@ internal static class ReplaceOutputLayoutProjection
         IEnumerable<FirmwareSlotViewModel> slots,
         string summary, IssueListModel? issues = null)
     {
-        IReadOnlyList<MemoryCoverageSegmentViewModel> coverageRows = Array.AsReadOnly([
-            .. items.SelectMany(static item => item.Ranges),
-            .. segments.Where(static segment => !segment.IsPrimaryContent),
-        ]);
-        IReadOnlyList<MemoryCoverageSegmentViewModel> visibleRows = coverageRows;
-        if (context.Viewport is { } viewport)
-        {
-            visibleRows = [.. visibleRows.Where(segment => segment.IsWithin(viewport))];
-        }
-        return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments, coverageRows,
+        return OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, segments,
             [.. slots], admission: null, availability: null, issues, summary, MemoryWorkflowDisposition.WillReplace,
-            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(coverageRows, text),
-            rowSegments: visibleRows, overview: context.Layout is null ? null : overview);
+            context.Layout?.AuthoringRevision, bank: bank, sharedInputHint: SharedInputHint(items.SelectMany(static item => item.Ranges)
+                .Concat(segments.Where(static segment => !segment.IsPrimaryContent)), text),
+            overview: context.Layout is null ? null : overview);
     }
 
     private static string? SharedInputHint(IEnumerable<MemoryCoverageSegmentViewModel> ranges, ShellTextResources text)

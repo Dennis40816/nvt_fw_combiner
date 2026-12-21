@@ -52,7 +52,7 @@ public sealed class MemoryCoverageBarProjectionTests
         long end = checked(start + (long)size);
         string range = $"0x{start:X5}–0x{end - 1:X5}";
         return new MemoryCoverageSegmentViewModel(range, "DP BIN", "Typed display fixture, no firmware execution.",
-            fillRole, size, disposition: MemoryWorkflowDisposition.WillWrite,
+            fillRole, disposition: MemoryWorkflowDisposition.WillWrite,
             rangeStart: start, rangeEndExclusive: end, addressSpaceId: space, addressRangeLabel: range,
             diagnosticSeverity: severity, displayTitle: $"Region 0x{start:X5}",
             isPrimaryContent: isPrimaryContent, logicalCoverageGroupId: $"fixture:{start}");

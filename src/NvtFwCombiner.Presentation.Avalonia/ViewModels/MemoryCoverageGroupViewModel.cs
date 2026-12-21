@@ -1,39 +1,13 @@
-using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-internal sealed class MemoryCoverageGroupViewModel
-{
-    public MemoryCoverageGroupViewModel(
-        string title,
-        IEnumerable<MemoryCoverageLogicalItemViewModel> items,
-        ReplaceRegionGroup regionGroup)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(title);
-        ArgumentNullException.ThrowIfNull(items);
-
-        Title = title;
-        Items = [.. items];
-        RegionGroup = regionGroup;
-    }
-
-    /// <summary>Localized label for the published display group.</summary>
-    public string Title { get; }
-
-    public ObservableCollection<MemoryCoverageLogicalItemViewModel> Items { get; }
-
-    public ReplaceRegionGroup RegionGroup { get; }
-}
-
 internal sealed class MemoryCoverageLogicalItemViewModel
 {
     public MemoryCoverageLogicalItemViewModel(
-        string displayId,
         IEnumerable<MemoryCoverageSegmentViewModel> ranges,
         ShellTextResources text)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(displayId);
         ArgumentNullException.ThrowIfNull(ranges);
         ArgumentNullException.ThrowIfNull(text);
 
@@ -43,47 +17,18 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             throw new ArgumentException("A logical memory item requires at least one range.", nameof(ranges));
         }
 
-        DisplayId = displayId;
         Segments = Array.AsReadOnly(projectedSegments);
-        SourceLabel = MemoryCoverageLogicalItemViewModel.Primary(Segments).LogicalSourceLabel;
         Ranges = [.. MemoryCoverageLogicalItemViewModel.AdjacentRuns(
             Segments.OrderBy(static segment => segment.RangeStart ?? long.MaxValue),
             static (previous, next) => previous.RegionGroup == next.RegionGroup &&
                 previous.ContentRole == next.ContentRole && previous.CtrlRamRegionRole == next.CtrlRamRegionRole &&
                 !previous.HasPreservationDetails && !next.HasPreservationDetails)
             .Select(parts => ProjectRange(parts, text))];
-        long? totalLength = Ranges.All(static range => range.RangeStart.HasValue)
-            ? Ranges.Sum(static range => range.RangeEndExclusive!.Value - range.RangeStart!.Value)
-            : null;
-        RangeSummaryLabel = text.FormatMemoryCoverageRangeSummary(Ranges.Count, totalLength);
-        string rangeDetails = string.Join(" ", Ranges.Select(static range => range.AccessibleDetail));
-        AccessibleDetail = HasMultipleRanges
-            ? $"{SourceLabel}. {RangeSummaryLabel}. {rangeDetails}"
-            : $"{SourceLabel}. {rangeDetails}";
     }
-
-    /// <summary>Stable typed projection identity used to prevent duplicate top-level entries.</summary>
-    public string DisplayId { get; }
-
-    public string SourceLabel { get; }
 
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Ranges { get; }
 
-    public MemoryCoverageSegmentViewModel PrimaryRange => Ranges[0];
-
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Segments { get; }
-
-    public bool UsesKeptPattern => Segments.All(static range => range.UsesKeptPattern);
-
-    public bool IsSelectedForWrite => Segments.Any(static range => range.IsSelectedForWrite);
-
-    public bool HasAttentionDiagnostic => Segments.Any(static range => range.HasAttentionDiagnostic);
-
-    public bool HasMultipleRanges => Ranges.Count > 1;
-
-    public string RangeSummaryLabel { get; }
-
-    public string AccessibleDetail { get; }
 
     private static MemoryCoverageSegmentViewModel ProjectRange(
         List<MemoryCoverageSegmentViewModel> projected,
@@ -107,7 +52,6 @@ internal sealed class MemoryCoverageLogicalItemViewModel
         string length = OutputLayoutPanelText.Length(endExclusive - start);
         return new MemoryCoverageSegmentViewModel(
             $"{addressRange} ({length})", primary.SourceLabel, detail, primary.FillRole,
-            projected.Sum(static segment => segment.BarWidth),
             disposition: primary.Disposition,
             observedChange: projected.Any(static segment => segment.IsChanged)
                 ? MemoryObservedChange.Changed
@@ -127,7 +71,7 @@ internal sealed class MemoryCoverageLogicalItemViewModel
             ctrlRamRegionRole: primary.CtrlRamRegionRole,
             sourceFieldLabel: primary.SourceFieldLabel,
             displayTitle: primary.DisplayTitle,
-            addressSpaceId: primary.AddressSpaceId, displayParts: projected.AsReadOnly());
+            addressSpaceId: primary.AddressSpaceId);
     }
     /// <summary>Display-only mixed write/kept state, shared by the coverage projection and panel.</summary>
     internal static bool IsPartialReplacement(IReadOnlyList<MemoryCoverageSegmentViewModel> parts)
