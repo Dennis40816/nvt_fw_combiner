@@ -180,7 +180,7 @@ public sealed class AuthoringInputSlotStatus
             InspectionLifecycle, FileStamp, Inspection, SelectedPathHint, Observation,
             acceptedBytes: null, preContentIssue: PreContentIssue, capturedSource: CapturedSource,
             configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations,
-            preCompilationFindings: Inspection is null ? InspectionFindings : null)
+            preCompilationFindings: InspectionFindings.Skip(CreateInspectionFindings().Length))
         {
             AcceptedByteArray = this.AcceptedByteArray,
         };
