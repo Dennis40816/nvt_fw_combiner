@@ -57,6 +57,11 @@ public sealed record GeneralMergeInitializerInput(
         if (!TryResolveFillByte(FillByteText, out byte fillByte, out issue))
         {
             initializer = null;
+            issue = new CompositionIssue(
+                issue!.Code,
+                $"Customized {issue.Message}",
+                issue.OperationId,
+                issue.Severity);
             return false;
         }
 
