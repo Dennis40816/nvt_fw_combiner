@@ -4287,4 +4287,10 @@ Reopen Build settings.</value>
   <data name="HexEditorWorkingLengthTemplate" xml:space="preserve">
     <value>0x{0:X} bytes</value>
   </data>
+  <data name="ldc-primary-low" xml:space="preserve">
+    <value>Ldc Primary</value>
+  </data>
+  <data name="ldc-primary-high" xml:space="preserve">
+    <value>Ldc Primary</value>
+  </data>
 </root>

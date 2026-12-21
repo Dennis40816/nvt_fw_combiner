@@ -240,13 +240,13 @@ def expect_named_dp_regions(source, family_source=None):
                 children = list(children)
                 if parent == "a-dp-after-tp":
                     children[-1:] = [
-                        ("ldc-primary", "0x41000", "0x5E000", "data", "dp", "hidden"),
+                        ("ldc-primary", "0x41000", "0x5E000", "data", "ldc", "hidden"),
                         ("a-unmapped-after-ldc", "0x5E000", "0x80000", "unmapped", "unknown", "hidden"),
                     ]
                 else:
                     children[-1:] = [
                         ("b-dp-after-customer-info", "0xB8000", "0xC0000", "unmapped", "unknown", "hidden"),
-                        ("ldc-backup", "0xC0000", "0xE1000", "data", "dp", "hidden"),
+                        ("ldc-backup", "0xC0000", "0xE1000", "data", "ldc", "hidden"),
                         ("b-unmapped-after-ldc", "0xE1000", "0x100000", "unmapped", "unknown", "hidden"),
                     ]
             regions[at + 1:at + 1] = [

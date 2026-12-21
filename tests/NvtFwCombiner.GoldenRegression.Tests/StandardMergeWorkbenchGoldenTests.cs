@@ -165,8 +165,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-12: the Customization Features table adds one embedded file (v3 item 54A, ADR 0096).
         // 2026-12-13: retiring General Replace removes its IC files from that custody (1.3.0 item 44).
         // 2026-12-15: item 46 renames General Merge to Customized Merge; the renamed IC files change that custody.
+        // 2026-12-21: NT51951 AB and Standard LDC map declarations change tree/receipt custody only.
         Assert.Equal(
-            "1703e37f4d49635b814a07635f4b8b6ad87686280aeda03b41ebc0265a895d4f",
+            "019d3a48bdddccc480f7a1b486b78519e6778fa790d4a4b1b144bcdb0ba2ac27",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],
