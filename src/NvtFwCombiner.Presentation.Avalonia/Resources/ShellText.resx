@@ -1976,12 +1976,6 @@ Select “Retry”.</value>
   <data name="MemoryContributingSourceSeparator" xml:space="preserve">
     <value> + </value>
   </data>
-  <data name="MemoryCoveragePartialReplaceDetail" xml:space="preserve">
-    <value>Part of this range is replaced from {0}; the remaining bytes stay from base firmware.</value>
-  </data>
-  <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
-    <value>Partially replaced</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>Customer information</value>
   </data>
@@ -2055,15 +2049,6 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0} (Sequence {1})</value>
-  </data>
-  <data name="MemoryRangeCount" xml:space="preserve">
-    <value>{0} ranges</value>
-  </data>
-  <data name="MemoryRangeCountSingle" xml:space="preserve">
-    <value>{0} range</value>
-  </data>
-  <data name="MemoryRangeTotal" xml:space="preserve">
-    <value>{0} · total len 0x{1:X}</value>
   </data>
   <data name="MemoryRegionId" xml:space="preserve">
     <value>Region ID</value>
