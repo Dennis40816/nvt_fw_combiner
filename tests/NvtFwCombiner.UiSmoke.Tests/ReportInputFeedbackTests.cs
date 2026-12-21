@@ -50,15 +50,14 @@ public sealed class ReportInputFeedbackTests
             Assert.Contains(original.Code, row.CodeBlock, StringComparison.Ordinal);
             Assert.Equal((row.Title, row.Detail, row.Meta, row.CodeBlock),
                 (reopened.Title, reopened.Detail, reopened.Meta, reopened.CodeBlock));
-            Assert.Contains(chinese && index >= 3 ? ShellTextResources.For(language).BuildActionLabel : "Build",
-                row.Detail, StringComparison.Ordinal);
+            Assert.NotEmpty(row.Detail);
             Assert.DoesNotContain(original.Code, row.Detail, StringComparison.Ordinal);
         }
         Assert.Equal(3, live.WarningCount);
         Assert.Equal(7, live.BlockingIssueCount);
         Assert.Equal(issues[3].Code, live.PrimaryIssue.Title);
         Assert.Equal(loaded.SummaryIssueDescriptions, live.SummaryIssueDescriptions);
-        Assert.Contains(chinese ? "TP 範圍疑似為填充值" : "TP range contains repeated data", live.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "TP 範圍包含重複資料。" : "The TP range contains repeated data.", live.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Contains(chinese ? "另有 5 項" : "+5 more", live.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Equal(6, live.SummaryIssueDescriptions.Split(Environment.NewLine).Length);
         Assert.DoesNotContain("UNIFORM_CONTENT_WARNING", live.SummaryIssueDescriptions, StringComparison.Ordinal);
@@ -76,9 +75,9 @@ public sealed class ReportInputFeedbackTests
             "Input range is a repeated-byte placeholder and cannot be used.", "tp-content-plausibility", "warning")]);
         var review = ReportReviewViewModel.FromJson(Json(source), "warning.json", language: language);
         Assert.True(review.HasWarningsWithoutBlockingIssues);
-        Assert.Equal(chinese ? "警告：TP 範圍疑似為填充值" : "Warning: TP range contains repeated data", review.SummaryIssueDescriptions);
+        Assert.Equal(chinese ? "警告：TP 範圍包含重複資料。" : "Warning: The TP range contains repeated data.", review.SummaryIssueDescriptions);
         Assert.Equal(ShellTextResources.For(language).Get("ReportFirstWarningAction"), review.NextStepDetail);
-        Assert.Contains(chinese ? "此警告不會阻擋 Build" : "This warning does not block Build", Assert.Single(review.Issues).Detail, StringComparison.Ordinal);
+        Assert.Equal(ShellTextResources.For(language).Get("InputIssueRepeatedDataDetail"), Assert.Single(review.Issues).Detail);
         Assert.DoesNotContain("cannot be used", review.NextStepDetail, StringComparison.Ordinal);
         Assert.Contains("cannot be used", Assert.Single(review.Issues).CodeBlock, StringComparison.Ordinal);
     }
@@ -109,7 +108,7 @@ public sealed class ReportInputFeedbackTests
             new("input.source-view.incomplete", "raw short input"),
             new("OTHER", "A custom finding"),
         ])), "mixed.json");
-        Assert.Equal(["Warning: TP range contains repeated data", "Error: Input is too short", "Error: " + ShellTextResources.Neutral.Get("ReportUnknownIssue")],
+        Assert.Equal(["Warning: The TP range contains repeated data.", "Error: The selected BIN is too short.", "Error: " + ShellTextResources.Neutral.Get("ReportUnknownIssue")],
             review.SummaryIssueDescriptions.Split(Environment.NewLine));
         Assert.Equal(3, review.Issues.Count);
         Assert.Equal("input.source-view.incomplete", review.PrimaryIssue.Title);

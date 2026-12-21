@@ -39,7 +39,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         long? outputCapacity,
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         resolvedCapability = null;
         CapabilityResolutionResult resolution = _catalog.ResolveUniqueRoute(
@@ -86,6 +86,17 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
 
         composition = resolution.Capability?.CompiledComposition;
         resolvedCapability = resolution.Capability;
+        if (resolvedCapability is { } published &&
+            outputFillByte is not null and not GeneralMergeOutputInitializer.DefaultFillByte)
+        {
+            DynamicCompiler.Value.Compile(published.Identity, outputCapacity, [], null, null,
+                out composition, out MetadataPlanDefinition? metadata, out issues, outputFillByte: outputFillByte);
+            resolvedCapability = composition is null ? null : new ResolvedCapability(
+                published.Identity, published.CapabilityFingerprint, composition, published.Authoring,
+                published.Publication, published.Evidence, metadata!.Resolve(published.ResolutionToken),
+                published.ResolutionToken, published.CompilationContract);
+            return true;
+        }
         issues = resolution.Issue is null
             ? []
             :
@@ -106,7 +117,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
         out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null)
+        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
     {
         resolvedCapability = null;
         string normalizedIcId = IcIdentifier.Normalize(icId);
@@ -134,7 +145,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
 
         return TryCompilePublishedDynamicCapability(matches[0].Identity,
             requestedMapCapacity, selectedInputSlotIds, out composition,
-            out resolvedCapability, out issues, requestedTopology);
+            out resolvedCapability, out issues, requestedTopology, outputFillByte);
     }
 
     internal bool TryCompilePublishedDynamicCapability(
@@ -144,7 +155,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
         out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null)
+        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         resolvedCapability = null;
@@ -169,7 +180,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
             out composition,
             out resolvedCapability,
             out issues,
-            requestedTopology);
+            requestedTopology, outputFillByte: outputFillByte);
         return true;
     }
 
@@ -182,7 +193,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
         out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null)
+        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(capturedArtifacts);
@@ -199,7 +210,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
 
         CompileAndBindDynamicRoute(route!, requestedMapCapacity, selectedInputSlotIds,
             out composition, out resolvedCapability, out issues, requestedTopology,
-            captured: (snapshot, capturedArtifacts));
+            captured: (snapshot, capturedArtifacts), outputFillByte: outputFillByte);
         return true;
     }
 
@@ -395,7 +406,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         out IReadOnlyList<CompositionIssue> issues,
         TopologySelection? requestedTopology = null,
         string? explicitMapId = null,
-        (CanonicalCapabilityCatalogSnapshot Snapshot, IReadOnlyList<FirmwareArtifactPayload> Artifacts)? captured = null)
+        (CanonicalCapabilityCatalogSnapshot Snapshot, IReadOnlyList<FirmwareArtifactPayload> Artifacts)? captured = null, byte? outputFillByte = null)
     {
         composition = null;
         resolvedCapability = null;
@@ -417,17 +428,19 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
                 return;
             }
             DynamicCompiler.Value.Compile(route.Identity, requestedMapCapacity, input.Artifacts, selectedInputSlotIds,
-                out compiled, out metadataPlan, out issues, requestedTopology);
+                explicitMapId, out compiled, out metadataPlan, out issues, requestedTopology,
+                outputFillByte == GeneralMergeOutputInitializer.DefaultFillByte ? null : outputFillByte);
             if (!IsCurrentPublishedRoute(input.Snapshot, route))
             {
                 StaleCapturedCompilation(out composition, out resolvedCapability, out issues);
                 return;
             }
         }
-        else if (explicitMapId is not null)
+        else if (explicitMapId is not null ||
+            outputFillByte is not null and not GeneralMergeOutputInitializer.DefaultFillByte)
         {
             DynamicCompiler.Value.Compile(route.Identity, requestedMapCapacity, [], selectedInputSlotIds, explicitMapId,
-                out compiled, out metadataPlan, out issues, requestedTopology);
+                out compiled, out metadataPlan, out issues, requestedTopology, outputFillByte);
         }
         else
         {

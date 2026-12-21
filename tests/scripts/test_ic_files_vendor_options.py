@@ -436,6 +436,12 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     fill_setting = frozen["rules/customized-merge.yaml"]["plans"][0]["settings"][0]
     assert fill_setting == {"id": "requested-fill-byte", "type": "fill-byte", "default": 0}
     fill_setting["default"] = 255
+    # N-118 inherits the same FF fill and fill-setting default from the shared owner.
+    for path in ("rules/ab-merge.nt51929.yaml", "rules/ab-merge.nt51950.yaml",
+                 "rules/ab-merge.nt51951.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml"):
+        for plan in frozen[path]["plans"]:
+            assert plan["initial"].pop("fill") == "0xFF"
+    assert fill_setting.pop("default") == 255
     for route in catalog_routes(frozen):
         if route["workflow"] == "customized-merge":
             selection = route["selections"][0]

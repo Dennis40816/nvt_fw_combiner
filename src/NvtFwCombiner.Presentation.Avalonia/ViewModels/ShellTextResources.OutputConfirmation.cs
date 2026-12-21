@@ -111,9 +111,11 @@ internal sealed partial class ShellTextResources
 
         string FormatWarning(string code)
         {
-            return GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection)?.Detail ??
-                (code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? AbUnknownVersionWarning :
-                    Format("OutputInputWarnings", code));
+            // A confirmation row has no title of its own, so it leads with the headline of the input card.
+            return GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection) is { } help
+                ? help.Title + Environment.NewLine + help.Detail
+                : code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? AbUnknownVersionWarning
+                : Format("OutputInputWarnings", code);
         }
     }
 

@@ -23,10 +23,14 @@ public static partial class CliApplication
         CancellationToken cancellationToken)
     {
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.StandardMerge, args, InputOptionsByAddressSpace.Values, [], [], output, error).ConfigureAwait(false);
+            ExperienceIds.StandardMerge, args, [.. InputOptionsByAddressSpace.Values, "--fill"], [], [], output, error).ConfigureAwait(false);
         if (options is null)
         {
             return exitCode;
+        }
+        if (!options.TryResolveOutputFillByte(error, out byte outputFillByte))
+        {
+            return UsageError;
         }
         if (!options.RequireOption("--profile", error, out string? selector))
         {
@@ -111,7 +115,7 @@ public static partial class CliApplication
         }
 
         CompiledAuthoringSessionPreparation prepared = services.StandardMergeAuthoring.PrepareSession(
-            new AuthoringSessionState(ExperienceIds.StandardMerge), icId, inputs);
+            new AuthoringSessionState(ExperienceIds.StandardMerge) { OutputFillByte = outputFillByte }, icId, inputs);
         CompiledComposition? composition = prepared.Snapshot?.ExactCapability?.CompiledComposition;
         string? missing = composition?.Plan.RequiredInputAddressSpaceIds.FirstOrDefault(id => !slotPaths.ContainsKey(id));
         if (missing is not null)

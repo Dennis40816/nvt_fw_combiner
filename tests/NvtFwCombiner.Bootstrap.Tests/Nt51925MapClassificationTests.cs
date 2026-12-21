@@ -371,11 +371,11 @@ public sealed class Nt51925MapClassificationTests
         public void Compile(CapabilityRouteIdentity identity, long? requestedMapCapacity,
             IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts, IReadOnlyCollection<string>? selectedInputSlotIds,
             string? explicitMapId, out CompiledComposition? composition, out MetadataPlanDefinition? metadataPlan,
-            out IReadOnlyList<CompositionIssue> issues, TopologySelection? requestedTopology = null)
+            out IReadOnlyList<CompositionIssue> issues, TopologySelection? requestedTopology = null, byte? outputFillByte = null)
         {
             ThrowLoadFault("compile");
             _inner.Compile(identity, requestedMapCapacity, capturedArtifacts, selectedInputSlotIds, explicitMapId,
-                out composition, out metadataPlan, out issues, requestedTopology);
+                out composition, out metadataPlan, out issues, requestedTopology, outputFillByte);
             if (composition is null || explicitMapId != "nt51925-standard-merge-fw2-256k") { return; }
             V2CompiledCompositionDetails details = composition.V2Details;
             V2CompilationProvenance original = details.Provenance;

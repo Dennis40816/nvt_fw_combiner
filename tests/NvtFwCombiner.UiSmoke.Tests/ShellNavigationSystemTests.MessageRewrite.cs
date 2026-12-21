@@ -129,8 +129,8 @@ public sealed partial class ShellNavigationSystemTests
             static _ => { });
         string catalogMessage = blockedCatalog
             ? chinese
-                ? "功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。"
-                : "The capability catalog is unavailable.\nNo valid catalog snapshot is active; Build requires one.\nSelect Refresh in System activity."
+                ? "無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。"
+                : "The capability catalog is unavailable.\nSelect Refresh under System activity in Message Center."
             : chinese
                 ? "功能目錄無法重新整理。\n目前仍使用先前有效的目錄。\n請在「系統活動」按「重新整理」。"
                 : "The capability catalog could not be refreshed.\nThe previous valid catalog remains active.\nSelect Refresh in System activity.";

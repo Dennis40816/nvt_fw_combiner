@@ -414,7 +414,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(viewModel.MessageCenter.IsSystemInformationSelected);
         Assert.Equal("無法使用", viewModel.MessageCenter.CatalogSummary);
         MessageCenterDiagnosticItem item = Assert.Single(viewModel.MessageCenter.ActiveDiagnostics);
-        Assert.Equal("功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。", item.Message);
+        Assert.Equal("無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。", item.Message);
         Assert.Empty(item.Action);
         Assert.Equal(SystemDiagnosticSeverity.Blocking, item.Severity);
         Assert.Contains("1 個目前診斷", viewModel.MessageCenter.MessageCenterAccessibleName,
@@ -422,7 +422,7 @@ public sealed partial class ShellNavigationSystemTests
 
         await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Contains("Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
+        Assert.Contains("Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
             StringComparison.Ordinal);
         Assert.False(viewModel.Merge.CanBuildMerge);
 
@@ -433,7 +433,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains(nameof(MainWindowViewModel.MergeBuildBlockerText), changed);
         Assert.Contains(nameof(MainWindowViewModel.ReplaceBuildBlockerText), changed);
-        Assert.Contains("Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
+        Assert.Contains("Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
             StringComparison.Ordinal);
     }
 

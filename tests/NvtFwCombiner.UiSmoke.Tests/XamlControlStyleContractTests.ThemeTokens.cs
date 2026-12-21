@@ -126,7 +126,6 @@ public sealed partial class XamlControlStyleContractTests
         [
             "MainWindow.axaml",
             "Styles/MainWindowControlStyles.axaml",
-            "Styles/MemoryCoverageStyles.axaml",
             "Styles/OutputLayoutPanelStyles.axaml",
             "Styles/OutputLayoutPartsStyles.axaml",
             "Views/OutputLayoutPanel.axaml",
@@ -207,6 +206,8 @@ public sealed partial class XamlControlStyleContractTests
             string key = $"NfcMemory{role}FillBrush";
             Assert.Contains(key, themeKeys["Light"]);
             Assert.Contains(key, themeKeys["Dark"]);
+            // The output layout composes these keys from the fill role in C#.
+            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
