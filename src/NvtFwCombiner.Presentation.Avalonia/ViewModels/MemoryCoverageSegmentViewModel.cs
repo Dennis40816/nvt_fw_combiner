@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.MemoryLayout;
-using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -43,7 +42,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         string sourceLabel,
         string detail,
         MemoryCoverageFillRole fillRole,
-        double barWidth,
         MemoryWorkflowDisposition disposition = MemoryWorkflowDisposition.Resolved,
         MemoryObservedChange observedChange = MemoryObservedChange.NotObserved,
         MemoryDiagnosticSeverity diagnosticSeverity = MemoryDiagnosticSeverity.None,
@@ -67,10 +65,7 @@ internal sealed class MemoryCoverageSegmentViewModel
         string? sourceFieldLabel = null,
         string? displayTitle = null,
         string? addressSpaceId = null,
-        bool isPrimaryContent = true,
-        string? contentArtifactIdentity = null,
-        IReadOnlyList<MemoryCoverageSegmentViewModel>? displayParts = null,
-        ReplaceRegionGroup? displayGroup = null)
+        bool isPrimaryContent = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rangeLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
@@ -92,8 +87,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         }
 
         RangeLabel = rangeLabel;
-        ContentArtifactIdentity = contentArtifactIdentity;
-        DisplayParts = displayParts ?? [];
         IsPrimaryContent = isPrimaryContent;
         AddressRangeLabel = addressRangeLabel ?? rangeLabel;
         LengthLabel = lengthLabel ?? string.Empty;
@@ -106,7 +99,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         Detail = detail;
         CompactDetail = compactDetail ?? detail;
         FillRole = fillRole;
-        BarWidth = barWidth;
         Disposition = disposition;
         ObservedChange = observedChange;
         DiagnosticSeverity = diagnosticSeverity;
@@ -122,7 +114,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         SourceCaption = contentRole == MemoryContentRole.CustomerInformation ? text.FormatMemorySourceCaption(sourceLabel) : string.Empty;
         ChangeLabel = changeLabel ?? text.GetOutputLayoutStateLabel(disposition, observedChange);
         RegionGroup = regionGroup;
-        DisplayGroup = displayGroup;
         RegionGroupLabel = text.GetReplaceRegionGroupTitle(regionGroup);
         RangeStart = rangeStart;
         RangeEndExclusive = rangeEndExclusive;
@@ -131,7 +122,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         [
             .. (preservationDetails ?? []).Select(detail =>
                 new DiffDlmPreservationDetailViewModel(detail, text)),
-            .. DisplayParts.SelectMany(static part => part.PreservationDetails),
         ];
         PreservationSummary = PreservationDetails.Count > 0
             ? text.FormatDiffDlmPreservationSummary(PreservationDetails.Count)
@@ -157,13 +147,6 @@ internal sealed class MemoryCoverageSegmentViewModel
             ? $"{DisplayTitle}. {SourceCaption}. {plain}"
             : DisplayTitle == SourceLabel ? plain : $"{DisplayTitle}. {SourceFieldLabel}: {SourceLabel}. {plain}";
     }
-
-    /// <summary>Original physical parts used only to retain partial-fill geometry in a focus cell.</summary>
-    public IReadOnlyList<MemoryCoverageSegmentViewModel> DisplayParts { get; }
-    internal IReadOnlyList<MemoryCoverageSegmentViewModel> Parts => DisplayParts.Count == 0 ? [this] : DisplayParts;
-
-    /// <summary>Opaque Application-owned loaded BIN identity, valid only within its snapshot.</summary>
-    public string? ContentArtifactIdentity { get; }
 
     /// <summary>Address range in half-open hex notation.</summary>
     public string RangeLabel { get; }
@@ -194,13 +177,10 @@ internal sealed class MemoryCoverageSegmentViewModel
     public string Detail { get; }
 
     public bool HasDistinctDetail => !StringComparer.Ordinal.Equals(Detail, PreservationSummary);
-    public bool HasAdditionalDetail => !HasProcessingFacts && HasDistinctDetail;
 
     public string CompactDetail { get; }
 
     public MemoryCoverageFillRole FillRole { get; }
-
-    public double BarWidth { get; }
 
     public MemoryWorkflowDisposition Disposition { get; }
 
@@ -212,13 +192,8 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     public bool IsSelectedForWrite => MemoryLayoutSegment.IsWriteDisposition(Disposition);
 
-    public bool HasAttentionDiagnostic => DiagnosticSeverity is
-        MemoryDiagnosticSeverity.Warning or MemoryDiagnosticSeverity.Error;
-
     /// <summary>True when retained base-firmware bytes need a non-color visual pattern.</summary>
     public bool UsesKeptPattern { get; }
-
-    public ReplaceRegionGroup? DisplayGroup { get; }
 
     /// <summary>Profile-owned selection identity for a replaceable physical region, when present.</summary>
     public string? RegionId { get; }
@@ -250,16 +225,6 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     /// <summary>Canonical target address space, never inferred from a display label.</summary>
     public string? AddressSpaceId { get; }
-
-    internal bool IsWithin(MemoryLayoutBankLocator bank)
-    {
-        return IsWithin(bank.AddressSpaceId, bank.Range);
-    }
-
-    internal bool IsWithin(string addressSpaceId, ByteRange range)
-    {
-        return AddressSpaceId == addressSpaceId && RangeStart >= range.Start && RangeEndExclusive <= range.EndExclusive;
-    }
 
     /// <summary>Physical display continuity requires known ranges in the same declared address space.</summary>
     internal bool ImmediatelyFollows(MemoryCoverageSegmentViewModel previous)

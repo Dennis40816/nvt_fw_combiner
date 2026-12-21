@@ -28,7 +28,7 @@ internal sealed record OutputLayoutDisplayRange(string Space, long Start, long E
 }
 
 /// <summary>
-/// Display-only input for the standalone panel. Pass the old map's segments/coverage rows and formatted
+/// Display-only input for the standalone panel. Pass the old map's segments and formatted
 /// capacity/range/endpoints from one publication. Notices and issue counts are explicit host inputs.
 /// Replace this snapshot, including localized segment strings, when the shell language changes.
 /// </summary>
@@ -38,12 +38,11 @@ internal sealed class OutputLayoutPanelModel
     internal static OutputLayoutPublication CreatePublication(
         OutputLayoutDisplayContext context, ShellTextResources text, string rangeLabel,
         IEnumerable<MemoryMapRowViewModel> rows, IReadOnlyList<MemoryCoverageSegmentViewModel> segments,
-        IEnumerable<MemoryCoverageSegmentViewModel> coverageRows, FirmwareSlotViewModel[] slots,
+        FirmwareSlotViewModel[] slots,
         GeneralAuthoringAdmissionResult? admission, CapabilityActionAvailability? availability,
         IssueListModel? issues, string summary, MemoryWorkflowDisposition writeDisposition, AuthoringRevision? revision,
         IReadOnlyDictionary<string, int>? mappingNumbers = null, OutputLayoutBankDisplay? bank = null,
         string? sharedInputHint = null,
-        IReadOnlyList<MemoryCoverageSegmentViewModel>? rowSegments = null,
         IReadOnlyList<MemoryCoverageSegmentViewModel>? overview = null)
     {
         bool merge = writeDisposition == MemoryWorkflowDisposition.WillWrite;
@@ -73,10 +72,10 @@ internal sealed class OutputLayoutPanelModel
             : slots.Count(static slot => slot.IsInputInspectionWarning);
         int errors = admission is { Issues.Count: > 0 } ? admission.Issues.Count
             : merge && slotErrors == 0 ? CountDiagnostics(segments, MemoryDiagnosticSeverity.Error) : slotErrors;
-        var panel = new OutputLayoutPanelModel(rail, string.Empty, rangeLabel, start, end, coverageRows,
+        var panel = new OutputLayoutPanelModel(rail, string.Empty, rangeLabel, start, end,
             warnings, errors, notice, writeDisposition, text, sharedInputHint,
             summaryText: summary, bank: notice is null ? bank : null,
-            rowSegments: rowSegments, contextRows: overview, mappingNumbers: mappingNumbers,
+            mappingNumbers: mappingNumbers,
             inputErrors: merge ? slots.Where(static slot => slot.IsSemanticStateError && !slot.IsIssueListed)
                 .Select(static slot => slot.OutputLayoutErrorText) : null,
             blockingInputIssueCount: listedErrors,
@@ -94,7 +93,7 @@ internal sealed class OutputLayoutPanelModel
             foreach (OutputLayoutNodeViewModel node in panel.Nodes) { node.ApplyProblems(problems, text, nodes); }
         }
         return new(rangeLabel, Array.AsReadOnly(currentRows), overview is null ? panel.Segments : Array.AsReadOnly(segments.ToArray()),
-            panel.CoverageRows, revision, panel, merge ? context.Layout : null);
+            revision, panel, merge ? context.Layout : null);
     }
 
     private static int CountDiagnostics(IEnumerable<MemoryCoverageSegmentViewModel> segments, MemoryDiagnosticSeverity severity)
@@ -105,14 +104,11 @@ internal sealed class OutputLayoutPanelModel
 
     internal OutputLayoutPanelModel(IEnumerable<MemoryCoverageSegmentViewModel> segments,
         string capacityLabel = "", string rangeLabel = "", string startAddress = "", string endAddress = "",
-        IEnumerable<MemoryCoverageSegmentViewModel>? coverageRows = null,
         int warningCount = 0, int errorCount = 0, OutputLayoutNotice? notice = null,
         MemoryWorkflowDisposition writeDisposition = MemoryWorkflowDisposition.WillWrite,
         ShellTextResources? text = null, string? sharedInputHint = null,
         string summaryText = "", bool canRequestIssue = false,
         OutputLayoutBankDisplay? bank = null,
-        IEnumerable<MemoryCoverageSegmentViewModel>? rowSegments = null,
-        IEnumerable<MemoryCoverageSegmentViewModel>? contextRows = null,
         IEnumerable<string>? inputErrors = null,
         IReadOnlyDictionary<string, int>? mappingNumbers = null,
         long blockingInputIssueCount = 0, bool blockedInputListed = false, OutputLayoutDisplayContext? context = null,
@@ -127,9 +123,6 @@ internal sealed class OutputLayoutPanelModel
             throw new ArgumentOutOfRangeException(nameof(writeDisposition));
         }
         Segments = Array.AsReadOnly(segments.ToArray());
-        RowSegments = rowSegments is null || ReferenceEquals(rowSegments, segments) ? Segments : Array.AsReadOnly(rowSegments.ToArray());
-        CoverageRows = Array.AsReadOnly((coverageRows ?? []).ToArray());
-        ContextRows = ReferenceEquals(contextRows, segments) ? Segments : Array.AsReadOnly((contextRows ?? []).ToArray());
         InputAreas = context?.Layout?.InputAreas;
         DisplayCapacity = context?.Viewport?.Range.Length ?? context?.Layout?.Capacity;
         CapacityLabel = DisplayCapacity is { } capacity ? OutputLayoutPanelText.KiB(capacity) : capacityLabel;
@@ -211,9 +204,6 @@ internal sealed class OutputLayoutPanelModel
     public MemoryLayoutFactSet<MemoryLayoutInputArea>? InputAreas { get; }
     internal long? DisplayCapacity { get; }
     public IReadOnlyList<MemoryCoverageSegmentViewModel> Segments { get; }
-    public IReadOnlyList<MemoryCoverageSegmentViewModel> RowSegments { get; }
-    public IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageRows { get; }
-    public IReadOnlyList<MemoryCoverageSegmentViewModel> ContextRows { get; }
     public string CapacityLabel { get; }
     public string RangeLabel { get; }
     public string StartAddress { get; }

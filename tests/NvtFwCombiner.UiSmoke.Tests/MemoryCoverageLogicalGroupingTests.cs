@@ -4,12 +4,12 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Locks typed logical grouping independently from exact bar geometry.</summary>
+/// <summary>Locks the logical ranges retained by the shared-input hint projection.</summary>
 public sealed class MemoryCoverageLogicalGroupingTests
 {
-    /// <summary>Compatible adjacent fragments render as one partial row without changing exact bar geometry.</summary>
+    /// <summary>Compatible adjacent fragments retain the primary write identity for shared-source hints.</summary>
     [Fact]
-    public void CompatibleAdjacentFragmentsCoalesceOnlyInSupportingRows()
+    public void CompatibleAdjacentFragmentsRetainPrimaryWriteIdentity()
     {
         MemoryCoverageSegmentViewModel written = Segment(
             start: 0,
@@ -36,9 +36,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
         Assert.Equal(2, item.Segments.Count);
         Assert.Same(written, item.Segments[0]);
         Assert.Same(kept, item.Segments[1]);
-        Assert.Equal([4d, 4d], item.Segments.Select(static segment => segment.BarWidth));
-        Assert.Equal(item.Segments, row.DisplayParts);
-        Assert.Equal([false, true], row.DisplayParts.Select(static part => part.UsesKeptPattern));
     }
 
     /// <summary>Nonadjacent or semantically different fragments remain separate visible ranges.</summary>
@@ -143,7 +140,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
             "Source",
             "detail",
             MemoryCoverageFillRole.CtrlRamNf,
-            2,
             rangeStart: 0,
             rangeEndExclusive: 2);
 
@@ -181,7 +177,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
             "NF CtrlRAM",
             "detail",
             MemoryCoverageFillRole.CtrlRamNf,
-            4,
             regionId: "nf-ctrlram",
             sourceSlotId: "ctrlram",
             logicalCoverageGroupId: "slot:ctrlram",
@@ -218,7 +213,6 @@ public sealed class MemoryCoverageLogicalGroupingTests
             "NF CtrlRAM",
             "detail",
             MemoryCoverageFillRole.CtrlRamNf,
-            endExclusive - start,
             disposition: disposition,
             usesBaseFirmwarePattern: usesBase,
             regionId: "nf-ctrlram",

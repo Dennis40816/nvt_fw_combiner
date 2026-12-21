@@ -304,6 +304,5 @@ public sealed class UnreadableInputBatchTests
         }
         Assert.Empty(layout.Rows);
         Assert.Empty(layout.CoverageSegments);
-        Assert.Empty(layout.CoverageRows);
     }
 }

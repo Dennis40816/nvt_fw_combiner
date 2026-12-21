@@ -37,25 +37,6 @@ internal static class ReplaceRegionGroupBuilder
         }
     }
 
-    internal static IEnumerable<MemoryCoverageGroupViewModel> GroupLogicalItems(
-        IEnumerable<MemoryCoverageLogicalItemViewModel> items, ShellTextResources text)
-    {
-        return items.GroupBy(GetPublishedGroup).OrderBy(static group => group.Key)
-            .Select(group => new MemoryCoverageGroupViewModel(text.GetReplaceRegionGroupTitle(group.Key),
-                group.OrderBy(static item => item.SourceLabel, StringComparer.Ordinal), group.Key));
-    }
-
-    private static ReplaceRegionGroup GetPublishedGroup(MemoryCoverageLogicalItemViewModel item)
-    {
-        ReplaceRegionGroup?[] groups = [.. item.Segments.Select(static segment => segment.DisplayGroup).Distinct()];
-        return groups.Length switch
-        {
-            0 => ReplaceRegionGroup.Common,
-            1 => groups[0] ?? ReplaceRegionGroup.Common,
-            _ => throw new InvalidOperationException($"Logical coverage '{item.DisplayId}' has inconsistent Application display groups: {string.Join(", ", groups)}."),
-        };
-    }
-
     public static IReadOnlyList<MemoryCoverageLogicalItemViewModel> CreateLogicalItems(
         IEnumerable<MemoryCoverageSegmentViewModel> segments,
         ShellTextResources text)
@@ -73,7 +54,7 @@ internal static class ReplaceRegionGroupBuilder
                             "Application memory projection must publish one logical coverage group id."),
                     Segment: segment))
                 .GroupBy(static entry => entry.Key, StringComparer.Ordinal)
-                .Select(group => new MemoryCoverageLogicalItemViewModel(group.Key, group.Select(static entry => entry.Segment), text)),
+                .Select(group => new MemoryCoverageLogicalItemViewModel(group.Select(static entry => entry.Segment), text)),
         ]);
     }
 
