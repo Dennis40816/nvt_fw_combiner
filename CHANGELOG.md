@@ -37,7 +37,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
 - Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. You can zoom in on CtrlRAM and switch banks.
 - The NT51923 multi-chip layout now shows both DIFF CtrlRAM regions. Both use the same DiffDLM file.
-- The NT51951 AB output layout labels the DP areas before and after TP in both banks. This changes the display, not the output bytes.
+- The NT51951 output layout names the LDC areas in AB Merge and Standard Merge. The AB layout also labels the DP areas before and after TP in both banks. With two TP ICs, Standard Merge still shows the 4 KiB page between its two LDC areas as DP. This changes the display, not the output bytes.
 - The CtrlRAM Replace verification notice now has an opaque background so you can read it over the page.
 
 - Affected: Merge and CtrlRAM Replace output layout displays.
