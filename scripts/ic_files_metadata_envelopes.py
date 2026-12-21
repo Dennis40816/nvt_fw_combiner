@@ -81,6 +81,35 @@ def _expected_read_revision(retained: dict) -> dict:
         expected = copy.deepcopy(retained)
         apply_tp_region_graph(expected)
         return expected
+    # N-109 names the existing NT51951 AB bank tails without changing their parent ranges.
+    if (retained["familyId"], retained["familyVersion"]) == ("nt51950-ab-merge", "0.7.4"):
+        expected = copy.deepcopy(retained)
+        regions = [
+            ("a-customer-info", "a-dp-after-tp", 0x37000, 0x38000, "data", "customer", True),
+            ("a-dp-after-customer-info", "a-dp-after-tp", 0x38000, 0x40000, "unmapped", "unknown", False),
+            ("a-dp-header-backup", "a-dp-after-tp", 0x40000, 0x41000, "data", "dp", False),
+            ("ldc-primary", "a-dp-after-tp", 0x41000, 0x5e000, "data", "dp", False),
+            ("a-unmapped-after-ldc", "a-dp-after-tp", 0x5e000, 0x80000, "unmapped", "unknown", False),
+            ("b-customer-info", "b-dp-after-tp", 0xb7000, 0xb8000, "data", "customer", True),
+            ("b-dp-after-customer-info", "b-dp-after-tp", 0xb8000, 0xc0000, "unmapped", "unknown", False),
+            ("ldc-backup", "b-dp-after-tp", 0xc0000, 0xe1000, "data", "dp", False),
+            ("b-unmapped-after-ldc", "b-dp-after-tp", 0xe1000, 0x100000, "unmapped", "unknown", False),
+        ]
+        base = next(s for s in expected["regionSets"]
+                    if s["regionSetId"] == "nt51951-ab-merge-1024k-seed-and-placement")
+        expected["regionSets"].append({
+            "regionSetId": "nt51951-ab-bank-tails", "addressSpaceId": "flash",
+            "regions": [{
+                "regionId": identity, "parentRegionId": parent, "owner": owner, "kind": kind,
+                "range": {"start": start, "length": end - start},
+                "writeConstraint": "explicit-range" if writable else "forbidden", "alignment": 1,
+            } for identity, parent, start, end, kind, owner, writable in regions],
+            "evidenceRefs": base["evidenceRefs"],
+        })
+        image = next(m for m in expected["imageMaps"] if m["mapId"] == "nt51951-ab-merge-1024k")
+        image["regionSetIds"].append("nt51951-ab-bank-tails")
+        return expected
+
     # Q291 retires only this map and its read view; the frozen V2 source stays intact.
     if (retained["familyId"], retained["familyVersion"]) == ("nt51950-nt51951-dp-perspective", "1.4.3"):
         expected = copy.deepcopy(retained)

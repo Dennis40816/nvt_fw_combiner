@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.TestSupport.TestByteSequence;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -295,16 +296,5 @@ public sealed class DeclaredPrefixInputInspectorTests
                 CompositionKind.Merge),
             "declared-prefix.bin",
             inputLengthRequirement: requirement);
-    }
-
-    private static byte[] Sequence(int length)
-    {
-        byte[] bytes = new byte[length];
-        for (int index = 0; index < bytes.Length; index++)
-        {
-            bytes[index] = checked((byte)(index % 251));
-        }
-
-        return bytes;
     }
 }

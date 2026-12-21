@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Capabilities;
@@ -11,7 +12,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
     internal const string RelativePath =
         "docs/contracts/canonical-capability-policy-v1.json";
     internal const string ExpectedSha256 =
-        "07c61a85a3062d90d1cb4be1be0c6756ede7202a74bc065864de52cc9b83c341";
+        "3fe08f65770df6b72748bc810026b8d083f22b4154f243c4058e897ab2cc5723";
 
     internal static CanonicalCapabilityPolicySnapshot Load()
     {
@@ -57,7 +58,7 @@ internal static class BuiltInCanonicalCapabilityPolicy
             : new CanonicalCapabilityPolicySnapshot(
                 document.CatalogId,
                 document.CatalogVersion,
-                PinnedJsonCatalogLoader.ComputeSha256(bytes),
+                CanonicalSha256.Compute(bytes),
                 Array.AsReadOnly(routes));
     }
 

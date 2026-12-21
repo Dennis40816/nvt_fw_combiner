@@ -62,7 +62,7 @@ public sealed partial class IssueHexRangeTests
             Assert.True(notice.IsEffectivelyVisible);
             Assert.Contains("hexInspectorHint", notice.Classes);
             TextBlock message = Assert.Single(notice.GetVisualDescendants().OfType<TextBlock>());
-            Assert.Equal(chinese ? "[0x1000, 0x1040) 缺少：64 bytes 超出檔案結尾。"
+            Assert.Equal(chinese ? "[0x1000, 0x1040) 缺少：64 位元組超出檔案結尾。"
                 : "[0x1000, 0x1040) is missing: 64 bytes past the end of the file.", message.Text);
             Assert.Equal(model.MissingBytesMessage, message.Text);
             global::Avalonia.Controls.Shapes.Path icon = Assert.Single(notice.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>());

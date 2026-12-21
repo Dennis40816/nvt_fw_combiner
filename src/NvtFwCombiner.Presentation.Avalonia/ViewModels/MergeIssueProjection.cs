@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
@@ -78,7 +79,8 @@ internal sealed partial class MergeIssueProjection : ObservableObject
 
     internal void Publish(CompositionIssueSnapshot? snapshot, ShellTextResources text,
         Func<string, string?>? locationName = null,
-        Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange = null)
+        Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange = null,
+        GeneralAuthoringAdmissionResult? general = null, Func<string, string?>? fileName = null)
     {
         CloseHex();
         if (Snapshot?.Identity != snapshot?.Identity)
@@ -106,7 +108,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 _keys.Add(group.Key, key);
             }
             _rows.Add(key, members);
-            IssueListItem item = MergeIssueText.Format(key, members, text, locationName);
+            IssueListItem item = MergeIssueText.Format(key, members, text, locationName, general, fileName);
             item.HexLocations = [.. members.SelectMany(static member => member.Locations).Distinct()
                 .Select(location => hexRange?.Invoke(location)).OfType<IssueHexRangeViewModel>()
                 .Select(HexLocation)];
@@ -126,7 +128,8 @@ internal sealed partial class MergeIssueProjection : ObservableObject
     internal void PublishFindings(IEnumerable<(string FileName, FirmwareInspectionSnapshot? Inspection)> inputs,
         ShellTextResources text, Func<string, string?> locationName,
         IEnumerable<CompositionIssue>? compilationIssues = null,
-        Func<CompositionIssue, IEnumerable<string>>? affectedInputs = null)
+        Func<CompositionIssue, IEnumerable<string>>? affectedInputs = null, string? selectedTopology = null,
+        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace = null)
     {
         string? selected = _selectedKey;
         Publish(null, text);
@@ -153,6 +156,10 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 .Where(finding => input.Inspection?.AuthoringCompilationFindings.Contains(finding) == true)
                 .Select(finding => HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text)))
                 .OfType<IssueHexRangeViewModel>().Select(HexLocation)];
+            if (item.Message is { } message)
+            {
+                item.Message = MergeIssueText.FindingMessage(message, issue, inspected, findings, text, selectedTopology, inputForSpace);
+            }
             if (issue.Code == "AB_FORMAT_PRIMARY_INVALID")
             {
                 CompiledInputArtifactInspectionFinding? finding = findings.FirstOrDefault();
@@ -178,7 +185,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                         eye = HexLocation(hex) with { Label = location };
                     }
                 }
-                item.Message = new(finding is null ? item.Sentence : text.FormatInvariant(
+                item.Message = new(finding is null ? text.Get("AbPrimaryUnreadableNoInput") : text.FormatInvariant(
                     finding.VersionComplement is null ? "AbPrimaryUnreadable" : "AbPrimaryMismatch", name), prefix, value, suffix,
                     location, eye, text.Get("AbPrimaryAction"), issue.Code);
                 item = new(item.Key, item.Severity, item.Message.Headline, [], 1, [issue.Code]) { Message = item.Message };
@@ -193,6 +200,14 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                 if (finding.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning) ||
                     refusals.Contains(finding.Issue)) { continue; }
                 IssueListItem item = MergeIssueText.Format(FindingKey(finding.Identity), finding, text, locationName);
+                if (item.Message is { ValueSentence: not null } message)
+                {
+                    item.Message = message with
+                    {
+                        LocationText = fileName + (finding.Identity.SourceRange is { } source
+                            ? " · " + MergeIssueText.SourceRange(source, text) : string.Empty),
+                    };
+                }
                 if (HexRange(fileName, finding.ToLocation(), inspection!, text) is { } range)
                 {
                     item.HexLocations = [HexLocation(range)];

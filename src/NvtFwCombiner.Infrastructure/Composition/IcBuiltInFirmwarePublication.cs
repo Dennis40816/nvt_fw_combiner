@@ -1,9 +1,11 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.IcFiles;
 using NvtFwCombiner.Profiles;
 using NvtFwCombiner.Profiles.IcFiles;
@@ -25,6 +27,10 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     // One immutable normalization snapshot preserves Domain map/metadata identity.
     private readonly Lazy<BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>> _metadataFamilies;
+
+    /// <summary>Per-IC end flag results; each is a pure function of this publication's catalog.</summary>
+    internal ConcurrentDictionary<string, BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>> CtrlRamBaseNvtEndFlags { get; } =
+        new(StringComparer.Ordinal);
 
     /// <summary>Projects publication products from one captured catalog and its policy.</summary>
     internal IcBuiltInFirmwarePublication(IcRuleCatalog catalog, BuiltInIcTreeCapture capture,

@@ -9,7 +9,8 @@ public sealed partial class XamlControlStyleContractTests
         string shell = ReadPresentationFile("MainWindow.axaml");
         string buildCodeBehind = ReadPresentationFile("MainWindow.Build.cs");
         string buildSettings = ReadPresentationFile("Views/OutputDeliveryConfirmationModal.axaml");
-        string viewModel = ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.cs");
+        string viewModel = ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.cs") +
+            ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.NameEditing.cs");
 
         Assert.Contains("OutputDeliveryConfirmationModalHost", shell, StringComparison.Ordinal);
         Assert.Contains("RequestBuildOutputDeliveryAsync", buildCodeBehind, StringComparison.Ordinal);

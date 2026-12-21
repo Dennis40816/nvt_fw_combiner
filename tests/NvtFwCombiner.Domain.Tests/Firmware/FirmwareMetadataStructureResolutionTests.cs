@@ -370,8 +370,8 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
         FirmwareMetadataStructure structureB = Structure(
             Absolute(2, 2, "allowed"),
             structureId: "config-b");
-        FirmwareMetadataSet setA = MetadataSet("metadata-a", structureA);
-        FirmwareMetadataSet setB = MetadataSet("metadata-b", structureB);
+        FirmwareMetadataSet setA = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-a", structureA);
+        FirmwareMetadataSet setB = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-b", structureB);
         FirmwareFamilyResolutionDefinition definition = Definition(
             [
                 Map("map-a", [setA]),
@@ -426,7 +426,7 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
     private static FirmwareFamilyResolutionDefinition Definition(
         params FirmwareMetadataStructure[] structures)
     {
-        FirmwareMetadataSet metadataSet = MetadataSet("metadata", structures);
+        FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", structures);
         return Definition([Map("map", [metadataSet])], [metadataSet]);
     }
 
@@ -485,16 +485,6 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
             kind,
             new ByteRange(start, length),
             FirmwareWriteConstraint.Forbidden);
-    }
-
-    private static FirmwareMetadataSet MetadataSet(
-        string metadataSetId,
-        params FirmwareMetadataStructure[] structures)
-    {
-        return new FirmwareMetadataSet(
-            metadataSetId,
-            structures,
-            ["metadata-evidence"]);
     }
 
     private static FirmwareMetadataStructure Structure(

@@ -140,7 +140,6 @@ public sealed class MemoryCoveragePublicationTests
     {
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(publication.Panel);
         Assert.Equal(publication.CoverageSegments, panel.Segments);
-        Assert.Equal(publication.CoverageRows, panel.CoverageRows);
         Assert.Equal(publication.RangeLabel, panel.RangeLabel);
         Assert.Equal(publication.StartAddress, panel.StartAddress);
         Assert.Equal(publication.EndAddress, panel.EndAddress);

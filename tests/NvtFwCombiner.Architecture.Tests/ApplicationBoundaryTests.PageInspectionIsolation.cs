@@ -36,15 +36,6 @@ public sealed partial class ApplicationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.State.cs");
         string replaceMemory = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/ReplacePresentationViewModel.Memory.cs");
-        static string Slice(string source, string startToken, string endToken)
-        {
-            int start = source.IndexOf(startToken, StringComparison.Ordinal);
-            int end = start < 0
-                ? -1
-                : source.IndexOf(endToken, start + startToken.Length, StringComparison.Ordinal);
-            Assert.True(start >= 0 && end > start);
-            return source[start..end];
-        }
 
         string inspectionSlots = Slice(
             inspection,
@@ -174,5 +165,15 @@ public sealed partial class ApplicationBoundaryTests
             "notifyIcChoices",
             "notifyModeChoices",
             "NotifySharedContextChanged");
+    }
+
+    internal static string Slice(string source, string startToken, string endToken, string? message = null)
+    {
+        int start = source.IndexOf(startToken, StringComparison.Ordinal);
+        int end = start < 0
+            ? -1
+            : source.IndexOf(endToken, start + startToken.Length, StringComparison.Ordinal);
+        Assert.True(start >= 0 && end > start, message);
+        return source[start..end];
     }
 }

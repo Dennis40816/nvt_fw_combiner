@@ -65,7 +65,6 @@ public sealed class BuiltInTpFlashMapCatalogSelectionTests
     [InlineData(null)]
     [InlineData("invalid")]
     [InlineData("0.9.9")]
-    [InlineData("2.0.0")]
     public void MissingIcIsRejected(string? version)
     {
         IReadOnlyList<TpFlashMapProfile>[] cases = [[], [TpFlashMapCatalogTestData.Profile()]];
