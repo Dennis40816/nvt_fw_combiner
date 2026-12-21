@@ -72,6 +72,9 @@ public sealed class LocalStateSaveNoticeTests
                 Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.PreferencesPath + Environment.NewLine + files.ReadError(files.PreferencesPath), notice.DetailToolTip);
                 Assert.Equal(files.ReadError(files.PreferencesPath), readError);
                 Assert.DoesNotContain(readError!, notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.True(shell.MessageCenter.IsDebugActivityExpanded);
+                Assert.Equal(notice.AccessibleStatus,
+                    AutomationProperties.GetHelpText(window.FindControl<Border>(NoticeHostName)!));
                 Assert.False(notice.IsRetryAvailable);
                 Assert.False(notice.RetryCommand.CanExecute(null));
                 shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
@@ -131,6 +134,9 @@ public sealed class LocalStateSaveNoticeTests
                 shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
                 Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.HistoryPath + Environment.NewLine + files.ReadError(files.HistoryPath), notice.DetailToolTip);
                 Assert.DoesNotContain(files.ReadError(files.HistoryPath), notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.True(shell.MessageCenter.IsDebugActivityExpanded);
+                Assert.Equal(notice.AccessibleStatus,
+                    AutomationProperties.GetHelpText(window.FindControl<Border>(NoticeHostName)!));
                 Assert.False(notice.IsRetryAvailable);
                 Assert.False(notice.RetryCommand.CanExecute(null));
                 shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
@@ -187,7 +193,8 @@ public sealed class LocalStateSaveNoticeTests
             Assert.False(notice.IsVisible);
             Assert.False(host.IsVisible);
 
-            files.Fail(files.PreferencesPath, static () => new UnauthorizedAccessException("synthetic access denied"));
+            string rawError = $"Access to the path '{files.PreferencesPath}' is denied.";
+            files.Fail(files.PreferencesPath, () => new UnauthorizedAccessException(rawError));
             shell.ExpandInputDetailsByDefault = !shell.ExpandInputDetailsByDefault;
             await WaitUntilAsync(() => notice.IsVisible);
             window.UpdateLayout();
@@ -198,10 +205,14 @@ public sealed class LocalStateSaveNoticeTests
                 Detail(shell.Text.LocalStateSaveAccessDeniedReason, shell.Text.LocalStatePreferencesLabel),
                 notice.Detail);
             Assert.Equal(
-                notice.AccessibleStatus + Environment.NewLine + "synthetic access denied",
+                notice.AccessibleStatus + Environment.NewLine + rawError,
                 notice.DetailToolTip);
             Assert.Equal($"{notice.Title}\n{notice.Detail}", notice.AccessibleStatus);
             Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
+            Assert.True(shell.MessageCenter.IsDebugActivityExpanded);
+            Assert.DoesNotContain(files.PreferencesPath, notice.AccessibleStatus, StringComparison.Ordinal);
+            Assert.DoesNotContain(rawError, notice.AccessibleStatus, StringComparison.Ordinal);
+            Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetHelpText(host));
             Assert.Equal(chinese ? "重試" : "Retry", AutomationProperties.GetName(retry));
             Assert.Equal(chinese ? "重試" : "Retry", ToolTip.GetTip(retry));
             Assert.Equal(chinese ? "重試" : "Retry", Assert.Single(retry.GetVisualDescendants().OfType<TextBlock>()).Text);
