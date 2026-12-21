@@ -704,7 +704,8 @@ Select Refresh in System activity.</value>
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentUnavailable" xml:space="preserve">
     <value>External tools are unavailable.
-Check the external tool configuration files.</value>
+Check the external tool configuration files.
+Then select Refresh in System activity.</value>
   </data>
   <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
     <value>The prebuilt catalog is not in use.
@@ -4685,6 +4686,22 @@ Browse for the runtime again.</value>
   <data name="ToolchainBundledMissing" xml:space="preserve">
     <value>The bundled runtime is unavailable.
 Repair the application package.</value>
+  </data>
+  <data name="ToolchainToolMissing" xml:space="preserve">
+    <value>The Combiner tool is missing.
+Repair the application package, then try again.</value>
+  </data>
+  <data name="ToolchainVerificationStartFailed" xml:space="preserve">
+    <value>Runtime verification could not start.
+Check access to the temporary folder, then try again.</value>
+  </data>
+  <data name="ToolchainVerificationIncomplete" xml:space="preserve">
+    <value>Runtime verification could not complete.
+Restart the application, then try again.</value>
+  </data>
+  <data name="ToolchainRevocationUnavailable" xml:space="preserve">
+    <value>Windows could not check the runtime certificate revocation status.
+Check the network connection, then try again.</value>
   </data>
   <data name="ToolchainInspectFailed" xml:space="preserve">
     <value>The selected runtime could not be read or inspected.

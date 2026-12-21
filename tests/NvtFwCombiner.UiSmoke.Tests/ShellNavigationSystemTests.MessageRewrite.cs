@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
@@ -138,8 +139,8 @@ public sealed partial class ShellNavigationSystemTests
                 ? "外部工具無法重新整理。\n目前仍使用先前的工具環境。\n請在「系統活動」按「重新整理」。"
                 : "External tools could not be refreshed.\nThe previous tool environment remains active.\nSelect Refresh in System activity."
             : chinese
-                ? "外部工具無法使用。\n請檢查外部工具設定檔。"
-                : "External tools are unavailable.\nCheck the external tool configuration files.";
+                ? "外部工具無法使用。\n請檢查外部工具設定檔。\n然後在「系統活動」按「重新整理」。"
+                : "External tools are unavailable.\nCheck the external tool configuration files.\nThen select Refresh in System activity.";
         string prebuiltMessage = chinese
             ? "目前未使用預建目錄。\n請修復應用程式套件。"
             : "The prebuilt catalog is not in use.\nRepair the application package.";
@@ -199,6 +200,9 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Empty(history.Detail);
             Assert.Contains(diagnostic.Message, history.ToolTip, StringComparison.Ordinal);
             Assert.Contains(diagnostic.Action, history.ToolTip, StringComparison.Ordinal);
+            Assert.Contains(diagnostic.Code, history.AccessibleText, StringComparison.Ordinal);
+            Assert.Contains(diagnostic.Message, history.AccessibleText, StringComparison.Ordinal);
+            Assert.Contains(diagnostic.Action, history.AccessibleText, StringComparison.Ordinal);
         }
         host.Render();
         host.Capture(capture + "-active-debug");
@@ -258,6 +262,8 @@ public sealed partial class ShellNavigationSystemTests
                     row => row.Title == text.GetSystemActivityTitle(entry));
                 Assert.Empty(history.Detail);
                 Assert.Contains(entry.Diagnostic!.Message, history.ToolTip, StringComparison.Ordinal);
+                Assert.Contains(modal.GetVisualDescendants().OfType<Border>(),
+                    border => AutomationProperties.GetName(border) == history.AccessibleText);
                 Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
                     block => block.IsEffectivelyVisible && block.Text == history.Title);
             }

@@ -607,7 +607,7 @@ internal sealed record MessageCenterActivityItem(
 
     public bool IsError => Severity == SystemActivitySeverity.Error;
 
-    public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}.";
+    public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}. {ToolTip}";
 }
 
 internal sealed record MessageCenterDiagnosticItem(
