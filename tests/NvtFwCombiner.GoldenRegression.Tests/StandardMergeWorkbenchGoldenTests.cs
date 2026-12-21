@@ -166,7 +166,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-13: retiring General Replace removes its IC files from that custody (1.3.0 item 44).
         // 2026-12-15: item 46 renames General Merge to Customized Merge; the renamed IC files change that custody.
         Assert.Equal(
-            "4d28d789beda9d2c2f5ea35c00b5ac70f6616976da3391c529f91b5db254cd92",
+            "1703e37f4d49635b814a07635f4b8b6ad87686280aeda03b41ebc0265a895d4f",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],
