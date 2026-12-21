@@ -146,6 +146,8 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     /// <summary>Waits for the production inspection task and pumps deterministic layout.</summary>
     internal async Task SettleAsync()
     {
+        // Two-way hex normalization can start a new inspection; drain it before capturing ActiveTask.
+        Render();
         await Shell.Merge.Inspection.ActiveTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Render();
     }
