@@ -1,4 +1,5 @@
 using System.Globalization;
+using NvtFwCombiner.Application.Authoring;
 
 namespace NvtFwCombiner.Application.ExternalTools;
 
@@ -40,16 +41,11 @@ public static class LegacyCombinerPostbuildCommandLineBuilder
                 ? firmwarePath
                 : Path.Combine(binDirectory, block.SourceFileName);
             arguments.Add(sourcePath);
-            arguments.Add(FormatHex(block.SourceOffset));
-            arguments.Add(FormatHex(block.FirmwareRange.Start));
+            arguments.Add(AuthoringByteRangeCodec.FormatHex(block.SourceOffset));
+            arguments.Add(AuthoringByteRangeCodec.FormatHex(block.FirmwareRange.Start));
             arguments.Add(block.FirmwareRange.Length.ToString(CultureInfo.InvariantCulture));
         }
 
         return arguments;
-    }
-
-    private static string FormatHex(long value)
-    {
-        return FormattableString.Invariant($"0x{value:X}");
     }
 }

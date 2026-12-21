@@ -10,6 +10,15 @@ namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 /// <summary>Checks display ownership, two-level tiling and published problem attribution.</summary>
 public sealed class MemoryLayoutDisplayTreeTests
 {
+    /// <summary>Display ranges join touching fragments while preserving unoccupied gaps.</summary>
+    [Fact]
+    public void AdjacentCoverageRangesJoinWithoutAbsorbingGaps()
+    {
+        ByteRange[] ranges = [new(0, 4), new(4, 4), new(12, 4), new(16, 4)];
+
+        Assert.Equal([new ByteRange(0, 8), new ByteRange(12, 8)], MemoryLayoutNode.Merge(ranges));
+    }
+
     /// <summary>The node snapshots ranges, child identities and coverage before publication.</summary>
     [Fact]
     public void DisplayNodeOwnsItsPublishedCollections()

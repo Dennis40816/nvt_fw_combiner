@@ -91,6 +91,10 @@ internal sealed partial class ReportPresentationViewModel
         }
         LoadedReport = prepared.LoadedReport;
         LoadedReportJson = prepared.Entries.Count == 0 ? string.Empty : prepared.Entries[0].ReportJson;
+        if (prepared.Failure is { } failure)
+        {
+            NotifyReportLoadFailed(failure.Reason, failure.Source, fromHistory: true);
+        }
         NotifyReportHistoryChanged();
         NotifyReportChanged();
         return new(ReportPublicationOutcome.Published);
@@ -101,24 +105,26 @@ internal sealed partial class ReportPresentationViewModel
     {
         var entries = new List<ReportHistoryEntryViewModel>(MaxReportHistoryEntries);
         ReportReviewViewModel? loadedReport = null;
+        (string Source, string Reason)? failure = null;
         long retainedBytes = 0;
         foreach (ReportHistorySnapshot snapshot in snapshots.Take(MaxReportHistoryEntries))
         {
             cancellationToken.ThrowIfCancellationRequested();
             ReportHistoryEntryViewModel? entry = TryPrepareReportHistoryEntry(
-                snapshot, entries.Count + 1, language, cancellationToken, out ReportReviewViewModel? report);
+                snapshot, entries.Count + 1, language, reason => failure ??= (snapshot.SourceName, reason),
+                cancellationToken, out ReportReviewViewModel? report);
             if (entry is not null && TryRetainHistoryBytes(ref retainedBytes, entry.StoredByteCount))
             {
                 entries.Add(entry);
                 loadedReport ??= report;
             }
         }
-        return new(entries, loadedReport ?? ReportReviewViewModel.Empty);
+        return new(entries, loadedReport ?? ReportReviewViewModel.Empty, failure);
     }
 
     private static ReportHistoryEntryViewModel? TryPrepareReportHistoryEntry(
         ReportHistorySnapshot snapshot, int sequence, ShellLanguage language,
-        CancellationToken cancellationToken, out ReportReviewViewModel? report)
+        Action<string> reportFailure, CancellationToken cancellationToken, out ReportReviewViewModel? report)
     {
         report = null;
         // Rebuild pre-rename summaries from the original report, including title and context.
@@ -141,6 +147,7 @@ internal sealed partial class ReportPresentationViewModel
                     }
                     catch (Exception exception) when (IsReportMaterializationException(exception))
                     {
+                        reportFailure(exception.Message);
                         // The stored metadata still describes the row when its issue facts cannot be read.
                         return new(sequence, snapshot, null, language);
                     }
@@ -158,11 +165,12 @@ internal sealed partial class ReportPresentationViewModel
             }
             catch (Exception exception) when (IsReportMaterializationException(exception))
             {
+                reportFailure(exception.Message);
                 return null;
             }
         }
 
-        report = TryReadHistoryReport(snapshot, language, isLatest: sequence == 1, cancellationToken);
+        report = TryReadHistoryReport(snapshot, language, isLatest: sequence == 1, cancellationToken, reportFailure);
         if (report is null)
         {
             return null;
@@ -181,7 +189,8 @@ internal sealed partial class ReportPresentationViewModel
     }
 
     private static ReportReviewViewModel? TryReadHistoryReport(
-        ReportHistorySnapshot snapshot, ShellLanguage language, bool isLatest, CancellationToken cancellationToken)
+        ReportHistorySnapshot snapshot, ShellLanguage language, bool isLatest, CancellationToken cancellationToken,
+        Action<string>? reportFailure = null)
     {
         if (string.IsNullOrWhiteSpace(snapshot.ReportJson))
         {
@@ -194,6 +203,7 @@ internal sealed partial class ReportPresentationViewModel
         }
         catch (Exception exception) when (IsReportMaterializationException(exception))
         {
+            reportFailure?.Invoke(exception.Message);
             if (!isLatest || snapshot.Metadata == ReportHistoryMetadataSnapshot.Empty)
             {
                 return null;
@@ -387,7 +397,7 @@ internal sealed partial class ReportPresentationViewModel
                 if (current.RawStatus == "Load failed")
                 {
                     ReportLineViewModel issue = current.Issues[0];
-                    LoadedReport = ReportReviewViewModel.Error(current.SourceName, issue.Detail,
+                    LoadedReport = ReportReviewViewModel.Error(current.SourceName, issue.CodeBlock,
                         issue.Title, current.RawStatus, language);
                     NotifyReportChanged();
                 }
@@ -402,7 +412,7 @@ internal sealed partial class ReportPresentationViewModel
             {
                 ReportReviewViewModel localized = await ProjectReportAsync(
                     reportJson, current.SourceName, current.OutputArtifactPath, iteration.Token,
-                    materializationErrorsAsReport: false, inspectionSnapshot: current.InspectionSnapshot);
+                    materializationErrorsAsReport: current.ReportJsonUtf8ByteCount is null, inspectionSnapshot: current.InspectionSnapshot);
                 Dictionary<int, ReportHistoryEntryViewModel> translated = await Task.Run(() =>
                 {
                     var rows = new Dictionary<int, ReportHistoryEntryViewModel>();
@@ -559,5 +569,6 @@ internal sealed partial class ReportPresentationViewModel
     }
 
     private sealed record PreparedReportHistory(
-        IReadOnlyList<ReportHistoryEntryViewModel> Entries, ReportReviewViewModel LoadedReport);
+        IReadOnlyList<ReportHistoryEntryViewModel> Entries, ReportReviewViewModel LoadedReport,
+        (string Source, string Reason)? Failure);
 }

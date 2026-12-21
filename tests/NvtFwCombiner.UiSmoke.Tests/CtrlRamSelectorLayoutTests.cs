@@ -7,7 +7,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Text.Json;
 using NvtFwCombiner.Presentation.Avalonia;
@@ -15,6 +14,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
+using static NvtFwCombiner.UiSmoke.Tests.SupportMatrixInteractionTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -371,11 +371,5 @@ public sealed class CtrlRamSelectorLayoutTests
     private static Rect BoundsInWindow(Control control, Window window)
     {
         return new Rect(Assert.IsType<Point>(control.TranslatePoint(default, window)), control.Bounds.Size);
-    }
-
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     }
 }

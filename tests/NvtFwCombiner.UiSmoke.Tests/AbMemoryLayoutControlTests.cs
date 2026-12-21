@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -9,6 +11,27 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Loaded AB inputs retain physical-bank facts in the production layered panel.</summary>
 public sealed class AbMemoryLayoutControlTests
 {
+    /// <summary>LDC input children use bank labels while DP regions retain their declared names.</summary>
+    [AvaloniaFact]
+    public async Task LdcChildrenKeepBankLabelsWithoutRenamingDpRegions()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-ldc-bank-labels");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        UiLaunchOptions options = UiLaunchOptions.Parse(Ab951VisualInputs.Arguments(workspace));
+        Assert.Empty(options.Issues);
+        host.Shell.ShowHomeCommand.Execute(null);
+        await MainWindow.ApplyAbMergeLaunchAsync(host.Shell, options.AbMerge!, TestContext.Current.CancellationToken);
+        await host.Shell.WorkflowSession.SetSlotFileAsync("ldc-input", Ab951VisualInputs.Ldc(workspace), TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+
+        OutputLayoutNodeViewModel ldc = Assert.Single(host.Model.Nodes, node => node.Node.File == MemoryArtifactKind.Ldc);
+        Assert.Equal("LDC AB", ldc.DisplayName);
+        Assert.Equal(["Bank A", "Bank B"], ldc.Children.Select(node => node.DisplayName));
+        OutputLayoutNodeViewModel dp = Assert.Single(host.Model.Nodes, node => node.Node.File == MemoryArtifactKind.DpAb);
+        Assert.Equal(["DP A (before TP)", "DP A (after TP)", "DP B (before TP)", "DP B (after TP)"],
+            dp.Children.Select(node => node.DisplayName));
+    }
+
     /// <summary>DP and both TP banks expose exact supplied details without changing input selection.</summary>
     [AvaloniaTheory]
     [InlineData(1440, 900, false, false)]

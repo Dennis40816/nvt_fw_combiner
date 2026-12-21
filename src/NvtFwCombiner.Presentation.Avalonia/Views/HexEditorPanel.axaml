@@ -137,7 +137,7 @@
               Grid.Column="1"
               VerticalAlignment="Center"
               Classes="captionText"
-              Text="{Binding EditorStatus}"
+              Text="{Binding EditorStatusHeadline}"
               TextTrimming="CharacterEllipsis"
               ToolTip.Tip="{Binding EditorStatus}" />
           <Grid Grid.Column="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace4}">

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Avalonia;
 using Avalonia.Automation;
@@ -44,7 +43,7 @@ public sealed class ReportChangesLayoutTests
         Assert.Empty(view.Snapshot.Rows);
         Assert.Null(view.Snapshot.SelectedAddress);
         Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible &&
-            text.Classes.Contains("hexInspectorNotice") && text.Text!.Contains("does not retain complete replay bytes", StringComparison.Ordinal));
+            text.Classes.Contains("hexInspectorNotice") && text.Text == host.Shell.Reports.LoadedReport.HexDiff.SelectedRange!.ReplayCoverage);
         for (int i = 2; i < ranges.ItemCount; i++) { host.Press(PhysicalKey.ArrowDown); }
         Assert.Equal(ranges.ItemCount - 1, ranges.SelectedIndex);
         Assert.True(scroll.Offset.Y > 0);
@@ -113,7 +112,7 @@ public sealed class ReportChangesLayoutTests
                 $"Range card {cardBounds} overlaps the scrollbar gutter {scrollbarBounds}.");
             Assert.Equal(shell.Text.HexDiffRangeNavigatorTitle, AutomationProperties.GetName(ranges));
 
-            string expectedStatus = chinese ? "待審查" : "Review required";
+            string expectedStatus = shell.Text.Get("ReportHexDiffRangeReview");
             Label status = Assert.Single(
                 first.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, expectedStatus));
@@ -149,6 +148,10 @@ public sealed class ReportChangesLayoutTests
                 text => text.IsEffectivelyVisible && text.Text == "reported-output · diff-00000");
             Assert.InRange(first.Bounds.Height - BoundsIn(metadata, first).Bottom, 8, 12);
             Assert.Equal(metadata.Text, ToolTip.GetTip(metadata));
+            Assert.Equal(PlacementMode.BottomEdgeAlignedRight, ToolTip.GetPlacement(metadata));
+            StackPanel tooltipOwner = Assert.Single(first.GetVisualDescendants().OfType<StackPanel>(),
+                panel => Equals(ToolTip.GetTip(panel), shell.Reports.LoadedReport.HexDiff.SelectedRange!.Tooltip));
+            Assert.Equal(PlacementMode.BottomEdgeAlignedRight, ToolTip.GetPlacement(tooltipOwner));
             Assert.Equal(metadata.Text, AutomationProperties.GetName(metadata));
             Assert.NotEqual(Assert.IsType<ISolidColorBrush>(summary.Foreground, exactMatch: false).Color,
                 Assert.IsType<ISolidColorBrush>(metadata.Foreground, exactMatch: false).Color);
@@ -247,6 +250,35 @@ public sealed class ReportChangesLayoutTests
         }
     }
 
+    /// <summary>The session mismatch notice has three message lines (the facts line may wrap once) and keeps each byte quantity intact.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReportSessionMismatchKeepsThreeLinesAndWholeUnits(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-mismatch-lines");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 1180, 900, chinese: chinese);
+        CompositionRunResult result = ShellViewModelTestData.CreateHistoricalReplaceInspectionResult();
+        JsonNode root = JsonNode.Parse(CompositionRunReportJson.Serialize(result))!;
+        root["RunId"] = "other-run";
+        ReportReviewViewModel mismatch = ReportReviewViewModel.FromJsonCancellable(root.ToJsonString(), "mismatch.json", null,
+            result.InspectionSnapshot, chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English,
+            TestContext.Current.CancellationToken);
+        host.Shell.Reports.PublishGeneratedReport(mismatch, root.ToJsonString(), "Build", show: false);
+        OpenChanges(host.Window, host.Shell);
+        host.Render();
+        TextBlock notice = Assert.Single(host.Window.GetVisualDescendants().OfType<TextBlock>(),
+            item => item.IsEffectivelyVisible && item.Text == host.Shell.Reports.LoadedReport.HexDiff.AvailabilitySummary);
+        Assert.Equal(mismatch.HexDiff.AvailabilitySummary, notice.Text);
+        SaveFrame(host.Window, $"report-session-mismatch-{(chinese ? "zh" : "en")}.png");
+        Assert.Equal(3, notice.Text!.Split((char)10).Length);
+        Assert.InRange(notice.TextLayout.TextLines.Count, 3, 4);
+        if (chinese)
+        {
+            Assert.Equal(2, notice.Text!.Split("262144\u00a0位\u2060元\u2060組", StringSplitOptions.None).Length - 1);
+        }
+    }
+
     private static void OpenChanges(Window window, MainWindowViewModel shell)
     {
         shell.Reports.ShowReportCommand.Execute(null);
@@ -274,8 +306,8 @@ public sealed class ReportChangesLayoutTests
         after[1] = 0x22;
         after[2] = 0x33;
         after[3] = 0x44;
-        difference["BeforeSha256"] = Hash(before.AsSpan(0, 4));
-        difference["AfterSha256"] = Hash(after.AsSpan(0, 4));
+        difference["BeforeSha256"] = TestSha256.Compute(before.AsSpan(0, 4));
+        difference["AfterSha256"] = TestSha256.Compute(after.AsSpan(0, 4));
         difference["Replay"] = new JsonObject
         {
             ["Range"] = new JsonObject
@@ -286,8 +318,8 @@ public sealed class ReportChangesLayoutTests
             },
             ["BeforeBytes"] = Convert.ToBase64String(before),
             ["AfterBytes"] = Convert.ToBase64String(after),
-            ["BeforeSha256"] = Hash(before),
-            ["AfterSha256"] = Hash(after),
+            ["BeforeSha256"] = TestSha256.Compute(before),
+            ["AfterSha256"] = TestSha256.Compute(after),
         };
         return root.ToJsonString();
     }
@@ -301,22 +333,17 @@ public sealed class ReportChangesLayoutTests
         byte[] after = new byte[64];
         new byte[] { 0xAA, 0xBB, 0xCC, 0xDD }.CopyTo(before, 28);
         new byte[] { 0x11, 0x22, 0x33, 0x44 }.CopyTo(after, 28);
-        difference["BeforeSha256"] = Hash(before.AsSpan(28, 4));
-        difference["AfterSha256"] = Hash(after.AsSpan(28, 4));
+        difference["BeforeSha256"] = TestSha256.Compute(before.AsSpan(28, 4));
+        difference["AfterSha256"] = TestSha256.Compute(after.AsSpan(28, 4));
         difference["Replay"] = new JsonObject
         {
             ["Range"] = new JsonObject { ["Start"] = 0, ["EndExclusive"] = 64, ["Length"] = 64 },
             ["BeforeBytes"] = Convert.ToBase64String(before),
             ["AfterBytes"] = Convert.ToBase64String(after),
-            ["BeforeSha256"] = Hash(before),
-            ["AfterSha256"] = Hash(after),
+            ["BeforeSha256"] = TestSha256.Compute(before),
+            ["AfterSha256"] = TestSha256.Compute(after),
         };
         return root.ToJsonString();
-    }
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 
     private static Rect BoundsIn(Control control, Visual ancestor)

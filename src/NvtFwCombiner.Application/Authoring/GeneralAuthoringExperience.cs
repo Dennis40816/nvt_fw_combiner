@@ -59,6 +59,9 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(session);
+        draft = session.OutputFillByte is { } fill
+            ? new GeneralMergeDraftState(new GeneralMergeOutputInitializer(draft.OutputInitializer.Capacity, fill), draft.Mappings)
+            : draft;
         AuthoringSessionState candidate = session.BeginGeneralMergePreparation();
         ActiveSessionSnapshot? expected = candidate.CurrentSnapshot;
         GeneralAuthoringSessionPreparation prepared = await PrepareMergeCandidateAsync(

@@ -161,7 +161,8 @@ public sealed class CustomizedMergeEmptyRowTests
             .Where(static card => card.IsEffectivelyVisible && card.DataContext is GeneralMergeMappingViewModel).ElementAt(index);
     }
 
-    private static void Press(Window window, Button button)
+    /// <summary>Focuses a button and sends its Enter key press and release.</summary>
+    internal static void Press(Window window, Button button)
     {
         Assert.True(button.Focus());
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);

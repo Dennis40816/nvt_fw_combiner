@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.MemoryLayout;
 using System.Globalization;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -20,22 +21,27 @@ internal static partial class UiCompositionRunner
         text ??= ShellTextResources.For(ShellLanguage.English);
         IReadOnlyList<FirmwareSlotFactViewModel> facts = GetFirmwareSlotFactsBeforeFooter(
             inspection, includeBaseFacts, text, includeTpVersion);
-        return includeBaseFacts && inspection.CtrlRamBaseInspection?.VendorFooterFields is { } footer
-            ? [.. facts, .. CreateFooterFacts(footer, text)]
+        return includeBaseFacts && inspection.CtrlRamBaseInspection is { VendorFooterFields: { } footer, VendorFooter: { } recognized }
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Intent.Algorithm, text)]
             : facts;
     }
 
     // Q304: every declared INX footer field of a Base is shown, as stored.
-    private static FirmwareSlotFactViewModel[] CreateFooterFacts(CtrlRamBaseFooterFields footer, ShellTextResources text)
+    private static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
     {
+        bool unsupported = footer.State == VendorFooterParseState.NotSupported;
         return
         [
-            new(text.FirmwareFooterMethodLabel, FormattableString.Invariant($"0x{footer.MethodCode:X} {footer.Algorithm}")),
-            new(text.FirmwareFooterDateLabel,
-                FormattableString.Invariant($"{footer.Date.Year:D4}-{footer.Date.Month:D2}-{footer.Date.Day:D2}")),
-            new(text.FirmwareFooterTimeLabel,
-                FormattableString.Invariant($"{footer.Time.Hour:D2}:{footer.Time.Minute:D2}:{footer.Time.Second:D2}")),
-            new(text.FirmwareFooterValueLabel, "0x" + new FirmwareMetadataBytes(footer.Value.Span).Hex.ToUpperInvariant()),
+            // An unsupported method shows its stored code only (N-107 board, panel C).
+            new(text.FirmwareFooterMethodLabel,
+                FormattableString.Invariant($"0x{footer.MethodCode:X}") + (unsupported ? "" : $" {algorithm}"),
+                unsupported ? FirmwareSlotFactState.Warning : FirmwareSlotFactState.Ordinary,
+                unsupported ? text.FirmwareSlotWarningLabel : null,
+                unsupported ? text.FirmwareFooterNotSupportedLabel : null),
+            new(text.FirmwareFooterDateLabel, FormattableString.Invariant($"{footer.Date:yyyy-MM-dd}")),
+            new(text.FirmwareFooterTimeLabel, FormattableString.Invariant($"{footer.Time:HH:mm:ss}")),
+            new(text.FirmwareFooterValueLabel, "0x" + new FirmwareMetadataBytes(
+                footer.Fields.Single(static field => field.Name == "Value").RawBytes.Span).Hex.ToUpperInvariant()),
         ];
     }
 

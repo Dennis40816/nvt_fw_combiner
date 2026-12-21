@@ -20,7 +20,7 @@ internal static class IcSourceInspectionEvidence
         ];
         foreach (string ic in members)
         {
-            FirmwareNvtEndFlagResolution resolution = BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(source, ic);
+            FirmwareNvtEndFlagResolution resolution = source.ReadCtrlRamBaseNvtEndFlag(ic).Require();
             resolutions[ic] = new JsonObject
             {
                 ["succeeded"] = resolution.Succeeded,

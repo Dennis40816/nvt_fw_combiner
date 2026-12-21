@@ -37,7 +37,7 @@ public sealed class FileSystemVersionManagerWriteLeaseTests
             "..",
             Path.GetFileName(statePath))));
         Assert.False(lease.HoldsStatePath(otherPath));
-        using (var disposable = new DisposableStub())
+        using (VersionManagerWriteLeaseTestSupport.LeaseHandle disposable = new())
         using (var forged = new VersionManagerWriteLeaseResult(
                    VersionManagerWriteLeaseIssue.None,
                    disposable))
@@ -555,13 +555,6 @@ public sealed class FileSystemVersionManagerWriteLeaseTests
                 }
             }
             return text.ToString();
-        }
-    }
-
-    private sealed class DisposableStub : IDisposable
-    {
-        public void Dispose()
-        {
         }
     }
 }

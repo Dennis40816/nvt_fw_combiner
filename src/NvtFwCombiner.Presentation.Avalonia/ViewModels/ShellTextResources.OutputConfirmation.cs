@@ -8,14 +8,17 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class ShellTextResources
 {
     public string ScriptConsentWarning => Get(nameof(ScriptConsentWarning));
-    internal string FormatScriptConsentSummary(int count)
+    public string RunScriptThisBuild => Get(nameof(RunScriptThisBuild));
+
+    internal string FormatScriptConsentSummary(int running, int total)
     {
-        return Format("ScriptConsentSummary", count);
+        return running == total ? Format("ScriptConsentSummary", total)
+            : running == 0 ? Get("ScriptConsentNone") : Format("ScriptConsentPartial", running, total);
     }
 
     internal string FormatScriptOutputLengthWarning(long mappingLength, long outputLength)
     {
-        return Format("ScriptOutputLengthWarning", mappingLength, outputLength);
+        return Format("ScriptOutputLengthWarning", mappingLength, outputLength, OutputDeliveryConfirmLabel);
     }
 
     public string OutputDeliveryEditAdditionalNameLabel => Get(nameof(OutputDeliveryEditAdditionalNameLabel));
@@ -108,9 +111,11 @@ internal sealed partial class ShellTextResources
 
         string FormatWarning(string code)
         {
-            return GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection)?.Detail ??
-                (code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? AbUnknownVersionWarning :
-                    Format("OutputInputWarnings", code));
+            // A confirmation row has no title of its own, so it leads with the headline of the input card.
+            return GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection) is { } help
+                ? help.Title + Environment.NewLine + help.Detail
+                : code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? AbUnknownVersionWarning
+                : Format("OutputInputWarnings", code);
         }
     }
 

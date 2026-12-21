@@ -52,8 +52,8 @@ public sealed class ReplaceOutputLayoutInspectionTests
         IssueListItem issue = Assert.Single(model.Issues);
         Assert.Equal(IssueListSeverity.Error, issue.Severity);
         Assert.Equal("input.reference.unrecognized", Assert.Single(issue.DetailLines));
-        Assert.Equal(chinese ? "所選輸入不符合要求，請選擇相容的 BIN。"
-            : "The selected input does not meet the requirements. Select a compatible BIN.", issue.Sentence);
+        Assert.Equal(chinese ? "所選輸入不符合要求" : "The selected input does not meet the requirements", issue.Sentence);
+        Assert.Equal(chinese ? "請選擇相容的 BIN。" : "Select a compatible BIN.", issue.Message!.Action);
         Assert.Equal(1, model.ErrorCount);
         Assert.Null(host.Model.Notice);
         Assert.False(host.Panel.FindControl<StackPanel>("LayoutNotice")!.IsVisible);

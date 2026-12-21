@@ -94,7 +94,7 @@ internal static partial class IcContractProjector
                 "IC access declarations lack profile reasons, allowed subregions and logical view identities");
     }
 
-    private static IcFileResult<T> Capture<T>(IcRuleSelection selection, Func<IcFileResult<T>> project)
+    private static IcFileResult<T> Capture<T>(IcRuleSelection selection, Func<IcFileResult<T>> project, string? failureSubject = null)
     {
         try
         {
@@ -107,12 +107,12 @@ internal static partial class IcContractProjector
         catch (ArgumentException error)
         {
             return new IcFileResult<T>.Failure(new IcFileError(IcFileErrorCode.InvalidCompilation,
-                selection.Plan.Mark, typeof(T).Name, error.Message));
+                selection.Plan.Mark, failureSubject ?? typeof(T).Name, error.Message));
         }
         catch (OverflowException)
         {
             return new IcFileResult<T>.Failure(new IcFileError(IcFileErrorCode.RangeOverflow,
-                selection.Plan.Mark, typeof(T).Name));
+                selection.Plan.Mark, failureSubject ?? typeof(T).Name));
         }
     }
 

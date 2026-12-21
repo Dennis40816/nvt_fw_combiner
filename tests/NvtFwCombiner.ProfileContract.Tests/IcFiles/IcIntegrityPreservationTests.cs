@@ -34,7 +34,7 @@ public sealed partial class IcIntegrityPreservationTests
     [Fact]
     public void LoaderKeepsPreservationScopedToRuleLayoutPlan()
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         IcFacts ic = catalog.Ics["ic/nt51926.yaml"];
         IcRuleBinding binding = ic.Bindings["nt51926-standard-merge-gen-flash@nt51926-standard-merge-256k"];
         IcPlanBinding link = Assert.Single(binding.Plans);
