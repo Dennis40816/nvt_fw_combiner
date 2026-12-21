@@ -1669,37 +1669,34 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>載入中</value>
   </data>
   <data name="LocalStateSaveAccessDeniedReason" xml:space="preserve">
-    <value>存取遭拒</value>
-  </data>
-  <data name="LocalStateSaveDiagnosticFormat" xml:space="preserve">
-    <value>診斷資訊：{0}</value>
-  </data>
-  <data name="LocalStateSaveFailedDetailFormat" xml:space="preserve">
-    <value>無法儲存：{0}。目前的工作不受影響。</value>
-  </data>
-  <data name="LocalStateSaveFailedTitle" xml:space="preserve">
-    <value>最近的工作未儲存</value>
+    <value>本機狀態寫入遭拒
+{0}：存取遭拒。
+請允許寫入本機狀態資料夾。</value>
   </data>
   <data name="LocalStateSaveFileInUseReason" xml:space="preserve">
-    <value>檔案正被其他程式使用</value>
-  </data>
-  <data name="LocalStateSaveRedirectedHelp" xml:space="preserve">
-    <value>（通常是從其他已封裝的 app 啟動 NFC）</value>
+    <value>本機狀態檔案使用中
+{0}：檔案正被其他程式使用。
+請關閉使用狀態檔案的程式。</value>
   </data>
   <data name="LocalStateSaveRedirectedReason" xml:space="preserve">
-    <value>Windows 轉向了 NFC 的本機狀態資料夾。請直接啟動 NFC</value>
-  </data>
-  <data name="LocalStateSaveRetryUnavailableReason" xml:space="preserve">
-    <value>此程序無法重試。</value>
+    <value>本機狀態資料夾遭重新導向
+作業系統重新導向了本機狀態資料夾。
+請直接啟動本程式。</value>
   </data>
   <data name="LocalStateSaveStorageFullReason" xml:space="preserve">
-    <value>磁碟空間不足</value>
+    <value>本機狀態磁碟空間不足
+{0}：磁碟空間不足。
+請釋放磁碟空間。</value>
   </data>
   <data name="LocalStateSaveTooLargeReason" xml:space="preserve">
-    <value>最新的報告太大，無法保存</value>
+    <value>報告超過歷史紀錄大小上限
+{0}：最新報告超過歷史紀錄大小上限。
+請將報告另存為獨立檔案。</value>
   </data>
   <data name="LocalStateSaveUnexpectedReason" xml:space="preserve">
-    <value>發生未預期的錯誤</value>
+    <value>本機狀態儲存失敗
+{0}：儲存失敗，原因不明。
+請選取「重試」。</value>
   </data>
   <data name="MappingCountExceeded" xml:space="preserve">
     <value>映射數量超過此 IC 的上限。請移除一個映射。</value>
@@ -4136,6 +4133,43 @@ IC：{0}。模式：{1}。
   <data name="RuleReplacePrompt" xml:space="preserve"><value>開啟規則會取代目前的來源。</value></data>
   <data name="RuleRangesRequired" xml:space="preserve"><value>請先填好來源範圍。</value></data>
   <data name="RuleJsonFileType" xml:space="preserve"><value>已儲存的規則 (JSON)</value></data>
+  <data name="LocalStatePreferencesReadFailed" xml:space="preserve">
+    <value>無法載入偏好設定
+檔案：{0}；已載入預設偏好設定。
+請在「設定」中重新設定偏好。</value>
+  </data>
+  <data name="LocalStateReportHistoryReadFailed" xml:space="preserve">
+    <value>無法載入報告歷史紀錄
+檔案：{0}；未載入已儲存的歷史紀錄。
+請載入原始報告檔案。</value>
+  </data>
+  <data name="RuleActionOpenFailed" xml:space="preserve">
+    <value>無法開啟規則
+檔案：{0}。
+請再次選取「開啟規則」。</value>
+  </data>
+  <data name="RuleActionSaveFailed" xml:space="preserve">
+    <value>無法儲存規則
+目的地：{0}。
+請再次選取「儲存規則」。</value>
+  </data>
+  <data name="RuleActionSaveAsFailed" xml:space="preserve">
+    <value>無法將規則另存新檔
+目的地：{0}。
+請再次選取「另存新檔…」。</value>
+  </data>
+  <data name="RuleActionSaveAsUnavailable" xml:space="preserve">
+    <value>無法將規則另存新檔
+請再次選取「另存新檔…」。</value>
+  </data>
+  <data name="RuleActionOpenUnavailable" xml:space="preserve">
+    <value>無法開啟規則
+請再次選取「開啟規則」。</value>
+  </data>
+  <data name="RuleActionSaveUnavailable" xml:space="preserve">
+    <value>無法儲存規則
+請再次選取「儲存規則」。</value>
+  </data>
   <data name="RuleActionFailed" xml:space="preserve"><value>無法完成規則操作。請檢查檔案後再試一次。</value></data>
   <data name="HexEditorAddressOutOfRangeDetail" xml:space="preserve">
     <value>位址超出記憶體內 BIN 的範圍
