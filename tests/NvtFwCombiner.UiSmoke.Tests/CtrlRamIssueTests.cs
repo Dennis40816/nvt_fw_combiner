@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -48,7 +49,7 @@ public sealed partial class CtrlRamIssueTests
         Assert.Equal(chinese ? "以 Hex 檢視" : "View in Hex", ToolTip.GetTip(eye));
         Assert.Equal(warning.Key, projection.SelectedKey);
         Assert.Contains(list.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible &&
-            text.Text!.Contains("[0x2A10, 0x5000)", StringComparison.Ordinal));
+            (text.Text ?? string.Concat(text.Inlines!.OfType<Run>().Select(static run => run.Text))).Contains("[0x2A10, 0x5000)", StringComparison.Ordinal));
         host.Capture($"ctrlram-issues-expanded-{width}");
     }
 

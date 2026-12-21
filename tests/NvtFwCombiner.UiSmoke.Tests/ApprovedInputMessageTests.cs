@@ -107,12 +107,12 @@ public sealed class ApprovedInputMessageTests
         CompositionRunReport report = ReportInputFeedbackTests.Report([issue], [new(0, CompositionSlotIds.ReplaceBase, evidence)]);
         ReportReviewViewModel review = ReportReviewViewModel.FromReportCancellable(report, false, "live", null, null, language,
             TestContext.Current.CancellationToken);
-        Assert.Equal(new[] { facts, sentence }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
+        Assert.Equal(new[] { facts, text.Get("ReportFixInputSizeHint") }, Assert.Single(review.Issues).Detail.Split(Environment.NewLine));
         // The short-input row (item 20) keeps its approved decimal-only facts line.
         Assert.Contains(chinese ? "實際：\u20604,096\u00a0位元組 · 需要：\u2060≥\u00a024,576\u00a0位元組 · 缺少：\u206020,480\u00a0位元組"
             : "Actual:\u00a04,096\u00a0bytes · Required:\u00a0≥\u00a024,576\u00a0bytes · Missing:\u00a020,480\u00a0bytes",
-            text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail,
-            StringComparison.Ordinal);
+            text.GetInputIssueHelp("input.source-view.incomplete", "error", new("dp-input", 4096, 24576, null, null))!.Value.Detail
+                .Split(Environment.NewLine));
     }
 
     /// <summary>Live and reopened reports keep short-file facts out of the headline.</summary>
@@ -140,9 +140,9 @@ public sealed class ApprovedInputMessageTests
         {
             ReportLineViewModel row = Assert.Single(review.Issues);
             Assert.Equal(expectedTitle, row.IssueSummary);
-            Assert.Equal((chinese ? "錯誤: " : "Error: ") + expectedTitle, review.SummaryIssueDescriptions);
+            Assert.Equal((chinese ? "錯誤：" : "Error: ") + expectedTitle, review.SummaryIssueDescriptions);
             Assert.Equal(code, row.Title);
-            Assert.Equal(issue.Message, row.CodeBlock);
+            Assert.EndsWith(issue.Message, row.CodeBlock, StringComparison.Ordinal);
             Assert.Equal(issue.OperationId, row.Meta);
             Assert.Equal(1, review.BlockingIssueCount);
         }

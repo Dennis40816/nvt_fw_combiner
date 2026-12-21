@@ -43,7 +43,7 @@ internal sealed partial class MergePresentationViewModel
         }
         if (inspection.V3 is not { } rule)
         {
-            return RefuseRule(inspection.Issues[0]);
+            return RefuseRule(inspection.Issues[0], Path.GetFileName(fullPath));
         }
         if (!rule.Scripts.IsEmpty)
         {
@@ -52,7 +52,7 @@ internal sealed partial class MergePresentationViewModel
         }
         if (rule.Ic != SelectedIc)
         {
-            return RefuseRule("saved-rule.ic.mismatch", text => text.Format("RuleSelectIc", rule.Ic));
+            return RefuseRule("saved-rule.ic.mismatch", text => text.Format("RuleSelectIc", rule.Ic, SelectedIc));
         }
 
         foreach (GeneralMergeMappingViewModel row in GeneralMergeMappings)
@@ -157,13 +157,14 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(WouldDiscardRuleRows));
     }
 
-    private bool RefuseRule(SavedRuleValidationIssue issue)
+    private bool RefuseRule(SavedRuleValidationIssue issue, string? fileName = null)
     {
         return RefuseRule(issue.Code, text => issue.Code switch
         {
-            "saved-rule.destination.input" => text.Get("RuleDestinationInput"),
-            "saved-rule.write.failed" => text.Get("RuleWriteFailed"),
-            _ => text.Format("RuleInvalid", issue.Path, issue.Code, issue.Message),
+            "saved-rule.destination.input" => text.Format("RuleDestinationInput", issue.Path),
+            "saved-rule.write.failed" => text.Format("RuleWriteFailed", issue.Path),
+            // A read or parse failure reports only the document root ("$"), so name the file the user chose instead.
+            _ => text.Format("RuleInvalid", issue.Path == "$" && fileName is not null ? fileName : issue.Path),
         });
     }
 

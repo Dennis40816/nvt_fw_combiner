@@ -578,7 +578,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.LoadedReport.HasOutputArtifactPath);
         Assert.Equal(outputPath, viewModel.Reports.LoadedReport.OutputArtifactPath);
-        Assert.Equal($"{viewModel.Reports.LoadedReport.OutputSize} bytes", viewModel.Reports.LoadedReport.OutputSizeLabel);
+        Assert.Equal(viewModel.Text.FormatInvariant("ReportOutputBytes", viewModel.Reports.LoadedReport.OutputSize), viewModel.Reports.LoadedReport.OutputSizeLabel);
         Assert.Equal("Committed output", viewModel.Reports.LoadedReport.OutputCommitmentLabel);
         Assert.True(viewModel.Reports.HasReportToast);
         Assert.Equal(1, viewModel.Reports.ReportToastOpacity);

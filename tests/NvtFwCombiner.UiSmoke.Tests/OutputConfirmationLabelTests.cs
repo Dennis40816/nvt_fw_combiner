@@ -34,12 +34,32 @@ public sealed class OutputConfirmationLabelTests
         string expected = (chinese
             ? "DP BIN 大小為 1,048,576\u00a0位元組，預期\u00a0524,288\u00a0位元組。"
             : "DP BIN size is 1,048,576\u00a0bytes; expected\u00a0524,288\u00a0bytes.") + Environment.NewLine + text.Get("DpSizeWarningAction");
-        Assert.Equal(expected, warning);
+        Assert.Equal(text.Get("DpSizeMismatch") + Environment.NewLine + expected, warning);
         IssueCardViewModel card = text.CreateInputIssueCard(status, "DP_AB BIN");
         Assert.Equal(text.Get("DpSizeMismatch"), card.Summary);
         Assert.Equal(expected, card.Action);
         Assert.Equal(card.Summary, text.GetInputSlotInspectionStatus(status));
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", text.CreateInputIssueCard(status, "DP_AB BIN").DiagnosticCode);
+    }
+
+    /// <summary>A repeated data warning shown on its own still says what is wrong before the next step.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedDataWarningKeepsItsHeadline(bool chinese)
+    {
+        ShellTextResources text = ShellTextResources.For(
+            chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        AuthoringInputSlotStatus status = StandardMergeFeedbackTests.Status(
+            "DP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning);
+        var input = new CompositionOutputInputSummary("dp-ab-input", "dp-ab-input", "dp.bin", 4,
+            [], null, status.InspectionLifecycle, status.InspectionIssueCode)
+        { Inspection = status.Inspection };
+
+        (string title, string detail) = text.GetInputIssueHelp("DP_UNIFORM_CONTENT_WARNING", "warning",
+            inspection: status.Inspection)!.Value;
+
+        Assert.Equal(title + Environment.NewLine + detail, text.FormatOutputInputWarning(input));
     }
 
     /// <summary>Expected alternatives and absent expectations keep the observed length visible.</summary>

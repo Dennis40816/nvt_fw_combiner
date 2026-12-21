@@ -114,7 +114,7 @@ public sealed class ApprovedBuildMessageTests
             "NT51929", supported, selected, 3, blocking, warnings);
 
         Assert.Equal(expected, message.Split(Environment.NewLine)[0]);
-        string fact = !supported ? "NT51929" : warnings > 0 ? $"{warnings} " : $"{selected}/3";
+        string fact = !supported ? "NT51929" : warnings > 0 ? $"{warnings}" : $"{selected}/3";
         Assert.Contains(fact, message.Split(Environment.NewLine)[1], StringComparison.Ordinal);
     }
 

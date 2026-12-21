@@ -53,7 +53,7 @@ public sealed partial class ReportReviewHistoryTests
 
         viewModel.Reports.LoadReportJson(json, "warning-report.json");
 
-        Assert.Equal("Succeeded with 1 warning(s)", viewModel.Reports.ReportActionStatus);
+        Assert.Equal("Succeeded · warnings: 1", viewModel.Reports.ReportActionStatus);
         Assert.False(viewModel.Reports.LoadedReport.IsClean);
         Assert.True(viewModel.Reports.LoadedReport.HasWarnings);
         Assert.True(viewModel.Reports.LoadedReport.HasWarningsWithoutBlockingIssues);
@@ -61,9 +61,9 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("warning", Assert.Single(viewModel.Reports.LoadedReport.Issues).Severity);
         Assert.Equal(0, viewModel.Reports.LoadedReport.BlockingIssueCount);
         Assert.Equal(1, viewModel.Reports.LoadedReport.WarningCount);
-        Assert.Equal("Succeeded with 1 warning(s)", viewModel.Reports.LoadedReport.OutcomeTitle);
-        Assert.Equal("Review warning", viewModel.Reports.LoadedReport.NextStepTitle);
-        Assert.Contains("truncated", viewModel.Reports.LoadedReport.NextStepDetail, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedTitle"), viewModel.Reports.LoadedReport.OutcomeTitle);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedTitle"), viewModel.Reports.LoadedReport.NextStepTitle);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedHint"), viewModel.Reports.LoadedReport.NextStepDetail);
         Assert.Equal("1 warning", Assert.Single(viewModel.Reports.ReportHistoryEntries).IssueSummary);
     }
 
@@ -83,7 +83,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(report.HasPrimaryIssue);
         Assert.Equal(0, report.BlockingIssueCount);
         Assert.Equal(1, report.WarningCount);
-        Assert.Equal("Succeeded with 1 warning(s)", report.Status);
+        Assert.Equal("Succeeded · warnings: 1", report.Status);
         ReportLineViewModel issue = Assert.Single(report.Issues);
         Assert.Equal("processor.review-note", issue.Title);
         Assert.Equal("warning", issue.Severity);

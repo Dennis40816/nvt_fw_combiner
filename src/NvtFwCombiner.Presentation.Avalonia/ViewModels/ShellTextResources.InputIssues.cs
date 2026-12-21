@@ -171,8 +171,8 @@ internal sealed partial class ShellTextResources
         string unit = Get("InputIssueBytesUnit");
         string[] sizes = Array.ConvertAll<long, string>(
             [actual, required ?? 0, (required ?? 0) - actual, .. allowed ?? []],
-            value => hex ? FormattableString.Invariant($"{value:N0}\u00a0{unit} (0x{value:X})")
-                : FormattableString.Invariant($"{value:N0}\u00a0{unit}"));
+            value => FormatInvariant("ReportOutputBytes", value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)) +
+                (hex ? FormattableString.Invariant($" (0x{value:X})") : string.Empty));
         string facts = required > actual
             ? Format("InputIssueLengthFacts", sizes[0], sizes[1], sizes[2])
             : Format("InputIssueActualLength", sizes[0]);

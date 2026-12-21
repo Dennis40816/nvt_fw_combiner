@@ -475,7 +475,12 @@ internal sealed partial class ShellTextResources
     public string GetReportActionStatus(bool hasLoadedReport, string loadedStatus)
     {
         return hasLoadedReport
-            ? loadedStatus == "Load failed" ? ReportLoadFailedStatus : loadedStatus
+            ? loadedStatus switch
+            {
+                "Load failed" => ReportLoadFailedStatus,
+                "report-json" => Get("ReportLoadError"),
+                _ => loadedStatus,
+            }
             : Get("BuildCreatesReport");
     }
 
@@ -490,13 +495,13 @@ internal sealed partial class ShellTextResources
 
     public string FormatReportIssueToast(string sourceName)
     {
-        return Get("ReportIssueToast") + Environment.NewLine + sourceName;
+        return Format("ReportIssueToast", sourceName);
     }
 
     public string FormatReportSavedToast(string destinationName, bool bestEffortProviderWrite = false)
     {
         return bestEffortProviderWrite
-            ? Get("ReportSavedWithCleanupWarning") + Environment.NewLine + destinationName
+            ? Format("ReportSavedWithCleanupWarning", destinationName)
             : Format("ReportSavedToast", destinationName);
     }
 
@@ -505,9 +510,10 @@ internal sealed partial class ShellTextResources
         return Format("ReportGeneratedToast", action);
     }
 
-    public string FormatReportSaveFailedToast(string reason)
+    public string FormatReportSaveFailedToast(string? destinationName)
     {
-        return Get("ReportSaveFailedToast") + Environment.NewLine + reason;
+        return string.IsNullOrWhiteSpace(destinationName) ? Get("ReportSaveFailedToast")
+            : Format("ReportSaveFailedDestinationToast", destinationName);
     }
 
     public string FormatVerifiedFirmwareContextToast(string selectionLabel, byte chipNumber)
