@@ -81,7 +81,7 @@ public static class DesktopApplication
         try
         {
             startupTrace.Mark("launch-options.parsed");
-            (PresentationHostServices hostServices, Task<ShellPreferenceSnapshot> preferences) = PrepareStartup(
+            (PresentationHostServices hostServices, Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> preferences) = PrepareStartup(
                 hostServicesFactory,
                 () => ShellPreferenceFileStore.LoadAsync(startupFiles, ShellPreferenceFileStore.PathIn(localStateDirectory)),
                 startupTrace);
@@ -115,9 +115,9 @@ public static class DesktopApplication
 
     internal static (
         PresentationHostServices HostServices,
-        Task<ShellPreferenceSnapshot> ShellPreferences) PrepareStartup(
+        Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> ShellPreferences) PrepareStartup(
         Func<PresentationHostServices> hostServicesFactory,
-        Func<Task<ShellPreferenceSnapshot>> shellPreferenceLoader,
+        Func<Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)>> shellPreferenceLoader,
         StartupTraceSession startupTrace)
     {
         ArgumentNullException.ThrowIfNull(hostServicesFactory);
@@ -125,7 +125,7 @@ public static class DesktopApplication
         ArgumentNullException.ThrowIfNull(startupTrace);
 
         startupTrace.Mark("shell-preferences.started");
-        Task<ShellPreferenceSnapshot> shellPreferences = Task.Run(
+        Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> shellPreferences = Task.Run(
             () => shellPreferenceLoader() ?? throw new InvalidOperationException("The shell-preference loader returned null."));
         startupTrace.Mark("host-services.started");
         PresentationHostServices hostServices = hostServicesFactory() ??

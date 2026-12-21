@@ -19,7 +19,7 @@ public static class ShellPreferenceFileStore
     }
 
     /// <summary>Loads a bounded preference snapshot without blocking framework initialization.</summary>
-    internal static async Task<ShellPreferenceSnapshot> LoadAsync(ILocalFileStore files, string path)
+    internal static async Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> LoadAsync(ILocalFileStore files, string path)
     {
         ArgumentNullException.ThrowIfNull(files);
         try
@@ -30,17 +30,22 @@ public static class ShellPreferenceFileStore
                     DeserializeAsync<ShellPreferenceFile>,
                     CancellationToken.None)
                 .ConfigureAwait(false);
-            return file is { SchemaVersion: SchemaVersion, Preferences: { } entry }
+            ShellPreferenceSnapshot snapshot = file is { SchemaVersion: SchemaVersion, Preferences: { } entry }
                 ? new(
                     entry.Theme ?? string.Empty,
                     entry.Language ?? string.Empty,
                     entry.IsReducedMotionEnabled,
                     entry.ExpandInputDetailsByDefault)
                 : ShellPreferenceSnapshot.Default;
+            return (snapshot, false);
+        }
+        catch (LocalFileNotFoundException)
+        {
+            return (ShellPreferenceSnapshot.Default, false);
         }
         catch (Exception exception) when (exception is LocalFileReadException or JsonException or NotSupportedException)
         {
-            return ShellPreferenceSnapshot.Default;
+            return (ShellPreferenceSnapshot.Default, true);
         }
     }
 

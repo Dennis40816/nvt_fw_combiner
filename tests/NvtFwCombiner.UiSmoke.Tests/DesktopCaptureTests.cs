@@ -298,7 +298,7 @@ public sealed partial class DesktopCaptureTests
         services = ReplaceFiles(services, observedFiles);
         using var window = new MainWindow(
             ParseOptions(["--report", report, "--open-report", "--capture", destination]),
-            StartupTraceSession.Disabled, services, await ShellPreferenceFileStore.LoadAsync(services.LocalFiles, preferencesPath));
+            StartupTraceSession.Disabled, services, (await ShellPreferenceFileStore.LoadAsync(services.LocalFiles, preferencesPath)).Snapshot);
         MainWindowViewModel viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
         if (outcome == "failure") { window.LaunchCoordinator.CaptureSession.ScreenshotCapture = new FaultCapture("encode"); }
         Task closure = WhenClosed(window);

@@ -31,12 +31,12 @@ public sealed partial class ShellNavigationSystemTests
             TaskCreationOptions.RunContinuationsAsynchronously);
         var allowPreferenceLoader = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var preferenceCompletion = new TaskCompletionSource<ShellPreferenceSnapshot>(
+        var preferenceCompletion = new TaskCompletionSource<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         int preferenceLoads = 0;
         int hostConstructions = 0;
 
-        Task<(PresentationHostServices HostServices, Task<ShellPreferenceSnapshot> ShellPreferences)> preparation =
+        Task<(PresentationHostServices HostServices, Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> ShellPreferences)> preparation =
             Task.Run(() =>
                 DesktopApplication.PrepareStartup(
                     () =>
@@ -58,7 +58,7 @@ public sealed partial class ShellNavigationSystemTests
             await preferenceLoaderStarted.Task.WaitAsync(
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
-            (PresentationHostServices preparedHost, Task<ShellPreferenceSnapshot> preparedPreferences) =
+            (PresentationHostServices preparedHost, Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> preparedPreferences) =
                 await preparation.WaitAsync(
                     TimeSpan.FromSeconds(5),
                     TestContext.Current.CancellationToken);
@@ -73,12 +73,12 @@ public sealed partial class ShellNavigationSystemTests
                 "Dark",
                 "Traditional Chinese",
                 IsReducedMotionEnabled: true);
-            _ = preferenceCompletion.TrySetResult(preferences);
-            Assert.Same(preferences, await preparedPreferences);
+            _ = preferenceCompletion.TrySetResult((preferences, false));
+            Assert.Same(preferences, (await preparedPreferences).Snapshot);
 
             MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
                 preparedHost,
-                await preparedPreferences);
+                (await preparedPreferences).Snapshot);
             Assert.Equal("Dark", viewModel.SelectedTheme);
             Assert.Equal("Traditional Chinese", viewModel.SelectedLanguage);
             Assert.True(viewModel.IsReducedMotionEnabled);
@@ -120,7 +120,7 @@ public sealed partial class ShellNavigationSystemTests
 
         ShellPreferenceSnapshot loaded = LoadPreferences(preferencesPath);
         Assert.Equal(preferences, loaded);
-        Assert.Equal(preferences, await ShellPreferenceFileStore.LoadAsync(TestHost.LocalFiles, preferencesPath));
+        Assert.Equal(preferences, (await ShellPreferenceFileStore.LoadAsync(TestHost.LocalFiles, preferencesPath)).Snapshot);
 
         var updatedPreferences = new ShellPreferenceSnapshot("Light", "English");
         SavePreferences(preferencesPath, updatedPreferences);
@@ -287,7 +287,7 @@ public sealed partial class ShellNavigationSystemTests
 
     private ShellPreferenceSnapshot LoadPreferences(string path)
     {
-        return ShellPreferenceFileStore.LoadAsync(TestHost.LocalFiles, path).GetAwaiter().GetResult();
+        return ShellPreferenceFileStore.LoadAsync(TestHost.LocalFiles, path).GetAwaiter().GetResult().Snapshot;
     }
 
     private void SavePreferences(string path, ShellPreferenceSnapshot preferences)

@@ -56,7 +56,8 @@ public sealed partial class MainWindow : Window, IDisposable
         UiLaunchOptions launchOptions,
         StartupTraceSession startupTrace,
         PresentationHostServices hostServices,
-        ShellPreferenceSnapshot startupPreferences)
+        ShellPreferenceSnapshot startupPreferences,
+        bool preferencesReadFailed = false)
     {
         ArgumentNullException.ThrowIfNull(launchOptions);
         ArgumentNullException.ThrowIfNull(startupTrace);
@@ -108,6 +109,7 @@ public sealed partial class MainWindow : Window, IDisposable
         _localStateSave = new(() => viewModel.Text, viewModel.MessageCenter);
         _localStateSave.Attach(LocalStateSaveTarget.ReportHistory, _reportHistoryPersistence.TryRetry);
         _localStateSave.Attach(LocalStateSaveTarget.Preferences, _shellPreferencePersistence.TryRetry);
+        _localStateSave.ObserveRead(LocalStateSaveTarget.Preferences, shellPreferencesPath, preferencesReadFailed);
         LocalStateSaveNoticeHost.DataContext = _localStateSave;
         viewModel.Settings.UpdateSourceBrowseRequested += Settings_UpdateSourceBrowseRequested;
         viewModel.Settings.ActivationRequested += Settings_ActivationRequested;
@@ -300,13 +302,29 @@ public sealed partial class MainWindow : Window, IDisposable
                         ApplyLaunchPage(viewModel, _launchOptions);
                         _startupTrace.Mark("startup-launch-page.ready");
                     },
-                    async cancellationToken => RequireStartupPublication(await
-                        viewModel.Reports.LoadReportHistoryAsync(
-                            token => ReportHistoryFileStore.LoadAsync(
-                                _hostServices.LocalFiles,
-                                ReportHistoryFileStore.PathIn(_hostServices.LocalStateDirectory),
-                                token),
-                            cancellationToken)),
+                    async cancellationToken =>
+                    {
+                        string path = ReportHistoryFileStore.PathIn(_hostServices.LocalStateDirectory);
+                        bool readFailed = false;
+                        RequireStartupPublication(await viewModel.Reports.LoadReportHistoryAsync(
+                            async token =>
+                            {
+                                (IReadOnlyList<ReportHistorySnapshot> snapshots, bool failed) =
+                                    await ReportHistoryFileStore.LoadAsync(_hostServices.LocalFiles, path, token);
+                                readFailed = failed;
+                                return snapshots;
+                            },
+                            cancellationToken));
+                        if (readFailed)
+                        {
+                            // Restore republishes history and queues a save of its empty fallback. Present the
+                            // read outcome after that save, so it cannot immediately erase or replace the notice.
+                            await _reportHistoryPersistence.WaitForIdleAsync().WaitAsync(cancellationToken);
+                        }
+                        await Dispatcher.UIThread.InvokeAsync(
+                            () => _localStateSave.ObserveRead(LocalStateSaveTarget.ReportHistory, path, readFailed),
+                            DispatcherPriority.Background, cancellationToken);
+                    },
                     _launchOptions.HasStartupReportStage
                         ? (progress, cancellationToken) => ApplyStartupReportAsync(
                             viewModel,

@@ -733,15 +733,15 @@ public sealed partial class VersionManagementSettingsTests
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         if (reportHistory)
         {
-            IReadOnlyList<ReportHistorySnapshot> saved = await ReportHistoryFileStore.LoadAsync(
+            IReadOnlyList<ReportHistorySnapshot> saved = (await ReportHistoryFileStore.LoadAsync(
                 services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken)).Snapshots;
             Assert.Contains(saved, entry => entry.SourceName == "sealed-history.json");
         }
         else
         {
-            ShellPreferenceSnapshot saved = await ShellPreferenceFileStore.LoadAsync(
-                services.LocalFiles, ShellPreferenceFileStore.PathIn(services.LocalStateDirectory));
+            ShellPreferenceSnapshot saved = (await ShellPreferenceFileStore.LoadAsync(
+                services.LocalFiles, ShellPreferenceFileStore.PathIn(services.LocalStateDirectory))).Snapshot;
             Assert.Equal("Dark", saved.Theme);
         }
     }
@@ -877,8 +877,8 @@ public sealed partial class VersionManagementSettingsTests
             shell.Navigation.ConfirmNavigationAndClearCommand.Execute(null);
         }
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        ShellPreferenceSnapshot saved = await ShellPreferenceFileStore.LoadAsync(
-            services.LocalFiles, ShellPreferenceFileStore.PathIn(services.LocalStateDirectory));
+        ShellPreferenceSnapshot saved = (await ShellPreferenceFileStore.LoadAsync(
+            services.LocalFiles, ShellPreferenceFileStore.PathIn(services.LocalStateDirectory))).Snapshot;
         Assert.Equal("Dark", saved.Theme);
     }
 
@@ -914,9 +914,9 @@ public sealed partial class VersionManagementSettingsTests
             shell.Navigation.ConfirmNavigationAndClearCommand.Execute(null);
         }
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        IReadOnlyList<ReportHistorySnapshot> saved = await ReportHistoryFileStore.LoadAsync(
+        IReadOnlyList<ReportHistorySnapshot> saved = (await ReportHistoryFileStore.LoadAsync(
             services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken)).Snapshots;
         Assert.Contains(saved, row => row.SourceName == "after-recovery.json");
     }
 

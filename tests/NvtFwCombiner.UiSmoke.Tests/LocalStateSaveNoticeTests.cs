@@ -28,6 +28,107 @@ public sealed class LocalStateSaveNoticeTests
     private const string ReferenceCase = "golden/canonical/NT51923/standard-merge/gen-flash/" +
         "topology-unscoped/nt51923-gen-flash/inputs/";
 
+    /// <summary>Preferences distinguish a missing/readable file from failed reads and clear on a later save.</summary>
+    [AvaloniaTheory]
+    [InlineData("missing")]
+    [InlineData("readable")]
+    [InlineData("corrupt")]
+    [InlineData("unreadable")]
+    public async Task PreferenceReadFailureShowsPathWithoutSaveRetry(string state)
+    {
+        using var workspace = TempWorkspace.Create("n131-preferences-read");
+        (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
+        if (state != "missing")
+        {
+            await ShellPreferenceFileStore.SaveAsync(files, files.PreferencesPath,
+                ShellPreferenceSnapshot.Default, TestContext.Current.CancellationToken);
+        }
+        if (state == "corrupt")
+        {
+            File.WriteAllText(files.PreferencesPath, "{broken");
+        }
+        using FileStream? locked = state == "unreadable"
+            ? new FileStream(files.PreferencesPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
+        (ShellPreferenceSnapshot preferences, bool readFailed) = await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath);
+        Assert.Equal(ShellPreferenceSnapshot.Default, preferences);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, preferences, readFailed);
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            LocalStateSaveNoticeViewModel notice = Notice(window);
+            Assert.Equal(state is "corrupt" or "unreadable", notice.IsVisible);
+            Assert.False(notice.IsRetryAvailable);
+            Assert.False(notice.RetryCommand.CanExecute(null));
+            Assert.False(window.FindControl<Button>(RetryButtonName)!.IsVisible);
+            if (notice.IsVisible)
+            {
+                var shell = (MainWindowViewModel)window.DataContext!;
+                Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.Preferences,
+                    files.PreferencesPath), notice.AccessibleStatus);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                locked?.Dispose();
+                shell.ExpandInputDetailsByDefault = true;
+                await WaitUntilAsync(() => !notice.IsVisible);
+            }
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+    }
+
+    /// <summary>History distinguishes a missing/readable file from failed reads and clears on a later save.</summary>
+    [AvaloniaTheory]
+    [InlineData("missing")]
+    [InlineData("readable")]
+    [InlineData("corrupt")]
+    [InlineData("unreadable")]
+    public async Task HistoryReadFailureShowsPathWithoutSaveRetry(string state)
+    {
+        using var workspace = TempWorkspace.Create("n131-history-read");
+        (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
+        if (state != "missing")
+        {
+            await ReportHistoryFileStore.SaveAsync(files, files.HistoryPath, [], TestContext.Current.CancellationToken);
+        }
+        if (state == "corrupt")
+        {
+            File.WriteAllText(files.HistoryPath, "{broken");
+        }
+        using FileStream? locked = state == "unreadable"
+            ? new FileStream(files.HistoryPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services,
+            ShellPreferenceSnapshot.Default);
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            await ReportHistoryCoordinator(window).WaitForIdleAsync().WaitAsync(TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+            var shell = (MainWindowViewModel)window.DataContext!;
+            LocalStateSaveNoticeViewModel notice = Notice(window);
+            Assert.Empty(shell.Reports.ReportHistoryEntries);
+            Assert.Equal(state is "corrupt" or "unreadable", notice.IsVisible);
+            Assert.False(notice.IsRetryAvailable);
+            Assert.False(notice.RetryCommand.CanExecute(null));
+            Assert.False(window.FindControl<Button>(RetryButtonName)!.IsVisible);
+            if (notice.IsVisible)
+            {
+                Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.ReportHistory,
+                    files.HistoryPath), notice.AccessibleStatus);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                locked?.Dispose();
+                shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "recovered"), "recovered.json");
+                await WaitUntilAsync(() => !notice.IsVisible);
+            }
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+    }
+
     /// <summary>
     /// A failed preference save shows the notice without blocking the shell; a failed retry keeps it, a
     /// successful retry through the same coordinator removes it and persists the latest preferences.
@@ -111,7 +212,7 @@ public sealed class LocalStateSaveNoticeTests
             Assert.False(host.IsVisible);
             Assert.Equal(string.Empty, notice.Detail);
             Assert.False(notice.RetryCommand.CanExecute(null));
-            ShellPreferenceSnapshot persisted = await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath);
+            ShellPreferenceSnapshot persisted = (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot;
             Assert.Equal(shell.ExportShellPreferences(), persisted);
             Assert.NotEmpty(notifiedOnUiThread);
             Assert.All(notifiedOnUiThread, Assert.True);
@@ -188,7 +289,7 @@ public sealed class LocalStateSaveNoticeTests
                 .WaitAsync(TestContext.Current.CancellationToken);
             await ReportHistoryCoordinator(window).WaitForIdleAsync()
                 .WaitAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(2, (await ReportHistoryFileStore.LoadAsync(files, files.HistoryPath, CancellationToken.None)).Count);
+            Assert.Equal(2, (await ReportHistoryFileStore.LoadAsync(files, files.HistoryPath, CancellationToken.None)).Snapshots.Count);
         }
         finally
         {
@@ -236,14 +337,14 @@ public sealed class LocalStateSaveNoticeTests
             retryWrite.Released.SetResult();
             await latestWrite.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(retried, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(retried, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
             Assert.True(notice.IsVisible);
             Assert.True(host.IsVisible);
 
             latestWrite.Released.SetResult();
             await WaitUntilAsync(() => !notice.IsVisible);
             Assert.False(host.IsVisible);
-            Assert.Equal(latest, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(latest, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
         }
         finally
         {
@@ -315,13 +416,13 @@ public sealed class LocalStateSaveNoticeTests
             Assert.True(notice.IsVisible, $"Detail='{notice.Detail}', ToolTip='{notice.DetailToolTip}'");
             Assert.True(host.IsVisible);
             Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic access denied", notice.DetailToolTip);
-            Assert.Equal(a, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(a, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
 
             await latestWrite.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             latestWrite.Released.SetResult();
             await WaitUntilAsync(() => !notice.IsVisible);
             Assert.False(host.IsVisible);
-            Assert.Equal(latest, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(latest, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
         }
         finally
         {
@@ -1067,7 +1168,48 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(3, message.Split('\n').Length);
             Assert.DoesNotContain(chinese ? "。" : ".", message.Split('\n')[0], StringComparison.Ordinal);
             Assert.Contains(path, message, StringComparison.Ordinal);
+            var notice = new LocalStateSaveNoticeViewModel(() => text);
+            int retries = 0;
+            notice.Attach(target, () => { retries++; return true; });
+            notice.ObserveRead(target, path, true);
+            Assert.Equal(message, notice.AccessibleStatus);
+            Assert.Equal(message, notice.DetailToolTip);
+            Assert.Equal(message.Split('\n', 2)[0], notice.Title);
+            Assert.Equal(message.Split('\n', 2)[1], notice.Detail);
+            Assert.False(notice.IsRetryAvailable);
+            notice.RetryCommand.Execute(null);
+            Assert.Equal(0, retries);
+            text = ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional);
+            notice.ApplyLanguageChanged();
+            Assert.Equal(text.GetLocalStateReadFailure(target, path), notice.AccessibleStatus);
+            notice.ObserveSave(target, null);
+            Assert.False(notice.IsVisible);
+            Assert.Empty(notice.DetailToolTip);
+            text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         }
+    }
+
+    /// <summary>The displayed read notice offers no save retry; other targets retain their save failures.</summary>
+    [Fact]
+    public void ReadNoticeNeverRetriesAnotherTargetsSaveAndSuccessfulReadPreservesSaveFailure()
+    {
+        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English));
+        int retries = 0;
+        notice.Attach(LocalStateSaveTarget.ReportHistory, () => { retries++; return true; });
+        notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new IOException("write failed"));
+        notice.ObserveRead(LocalStateSaveTarget.ReportHistory, "history.json", false);
+        Assert.True(notice.IsRetryAvailable);
+        notice.ObserveRead(LocalStateSaveTarget.Preferences, "preferences.json", true);
+        Assert.False(notice.IsRetryAvailable);
+        notice.RetryCommand.Execute(null);
+        Assert.Equal(0, retries);
+        notice.ObserveSave(LocalStateSaveTarget.Preferences, null);
+        Assert.True(notice.IsRetryAvailable);
+        notice.RetryCommand.Execute(null);
+        Assert.Equal(1, retries);
+        notice.Detach();
+        notice.ObserveRead(LocalStateSaveTarget.Preferences, "late.json", true);
+        Assert.DoesNotContain("late.json", notice.DetailToolTip, StringComparison.Ordinal);
     }
 
     /// <summary>The approved reference state: the NT51923 standard Merge page with both inputs loaded.</summary>
