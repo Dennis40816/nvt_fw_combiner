@@ -29,6 +29,9 @@ public sealed partial class AuthoringSessionState
     /// <summary>Mode/workflow identity permanently owned by this instance.</summary>
     public string WorkflowId { get; }
 
+    /// <summary>Optional output fill for this merge session; null uses the canonical default.</summary>
+    public byte? OutputFillByte { get; init; }
+
     /// <summary>Current coherent snapshot, or null before successful activation.</summary>
     public ActiveSessionSnapshot? CurrentSnapshot => Volatile.Read(ref _current);
 

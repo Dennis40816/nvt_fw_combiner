@@ -239,7 +239,8 @@ internal static partial class IcRuleCompiler
             Spaces.Add(targetSpace, new AddressSpace(targetSpace, length, AddressSpaceMutability.Mutable));
             Initializations.Add(initial.Kind switch
             {
-                IcInitialKind.Blank => ImageInitialization.Blank(targetSpace, length, initial.Fill!.Value),
+                IcInitialKind.Blank => ImageInitialization.Blank(targetSpace, length,
+                    targetSpace == CompositionAddressSpaceIds.OutputImage ? request.OutputFillByte ?? initial.Fill!.Value : initial.Fill!.Value),
                 IcInitialKind.Clone => ImageInitialization.Reference(targetSpace, source!.BindingId, length),
                 _ => throw selection.Error(IcFileErrorCode.InvalidStepFields, targetSpace),
             });

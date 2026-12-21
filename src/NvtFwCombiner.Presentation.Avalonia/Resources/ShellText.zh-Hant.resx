@@ -1034,6 +1034,9 @@ Event Buffer Format 設定已儲存。
   <data name="FirmwareFooterMethodLabel" xml:space="preserve">
     <value>INX Footer 方法</value>
   </data>
+  <data name="FirmwareFooterNotSupportedLabel" xml:space="preserve">
+    <value>不支援</value>
+  </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
     <value>INX Footer 時間</value>
   </data>
