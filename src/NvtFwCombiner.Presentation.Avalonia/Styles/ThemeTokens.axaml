@@ -103,6 +103,7 @@
       <BoxShadows x:Key="NfcWorkflowCardHoverShadow">0 6 14 0 #143B821A</BoxShadows>
       <BoxShadows x:Key="NfcWorkflowCardPressedShadow">0 1 4 0 #143B8214</BoxShadows>
       <BoxShadows x:Key="NfcNavFocusRingShadow">0 0 0 2 #60A5FA</BoxShadows>
+      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #1D4ED8</BoxShadows>
       <SolidColorBrush x:Key="NfcModalScrimBrush" Color="#660F172A" />
       <SolidColorBrush x:Key="NfcReportModalScrimBrush" Color="#990F172A" />
       <SolidColorBrush x:Key="NfcHexEditorAccentBrush" Color="#6366F1" />
@@ -208,6 +209,7 @@
       <BoxShadows x:Key="NfcWorkflowCardHoverShadow">0 10 24 0 #66000000</BoxShadows>
       <BoxShadows x:Key="NfcWorkflowCardPressedShadow">0 2 6 0 #52000000</BoxShadows>
       <BoxShadows x:Key="NfcNavFocusRingShadow">0 0 0 2 #60A5FA</BoxShadows>
+      <BoxShadows x:Key="NfcShellBarFocusRingShadow">0 0 0 2 #93C5FD</BoxShadows>
       <SolidColorBrush x:Key="NfcModalScrimBrush" Color="#B3000000" />
       <SolidColorBrush x:Key="NfcReportModalScrimBrush" Color="#D9000000" />
       <SolidColorBrush x:Key="NfcHexEditorAccentBrush" Color="#818CF8" />

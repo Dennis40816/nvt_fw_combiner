@@ -358,9 +358,12 @@ public sealed partial class OutputConfirmationTests
         {
             return inner.ResolveAcceptedBundleProposal(session, edit);
         }
+        internal string? DestinationIssueCode { get; set; }
         public CompositionOutputBundleDestinationValidation ValidateBundleDestination(CompositionOutputBundleIntent intent)
         {
-            return inner.ValidateBundleDestination(intent);
+            return DestinationIssueCode is { } code
+                ? new(null, [new(code, "Unstructured detail is not displayed")], false)
+                : inner.ValidateBundleDestination(intent);
         }
         public ValueTask<CompositionOutputPreparation> PrepareAutomaticOutputAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken)
         {

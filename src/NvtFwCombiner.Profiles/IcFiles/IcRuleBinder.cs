@@ -60,7 +60,8 @@ internal static class IcRuleBinder
             "blank" => IcInitialKind.Blank,
             "clone" => IcInitialKind.Clone,
             _ => throw Error(node, IcFileErrorCode.InvalidField, "initial.kind"),
-        }, Optional(node, "fill") is { } fill ? Fill(fill) : null, OptionalText(node, "input"),
+        }, Optional(node, "fill") is { } fill ? Fill(fill)
+            : Text(node, "kind") == "blank" ? GeneralMergeOutputInitializer.DefaultFillByte : null, OptionalText(node, "input"),
             Optional(node, "length") is { } length ? Extent(length) : null,
             OptionalText(node, "root"),
             Optional(node, "size-without-source") is { } size ? Extent(size) : null);
@@ -264,7 +265,8 @@ internal static class IcRuleBinder
     private static IcSetting Setting(YamlNode node)
     {
         return new IcSetting(Text(node, "id"), Text(node, "type"),
-            Optional(node, "default") is { } value ? Fact(value) : null,
+            Optional(node, "default") is { } value ? Fact(value)
+                : Text(node, "type") == "fill-byte" ? IcFactValue.Integer(GeneralMergeOutputInitializer.DefaultFillByte) : null,
             Strings(node, "values"), Optional(node, "min-length") is { } minimum ? Hex(minimum) : null,
             Optional(node, "max-length") is { } maximum ? Hex(maximum) : null);
     }

@@ -49,13 +49,12 @@ internal static partial class IcContractProjector
             }
             else
             {
-                IcFileResult<IcPhysicalMapCompilationContext> physical = ProjectPhysicalContext(
-                    selection, identity, mapId, topology, compiled.SourceEnvelope);
-                if (physical is IcFileResult<IcPhysicalMapCompilationContext>.Failure failure)
+                IcFileResult<IcPhysicalContextFacts> physical = ProjectPhysicalContextFacts(selection, identity, topology);
+                if (physical is IcFileResult<IcPhysicalContextFacts>.Failure failure)
                 {
                     return new IcFileResult<CompiledComposition>.Failure(failure.Error);
                 }
-                IcPhysicalMapCompilationContext original = ((IcFileResult<IcPhysicalMapCompilationContext>.Success)physical).Value;
+                IcPhysicalContextFacts original = ((IcFileResult<IcPhysicalContextFacts>.Success)physical).Value;
                 if (((IcFileResult<FirmwareMapGeometry?>.Success)projection.MemoryGeometry).Value is not { } geometry)
                 {
                     return Missing<CompiledComposition>(selection, "Context.Geometry", "a physical workflow is required");

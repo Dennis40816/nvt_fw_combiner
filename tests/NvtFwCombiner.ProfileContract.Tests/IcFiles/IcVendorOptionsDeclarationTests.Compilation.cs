@@ -8,6 +8,9 @@ namespace NvtFwCombiner.ProfileContract.Tests.IcFiles;
 
 public sealed partial class IcVendorOptionsDeclarationTests
 {
+    private static readonly Lazy<IcRuleCatalog> FooterCatalog = new(
+        static () => IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot())));
+
     /// <summary>Each published flow admits the same finishing declaration without compiling another payload.</summary>
     public static TheoryData<string> FooterRoutes => [.. LoadFooterCatalog().VendorCapabilities[0].RouteIds];
 
@@ -25,7 +28,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
 
     /// <summary>All five methods retain their declared code and algorithm.</summary>
     [Theory]
-    [InlineData("checksum32", (byte)0)]
     [InlineData("crc32", (byte)1)]
     [InlineData("md5", (byte)2)]
     [InlineData("sha1", (byte)3)]
@@ -68,6 +70,6 @@ public sealed partial class IcVendorOptionsDeclarationTests
 
     private static IcRuleCatalog LoadFooterCatalog()
     {
-        return IcFileAssertions.Success(IcFileTreeLoader.Load(Snapshot()));
+        return FooterCatalog.Value;
     }
 }

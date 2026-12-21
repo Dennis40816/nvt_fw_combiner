@@ -35,7 +35,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
     private bool TryCompileStandardVersionSelection(ResolvedCapabilityRoute route, ReadOnlyMemory<byte> captured,
         CanonicalMapSelectionPrerequisite prerequisite, IReadOnlyCollection<string> slots,
         out CompiledComposition? composition, out ResolvedCapability? capability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         composition = null;
         capability = null;
@@ -55,7 +55,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
         CompileAndBindDynamicRoute(route, prerequisite.MapCapacity, slots,
             out composition, out capability, out issues,
-            captured: (snapshot, [new FirmwareArtifactPayload(prerequisite.SlotId, captured.Span)]));
+            captured: (snapshot, [new FirmwareArtifactPayload(prerequisite.SlotId, captured.Span)]), outputFillByte: outputFillByte);
         return true;
     }
 }

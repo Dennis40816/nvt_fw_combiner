@@ -23,9 +23,9 @@ public sealed partial class ReportReviewHistoryTests
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         ReportReviewViewModel report = ReportReviewViewModel.FromJson(root.ToJsonString(), "dp-report.json", language: language);
         ReportLineViewModel issue = Assert.Single(report.Issues);
-        Assert.Contains("786,432 bytes", issue.IssueSummary, StringComparison.Ordinal);
-        Assert.Contains("524,288 / 1,048,576 bytes", issue.Detail, StringComparison.Ordinal);
-        Assert.Contains("786,432 bytes", report.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), issue.Detail, StringComparison.Ordinal);
+        Assert.Contains("524,288 / 1,048,576\u00a0" + (chinese ? "位元組" : "bytes"), issue.Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", report.SummaryIssueDescriptions, StringComparison.Ordinal);
 
         Assert.True(root.AsObject().Remove("SourceEnvelope"));
         ReportReviewViewModel legacy = ReportReviewViewModel.FromJson(root.ToJsonString(), "old-dp-report.json", language: language);
@@ -42,7 +42,7 @@ public sealed partial class ReportReviewHistoryTests
         });
         ReportReviewViewModel withActualOnly = ReportReviewViewModel.FromJson(
             root.ToJsonString(), "dp-actual-only.json", language: language);
-        Assert.Contains("786,432 bytes", Assert.Single(withActualOnly.Issues).IssueSummary, StringComparison.Ordinal);
+        Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), Assert.Single(withActualOnly.Issues).Detail, StringComparison.Ordinal);
     }
     /// <summary>Verifies successful runs with warning diagnostics do not render as blocking issues.</summary>
     [Fact]
@@ -53,7 +53,7 @@ public sealed partial class ReportReviewHistoryTests
 
         viewModel.Reports.LoadReportJson(json, "warning-report.json");
 
-        Assert.Equal("Succeeded with 1 warning(s)", viewModel.Reports.ReportActionStatus);
+        Assert.Equal("Succeeded · warnings: 1", viewModel.Reports.ReportActionStatus);
         Assert.False(viewModel.Reports.LoadedReport.IsClean);
         Assert.True(viewModel.Reports.LoadedReport.HasWarnings);
         Assert.True(viewModel.Reports.LoadedReport.HasWarningsWithoutBlockingIssues);
@@ -61,9 +61,9 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("warning", Assert.Single(viewModel.Reports.LoadedReport.Issues).Severity);
         Assert.Equal(0, viewModel.Reports.LoadedReport.BlockingIssueCount);
         Assert.Equal(1, viewModel.Reports.LoadedReport.WarningCount);
-        Assert.Equal("Succeeded with 1 warning(s)", viewModel.Reports.LoadedReport.OutcomeTitle);
-        Assert.Equal("Review warning", viewModel.Reports.LoadedReport.NextStepTitle);
-        Assert.Contains("truncated", viewModel.Reports.LoadedReport.NextStepDetail, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedTitle"), viewModel.Reports.LoadedReport.OutcomeTitle);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedTitle"), viewModel.Reports.LoadedReport.NextStepTitle);
+        Assert.Equal(viewModel.Text.Get("ReportTruncatedHint"), viewModel.Reports.LoadedReport.NextStepDetail);
         Assert.Equal("1 warning", Assert.Single(viewModel.Reports.ReportHistoryEntries).IssueSummary);
     }
 
@@ -83,7 +83,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(report.HasPrimaryIssue);
         Assert.Equal(0, report.BlockingIssueCount);
         Assert.Equal(1, report.WarningCount);
-        Assert.Equal("Succeeded with 1 warning(s)", report.Status);
+        Assert.Equal("Succeeded · warnings: 1", report.Status);
         ReportLineViewModel issue = Assert.Single(report.Issues);
         Assert.Equal("processor.review-note", issue.Title);
         Assert.Equal("warning", issue.Severity);

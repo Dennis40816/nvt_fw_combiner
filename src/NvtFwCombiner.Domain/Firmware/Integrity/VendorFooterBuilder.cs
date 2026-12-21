@@ -9,13 +9,13 @@ internal static class VendorFooterBuilder
     private const int YearOffset = 1;
     private const int MonthOffset = 2;
     private const int DayOffset = 3;
-    private const int HourOffset = 4;
+    internal const int HourOffset = 4;
     private const int MinuteOffset = 5;
     private const int SecondOffset = 6;
-    private const int MethodOffset = 7;
+    internal const int MethodOffset = 7;
     internal const int ValueOffset = MethodOffset + 1;
     internal const int ValueLength = 4;
-    private const int ZeroOffset = ValueOffset + ValueLength;
+    internal const int ZeroOffset = ValueOffset + ValueLength;
     internal const int Length = ZeroOffset + 4;
 
     /// <summary>Uses the supplied calendar fields to second precision, without time-zone conversion.</summary>

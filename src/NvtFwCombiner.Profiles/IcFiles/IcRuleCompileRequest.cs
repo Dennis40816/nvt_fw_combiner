@@ -47,6 +47,7 @@ internal sealed record IcRuleCompileRequest(
     ImmutableArray<ExplicitMapping> Mappings,
     ImmutableDictionary<string, IcResolvedProcessor> Processors)
 {
+    internal byte? OutputFillByte { get; init; }
     internal IcRuntimeReferenceInputs? PreparedReference { get; init; }
     internal V2RuntimeReferenceReplaceFirmwareVersionEdit? FirmwareVersionEdit { get; init; }
     internal bool FirmwareVersionEditEnabled { get; init; } = true;

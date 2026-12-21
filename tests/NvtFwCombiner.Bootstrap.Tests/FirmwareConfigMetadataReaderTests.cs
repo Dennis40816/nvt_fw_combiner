@@ -258,7 +258,7 @@ public sealed class FirmwareConfigMetadataReaderTests
         ArgumentNullException.ThrowIfNull(ic);
         byte[] image = File.ReadAllBytes(
             CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
-        FirmwareNvtEndFlagResolution legacy = BuiltInFirmwareInspection.ResolveCtrlRamBaseNvtEndFlag(CompositionHostServices.CreateBuiltInFirmwareSource(), $"NT{ic}");
+        FirmwareNvtEndFlagResolution legacy = CompositionHostServices.CreateBuiltInFirmwareSource().ReadCtrlRamBaseNvtEndFlag($"NT{ic}").Require();
         Assert.Equal(usesCompatibility, legacy.UsesLegacyCompatibilityRead);
 
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, legacy, out FirmwareConfigMetadata viaResolution,

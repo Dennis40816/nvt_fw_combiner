@@ -25,19 +25,6 @@ internal static class VersionManagerStateTestExtensions
         return Rebuild(state, state.UpdateSource, retentionReviewDue, state.PendingMutation, state.SourceRegistryState);
     }
 
-    /// <summary>Replaces the update source and registry authority.</summary>
-    /// <param name="state">The state to copy.</param>
-    /// <param name="updateSource">The replacement source.</param>
-    /// <param name="sourceRegistryState">The replacement registry authority.</param>
-    /// <returns>The validated copy.</returns>
-    internal static VersionManagerState WithUpdateSource(
-        this VersionManagerState state,
-        string? updateSource,
-        VersionSourceRegistryState? sourceRegistryState)
-    {
-        return Rebuild(state, updateSource, state.RetentionReviewDue, state.PendingMutation, sourceRegistryState);
-    }
-
     private static VersionManagerState Rebuild(
         VersionManagerState state,
         string? updateSource,

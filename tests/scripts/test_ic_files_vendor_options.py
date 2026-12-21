@@ -221,23 +221,65 @@ NAMED_DP_REGIONS = {
 }
 
 
-def expect_named_dp_regions(source):
-    """Adds only the declared named children to the frozen NT51951 AB bank facts."""
+def expect_named_dp_regions(source, family_source=None):
+    """Adds the declared named children to frozen NT51951 AB facts, maps and metadata."""
     document = source.root.plain()
+    physical = "physical-maps" in document
+    if physical:
+        for layout in document["layouts"]:
+            if layout.get("banks"):
+                layout["physical-map"] = document["physical-maps"][0]["id"]
     added = 0
-    for fact_set in document["fact-sets"]:
+    for fact_set in document["physical-maps"] if physical else document["fact-sets"]:
         regions = fact_set.get("regions", [])
         for parent, children in NAMED_DP_REGIONS.items():
             at = next((index for index, region in enumerate(regions) if region["id"] == parent), None)
             if at is None:
                 continue
+            if physical:
+                children = list(children)
+                if parent == "a-dp-after-tp":
+                    children[-1:] = [
+                        ("ldc-primary", "0x41000", "0x5E000", "data", "dp", "hidden"),
+                        ("a-unmapped-after-ldc", "0x5E000", "0x80000", "unmapped", "unknown", "hidden"),
+                    ]
+                else:
+                    children[-1:] = [
+                        ("b-dp-after-customer-info", "0xB8000", "0xC0000", "unmapped", "unknown", "hidden"),
+                        ("ldc-backup", "0xC0000", "0xE1000", "data", "dp", "hidden"),
+                        ("b-unmapped-after-ldc", "0xE1000", "0x100000", "unmapped", "unknown", "hidden"),
+                    ]
             regions[at + 1:at + 1] = [
                 {"id": child, "space": "flash", "start": start, "end": end, "kind": kind, "owner": owner,
-                 "parent": parent, "access": access, "origin": "map"}
+                 "parent": parent, "access": access, **({"align": 1} if physical else {}), "origin": "map"}
                 for child, start, end, kind, owner, access in children]
             added += len(children)
-    assert added == 6, added
+    assert added == (9 if physical else 6), added
     source.root = node_from(document, 1)
+    if family_source is not None:
+        families = family_source.root.plain()
+        family = families["metadata-families"][0]
+        declared = json.loads(family["document-json"])
+        assert declared["familyId"] == "nt51950-ab-merge"
+        base = next(group for group in declared["regionSets"]
+                    if group["regionSetId"] == "nt51951-ab-merge-1024k-seed-and-placement")
+        declared["regionSets"].append({
+            "regionSetId": "nt51951-ab-bank-tails", "addressSpaceId": "flash",
+            "regions": [
+                {"regionId": region["id"], "parentRegionId": region["parent"],
+                 "owner": region["owner"], "kind": region["kind"],
+                 "range": {"start": int(region["start"], 16),
+                           "length": int(region["end"], 16) - int(region["start"], 16)},
+                 "writeConstraint": "explicit-range" if region["access"] == "explicit" else "forbidden",
+                 "alignment": 1}
+                for region in document["physical-maps"][0]["regions"]
+                if region.get("parent") in NAMED_DP_REGIONS],
+            "evidenceRefs": base["evidenceRefs"],
+        })
+        image = next(image for image in declared["imageMaps"] if image["mapId"] == "nt51951-ab-merge-1024k")
+        image["regionSetIds"].append("nt51951-ab-bank-tails")
+        family["document-json"] = json.dumps(declared)
+        family_source.root = node_from(families, 1)
 
 
 def renamed(raw):
@@ -356,6 +398,7 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     for path, source in frozen.items():
         expect_dp_operation_regions(path, source)
     expect_named_dp_regions(frozen["parts/nt51951.facts.yaml"])
+    expect_named_dp_regions(frozen["ic/nt51951.yaml"], frozen["ic/nt51950.yaml"])
     checker.expand_sources(frozen)
     frozen = {path: expected_tp_families(expected_standard_merge(path, document.root.plain()))
               for path, document in frozen.items()}
@@ -393,6 +436,12 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
     fill_setting = frozen["rules/customized-merge.yaml"]["plans"][0]["settings"][0]
     assert fill_setting == {"id": "requested-fill-byte", "type": "fill-byte", "default": 0}
     fill_setting["default"] = 255
+    # N-118 inherits the same FF fill and fill-setting default from the shared owner.
+    for path in ("rules/ab-merge.nt51929.yaml", "rules/ab-merge.nt51950.yaml",
+                 "rules/ab-merge.nt51951.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml"):
+        for plan in frozen[path]["plans"]:
+            assert plan["initial"].pop("fill") == "0xFF"
+    assert fill_setting.pop("default") == 255
     for route in catalog_routes(frozen):
         if route["workflow"] == "customized-merge":
             selection = route["selections"][0]

@@ -199,7 +199,8 @@ public sealed partial class BuiltInIcTreeSourceRefusalTests
         Assert.Equal(reads, fixture.ReadCount);
     }
 
-    private static void Refusal(IcTreeResourceFixture fixture, BuiltInIcTreeRefusalCode code)
+    /// <summary>Asserts a failed capture and its expected refusal code.</summary>
+    internal static void Refusal(IcTreeResourceFixture fixture, BuiltInIcTreeRefusalCode code)
     {
         BuiltInIcTreeCaptureResult result = fixture.Source().Capture();
         Assert.Null(result.Capture);

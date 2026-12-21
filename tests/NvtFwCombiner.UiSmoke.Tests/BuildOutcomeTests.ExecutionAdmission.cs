@@ -113,7 +113,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("Build failed", viewModel.RunSession.LastRunResult.Title);
         Assert.Contains(
             "requires its exact typed action readiness",
-            Assert.Single(viewModel.Reports.LoadedReport.Issues).Detail,
+            Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock,
             StringComparison.Ordinal);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
     }

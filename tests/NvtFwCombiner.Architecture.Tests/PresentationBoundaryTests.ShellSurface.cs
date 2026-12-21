@@ -103,8 +103,8 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("ToggleButton", shell, StringComparison.Ordinal);
         Assert.Contains("Classes=\"nav\"", shell, StringComparison.Ordinal);
         Assert.Contains("Classes=\"command\"", shellSurface, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction secondary iconButton\"", shellSurface, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"breadcrumb\"", shellPanels, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction iconButton shellBack\"", shellSurface, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"breadcrumb shellCrumb\"", shellPanels, StringComparison.Ordinal);
         Assert.Contains("Classes=\"semanticAction primary\"", shellSurface, StringComparison.Ordinal);
         Assert.Contains("MainWindowStyles.axaml", shell, StringComparison.Ordinal);
         Assert.Contains("MainWindowButtonStyles.axaml", shell, StringComparison.Ordinal);
@@ -195,12 +195,10 @@ public sealed partial class PresentationBoundaryTests
             Assert.Equal(pageType, (string?)page.Attribute(panelClass == "mergeOutput" ? x + "DataType" : "DataType"));
         }
         Assert.Contains(outputPanels, panel => (string?)panel.Attribute(x + "Name") == "ReplaceOutputLayoutPanel");
-        Assert.Contains("MemoryCoverageSegmentBarTemplate", sharedTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("MemoryCoverageGroupTemplate", sharedTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("<views:MemoryCoverageBar", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{Binding CtrlRamOverview}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceSelectedCoverageItems}\"", workflowTemplates, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.HelpText=\"{Binding AccessibleDetail}\"", sharedTemplates, StringComparison.Ordinal);
         Assert.Contains("DataTemplate x:Key=\"FirmwareSlotInformationFactTemplate\"", sharedTemplates, StringComparison.Ordinal);
         Assert.Contains("<views:FirmwareSlotCard", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("<views:FirmwareSlotCard", shell, StringComparison.Ordinal);

@@ -140,8 +140,14 @@ internal sealed class FirmwareMetadataFieldGroup
         IEnumerable<string> seriesIds)
     {
         GroupId = RequiredValue.NotBlank(groupId);
-        _fieldIds = SnapshotIds(fieldIds, nameof(fieldIds));
-        _seriesIds = SnapshotIds(seriesIds, nameof(seriesIds));
+        _fieldIds = ImmutableStringSnapshot.Create(
+            fieldIds, nameof(fieldIds), null,
+            "Metadata group references must be nonblank and unique.",
+            "Metadata group references must be nonblank and unique.", nullParameterName: "values");
+        _seriesIds = ImmutableStringSnapshot.Create(
+            seriesIds, nameof(seriesIds), null,
+            "Metadata group references must be nonblank and unique.",
+            "Metadata group references must be nonblank and unique.", nullParameterName: "values");
         DomainInvariant.Reject(
             _fieldIds.Length == 0 && _seriesIds.Length == 0,
             "Metadata field groups require at least one field or series reference.",
@@ -156,18 +162,4 @@ internal sealed class FirmwareMetadataFieldGroup
     internal IReadOnlyList<string> FieldIds { get; }
 
     internal IReadOnlyList<string> SeriesIds { get; }
-
-    private static string[] SnapshotIds(IEnumerable<string> values, string parameterName)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-        string[] snapshot = [.. values];
-        DomainInvariant.Reject(
-            snapshot.Any(string.IsNullOrWhiteSpace) ||
-            snapshot.Distinct(StringComparer.Ordinal).Count() != snapshot.Length,
-            "Metadata group references must be nonblank and unique.",
-            parameterName);
-
-        Array.Sort(snapshot, StringComparer.Ordinal);
-        return snapshot;
-    }
 }

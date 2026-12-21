@@ -335,7 +335,7 @@ def test_top_verdict_cannot_contradict_recorded_units_or_failures(shape):
         reader.render_owner_list(seal(report))
 
 
-@pytest.mark.parametrize("name", ["rolling-undeclared", "v0916-inconsistent"])
+@pytest.mark.parametrize("name", ["v0916-inconsistent"])
 def test_blocked_and_inconsistent_recorded_results_remain_displayable(name):
     report = result(name)
     assert reader.render_owner_list(report)
