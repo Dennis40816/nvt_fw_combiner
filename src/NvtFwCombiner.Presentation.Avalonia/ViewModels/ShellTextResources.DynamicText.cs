@@ -514,6 +514,24 @@ internal sealed partial class ShellTextResources
     {
         return Format("VerifiedFirmwareContextToast", selectionLabel, chipNumber);
     }
+
+    internal string GetLocalStateReadFailure(LocalStateSaveTarget target, string path)
+    {
+        return Format(target == LocalStateSaveTarget.Preferences
+            ? "LocalStatePreferencesReadFailed" : "LocalStateReportHistoryReadFailed", path);
+    }
+
+    internal string GetRuleActionFailure(RuleFileAction action, string? path)
+    {
+        string key = action switch
+        {
+            RuleFileAction.Open => path is null ? "RuleActionOpenUnavailable" : "RuleActionOpenFailed",
+            RuleFileAction.Save => path is null ? "RuleActionSaveUnavailable" : "RuleActionSaveFailed",
+            RuleFileAction.SaveAs => path is null ? "RuleActionSaveAsUnavailable" : "RuleActionSaveAsFailed",
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
+        return Format(key, path);
+    }
 }
 
 #pragma warning restore CS1591

@@ -294,6 +294,7 @@ internal sealed partial class ReplacePresentationViewModel
                              outputBundle: outputBundle)
                         {
                             FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+                            DisableFooter = build && _stateBindings.OutputDelivery.VendorOptions.DisableFooter,
                         },
                         progress,
                         cancellationToken)

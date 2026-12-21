@@ -288,9 +288,12 @@ internal static class BankReferenceAdmission
                 ? bank.WorkspaceId + "/local/" + space : space;
     }
 
-    private static void AddBankScratch(BankReferencePlanBinding bank,
+    private static void AddBankWorkspace(BankReferencePlanBinding bank, string referenceId, long capacity,
         Dictionary<string, AddressSpace> spaces, List<ImageInitialization> initializations)
     {
+        spaces.Add(bank.Reference.ArtifactId, new AddressSpace(bank.Reference.ArtifactId, capacity, AddressSpaceMutability.Immutable));
+        spaces.Add(bank.WorkspaceId, new AddressSpace(bank.WorkspaceId, capacity, AddressSpaceMutability.Mutable));
+        initializations.Add(ImageInitialization.Blank(bank.WorkspaceId, capacity, 0));
         foreach (ImageInitialization initial in bank.LocalPlan.Initializations.Where(initial => initial.TargetSpaceId != bank.LocalPlan.OutputSpaceId))
         {
             RequireBankShape(initial.Kind == ImageInitializationKind.Blank, "Bank-local scratch must have a declared blank initializer.");
@@ -298,6 +301,23 @@ internal static class BankReferenceAdmission
             spaces.Add(target, new AddressSpace(target, initial.Capacity, AddressSpaceMutability.Mutable));
             initializations.Add(ImageInitialization.Blank(target, initial.Capacity, initial.FillByte));
         }
+        foreach (AddressSpace space in bank.LocalPlan.AddressSpaces.Where(space =>
+                     space.Mutability == AddressSpaceMutability.Immutable && space.AddressSpaceId != referenceId))
+        {
+            RequireBankShape(!space.AddressSpaceId.StartsWith("ab-replace/", StringComparison.Ordinal),
+                "Input binding collides with a private bank workspace.");
+            _ = spaces.TryAdd(space.AddressSpaceId, space);
+        }
+    }
+
+    private static (Dictionary<string, AddressSpace> Spaces, List<ImageInitialization> Initializations) CreateBankPlanWorkspace(
+        FirmwareArtifactPayload reference, string output)
+    {
+        return (new Dictionary<string, AddressSpace>(StringComparer.Ordinal)
+        {
+            [reference.ArtifactId] = new(reference.ArtifactId, reference.LengthBytes, AddressSpaceMutability.Immutable),
+            [output] = new(output, reference.LengthBytes, AddressSpaceMutability.Mutable),
+        }, [ImageInitialization.Reference(output, reference.ArtifactId, reference.LengthBytes)]);
     }
 
     internal static CompositionPlan AssembleBankReferencePlan(
@@ -305,26 +325,11 @@ internal static class BankReferenceAdmission
         long capacity, long delta, IReadOnlyList<CompositionOperation> relocation, bool partialSliceTrace = false)
     {
         const string output = "ab-replace/output";
-        Dictionary<string, AddressSpace> spaces = new(StringComparer.Ordinal)
-        {
-            [reference.ArtifactId] = new(reference.ArtifactId, reference.LengthBytes, AddressSpaceMutability.Immutable),
-            [output] = new(output, reference.LengthBytes, AddressSpaceMutability.Mutable),
-        };
-        List<ImageInitialization> initializations = [ImageInitialization.Reference(output, reference.ArtifactId, reference.LengthBytes)];
+        (Dictionary<string, AddressSpace> spaces, List<ImageInitialization> initializations) = CreateBankPlanWorkspace(reference, output);
         List<CompositionOperation> operations = [];
         foreach (BankReferencePlanBinding bank in banks)
         {
-            spaces.Add(bank.Reference.ArtifactId, new AddressSpace(bank.Reference.ArtifactId, capacity, AddressSpaceMutability.Immutable));
-            spaces.Add(bank.WorkspaceId, new AddressSpace(bank.WorkspaceId, capacity, AddressSpaceMutability.Mutable));
-            initializations.Add(ImageInitialization.Blank(bank.WorkspaceId, capacity, 0));
-            AddBankScratch(bank, spaces, initializations);
-            foreach (AddressSpace space in bank.LocalPlan.AddressSpaces.Where(space =>
-                         space.Mutability == AddressSpaceMutability.Immutable && space.AddressSpaceId != reference.ArtifactId))
-            {
-                RequireBankShape(!space.AddressSpaceId.StartsWith("ab-replace/", StringComparison.Ordinal), "Input binding collides with a private bank workspace.");
-                _ = spaces.TryAdd(space.AddressSpaceId, space);
-            }
-
+            AddBankWorkspace(bank, reference.ArtifactId, capacity, spaces, initializations);
             ByteRange wholeBank = new(0, capacity);
             operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/seed", operations.Count,
                 bank.Reference.ArtifactId, wholeBank, bank.WorkspaceId, wholeBank, OverlapPolicy.Reject,
@@ -371,28 +376,11 @@ internal static class BankReferenceAdmission
         long capacity, long delta, CompositionOperation diff, CompositionOperation finalizer, IReadOnlyList<ByteRange> headerAddressFields)
     {
         const string output = "ab-replace/output";
-        Dictionary<string, AddressSpace> spaces = new(StringComparer.Ordinal)
-        {
-            [reference.ArtifactId] = new(reference.ArtifactId, reference.LengthBytes, AddressSpaceMutability.Immutable),
-            [output] = new(output, reference.LengthBytes, AddressSpaceMutability.Mutable),
-        };
-        List<ImageInitialization> initializations = [ImageInitialization.Reference(output, reference.ArtifactId, reference.LengthBytes)];
+        (Dictionary<string, AddressSpace> spaces, List<ImageInitialization> initializations) = CreateBankPlanWorkspace(reference, output);
         List<CompositionOperation> operations = [];
         foreach (BankReferencePlanBinding bank in banks)
         {
-            spaces.Add(bank.Reference.ArtifactId, new AddressSpace(bank.Reference.ArtifactId,
-                capacity, AddressSpaceMutability.Immutable));
-            spaces.Add(bank.WorkspaceId, new AddressSpace(bank.WorkspaceId,
-                capacity, AddressSpaceMutability.Mutable));
-            initializations.Add(ImageInitialization.Blank(bank.WorkspaceId, capacity, 0));
-            AddBankScratch(bank, spaces, initializations);
-            foreach (AddressSpace space in bank.LocalPlan.AddressSpaces.Where(space =>
-                         space.Mutability == AddressSpaceMutability.Immutable && space.AddressSpaceId != reference.ArtifactId))
-            {
-                RequireBankShape(!space.AddressSpaceId.StartsWith("ab-replace/", StringComparison.Ordinal),
-                    "Input binding collides with a private bank workspace.");
-                _ = spaces.TryAdd(space.AddressSpaceId, space);
-            }
+            AddBankWorkspace(bank, reference.ArtifactId, capacity, spaces, initializations);
             ByteRange localRange = new(0, capacity);
             operations.Add(CompositionOperation.CopyRange($"{bank.BankInstanceId}/seed", operations.Count,
                 bank.Reference.ArtifactId, localRange, bank.WorkspaceId, localRange,
