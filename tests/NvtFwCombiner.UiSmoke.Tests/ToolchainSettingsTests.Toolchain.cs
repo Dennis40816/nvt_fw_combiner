@@ -13,6 +13,21 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Observable Toolchain configuration editing and cross-page draft protection.</summary>
 public sealed class ToolchainSettingsTests
 {
+    /// <summary>Tool and verification-environment failures give relevant recovery actions in both languages.</summary>
+    [Theory]
+    [InlineData("runtime.tool.missing", "The Combiner tool is missing.\nRepair the application package, then try again.", "缺少 Combiner 工具。\n請修復應用程式套件，然後再試一次。")]
+    [InlineData("runtime.trust.staging-failed", "Runtime verification could not start.\nCheck access to the temporary folder, then try again.", "無法啟動執行階段驗證。\n請檢查暫存資料夾的存取權限，然後再試一次。")]
+    [InlineData("runtime.trust.probe-failed", "Runtime verification could not complete.\nRestart the application, then try again.", "無法完成執行階段驗證。\n請重新啟動應用程式，然後再試一次。")]
+    [InlineData("runtime.trust.timeout", "Runtime verification could not complete.\nRestart the application, then try again.", "無法完成執行階段驗證。\n請重新啟動應用程式，然後再試一次。")]
+    [InlineData("runtime.trust.revocation-unavailable", "Windows could not check the runtime certificate revocation status.\nCheck the network connection, then try again.", "Windows 無法查詢執行階段憑證的撤銷狀態。\n請檢查網路連線，然後再試一次。")]
+    public void ToolchainFailuresDescribeRelevantRecovery(string code, string english, string chinese)
+    {
+        ToolchainRuntimeConfigurationIssue[] issues = [new(code, "Producer diagnostic")];
+
+        Assert.Equal(english, ShellTextResources.For(ShellLanguage.English).FormatToolchainIssues(issues));
+        Assert.Equal(chinese, ShellTextResources.For(ShellLanguage.ChineseTraditional).FormatToolchainIssues(issues));
+    }
+
     /// <summary>A real published session remains generation-current when the already loaded page opens.</summary>
     [Fact]
     public async Task OpeningPagePreservesRealSessionEnvironmentGeneration()

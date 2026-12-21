@@ -704,7 +704,8 @@ IC：{0}。模式：{1}。
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentUnavailable" xml:space="preserve">
     <value>外部工具無法使用。
-請檢查外部工具設定檔。</value>
+請檢查外部工具設定檔。
+然後在「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
     <value>目前未使用預建目錄。
@@ -4685,6 +4686,22 @@ IC：{0}。模式：{1}。
   <data name="ToolchainBundledMissing" xml:space="preserve">
     <value>內附執行階段無法使用。
 請修復應用程式套件。</value>
+  </data>
+  <data name="ToolchainToolMissing" xml:space="preserve">
+    <value>缺少 Combiner 工具。
+請修復應用程式套件，然後再試一次。</value>
+  </data>
+  <data name="ToolchainVerificationStartFailed" xml:space="preserve">
+    <value>無法啟動執行階段驗證。
+請檢查暫存資料夾的存取權限，然後再試一次。</value>
+  </data>
+  <data name="ToolchainVerificationIncomplete" xml:space="preserve">
+    <value>無法完成執行階段驗證。
+請重新啟動應用程式，然後再試一次。</value>
+  </data>
+  <data name="ToolchainRevocationUnavailable" xml:space="preserve">
+    <value>Windows 無法查詢執行階段憑證的撤銷狀態。
+請檢查網路連線，然後再試一次。</value>
   </data>
   <data name="ToolchainInspectFailed" xml:space="preserve">
     <value>所選執行階段無法讀取或檢查。
