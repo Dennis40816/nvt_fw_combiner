@@ -52,6 +52,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - In a wide window, Merge shows Issues beside Build. In a narrow window, it moves Issues to the bottom. An expanded issue stays open through refreshes and language changes until the issue clears.
 - When Issues explains an error, the input card shows a red Error marker and the layout shows a count. An AB chip-count mismatch counts once across DP_AB, TPA and TPB. Errors without an Issues entry keep their explanation on the card.
 - A short input message identifies the blocked step and its planned output range. A CtrlRAM Base size error shows the actual and allowed lengths. Desktop explains minimum Common FW requirements in the selected language.
+- Messages about output delivery, Saved Rules, reports and Merge issues now say what is wrong, what was read and what is required, and what to do next.
 - CtrlRAM inputs selected before the Base BIN now wait for it. A Merge card waiting for TP explains whether it needs the Common FW version or the IC count.
 - If another program locks the output file, Standard Merge and Customized Merge report the write failure. Close the file and try again.
 
@@ -126,6 +127,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - The IC prompt tells you whether the file name or BIN header suggested a different IC. Its buttons name both choices.
 - In Hex Editor, applying a change after moving with the arrow keys now writes to the highlighted byte.
 - Hex Editor errors now show the entered value or selected path, relevant address or byte-count limits and a recovery step. An insert blocked by the BIN size limit shows the remaining space.
+- Hexadecimal numbers such as `0x17` now show a plain letter x everywhere, not a multiplication sign.
 - Affected: Support Matrix, input details, inspection messages and Hex Editor.
 - Support status: Simpler labels do not certify previously unverified outputs. Experimental outputs still require checking before use.
 - Compatibility: The Support Matrix now includes Customized Merge. Viewing the matrix does not change firmware bytes.
@@ -228,6 +230,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 21. Builds can append or refresh an optional checksum footer
 
 - Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
+- On the Base card, an INX footer method other than `0x0` now shows its code with a warning mark and the hint that it is not supported.
 - Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
 - Compatibility: Enabling the footer changes output bytes and naming. Adding a new footer increases the length; replacing an existing Base footer can leave the length unchanged. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
@@ -235,8 +238,6 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Limitations: A footer does not certify the rest of the image. Check unverified combinations before production use.
 
 #### 22. Standard Merge and AB Merge can override the blank fill byte
-
-Pending approval: valid only after this change is merged; remove this sentence then.
 
 - Before → After: Standard Merge and AB Merge used their default blank fill without a command-line override. Their preview and build commands now accept `--fill <0x00..0xFF>`, as Customized Merge already does. For example, `--fill 0x00` fills otherwise blank output bytes with zero. Omitting it uses `0xFF`.
 - Affected: Command-line Standard Merge and AB Merge, including Dummy DP and the separate TP file saved by a normal AB build. The TP file uses the same selected fill outside its TP areas.
