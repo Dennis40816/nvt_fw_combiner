@@ -1941,12 +1941,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="MemoryContributingSourceSeparator" xml:space="preserve">
     <value>、</value>
   </data>
-  <data name="MemoryCoveragePartialReplaceDetail" xml:space="preserve">
-    <value>此範圍部分由 {0} 替換，其餘保留基礎韌體資料。</value>
-  </data>
-  <data name="MemoryCoveragePartialReplaceLabel" xml:space="preserve">
-    <value>部分替換</value>
-  </data>
   <data name="MemoryCustomerInformationLabel" xml:space="preserve">
     <value>客戶資訊</value>
   </data>
@@ -2020,15 +2014,6 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MemoryOperationSequence" xml:space="preserve">
     <value>{0}（順序 {1}）</value>
-  </data>
-  <data name="MemoryRangeCount" xml:space="preserve">
-    <value>{0} 個區間</value>
-  </data>
-  <data name="MemoryRangeCountSingle" xml:space="preserve">
-    <value>{0} 個區間</value>
-  </data>
-  <data name="MemoryRangeTotal" xml:space="preserve">
-    <value>{0} · 總長度 0x{1:X}</value>
   </data>
   <data name="MemoryRegionId" xml:space="preserve">
     <value>區域 ID</value>
