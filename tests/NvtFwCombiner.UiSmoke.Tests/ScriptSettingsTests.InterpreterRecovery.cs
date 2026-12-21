@@ -218,7 +218,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal(@"C:\missing\pwsh.exe", settings.Saves[1].Settings.PowerShellPath);
         Assert.Equal(1, catalog.Reads);
         Assert.True(editor.CanEdit);
-        Assert.Equal("所需的直譯器無法使用。\n請開啟「直譯器」並選擇已安裝的直譯器。", editor.Notice);
+        Assert.Equal("所需的解譯器無法使用。\n請開啟「解譯器」並選擇已安裝的解譯器。", editor.Notice);
     }
 
     /// <summary>Stale settings discard both drafts and reload once; refusal keeps Save locked until a fresh read.</summary>

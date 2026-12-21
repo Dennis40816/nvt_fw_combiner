@@ -3284,12 +3284,12 @@ IC：{0}。模式：{1}。
 請等候目前的指令碼操作完成。</value>
   </data>
   <data name="ScriptFailureInterpreterLanguageMismatch" xml:space="preserve">
-    <value>直譯器語言與指令碼不符。
-請選擇適用於指令碼語言的直譯器。</value>
+    <value>解譯器語言與指令碼不符。
+請選擇適用於指令碼語言的解譯器。</value>
   </data>
   <data name="ScriptFailureInterpreterNotFound" xml:space="preserve">
-    <value>所需的直譯器無法使用。
-請開啟「直譯器」並選擇已安裝的直譯器。</value>
+    <value>所需的解譯器無法使用。
+請開啟「解譯器」並選擇已安裝的解譯器。</value>
   </data>
   <data name="ScriptFailureInvalidApprovalDocument" xml:space="preserve">
     <value>指令碼權限無法讀取。
@@ -3300,8 +3300,8 @@ IC：{0}。模式：{1}。
 請重新載入指令碼清單後再編輯。</value>
   </data>
   <data name="ScriptFailureInvalidInterpreterPath" xml:space="preserve">
-    <value>直譯器路徑無法使用。
-請選擇已安裝的直譯器執行檔。</value>
+    <value>解譯器路徑無法使用。
+請選擇已安裝的解譯器執行檔。</value>
   </data>
   <data name="ScriptFailureInvalidName" xml:space="preserve">
     <value>指令碼檔名不受支援。
@@ -3357,8 +3357,8 @@ IC：{0}。模式：{1}。
     <value>正在載入指令碼…</value>
   </data>
   <data name="ScriptMissingInterpreter" xml:space="preserve">
-    <value>全域指令碼所需的直譯器無法使用。
-請開啟「直譯器」並選擇已安裝的直譯器。</value>
+    <value>全域指令碼所需的解譯器無法使用。
+請開啟「解譯器」並選擇已安裝的解譯器。</value>
   </data>
   <data name="ScriptNavigation" xml:space="preserve">
     <value>指令碼</value>
@@ -3935,11 +3935,11 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ToolchainInvalidHint" xml:space="preserve">
     <value>所選執行階段無法通過驗證。
-請選擇「內附執行階段」。</value>
+請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
     <value>找不到本機執行階段。
-請選擇「內附執行階段」。</value>
+請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainOperationFailedLabel" xml:space="preserve">
     <value>執行階段操作無法完成。
@@ -4351,7 +4351,7 @@ IC：{0}。模式：{1}。
 映射輸出：{0} 位元組。腳本輸出：{1} 位元組。
 請選取「{2}」以發布此輸出。</value></data>
   <data name="ScriptRunRefused" xml:space="preserve"><value>全域指令碼未完成</value></data>
-  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>未發布輸出。請檢查指令碼與直譯器設定，再重新 Build 並同意目前版本。</value></data>
+  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>未發布輸出。請檢查指令碼與解譯器設定，再重新 Build 並同意目前版本。</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
@@ -4679,7 +4679,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ToolchainConfigurationInvalid" xml:space="preserve">
     <value>已儲存的執行階段設定無法使用。
-請選擇「內附執行階段」。</value>
+請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainIdentityChanged" xml:space="preserve">
     <value>所選執行階段已變更。
@@ -4687,7 +4687,7 @@ IC：{0}。模式：{1}。
 請重新瀏覽選擇執行階段。</value>
   </data>
   <data name="ToolchainBundledMissing" xml:space="preserve">
-    <value>內附執行階段無法使用。
+    <value>內附 Runtime無法使用。
 請修復應用程式套件。</value>
   </data>
   <data name="ToolchainToolMissing" xml:space="preserve">
@@ -4712,7 +4712,7 @@ IC：{0}。模式：{1}。
   </data>
   <data name="ToolchainImageInvalid" xml:space="preserve">
     <value>所選檔案不是有效的執行階段映像。
-請選擇「內附執行階段」。</value>
+請選擇「內附 Runtime」。</value>
   </data>
   <data name="SelfTestResultNeedsAttention" xml:space="preserve">
     <value>{0}。
