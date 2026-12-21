@@ -234,7 +234,7 @@
                 <TextBlock x:Name="CtrlRamBaseVersionValue" Classes="versionValue"
                            FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
                            Text="{Binding CtrlRamOptions.CtrlRamFirmwareVersionCurrentValue}" />
-                <TextBlock Classes="detailText" Text="{Binding CtrlRamOptions.Text.CtrlRamFirmwareVersionDetail}" TextWrapping="Wrap" />
+                <TextBlock Classes="detailText" Text="{Binding CtrlRamOptions.CtrlRamFirmwareVersionMetadataDetail}" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel x:Name="CtrlRamVersionControlGroup" Grid.Column="1" Width="300"
                           Spacing="{DynamicResource NfcSpace12}">
