@@ -3,7 +3,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     xmlns:focus="using:Nvt.Core.Avalonia.Focus"
-    xmlns:converters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
 
@@ -142,20 +141,6 @@
   <GradientStop Offset="0.166667" Color="Transparent" />
   <GradientStop Offset="1" Color="Transparent" />
 </LinearGradientBrush>
-<DrawingBrush
-    x:Key="KeptDiagonalStripeBrush"
-    DestinationRect="0,0,8.485281,8.485281"
-    SourceRect="0,0,8.485281,8.485281"
-    Stretch="None"
-    TileMode="Tile">
-  <DrawingBrush.Drawing>
-    <GeometryDrawing Geometry="M -1,9.485281 L 9.485281,-1">
-      <GeometryDrawing.Pen>
-        <Pen Brush="{DynamicResource NfcKeptStripeBrush}" Thickness="1" />
-      </GeometryDrawing.Pen>
-    </GeometryDrawing>
-  </DrawingBrush.Drawing>
-</DrawingBrush>
 
 <DataTemplate x:Key="FirmwareSlotGroupTemplate" DataType="vm:FirmwareSlotGroupViewModel">
   <views:SpaciousPanel Classes="compact firmwareSlotGroupSurface">
@@ -174,33 +159,6 @@
       </ItemsControl>
     </Expander>
   </views:SpaciousPanel>
-</DataTemplate>
-
-<DataTemplate x:Key="MemoryCoverageSegmentBarTemplate" DataType="vm:MemoryCoverageSegmentViewModel">
-  <Border
-      Classes="memoryCoverageFill memoryCoverageMarker"
-      Classes.changed="{Binding IsChanged}"
-      Classes.conflict="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Conflict}}"
-      Classes.ctrlRam="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRam}}"
-      Classes.ctrlRamNf="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamNf}}"
-      Classes.ctrlRamNormal="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamNormal}}"
-      Classes.ctrlRamMp="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamMp}}"
-      Classes.ctrlRamVn="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamVn}}"
-      Classes.ctrlRamVector="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.CtrlRamVector}}"
-      Classes.diffDlm="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.DiffDlm}}"
-      Classes.dp="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Dp}}"
-      Classes.kept="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Kept}}"
-      Classes.ldc="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Ldc}}"
-      Classes.source="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Source}}"
-      Classes.tp="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.Tp}}"
-      Classes.tpBackup="{Binding FillRole, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter={x:Static vm:MemoryCoverageFillRole.TpBackup}}"
-      AutomationProperties.HelpText="{Binding AccessibleDetail}"
-      AutomationProperties.Name="{Binding AccessibleDetail}"
-      Focusable="False"
-      RenderTransformOrigin="50%,50%"
-      Height="34">
-    <Border Background="{StaticResource KeptDiagonalStripeBrush}" IsVisible="{Binding UsesKeptPattern}" />
-  </Border>
 </DataTemplate>
 
 <DataTemplate x:Key="FirmwareSlotFactNoteTooltipTemplate" DataType="vm:FirmwareSlotFactNote">
