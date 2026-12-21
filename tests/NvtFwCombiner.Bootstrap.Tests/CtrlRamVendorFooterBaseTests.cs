@@ -168,7 +168,7 @@ public sealed class CtrlRamVendorFooterBaseTests
 
     /// <summary>The host seeds vendor options from the accepted Base inspection, including naming.</summary>
     [Fact]
-    public void VendorSessionReceivesAcceptedBaseFooter()
+    public async Task VendorSessionReceivesAcceptedBaseFooter()
     {
         using TempWorkspace workspace = TempWorkspace.Create();
         byte[] payload = Nt51925MapClassificationTests.CreateReference(2, 0x40000, fullFlash: true);
@@ -180,8 +180,10 @@ public sealed class CtrlRamVendorFooterBaseTests
         Assert.Equal(new VendorFooterIntent("inx", "inx-footer", "sha256"), options.BaseFooter);
         Assert.False(options.DisableFooter);
         Assert.Equal("out_INX.bin", options.ResolveOutputFileName("out.bin"));
+        Assert.Equal((await ExecuteAsync(accepted)).OutputBytes.Length, options.OutputLength);
         options.DisableFooter = true;
         Assert.Equal("out.bin", options.ResolveOutputFileName("out.bin"));
+        Assert.Equal((await ExecuteAsync(accepted, disableFooter: true)).OutputBytes.Length, options.OutputLength);
     }
 
     /// <summary>A base with no footer retains the existing complete Replace output without an appended footer.</summary>

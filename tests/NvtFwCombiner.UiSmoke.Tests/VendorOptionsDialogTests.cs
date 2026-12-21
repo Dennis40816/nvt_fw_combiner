@@ -387,7 +387,7 @@ public sealed partial class VendorOptionsDialogTests
 
     private static string Size(int difference, int length)
     {
-        return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} bytes ({1:N0} bytes)", difference, length);
+        return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} B ({1:N0} bytes)", difference, length);
     }
 
     private static void Press(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)

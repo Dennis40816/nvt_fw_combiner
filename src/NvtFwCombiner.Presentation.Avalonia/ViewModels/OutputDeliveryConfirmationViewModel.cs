@@ -483,16 +483,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
         try
         {
-            CompositionOutputBundleIntent intent = _request.Proposal.CreateIntent(
-                ParentDirectory,
-                BundleFolderName,
-                AdditionalDeliveryEnabled
-                    ? _request.AdditionalDelivery?.DeliveryKind
-                    : null,
-                outputFileNameOverride: OutputFileNameUsesAutomaticName && VendorOptions.FooterIntent is null ? null : DeliveryOutputFileName,
-                additionalOutputFileNameOverride: AdditionalDeliveryEnabled &&
-                    (!AdditionalOutputFileNameUsesAutomaticName || VendorOptions.FooterIntent is not null)
-                    ? DeliveryAdditionalOutputFileName : null);
+            CompositionOutputBundleIntent intent = CreateBundleIntent(
+                BundleFolderName, DeliveryOutputFileName, DeliveryAdditionalOutputFileName);
             ApplyValidation(_outputNaming.ValidateBundleDestination(intent));
             return intent;
         }

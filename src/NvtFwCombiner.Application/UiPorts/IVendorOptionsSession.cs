@@ -102,16 +102,26 @@ public interface IVendorOptionsSession
         return fileName;
     }
 
-    /// <summary>Captures the selected, available footer method for one run.</summary>
+    /// <summary>
+    /// Captures the selected, available footer method for one run: an enabled footer, or another method chosen
+    /// on the Base's own footer, which needs no switch.
+    /// </summary>
     Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent
     {
         get
         {
-            VendorCapability? footer = Capabilities.FirstOrDefault(static capability =>
+            static bool Enabled(VendorCapability capability)
+            {
+                return capability.Settings.Any(static setting =>
+                    setting is VendorToggleSetting { Id: VendorFooterOptionIds.Enabled, Value: true });
+            }
+
+            VendorCapability? footer = Capabilities.FirstOrDefault(capability =>
                 capability is { IsAvailable: true, TypeId: VendorFooterOptionIds.TypeId } &&
-                capability.Settings.Any(static setting => setting is VendorToggleSetting { Id: VendorFooterOptionIds.Enabled, Value: true }));
+                (capability.Id == BaseFooter?.CapabilityId || Enabled(capability)));
             return SelectedVendor is { } vendor && footer?.Settings.OfType<VendorChoiceSetting>()
-                .FirstOrDefault(static setting => setting.Id == VendorFooterOptionIds.Method)?.Value is { } method
+                .FirstOrDefault(static setting => setting.Id == VendorFooterOptionIds.Method)?.Value is { } method &&
+                (Enabled(footer) || (vendor.Id == BaseFooter?.VendorId && method != BaseFooter.Algorithm))
                 ? new(vendor.Id, footer.Id, method) : null;
         }
     }

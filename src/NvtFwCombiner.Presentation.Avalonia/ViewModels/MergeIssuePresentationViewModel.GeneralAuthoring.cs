@@ -5,6 +5,14 @@ using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
+/// <summary>The rule file action retained by the caller for a failed interaction.</summary>
+internal enum RuleFileAction
+{
+    Open,
+    Save,
+    SaveAs,
+}
+
 internal sealed partial class MergeIssuePresentationViewModel
 {
     public string? RuleIssueCode { get; private set; }
@@ -28,6 +36,11 @@ internal sealed partial class MergeIssuePresentationViewModel
         RuleIssueCode = code;
         _ruleMessage = message;
         NotifyRuleMessage();
+    }
+
+    internal void SetRuleActionFailure(RuleFileAction action, string? path)
+    {
+        SetRuleMessage("saved-rule.action.failed", text => text.GetRuleActionFailure(action, path));
     }
 
     private void NotifyRuleMessage()
