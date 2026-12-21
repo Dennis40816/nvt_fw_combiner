@@ -216,13 +216,6 @@ internal static partial class WindowsNoFollowPath
         }
     }
 
-    internal static bool IsSingleComponent(string value)
-    {
-        return !string.IsNullOrWhiteSpace(value) &&
-            string.Equals(value, Path.GetFileName(value), StringComparison.Ordinal) &&
-            value.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
-    }
-
     internal static WindowsStableCustodyIssue MapStatus(int status)
     {
         return status switch

@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -36,17 +37,25 @@ public sealed class CtrlRamBaseFactsTests
 
     /// <summary>A Base that carries a declared INX footer shows all four of its fields, as stored (Q304).</summary>
     [Theory]
-    [InlineData(CtrlRamBaseKind.StandardFlash, false)]
-    [InlineData(CtrlRamBaseKind.StandardFlash, true)]
-    [InlineData(CtrlRamBaseKind.AbFlash, false)]
-    public void BaseShowsEveryDeclaredFooterField(CtrlRamBaseKind kind, bool chinese)
+    [InlineData(CtrlRamBaseKind.StandardFlash, false, (byte)0, "checksum32")]
+    [InlineData(CtrlRamBaseKind.StandardFlash, true, (byte)0, "checksum32")]
+    [InlineData(CtrlRamBaseKind.StandardFlash, false, (byte)1, "crc32")]
+    [InlineData(CtrlRamBaseKind.StandardFlash, true, (byte)1, "crc32")]
+    [InlineData(CtrlRamBaseKind.AbFlash, false, (byte)0, "checksum32")]
+    [InlineData(CtrlRamBaseKind.AbFlash, true, (byte)0, "checksum32")]
+    [InlineData(CtrlRamBaseKind.AbFlash, false, (byte)1, "crc32")]
+    [InlineData(CtrlRamBaseKind.AbFlash, true, (byte)1, "crc32")]
+    public void BaseShowsEveryDeclaredFooterField(CtrlRamBaseKind kind, bool chinese, byte code, string algorithm)
     {
-        var footer = new CtrlRamBaseFooterFields(
-            0, "checksum32", (2026, 12, 8), (7, 5, 9), new byte[] { 0x1A, 0x2B, 0x3C, 0x4D });
+        byte[] bytes = Convert.FromHexString("20261208070509001A2B3C4D00000000");
+        bytes[VendorFooterReader.MethodOffset] = code;
+        VendorFooterParseResult footer = VendorFooterParser.Parse(bytes);
         var inspection = new FirmwareInspectionSnapshot(null, null, null, null, null, null)
         {
             CtrlRamBaseInspection = new(kind, null, [], [], new ResolutionToken("test-current-publication"),
-                FileStamp.FromBytes([]), vendorFooterFields: footer),
+                FileStamp.FromBytes([]),
+                vendorFooter: (new ByteRange(0, 0x40000), new VendorFooterIntent("inx", "inx-footer", algorithm)),
+                vendorFooterFields: footer),
         };
         ShellTextResources text = ShellTextResources.For(
             chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
@@ -56,12 +65,23 @@ public sealed class CtrlRamBaseFactsTests
         string[] labels = chinese
             ? ["INX Footer 方法", "INX Footer 日期", "INX Footer 時間", "INX Footer 值"]
             : ["INX Footer method", "INX Footer date", "INX Footer time", "INX Footer value"];
-        string[] values = ["0x0 checksum32", "2026-12-08", "07:05:09", "0x1A2B3C4D"];
+        string[] values = [code == 0 ? $"0x0 {algorithm}" : $"0x{code:X}", "2026-12-08", "07:05:09", "0x1A2B3C4D"];
+        Assert.Equal(4, facts.Count(static fact => fact.Label.Contains("Footer", StringComparison.Ordinal)));
         for (int i = 0; i < labels.Length; i++)
         {
             FirmwareSlotFactViewModel fact = Assert.Single(facts, fact => fact.Label == labels[i]);
             Assert.Equal(values[i], fact.Value);
             Assert.True(fact.IsPrimary);
+            bool unsupported = i == 0 && code != 0;
+            Assert.Equal(unsupported ? FirmwareSlotFactState.Warning : FirmwareSlotFactState.Ordinary, fact.State);
+            Assert.Equal(unsupported, fact.HasStateIcon);
+            Assert.False(fact.HasNote);
+            Assert.Equal(unsupported ? (chinese ? "不支援" : "Not supported") : null, fact.StateDetail);
+            if (unsupported)
+            {
+                Assert.Equal(FirmwareSlotFactViewModel.WarningIconPathData, fact.StateIconPathData);
+                Assert.Contains(chinese ? "不支援" : "Not supported", fact.StateAutomationText, StringComparison.Ordinal);
+            }
         }
 
         Assert.DoesNotContain(UiCompositionRunner.GetFirmwareSlotFacts(

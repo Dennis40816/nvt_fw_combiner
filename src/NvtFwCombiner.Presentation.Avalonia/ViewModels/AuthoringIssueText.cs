@@ -20,8 +20,8 @@ internal static class AuthoringIssueText
     {
         return issue.Arguments switch
         {
-            [{ } ic, { } end] when issue.Code == "STANDARD_LDC_DP_TOO_SHORT" =>
-                ShellTextResources.For(language).FormatInvariant("StandardLdcDpTooShort", ic, end),
+            [_, _] when issue.Code == "STANDARD_LDC_DP_TOO_SHORT" =>
+                ShellTextResources.For(language).Get("StandardLdcDpTooShort"),
             [{ } reason] => CommonFwVersionText.Find(language, reason),
             [{ } reason, { } bank] => CommonFwVersionText.Find(language, reason) is { } sentence
                 ? $"{bank}: {sentence}"

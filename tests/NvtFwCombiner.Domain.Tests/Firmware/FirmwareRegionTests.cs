@@ -27,43 +27,25 @@ public sealed class FirmwareRegionTests
         Assert.Equal(4, region.Alignment);
     }
 
-    /// <summary>Verifies CtrlRAM cannot be classified under a non-TP owner.</summary>
-    [Fact]
-    public void ConstructorRejectsNonTpCtrlRam()
+    /// <summary>Verifies invalid region ownership, kind, and write-constraint combinations are rejected.</summary>
+    [Theory]
+    [InlineData("control-ram", FirmwareRegionOwner.System, FirmwareRegionKind.CtrlRam, FirmwareWriteConstraint.WholeRegion)]
+    [InlineData("customer-information", FirmwareRegionOwner.System, FirmwareRegionKind.CustomerInformation, FirmwareWriteConstraint.Forbidden)]
+    [InlineData("reserved-gap", FirmwareRegionOwner.Reserved, FirmwareRegionKind.Reserved, FirmwareWriteConstraint.ExplicitRange)]
+    [InlineData("unmapped-gap", FirmwareRegionOwner.Unknown, FirmwareRegionKind.Unmapped, FirmwareWriteConstraint.ExplicitRange)]
+    public void ConstructorRejectsInvalidOwnerKindOrWriteConstraint(
+        string regionId,
+        FirmwareRegionOwner owner,
+        FirmwareRegionKind kind,
+        FirmwareWriteConstraint writeConstraint)
     {
         _ = Assert.Throws<ArgumentException>(() => new FirmwareRegion(
-            "control-ram",
+            regionId,
             null,
-            FirmwareRegionOwner.System,
-            FirmwareRegionKind.CtrlRam,
+            owner,
+            kind,
             new ByteRange(0, 4),
-            FirmwareWriteConstraint.WholeRegion));
-    }
-
-    /// <summary>Verifies customer information uses its canonical physical owner.</summary>
-    [Fact]
-    public void ConstructorRejectsNonCustomerOwnerForCustomerInformation()
-    {
-        _ = Assert.Throws<ArgumentException>(() => new FirmwareRegion(
-            "customer-information",
-            null,
-            FirmwareRegionOwner.System,
-            FirmwareRegionKind.CustomerInformation,
-            new ByteRange(0, 4),
-            FirmwareWriteConstraint.Forbidden));
-    }
-
-    /// <summary>Verifies explicit reserved gaps cannot grant write authority.</summary>
-    [Fact]
-    public void ConstructorRejectsWritableReservedGap()
-    {
-        _ = Assert.Throws<ArgumentException>(() => new FirmwareRegion(
-            "reserved-gap",
-            null,
-            FirmwareRegionOwner.Reserved,
-            FirmwareRegionKind.Reserved,
-            new ByteRange(0, 4),
-            FirmwareWriteConstraint.ExplicitRange));
+            writeConstraint));
     }
 
     /// <summary>Verifies canonical reserved and unmapped gap classifications are accepted.</summary>
@@ -107,19 +89,6 @@ public sealed class FirmwareRegionTests
             FirmwareRegionKind.Unmapped,
             new ByteRange(0, 4),
             FirmwareWriteConstraint.Forbidden));
-    }
-
-    /// <summary>Verifies unmapped gaps cannot grant write authority.</summary>
-    [Fact]
-    public void ConstructorRejectsWritableUnmappedGap()
-    {
-        _ = Assert.Throws<ArgumentException>(() => new FirmwareRegion(
-            "unmapped-gap",
-            null,
-            FirmwareRegionOwner.Unknown,
-            FirmwareRegionKind.Unmapped,
-            new ByteRange(0, 4),
-            FirmwareWriteConstraint.ExplicitRange));
     }
 
     /// <summary>Verifies unknown ownership remains fail-closed.</summary>

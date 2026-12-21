@@ -75,7 +75,6 @@ plans:
     uses-inputs: ["dp-ab-input", "tp-a-input", "tp-b-input"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         extent: "output"
     settings: []

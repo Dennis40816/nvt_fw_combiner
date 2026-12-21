@@ -30,14 +30,12 @@ plans:
     uses-inputs: ["source"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         extent: "output"
     settings:
       -
         id: "requested-fill-byte"
         type: "fill-byte"
-        default: 255
       -
         id: "requested-output-length"
         type: "hex-length"

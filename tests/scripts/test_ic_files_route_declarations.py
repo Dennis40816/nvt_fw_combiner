@@ -123,17 +123,14 @@ def test_each_mapping_rejects_unknown_fields(path, key):
         checker.fallback_schema_check(document, SCHEMA)
 
 
-@pytest.mark.parametrize("value", [None, "invalid", "A" * 64, "0" * 63, "0" * 65])
+@pytest.mark.parametrize("value", [None, "invalid", "A" * 64, "0" * 63, "0" * 65, pytest.param(..., id="missing")])
 def test_malformed_plan_fingerprint_is_rejected(sources, value):
     documents = copy.deepcopy(sources[0])
-    first_routes(documents)[0]["selections"][0]["v2-plan-fingerprint"] = value
-    with pytest.raises(ValueError, match="Missing or invalid V2 plan fingerprint"):
-        declarations.admit(documents, *sources[1:])
-
-
-def test_missing_plan_fingerprint_is_rejected(sources):
-    documents = copy.deepcopy(sources[0])
-    del first_routes(documents)[0]["selections"][0]["v2-plan-fingerprint"]
+    selection = first_routes(documents)[0]["selections"][0]
+    if value is ...:
+        del selection["v2-plan-fingerprint"]
+    else:
+        selection["v2-plan-fingerprint"] = value
     with pytest.raises(ValueError, match="Missing or invalid V2 plan fingerprint"):
         declarations.admit(documents, *sources[1:])
 

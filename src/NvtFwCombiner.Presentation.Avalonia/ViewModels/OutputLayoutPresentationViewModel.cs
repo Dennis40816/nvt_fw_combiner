@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class OutputLayoutPresentationViewModel : ObservableObject
 {
     // Merge serializes preparation with its gate; Replace publishes on the UI thread.
-    private OutputLayoutPublication _current = new(string.Empty, [], [], [], null);
+    private OutputLayoutPublication _current = new(string.Empty, [], [], null);
     // One check per rejected source: true withdraws, null keeps it while another page is shown, false ends it.
     private readonly Dictionary<string, Func<bool?>> _rejections = new(StringComparer.Ordinal);
     private ShellTextResources? _withdrawalText;
@@ -38,7 +38,7 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
                 currentText.MemoryLayoutUnavailableTitle, currentText.BlockedInputDetail);
             // Keep the Issues count only when Issues lists the block; otherwise the notice explains it as one error.
             OutputLayoutPanelModel? listed = publication.Panel is { BlockingInputIssueCount: > 0 } panel ? panel : null;
-            publication = new(string.Empty, [], [], [], null,
+            publication = new(string.Empty, [], [], null,
                 new([], errorCount: listed?.ErrorCount ?? 1, notice: listed is null ? notice : null,
                     text: currentText, inputErrors: listed?.InputErrors,
                     blockingInputIssueCount: listed?.BlockingInputIssueCount ?? 0));
@@ -100,9 +100,8 @@ internal sealed class OutputLayoutPresentationViewModel : ObservableObject
             context = new(IsUnavailable: true);
         }
 
-        IReadOnlyList<MemoryCoverageLogicalItemViewModel> items = ReplaceRegionGroupBuilder.CreateLogicalItems(coverageSegments, text);
         Publish(OutputLayoutPanelModel.CreatePublication(context, text, rangeLabel, rows, coverageSegments,
-            items.SelectMany(static item => item.Ranges), currentSlots, admission, availability, issues, summaryText,
+            currentSlots, admission, availability, issues, summaryText,
             MemoryWorkflowDisposition.WillWrite, authoring?.AuthoringRevision,
             mappingNumbers: mappings?.ToDictionary(static mapping => mapping.MappingId, static mapping => mapping.Index,
                 StringComparer.Ordinal)), text);
@@ -114,7 +113,6 @@ internal sealed record OutputLayoutPublication(
     string RangeLabel,
     IReadOnlyList<MemoryMapRowViewModel> Rows,
     IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments,
-    IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageRows,
     AuthoringRevision? Revision,
     OutputLayoutPanelModel? Panel = null, MemoryLayoutSnapshot? Layout = null)
 {

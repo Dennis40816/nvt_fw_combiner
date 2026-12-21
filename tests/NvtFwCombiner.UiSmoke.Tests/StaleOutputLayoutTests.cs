@@ -255,7 +255,7 @@ public sealed class StaleOutputLayoutTests
         string observed = Describe(current);
         TestContext.Current.TestOutputHelper!.WriteLine("After switching back: " + observed);
         bool shownAsCurrent = current.Panel is { Notice: null } panel &&
-            panel.RowSegments.Any(static segment => segment.IsSelectedForWrite);
+            panel.Nodes.Any(static node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite));
         Assert.False(shownAsCurrent, "A rejected input state shows a write plan again. " + observed);
     }
 
@@ -270,14 +270,13 @@ public sealed class StaleOutputLayoutTests
         _ = Assert.NotNull(publication.Revision);
         Assert.NotEmpty(publication.Rows);
         Assert.NotEmpty(publication.CoverageSegments);
-        Assert.NotEmpty(publication.CoverageRows);
         Assert.NotEmpty(publication.StartAddress);
         Assert.NotEmpty(publication.EndAddress);
         OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(publication.Panel);
         Assert.Null(panel.Notice);
         Assert.NotEmpty(panel.Segments);
         Assert.NotEmpty(panel.Nodes);
-        Assert.Contains(panel.RowSegments, static segment => segment.IsSelectedForWrite);
+        Assert.Contains(panel.Nodes, static node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite));
     }
 
     private static void AssertWithdrawn(OutputLayoutPublication successful, OutputLayoutPublication current, int blockingInputIssueCount)
@@ -297,10 +296,9 @@ public sealed class StaleOutputLayoutTests
         string observed = Describe(current);
         TestContext.Current.TestOutputHelper!.WriteLine("After failure: " + observed);
         bool retainsRows = current.Rows.Any(row => successful.Rows.Any(previous => previous.RangeLabel == row.RangeLabel));
-        bool cleared = current.CoverageSegments.Count == 0 && current.CoverageRows.Count == 0 &&
+        bool cleared = current.CoverageSegments.Count == 0 &&
             current.StartAddress.Length == 0 && current.EndAddress.Length == 0 && !retainsRows &&
-            (current.Panel is null || (current.Panel.Segments.Count == 0 && current.Panel.RowSegments.Count == 0 &&
-                current.Panel.CoverageRows.Count == 0 && current.Panel.ContextRows.Count == 0 && current.Panel.Nodes.Count == 0 &&
+            (current.Panel is null || (current.Panel.Segments.Count == 0 && current.Panel.Nodes.Count == 0 &&
                 current.Panel.StartAddress.Length == 0 && current.Panel.EndAddress.Length == 0));
         Assert.True(cleared, "Expected previous successful regions, ranges and write segments to be withdrawn. " + observed);
     }
@@ -308,11 +306,11 @@ public sealed class StaleOutputLayoutTests
     private static string Describe(OutputLayoutPublication publication)
     {
         OutputLayoutPanelModel? panel = publication.Panel;
-        MemoryCoverageSegmentViewModel? example = panel?.RowSegments.FirstOrDefault(static segment => segment.IsSelectedForWrite)
+        MemoryCoverageSegmentViewModel? example = panel?.Segments.FirstOrDefault(static segment => segment.IsSelectedForWrite)
             ?? (publication.CoverageSegments.Count > 0 ? publication.CoverageSegments[0] : null);
-        return FormattableString.Invariant($"rows={publication.Rows.Count}; coverageSegments={publication.CoverageSegments.Count}; coverageRows={publication.CoverageRows.Count}; ") +
-            FormattableString.Invariant($"panelSegments={panel?.Segments.Count ?? 0}; panelRowSegments={panel?.RowSegments.Count ?? 0}; panelRows={panel?.Nodes.Count ?? 0}; ") +
-            FormattableString.Invariant($"panelWriteSegments={panel?.RowSegments.Count(static segment => segment.IsSelectedForWrite) ?? 0}; panelErrors={panel?.ErrorCount ?? 0}; ") +
+        return FormattableString.Invariant($"rows={publication.Rows.Count}; coverageSegments={publication.CoverageSegments.Count}; ") +
+            FormattableString.Invariant($"panelSegments={panel?.Segments.Count ?? 0}; panelRows={panel?.Nodes.Count ?? 0}; ") +
+            FormattableString.Invariant($"panelWriteSegments={panel?.Nodes.Count(static node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite)) ?? 0}; panelErrors={panel?.ErrorCount ?? 0}; ") +
             FormattableString.Invariant($"extent={publication.StartAddress}..{publication.EndAddress}; example={example?.AddressSpaceId} [0x{example?.RangeStart:X}, 0x{example?.RangeEndExclusive:X}); notice={panel?.Notice?.Kind.ToString() ?? "none"}");
     }
 }

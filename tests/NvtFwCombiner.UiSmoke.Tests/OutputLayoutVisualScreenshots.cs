@@ -172,7 +172,6 @@ public sealed class OutputLayoutVisualScreenshots
         {
             return button.DataContext switch
             {
-                MemoryCoverageSegmentViewModel segment => segment.DisplayParts.Count == 0,
                 OutputLayoutNodeViewModel node => node.Children.Count == 0,
                 _ => false,
             };

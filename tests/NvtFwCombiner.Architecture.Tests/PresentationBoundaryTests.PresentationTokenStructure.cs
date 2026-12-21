@@ -136,9 +136,9 @@ public sealed partial class PresentationBoundaryTests
         }
     }
 
-    /// <summary>Verifies CtrlRAM grouping consumes the Application-owned logical identity.</summary>
+    /// <summary>Verifies slot grouping consumes Application-owned Replace groups.</summary>
     [Fact]
-    public void ReplaceRegionGroupsUseTypedGroupsAndStableSourceIdentity()
+    public void ReplaceSlotGroupsUseTypedGroups()
     {
         string models = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionClientModels.cs");
@@ -147,9 +147,6 @@ public sealed partial class PresentationBoundaryTests
 
         Assert.Contains("public enum ReplaceRegionGroup", models, StringComparison.Ordinal);
         Assert.Contains("GroupBy(static slot => slot.RegionGroup)", builder, StringComparison.Ordinal);
-        Assert.Contains("segment.LogicalCoverageGroupId", builder, StringComparison.Ordinal);
-        Assert.Contains("GroupBy(static entry => entry.Key, StringComparer.Ordinal)", builder, StringComparison.Ordinal);
-        Assert.Contains("segment.DisplayGroup", builder, StringComparison.Ordinal);
         Assert.DoesNotContain("ResolveDisplayGroup", builder, StringComparison.Ordinal);
         Assert.DoesNotContain("UsesKeptPattern", builder, StringComparison.Ordinal);
         Assert.DoesNotContain("ResolveDisplayId", builder, StringComparison.Ordinal);

@@ -18,6 +18,7 @@ internal sealed partial class ShellTextResources
     public string EventBufferVersionLabel => Get(nameof(EventBufferVersionLabel));
     public string FirmwareFooterDateLabel => Get(nameof(FirmwareFooterDateLabel));
     public string FirmwareFooterMethodLabel => Get(nameof(FirmwareFooterMethodLabel));
+    public string FirmwareFooterNotSupportedLabel => Get(nameof(FirmwareFooterNotSupportedLabel));
     public string FirmwareFooterTimeLabel => Get(nameof(FirmwareFooterTimeLabel));
     public string FirmwareFooterValueLabel => Get(nameof(FirmwareFooterValueLabel));
 
@@ -32,7 +33,6 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatRemoveValueLabel => Get(nameof(EventBufferFormatRemoveValueLabel));
     public string EventBufferFormatRecognitionValueLabel => Get(nameof(EventBufferFormatRecognitionValueLabel));
     public string EventBufferFormatIdentityHint => Get(nameof(EventBufferFormatIdentityHint));
-    public string EventBufferFormatAliasHint => Get(nameof(EventBufferFormatAliasHint));
     public string EventBufferFormatRecognitionValuesHint => Get(nameof(EventBufferFormatRecognitionValuesHint));
     public string EventBufferFormatRestoreDefaultsLabel => Get(nameof(EventBufferFormatRestoreDefaultsLabel));
     public string EventBufferFormatDiscardChangesLabel => Get(nameof(EventBufferFormatDiscardChangesLabel));

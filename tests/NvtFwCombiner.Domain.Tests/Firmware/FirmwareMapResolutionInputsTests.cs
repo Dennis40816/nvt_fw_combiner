@@ -52,7 +52,7 @@ public sealed class FirmwareMapResolutionInputsTests
     [Fact]
     public void ConstructorPreservesRequestedTopology()
     {
-        TopologySelection requested = RequestedTopology(2, "cascade");
+        TopologySelection requested = TopologyRequirementTests.Selection(2, "cascade");
 
         FirmwareMapResolutionInputs inputs = Inputs(requestedTopology: requested);
 
@@ -119,14 +119,5 @@ public sealed class FirmwareMapResolutionInputsTests
     private static FirmwareArtifactPayload Payload(string artifactId, byte value)
     {
         return new FirmwareArtifactPayload(artifactId, [value]);
-    }
-
-    private static TopologySelection RequestedTopology(int chipCount, string label)
-    {
-        return new TopologySelection(
-            chipCount,
-            label,
-            TopologySelectionSource.Requested,
-            "compile-request");
     }
 }

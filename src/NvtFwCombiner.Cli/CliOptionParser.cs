@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using static NvtFwCombiner.Cli.CliApplication;
 
@@ -127,6 +128,18 @@ internal sealed record ParsedCliOptions(
     IReadOnlyDictionary<string, List<string>> MultiValues,
     IReadOnlySet<string> Flags)
 {
+    internal bool TryResolveOutputFillByte(TextWriter error, out byte fillByte)
+    {
+        if (GeneralMergeInitializerInput.TryResolveFillByte(Values.GetValueOrDefault("--fill"),
+                out fillByte, out CompositionIssue? issue))
+        {
+            return true;
+        }
+
+        error.WriteLine($"error: {issue!.Code}: {issue.Message}");
+        return false;
+    }
+
     internal bool RequireOption(string name, TextWriter error, [NotNullWhen(true)] out string? value,
         bool allowBlank = true)
     {
