@@ -38,11 +38,11 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter : IStandardMerg
         IReadOnlyCollection<string>? selectedInputSlotIds,
         [NotNullWhen(true)] out CompiledComposition? composition,
         [NotNullWhen(true)] out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         return TryGetBuiltInV2StandardMergeCompilation(
-                icId, dpInputLength, selectedInputSlotIds, out composition, out resolvedCapability, out issues) &&
+                icId, dpInputLength, selectedInputSlotIds, out composition, out resolvedCapability, out issues, outputFillByte) &&
             composition is not null && resolvedCapability is not null;
     }
 
@@ -52,13 +52,13 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter : IStandardMerg
         IReadOnlyCollection<string> selectedInputSlotIds,
         [NotNullWhen(true)] out CompiledComposition? composition,
         [NotNullWhen(true)] out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(selectedInputSlotIds);
         return TryGetBuiltInV2StandardMergeCompilation(
                 icId, capturedDp, selectedInputSlotIds,
-                out composition, out resolvedCapability, out issues) &&
+                out composition, out resolvedCapability, out issues, outputFillByte) &&
             composition is not null && resolvedCapability is not null;
     }
 }

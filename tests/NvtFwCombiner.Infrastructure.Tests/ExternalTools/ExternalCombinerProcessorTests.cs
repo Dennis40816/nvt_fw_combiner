@@ -674,26 +674,6 @@ public sealed class ExternalCombinerProcessorTests
             allowedWrites ?? [new ByteRange(1, 1)]);
     }
 
-    private sealed class FakeProcessRunner : IExternalProcessRunner
-    {
-        private readonly Func<ExternalProcessStartInfo, ExternalProcessResult> _run;
-
-        internal FakeProcessRunner(Func<ExternalProcessStartInfo, ExternalProcessResult> run)
-        {
-            _run = run;
-        }
-
-        internal int RunCount { get; private set; }
-
-        public ValueTask<ExternalProcessResult> RunAsync(
-            ExternalProcessStartInfo startInfo,
-            CancellationToken cancellationToken)
-        {
-            RunCount++;
-            return ValueTask.FromResult(_run(startInfo));
-        }
-    }
-
     private sealed class TempWorkspace : IDisposable
     {
         private const string ToolId = "legacy-combiner";
@@ -724,11 +704,8 @@ public sealed class ExternalCombinerProcessorTests
 
         internal string CreateToolExecutable()
         {
-            string toolDirectory = Path.Combine(ToolRoot, ToolId, ToolVersion);
-            _ = Directory.CreateDirectory(toolDirectory);
-            string executablePath = Path.Combine(toolDirectory, ExecutableName);
-            File.WriteAllBytes(executablePath, [0x4D, 0x5A, 0x00, 0x01]);
-            return Sha256(executablePath);
+            return ExternalToolTestSupport.Sha256(_workspace.Write(
+                Path.Combine("tools", ToolId, ToolVersion, ExecutableName), [0x4D, 0x5A, 0x00, 0x01]));
         }
 
         internal StagedExternalProcessorHost CreateProcessor(
@@ -772,12 +749,6 @@ public sealed class ExternalCombinerProcessorTests
                 "staging-directory",
                 5,
                 []);
-        }
-
-        private static string Sha256(string path)
-        {
-            using FileStream stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
         }
     }
 }

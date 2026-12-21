@@ -80,29 +80,18 @@ def test_unsupported_contract_values_are_rejected(field: str, value: str, code: 
     assert_worker_error(document, code, ExitCode.COMPATIBILITY_ERROR)
 
 
-def test_request_id_wrong_type_is_rejected_without_echo() -> None:
+@pytest.mark.parametrize("request_id", [42, "x" * 129])
+def test_invalid_request_id_is_rejected_without_echo(request_id: object) -> None:
     document = request_for()
-    document["requestId"] = 42
+    document["requestId"] = request_id
     error = assert_worker_error(document, "CRC_PROTOCOL_INVALID_REQUEST", ExitCode.REQUEST_ERROR)
     assert error.request_id == ""
 
 
-def test_request_id_too_long_is_rejected_without_echo() -> None:
+@pytest.mark.parametrize("payload_base64", ["***", "YR=="])
+def test_invalid_base64_is_rejected(payload_base64: str) -> None:
     document = request_for()
-    document["requestId"] = "x" * 129
-    error = assert_worker_error(document, "CRC_PROTOCOL_INVALID_REQUEST", ExitCode.REQUEST_ERROR)
-    assert error.request_id == ""
-
-
-def test_invalid_base64_is_rejected() -> None:
-    document = request_for()
-    document["payloadBase64"] = "***"
-    assert_worker_error(document, "CRC_PROTOCOL_INVALID_BASE64", ExitCode.REQUEST_ERROR)
-
-
-def test_noncanonical_base64_is_rejected() -> None:
-    document = request_for()
-    document["payloadBase64"] = "YR=="
+    document["payloadBase64"] = payload_base64
     assert_worker_error(document, "CRC_PROTOCOL_INVALID_BASE64", ExitCode.REQUEST_ERROR)
 
 

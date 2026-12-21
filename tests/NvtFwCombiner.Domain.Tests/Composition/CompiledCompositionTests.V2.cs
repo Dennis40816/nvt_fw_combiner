@@ -521,7 +521,7 @@ public sealed partial class CompiledCompositionTests
             experienceId,
             compositionKind,
             provenance,
-            inputContract ?? CreateInputContract(),
+            inputContract ?? CompiledInputSlotTestFactory.CreateInputContract(),
             regionAccessContract ?? new CompiledRegionAccessContract([], []),
             output,
             icNumberInputMode,
@@ -548,24 +548,6 @@ public sealed partial class CompiledCompositionTests
         return runtimeExecutable
             ? CompiledComposition.CreateV2RuntimeExecutable(plan, details)
             : CompiledComposition.CreateV2(plan, details);
-    }
-
-    private static CompiledInputContract CreateInputContract()
-    {
-        return new CompiledInputContract(
-            [CompiledInputSlotTestFactory.Create(
-                "input-slot",
-                "input",
-                CompiledInputArtifactClass.ReferenceImage,
-                required: true,
-                CompiledInputSlotCardinality.ExactlyOne,
-                [".bin"],
-                new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
-                new CompiledNoInputNormalization())],
-            [new CompiledInputSpaceBinding(
-                "input",
-                "input-slot",
-                CompiledInputInstancePolicy.Singleton)]);
     }
 
     private static CompiledRegionAccessContract CreateRegionAccessContract(

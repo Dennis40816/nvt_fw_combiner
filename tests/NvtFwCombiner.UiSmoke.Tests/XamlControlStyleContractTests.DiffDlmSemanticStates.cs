@@ -21,7 +21,6 @@ public sealed partial class XamlControlStyleContractTests
             "DiffDLM",
             "Canonical DiffDLM",
             MemoryCoverageFillRole.DiffDlm,
-            20,
             preservationDetails: [detail],
             text: ShellTextResources.For(ShellLanguage.English));
         var localized = new MemoryCoverageSegmentViewModel(
@@ -29,21 +28,18 @@ public sealed partial class XamlControlStyleContractTests
             "DiffDLM",
             "Canonical DiffDLM",
             MemoryCoverageFillRole.DiffDlm,
-            20,
             preservationDetails: [detail],
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
         var full = new MemoryCoverageSegmentViewModel(
             "0x27800-0x29FFF",
             "DiffDLM",
             "Canonical DiffDLM",
-            MemoryCoverageFillRole.DiffDlm,
-            20);
+            MemoryCoverageFillRole.DiffDlm);
         var firstDetailedRange = new MemoryCoverageSegmentViewModel(
             "0x2D100-0x2E4FF",
             "DiffDLM",
             "First preserved range",
             MemoryCoverageFillRole.DiffDlm,
-            20,
             sourceSlotId: "replace-ctrlram-diff",
             preservationDetails: [detail],
             rangeStart: 0x2D100,
@@ -53,15 +49,11 @@ public sealed partial class XamlControlStyleContractTests
             "DiffDLM",
             "Second preserved range",
             MemoryCoverageFillRole.DiffDlm,
-            20,
             sourceSlotId: "replace-ctrlram-diff",
             preservationDetails: [detail],
             rangeStart: 0x2E500,
             rangeEndExclusive: 0x2E600);
-        var detailedItem = new MemoryCoverageLogicalItemViewModel(
-            "slot:replace-ctrlram-diff",
-            [firstDetailedRange, secondDetailedRange],
-            ShellTextResources.For(ShellLanguage.English));
+        var panel = new OutputLayoutPanelModel([firstDetailedRange, secondDetailedRange]);
 
         Assert.Equal("Kept 1 active Diff NF segments", masked.PreservationSummary);
         Assert.Contains("Block 0", masked.AccessibleDetail, StringComparison.Ordinal);
@@ -69,7 +61,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("保留 1 個有效 Diff NF 區段", localized.PreservationSummary, StringComparison.Ordinal);
         Assert.Equal("Entire DiffDLM", full.PreservationSummary);
         Assert.False(full.HasPreservationDetails);
-        Assert.Equal(2, detailedItem.Ranges.Count);
-        Assert.All(detailedItem.Ranges, static range => Assert.True(range.HasPreservationDetails));
+        Assert.Equal([firstDetailedRange, secondDetailedRange], panel.Segments);
+        Assert.All(panel.Segments, static range => Assert.True(range.HasPreservationDetails));
     }
 }

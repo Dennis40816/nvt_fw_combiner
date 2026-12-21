@@ -46,7 +46,7 @@ public sealed partial class CtrlRamIssueTests
                 item => item.DetailLines[0] == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
             list.SelectedKey = issue.Key;
             host.Render();
-            Assert.Equal(useChinese ? "輸入檔大小不符" : "Input size does not match", issue.Sentence);
+            Assert.Equal(useChinese ? "輸入檔大小不符。" : "The Input size does not match.", issue.Sentence);
             Assert.Contains(list.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == issue.Sentence);
             await FirmwareSlotCardAssertions.ErrorMarkerOnlyAsync(host.Window, slot, issue.Sentence, host.Render);
@@ -56,7 +56,7 @@ public sealed partial class CtrlRamIssueTests
                     control => ReferenceEquals(control.DataContext, slot) && control.IsEffectivelyVisible);
                 Assert.DoesNotContain(card.GetVisualDescendants().Concat(host.Panel.GetVisualDescendants()).OfType<TextBlock>()
                     .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text ?? string.Empty), value =>
-                    value.Contains("Input size does not match", StringComparison.Ordinal) ||
+                    value.Contains("The Input size does not match.", StringComparison.Ordinal) ||
                     (value.Contains("length", StringComparison.OrdinalIgnoreCase) && !value.Contains("invalid-length-base.bin", StringComparison.Ordinal)) ||
                     value.Contains("selected BIN", StringComparison.Ordinal) || value.Contains("not accepted", StringComparison.Ordinal) ||
                     value.Contains("cannot", StringComparison.Ordinal) || value.Contains("does not", StringComparison.Ordinal));
@@ -94,7 +94,7 @@ public sealed partial class CtrlRamIssueTests
             int count = normalUnreadable ? 2 : 1;
             IssueListItem[] errors = [.. List(host).Model!.Issues.Where(item => item.Severity == IssueListSeverity.Error)];
             Assert.Equal(count, errors.Sum(static issue => issue.OccurrenceCount));
-            Assert.All(errors, issue => Assert.Equal(useChinese ? "無法讀取輸入檔" : "Input file cannot be read", issue.Sentence));
+            Assert.All(errors, issue => Assert.Equal(useChinese ? "無法讀取所選 BIN。" : "The selected BIN could not be read.", issue.Sentence));
             Assert.Equal(normalUnreadable ? ["Normal CtrlRAM", "VN CtrlRAM"] : ["VN CtrlRAM"],
                 errors.SelectMany(static issue => issue.LocationChips).Order(StringComparer.Ordinal));
             Assert.DoesNotContain(List(host).Model!.Issues, item => item.DetailLines.Contains(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted));

@@ -237,7 +237,7 @@ public sealed partial class SavedRuleCliCommandTests
 
         Assert.Equal(0, global.ExitCode);
         Assert.Equal(64, merge.ExitCode);
-        const string runUsage = "nvt_fw_combiner run <rule.json> --slot <name>=<path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--inx-footer <method>] [--report <path>] [--allow-global-scripts] [--allow-script-length-change] [--skip-global-script <name>=<sha256> ...]";
+        const string runUsage = "nvt_fw_combiner run <rule.json> --slot <name>=<path> [--slot ...] [--output <path> | --bundle-parent <existing-directory> [--bundle-name <plain-folder-name>]] [--inx-footer <method|off>] [--report <path>] [--allow-global-scripts] [--allow-script-length-change] [--skip-global-script <name>=<sha256> ...]";
         CliRunResult run = await RunCliAsync(["run", "--help"]);
         Assert.Equal(0, run.ExitCode);
         Assert.Equal($"Usage:{Environment.NewLine}  {runUsage}{Environment.NewLine}", run.Output);

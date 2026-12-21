@@ -54,19 +54,36 @@ public sealed record GeneralMergeInitializerInput(
             return false;
         }
 
-        byte fillByte = GeneralMergeOutputInitializer.DefaultFillByte;
-        bool hasFillByte = !string.IsNullOrWhiteSpace(FillByteText);
-        long parsedFillByte = 0;
-        if (hasFillByte &&
-            (!AuthoringByteRangeCodec.TryParseNonNegativeLong(
-                    FillByteText,
-                    out parsedFillByte) ||
-             parsedFillByte > byte.MaxValue))
+        if (!TryResolveFillByte(FillByteText, out byte fillByte, out issue))
         {
             initializer = null;
             issue = new CompositionIssue(
+                issue!.Code,
+                $"Customized {issue.Message}",
+                issue.OperationId,
+                issue.Severity);
+            return false;
+        }
+
+        initializer = new GeneralMergeOutputInitializer(capacity, fillByte);
+        return true;
+    }
+
+    /// <summary>Resolves the shared optional merge fill text into one byte.</summary>
+    public static bool TryResolveFillByte(string? text, out byte fillByte, out CompositionIssue? issue)
+    {
+        fillByte = GeneralMergeOutputInitializer.DefaultFillByte;
+        bool hasFillByte = !string.IsNullOrWhiteSpace(text);
+        long parsedFillByte = 0;
+        if (hasFillByte &&
+            (!AuthoringByteRangeCodec.TryParseNonNegativeLong(
+                    text,
+                    out parsedFillByte) ||
+             parsedFillByte > byte.MaxValue))
+        {
+            issue = new CompositionIssue(
                 GeneralMergeInitializerIssueCodes.FillByteInvalid,
-                "Customized Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.",
+                "Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.",
                 "fill-byte");
             return false;
         }
@@ -76,7 +93,6 @@ public sealed record GeneralMergeInitializerInput(
             fillByte = checked((byte)parsedFillByte);
         }
 
-        initializer = new GeneralMergeOutputInitializer(capacity, fillByte);
         issue = null;
         return true;
     }
