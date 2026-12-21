@@ -104,7 +104,7 @@
                       <TextBlock
                           Grid.Row="1"
                           Classes="captionText"
-                          Text="{Binding LoadedReport.HexDiff.AvailabilityDetail}"
+                          Text="{Binding LoadedReport.HexDiff.AvailabilitySummary}"
                           TextWrapping="Wrap" />
                       <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="7">
                         <TextBlock

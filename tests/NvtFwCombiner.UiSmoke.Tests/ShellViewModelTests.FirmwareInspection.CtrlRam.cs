@@ -95,10 +95,10 @@ public sealed partial class CtrlRamWorkflowTests
     /// </summary>
     [Theory]
     [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", "0x37000 / 0x40000",
-        "Actual: 225,281 bytes (0x37001)", "實際：225,281 bytes (0x37001)")]
+        "Actual: 225,281 bytes (0x37001)", "實際：225,281 位元組 (0x37001)")]
     [InlineData("NT51929", "nt51929-fw200-single-auto-prj-594-20260717", "0x40000",
-        "Actual: 262,145 bytes (0x40001) · Allowed: 262,144 bytes (0x40000)",
-        "實際：262,145 bytes (0x40001) · 允許：262,144 bytes (0x40000)")]
+        "Actual: 262,145\u00A0bytes (0x40001) · Allowed: 262,144\u00A0bytes (0x40000)",
+        "實際：262,145\u00A0位元組 (0x40001) · 允許：262,144\u00A0位元組 (0x40000)")]
     public async Task BaseWithTrailingByteDoesNotEscapeTheInspectionTask(
         string ic, string caseId, string accepted, string englishFacts, string chineseFacts)
     {

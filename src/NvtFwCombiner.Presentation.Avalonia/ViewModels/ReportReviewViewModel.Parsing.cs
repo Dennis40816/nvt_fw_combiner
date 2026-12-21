@@ -188,16 +188,25 @@ internal sealed partial class ReportReviewViewModel
             "info" => text.Get("InfoLabel"),
             _ => severity,
         };
-        List<ReportLineFactViewModel> facts = [new(text.Get("ReportCode"), code, isTechnical: true)];
+        List<ReportLineFactViewModel> facts = [];
         if (evidence is not null)
         {
             facts.Add(new(text.Get("InputWord"), evidence.AddressSpaceId, isTechnical: true));
         }
         facts.Add(new(text.Get("ReportStep"), operationId, isTechnical: true));
-        return new ReportLineViewModel(code, help?.Detail ?? message, operationId,
-            codeBlock: help is not null ? message : string.Empty,
+        string summary = help?.Title ?? CreateNextStepTitle(new ReportLineViewModel(code, string.Empty, operationId), language);
+        if (summary == text.Get("ReportStartWithIssue"))
+        {
+            summary = text.Get(severity == "warning" ? "ReportUnknownWarning" : "ReportUnknownIssue");
+        }
+        return new ReportLineViewModel(code, code == CompositionIssueCodes.InputAddressSpaceLengthMismatch
+            ? (evidence is null ? string.Empty : string.Join(Environment.NewLine, help!.Value.Detail.Split(Environment.NewLine).Skip(1)) + Environment.NewLine)
+                + text.Get("ReportFixInputSizeHint")
+            : help?.Detail ?? text.Format("ReportUnknownIssueHint", operationId), operationId,
+            codeBlock: $"{text.Get("ReportCode")}{(language == ShellLanguage.ChineseTraditional ? "：" : ": ")}{code}\n{message}",
             codeBlockLabel: text.Get("ReportOriginalDiagnostic"), severity: severity,
-            issueSummary: help?.Title ?? string.Empty, badges: [new(badge)], facts: facts);
+            issueSummary: summary, badges: [new(badge)], facts: facts,
+            diagnosticEvidence: evidence);
     }
 
     private static (string Code, long Actual, long[] Expected)? ParseDpWarningFacts(JsonElement root)
