@@ -997,6 +997,9 @@ Review Build status.</value>
   <data name="FirmwareFooterMethodLabel" xml:space="preserve">
     <value>INX Footer method</value>
   </data>
+  <data name="FirmwareFooterNotSupportedLabel" xml:space="preserve">
+    <value>Not supported</value>
+  </data>
   <data name="FirmwareFooterTimeLabel" xml:space="preserve">
     <value>INX Footer time</value>
   </data>
