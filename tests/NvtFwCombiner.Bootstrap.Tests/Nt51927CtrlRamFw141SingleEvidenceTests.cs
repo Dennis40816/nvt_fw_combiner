@@ -1,11 +1,10 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.CliGoldenByteEvidence;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -105,7 +104,7 @@ public sealed class Nt51927CtrlRamFw141SingleEvidenceTests
 
         using var v2Report = JsonDocument.Parse(CompositionRunReportJson.Serialize(v2));
         AssertReportIdentity(v2Report.RootElement, expectedProfileId, icId);
-        AssertProcessEvidence(v2Report.RootElement, expectedProcessorId, icId);
+        AssertProcessEvidence(v2Report.RootElement, expectedProcessorId, ExpectedArguments(icId));
         Assert.Equal(Hash(ownerCase.Expected.Bytes), Hash(File.ReadAllBytes(referencePath)));
         Assert.All(
             ownerCase.Artifacts,
@@ -203,52 +202,6 @@ public sealed class Nt51927CtrlRamFw141SingleEvidenceTests
             range => Assert.Equal(4, differences.Count(index => index >= range.Start && index < range.EndExclusive)));
     }
 
-    private static void AssertReportIdentity(JsonElement report, string expectedProfileId, string icId)
-    {
-        Assert.Equal(expectedProfileId, ReadProfileId(report));
-        Assert.Equal(icId, report.GetProperty("IcId").GetString());
-        Assert.Equal("ctrlram-replace", report.GetProperty("ModeId").GetString());
-        Assert.Equal("ctrlram-replace", report.GetProperty("ExperienceId").GetString());
-        Assert.Equal("Replace", report.GetProperty("CompositionKind").GetString());
-    }
-
-    private static void AssertProcessEvidence(
-        JsonElement report,
-        string expectedProcessorId,
-        string icId)
-    {
-        JsonElement session = ReadProcessorSession(report);
-        Assert.Equal(expectedProcessorId, session.GetProperty("ProcessorId").GetString());
-        Assert.Equal("legacy-combiner-1.14.0", session.GetProperty("ToolBindingId").GetString());
-        Assert.Equal("Succeeded", session.GetProperty("Status").GetString());
-        Assert.Equal(ExpectedArguments(icId), ReadArguments(session));
-    }
-
-    private static JsonElement ReadProcessorSession(JsonElement report)
-    {
-        return Assert.Single(
-            report.GetProperty("Operations").EnumerateArray(),
-            operation => StringComparer.Ordinal.Equals(
-                operation.GetProperty("Kind").GetString(),
-                "RunExternalProcessor"));
-    }
-
-    private static string[][] ReadArguments(JsonElement session)
-    {
-        return [
-            .. session.GetProperty("ExecutedCommands").EnumerateArray().Select(command =>
-            {
-                string workingDirectory = command.GetProperty("WorkingDirectory").GetString()!;
-                return command.GetProperty("Arguments").EnumerateArray()
-                    .Select(argument => argument.GetString()!)
-                    .Select(argument => Path.IsPathRooted(argument)
-                        ? Path.GetRelativePath(workingDirectory, argument).Replace('\\', '/')
-                        : argument.Replace('\\', '/'))
-                    .ToArray();
-            }),
-        ];
-    }
-
     private static string[][] ExpectedArguments(string icId)
     {
         string firmware = $"output/{icId.ToLowerInvariant()}_fw.bin";
@@ -317,16 +270,6 @@ public sealed class Nt51927CtrlRamFw141SingleEvidenceTests
     private static string Hash(ReadOnlySpan<byte> bytes)
     {
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-    }
-
-    private sealed class PassThroughProcessor : IExternalProcessor
-    {
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
     }
 
     private sealed record OwnerCase(
