@@ -35,7 +35,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 2. Output layouts are easier to inspect
 
 - Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
-- Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. The first time you open the detail view, it selects the largest part. You can zoom in on CtrlRAM and switch banks.
+- Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. You can zoom in on CtrlRAM and switch banks.
 - The NT51923 multi-chip layout now shows both DIFF CtrlRAM regions. Both use the same DiffDLM file.
 - The NT51951 AB layout now names the smaller DP areas within both banks, including customer information, the DP header backup and LDC areas. This changes the display, not the output bytes.
 - The CtrlRAM Replace verification notice now has an opaque background so you can read it over the page.
@@ -48,7 +48,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 3. Input problems show the file and location to check
 
-- Before → After: Desktop now lists blocking input errors together in Issues. Select a byte location to open a read-only Hex view. Merge shows each warning separately when you confirm the output.
+- Before → After: Desktop now groups blocking input errors in Issues. In Customized Merge, also check the mapping rows for errors. Select a byte location to open a read-only Hex view. Merge shows each warning separately when you confirm the output.
 - In a wide window, Merge shows Issues beside Build. In a narrow window, it moves Issues to the bottom. An expanded issue stays open through refreshes and language changes until the issue clears.
 - When Issues explains an error, the input card shows a red Error marker and the layout shows a count. An AB chip-count mismatch counts once across DP_AB, TPA and TPB. Errors without an Issues entry keep their explanation on the card.
 - A short input message identifies the blocked step and its planned output range. A CtrlRAM Base size error shows the actual and allowed lengths. Desktop explains minimum Common FW requirements in the selected language.
@@ -57,7 +57,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 - Affected: Merge and CtrlRAM Replace inspection, issue lists and output confirmation.
 - Support status: Error reporting does not change which ICs can be used.
-- Compatibility: Opening an issue location does not modify its source file. File names retain underscores, and short BIN messages name the affected file.
+- Compatibility: Opening an issue location does not modify its source file. File names retain underscores, and short BIN messages name the affected input.
 - Verification: Existing tests cover issue grouping, source locations, Hex navigation and confirmation warnings.
 - Limitations: A problem without a known byte location cannot offer a Hex location.
 
@@ -230,7 +230,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
 - Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
-- Compatibility: Enabling the footer changes output bytes, length and naming. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
+- Compatibility: Enabling the footer changes output bytes and naming. Adding a new footer increases the length; replacing an existing Base footer can leave the length unchanged. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
 - Verification: Tests cover footer calculation, Base detection, replacement, output names and an NT51929 complete-output reference comparison.
 - Limitations: A footer does not certify the rest of the image. Check unverified combinations before production use.
 
@@ -281,7 +281,7 @@ The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and
 
 ### Removed
 
-- The unused saved-rule save lifecycle, storage, file service and step editor are removed. `saved-rule validate` and `saved-rule mappings` are unchanged.
+- The unused saved-rule save lifecycle, storage, file service and step editor are removed. `saved-rule validate` and `saved-rule mappings` remain available and also accept 3.0 rules.
 
 ## [1.3.0-g.1] - Unreleased
 
