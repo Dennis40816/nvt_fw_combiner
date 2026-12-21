@@ -8,11 +8,9 @@
  },
  "repos": {
   "nfc": {
-   "tokens": 844,
-   "commit": "4aca0cbb29eb76147ac00a9edf95330ce6f687cd",
+   "tokens": 194,
+   "commit": "cb1d715620d529bc72dd33c1e92540bfe5353815",
    "files": {
-    "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareRouteCompilation.PublishedPlan.cs": 156,
-    "src/NvtFwCombiner.Profiles/Composition/BankReferenceAdmission.cs": 494,
     "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceTranslation.cs": 194
    }
   }
