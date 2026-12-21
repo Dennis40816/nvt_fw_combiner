@@ -1,6 +1,6 @@
 # BUG-20261221-ldc-bank-child-labels: LDC bank rows inherited DP region names
 
-Status: fixed locally; not committed or integrated.
+Status: fixed by the pull request of `feature/1.3.0/n109-ldc-bank-label`; the owner chose this on 2026-12-21.
 Severity: P2
 Found: 2026-12-21, owner-reported N-109 follow-up at f4151bf70f5b2e213f8df311d4bb301457a07405.
 Where: OutputLayoutNodeViewModel and OutputLayoutPanelModel input-title projection.
