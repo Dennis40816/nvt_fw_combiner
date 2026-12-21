@@ -83,7 +83,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 6. AB Merge saves the TP file in the output folder
 
 - An input copy with the same name as the TP output now receives a suffix, so both files can be saved in the bundle. With `--loose-files`, the CLI lists the TP file alongside the primary output. The report records both output hashes.
-- Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF`. The FlashCode is unchanged.
+- Before → After: Every normal AB Merge now also saves a TP file named `NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin`. It contains TP A and TP B in their AB positions, with the rest filled with `0xFF` by default. The FlashCode is unchanged.
 - Affected: Normal AB Merge for every available IC, in Desktop and the command line. Both now default to an output folder named after the FlashCode, containing the FlashCode, TP file and copies of the selected inputs. On supported builds, `--include-a-flashcode` adds an A FlashCode to the folder or beside the loose files.
 - Support status: Available ICs and Dummy DP availability are unchanged.
 - Compatibility: An explicit Dummy build defaults to a single file. The CLI creates the folder in the current directory unless you specify `--bundle-parent`. Use `--loose-files` for separate files. A normal build requires this option when you specify `--output`. An existing output folder receives a numbered sibling instead of being overwritten.
@@ -102,7 +102,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 8. The command line offers more build choices and removes General Replace
 
 - Before → After: Use `workflows list` to find CLI workflows, then add `--workflow` with one of the listed IDs to see that workflow's ICs, AB topologies and CtrlRAM slot IDs. General Replace preview and build commands now return an unknown-command error.
-- Affected: `ab-merge` preview and build accept `--dp-mode dummy --acknowledge-non-tp-ff` in place of `--dp-ab`. Supply both TP files. Dummy DP starts with `0xFF` outside the TP areas.
+- Affected: `ab-merge` preview and build accept `--dp-mode dummy --acknowledge-non-tp-ff` in place of `--dp-ab`. Supply both TP files. Dummy DP starts with `0xFF` outside the TP areas by default.
 - Support status: The selected IC and Base BIN determine which CtrlRAM banks you can edit. These command-line choices do not certify additional ICs.
 - Compatibility: Use `ctrlram-replace` with `--bank a`, `--bank b` or `--bank both` for an AB Base. Omitting the option keeps the default selection. A-only output is unavailable for NT51950 and NT51951; Desktop explains why, and the command line refuses that choice.
 - Verification: Tests cover workflow discovery, Dummy acknowledgement, bank selection, version arguments and removed commands.
@@ -196,7 +196,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: NT51951 AB Merge refused an LDC BIN. Its normal AB Merge now accepts one and copies the declared primary and additional LDC areas from that file.
 - Affected: NT51951 AB Merge, normal and Dummy DP, in Desktop and with `--ldc <path>` on `ab-merge preview` or `ab-merge build`.
 - Support status: AB Merge with an LDC BIN remains unverified.
-- Compatibility: Without an LDC BIN, AB output bytes are unchanged. The LDC BIN must cover all required areas, and TP A and TP B must declare the same IC count, or the run is refused.
+- Compatibility: Without an LDC BIN, AB output bytes are unchanged. The LDC BIN must cover all required areas, and TP A and TP B must declare the same IC count, or the run is refused. AB images in the Desay format do not accept an LDC BIN.
 - Verification: Tests compare NFC's output without an LDC BIN plus the declared LDC copies. No independent reference output exists for AB Merge with an LDC BIN.
 - Limitations: Check the output before production use.
 
@@ -231,7 +231,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 - Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
 - On the Base card, an INX footer method other than `0x0` now shows its code with a warning mark and the hint that it is not supported.
-- Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields.
+- Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields. On the command line, `--inx-footer <method|off>` selects a footer method or turns the footer off.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
 - Compatibility: Enabling the footer changes output bytes and naming. Adding a new footer increases the length; replacing an existing Base footer can leave the length unchanged. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
 - Verification: Tests cover footer calculation, Base detection, replacement, output names and an NT51929 complete-output reference comparison.
