@@ -60,7 +60,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(summary.Bounds.Height > 0);
             Assert.Equal(TextWrapping.Wrap, summary.TextWrapping);
             Assert.All(summary.TextLayout.TextLines, static line => Assert.False(line.HasCollapsed));
-            Assert.Contains(chinese ? "無法讀取輸入檔" : "Input file cannot be read", summary.Text, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "無法讀取所選 BIN。" : "The selected BIN could not be read.", summary.Text, StringComparison.Ordinal);
             Assert.Contains(chinese ? "警告：" : "Warning:", presentation.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
 
             Assert.True(host.TryGetResource("ReportIssueRowTemplate", host.RequestedThemeVariant, out object? issueTemplate));

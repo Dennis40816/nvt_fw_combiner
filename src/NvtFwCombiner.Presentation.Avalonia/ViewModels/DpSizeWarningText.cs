@@ -13,13 +13,14 @@ internal static class DpSizeWarningText
         string? expected = expectedOuterLengths?.Count is > 0
             ? string.Join(" / ", expectedOuterLengths.Select(length => length.ToString("N0", CultureInfo.CurrentCulture)))
             : null;
-        string summary = (expected, actualLength) switch
+        string? facts = (expected, actualLength) switch
         {
-            (null, null) => text.Get("DpSizeMismatch"),
+            (null, null) => null,
             (null, _) => text.Format("DpSizeActual", actual),
             (_, null) => text.Format("DpSizeExpected", expected),
             _ => text.Format("DpSizeActualAndExpected", actual, expected),
         };
-        return (summary, text.Format("DpSizeWarningDetail", summary));
+        string action = text.Get("DpSizeWarningAction");
+        return (text.Get("DpSizeMismatch"), facts is null ? action : facts + Environment.NewLine + action);
     }
 }

@@ -139,13 +139,13 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public string GlobalBuildBlockerText => IsRefreshInProgress
         ? Text.Get("BuildPausedDuringRefresh")
         : GlobalBuildBlocker is { } blocker
-            ? $"{Text.GetSystemDiagnosticMessage(blocker)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
+            ? $"{(Text.FindSystemDiagnosticMessage(blocker, forBuildStatus: true) ?? blocker.Message)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
 
     /// <summary>Compact canonical catalog state and identity.</summary>
     public string CatalogSummary => Current.CatalogVersion is null
         ? Text.GetCatalogStateLabel(Current.CatalogState)
-        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} · {Current.CatalogVersion}";
+        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} 繚 {Current.CatalogVersion}";
 
     /// <summary>Compact external-tool publication state, work inventory, and generation.</summary>
     public string ExternalEnvironmentSummary =>
