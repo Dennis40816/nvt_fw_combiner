@@ -282,6 +282,54 @@ def expect_named_dp_regions(source, family_source=None):
         family_source.root = node_from(families, 1)
 
 
+# NT51951 Standard Merge names the LDC bytes after BASE was frozen. The 0x42000 page between the two parts stays unnamed.
+# (id, start, end, kind, owner) inside the frozen unmapped suffix, which now starts where the last one ends.
+STANDARD_MERGE_LDC_REGIONS = (
+    ("unmapped-before-ldc", 0x38000, 0x41000, "unmapped", "unknown"),
+    ("ldc-primary-low", 0x41000, 0x42000, "data", "ldc"),
+    ("unmapped-between-ldc", 0x42000, 0x43000, "unmapped", "unknown"),
+    ("ldc-primary-high", 0x43000, 0x5E000, "data", "ldc"),
+)
+LDC_SUFFIX_START = 0x5E000
+
+
+def expect_standard_merge_ldc_regions(source, family_source):
+    """Adds the LDC ranges to the frozen NT51951 Standard Merge layouts and gives their maps their own DP sets."""
+    document = source.root.plain()
+    families = family_source.root.plain()
+    [family] = [family for family in families["metadata-families"]
+                if family["source-path"].endswith("/nt51950-nt51951-dp-perspective.json")]
+    declared = json.loads(family["document-json"])
+    for size in ("512k", "1024k"):
+        [layout] = [layout for layout in document["layouts"] if layout.get("id") == f"nt51951-standard-merge-{size}"]
+        [at] = [index for index, region in enumerate(layout["regions"]) if region["id"] == "unmapped-suffix"]
+        suffix = layout["regions"][at]
+        assert suffix["start"] == "0x38000", suffix
+        layout["regions"][at:at + 1] = [
+            {**suffix, "id": name, "start": f"0x{start:X}", "end": f"0x{end:X}", "kind": kind, "owner": owner}
+            for name, start, end, kind, owner in STANDARD_MERGE_LDC_REGIONS
+        ] + [{**suffix, "start": f"0x{LDC_SUFFIX_START:X}"}]
+
+        [shared] = [item for item in declared["regionSets"] if item["regionSetId"] == f"dp-perspective-{size}"]
+        own = copy.deepcopy(shared)
+        own["regionSetId"] = f"nt51951-dp-perspective-{size}"
+        [at] = [index for index, region in enumerate(own["regions"]) if region["regionId"] == "unmapped-suffix"]
+        suffix = own["regions"][at]
+        end = suffix["range"]["start"] + suffix["range"]["length"]
+        assert suffix["range"]["start"] == 0x38000, suffix
+        own["regions"][at:at + 1] = [
+            {**suffix, "regionId": name, "owner": owner, "kind": kind,
+             "range": {"start": start, "length": stop - start}}
+            for name, start, stop, kind, owner in STANDARD_MERGE_LDC_REGIONS
+        ] + [{**suffix, "range": {"start": LDC_SUFFIX_START, "length": end - LDC_SUFFIX_START}}]
+        declared["regionSets"].append(own)
+        [image] = [image for image in declared["imageMaps"] if image["mapId"] == f"nt51951-standard-merge-{size}"]
+        image["regionSetIds"][image["regionSetIds"].index(f"dp-perspective-{size}")] = own["regionSetId"]
+    family["document-json"] = json.dumps(declared)
+    source.root = node_from(document, 1)
+    family_source.root = node_from(families, 1)
+
+
 def renamed(raw):
     for old, new in RENAMED:
         raw = raw.replace(old.encode(), new.encode())
@@ -399,6 +447,7 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         expect_dp_operation_regions(path, source)
     expect_named_dp_regions(frozen["parts/nt51951.facts.yaml"])
     expect_named_dp_regions(frozen["ic/nt51951.yaml"], frozen["ic/nt51950.yaml"])
+    expect_standard_merge_ldc_regions(frozen["ic/nt51951.yaml"], frozen["ic/nt51950.yaml"])
     checker.expand_sources(frozen)
     frozen = {path: expected_tp_families(expected_standard_merge(path, document.root.plain()))
               for path, document in frozen.items()}
