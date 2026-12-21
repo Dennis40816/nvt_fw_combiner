@@ -49,7 +49,7 @@ internal static partial class AbMergeCliCommandHandler
         CancellationToken cancellationToken)
     {
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
-            ExperienceIds.AbMerge, args, [.. InputOptionsByAddressSpace.Values, "--ab-topology", DpModeOption], [],
+            ExperienceIds.AbMerge, args, [.. InputOptionsByAddressSpace.Values, "--ab-topology", DpModeOption, "--fill"], [],
             [IncludeAFlashCodeOption, DummyAcknowledgementOption, LooseFilesOption], output, error).ConfigureAwait(false);
         if (options is null)
         {
@@ -84,6 +84,10 @@ internal static partial class AbMergeCliCommandHandler
             return UsageError;
         }
 
+        if (!options.TryResolveOutputFillByte(error, out byte outputFillByte))
+        {
+            return UsageError;
+        }
         if (!options.RequireOption("--profile", error, out string? selector))
         {
             return UsageError;
@@ -160,7 +164,7 @@ internal static partial class AbMergeCliCommandHandler
         }
 
         CompiledAuthoringSessionPreparation prepared = await services.AbMergeAuthoring.PrepareSessionAsync(
-            new AuthoringSessionState(ExperienceIds.AbMerge), icId, topology, inputs, dpMode, cancellationToken).ConfigureAwait(false);
+            new AuthoringSessionState(ExperienceIds.AbMerge) { OutputFillByte = outputFillByte }, icId, topology, inputs, dpMode, cancellationToken).ConfigureAwait(false);
         if (!prepared.Succeeded)
         {
             await CliCompositionRunSupport.PrintIssuesAsync(error, prepared.Issues.Count != 0 ? prepared.Issues :

@@ -822,6 +822,9 @@ class Tree:
                 name = "setting." + setting["id"]
                 if "default" in setting:
                     facts.setdefault(name, setting["default"])
+                elif setting["type"] == "fill-byte":
+                    # Independent parity evidence: omitted output fill remains FF.
+                    facts.setdefault(name, 0xFF)
                 if setting["type"] == "choice" and name in facts:
                     require(
                         facts[name] in setting["values"],
@@ -863,6 +866,8 @@ class Tree:
         link = selected[0]
         pid = link["plan"]
         plan = copy.deepcopy(plans[pid])
+        if plan["initial"]["kind"] == "blank":
+            plan["initial"].setdefault("fill", "0xFF")
         plan.pop("id", None)
         names = index(self.rules[rid]["naming"])
         require(

@@ -14,8 +14,9 @@ internal sealed partial class IcPublishedPlanBinding
         // The compiler owns that derivation; both fingerprints retain every
         // executable fact and no caller-supplied plan is rebound here.
         bool mapBound = selection.Plan.Traits.IsMapBound;
-        IcRuleCompileRequest templateRequest = !mapBound ? request : request with
+        IcRuleCompileRequest templateRequest = !mapBound ? request with { OutputFillByte = null } : request with
         {
+            OutputFillByte = null,
             Inputs = [.. request.Inputs.Select(input => input with
             {
                 Length = selection.Layout.SourceEnvelope is { } envelope && input.SlotId == envelope.Binding.SourceSlotId
@@ -38,7 +39,8 @@ internal sealed partial class IcPublishedPlanBinding
         IcCompiledRulePlan templatePlan = ((IcFileResult<IcCompiledRulePlan>.Success)template).Value;
         IcPublishedPlanAdmission admission = Admit(route, declaration, templatePlan.Plan, selection.Facts, catalog);
         if (admission.Binding is null || (request.Inputs.SequenceEqual(templateRequest.Inputs) &&
-            selection.Facts.SequenceEqual(templateSelection.Facts)))
+            selection.Facts.SequenceEqual(templateSelection.Facts) &&
+            (request.OutputFillByte is null || request.OutputFillByte == templatePlan.Plan.OutputInitialization.FillByte)))
         {
             return new IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)>.Success((templatePlan, admission));
         }
