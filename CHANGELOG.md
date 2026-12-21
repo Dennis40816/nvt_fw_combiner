@@ -37,7 +37,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
 - Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. You can zoom in on CtrlRAM and switch banks.
 - The NT51923 multi-chip layout now shows both DIFF CtrlRAM regions. Both use the same DiffDLM file.
-- The NT51951 AB layout now names the smaller DP areas within both banks, including customer information, the DP header backup and LDC areas. This changes the display, not the output bytes.
+- The NT51951 AB output layout labels the DP areas before and after TP in both banks. This changes the display, not the output bytes.
 - The CtrlRAM Replace verification notice now has an opaque background so you can read it over the page.
 
 - Affected: Merge and CtrlRAM Replace output layout displays.
@@ -73,7 +73,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 5. Firmware information can be read when the end marker has moved
 
 - Before → After: Firmware information could be unreadable when the expected TP end-marker position did not contain the marker. NFC now checks the permitted TP area for a valid marker when the expected position misses. This allows firmware information to be read for those inputs instead of failing solely because of the old position.
-- Affected: TP inspection and firmware-version handling in the applicable Merge and CtrlRAM Replace operations, including multi-chip and NT51925 version edits.
+- Affected: Reading TP information when the end marker has moved within the permitted TP area. NT51950 and NT51951 Standard Merge can build with such a TP input and show a warning. A moved marker never permits a version edit, and CtrlRAM Replace can refuse such a Base.
 - Support status: Finding a marker does not certify a new IC or firmware layout.
 - Compatibility: Multi-chip and NT51925 CtrlRAM builds now accept version edits when the version fields are writable. The search stays within the permitted TP area. Inputs without one valid, unambiguous result are refused where that information is required.
 - Verification: Existing tests cover fallback positions, missing or ambiguous markers, bank-specific reads and refused version writes.
@@ -162,7 +162,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 14. Managed starts and external-tool failures retain better diagnostics
 
-- Fixed: Removing an incomplete managed installation can be interrupted after some program files are deleted. The next start then said that automatic recovery was not safe, and the files had to be removed by hand. The start now recognizes the remaining files and offers the removal again. Recovery now looks for the saved installation record in the matching version folder. 1.2.0 and 1.2.1 have the same defect.
+- Fixed: Removing an incomplete managed installation can be interrupted after some program files are deleted. The next start then said that automatic recovery was not safe, and the files had to be removed by hand. The next start now usually recognizes the remaining files and offers the removal again. If the interruption hits the last stage of clearing a temporary folder, it does not, and you may need to remove that folder by hand. Recovery now looks for the saved installation record in the matching version folder. 1.2.0 and 1.2.1 have the same defect.
 
 - Before → After: Starting a managed process could leave an inconsistent state in some cases, installation conflicts could lose the failing step, and collecting an external tool's output could stall a build. The merged fixes close those cases, retain the failing installation step and collect process output independently. This makes failures easier to diagnose and avoids the reproduced output-collection stall.
 - Affected: Managed application startup, installation diagnostics and builds using external tools.
