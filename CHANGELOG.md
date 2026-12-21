@@ -30,7 +30,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Support status: Experimental. This change does not certify NT51925 for production use.
 - Compatibility: NT51925 output names always include `_UNVERIFIED`, and a custom output file name is refused. For Common FW 2.0.0 DP/CtrlRAM Replace, the chip count comes from the Base BIN.
 - Verification: Tests cover layout selection, chip count, replacement and the filename marker. One Common FW 2.0.0 Standard Merge case compares the entire BIN with a reference output.
-- Limitations: The Common FW 2.0.0 replacement comparison allows differences in four CRC words. Other combinations lack equivalent reference comparisons. Check the output before production use. AB Merge is unavailable for NT51925.
+- Limitations: The Common FW 2.0.0 replacement comparison allows differences in four CRC words. Other combinations lack equivalent reference comparisons. Check the output before production use. AB Merge is unavailable for NT51925. The nine NT51925 combinations have no 1.2.1 comparison because that version cannot build them (comparison record `RP-1.3.0-02`).
 
 #### 2. Output layouts are easier to inspect
 
@@ -253,7 +253,7 @@ Source BINs remain read-only during composition. Importing a script does not aut
 ### Known issues
 
 - NT51925 and NT51928BT remain experimental. NT51925 Common FW 2.0.0 DP/CtrlRAM Replace can differ from its reference output in four CRC words. NT51928BT has no independent reference output and still needs firmware-owner review.
-- Available means you can select the operation. Some operations lack an independent reference output. Comparison with 1.2.1 also omits some AB-image replacement and multi-chip AB Merge cases, and cannot cover the newly added ICs.
+- Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`). The three Standard Merge routes of NT51928BT have no 1.2.1 comparison because 1.2.1 cannot build that IC (comparison record `RP-1.3.0-03`).
 - NT51951 builds with an LDC BIN and most optional checksum-footer combinations remain unverified. The LDC version location for 2 ICs still needs confirmation with a real sample.
 
 ### Upgrade and rollback
