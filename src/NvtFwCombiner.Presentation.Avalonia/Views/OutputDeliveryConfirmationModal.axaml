@@ -22,7 +22,7 @@
       <Setter Property="BorderThickness" Value="2" />
     </Style>
   </UserControl.Styles>
-  <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="760" Margin="16" Padding="0"
+  <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="800" Margin="16" Padding="0"
           HorizontalAlignment="Center" VerticalAlignment="Center">
     <Grid RowDefinitions="Auto,*,Auto,Auto">
       <Border Padding="22,18,14,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
