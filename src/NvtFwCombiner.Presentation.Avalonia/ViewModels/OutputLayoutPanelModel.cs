@@ -19,7 +19,16 @@ internal sealed record OutputLayoutBankDisplay(bool IsViewingBankB, string BankA
 
 /// <summary>Host-owned display state and complete reason; no readiness is inferred by the panel.</summary>
 internal sealed record OutputLayoutNotice(OutputLayoutNoticeKind Kind, string Title, string Reason,
-    IReadOnlyList<CompositionIssueDetail>? Details = null);
+    IReadOnlyList<CompositionIssueDetail>? Details = null)
+{
+    internal bool AreDetailsListedIn(CompositionIssueSnapshot? snapshot)
+    {
+        return Details is { Count: > 0 } details && details.All(detail =>
+            snapshot?.Occurrences.Any(occurrence =>
+                occurrence.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning &&
+                occurrence.Details.Contains(detail)) == true);
+    }
+}
 
 /// <summary>A half-open display interval in the published address space.</summary>
 internal sealed record OutputLayoutDisplayRange(string Space, long Start, long EndExclusive)
