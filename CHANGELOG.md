@@ -37,6 +37,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Changed: CtrlRAM Replace is now named DP/CtrlRAM Replace in Desktop, CLI messages and reports. This rename adds no Initial Code or LDC merge operation and leaves the layout unchanged.
 - Before → After: The output layout replaces the coverage bar and popup. It shows the main input areas and where each one lands in the output. Select an area to see its details below the row. The first time you open the detail view, it selects the largest part. You can zoom in on CtrlRAM and switch banks.
 - The NT51923 multi-chip layout now shows both DIFF CtrlRAM regions. Both use the same DiffDLM file.
+- The NT51951 AB layout now names the smaller DP areas within both banks, including customer information, the DP header backup and LDC areas. This changes the display, not the output bytes.
 - The CtrlRAM Replace verification notice now has an opaque background so you can read it over the page.
 
 - Affected: Merge and CtrlRAM Replace output layout displays.
@@ -108,6 +109,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 
 #### 9. Reports, notifications and dialogs are clearer
 
+- Changed: Local-state and Saved Rule file errors now identify the problem, the affected file when known and what to try next. If preferences cannot be loaded, NFC uses defaults; if report history cannot be loaded, open the original report files. The local-state notice has a labeled Retry button, and its detail tooltip opens above the message.
 - Fixed: A report toast, such as the one after saving a report, now appears above the open report window instead of behind it. A notice that waits for an answer still stays under open windows.
 - Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
 - Fixed: The two switches in Settings > Appearance no longer show the English word "On" or "Off" in the Traditional Chinese window. Like the other switches in the app, they show the switch alone.
@@ -123,6 +125,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: The matrix exposed several technical status labels and its tooltips could flicker over the pointed cell. It now presents Available or Experimental and positions tooltips clear of the cell. Input details use a single detail entry and show at most three information items per row, and the inspection-failure card can be collapsed. You can review availability and firmware facts with less visual interruption.
 - The IC prompt tells you whether the file name or BIN header suggested a different IC. Its buttons name both choices.
 - In Hex Editor, applying a change after moving with the arrow keys now writes to the highlighted byte.
+- Hex Editor errors now show the entered value or selected path, relevant address or byte-count limits and a recovery step. An insert blocked by the BIN size limit shows the remaining space.
 - Affected: Support Matrix, input details, inspection messages and Hex Editor.
 - Support status: Simpler labels do not certify previously unverified outputs. Experimental outputs still require checking before use.
 - Compatibility: The Support Matrix now includes Customized Merge. Viewing the matrix does not change firmware bytes.
@@ -227,9 +230,20 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
 - Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.
-- Compatibility: Enabling the footer changes output bytes, length and naming. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method.
+- Compatibility: Enabling the footer changes output bytes, length and naming. DP/CtrlRAM Replace uses the recognized Base footer method unless you disable the footer or explicitly choose another permitted method. For a Base that already has a footer, Build Settings now shows an Append footer switch, enabled by default, and selects the detected method. Switching it off produces the payload without a footer. The size display shows the exact byte difference, and Cancel restores the opening choices.
 - Verification: Tests cover footer calculation, Base detection, replacement, output names and an NT51929 complete-output reference comparison.
 - Limitations: A footer does not certify the rest of the image. Check unverified combinations before production use.
+
+#### 22. Standard Merge and AB Merge can override the blank fill byte
+
+Pending approval: valid only after this change is merged; remove this sentence then.
+
+- Before → After: Standard Merge and AB Merge used their default blank fill without a command-line override. Their preview and build commands now accept `--fill <0x00..0xFF>`, as Customized Merge already does. For example, `--fill 0x00` fills otherwise blank output bytes with zero. Omitting it uses `0xFF`.
+- Affected: Command-line Standard Merge and AB Merge, including Dummy DP and the separate TP file saved by a normal AB build. The TP file uses the same selected fill outside its TP areas.
+- Support status: A fill override does not add IC support or certify the output.
+- Compatibility: The override applies only to that run and to blank output initialization. It does not replace mapped input bytes or change how empty bytes in an input are detected. AB Dummy names still use `Dummy`; reports record the selected fill. Replace continues to start from the Base BIN.
+- Verification: The change includes complete-output tests for Standard Merge and Dummy AB Merge with default, zero and other fill values, plus invalid-value checks.
+- Limitations: This adds no Desktop fill control for Standard Merge or AB Merge. Check outputs made with a non-default fill before use.
 
 ### Security
 
