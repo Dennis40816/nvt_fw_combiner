@@ -248,7 +248,7 @@ public sealed partial class MergeIssueProjectionTests
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
             string expected = text.GetSystemDiagnosticMessage(diagnostic);
             string separator = language == ShellLanguage.English ? " " : string.Empty;
-            Assert.Equal(expected, message.Headline + separator + message.Action);
+            Assert.Equal(expected.ReplaceLineEndings(separator), message.Headline + separator + message.Action);
             Assert.Equal(message.Headline, item.Sentence);
             Assert.DoesNotContain(code, message.Headline, StringComparison.Ordinal);
             Assert.DoesNotContain("Engine", message.Tooltip, StringComparison.Ordinal);

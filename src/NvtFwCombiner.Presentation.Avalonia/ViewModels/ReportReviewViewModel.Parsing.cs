@@ -200,8 +200,9 @@ internal sealed partial class ReportReviewViewModel
             summary = text.Get(severity == "warning" ? "ReportUnknownWarning" : "ReportUnknownIssue");
         }
         return new ReportLineViewModel(code, code == CompositionIssueCodes.InputAddressSpaceLengthMismatch
-            ? (evidence is null ? string.Empty : string.Join(Environment.NewLine, help!.Value.Detail.Split(Environment.NewLine).Skip(1)) + Environment.NewLine)
-                + text.Get("ReportFixInputSizeHint")
+            // The input help ends with the card's next step; the report keeps the facts and names its own.
+            ? string.Join(Environment.NewLine,
+                [.. help?.Detail.Split(Environment.NewLine).SkipLast(1) ?? [], text.Get("ReportFixInputSizeHint")])
             : help?.Detail ?? text.Format("ReportUnknownIssueHint", operationId), operationId,
             codeBlock: $"{text.Get("ReportCode")}{(language == ShellLanguage.ChineseTraditional ? "：" : ": ")}{code}\n{message}",
             codeBlockLabel: text.Get("ReportOriginalDiagnostic"), severity: severity,

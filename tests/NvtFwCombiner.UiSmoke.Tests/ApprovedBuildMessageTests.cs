@@ -7,22 +7,22 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Approved Build messages preserve Application blocker priority, details and availability.</summary>
 public sealed class ApprovedBuildMessageTests
 {
-    /// <summary>Approved blockers retain English details and diagnostic codes without exposing Chinese subject IDs.</summary>
+    /// <summary>Typed blockers choose localized sentences while diagnostic codes remain in the details card.</summary>
     [Theory]
-    [InlineData(false, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format settings are invalid or unreadable; review and save them in Settings.")]
-    [InlineData(true, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format 設定無效或無法讀取，請到「設定」檢查並儲存。")]
-    [InlineData(false, "capability.readiness.authoring-unavailable", CapabilityReadinessDimension.Authoring, CapabilityReadinessNextAction.SelectAvailableRoute, "The selected workflow is unavailable; choose another workflow.")]
-    [InlineData(true, "capability.readiness.authoring-unavailable", CapabilityReadinessDimension.Authoring, CapabilityReadinessNextAction.SelectAvailableRoute, "所選工作流程目前無法使用，請選擇其他工作流程。")]
-    [InlineData(false, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "The selected workflow cannot run; review the Build status or choose another workflow.")]
-    [InlineData(true, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "所選工作流程無法執行，請查看 Build 狀態或選擇其他工作流程。")]
-    [InlineData(false, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "An input is blocking Build; review the input cards and their required actions.")]
-    [InlineData(true, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "有輸入阻擋 Build，請查看輸入卡及其處理指示。")]
-    [InlineData(false, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build prerequisites are not ready; check the workflow selection and required inputs.")]
-    [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build 所需條件尚未就緒，請確認工作流程選擇及必要輸入。")]
-    [InlineData(false, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "A required external tool is not ready; select Refresh under System activity in Message Center.")]
-    [InlineData(true, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "必要的外部工具尚未就緒，請在訊息中心的「系統活動」按「重新整理」。")]
-    [InlineData(false, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "External tool status is not current; select Refresh under System activity in Message Center.")]
-    [InlineData(true, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "外部工具狀態尚未更新，請在訊息中心的「系統活動」按「重新整理」。")]
+    [InlineData(false, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format settings are invalid or unreadable.\nReview and save them in Settings.")]
+    [InlineData(true, "AB_FORMAT_CONFIGURATION_INVALID", CapabilityReadinessDimension.Configuration, CapabilityReadinessNextAction.ReviewConfiguration, "Event Buffer Format 設定無效或無法讀取。\n請到「設定」檢查並儲存。")]
+    [InlineData(false, "capability.readiness.authoring-unavailable", CapabilityReadinessDimension.Authoring, CapabilityReadinessNextAction.SelectAvailableRoute, "The selected workflow is unavailable.\nChoose another workflow.")]
+    [InlineData(true, "capability.readiness.authoring-unavailable", CapabilityReadinessDimension.Authoring, CapabilityReadinessNextAction.SelectAvailableRoute, "所選工作流程目前無法使用。\n請選擇其他工作流程。")]
+    [InlineData(false, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "The selected workflow cannot run.\nReview the Build status or choose another workflow.")]
+    [InlineData(true, "capability.readiness.execution-not-admitted", CapabilityReadinessDimension.Execution, CapabilityReadinessNextAction.ReviewCompilation, "所選工作流程無法執行。\n請查看 Build 狀態或選擇其他工作流程。")]
+    [InlineData(false, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "An Input is blocking Build.\nReview the Input cards and their next steps.")]
+    [InlineData(true, "capability.readiness.input-blocked", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.CorrectInput, "有輸入阻擋 Build。\n請查看輸入卡及其處理指示。")]
+    [InlineData(false, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build prerequisites are not ready.\nCheck the workflow selection and required Inputs.")]
+    [InlineData(true, "capability.readiness.input-pending", CapabilityReadinessDimension.Input, CapabilityReadinessNextAction.LoadRequiredInput, "Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。")]
+    [InlineData(false, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "A required external tool is not ready.\nSelect Refresh under System activity in Message Center.")]
+    [InlineData(true, "capability.readiness.runtime-dependency-blocked", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "必要的外部工具尚未就緒。\n請在訊息中心的「系統活動」按「重新整理」。")]
+    [InlineData(false, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "External tool status is not current.\nSelect Refresh under System activity in Message Center.")]
+    [InlineData(true, "capability.readiness.runtime-snapshot-stale", CapabilityReadinessDimension.RuntimeDependency, CapabilityReadinessNextAction.RefreshRuntimeDependencies, "外部工具狀態尚未更新。\n請在訊息中心的「系統活動」按「重新整理」。")]
     public void BlockerSentencePreservesAvailability(bool chinese, string code,
         CapabilityReadinessDimension dimension, CapabilityReadinessNextAction nextAction, string expected)
     {
@@ -39,10 +39,14 @@ public sealed class ApprovedBuildMessageTests
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
 
         Assert.Equal(expected, text.FormatCapabilityActionBlocker(blocker));
-        Assert.Equal(expected, card.Summary);
-        bool specific = code is "capability.readiness.input-blocked" or
-            "capability.readiness.runtime-dependency-blocked";
-        Assert.Equal(specific && !chinese ? blocker.Message : string.Empty, card.Action);
+        // Only the English card of these two blockers keeps the producer reason.
+        bool keepsReason = !chinese && code is CapabilityActionReadinessIssueCodes.InputBlocked or
+            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
+        ArgumentNullException.ThrowIfNull(expected);
+        string[] lines = expected.Split('\n');
+        Assert.Equal(keepsReason ? lines[0] : expected, card.Summary);
+        Assert.Equal(keepsReason ? blocker.Message + Environment.NewLine + lines[1] : string.Empty, card.Action);
+        Assert.Equal(keepsReason, card.VisibleText.Contains(blocker.Message, StringComparison.Ordinal));
         Assert.Equal(code, card.DiagnosticCode);
         Assert.True(card.IsError);
         Assert.True(card.IsBuildStatus);
@@ -58,8 +62,9 @@ public sealed class ApprovedBuildMessageTests
                 Assert.Same(next, second);
             });
         Assert.Equal(1, card.AdditionalBlockerCount);
-        string nextText = specific && !chinese ? $"{expected} ({next.Message})" : expected;
-        Assert.Equal(text.FormatAdditionalBuildBlockers(1, nextText), card.AdditionalBlockerText);
+        Assert.Equal(text.FormatAdditionalBuildBlockers(1,
+            keepsReason ? expected + Environment.NewLine + next.Message : expected), card.AdditionalBlockerText);
+        Assert.Equal(keepsReason, card.AdditionalBlockerText.Contains(next.Message, StringComparison.Ordinal));
         Assert.DoesNotContain(blocker.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.DoesNotContain(next.SubjectId, card.AutomationText, StringComparison.Ordinal);
         Assert.Equal("first", blocker.SubjectId);
@@ -70,8 +75,8 @@ public sealed class ApprovedBuildMessageTests
 
     /// <summary>The catalog diagnostic keeps its blocking severity and renders the complete sentence once.</summary>
     [Theory]
-    [InlineData(false, "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh.")]
-    [InlineData(true, "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。")]
+    [InlineData(false, "The capability catalog is unavailable.\nSelect Refresh under System activity in Message Center.")]
+    [InlineData(true, "無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。")]
     public void CatalogSentencePreservesBlockingSeverity(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -143,19 +148,22 @@ public sealed class ApprovedBuildMessageTests
         Assert.Equal(3, message.Split('\n').Length);
     }
 
-    /// <summary>Unrecognized codes use the original message and typed next action without guessing a cause.</summary>
+    /// <summary>Unrecognized codes use a localized generic reason and retain the typed next action and diagnostic code.</summary>
     [Theory]
-    [InlineData(false, "Load the required input.")]
+    [InlineData(false, "Load the required Input.")]
     [InlineData(true, "請載入必要輸入。")]
-    public void UnknownBlockerPreservesOriginal(bool chinese, string action)
+    public void UnknownBlockerUsesLocalizedFallback(bool chinese, string action)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var blocker = new CapabilityActionBlocker("unknown", CapabilityReadinessDimension.Input, "input",
             "Opaque detail 123 bytes", CapabilityReadinessNextAction.LoadRequiredInput);
         ShellTextResources text = ShellTextResources.For(language);
-        Assert.Equal(blocker.Message + " " + action, text.FormatCapabilityActionBlocker(blocker));
+        Assert.Equal(text.Get("BuildBlockerUnknown") + Environment.NewLine + action, text.FormatCapabilityActionBlocker(blocker));
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(
             new CapabilityActionAvailability([new RankedBlocker(0, blocker)]), [], text, false, string.Empty);
         Assert.Empty(card.Action);
+        Assert.Equal(blocker.Code, card.DiagnosticCode);
+        Assert.DoesNotContain(blocker.Message, card.VisibleText, StringComparison.Ordinal);
+        Assert.DoesNotContain(blocker.Code, card.VisibleText, StringComparison.Ordinal);
     }
 }

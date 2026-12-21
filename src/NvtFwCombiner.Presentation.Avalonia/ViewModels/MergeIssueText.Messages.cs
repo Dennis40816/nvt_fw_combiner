@@ -188,8 +188,8 @@ internal static partial class MergeIssueText
     private static IssueMessage SystemMessage(ActionableSystemDiagnostic diagnostic, ShellTextResources text)
     {
         string localized = text.FindSystemDiagnosticMessage(diagnostic) ?? text.Get("MergeIssueSystemDiagnostic");
-        // The shared localized diagnostic already contains a problem sentence followed by its remedy.
-        int end = text.UseOriginalEnglishText ? localized.IndexOf(". ", StringComparison.Ordinal) : localized.IndexOf('。');
+        // The shared localized diagnostic holds a problem sentence followed by its remedy, on one or two lines.
+        int end = localized.IndexOf(text.UseOriginalEnglishText ? '.' : '。', StringComparison.Ordinal);
         return end < 0 || end + 1 == localized.Length
             ? new(localized, null, null, null, null, null, text.Get("MergeIssueSystemDiagnosticAction"), diagnostic.Code)
             : new(localized[..(end + 1)], null, null, null, null, null, localized[(end + 1)..].Trim(), diagnostic.Code);
