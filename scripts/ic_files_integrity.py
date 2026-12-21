@@ -71,7 +71,7 @@ def _proof(checker, tree, file, binding, link, declaration):
                 and all('run' not in i for i in layout['integrity'])
                 and all(not plan[phase] for phase in ['pre', 'steps', 'post']),
                 'Customized Merge must have no automatic writers or processors' + fail)
-        require(plan['initial'] == {'kind': 'blank', 'fill': '0xFF', 'length': {'extent': 'output'}}
+        require({'fill': '0xFF', **plan['initial']} == {'kind': 'blank', 'fill': '0xFF', 'length': {'extent': 'output'}}
                 and layout['size'] == {'setting': 'requested-output-length'}
                 and plan['uses-inputs'] == ['source']
                 and plan['user-mappings'] == [{'input': 'source', 'root': 'output-image',
@@ -245,7 +245,7 @@ def overlay_proof(layout, plan, declaration, fail):
     require(not layout['banks'] and not layout.get('bank-processing')
             and not layout['checks']
             and all(step['kind'] == 'check-non-uniform' for step in plan['pre'])
-            and plan['initial']['kind'] == 'blank' and int(plan['initial']['fill'], 16) == 0xFF
+            and plan['initial']['kind'] == 'blank' and int(plan['initial'].get('fill', '0xFF'), 16) == 0xFF
             and plan['initial']['length'] == {'inputs': 'longest'},
             'IC header has an unproved writer' + fail)
     require(bool(plan['steps']), 'IC header has blank or unproved bytes' + fail)

@@ -8,20 +8,20 @@ public sealed partial class MergeIssueProjectionTests
 {
     /// <summary>Less common admission and authoring refusals reuse the same bilingual, range-free issue list.</summary>
     [Theory]
-    [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "The TP inputs do not share a compatible source layout. Select complete, compatible BINs.", "TP 輸入沒有相容的來源配置，請選擇完整且相容的 BIN。")]
-    [InlineData("AB_FORMAT_NOT_DECLARED", "AB format rules are unavailable for this IC. Review the IC profile.", "此 IC 沒有可用的 AB 格式規則，請確認 IC profile。")]
-    [InlineData("AB_FORMAT_CONFIGURATION_INVALID", "Save a valid Event Buffer Format configuration before continuing.", "請先儲存有效的 Event Buffer Format 設定。")]
-    [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP primary FWConfig is invalid. Select TP BINs with valid primary FWConfig data.", "TP 主要 FWConfig 無效，請選擇具有有效主要 FWConfig 資料的 TP BIN。")]
-    [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "Select the AB topology before continuing.", "請先選擇 AB 拓撲。")]
-    [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection. Review the IC selection.", "此 IC 不接受拓撲選項，請確認所選 IC。")]
-    [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No unique AB layout matches the format and topology. Review the IC profile.", "沒有唯一的 AB 配置符合格式與拓撲，請確認 IC profile。")]
-    [InlineData("AB_FORMAT_INPUT_INVALID", "The selected inputs do not match the AB input mode. Select the required inputs again.", "所選輸入與 AB 輸入模式不符，請重新選擇所需輸入。")]
-    [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "The detected AB format has no unique output route. Review the IC profile.", "偵測到的 AB 格式沒有唯一的輸出路徑，請確認 IC profile。")]
-    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The compiled AB layout differs from the admitted format. Inspect the inputs again.", "編譯的 AB 配置與通過檢查的格式不同，請重新檢查輸入。")]
-    [InlineData("AB_FORMAT_PUBLICATION_STALE", "The AB profile changed during inspection. Inspect the inputs again.", "AB profile 在檢查期間已變更，請重新檢查輸入。")]
-    [InlineData("upstream.compiler.refusal", "Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.", "Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。")]
+    [InlineData("AB_TP_SOURCE_GEOMETRY_INVALID", "The TP inputs do not share a compatible source layout. Select complete, compatible BINs.", "TP 輸入沒有相容的來源配置，請選擇完整且相容的 BIN。", null)]
+    [InlineData("AB_FORMAT_NOT_DECLARED", "AB format rules are unavailable for this IC", "此 IC 沒有可用的 AB 格式規則", "AbFormatNotDeclared")]
+    [InlineData("AB_FORMAT_CONFIGURATION_INVALID", "The Event Buffer Format configuration is invalid", "Event Buffer Format 設定無效", "AbFormatConfigurationInvalid")]
+    [InlineData("AB_FORMAT_PRIMARY_INVALID", "The TP FWConfig cannot be read", "無法讀取 TP 的 FWConfig", "AbPrimaryUnreadableNoInput")]
+    [InlineData("AB_FORMAT_TOPOLOGY_REQUIRED", "The AB topology has not been selected", "尚未選擇 AB 拓撲", "AbFormatTopologyRequired")]
+    [InlineData("AB_FORMAT_TOPOLOGY_UNEXPECTED", "This IC does not accept a topology selection", "此 IC 不接受拓撲選項", "AbFormatTopologyUnexpected")]
+    [InlineData("AB_FORMAT_MAP_UNAVAILABLE", "No unique AB layout matches the format and topology", "沒有唯一的 AB 配置符合格式與拓撲", "AbFormatMapUnavailable")]
+    [InlineData("AB_FORMAT_INPUT_INVALID", "The selected inputs do not match the AB input mode. Select the required inputs again.", "所選輸入與 AB 輸入模式不符，請重新選擇所需輸入。", null)]
+    [InlineData("AB_FORMAT_ROUTE_UNAVAILABLE", "The detected AB format has no unique output route", "偵測到的 AB 格式沒有唯一的輸出路徑", "AbFormatRouteUnavailable")]
+    [InlineData("AB_FORMAT_ROUTE_MISMATCH", "The compiled AB layout differs from the admitted format", "編譯的 AB 配置與通過檢查的格式不同", "AbFormatRouteMismatch")]
+    [InlineData("AB_FORMAT_PUBLICATION_STALE", "The AB profile changed during inspection", "AB profile 在檢查期間已變更", "AbFormatPublicationStale")]
+    [InlineData("upstream.compiler.refusal", "Merge cannot compile these inputs. Review the diagnostic code in Merge Issues.", "Merge 無法編譯這些輸入，請確認 Merge Issues 中的診斷代碼。", null)]
     public void AbPreCompilationRefusalsShareLocalizedRowsAndCardPlacement(
-        string code, string english, string chinese)
+        string code, string english, string chinese, string? resourceKey)
     {
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
@@ -34,6 +34,15 @@ public sealed partial class MergeIssueProjectionTests
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             Assert.Equal(IssueListSeverity.Error, item.Severity);
             Assert.Equal(sentence, item.Sentence);
+            if (resourceKey is not null)
+            {
+                IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
+                Assert.Equal(text.Get(resourceKey), message.Headline);
+                Assert.Equal(text.Get(code == "AB_FORMAT_PRIMARY_INVALID" ? "AbPrimaryAction" : resourceKey + "Action"), message.Action);
+                Assert.Null(message.ValueSentence);
+                Assert.Null(message.LocationText);
+                Assert.Equal(code, message.Code);
+            }
             Assert.Equal(code, Assert.Single(item.DetailLines));
             Assert.Empty(item.LocationChips);
             Assert.Empty(item.HexLocations);

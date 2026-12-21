@@ -132,18 +132,18 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.CanOpenReport);
         Assert.Equal(string.Empty, viewModel.Reports.LoadedReportJson);
-        Assert.Equal("Report loading failed. Retry.", viewModel.Reports.ReportActionStatus);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), viewModel.Reports.ReportActionStatus);
         Assert.True(viewModel.Reports.HasReportHistory);
         ReportHistoryEntryViewModel historyEntry = Assert.Single(viewModel.Reports.ReportHistoryEntries);
-        Assert.Equal("Report could not be loaded", historyEntry.Title);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), historyEntry.Title);
         Assert.Equal("No output hash", historyEntry.OutputHash);
         Assert.True(viewModel.Reports.HasReportToast);
-        Assert.Equal("An error report was created. Open it in Run reports." + Environment.NewLine + "Startup report", viewModel.Reports.ReportToastText);
+        Assert.Equal(viewModel.Text.Format("ReportIssueToast", "Startup report"), viewModel.Reports.ReportToastText);
         Assert.True(viewModel.Reports.LoadedReport.HasPrimaryIssue);
-        Assert.Equal("Report loading failed. Retry.", viewModel.Reports.LoadedReport.OutcomeTitle);
-        Assert.Equal("Start with this issue", viewModel.Reports.LoadedReport.NextStepTitle);
-        Assert.Equal("Load error", viewModel.Reports.LoadedReport.PrimaryIssue.Title);
-        Assert.Contains("missing preview-report.json", viewModel.Reports.LoadedReport.PrimaryIssue.Detail, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), viewModel.Reports.LoadedReport.OutcomeTitle);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), viewModel.Reports.LoadedReport.NextStepTitle);
+        Assert.Equal("report-load", viewModel.Reports.LoadedReport.PrimaryIssue.Title);
+        Assert.Contains("missing preview-report.json", viewModel.Reports.LoadedReport.PrimaryIssue.CodeBlock, StringComparison.Ordinal);
         viewModel.Reports.ShowReportCommand.Execute(null);
 
         Assert.True(viewModel.Reports.IsReportModalOpen);

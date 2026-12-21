@@ -128,8 +128,8 @@ public sealed partial class ShellNavigationSystemTests
             static _ => { });
         string catalogMessage = blockedCatalog
             ? chinese
-                ? "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。"
-                : "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh."
+                ? "無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。"
+                : "The capability catalog is unavailable.\nSelect Refresh under System activity in Message Center."
             : chinese
                 ? "目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。"
                 : "Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.";

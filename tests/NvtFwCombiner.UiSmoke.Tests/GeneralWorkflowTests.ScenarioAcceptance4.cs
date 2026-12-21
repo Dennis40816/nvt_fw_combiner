@@ -64,8 +64,13 @@ public sealed partial class GeneralWorkflowTests
         host.Shell.Merge.GeneralMergeOutputFillByte = fill;
         await host.SettleAsync();
 
+        string message = host.Shell.Merge.Text.Format(messageKey,
+            messageKey == "InitializerFillByteInvalid" ? host.Shell.Merge.GeneralMergeOutputFillByte : host.Shell.Merge.GeneralMergeOutputLength,
+            GeneralMergeOutputInitializer.MaximumCapacity);
+        Assert.Equal(message, host.Shell.Merge.Issues.GeneralMergeInitializerIssueMessage);
+        Assert.Equal(3, message.Split('\n').Length);
         Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == host.Shell.Merge.Text.Get(messageKey));
+            text => text.IsEffectivelyVisible && text.Text == message);
         Assert.False(host.Shell.Merge.CanBuildMerge);
         Assert.False(host.Shell.Merge.PreviewMergeCommand.CanExecute(null));
 
@@ -73,7 +78,7 @@ public sealed partial class GeneralWorkflowTests
         host.Shell.Merge.GeneralMergeOutputFillByte = "0xFF";
         await host.SettleAsync();
         Assert.DoesNotContain(host.Window.GetVisualDescendants().OfType<TextBlock>(),
-            text => text.IsEffectivelyVisible && text.Text == host.Shell.Merge.Text.Get(messageKey));
+            text => text.IsEffectivelyVisible && text.Text == message);
         Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
     }
 

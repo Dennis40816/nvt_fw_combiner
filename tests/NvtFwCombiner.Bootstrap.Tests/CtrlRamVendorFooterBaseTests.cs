@@ -44,11 +44,17 @@ public sealed class CtrlRamVendorFooterBaseTests
             inspection.VendorFooter);
         VendorFooterReadResult read = VendorFooterReader.Read(
             reference, [payload.Length], new Dictionary<byte, string> { [code] = algorithm });
-        CtrlRamBaseFooterFields fields = Assert.IsType<CtrlRamBaseFooterFields>(inspection.VendorFooterFields);
-        Assert.Equal((code, algorithm, (2026, 12, 15), (12, 34, 56)),
-            (fields.MethodCode, fields.Algorithm, fields.Date, fields.Time));
-        Assert.Equal(4, fields.Value.Length);
-        Assert.True(read.Value!.Value.Span.SequenceEqual(fields.Value.Span));
+        VendorFooterParseResult fields = Assert.IsType<VendorFooterParseResult>(inspection.VendorFooterFields);
+        Assert.Equal(code == 0 ? VendorFooterParseState.Supported : VendorFooterParseState.NotSupported, fields.State);
+        Assert.Equal(code, fields.MethodCode);
+        Assert.Equal(new DateOnly(2026, 12, 15), fields.Date);
+        Assert.Equal(new TimeOnly(12, 34, 56), fields.Time);
+        Assert.Equal(code == 0 ? null : "input.vendor-footer.method-not-supported", fields.ReasonCode);
+        Assert.Equal(["Date", "Time", "Method", "Value", "Zero"], fields.Fields.Select(static field => field.Name));
+        Assert.Equal(reference.AsSpan(payload.Length).ToArray(),
+            fields.Fields.SelectMany(static field => field.RawBytes.ToArray()).ToArray());
+        ReadOnlyMemory<byte> value = Assert.Single(fields.Fields, static field => field.Name == "Value").RawBytes;
+        Assert.True(read.Value!.Value.Span.SequenceEqual(value.Span));
     }
 
     /// <summary>Editing the firmware version re-inspects only the payload of an accepted footer-bearing Base.</summary>

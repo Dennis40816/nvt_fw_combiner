@@ -3,7 +3,7 @@ using System.Windows.Input;
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Display-only content of one shell toast. Without actions the toast is passive.</summary>
-internal sealed record ToastModel(string Title, string Detail, ToastActions? Actions = null)
+internal sealed record ToastModel(string Title, string Detail, ToastActions? Actions = null, string? Diagnostic = null)
 {
     public string AccessibleName => $"{Title}. {Detail}";
 }
