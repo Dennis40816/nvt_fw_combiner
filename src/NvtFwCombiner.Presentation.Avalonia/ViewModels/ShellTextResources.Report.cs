@@ -45,7 +45,6 @@ internal sealed partial class ShellTextResources
     public string RunLabel => Get(nameof(RunLabel));
     public string OutputLabel => Get(nameof(OutputLabel));
     public string RunResultReportReadyLabel => Get(nameof(RunResultReportReadyLabel));
-    public string PrimaryReasonLabel => Get(nameof(PrimaryReasonLabel));
     public string FailedStepLabel => Get(nameof(FailedStepLabel));
     public string OutputImpactLabel => Get(nameof(OutputImpactLabel));
     public string NextActionLabel => Get(nameof(NextActionLabel));
@@ -99,6 +98,19 @@ internal sealed partial class ShellTextResources
     public string ReportCopyFailedTitle => Get(nameof(ReportCopyFailedTitle));
     public string ReportCopyFailedDetail => Get(nameof(ReportCopyFailedDetail));
     public string DeleteReportTooltip => Get(nameof(DeleteReportTooltip));
+
+    internal string FormatReportInputFacts(InputDiagnosticEvidence? evidence, bool truncated)
+    {
+        if (evidence is null)
+        {
+            return string.Empty;
+        }
+        string read = evidence.ActualLength is { } length ? FormatInvariant("ReportDiagnosticRead", length) : string.Empty;
+        string boundary = truncated
+            ? evidence.SourceRange is { } range ? FormatInvariant("ReportDiagnosticRange", $"[0x{range.Start:X}, 0x{range.EndExclusive:X})") : string.Empty
+            : evidence.RequiredEndExclusive is { } end ? FormatInvariant("ReportDiagnosticEnd", $"0x{end:X}") : string.Empty;
+        return Format("ReportInputSizeFacts", evidence.AddressSpaceId, read, boundary);
+    }
 }
 
 #pragma warning restore CS1591

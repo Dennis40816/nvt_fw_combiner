@@ -121,7 +121,7 @@ public sealed class TypedInputCauseMessageTests
             ReportLineViewModel row = Assert.Single(review.Issues);
             Assert.Equal(expected, row.IssueSummary);
             Assert.Equal(code, row.Title);
-            Assert.Equal(issue.Message, row.CodeBlock);
+            Assert.EndsWith(issue.Message, row.CodeBlock, StringComparison.Ordinal);
             Assert.Equal(issue.OperationId, row.Meta);
             Assert.Empty(row.Detail);
             Assert.Empty(review.NextStepDetail);
