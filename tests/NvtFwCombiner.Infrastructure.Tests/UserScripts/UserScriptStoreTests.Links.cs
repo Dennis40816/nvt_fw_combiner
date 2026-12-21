@@ -1,5 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
+using System.Collections.Immutable;
+using System.Diagnostics;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.TestSupport;
@@ -62,6 +64,81 @@ public sealed partial class UserScriptStoreTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(target));
     }
 
+    /// <summary>A junction above the user folder, such as a redirected AppData, does not refuse reads or runs.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task JunctionAboveUserDirectoryStillReadsAndPreparesRun(bool imported)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-script-links");
+        string real = workspace.PathFor("real");
+        _ = Directory.CreateDirectory(real);
+        UserScriptIdentity? identity = null;
+        if (imported)
+        {
+            UserScriptLibrary direct = new(Path.Combine(real, "user"), TimeProvider.System);
+            identity = (await direct.ImportAsync("script.py", workspace.Write("source.py", [1]),
+                TestContext.Current.CancellationToken)).Identity;
+        }
+
+        string alias = workspace.PathFor("alias");
+        CreateJunction(alias, real);
+        string userDirectory = Path.Combine(alias, "user");
+        UserScriptCatalog catalog = new(userDirectory,
+            new UserScriptCatalogSeams(TimeProvider.System, (_, _) => ValueTask.FromResult<ImmutableArray<UserScriptRule>>([]),
+                (_, _) => ValueTask.FromResult<string?>("1.0")),
+            new UserScriptInterpreterResolver(false, workspace.PathFor));
+
+        UserScriptRunPreparationResult run = await catalog.PrepareRunAsync(new(), TestContext.Current.CancellationToken);
+
+        _ = Assert.IsType<UserScriptRunPreparationResult.Ready>(run);
+        if (identity is not null)
+        {
+            UserScriptLibraryResult read = await new UserScriptLibrary(userDirectory, TimeProvider.System)
+                .ReadAsync(identity, TestContext.Current.CancellationToken);
+            Assert.Null(read.Failure);
+            Assert.Equal([1], read.Bytes.ToArray());
+        }
+    }
+
+    /// <summary>A junction inside the user folder is still refused when the folder also sits below a junction.</summary>
+    [Fact]
+    public async Task JunctionInsideUserDirectoryIsRefusedBelowALinkedAncestor()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-script-links");
+        string real = workspace.PathFor("real");
+        _ = Directory.CreateDirectory(Path.Combine(real, "user"));
+        string target = workspace.PathFor("target");
+        _ = Directory.CreateDirectory(target);
+        CreateJunction(Path.Combine(real, "user", "scripts"), target);
+        string alias = workspace.PathFor("alias");
+        CreateJunction(alias, real);
+        UserScriptLibrary library = new(Path.Combine(alias, "user"), TimeProvider.System);
+
+        UserScriptLibraryResult result = await library.ImportAsync("script.py", workspace.Write("source.py", [1]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(UserScriptStoreFailure.UnsafePath, result.Failure);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(target));
+    }
+
+    private static void CreateJunction(string link, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            CreateLinkOrSkip(() => Directory.CreateSymbolicLink(link, target));
+            return;
+        }
+
+        // A junction needs no privilege, so this case never skips on Windows.
+        using Process process = Process.Start(new ProcessStartInfo("cmd.exe", ["/d", "/c", "mklink", "/J", link, target])
+        {
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+        })!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+    }
 
     private static void CreateLinkOrSkip(Action action)
     {
