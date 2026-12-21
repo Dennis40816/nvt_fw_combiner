@@ -141,11 +141,8 @@
     <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
   </Style>
-  <!-- Decision 94: the warning line carries the hexadecimal value (0x03); the UI font's contextual alternates
-       would draw its x between digits as a multiplication sign, so they and ligatures stay off for this text. -->
   <Style Selector="TextBlock.firmwareSlotFactNoteWarningText">
     <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextBrush}" />
-    <Setter Property="FontFeatures" Value="-calt,-liga" />
   </Style>
   <Style Selector="TextBlock.firmwareSlotFactNoteLabel">
     <Setter Property="Foreground" Value="{DynamicResource NfcTextMutedBrush}" />

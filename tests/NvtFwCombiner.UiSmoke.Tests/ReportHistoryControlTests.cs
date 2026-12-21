@@ -72,7 +72,7 @@ public sealed partial class ReportHistoryControlTests
             }
             await shell.Reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("786,432 bytes", shell.Reports.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", shell.Reports.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
             if (!string.IsNullOrWhiteSpace(directory))
             {
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();

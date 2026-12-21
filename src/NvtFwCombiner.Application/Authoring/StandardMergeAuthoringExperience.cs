@@ -102,7 +102,7 @@ internal sealed class StandardMergeAuthoringExperience :
         string icId,
         IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
     {
-        return CreateAuthoringService()
+        return CreateAuthoringService(session.OutputFillByte)
             .PrepareExactSession(icId, session, inputs);
     }
 
@@ -162,14 +162,14 @@ internal sealed class StandardMergeAuthoringExperience :
         };
     }
 
-    private CompiledAuthoringWorkflowService CreateAuthoringService()
+    private CompiledAuthoringWorkflowService CreateAuthoringService(byte? outputFillByte = null)
     {
         return new CompiledAuthoringWorkflowService(
-            new StandardMergeAuthoringResolver(this));
+            new StandardMergeAuthoringResolver(this, outputFillByte));
     }
 
     private sealed class StandardMergeAuthoringResolver(
-        StandardMergeAuthoringExperience owner)
+        StandardMergeAuthoringExperience owner, byte? outputFillByte)
         : ICompiledAuthoringWorkflowResolver
     {
         public string WorkflowId => ExperienceIds.StandardMerge;
@@ -279,7 +279,7 @@ internal sealed class StandardMergeAuthoringExperience :
                 selectedSlotIds,
                 out _,
                 out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues);
+                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
             return new CompiledAuthoringWorkflowResolution(
                 compiled ? capability : null,
                 issues);
@@ -294,7 +294,7 @@ internal sealed class StandardMergeAuthoringExperience :
             bool compiled = owner._compiler.TryCompileStandardMerge(
                 icId, capturedPrerequisite, selectedSlotIds,
                 out _, out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues);
+                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
             return new CompiledAuthoringWorkflowResolution(
                 compiled ? capability : null, issues);
         }
@@ -319,7 +319,7 @@ internal sealed class StandardMergeAuthoringExperience :
             long sourceLength = context.SourceEnvelope?.ActualSourceLength ?? context.Geometry.CapacityBytes;
             bool compiled = owner._compiler.TryCompilePublishedDynamicCapability(
                 capability.Identity, sourceLength, captures, selectedSlotIds,
-                out _, out ResolvedCapability? resolved, out IReadOnlyList<CompositionIssue> issues);
+                out _, out ResolvedCapability? resolved, out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
             return new CompiledAuthoringWorkflowResolution(compiled ? resolved : null, issues);
         }
     }

@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain.Composition;
 using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -89,7 +90,8 @@ internal sealed partial class ReportReviewViewModel
         PrimaryIssue = issues.FirstOrDefault(IsBlocking) ?? ReportLineViewModel.Empty;
         InputGroups = CreateInputGroups(inputs, language);
         OperationFlow = CreateOperationFlow(inputs, operations, outputFileName, status, language);
-        OutcomeTitle = CreateOutcomeTitle(status, issues, language);
+        OutcomeTitle = HasPrimaryIssue ? PrimaryIssue.IssueDescription
+            : HasWarnings ? Issues.First(IsWarning).IssueDescription : CreateOutcomeTitle(status, issues, language);
         OutcomeDetail = CreateOutcomeDetail(IsOutputNotGenerated ? string.Empty : output, issues, compositionKind, outputDifferences, language);
         OutcomeMeta = CreateOutcomeMeta(issues, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
@@ -101,12 +103,14 @@ internal sealed partial class ReportReviewViewModel
         NextStepTitle = HasPrimaryIssue
             ? CreateNextStepTitle(PrimaryIssue, language)
             : HasWarnings
-                ? text.Get("ReportReviewWarning")
+                ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
+                    ? text.Get("ReportTruncatedTitle") : text.Get("ReportReviewWarning")
                 : CreateCleanNextStepTitle(outputDifferences, language);
         NextStepDetail = HasPrimaryIssue
             ? CreateIssueAction(PrimaryIssue, language)
             : HasWarnings
-            ? Issues.First(IsWarning).Detail
+            ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
+                ? CreateIssueAction(Issues.First(IsWarning), language) : text.Get("ReportFirstWarningAction")
             : CreateCleanNextStepDetail(outputDifferences, operations, language);
         ByteDifferenceTitle = CreateByteDifferenceTitle(compositionKind, outputDifferences, language);
         ByteDifferenceDetail = CreateByteDifferenceDetail(compositionKind, outputDifferences, language);
@@ -122,15 +126,15 @@ internal sealed partial class ReportReviewViewModel
         IssuePage = CoreReportPagedListViewModel.Create(Issues, 40, reportListLabels);
         if (isOutcomeUnknown)
         {
-            OutcomeTitle = text.Get("UnknownLabel");
-            OutcomeDetail = text.Get("ReportIncompleteOutcome");
+            OutcomeTitle = text.Get("ReportOutcomeUnknown");
+            OutcomeDetail = text.Format("ReportIncompleteOutcome", sourceName);
             OutcomeMeta = text.Get("ReportIncompleteData");
             OutcomeIcon = "?";
             OutcomeAccessibilityLabel = text.Get("ReportOutcomeUnknown");
             NextStepTitle = text.Get("ReportInspectRaw");
             NextStepDetail = text.Get("ReportRawHint");
-            ByteDifferenceTitle = OutcomeTitle;
-            ByteDifferenceDetail = OutcomeDetail;
+            ByteDifferenceTitle = text.Get("UnknownLabel");
+            ByteDifferenceDetail = string.Empty;
             ByteDifferenceMeta = OutcomeMeta;
         }
     }

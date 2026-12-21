@@ -64,12 +64,12 @@ internal sealed partial class AbMergeAuthoringExperience
 
     private async ValueTask<FormatResolution> ResolveAbFormatAsync(string icId, TopologySelection? topology,
         IReadOnlyCollection<CompiledAuthoringSelectedInput> captured, AbMergeDpMode dpMode,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, byte? outputFillByte = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, topology);
         EventBufferFormatConfigurationState? state = await LoadFormatConfigurationAsync(definition, cancellationToken).ConfigureAwait(false);
-        return ResolveCapturedFormat(route, definition, topology, captured, dpMode, state);
+        return ResolveCapturedFormat(route, definition, topology, captured, dpMode, state, outputFillByte);
     }
 
     private async ValueTask<EventBufferFormatConfigurationState?> LoadFormatConfigurationAsync(
@@ -88,7 +88,7 @@ internal sealed partial class AbMergeAuthoringExperience
     private FormatResolution ResolveCapturedFormat(ResolvedCapabilityRoute declarationRoute,
         CanonicalAbAuthoringDefinition definition, TopologySelection? topology,
         IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs, AbMergeDpMode dpMode,
-        EventBufferFormatConfigurationState? state)
+        EventBufferFormatConfigurationState? state, byte? outputFillByte = null)
     {
         if (!Enum.IsDefined(dpMode)) { throw new ArgumentOutOfRangeException(nameof(dpMode)); }
         CompiledAuthoringSelectedInput[] normalized = CompiledAuthoringWorkflowService.NormalizeSelectedInputs(
@@ -164,7 +164,7 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null,
             selectedSlots, out _, out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues, topology);
+            out IReadOnlyList<CompositionIssue> issues, topology, outputFillByte);
         CompiledAuthoringSelectedInput? selectedDp = format is null ? null : normalized.FirstOrDefault(input =>
             definition.InputBindings.Any(binding => binding.SlotId == input.SlotId &&
                 binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput));
@@ -175,7 +175,7 @@ internal sealed partial class AbMergeAuthoringExperience
             _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity,
                 selectedDp?.Bytes is { } selectedDpBytes ? selectedDpBytes.Length : capability.CompiledComposition.Plan.OutputInitialization.Capacity,
                 captures,
-                selectedSlots, out _, out capability, out issues, topology);
+                selectedSlots, out _, out capability, out issues, topology, outputFillByte);
         }
         AbMergeTopologyAdmissionResult? topologyAdmission = null;
         if (capability is not null && issues.Count == 0 && definition.Family.AbFormatPolicy is null &&
@@ -239,7 +239,7 @@ internal sealed partial class AbMergeAuthoringExperience
         cancellationToken.ThrowIfCancellationRequested();
         CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(inputs);
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
-        FormatResolution resolved = await ResolveAbFormatAsync(icId, topology, captured, dpMode, cancellationToken).ConfigureAwait(false);
+        FormatResolution resolved = await ResolveAbFormatAsync(icId, topology, captured, dpMode, cancellationToken, session.OutputFillByte).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return PrepareResolvedSession(session, icId, topology, captured, dpMode, resolved);
     }
@@ -301,7 +301,7 @@ internal sealed partial class AbMergeAuthoringExperience
         AuthoringSessionTransitionResult begun = session.TryBeginAcceptedInputReinspection(original);
         if (!begun.Succeeded) { return new(begun.Snapshot, declaration, null, begun.Issue); }
         ActiveSessionSnapshot expected = begun.Snapshot!;
-        FormatResolution resolution = await ResolveAbFormatAsync(original.SelectedIc, topology, inputs, mode, cancellationToken).ConfigureAwait(false);
+        FormatResolution resolution = await ResolveAbFormatAsync(original.SelectedIc, topology, inputs, mode, cancellationToken, session.OutputFillByte).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         if (resolution.Capability is not { } capability)
         {

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Controls;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -42,10 +41,7 @@ internal sealed partial class OutputLayoutPanelPresenter
         target.IsVisible = notice is not null || target.Children.Count > 0;
         if (notice is null) { return; }
         target.Children.Add(OutputLayoutVisuals.Text(notice.Title, "bodyEmphasisText"));
-        if (notice.Details is { Count: > 0 } details && details.All(detail =>
-            _owner.IssueSnapshot?.Occurrences.Any(occurrence =>
-                occurrence.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning &&
-                occurrence.Details.Contains(detail)) == true))
+        if (notice.AreDetailsListedIn(_owner.IssueSnapshot))
         {
             return;
         }
