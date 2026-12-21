@@ -46,6 +46,23 @@ public sealed partial class UserScriptStoreTests
         Assert.Equal([1], await ReadBytesAsync(source));
     }
 
+    /// <summary>A source outside the user folder is still checked up to the drive root.</summary>
+    [Fact]
+    public async Task ImportSourceBelowAJunctionOutsideTheUserDirectoryIsRefused()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-script-links");
+        string target = workspace.PathFor("target");
+        _ = Directory.CreateDirectory(target);
+        _ = workspace.Write(Path.Combine("target", "source.py"), [1]);
+        CreateJunction(workspace.PathFor("alias"), target);
+        UserScriptLibrary library = new(workspace.PathFor("user"), TimeProvider.System);
+
+        UserScriptLibraryResult result = await library.ImportAsync("script.py",
+            workspace.PathFor(Path.Combine("alias", "source.py")), TestContext.Current.CancellationToken);
+
+        Assert.Equal(UserScriptStoreFailure.UnsafePath, result.Failure);
+    }
+
     /// <summary>A linked user directory is refused without creating scripts in its target.</summary>
     [Fact]
     public async Task LinkedUserDirectoryIsRefused()
@@ -77,8 +94,9 @@ public sealed partial class UserScriptStoreTests
         if (imported)
         {
             UserScriptLibrary direct = new(Path.Combine(real, "user"), TimeProvider.System);
-            identity = (await direct.ImportAsync("script.py", workspace.Write("source.py", [1]),
-                TestContext.Current.CancellationToken)).Identity;
+            UserScriptLibraryResult saved = await direct.ImportAsync("script.py", workspace.Write("source.py", [1]),
+                TestContext.Current.CancellationToken);
+            identity = Assert.IsType<UserScriptIdentity>(saved.Identity);
         }
 
         string alias = workspace.PathFor("alias");
