@@ -32,8 +32,8 @@ retained. v1.2.2 had no local or GitHub tag, and the GitHub release-by-tag query
 for v1.3.0-g.0 returned 404; no published package execution is claimed.
 Frozen v1.2.0/v1.2.1 schemas and their raw SHA-256 records under
 `tests/scripts/fixtures/release-manifest-compat/` cover both packager shapes
-(1.1 and 1.2) apart from the Core license entry and the `builtInProfile` entries,
-which packages from 1.3.0 no longer contain.
+(1.1 and 1.2). Packages from 1.3.0 differ in two ways. They add the Core license
+entry. They no longer contain `builtInProfile` entries.
 `scripts/test-legacy-package-verifier.ps1` runs the real v1.2.1 verifier against
 a supplied package; it is expected to reject a package with that entry. Existing
 license and trust-anchor constraints below remain.
