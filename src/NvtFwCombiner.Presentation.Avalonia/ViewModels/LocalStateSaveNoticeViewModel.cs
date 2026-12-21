@@ -166,13 +166,13 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
             DescribeFailure(text, pair.Key, pair.Value)
                 + (debug ? Environment.NewLine + (pair.Value.SaveFailure is { } failure
-                    ? Diagnostic(failure) : pair.Value.ReadError) : string.Empty)));
+                    ? Diagnostic(failure) : pair.Value.ReadPath + Environment.NewLine + pair.Value.ReadError) : string.Empty)));
     }
 
     private static string DescribeFailure(ShellTextResources text, LocalStateSaveTarget target,
         (Exception? SaveFailure, string? ReadPath, string? ReadError) failure)
     {
-        return failure.ReadPath is { } path ? text.GetLocalStateReadFailure(target, path)
+        return failure.ReadPath is { } path ? text.GetLocalStateReadFailure(target, Path.GetFileName(path))
             : string.Format(CultureInfo.CurrentCulture, DescribeReason(text, failure.SaveFailure!), TargetLabel(text, target));
     }
 

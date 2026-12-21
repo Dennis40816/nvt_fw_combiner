@@ -34,7 +34,7 @@ public sealed class LocalStateSaveNoticeTests
     [InlineData("readable")]
     [InlineData("corrupt")]
     [InlineData("unreadable")]
-    public async Task PreferenceReadFailureShowsPathWithoutSaveRetry(string state)
+    public async Task PreferenceReadFailureShowsFileNameWithoutSaveRetry(string state)
     {
         using var workspace = TempWorkspace.Create("n131-preferences-read");
         (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
@@ -65,10 +65,11 @@ public sealed class LocalStateSaveNoticeTests
             {
                 var shell = (MainWindowViewModel)window.DataContext!;
                 Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.Preferences,
-                    files.PreferencesPath), notice.AccessibleStatus);
+                    Path.GetFileName(files.PreferencesPath)), notice.AccessibleStatus);
+                Assert.DoesNotContain(files.PreferencesPath, notice.AccessibleStatus, StringComparison.Ordinal);
                 Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
                 shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
-                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.ReadError(files.PreferencesPath), notice.DetailToolTip);
+                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.PreferencesPath + Environment.NewLine + files.ReadError(files.PreferencesPath), notice.DetailToolTip);
                 Assert.Equal(files.ReadError(files.PreferencesPath), readError);
                 Assert.DoesNotContain(readError!, notice.AccessibleStatus, StringComparison.Ordinal);
                 Assert.False(notice.IsRetryAvailable);
@@ -92,7 +93,7 @@ public sealed class LocalStateSaveNoticeTests
     [InlineData("readable")]
     [InlineData("corrupt")]
     [InlineData("unreadable")]
-    public async Task HistoryReadFailureShowsPathWithoutSaveRetry(string state)
+    public async Task HistoryReadFailureShowsFileNameWithoutSaveRetry(string state)
     {
         using var workspace = TempWorkspace.Create("n131-history-read");
         (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
@@ -124,10 +125,11 @@ public sealed class LocalStateSaveNoticeTests
             if (notice.IsVisible)
             {
                 Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.ReportHistory,
-                    files.HistoryPath), notice.AccessibleStatus);
+                    Path.GetFileName(files.HistoryPath)), notice.AccessibleStatus);
+                Assert.DoesNotContain(files.HistoryPath, notice.AccessibleStatus, StringComparison.Ordinal);
                 Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
                 shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
-                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.ReadError(files.HistoryPath), notice.DetailToolTip);
+                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.HistoryPath + Environment.NewLine + files.ReadError(files.HistoryPath), notice.DetailToolTip);
                 Assert.DoesNotContain(files.ReadError(files.HistoryPath), notice.AccessibleStatus, StringComparison.Ordinal);
                 Assert.False(notice.IsRetryAvailable);
                 Assert.False(notice.RetryCommand.CanExecute(null));
@@ -1175,14 +1177,15 @@ public sealed class LocalStateSaveNoticeTests
             ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         foreach (LocalStateSaveTarget target in Enum.GetValues<LocalStateSaveTarget>())
         {
-            string path = target == LocalStateSaveTarget.Preferences ? "preferences.v1.json" : "report-history.v1.json";
+            string fileName = target == LocalStateSaveTarget.Preferences ? "preferences.v1.json" : "report-history.v1.json";
+            string path = Path.Combine("C:/Users/Example/AppData/Local/NvtFwCombiner", fileName);
             string key = target == LocalStateSaveTarget.Preferences
                 ? "LocalStatePreferencesReadFailed" : "LocalStateReportHistoryReadFailed";
-            string message = text.GetLocalStateReadFailure(target, path);
-            Assert.Equal(text.Format(key, path), message);
+            string message = text.GetLocalStateReadFailure(target, fileName);
+            Assert.Equal(text.Format(key, fileName), message);
             Assert.Equal(3, message.Split('\n').Length);
             Assert.DoesNotContain(chinese ? "。" : ".", message.Split('\n')[0], StringComparison.Ordinal);
-            Assert.Contains(path, message, StringComparison.Ordinal);
+            Assert.Contains(fileName, message, StringComparison.Ordinal);
             MessageCenterViewModel center = DebugMessageCenter();
             center.ToggleDebugActivityCommand.Execute(null);
             var notice = new LocalStateSaveNoticeViewModel(() => text, center);
@@ -1190,9 +1193,10 @@ public sealed class LocalStateSaveNoticeTests
             notice.Attach(target, () => { retries++; return true; });
             notice.ObserveRead(target, path, "raw read failure");
             Assert.Equal(message, notice.AccessibleStatus);
+            Assert.DoesNotContain(path, notice.AccessibleStatus, StringComparison.Ordinal);
             Assert.Equal(message, notice.DetailToolTip);
             center.ToggleDebugActivityCommand.Execute(null);
-            Assert.Equal(message + Environment.NewLine + "raw read failure", notice.DetailToolTip);
+            Assert.Equal(message + Environment.NewLine + path + Environment.NewLine + "raw read failure", notice.DetailToolTip);
             Assert.DoesNotContain("raw read failure", notice.AccessibleStatus, StringComparison.Ordinal);
             Assert.Equal(message.Split('\n', 2)[0], notice.Title);
             Assert.Equal(message.Split('\n', 2)[1], notice.Detail);
@@ -1201,8 +1205,8 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(0, retries);
             text = ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional);
             notice.ApplyLanguageChanged();
-            Assert.Equal(text.GetLocalStateReadFailure(target, path), notice.AccessibleStatus);
-            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "raw read failure", notice.DetailToolTip);
+            Assert.Equal(text.GetLocalStateReadFailure(target, fileName), notice.AccessibleStatus);
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + path + Environment.NewLine + "raw read failure", notice.DetailToolTip);
             Assert.False(notice.RetryCommand.CanExecute(null));
             notice.ObserveSave(target, null);
             Assert.False(notice.IsVisible);
