@@ -49,9 +49,9 @@ public sealed class LocalStateSaveNoticeTests
         }
         using FileStream? locked = state == "unreadable"
             ? new FileStream(files.PreferencesPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
-        (ShellPreferenceSnapshot preferences, bool readFailed) = await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath);
+        (ShellPreferenceSnapshot preferences, string? readError) = await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath);
         Assert.Equal(ShellPreferenceSnapshot.Default, preferences);
-        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, preferences, readFailed);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, preferences, readError);
         window.Show();
         try
         {
@@ -66,6 +66,14 @@ public sealed class LocalStateSaveNoticeTests
                 var shell = (MainWindowViewModel)window.DataContext!;
                 Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.Preferences,
                     files.PreferencesPath), notice.AccessibleStatus);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
+                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.ReadError(files.PreferencesPath), notice.DetailToolTip);
+                Assert.Equal(files.ReadError(files.PreferencesPath), readError);
+                Assert.DoesNotContain(readError!, notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.False(notice.IsRetryAvailable);
+                Assert.False(notice.RetryCommand.CanExecute(null));
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
                 Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
                 locked?.Dispose();
                 shell.ExpandInputDetailsByDefault = true;
@@ -117,6 +125,13 @@ public sealed class LocalStateSaveNoticeTests
             {
                 Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.ReportHistory,
                     files.HistoryPath), notice.AccessibleStatus);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
+                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.ReadError(files.HistoryPath), notice.DetailToolTip);
+                Assert.DoesNotContain(files.ReadError(files.HistoryPath), notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.False(notice.IsRetryAvailable);
+                Assert.False(notice.RetryCommand.CanExecute(null));
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
                 Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
                 locked?.Dispose();
                 shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "recovered"), "recovered.json");
@@ -1168,12 +1183,17 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(3, message.Split('\n').Length);
             Assert.DoesNotContain(chinese ? "。" : ".", message.Split('\n')[0], StringComparison.Ordinal);
             Assert.Contains(path, message, StringComparison.Ordinal);
-            var notice = new LocalStateSaveNoticeViewModel(() => text);
+            MessageCenterViewModel center = DebugMessageCenter();
+            center.ToggleDebugActivityCommand.Execute(null);
+            var notice = new LocalStateSaveNoticeViewModel(() => text, center);
             int retries = 0;
             notice.Attach(target, () => { retries++; return true; });
-            notice.ObserveRead(target, path, true);
+            notice.ObserveRead(target, path, "raw read failure");
             Assert.Equal(message, notice.AccessibleStatus);
             Assert.Equal(message, notice.DetailToolTip);
+            center.ToggleDebugActivityCommand.Execute(null);
+            Assert.Equal(message + Environment.NewLine + "raw read failure", notice.DetailToolTip);
+            Assert.DoesNotContain("raw read failure", notice.AccessibleStatus, StringComparison.Ordinal);
             Assert.Equal(message.Split('\n', 2)[0], notice.Title);
             Assert.Equal(message.Split('\n', 2)[1], notice.Detail);
             Assert.False(notice.IsRetryAvailable);
@@ -1182,6 +1202,8 @@ public sealed class LocalStateSaveNoticeTests
             text = ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional);
             notice.ApplyLanguageChanged();
             Assert.Equal(text.GetLocalStateReadFailure(target, path), notice.AccessibleStatus);
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "raw read failure", notice.DetailToolTip);
+            Assert.False(notice.RetryCommand.CanExecute(null));
             notice.ObserveSave(target, null);
             Assert.False(notice.IsVisible);
             Assert.Empty(notice.DetailToolTip);
@@ -1197,9 +1219,9 @@ public sealed class LocalStateSaveNoticeTests
         int retries = 0;
         notice.Attach(LocalStateSaveTarget.ReportHistory, () => { retries++; return true; });
         notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new IOException("write failed"));
-        notice.ObserveRead(LocalStateSaveTarget.ReportHistory, "history.json", false);
+        notice.ObserveRead(LocalStateSaveTarget.ReportHistory, "history.json", null);
         Assert.True(notice.IsRetryAvailable);
-        notice.ObserveRead(LocalStateSaveTarget.Preferences, "preferences.json", true);
+        notice.ObserveRead(LocalStateSaveTarget.Preferences, "preferences.json", "raw read failure");
         Assert.False(notice.IsRetryAvailable);
         notice.RetryCommand.Execute(null);
         Assert.Equal(0, retries);
@@ -1208,7 +1230,7 @@ public sealed class LocalStateSaveNoticeTests
         notice.RetryCommand.Execute(null);
         Assert.Equal(1, retries);
         notice.Detach();
-        notice.ObserveRead(LocalStateSaveTarget.Preferences, "late.json", true);
+        notice.ObserveRead(LocalStateSaveTarget.Preferences, "late.json", "late read failure");
         Assert.DoesNotContain("late.json", notice.DetailToolTip, StringComparison.Ordinal);
     }
 
@@ -1492,6 +1514,12 @@ public sealed class LocalStateSaveNoticeTests
         private readonly Dictionary<string, Func<Exception>?> _failures = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _completed = new(StringComparer.Ordinal);
         private WriteHold? _hold;
+        private readonly Dictionary<string, string> _readErrors = new(StringComparer.Ordinal);
+
+        internal string ReadError(string path)
+        {
+            lock (_gate) { return _readErrors[path]; }
+        }
 
         internal void Fail(string path, Func<Exception>? failure)
         {
@@ -1520,10 +1548,18 @@ public sealed class LocalStateSaveNoticeTests
             return hold;
         }
 
-        public ValueTask<T> ReadAsync<T>(string path, long maximumBytes,
+        public async ValueTask<T> ReadAsync<T>(string path, long maximumBytes,
             Func<Stream, CancellationToken, ValueTask<T>> project, CancellationToken cancellationToken)
         {
-            return inner.ReadAsync(path, maximumBytes, project, cancellationToken);
+            try
+            {
+                return await inner.ReadAsync(path, maximumBytes, project, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                lock (_gate) { _readErrors[path] = exception.Message; }
+                throw;
+            }
         }
 
         public ValueTask<string> ReadTextAsync(string path, long maximumBytes, CancellationToken cancellationToken,

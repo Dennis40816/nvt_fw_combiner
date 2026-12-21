@@ -19,7 +19,7 @@ public static class ShellPreferenceFileStore
     }
 
     /// <summary>Loads a bounded preference snapshot without blocking framework initialization.</summary>
-    internal static async Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> LoadAsync(ILocalFileStore files, string path)
+    internal static async Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> LoadAsync(ILocalFileStore files, string path)
     {
         ArgumentNullException.ThrowIfNull(files);
         try
@@ -37,15 +37,15 @@ public static class ShellPreferenceFileStore
                     entry.IsReducedMotionEnabled,
                     entry.ExpandInputDetailsByDefault)
                 : ShellPreferenceSnapshot.Default;
-            return (snapshot, false);
+            return (snapshot, null);
         }
         catch (LocalFileNotFoundException)
         {
-            return (ShellPreferenceSnapshot.Default, false);
+            return (ShellPreferenceSnapshot.Default, null);
         }
         catch (Exception exception) when (exception is LocalFileReadException or JsonException or NotSupportedException)
         {
-            return (ShellPreferenceSnapshot.Default, true);
+            return (ShellPreferenceSnapshot.Default, exception.Message);
         }
     }
 

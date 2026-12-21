@@ -29,7 +29,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     private readonly Func<ShellTextResources> _text;
     private readonly MessageCenterViewModel? _messageCenter;
     private readonly Dictionary<LocalStateSaveTarget, Func<bool>> _retries = [];
-    private readonly Dictionary<LocalStateSaveTarget, (Exception? SaveFailure, string? ReadPath)> _failures = [];
+    private readonly Dictionary<LocalStateSaveTarget, (Exception? SaveFailure, string? ReadPath, string? ReadError)> _failures = [];
     private LocalStateSaveTarget _latestFailure;
     private bool _isDetached;
 
@@ -54,7 +54,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     /// <summary>The facts and next action, without raw diagnostics in either disclosure state.</summary>
     public string Detail => IsVisible ? Message.Split('\n', 2)[1] : string.Empty;
 
-    /// <summary>Each failed state's three-line message, with save diagnostics appended while debug activity is shown.</summary>
+    /// <summary>Each failed state's three-line message, with raw diagnostics appended while debug activity is shown.</summary>
     public string DetailToolTip => FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
 
     public string AccessibleStatus => Message;
@@ -97,7 +97,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         }
         else
         {
-            _failures[target] = (failure, null);
+            _failures[target] = (failure, null, null);
             _latestFailure = target;
         }
 
@@ -105,20 +105,20 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     }
 
     /// <summary>Shows a failed read without offering a save retry; a successful read clears only a read notice.</summary>
-    internal void ObserveRead(LocalStateSaveTarget target, string path, bool readFailed)
+    internal void ObserveRead(LocalStateSaveTarget target, string path, string? readError)
     {
         if (_isDetached)
         {
             return;
         }
 
-        if (readFailed)
+        if (readError is not null)
         {
-            _failures[target] = (null, path);
+            _failures[target] = (null, path, readError);
             _latestFailure = target;
             Publish();
         }
-        else if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath) failure) && failure.ReadPath is not null)
+        else if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath, string? ReadError) failure) && failure.ReadPath is not null)
         {
             ObserveSave(target, null);
         }
@@ -165,12 +165,12 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         ShellTextResources text = _text();
         return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
             DescribeFailure(text, pair.Key, pair.Value)
-                + (debug && pair.Value.SaveFailure is { } failure
-                    ? Environment.NewLine + Diagnostic(failure) : string.Empty)));
+                + (debug ? Environment.NewLine + (pair.Value.SaveFailure is { } failure
+                    ? Diagnostic(failure) : pair.Value.ReadError) : string.Empty)));
     }
 
     private static string DescribeFailure(ShellTextResources text, LocalStateSaveTarget target,
-        (Exception? SaveFailure, string? ReadPath) failure)
+        (Exception? SaveFailure, string? ReadPath, string? ReadError) failure)
     {
         return failure.ReadPath is { } path ? text.GetLocalStateReadFailure(target, path)
             : string.Format(CultureInfo.CurrentCulture, DescribeReason(text, failure.SaveFailure!), TargetLabel(text, target));
@@ -197,7 +197,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 
         foreach (LocalStateSaveTarget target in _failures.Keys.ToArray())
         {
-            if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath) failure) && failure.SaveFailure is { } saveFailure &&
+            if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath, string? ReadError) failure) && failure.SaveFailure is { } saveFailure &&
                 !LocalFileWriteFailure.IsRedirected(saveFailure) &&
                 _retries.TryGetValue(target, out Func<bool>? retry))
             {

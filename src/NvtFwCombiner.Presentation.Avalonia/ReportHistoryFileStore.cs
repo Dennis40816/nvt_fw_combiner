@@ -18,7 +18,7 @@ internal static class ReportHistoryFileStore
         return GetPath(localStateDirectory, HistoryFileName);
     }
 
-    internal static async Task<(IReadOnlyList<ReportHistorySnapshot> Snapshots, bool ReadFailed)> LoadAsync(
+    internal static async Task<(IReadOnlyList<ReportHistorySnapshot> Snapshots, string? ReadError)> LoadAsync(
         ILocalFileStore files,
         string path,
         CancellationToken cancellationToken)
@@ -35,15 +35,15 @@ internal static class ReportHistoryFileStore
             IReadOnlyList<ReportHistorySnapshot> snapshots = file?.SchemaVersion == SchemaVersion
                 ? [.. (file.Entries ?? []).Select(ToSnapshot).OfType<ReportHistorySnapshot>()]
                 : [];
-            return (snapshots, false);
+            return (snapshots, null);
         }
         catch (LocalFileNotFoundException)
         {
-            return ([], false);
+            return ([], null);
         }
         catch (Exception exception) when (exception is LocalFileReadException or JsonException or NotSupportedException)
         {
-            return ([], true);
+            return ([], exception.Message);
         }
     }
 

@@ -16,15 +16,15 @@ public sealed partial class App : global::Avalonia.Application
 
     internal static PresentationHostServices? HostServices { get; private set; }
 
-    private static Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> _startupPreferences =
-        Task.FromResult((ShellPreferenceSnapshot.Default, false));
+    private static Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> _startupPreferences =
+        Task.FromResult((ShellPreferenceSnapshot.Default, (string?)null));
 
     /// <summary>Sets the dependency graph, UI startup state, and opt-in trace before framework initialization.</summary>
     internal static void SetStartup(
         PresentationHostServices hostServices,
         UiLaunchOptions startupOptions,
         StartupTraceSession startupTrace,
-        Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> startupPreferences)
+        Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> startupPreferences)
     {
         (HostServices, StartupOptions, StartupTrace, _startupPreferences) = (
             hostServices ?? throw new ArgumentNullException(nameof(hostServices)),
@@ -47,13 +47,13 @@ public sealed partial class App : global::Avalonia.Application
         StartupTrace.Mark("framework-initialization.started");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            (ShellPreferenceSnapshot preferences, bool preferencesReadFailed) = _startupPreferences.GetAwaiter().GetResult();
+            (ShellPreferenceSnapshot preferences, string? preferencesReadError) = _startupPreferences.GetAwaiter().GetResult();
             StartupTrace.Mark("shell-preferences.loaded");
             var window = new MainWindow(
                 StartupOptions,
                 StartupTrace,
                 HostServices ?? throw new InvalidOperationException("Presentation host services are not configured."),
-                preferences, preferencesReadFailed);
+                preferences, preferencesReadError);
             desktop.MainWindow = window;
             if (StartupOptions.CapturePath is not null)
             {

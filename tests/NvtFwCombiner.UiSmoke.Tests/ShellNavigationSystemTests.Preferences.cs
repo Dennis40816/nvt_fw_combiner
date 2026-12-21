@@ -31,12 +31,12 @@ public sealed partial class ShellNavigationSystemTests
             TaskCreationOptions.RunContinuationsAsynchronously);
         var allowPreferenceLoader = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var preferenceCompletion = new TaskCompletionSource<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)>(
+        var preferenceCompletion = new TaskCompletionSource<(ShellPreferenceSnapshot Snapshot, string? ReadError)>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         int preferenceLoads = 0;
         int hostConstructions = 0;
 
-        Task<(PresentationHostServices HostServices, Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> ShellPreferences)> preparation =
+        Task<(PresentationHostServices HostServices, Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> ShellPreferences)> preparation =
             Task.Run(() =>
                 DesktopApplication.PrepareStartup(
                     () =>
@@ -58,7 +58,7 @@ public sealed partial class ShellNavigationSystemTests
             await preferenceLoaderStarted.Task.WaitAsync(
                 TimeSpan.FromSeconds(5),
                 TestContext.Current.CancellationToken);
-            (PresentationHostServices preparedHost, Task<(ShellPreferenceSnapshot Snapshot, bool ReadFailed)> preparedPreferences) =
+            (PresentationHostServices preparedHost, Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> preparedPreferences) =
                 await preparation.WaitAsync(
                     TimeSpan.FromSeconds(5),
                     TestContext.Current.CancellationToken);
@@ -73,7 +73,7 @@ public sealed partial class ShellNavigationSystemTests
                 "Dark",
                 "Traditional Chinese",
                 IsReducedMotionEnabled: true);
-            _ = preferenceCompletion.TrySetResult((preferences, false));
+            _ = preferenceCompletion.TrySetResult((preferences, null));
             Assert.Same(preferences, (await preparedPreferences).Snapshot);
 
             MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
