@@ -157,7 +157,6 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     public string SizeValue { get; }
     public IReadOnlyList<MemoryRegionFact> ProcessingFacts { get; }
-    public bool HasProcessingFacts => ProcessingFacts.Count > 0;
 
     /// <summary>Final source occupying this range.</summary>
     public string SourceLabel { get; }
