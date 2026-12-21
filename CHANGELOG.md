@@ -52,7 +52,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - In a wide window, Merge shows Issues beside Build. In a narrow window, it moves Issues to the bottom. An expanded issue stays open through refreshes and language changes until the issue clears.
 - When Issues explains an error, the input card shows a red Error marker and the layout shows a count. An AB chip-count mismatch counts once across DP_AB, TPA and TPB. Errors without an Issues entry keep their explanation on the card.
 - A short input message identifies the blocked step and its planned output range. A CtrlRAM Base size error shows the actual and allowed lengths. Desktop explains minimum Common FW requirements in the selected language.
-- Messages about output delivery, Saved Rules, reports and Merge issues now say what is wrong, what was read and what is required, and what to do next.
+- Messages on input cards and the Build status, and about output delivery, Saved Rules, reports and Merge issues, now say what is wrong, what was read and what is required, and what to do next.
 - CtrlRAM inputs selected before the Base BIN now wait for it. A Merge card waiting for TP explains whether it needs the Common FW version or the IC count.
 - If another program locks the output file, Standard Merge and Customized Merge report the write failure. Close the file and try again.
 
