@@ -181,9 +181,6 @@ internal static partial class UiCompositionRunner
             ? $"0x{segment.InitializationFillByte:X2}"
             : text.GetMemoryPlanSourceLabel(segment.ContentSource is { } content && content.SourceSpaceId != segment.SourceSpaceId
                 ? ArtifactSource(content.ArtifactKind, content.SourceSpaceId) : MemorySource(segment, text));
-        string logicalSourceLabel = segment.ContentRole == MemoryContentRole.CtrlRam
-            ? ShellTextResources.GetCtrlRamRegionTechnicalLabel(segment.CtrlRamRegionRole)
-            : sourceLabel;
         string? sourceTitle = segment.SourceKind == MemoryArtifactKind.Other &&
             segment.SourceSpaceId is { } sourceSpace && sources.TryGetValue(sourceSpace, out MemoryDisplaySource? source)
                 ? source.FileName : null;
@@ -199,7 +196,6 @@ internal static partial class UiCompositionRunner
             usesBaseFirmwarePattern: segment.IsReferenceContent,
             regionId: segment.RegionId,
             sourceSlotId: segment.SourceSlotId,
-            logicalSourceLabel: logicalSourceLabel,
             preservationDetails: segment.PreservationDetails,
             text: text,
             regionGroup: segment.RegionGroup,

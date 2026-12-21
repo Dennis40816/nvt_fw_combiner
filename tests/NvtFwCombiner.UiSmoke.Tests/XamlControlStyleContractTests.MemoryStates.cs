@@ -53,13 +53,10 @@ public sealed partial class XamlControlStyleContractTests
             rangeStart: 0x110,
             rangeEndExclusive: 0x120,
             addressSpaceId: "output");
-        var logicalItem = new MemoryCoverageLogicalItemViewModel(
-            [plannedRange, changedRange],
-            ShellTextResources.For(ShellLanguage.English));
+        var panel = new OutputLayoutPanelModel([plannedRange, changedRange]);
 
-        Assert.True(Assert.Single(logicalItem.Ranges).IsChanged);
         Assert.Collection(
-            logicalItem.Segments,
+            panel.Segments,
             segment => Assert.False(segment.IsChanged),
             segment => Assert.True(segment.IsChanged));
     }

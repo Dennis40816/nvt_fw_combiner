@@ -317,7 +317,7 @@ public sealed class OutputLayoutPublicationTests
         Assert.All(panel.Nodes, static node => Assert.NotEmpty(node.DisplayName));
     }
 
-    /// <summary>Removing legacy rows preserves the shared-source hint and its absence in both languages.</summary>
+    /// <summary>Exact coverage preserves the shared-source hint and its absence in both languages.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -337,7 +337,7 @@ public sealed class OutputLayoutPublicationTests
         OutputLayoutPublication Publish(MemoryCoverageSegmentViewModel[] ranges)
         {
             return ReplaceOutputLayoutProjection.Create(new(), text, "range", [], ranges,
-                ReplaceRegionGroupBuilder.CreateLogicalItems(ranges, text), [], null, [], string.Empty);
+                [], null, [], string.Empty);
         }
 
         MemoryCoverageSegmentViewModel Segment(long start, long end, ReplaceRegionGroup group, bool kept = false)
@@ -348,6 +348,40 @@ public sealed class OutputLayoutPublicationTests
                 text: text, regionGroup: group, rangeStart: start, rangeEndExclusive: end,
                 logicalCoverageGroupId: "slot:ctrlram-nf", contentRole: MemoryContentRole.CtrlRam,
                 ctrlRamRegionRole: CtrlRamRegionRole.Nf, addressSpaceId: "flash");
+        }
+    }
+
+    /// <summary>Retained prefixes keep source order, and technical traces still contribute to shared hints.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReplaceSharedInputHintKeepsSourceOrderAcrossPartialAndTraceSegments(bool chinese)
+    {
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        MemoryCoverageSegmentViewModel[] segments =
+        [
+            Segment(0, ReplaceRegionGroup.Common, CtrlRamRegionRole.Nf, kept: true),
+            Segment(4, ReplaceRegionGroup.Master, CtrlRamRegionRole.Vn),
+            Segment(8, ReplaceRegionGroup.Common, CtrlRamRegionRole.Nf),
+            Segment(12, ReplaceRegionGroup.SlaveRight, CtrlRamRegionRole.Vn),
+            Segment(16, ReplaceRegionGroup.Master, CtrlRamRegionRole.Nf, primary: false),
+        ];
+
+        OutputLayoutPublication publication = ReplaceOutputLayoutProjection.Create(new(), text, "range", [],
+            segments, [], null, [], string.Empty);
+
+        Assert.Equal(text.FormatMemorySharedInputHint("NF / VN"), publication.Panel!.SharedInputHint);
+        Assert.Equal(segments, publication.CoverageSegments);
+
+        MemoryCoverageSegmentViewModel Segment(long start, ReplaceRegionGroup group, CtrlRamRegionRole role,
+            bool kept = false, bool primary = true)
+        {
+            return new("range", "CtrlRAM", "detail", MemoryCoverageFillRole.CtrlRam,
+                disposition: kept ? MemoryWorkflowDisposition.Kept : MemoryWorkflowDisposition.WillReplace,
+                usesBaseFirmwarePattern: kept, sourceSlotId: kept ? "reference-base" : $"ctrlram-{role}",
+                text: text, regionGroup: group, rangeStart: start, rangeEndExclusive: start + 4,
+                logicalCoverageGroupId: $"slot:ctrlram-{role}", contentRole: MemoryContentRole.CtrlRam,
+                ctrlRamRegionRole: role, addressSpaceId: "flash", isPrimaryContent: primary);
         }
     }
 

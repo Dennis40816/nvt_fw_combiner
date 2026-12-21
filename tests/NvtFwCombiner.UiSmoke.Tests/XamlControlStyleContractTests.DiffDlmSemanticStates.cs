@@ -53,9 +53,7 @@ public sealed partial class XamlControlStyleContractTests
             preservationDetails: [detail],
             rangeStart: 0x2E500,
             rangeEndExclusive: 0x2E600);
-        var detailedItem = new MemoryCoverageLogicalItemViewModel(
-            [firstDetailedRange, secondDetailedRange],
-            ShellTextResources.For(ShellLanguage.English));
+        var panel = new OutputLayoutPanelModel([firstDetailedRange, secondDetailedRange]);
 
         Assert.Equal("Kept 1 active Diff NF segments", masked.PreservationSummary);
         Assert.Contains("Block 0", masked.AccessibleDetail, StringComparison.Ordinal);
@@ -63,7 +61,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("保留 1 個有效 Diff NF 區段", localized.PreservationSummary, StringComparison.Ordinal);
         Assert.Equal("Entire DiffDLM", full.PreservationSummary);
         Assert.False(full.HasPreservationDetails);
-        Assert.Equal(2, detailedItem.Ranges.Count);
-        Assert.All(detailedItem.Ranges, static range => Assert.True(range.HasPreservationDetails));
+        Assert.Equal([firstDetailedRange, secondDetailedRange], panel.Segments);
+        Assert.All(panel.Segments, static range => Assert.True(range.HasPreservationDetails));
     }
 }
