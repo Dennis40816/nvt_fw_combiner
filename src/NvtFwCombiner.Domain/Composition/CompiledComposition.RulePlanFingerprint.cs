@@ -14,7 +14,7 @@ public sealed partial class CompiledComposition
         {
             return;
         }
-        AppendInteger(builder, $"{prefix}.exclusive-merge.empty-byte", 0xFF);
+        AppendInteger(builder, $"{prefix}.exclusive-merge.empty-byte", GeneralMergeOutputInitializer.DefaultFillByte);
         AppendList(builder, $"{prefix}.exclusive-merge.slot", operation.ExclusiveMergeSlots, AppendExclusiveMergeSlot);
     }
 

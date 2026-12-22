@@ -26,7 +26,6 @@ public sealed class FileArtifactReader : IArtifactReader
         CancellationToken cancellationToken)
     {
         string path = RootedPathGuard.ResolveExistingFileUnderRoots(artifactId, _allowedRoots);
-        byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-        return bytes;
+        return await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
     }
 }

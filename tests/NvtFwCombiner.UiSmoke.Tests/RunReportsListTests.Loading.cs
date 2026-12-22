@@ -102,8 +102,8 @@ public sealed partial class RunReportsListTests
             {
                 Assert.Equal(chinese ? "報告" : "Report", shell.Reports.ShellToastTitle);
                 // Previously the primary text embedded the exception instead of the localized retry action.
-                Assert.Equal(chinese ? "無法載入報告。請按「載入報告」嘗試其他檔案。"
-                    : "The report could not load. Select Load report to try another file.", shell.Reports.ReportToastText);
+                Assert.Equal(scenario == "picker-failed" ? shell.Text.ReportLoadFailedToast
+                    : shell.Text.Format("ReportLoadFailedSourceToast", "picked.json"), shell.Reports.ReportToastText);
                 Expander details = window.GetVisualDescendants().OfType<Expander>().Single(control => control.Name == "ReportLoadFailureDetails");
                 details.IsExpanded = true;
                 Render();
@@ -263,8 +263,7 @@ public sealed partial class RunReportsListTests
             host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
             await (host.Shell.Reports.RelocalizationTask ?? Task.CompletedTask);
             host.Render();
-            string expected = translatedChinese ? "無法載入報告。請按「載入報告」嘗試其他檔案。"
-                : "The report could not load. Select Load report to try another file.";
+            string expected = host.Shell.Text.ReportLoadFailedToast;
             // Previously the toast contained raw exception text and did not retranslate.
             Assert.Equal(expected, host.Shell.Reports.ReportToastText);
             Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
@@ -324,7 +323,7 @@ public sealed partial class RunReportsListTests
             host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
             await (reports.RelocalizationTask ?? Task.CompletedTask);
             host.Render();
-            string expected = translatedChinese ? "報告載入失敗。請重試。" : "Report loading failed. Retry.";
+            string expected = reports.Text.Get("ReportLoadFailedStatus");
             // Previously the action/history status was always Load failed and empty-JSON errors never retranslated.
             Assert.Equal(expected, reports.ReportActionStatus);
             Assert.Equal(expected, reports.LoadedReport.Status);
@@ -334,22 +333,23 @@ public sealed partial class RunReportsListTests
             ReportTableText cell = Assert.Single(host.Window.GetVisualDescendants().OfType<ReportTableText>(), block =>
                 block.IsEffectivelyVisible && block.Text == (translatedChinese ? "載入失敗" : "Load failed"));
             Assert.DoesNotContain(cell.TextLayout.TextLines, line => line.HasCollapsed);
-            Assert.Equal(expected, ToolTip.GetTip(cell));
+            Assert.Equal(string.Join("\n", expected, reports.Text.Format("ReportSourceFacts", "unreadable.json"), reports.Text.Get("ReportLoadHint")), ToolTip.GetTip(cell));
             // Previously the Chinese report title was also fixed English; English is a preservation check.
-            Assert.Equal(translatedChinese ? "無法載入報告" : "Report could not be loaded", reports.LoadedReport.Title);
+            Assert.Equal(reports.Text.Get("ReportLoadFailedStatus"), reports.LoadedReport.Title);
             // Preservation: localization cannot change the original error judgment, reason or raw payload.
             Assert.Equal(blocking, reports.LoadedReport.HasPrimaryIssue);
             Assert.Equal(warning, reports.LoadedReport.HasWarnings);
             Assert.Equal(unknown, reports.LoadedReport.IsOutcomeUnknown);
             Assert.Equal(issue.Title, reports.LoadedReport.PrimaryIssue.Title);
-            Assert.Equal(issue.Detail, reports.LoadedReport.PrimaryIssue.Detail);
+            Assert.Equal(issue.CodeBlock, reports.LoadedReport.PrimaryIssue.CodeBlock);
+            Assert.Equal(reports.Text.Format("ReportLoadHint", "unreadable.json"), reports.LoadedReport.PrimaryIssue.Detail);
             Assert.Equal(string.Empty, reports.LoadedReportJson);
         }
         reports.LoadReportJson(ReportJsonSamples.Succeeded(), "later.json");
         host.Shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
         await (reports.RelocalizationTask ?? Task.CompletedTask);
         // Previously an older error was skipped by JSON relocalization and kept its old-language status.
-        Assert.Equal(chinese ? "Report loading failed. Retry." : "報告載入失敗。請重試。",
+        Assert.Equal(reports.Text.Get("ReportLoadFailedStatus"),
             reports.ReportHistoryEntries.Single(entry => entry.SourceName == "unreadable.json").Status);
         // Preservation: an ordinary result shows its own status and adds no tooltip wording.
         ReportHistoryEntryViewModel succeeded = reports.ReportHistoryEntries.Single(entry => entry.SourceName == "later.json");

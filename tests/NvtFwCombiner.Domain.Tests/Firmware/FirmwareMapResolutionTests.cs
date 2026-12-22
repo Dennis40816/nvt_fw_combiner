@@ -46,7 +46,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapForSelectionDoesNotExecuteInspectionOnlyMetadata()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("inspection", "dp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("inspection", "dp-firmware"));
         FirmwareImageMap map = Map("map", [metadata]);
         FirmwareFamilyResolutionDefinition definition = Definition([map], [metadata]);
 
@@ -82,7 +82,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapTransitionsFromPendingWhenRequiredArtifactIsSupplied()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         FirmwareImageMap map = Map("map", [metadata]);
         FirmwareFamilyResolutionDefinition definition = Definition([map], [metadata]);
 
@@ -101,7 +101,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapPrioritizesObservedMetadataContradictionOverMissingArtifact()
     {
-        FirmwareMetadataSet metadata = MetadataSet(
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata",
             Config("a-missing", "dp-firmware"),
             Marker("z-marker", "tp-firmware"));
         FirmwareImageMap map = Map("map", [metadata]);
@@ -117,7 +117,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapPrioritizesMetadataContradictionOverCommonCategoryPending()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Marker("marker", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Marker("marker", "tp-firmware"));
         FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect(
             "map",
             "flash",
@@ -153,7 +153,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapRetainsSelectedMetadataAndPredicateEvidence()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         FirmwareImageMap map = Map(
             "map",
             [metadata],
@@ -194,7 +194,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapFingerprintChangesWhenDecodedMetadataChanges()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         FirmwareImageMap map = Map("map", [metadata]);
         FirmwareFamilyResolutionDefinition definition = Definition([map], [metadata]);
 
@@ -211,7 +211,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapFingerprintIgnoresPredicateAndOneOfDeclarationOrder()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         var equal = new FirmwareMetadataPredicate(
             "config",
             "chip-number",
@@ -282,8 +282,8 @@ public sealed class FirmwareMapResolutionTests
     public void ResolveMapFingerprintIncludesMarkerLocatorOutcome()
     {
         byte[] artifactBytes = [0xA1, 0x02, 0xB2, 0x02];
-        FirmwareMetadataSet firstMetadata = MetadataSet(MarkerConfig("config", "tp-firmware", 0xA1));
-        FirmwareMetadataSet secondMetadata = MetadataSet(MarkerConfig("config", "tp-firmware", 0xB2));
+        FirmwareMetadataSet firstMetadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", MarkerConfig("config", "tp-firmware", 0xA1));
+        FirmwareMetadataSet secondMetadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", MarkerConfig("config", "tp-firmware", 0xB2));
         ResolvedFirmwareImageMap first = Resolve(
             Definition([Map("map", [firstMetadata])], [firstMetadata]),
             Inputs([new FirmwareArtifactPayload("tp-firmware", artifactBytes)]));
@@ -329,7 +329,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapRejectsSuppliedPredicateMismatch()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         FirmwareImageMap map = Map(
             "map",
             [metadata],
@@ -350,7 +350,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapRemainsPendingWhenOneCandidateMatchesAndAnotherNeedsArtifact()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         FirmwareImageMap matching = Map("matching", []);
         FirmwareImageMap pending = Map("pending", [metadata]);
 
@@ -364,7 +364,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapIgnoresPendingCandidateOutsideRequestedMember()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "candidate-tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "candidate-tp-firmware"));
         FirmwareImageMap matching = Map("matching", []);
         FirmwareImageMap unrelatedPending = Map(
             "unrelated-pending",
@@ -383,7 +383,7 @@ public sealed class FirmwareMapResolutionTests
     [Fact]
     public void ResolveMapRejectsMultipleMatchesEvenWhenAnotherCandidateIsPending()
     {
-        FirmwareMetadataSet metadata = MetadataSet(Config("config", "tp-firmware"));
+        FirmwareMetadataSet metadata = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Config("config", "tp-firmware"));
         FirmwareImageMap first = Map("first", []);
         FirmwareImageMap second = Map("second", []);
         FirmwareImageMap pending = Map("pending", [metadata]);
@@ -512,18 +512,6 @@ public sealed class FirmwareMapResolutionTests
             ["map-evidence"]);
     }
 
-    private static FirmwareMetadataSet MetadataSet(params FirmwareMetadataStructure[] structures)
-    {
-        return MetadataSet("metadata", structures);
-    }
-
-    private static FirmwareMetadataSet MetadataSet(
-        string metadataSetId,
-        params FirmwareMetadataStructure[] structures)
-    {
-        return new FirmwareMetadataSet(metadataSetId, structures, ["metadata-evidence"]);
-    }
-
     private static FirmwareMetadataStructure Config(string structureId, string artifactBindingId)
     {
         return new FirmwareMetadataStructure(
@@ -584,7 +572,7 @@ public sealed class FirmwareMapResolutionTests
 
     private static FirmwareMetadataSet FingerprintVectorMetadataSet()
     {
-        return MetadataSet(
+        return FirmwareImageMapTestFactory.CreateMetadataSet(
             "metadata",
             new FirmwareMetadataStructure(
                 "absolute",

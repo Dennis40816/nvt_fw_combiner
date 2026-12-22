@@ -1,4 +1,5 @@
 using Nvt.Core.Launcher.Setup;
+using NvtFwCombiner.TestSupport;
 using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
 using ManagedInstallationRootStatus = Nvt.Core.Launcher.Setup.ManagedInstallationRootStatus;
 
@@ -294,14 +295,6 @@ public sealed partial class ManagedFirstInstallationExperienceTests
         Assert.Equal(1, materializer.Transaction.RecordLaunchCount);
         Assert.Equal(0, handoff.StartCount);
         Assert.Equal(0, materializer.Transaction.CompleteCount);
-    }
-
-    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
-    {
-        public void Report(T value)
-        {
-            report(value);
-        }
     }
 
     private sealed class ThrowingProgress<T> : IProgress<T>

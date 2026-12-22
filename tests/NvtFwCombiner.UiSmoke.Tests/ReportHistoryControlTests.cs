@@ -72,7 +72,7 @@ public sealed partial class ReportHistoryControlTests
             }
             await shell.Reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("786,432 bytes", shell.Reports.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", shell.Reports.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
             if (!string.IsNullOrWhiteSpace(directory))
             {
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -319,8 +319,8 @@ public sealed partial class ReportHistoryControlTests
             await CloseAndFlushAsync(window);
         }
 
-        IReadOnlyList<ReportHistorySnapshot> persisted = await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken);
+        IReadOnlyList<ReportHistorySnapshot> persisted = (await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots;
         Assert.Equal(retained.SourceName, Assert.Single(persisted).SourceName);
         Assert.DoesNotContain(persisted, entry => entry.SourceName == removed.SourceName);
 
@@ -346,8 +346,8 @@ public sealed partial class ReportHistoryControlTests
         {
             await CloseAndFlushAsync(reopened);
         }
-        Assert.Empty(await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken));
+        Assert.Empty((await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots);
     }
 
     private static void SeedHistory(MainWindowViewModel shell)

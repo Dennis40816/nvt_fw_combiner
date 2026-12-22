@@ -81,8 +81,6 @@ internal sealed partial class ReplacePresentationViewModel
 
     internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> ReplaceCoverageSegments { get; } = [];
 
-    internal ObservableCollection<MemoryCoverageGroupViewModel> ReplaceCoverageGroups { get; } = [];
-
     internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> CtrlRamOverview { get; } = [];
 
     internal ObservableCollection<MemoryMapRowViewModel> ReplaceMemoryRows { get; } = [];

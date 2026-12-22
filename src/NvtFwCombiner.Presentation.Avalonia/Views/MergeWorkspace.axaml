@@ -32,7 +32,7 @@
                 <StackPanel x:DataType="vm:MergePresentationViewModel" Spacing="{DynamicResource NfcSpace8}">
                   <TextBlock Name="MergeOutputFileName" Classes="monoText bodyText"
                       Text="{Binding MergeOutputFileName}"
-                      IsVisible="{Binding MergeOutputFileName, Converter={x:Static views:MergeWorkspace.IsResolvedFileName}}"
+                      IsVisible="{Binding HasResolvedMergeOutputFileName}"
                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MergeOutputFileName}"
                       AutomationProperties.Name="{Binding MergeOutputFileName}" />
                   <TextBlock x:Name="MergeOutputVerificationNotice" Classes="captionText"
