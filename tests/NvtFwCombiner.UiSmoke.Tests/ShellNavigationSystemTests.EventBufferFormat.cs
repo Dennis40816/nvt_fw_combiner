@@ -775,7 +775,7 @@ public sealed partial class ShellNavigationSystemTests
         EventBufferFormatDraftRowViewModel row = Assert.Single(viewModel.Settings.EventBufferFormatRows);
         row.RecognitionValueDraft = "wrong";
         row.AddRecognitionValueCommand.Execute(null);
-        Assert.Equal(viewModel.Text.EventBufferFormatInvalidHexLabel, row.RecognitionValueValidationMessage);
+        Assert.Equal("The recognition value is not hexadecimal.\nRead: wrong; required: a hexadecimal byte.\nEnter a value such as 0x97.", row.RecognitionValueValidationMessage);
 
         row.AliasName = "pending";
         Task save = viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
@@ -808,9 +808,9 @@ public sealed partial class ShellNavigationSystemTests
 
     /// <summary>Reload failures remain actionable and localized without activating recovery defaults.</summary>
     [Theory]
-    [InlineData(EventBufferFormatConfigurationFailure.InvalidValues, "already assigned", "其他識別碼")]
-    [InlineData(EventBufferFormatConfigurationFailure.ScopeMismatch, "different configuration group", "不同設定群組")]
-    [InlineData(EventBufferFormatConfigurationFailure.ReadFailed, "Cannot read", "無法讀取")]
+    [InlineData(EventBufferFormatConfigurationFailure.InvalidValues, "assigned to multiple identities", "多個識別項")]
+    [InlineData(EventBufferFormatConfigurationFailure.ScopeMismatch, "another group", "另一個群組")]
+    [InlineData(EventBufferFormatConfigurationFailure.ReadFailed, "could not be read", "無法讀取")]
     public async Task EventBufferFormatReloadPreservesSpecificFailureAcrossLanguageChange(
         EventBufferFormatConfigurationFailure failure, string englishDetail, string chineseDetail)
     {

@@ -925,10 +925,10 @@ public sealed class StandardMergeCliCommandTests
         string path = workspace.PathFor("inclusive-boundary.bin");
         await CreateSparseFileAsync(path, 100_000_000);
 
-        byte[] bytes = await CliFixedWorkflowInputReader.ReadBytesAsync(
-            CompositionHostServices.CreateLocalFileStore(),
+        byte[] bytes = await CompositionHostServices.CreateLocalFileStore().ReadAsync(
             path,
             CompiledInputArtifactInspectionService.MaximumContentReadBytes,
+            ILocalFileStore.ReadSnapshotBytesAsync,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(100_000_000, bytes.LongLength);
