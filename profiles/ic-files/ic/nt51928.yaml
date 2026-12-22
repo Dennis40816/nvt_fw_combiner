@@ -302,40 +302,12 @@ rules:
                 end: "0x460"
     contract: "nt51928-standard-merge-gen-flash"
   -
-    id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k"
-    ic-refs: ["NT51928"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ldc-input"
-                kind: "present"
-              -
-                fact: "tp-input"
-                kind: "present"
-            use: "nt51928-standard-merge-512k"
-    plan-bindings:
-      -
-        layout: "nt51928-standard-merge-512k"
-        plan: "standard-merge-for-nt51928-standard-merge-512k"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
-            sources: ["tp-input"]
-            processor-stages: []
-            write-locations:
-              -
-                space: "output-image"
-                start: "0x0"
-                end: "0x460"
-    contract: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
+    copy-from: ["ic/nt51928.yaml", "nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k"]
+    rename:
+      "256k": "512k"
+      absent: "present"
+    set:
+      "/contract": "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
   -
     copy-from: ["ic/nt51917.yaml", "customized-merge"]
     rename:
@@ -394,17 +366,11 @@ read-views:
       content-hash: "e96791f6f0ed67bcad72869a6e6cc4b038114c5800bfa591d021958d82dffc44"
     capacity: "0x40000"
   -
-    id: "nt51928-standard-merge-512k-full-image-metadata"
-    map: "nt51928-standard-merge-512k"
-    members: ["NT51928"]
-    metadata: "none"
-    access: "read-only"
-    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]
-    source:
-      family: "nt51917-nt51927-nt51928-canonical-container"
-      version: "1.5.2"
-      content-hash: "e96791f6f0ed67bcad72869a6e6cc4b038114c5800bfa591d021958d82dffc44"
-    capacity: "0x80000"
+    copy-from: ["ic/nt51928.yaml", "nt51928-standard-merge-256k-full-image-metadata"]
+    set:
+      "/id": "nt51928-standard-merge-512k-full-image-metadata"
+      "/map": "nt51928-standard-merge-512k"
+      "/capacity": "0x80000"
 metadata-families:
   -
     source-path: "nt51928-ctrlram-replace-candidate/families/nt51928-ctrlram-replace.json"
