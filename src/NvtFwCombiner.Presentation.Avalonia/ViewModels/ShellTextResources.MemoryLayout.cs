@@ -28,7 +28,6 @@ internal sealed partial class ShellTextResources
 
     public string MemoryLayoutUnavailableTitle => Get(nameof(MemoryLayoutUnavailableTitle));
     public string MemoryLayoutUnavailableDetail => Get(nameof(MemoryLayoutUnavailableDetail));
-    public string MemoryCtrlRamDetailLabel => Get(nameof(MemoryCtrlRamDetailLabel));
     public string MemorySectionContextDetail => Get(nameof(MemorySectionContextDetail));
     public string MemoryDpImageContextDetail => Get(nameof(MemoryDpImageContextDetail));
     public string MemoryTpOverlayContextDetail => Get(nameof(MemoryTpOverlayContextDetail));
@@ -75,7 +74,6 @@ internal sealed partial class ShellTextResources
     }
 
     public string MemoryCustomerInformationLabel => Get(nameof(MemoryCustomerInformationLabel));
-    public string MemoryProcessingDetailsLabel => Get(nameof(MemoryProcessingDetailsLabel));
     public string MemoryTargetAddressLabel => Get(nameof(MemoryTargetAddressLabel));
     public string MemoryAddressSpaceLabel => Get(nameof(MemoryAddressSpaceLabel));
     public string OutputLayoutFromLabel => Get(nameof(OutputLayoutFromLabel));
@@ -231,26 +229,6 @@ internal sealed partial class ShellTextResources
             };
     }
 
-    public string FormatMemoryCoverageRangeSummary(int count, long? totalLength)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
-        string rangeCount = Format(count == 1 ? "MemoryRangeCountSingle" : "MemoryRangeCount", count);
-        return totalLength is { } length
-            ? Format("MemoryRangeTotal", rangeCount, length)
-            : rangeCount;
-    }
-
-    public string GetMemoryCoveragePartialReplaceLabel()
-    {
-        return Get("MemoryCoveragePartialReplaceLabel");
-    }
-
-    public string FormatMemoryCoveragePartialReplaceDetail(string sourceLabel)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
-        return Format("MemoryCoveragePartialReplaceDetail", sourceLabel);
-    }
-
     public string GetMemoryPlanActionLabel(MemoryPlanActionKind action)
     {
         return action switch
@@ -290,13 +268,14 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string FormatMemoryLayoutConflictDetail(IReadOnlyList<string> mappingIds)
+    public string FormatMemoryLayoutConflictDetail(
+        string addressSpaceId, ByteRange range, IReadOnlyList<string> mappingIds)
     {
         ArgumentNullException.ThrowIfNull(mappingIds);
         string mappings = mappingIds.Count == 0
             ? Get("MemoryNoMappingIds")
             : string.Join(", ", mappingIds);
-        return Format("MemoryMappingConflict", mappings);
+        return Format("MemoryMappingConflict", addressSpaceId, range.Start, range.EndExclusive, mappings);
     }
 
     public string FormatOutputLayoutSourceDetail(

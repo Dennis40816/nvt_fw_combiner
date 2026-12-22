@@ -7,6 +7,9 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcContractProjector
 {
+    private sealed record IcPhysicalContextFacts(FirmwareMapGeometry Geometry, List<IcPhysicalBankContext> Banks,
+        TopologyRequirement? TopologyRequirement, int DeclaredChipCount);
+
     internal static IcFileResult<IcPhysicalMapCompilationContext> ProjectPhysicalContext(
         IcRuleSelection selection, IcCompilationIdentity identity, string mapId,
         TopologySelection? topologySelection = null, SourceEnvelopeExtent? sourceEnvelope = null)
@@ -15,27 +18,39 @@ internal static partial class IcContractProjector
         ArgumentNullException.ThrowIfNull(identity);
         return Capture<IcPhysicalMapCompilationContext>(selection, () =>
         {
+            IcPhysicalContextFacts facts = IcDocument.Value(ProjectPhysicalContextFacts(selection, identity, topologySelection));
+            return new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
+                identity, selection.Plan.Kind, mapId, facts.Geometry, facts.Banks, topologySelection, sourceEnvelope,
+                topologyRequirement: facts.TopologyRequirement, declaredChipCount: facts.DeclaredChipCount));
+        });
+    }
+
+    private static IcFileResult<IcPhysicalContextFacts> ProjectPhysicalContextFacts(
+        IcRuleSelection selection, IcCompilationIdentity identity, TopologySelection? topologySelection = null)
+    {
+        return Capture<IcPhysicalContextFacts>(selection, () =>
+        {
             if (identity.SourcePath != selection.Ic.SourcePath || identity.BindingId != selection.Binding.Id ||
                 identity.RuleId != selection.Binding.RuleId || identity.LayoutId != selection.Layout.Id ||
                 identity.PlanId != selection.Plan.Id || identity.NamingId != selection.Naming.Id ||
                 !selection.Binding.IcRefs.Contains(identity.MemberId, StringComparer.Ordinal))
             {
-                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.IcIdentity", "exact selection identity is required");
+                return Missing<IcPhysicalContextFacts>(selection, "Context.IcIdentity", "exact selection identity is required");
             }
             IcFileResult<FirmwareMapGeometry?> memory = ProjectMemory(selection);
             if (memory is IcFileResult<FirmwareMapGeometry?>.Failure failure)
             {
-                return new IcFileResult<IcPhysicalMapCompilationContext>.Failure(failure.Error);
+                return new IcFileResult<IcPhysicalContextFacts>.Failure(failure.Error);
             }
             IcProjectionIdentityMap identities = new(selection.Ic.IdentityAliases);
             if (identities.Memory(((IcFileResult<FirmwareMapGeometry?>.Success)memory).Value) is not { } geometry)
             {
-                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Geometry", "a physical workflow is required");
+                return Missing<IcPhysicalContextFacts>(selection, "Context.Geometry", "a physical workflow is required");
             }
             if (selection.Ic.Topology is not { Kind: "numeric" } declaredTopology ||
                 !selection.Facts.TryGetValue("ic-count", out IcFactValue? count) || count.Kind != YamlScalarKind.Integer)
             {
-                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.TopologyRequirement",
+                return Missing<IcPhysicalContextFacts>(selection, "Context.TopologyRequirement",
                     "a declared numeric topology and explicit ic-count fact are required");
             }
             long selectedCount = IcRuleSelector.ParseInteger(count);
@@ -43,7 +58,7 @@ internal static partial class IcContractProjector
                 (declaredTopology.MaximumCount is { } maximum && selectedCount > maximum) ||
                 (topologySelection is not null && topologySelection.ChipCount != selectedCount))
             {
-                return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Topology", "topology must equal the declared IC fact");
+                return Missing<IcPhysicalContextFacts>(selection, "Context.Topology", "topology must equal the declared IC fact");
             }
             TopologyRequirement? topologyRequirement = topologySelection is null
                 ? null : TopologyRequirement.RequireExactCount(checked((int)selectedCount));
@@ -53,15 +68,13 @@ internal static partial class IcContractProjector
                 FirmwareRegion? region = geometry.Regions.FirstOrDefault(region => region.RegionId == bank.Id);
                 if (region is null || region.Range.Start != bank.Start)
                 {
-                    return Missing<IcPhysicalMapCompilationContext>(selection, "Context.Banks[" + bank.Id + "]",
+                    return Missing<IcPhysicalContextFacts>(selection, "Context.Banks[" + bank.Id + "]",
                         "the bank requires its declared physical region instance");
                 }
                 banks.Add(new IcPhysicalBankContext(bank.Id, region.RegionId, region.Range));
             }
-            return new IcFileResult<IcPhysicalMapCompilationContext>.Success(new IcPhysicalMapCompilationContext(
-                identity, selection.Plan.Kind, mapId, geometry, banks, topologySelection, sourceEnvelope,
-                topologyRequirement: topologyRequirement, declaredChipCount: checked((int)selectedCount)));
-        });
+            return new IcFileResult<IcPhysicalContextFacts>.Success(new(geometry, banks, topologyRequirement, checked((int)selectedCount)));
+        }, failureSubject: nameof(IcPhysicalMapCompilationContext));
     }
 
     internal static IcFileResult<FirmwareMapGeometry?> ProjectMemory(IcRuleSelection selection)

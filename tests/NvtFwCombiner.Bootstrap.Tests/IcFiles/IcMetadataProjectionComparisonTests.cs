@@ -35,21 +35,4 @@ public sealed partial class IcMetadataProjectionComparisonTests(IcMetadataCompar
         Assert.Equal(declared.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal),
             paired.OrderBy(static row => row.File, StringComparer.Ordinal).ThenBy(static row => row.Layout, StringComparer.Ordinal));
     }
-
-    internal static string[] ErrorValues(IcLayout layout, IcMetadataProjection projection)
-    {
-        List<string> differences = [];
-        foreach (IcFileError error in projection.Errors)
-        {
-            IcLocatedField? owner = layout.Fields.FirstOrDefault(field => field.Resolved.Declaration.Mark == error.Mark ||
-                field.Id == error.RelatedSubject || field.Id == error.Subject);
-            string id = error.Subject?.StartsWith("integrity.", StringComparison.Ordinal) == true ? error.Subject :
-                owner?.Id ?? throw new InvalidDataException($"Unattributed metadata issue: {error}");
-            Assert.NotNull(error.SourcePath);
-            Assert.True(error.Mark.Line > 0);
-            differences.Add($"Error[{id}]: {error.Code}:{error.Subject}");
-        }
-
-        return [.. differences.Order(StringComparer.Ordinal)];
-    }
 }

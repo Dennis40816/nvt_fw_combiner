@@ -16,6 +16,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.CustomizedMergeEmptyRowTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -387,13 +388,6 @@ public sealed class CustomizedMergeSourceCardTests
     {
         return [.. host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>()
             .Where(card => card.IsEffectivelyVisible && card.DataContext is GeneralMergeMappingViewModel)];
-    }
-
-    private static void Press(Window window, Button button)
-    {
-        Assert.True(button.Focus());
-        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
     }
 
     private static void Tab(Window window)

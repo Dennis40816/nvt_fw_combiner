@@ -46,7 +46,8 @@ The commander writes this at the top of a new workstream log:
 - **Read first**: the owner documents and prior evidence; semantic owner and
   owner-search disposition (`reuse`, `extend-owner`, `reject-duplicate`).
 - **Model reason**: configured model or known inheritance, exposed reasoning
-  effort and the selection reason under root `AGENTS.md`.
+  effort and the selection reason under
+  [agent model routing](../governance/agent-model-routing.md#dispatch-disclosure).
 - **Acceptance**: the observable result, narrow checks and evidence to record.
 - **Stop and ask**: conditions that end the task instead of widening scope.
 

@@ -99,9 +99,9 @@ public interface ICanonicalDynamicCompilationAdapter
         out CompiledComposition? composition,
         out MetadataPlanDefinition? metadataPlan,
         out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null)
+        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
     {
-        if (explicitMapId is null)
+        if (explicitMapId is null && outputFillByte is null)
         {
             Compile(identity, requestedMapCapacity, capturedArtifacts, selectedInputSlotIds,
                 out composition, out metadataPlan, out issues, requestedTopology);
