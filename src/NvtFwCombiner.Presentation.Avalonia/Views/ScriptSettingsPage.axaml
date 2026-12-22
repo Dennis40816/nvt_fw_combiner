@@ -12,7 +12,9 @@
           Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform"
           Focusable="True" focus:FocusToolTipBehavior.IsEnabled="True"
           ToolTip.Tip="{Binding Text.Explanation}" AutomationProperties.Name="{Binding Text.Explanation}" />
+      <!-- The height of a plain header action, so this page's title sits at the same height as the others. -->
       <Button Grid.Column="3" Classes="semanticAction" x:Name="AddScriptAction" Content="{Binding Text.Add}"
+          MinHeight="34" Padding="14,8"
           Classes.primary="{Binding !CanRecoverInterpreter}" Classes.secondary="{Binding CanRecoverInterpreter}"
           AutomationProperties.Name="{Binding Text.Add}" IsEnabled="{Binding CanAdd}" Click="Add_OnClick" />
     </Grid>

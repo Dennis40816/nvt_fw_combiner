@@ -3,7 +3,7 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:config="using:NvtFwCombiner.Application.Configuration"
     xmlns:converters="using:Avalonia.Data.Converters">
-  <Thickness x:Key="ToolchainSourceRowPadding">4,18</Thickness>
+  <Thickness x:Key="ToolchainSourceRowPadding">0,18</Thickness>
   <DataTemplate x:Key="SettingsToolchainPageTemplate" DataType="vm:MainWindowViewModel">
     <Grid x:Name="ToolchainPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="24">
       <Grid.ColumnDefinitions>
