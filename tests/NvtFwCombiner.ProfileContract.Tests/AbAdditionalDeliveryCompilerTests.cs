@@ -57,7 +57,7 @@ public sealed class AbAdditionalDeliveryCompilerTests
         ByteRange fill = new(start, length);
 
         CompiledAdditionalDelivery[] deliveries =
-            AbAdditionalDeliveryCompiler.Create([Region("a-bank", 0, 0x40)], 0x80, "a-bank", fill);
+            AbAdditionalDeliveryCompiler.Create([Region("a-bank", 0, 0x40)], 0x80, "a-bank", fillRange: fill);
 
         Assert.Equal<ByteRange?>(accepted ? [fill] : [], deliveries.Select(static delivery => delivery.FillRange));
     }

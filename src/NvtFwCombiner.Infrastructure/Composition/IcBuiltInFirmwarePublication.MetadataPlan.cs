@@ -36,7 +36,10 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         MetadataPlanSourceIdentity metadataSource = MetadataPlanSourceIdentity.ForIcSource(
             profile.ProfileId, profile.ProfileVersion, context.IcIdentity ??
-                throw new InvalidOperationException("IC metadata requires the producer's source identity."));
+                throw new InvalidOperationException("IC metadata requires the producer's source identity.")) with
+        {
+            IncludeLdcVersionInName = Features.IsEnabled(identity.IcId, FeatureScope.Naming, "NfcLdcVersionNaming"),
+        };
         List<MetadataPlanEntry> entries = [];
         foreach (IcPublishedMetadataBinding declaration in profile.MetadataPlan)
         {

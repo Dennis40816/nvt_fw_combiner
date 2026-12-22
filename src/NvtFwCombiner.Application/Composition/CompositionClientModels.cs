@@ -164,6 +164,11 @@ public sealed record FirmwareInspectionSnapshot(
 {
     private const int FirmwareIcHintHeaderProbeLength = 256 * 1024;
 
+    /// <summary>Whether the selected IC offers Event Buffer display names.</summary>
+    public bool ShowEventBufferNames { get; init; } = true;
+    /// <summary>Whether the selected IC offers TP SVN display.</summary>
+    public bool ShowTpSvn { get; init; } = true;
+
     /// <summary>Typed advisory-marker provenance; defaults to Unknown for existing producers.</summary>
     public FirmwareIcHintSource DetectedIcHintSource { get; init; }
 

@@ -82,7 +82,7 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
 
         if (!int.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int parsed))
         {
-            RecognitionValueValidationMessage = _textProvider().EventBufferFormatInvalidHexLabel;
+            RecognitionValueValidationMessage = _textProvider().Format("EventBufferFormatInvalidHexLabel", RecognitionValueDraft);
             return;
         }
 
@@ -126,7 +126,7 @@ internal sealed partial class EventBufferFormatDraftRowViewModel : ObservableObj
         OnPropertyChanged(nameof(RecognitionValueLabel));
         if (!string.IsNullOrEmpty(RecognitionValueValidationMessage))
         {
-            RecognitionValueValidationMessage = _textProvider().EventBufferFormatInvalidHexLabel;
+            RecognitionValueValidationMessage = _textProvider().Format("EventBufferFormatInvalidHexLabel", RecognitionValueDraft);
         }
 
         ApplyOutputEffect(SelectedIdentity?.UniqueId);
@@ -402,10 +402,9 @@ internal sealed partial class SettingsViewModel
         _eventBufferFormatOperationIssues = result.Issues;
         IsEventBufferFormatAvailable = true;
         IEventBufferFormatConfigurationSession session = _eventBufferFormatConfigurationSession!;
-        _eventBufferFormatBaseline = state.UsesBuiltInDefaults
-            ? session.CreateDefaultsDraft()
-            : session.CreateSavedDraft() ?? session.CreateDefaultsDraft();
-        ReplaceEventBufferFormatRows(preferDefaultsForUnavailable && state.Status != EventBufferFormatConfigurationStatus.Ready
+        IReadOnlyList<EventBufferFormatDraftEntry?>? savedDraft = state.UsesBuiltInDefaults ? null : session.CreateSavedDraft();
+        _eventBufferFormatBaseline = savedDraft ?? session.CreateDefaultsDraft();
+        ReplaceEventBufferFormatRows(preferDefaultsForUnavailable && savedDraft is not null && state.Status != EventBufferFormatConfigurationStatus.Ready
             ? session.CreateDefaultsDraft() : _eventBufferFormatBaseline);
         EventBufferFormatStatus = FormatEventBufferFormatStatus(state, reapplyFailed: false);
         OnPropertyChanged(nameof(IsEventBufferFormatMissingOrInvalid));
@@ -540,22 +539,21 @@ internal sealed partial class SettingsViewModel
     private string FormatEventBufferFormatIssues(IReadOnlyList<EventBufferFormatConfigurationIssue> issues)
     {
         ShellTextResources text = _textProvider();
-        return issues.Count == 0 ? text.EventBufferFormatInvalidLabel : string.Join(" ", issues.Select(issue =>
+        return issues.Count == 0 ? text.EventBufferFormatInvalidLabel : string.Join("\n\n", issues.Select(issue =>
         {
             string detail = issue.Code switch
             {
                 EventBufferFormatConfigurationIssueCode.MissingEntries or EventBufferFormatConfigurationIssueCode.MissingEntry =>
                     text.EventBufferFormatEntryRequiredLabel,
                 EventBufferFormatConfigurationIssueCode.UnknownIdentity => text.EventBufferFormatIdentityRequiredLabel,
-                EventBufferFormatConfigurationIssueCode.ValueOutOfRange => $"{issue.RecognitionValue} {text.EventBufferFormatValueOutOfRangeLabel}",
+                EventBufferFormatConfigurationIssueCode.ValueOutOfRange => text.EventBufferFormatValueOutOfRangeLabel,
                 EventBufferFormatConfigurationIssueCode.MissingValues => text.EventBufferFormatValuesRequiredLabel,
-                EventBufferFormatConfigurationIssueCode.DuplicateValue => $"{text.EventBufferFormatDuplicateValueLabel} 0x{issue.RecognitionValue:X2}.",
-                EventBufferFormatConfigurationIssueCode.ConflictingValue => $"0x{issue.RecognitionValue:X2} {text.EventBufferFormatConflictingValueLabel}",
+                EventBufferFormatConfigurationIssueCode.DuplicateValue => text.EventBufferFormatDuplicateValueLabel,
+                EventBufferFormatConfigurationIssueCode.ConflictingValue => text.EventBufferFormatConflictingValueLabel,
                 EventBufferFormatConfigurationIssueCode.DuplicateIdentity => text.EventBufferFormatDuplicateIdentityLabel,
                 _ => throw new ArgumentOutOfRangeException(nameof(issues)),
             };
-            return issue.Code == EventBufferFormatConfigurationIssueCode.MissingEntries
-                ? detail : $"{text.EventBufferFormatEntryLabel} {issue.EntryIndex + 1}: {detail}";
+            return string.Format(CultureInfo.CurrentCulture, detail, issue.EntryIndex + 1, issue.RecognitionValue);
         }));
     }
 

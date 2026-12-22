@@ -66,7 +66,7 @@ internal sealed partial class MergePresentationViewModel
     public CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
         HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedMergeMode)
             ? _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
-                (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot?.SelectedRouteId)
+                GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot?.SelectedRouteId)
             : null;
 
     public WorkflowEvidenceBadge ModeEvidence => WorkflowEvidenceBadge.From(SelectedMergeWorkflowReadiness, Text);
@@ -223,10 +223,28 @@ internal sealed partial class MergePresentationViewModel
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
-    public CapabilityActionAvailability BuildAvailability => CapabilityActionReadinessResolver.ResolveBuildAvailability(
-        (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot,
-        IsGeneralMergeModeSelected ? GeneralMergeMode : IsAbCodeMergeModeSelected ? AbCodeMergeMode : NormalMergeMode,
-        IsGeneralMergeModeSelected ? _generalMergeActionReadiness : IsAbCodeMergeModeSelected ? _abMergeActionReadiness : null);
+    public CapabilityActionAvailability BuildAvailability => Actions.Build;
+
+    /// <summary>Gets what the selected mode can start, before the screen-busy checks.</summary>
+    internal AuthoringActions Actions
+    {
+        get
+        {
+            ActiveSessionSnapshot? session = GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot;
+            bool matchesIc = HasSelectedIc && StringComparer.Ordinal.Equals(session?.SelectedIc, SelectedIc);
+            return SelectedMergeMode switch
+            {
+                GeneralMergeMode => CapabilityActionReadinessResolver.ResolveActions(session, GeneralMergeMode,
+                    HasSelectedIc && _generalMergeDraft is not null, _generalMergeActionReadiness),
+                AbCodeMergeMode => CapabilityActionReadinessResolver.ResolveActions(session, AbCodeMergeMode,
+                    matchesIc && IsAbMergeSupported && ReferenceEquals(session, _abMergeReadinessSession) &&
+                        (!HasAbMergeTopologyChoices || GetSelectedAbMergeTopologyToken() is not null),
+                    _abMergeActionReadiness),
+                _ => CapabilityActionReadinessResolver.ResolveActions(session, NormalMergeMode,
+                    matchesIc && IsNormalMergeModeSelected, currentReadiness: null),
+            };
+        }
+    }
 
     public IRelayCommand AddGeneralMergeMappingCommand { get; }
 
@@ -268,7 +286,7 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        InvalidateAuthoringSessions(_selectedMergeMode, inspectionOnly: true);
+        InvalidateInspections(_selectedMergeMode);
         _selectedMergeMode = mode;
         _stateBindings.PublishAcceptedModeContext();
         _stateBindings.RefreshNumberChoices();
@@ -328,7 +346,7 @@ internal sealed partial class MergePresentationViewModel
     {
         if (!string.IsNullOrWhiteSpace(previousMode))
         {
-            InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
+            InvalidateInspections(previousMode);
         }
         PublishCatalogReconciledMergeMode();
     }
@@ -371,7 +389,7 @@ internal sealed partial class MergePresentationViewModel
         {
             if (previousMode.Length > 0)
             {
-                InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
+                InvalidateInspections(previousMode);
             }
             _catalogReconciliationPreviousMode = null;
         }

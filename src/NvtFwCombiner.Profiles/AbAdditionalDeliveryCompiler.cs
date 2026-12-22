@@ -11,9 +11,13 @@ internal static class AbAdditionalDeliveryCompiler
     // Feature: NfcAbAdditionalFlashCode
     internal static CompiledAdditionalDelivery[] Create(
         IReadOnlyList<FirmwareRegion> declaredRegions, long capacityBytes, string? namedRegionId,
-        ByteRange? fillRange = null)
+        bool enabled = true, ByteRange? fillRange = null)
     {
         ArgumentNullException.ThrowIfNull(declaredRegions);
+        if (!enabled)
+        {
+            return [];
+        }
         Dictionary<string, FirmwareRegion> regions = declaredRegions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);
         ByteRange sourceRange;
         if (namedRegionId is not null)

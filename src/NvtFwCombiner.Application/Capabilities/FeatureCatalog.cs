@@ -44,4 +44,10 @@ public sealed class FeatureCatalog
             ? [.. states.Where(state => (state.Definition.Scopes & scope) != 0)]
             : [];
     }
+
+    /// <summary>Returns the resolved switch value, retaining existing behavior when no switch is declared.</summary>
+    public bool IsEnabled(string ic, FeatureScope scope, string id)
+    {
+        return For(ic, scope).All(state => state.Definition.Id != id || state.Enabled);
+    }
 }
