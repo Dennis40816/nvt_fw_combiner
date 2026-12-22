@@ -444,7 +444,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, Assert.Single(refused.Issues).Code);
     }
 
-    /// <summary>Readiness reads the accepted session: it compiles nothing and refuses another IC, Number, file set or publication.</summary>
+    /// <summary>Readiness of the accepted request compiles nothing; another request or a catalog reload still compiles.</summary>
     [Fact]
     public async Task CtrlRamReadinessReadsTheAcceptedSessionWithoutCompiling()
     {
@@ -467,13 +467,15 @@ public sealed partial class FirmwareInspectionSnapshotTests
         }
 
         Assert.NotNull(await Readiness("NT51929", "single", paths));
+        Assert.Equal(callsAfterPrepare, adapter.Counts);
         Assert.Null(await Readiness("NT51929", "2", paths));
         Assert.Null(await Readiness("NT51950", "single", paths));
         Assert.Null(await Readiness("NT51929", "single", With("replace-ctrlram-nf", paths[CompositionSlotIds.ReplaceBase])));
         Assert.Null(await Readiness("NT51929", "single", With("replace-ctrlram-other", paths["replace-ctrlram-nf"])));
-        Assert.Equal(callsAfterPrepare, adapter.Counts);
+        (int resolvedBefore, int comparedBefore) = adapter.Counts;
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-        Assert.Null(await Readiness("NT51929", "single", paths));
+        Assert.NotNull(await Readiness("NT51929", "single", paths));
+        Assert.Equal((resolvedBefore, comparedBefore + 1), adapter.Counts);
     }
 
     private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)

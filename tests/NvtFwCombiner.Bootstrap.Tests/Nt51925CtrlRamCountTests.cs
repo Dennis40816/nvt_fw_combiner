@@ -19,7 +19,7 @@ public sealed class Nt51925CtrlRamCountTests
     [InlineData(1, "1", "single", 0x40000)]
     [InlineData(2, "2", "cascade", 0x40000)]
     [InlineData(3, "3", "cascade", 0x40000)]
-    public void Fw2UsesExactBaseCount(byte count, string request, string topologyLabel, int capacity)
+    public async Task Fw2UsesExactBaseCount(byte count, string request, string topologyLabel, int capacity)
     {
         byte[] reference = CreateReference(2, count, capacity);
 
@@ -37,6 +37,9 @@ public sealed class Nt51925CtrlRamCountTests
         Assert.Equal(topologyLabel, Assert.Single(capability.CtrlRamExecutionPlan.IcNumberSelection.Parts));
         Assert.Equal(CapabilityPublicationStatus.Candidate, capability.Publication.Value);
         Assert.Equal(CompiledProfilePromotionStage.ExecutableCandidate, details.Provenance.Promotion.Stage);
+        // The plan keeps the derived selector token, so readiness of a typed Number must still accept it.
+        Assert.NotNull(await BootstrapTestHost.Canonical.CtrlRamAuthoring.GetActionReadinessAsync(
+            "NT51925", request, Paths(), accepted, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Contradicting tokens and numeric requests are constraints, never count authority.</summary>
@@ -177,15 +180,20 @@ public sealed class Nt51925CtrlRamCountTests
         return reference;
     }
 
-    private static CtrlRamAuthoringSessionPreparation Prepare(string icId, string request, byte[] reference)
+    private static Dictionary<string, string> Paths()
     {
-        byte[] replacement = new byte[0x120];
-        replacement[0] = 0x5A;
-        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        return new(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = Path.GetFullPath("synthetic-single-cascade-99-base.bin"),
             ["replace-ctrlram-vn"] = Path.GetFullPath("synthetic-vn.bin"),
         };
+    }
+
+    private static CtrlRamAuthoringSessionPreparation Prepare(string icId, string request, byte[] reference)
+    {
+        byte[] replacement = new byte[0x120];
+        replacement[0] = 0x5A;
+        Dictionary<string, string> paths = Paths();
         Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = reference,

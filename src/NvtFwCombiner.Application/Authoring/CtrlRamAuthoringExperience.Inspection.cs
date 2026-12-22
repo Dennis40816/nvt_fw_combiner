@@ -219,8 +219,8 @@ internal sealed partial class CtrlRamAuthoringExperience
     }
 
     /// <summary>
-    /// Whether the request still names the IC, Number and files that the accepted session was compiled from, on the
-    /// current catalog publication. The session owns the accepted bytes and draft, so nothing is compiled again.
+    /// A request equal to the accepted one needs no compilation. Every other request is decided by compiling it, as
+    /// before: a derived topology keeps its selector token, not the typed Number, and a reloaded catalog may differ.
     /// </summary>
     private bool IsAcceptedSelection(
         ActiveSessionSnapshot session,
@@ -229,13 +229,24 @@ internal sealed partial class CtrlRamAuthoringExperience
         string number,
         IReadOnlyDictionary<string, string> slotPaths)
     {
-        var requested = IcNumberSelection.FromToken(number);
+        return IsSameRequest(session, capability, icId, number, slotPaths) ||
+            (_adapter.IsAcceptedCapability(icId, number, slotPaths, session.DraftState as CtrlRamAuthoringDraftState,
+                    GetAcceptedInputBytes(session), capability, out IReadOnlyDictionary<string, string> compiledPaths, out _) &&
+                HasExpectedPaths(session, compiledPaths));
+    }
+
+    private bool IsSameRequest(
+        ActiveSessionSnapshot session,
+        ResolvedCapability capability,
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths)
+    {
         if (!capability.ExecutionAdmitted ||
             !_artifactClassification.IsCurrent(capability.ResolutionToken) ||
             !StringComparer.Ordinal.Equals(capability.Identity.IcId, IcIdentifier.Normalize(icId)) ||
-            capability.CtrlRamExecutionPlan?.IcNumberSelection is not { } accepted ||
-            accepted.Mode != requested.Mode ||
-            !accepted.Parts.SequenceEqual(requested.Parts, StringComparer.OrdinalIgnoreCase))
+            capability.CtrlRamExecutionPlan?.IcNumberSelection.Parts is not [var acceptedNumber] ||
+            !StringComparer.OrdinalIgnoreCase.Equals(acceptedNumber, number))
         {
             return false;
         }
