@@ -37,16 +37,14 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
         return _planner.GetGeneralMergeAdmission(icId, draft);
     }
 
-    public string GetDefaultOutputLength(string icId)
+    public GeneralMergeOutputInitializer GetDefaultOutputInitializer(string icId)
     {
-        return GeneralMergeAuthoringUseCase.FormatDefaultOutputLength(
-            _planner.GetGeneralMergeDefaultOutputInitializer(icId));
+        return _planner.GetGeneralMergeDefaultOutputInitializer(icId);
     }
 
     public string GetDefaultOutputFillByte(string icId)
     {
-        return GeneralMergeAuthoringUseCase.FormatDefaultOutputFillByte(
-            _planner.GetGeneralMergeDefaultOutputInitializer(icId));
+        return AuthoringByteRangeCodec.FormatHex(GetDefaultOutputInitializer(icId).FillByte, 2);
     }
 
     public async ValueTask<GeneralAuthoringSessionPreparation>

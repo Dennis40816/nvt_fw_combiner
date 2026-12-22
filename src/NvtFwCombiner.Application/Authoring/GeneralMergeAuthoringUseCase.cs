@@ -7,22 +7,6 @@ namespace NvtFwCombiner.Application.Authoring;
 /// <summary>Owns typed Customized Merge initializer and draft authoring.</summary>
 public static class GeneralMergeAuthoringUseCase
 {
-    /// <summary>Formats one profile-owned output length for authoring.</summary>
-    public static string FormatDefaultOutputLength(
-        GeneralMergeOutputInitializer initializer)
-    {
-        ArgumentNullException.ThrowIfNull(initializer);
-        return AuthoringByteRangeCodec.FormatHex(initializer.Capacity);
-    }
-
-    /// <summary>Formats one profile-owned output fill byte for authoring.</summary>
-    public static string FormatDefaultOutputFillByte(
-        GeneralMergeOutputInitializer initializer)
-    {
-        ArgumentNullException.ThrowIfNull(initializer);
-        return $"0x{initializer.FillByte:X2}";
-    }
-
     /// <summary>Resolves typed Customized Merge initializer text.</summary>
     public static bool TryResolveOutputInitializer(
         string? outputLength,
