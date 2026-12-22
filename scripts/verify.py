@@ -633,6 +633,19 @@ CI_DOTNET_SHARDS: dict[str, tuple[CiDotnetProject, ...]] = {
         ),
     ),
 }
+# Fewest tests each project may run across its shards, measured on 1.3.0. A lower
+# total means tests disappeared. Raise a number when tests are added; lower one
+# only in the change that removes those tests.
+CI_DOTNET_MINIMUM_TESTS: dict[str, int] = {
+    "NvtFwCombiner.Bootstrap.Tests": 3444,
+    "NvtFwCombiner.UiSmoke.Tests": 3408,
+    "NvtFwCombiner.Domain.Tests": 1006,
+    "NvtFwCombiner.Application.Tests": 2190,
+    "NvtFwCombiner.Infrastructure.Tests": 1837,
+    "NvtFwCombiner.ProfileContract.Tests": 1109,
+    "NvtFwCombiner.GoldenRegression.Tests": 22,
+    "NvtFwCombiner.Architecture.Tests": 584,
+}
 CI_BOOTSTRAP_COMPARISON = (
     "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleRouteComparisonTests"
 )
@@ -7019,6 +7032,18 @@ def require_ci_project_evidence_paths(
     )
 
 
+def require_ci_minimum_test_counts(totals: Mapping[str, int]) -> None:
+    """Fail when a project runs fewer tests than its recorded minimum."""
+
+    short = [
+        f"{name} ran {totals.get(name, 0)}, minimum {minimum}"
+        for name, minimum in sorted(CI_DOTNET_MINIMUM_TESTS.items())
+        if totals.get(name, 0) < minimum
+    ]
+    if short:
+        raise RuntimeError(".NET CI test count is below the recorded minimum: " + "; ".join(short))
+
+
 def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     """Validate the complete build/test evidence set and publish canonical coverage."""
 
@@ -7411,6 +7436,10 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
 
     report_ci_flaky_tests("aggregate", all_flaky)
     require_ci_flaky_bug_records(all_flaky)
+    totals: Counter[str] = Counter()
+    for (_, project, _, _), counters in zip(coverage_sources, project_counters, strict=True):
+        totals[project.name] += counters["total"]
+    require_ci_minimum_test_counts(totals)
 
     coverage_root = reset_coverage_directory("dotnet")
     for shard, project, json_report, cobertura_report in coverage_sources:
@@ -7433,6 +7462,7 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
         f"{sum(counters['total'] for counters in project_counters)} discovered, "
         f"GoldenRegression {golden_counters['passed']}/{golden_counters['total']}."
     )
+    print("Tests per project: " + ", ".join(f"{name} {total}" for name, total in sorted(totals.items())))
 
 
 def verify_windows_process_orchestration(log_path: Path | None = None) -> None:
