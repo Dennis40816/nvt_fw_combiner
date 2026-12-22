@@ -116,6 +116,9 @@ public sealed class RuntimeDependencyReadinessRequest
     /// <summary>Authoring-input revision evaluated by this request.</summary>
     public AuthoringRevision AuthoringRevision { get; }
 
+    internal CapabilityPublicationIdentity PublicationIdentity =>
+        new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+
     /// <summary>Exact compiled processor dependencies in deterministic order.</summary>
     public IReadOnlyList<ExternalProcessorDependencyReference> Dependencies { get; }
 
@@ -329,15 +332,7 @@ public sealed class RuntimeDependencyReadinessSnapshot
         CapabilityAdmissionSnapshot admission,
         long currentGeneration)
     {
-        return StringComparer.Ordinal.Equals(RouteId, admission.RouteId) &&
-            StringComparer.Ordinal.Equals(
-                CapabilityFingerprint,
-                admission.CapabilityFingerprint) &&
-            StringComparer.Ordinal.Equals(
-                CompilationFingerprint,
-                admission.CompilationFingerprint) &&
-            ResolutionToken == admission.ResolutionToken &&
-            AuthoringRevision == admission.AuthoringRevision &&
-            Generation == currentGeneration;
+        return Generation == currentGeneration && admission.PublicationIdentity ==
+            new CapabilityPublicationIdentity(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
     }
 }

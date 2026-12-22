@@ -196,8 +196,8 @@ public sealed partial class VersionManagementSettingsTests
         viewModel.Settings.ApplyVersionSnapshot(permissionDenied);
 
         Assert.True(viewModel.Settings.IsSourceDisconnected);
-        Assert.Equal("Permission denied", viewModel.Settings.SourceStatusText);
-        Assert.NotEqual("Offline", viewModel.Settings.SourceStatusText);
+        Assert.Equal("The update source could not be read.\nAllow read access to the update source.", viewModel.Settings.SourceStatusText);
+        Assert.NotEqual("The update source could not be reached.\nCheck the connection to the update source.", viewModel.Settings.SourceStatusText);
     }
 
     /// <summary>An unknown version directory is shown as recovery state, never as installed or deletable.</summary>
@@ -392,7 +392,7 @@ public sealed partial class VersionManagementSettingsTests
         viewModel.Settings.RequestVersionPrimaryActionCommand.Execute(update);
         await viewModel.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        Assert.Contains("Recovery required", viewModel.Settings.VersionOperationStatus);
+        Assert.Equal("Installation cleanup could not be completed.\nRestart the launcher before retrying installation.", viewModel.Settings.VersionOperationStatus);
         Assert.Empty(experience.Activations);
     }
 

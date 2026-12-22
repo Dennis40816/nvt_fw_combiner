@@ -414,7 +414,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(viewModel.MessageCenter.IsSystemInformationSelected);
         Assert.Equal("無法使用", viewModel.MessageCenter.CatalogSummary);
         MessageCenterDiagnosticItem item = Assert.Single(viewModel.MessageCenter.ActiveDiagnostics);
-        Assert.Equal("無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。", item.Message);
+        Assert.Equal("功能目錄無法使用。\n目前沒有有效的目錄快照；Build 需要有效快照。\n請在「系統活動」按「重新整理」。", item.Message);
         Assert.Empty(item.Action);
         Assert.Equal(SystemDiagnosticSeverity.Blocking, item.Severity);
         Assert.Contains("1 個目前診斷", viewModel.MessageCenter.MessageCenterAccessibleName,

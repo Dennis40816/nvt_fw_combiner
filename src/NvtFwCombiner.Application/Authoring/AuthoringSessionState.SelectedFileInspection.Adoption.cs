@@ -27,10 +27,7 @@ public sealed partial class AuthoringSessionState
                 captured.All(status =>
                 {
                     AuthoringInputSlotStatus? previous = expected.InputSlotStatuses.SingleOrDefault(item => item.SlotId == status.SlotId);
-                    return previous is not null && status.WorkflowId == expected.WorkflowId &&
-                        status.RouteId == expected.SelectedRouteId && status.ResolutionToken == expected.ResolutionToken &&
-                        status.CapabilityFingerprint == expected.CapabilityFingerprint && status.AuthoringRevision == expected.AuthoringRevision &&
-                        status.CompilationFingerprint is null && !status.IsTerminal && status.AcceptedBytes is null &&
+                    return previous is not null && status.BelongsTo(expected) && !status.IsTerminal && status.AcceptedBytes is null &&
                         status.Readiness == ResolvedChildReadiness.Blocked && status.AddressSpaceId == previous.AddressSpaceId &&
                         status.SelectedPathHint == previous.SelectedPathHint && status.FileStamp == previous.FileStamp &&
                         status.CapturedSource?.AcceptedBytes is { } source && previous.CapturedSource?.AcceptedBytes is { } retained &&
@@ -84,10 +81,7 @@ public sealed partial class AuthoringSessionState
                 AuthoringInputSlotStatus? status = snapshot.InputSlotStatuses.SingleOrDefault(candidate => candidate.SlotId == slot.DefinitionId);
                 return slot.Lifecycle != AuthoringSlotLifecycle.Checking && status?.CapturedSource is { AcceptedBytes: not null } source &&
                     status.SelectedPathHint == slot.SelectedPath && status.FileStamp == slot.FileStamp && source.FileStamp == slot.FileStamp &&
-                    status.AuthoringRevision == snapshot.AuthoringRevision && status.ResolutionToken == snapshot.ResolutionToken &&
-                    status.RouteId == snapshot.SelectedRouteId && status.CapabilityFingerprint == snapshot.CapabilityFingerprint &&
-                    status.WorkflowId == snapshot.WorkflowId && status.CompilationFingerprint is null &&
-                    status.AcceptedBytes is null && status.Readiness == ResolvedChildReadiness.Blocked;
+                    status.BelongsTo(snapshot) && status.AcceptedBytes is null && status.Readiness == ResolvedChildReadiness.Blocked;
             });
     }
 
