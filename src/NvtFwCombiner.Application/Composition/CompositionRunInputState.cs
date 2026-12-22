@@ -10,13 +10,15 @@ internal sealed record BoundInputs(
     IReadOnlyList<CompositionIssue> Issues,
     IReadOnlyList<CompositionIssue> AdvisoryIssues,
     IReadOnlyList<InputLoadValidationEvaluation> InputLoadValidations,
-    IReadOnlyList<InputDiagnosticIssue> InputDiagnosticIssues,
-    IReadOnlyList<CompositionOutputNameIssueCause> IssueCauses);
+    IReadOnlyList<InputFinding> Findings);
 
-internal sealed record InputDiagnosticIssue(
-    string SlotId,
-    CompositionIssue Issue,
-    InputDiagnosticEvidence Evidence);
+// Where one input issue is. The report also publishes it as a diagnostic when it carries evidence.
+internal sealed record InputFinding(CompositionIssue Issue, string SlotId, string AddressSpaceId,
+    ByteRange? SourceRange, InputDiagnosticEvidence? Diagnostic = null)
+{
+    internal CompositionOutputNameIssueCause Cause =>
+        CompositionOutputNameIssueCause.FromInput(Issue, SlotId, AddressSpaceId, SourceRange);
+}
 
 internal sealed record InputLoadValidationEvaluation(
     ValidationRunSummary Summary,
