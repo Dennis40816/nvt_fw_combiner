@@ -17,9 +17,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         if (!parent.TryGetProperty(propertyName, out JsonElement value) ||
             value.ValueKind != JsonValueKind.Object ||
             !TryReadNonNegativeLong(value, "start", $"{path}.start", issues, out long start) ||
-            !TryReadLong(value, "length", $"{path}.length", issues, 1,
-                SavedRuleIssueCodes.IntegerPositive,
-                "Property 'length' must be a positive integer.", out long length))
+            !TryReadLong(value, "length", $"{path}.length", issues, requirePositive: true, out long length))
         {
             return false;
         }
@@ -47,8 +45,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         List<SavedRuleValidationIssue> issues,
         out long value)
     {
-        return TryReadLong(parent, propertyName, path, issues, 0, SavedRuleIssueCodes.IntegerNegative,
-            $"Property '{propertyName}' must be a non-negative integer.", out value);
+        return TryReadLong(parent, propertyName, path, issues, requirePositive: false, out value);
     }
 
     private static bool TryReadLong(
@@ -56,19 +53,17 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         string propertyName,
         string path,
         List<SavedRuleValidationIssue> issues,
-        long minimum,
-        string issueCode,
-        string message,
+        bool requirePositive,
         out long value)
     {
         value = default;
         if (!parent.TryGetProperty(propertyName, out JsonElement element) ||
             !element.TryGetInt64(out value) ||
-            value < minimum)
+            value < (requirePositive ? 1 : 0))
         {
             issues.Add(Issue(
-                issueCode,
-                message,
+                requirePositive ? SavedRuleIssueCodes.IntegerPositive : SavedRuleIssueCodes.IntegerNegative,
+                $"Property '{propertyName}' must be a {(requirePositive ? "positive" : "non-negative")} integer.",
                 path));
             return false;
         }

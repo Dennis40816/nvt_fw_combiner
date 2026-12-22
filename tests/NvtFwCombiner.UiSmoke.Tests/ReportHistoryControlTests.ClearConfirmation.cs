@@ -188,8 +188,8 @@ public sealed partial class ReportHistoryControlTests
         {
             await CloseAndFlushAsync(window);
         }
-        IReadOnlyList<ReportHistorySnapshot> persisted = await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken);
+        IReadOnlyList<ReportHistorySnapshot> persisted = (await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots;
         Assert.Equal(expected.Select(entry => (entry.SourceName, entry.ReportJson, entry.OutputArtifactPath, entry.Metadata)),
             persisted.Select(entry => (entry.SourceName, entry.ReportJson, entry.OutputArtifactPath, entry.Metadata)));
     }
@@ -229,8 +229,8 @@ public sealed partial class ReportHistoryControlTests
         {
             await CloseAndFlushAsync(window);
         }
-        Assert.Empty(await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken));
+        Assert.Empty((await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots);
     }
 
     /// <summary>The real shortcut opens the same visible confirmation from the shell or history.</summary>

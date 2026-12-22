@@ -8742,7 +8742,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(
                 (self.CI_RUN_ID, 2), (manifest["runId"], manifest["runAttempt"])
             )
-            # Option (i), pending owner acceptance: the TRX is uploaded unchanged.
+            # A re-run keeps the failure text in the uploaded TRX.
             uploaded_trx = (upload_root / project_root / "test-results.trx").read_bytes()
             self.assertEqual(
                 (evidence_root / project_root / "test-results.trx").read_bytes(),
@@ -8768,12 +8768,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(["."], [node.text for node in cobertura.iter("source")])
             self.assertIn(
                 "  First: 1 failed test(s) in TRX\n"
-                f"    - {failed_identity}\n",
+                "    - Probe.Tests.Broken\n",
                 console.getvalue(),
             )
             summary = summary_path.read_text(encoding="utf-8")
             self.assertIn("### .NET CI shard `probe` failures", summary)
-            self.assertIn(f"```text\n{failed_identity}\n```", summary)
+            self.assertIn("```text\nProbe.Tests.Broken\n```", summary)
             for report in (console.getvalue(), summary):
                 # Decision 243 projects bounded failed ErrorInfo into log/summary.
                 self.assertIn(sentinel, report)
