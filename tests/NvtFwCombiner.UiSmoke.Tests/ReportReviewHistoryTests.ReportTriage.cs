@@ -26,8 +26,8 @@ public sealed partial class ReportReviewHistoryTests
 
         var report = ReportReviewViewModel.FromJson(json, "preview-report.json");
 
-        Assert.Equal("Needs attention", report.OutcomeTitle);
-        Assert.Equal("Start with this issue", report.NextStepTitle);
+        Assert.Equal(report.PrimaryIssue.IssueDescription, report.OutcomeTitle);
+        Assert.Equal(ShellTextResources.Neutral.Get("ReportStartWithIssue"), report.NextStepTitle);
         Assert.Equal("processor.tool.missing", report.PrimaryIssue.Title);
         Assert.True(report.IsOutputNotGenerated);
         Assert.False(report.IsOutputPreview);
@@ -99,10 +99,8 @@ public sealed partial class ReportReviewHistoryTests
 
         Assert.True(report.HasPrimaryIssue);
         Assert.False(report.HasNoPrimaryIssue);
-        Assert.Equal("Check IC and input roles", report.NextStepTitle);
-        Assert.Contains("IC, Number, and Mode", report.NextStepDetail, StringComparison.Ordinal);
-        Assert.Contains("complete FlashCode", report.NextStepDetail, StringComparison.Ordinal);
-        Assert.Contains("region-specific CtrlRAM BIN", report.NextStepDetail, StringComparison.Ordinal);
+        Assert.Equal(ShellTextResources.Neutral.Get("ReportCheckIcAndRoles"), report.NextStepTitle);
+        Assert.Equal(ShellTextResources.Neutral.Format("ReportCheckIcAndRolesHint", report.IcId, report.ProfileId, report.ModeId), report.NextStepDetail);
     }
 
     /// <summary>Verifies every recorded external process call receives an independently numbered Postbuild row.</summary>

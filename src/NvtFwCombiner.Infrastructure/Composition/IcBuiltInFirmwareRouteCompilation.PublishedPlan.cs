@@ -12,15 +12,10 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         CapabilityRouteIdentity identity, IcPublishedRoute row, IcCatalogSelectionDeclaration declaration,
         IcRuleSelection selection, IcRuleCompileRequest request, bool specializeLogicalOutput)
     {
-        if ((row.Publication.Axes.WorkflowId != Domain.Composition.ExperienceIds.CtrlRamReplace && !specializeLogicalOutput) || row.DynamicPublication is null)
-        {
-            return BindExact(row, declaration, selection, IcRuleCompiler.Compile(_source.Catalog.Require(), selection, request));
-        }
-        BuiltInFirmwareSourceResult<IcRuntimePlanAuthority> authority = _source.ReadRuntimeAuthority(identity);
-        return authority is BuiltInFirmwareSourceResult<IcRuntimePlanAuthority>.Refused refused
-            ? new BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Refused(refused.Refusal)
-            : DynamicCompositionResult(IcPublishedPlanBinding.Admit(row, declaration, _source.Catalog.Require(),
-                _source.Capture.Capture!.Identity, authority.Require(), request,
+        return (row.Publication.Axes.WorkflowId != Domain.Composition.ExperienceIds.CtrlRamReplace && !specializeLogicalOutput) || row.DynamicPublication is null
+            ? BindExact(row, declaration, selection, IcRuleCompiler.Compile(_source.Catalog.Require(), selection, request))
+            : CompileRuntimePublishedPlan(identity, authority => IcPublishedPlanBinding.Admit(row, declaration, _source.Catalog.Require(),
+                _source.Capture.Capture!.Identity, authority, request,
                 row.Publication.Axes.WorkflowId == Domain.Composition.ExperienceIds.GeneralMerge
                     ? selection.Facts.Where(pair => row.RequestFacts.Contains(pair.Key, StringComparer.Ordinal)).ToImmutableDictionary()
                     : selection.Facts.Except(declaration.Facts)
@@ -31,11 +26,17 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         CapabilityRouteIdentity identity, IcPublishedRoute row, IcCatalogSelectionDeclaration declaration,
         IcBankReplaceCompileRequest request, ImmutableDictionary<string, IcFactValue>? requestFacts)
     {
+        return CompileRuntimePublishedPlan(identity, authority => IcPublishedPlanBinding.Admit(row, declaration, _source.Catalog.Require(),
+            _source.Capture.Capture!.Identity, authority, request, requestFacts));
+    }
+
+    private BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> CompileRuntimePublishedPlan(
+        CapabilityRouteIdentity identity, Func<IcRuntimePlanAuthority, IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>> admit)
+    {
         BuiltInFirmwareSourceResult<IcRuntimePlanAuthority> authority = _source.ReadRuntimeAuthority(identity);
         return authority is BuiltInFirmwareSourceResult<IcRuntimePlanAuthority>.Refused refused
             ? new BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Refused(refused.Refusal)
-            : DynamicCompositionResult(IcPublishedPlanBinding.Admit(row, declaration, _source.Catalog.Require(),
-                _source.Capture.Capture!.Identity, authority.Require(), request, requestFacts));
+            : DynamicCompositionResult(admit(authority.Require()));
     }
 
     private BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> BindExact(

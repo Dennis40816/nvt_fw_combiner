@@ -63,8 +63,9 @@ public sealed partial class FileContentSnapshotInspectorTests
         byte[] expectedBytes = new byte[length];
         Array.Fill(expectedBytes, (byte)0xA5);
 
-        byte[] actual = await FileContentSnapshotInspector.HashExactLengthAsync(
-            stream, length, TestContext.Current.CancellationToken);
+        (_, byte[] actual) = await FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
+            stream, length, SelectedFileContentInspectionMode.IdentityOnly,
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(SHA256.HashData(expectedBytes), actual);
         Assert.Equal(length, stream.Position);

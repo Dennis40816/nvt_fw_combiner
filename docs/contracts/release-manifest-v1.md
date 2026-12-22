@@ -32,7 +32,8 @@ retained. v1.2.2 had no local or GitHub tag, and the GitHub release-by-tag query
 for v1.3.0-g.0 returned 404; no published package execution is claimed.
 Frozen v1.2.0/v1.2.1 schemas and their raw SHA-256 records under
 `tests/scripts/fixtures/release-manifest-compat/` cover both packager shapes
-(1.1 and 1.2) apart from the Core license entry.
+(1.1 and 1.2). Packages from 1.3.0 differ in two ways. They add the Core license
+entry. They no longer contain `builtInProfile` entries.
 `scripts/test-legacy-package-verifier.ps1` runs the real v1.2.1 verifier against
 a supplied package; it is expected to reject a package with that entry. Existing
 license and trust-anchor constraints below remain.
@@ -52,7 +53,7 @@ Rules:
 - The release packager validates the actual generated `RELEASE-MANIFEST.json` against this schema immediately after writing it and again after the final closed-package allowlist comparison, before ZIP creation. Release smoke, managed installer, and installed-version verifier consume this same schema and closed inventory. Validation counts actual decompressed bytes, not only ZIP metadata.
 - `licenseSpdx` is `MIT` or `LicenseRef-Proprietary`. No other value is valid. The match is exact and case-sensitive.
 - A release declares `MIT` until the license switch. The packager still writes `MIT`.
-- The first release with this two-value rule is `1.2.2` (owner decision 342, 2026-10-07), and it still declares `MIT`. Installed verifiers from that release onward accept both `MIT` and `LicenseRef-Proprietary`. They can therefore admit a later release that declares the proprietary license.
+- The first release with this two-value rule is `1.2.2` (owner decision 342, 2026-10-07), and it still declares `MIT`. Installed verifiers from that release onward accept both `MIT` and `LicenseRef-Proprietary`. They can therefore admit a later release that declares the proprietary license, when the rest of that package also passes their schema.
 - Installed verifiers from earlier releases accept only `MIT`. They reject a release that declares `LicenseRef-Proprietary`.
 - The Root Bootstrap checks the active launcher's manifest with its own copy of this rule, and a managed update never replaces it (ADR 0056). An installation therefore starts a `LicenseRef-Proprietary` release only when its Bootstrap comes from the first two-value release or later. An installation made from an earlier release needs a reinstall from such a release.
 - On 2026-10-06 the owner stated that no user had an installed Bootstrap (board decision 328), and on 2026-10-07 that no one installed with the `1.2.1` Launcher after that date (decision 342). Neither decision is on the `1.2.2` branch. On the `1.3.x` branch, decision 328 is on the `1.2.x` board and decision 342 is on the `1.3.x` board (commit `7f32ce5c357efb2f9ef06e89ca28fb5ae1d81971`). Even so, the `1.2.2` release notes tell anyone who first installed with the Launcher published for `1.2.1` to install again from the `1.2.2` package (decision 342; owner confirmation 2026-10-10).

@@ -1,6 +1,5 @@
 // Copyright (c) 2026. All rights reserved.
 
-using System.Collections.Immutable;
 using Nvt.Core.Processes;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.UserScripts;
@@ -225,19 +224,11 @@ public sealed partial class UserScriptHostTests
         StagedExternalProcessorHost host = new(new ExternalCombinerToolRegistry([]), workspace.Root,
             workspace.PathFor("staging"), runner, []);
         return host.CreateUserScriptCatalog(workspace.PathFor("user"), TimeProvider.System,
-            NoCatalogRulesAsync, new UserScriptInterpreterResolver(false, findExecutable));
+            UserScriptCatalogTests.NoRulesAsync, new UserScriptInterpreterResolver(false, findExecutable));
     }
 
     private static void SeedCatalogInterpreters(TempWorkspace workspace)
     {
         ScriptCatalogFixture.SeedInterpreterSettings(workspace, new(workspace.PathFor("python3"), workspace.PathFor("pwsh")));
-    }
-
-    private static ValueTask<ImmutableArray<UserScriptRule>> NoCatalogRulesAsync(UserScriptIdentity script,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(script);
-        cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty);
     }
 }

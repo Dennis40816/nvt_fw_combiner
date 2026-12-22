@@ -97,7 +97,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
         if (generation == Volatile.Read(ref _loadGeneration) && !result.Succeeded)
         {
-            EditorStatus = result.ErrorMessage ?? Text.HexEditorFileOperationFailedDetail;
+            EditorStatus = DescribeFileFailure(result, path, isSave: false);
         }
     }
 
@@ -180,7 +180,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             }
             if (!result.Succeeded || result.State is null || string.IsNullOrWhiteSpace(result.Path))
             {
-                EditorStatus = result.ErrorMessage ?? Text.HexEditorFileOperationFailedDetail;
+                EditorStatus = DescribeFileFailure(result, outputPath, isSave: true);
                 return;
             }
 

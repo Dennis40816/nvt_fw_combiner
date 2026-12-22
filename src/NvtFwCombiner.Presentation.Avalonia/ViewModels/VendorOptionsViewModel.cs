@@ -15,16 +15,29 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
         new(StringComparer.Ordinal);
     private IVendorOptionsSession? _session;
     private VendorChoice? _openingVendor;
+    private bool _openingDisableFooter;
     private bool _open;
     private bool _refreshing;
     private readonly Dictionary<(string Capability, string Setting), VendorSettingViewModel> _rows = [];
 
     public VendorOptionsText Text => new(text().Language);
-    public bool IsVisible => _session?.Vendors.Count > 0;
+    public bool IsVisible => _session?.Vendors.Count > 0 || ShowsBaseFooter;
     public IReadOnlyList<VendorListEntry> Vendors { get; private set; } = [];
     public ObservableCollection<VendorSettingViewModel> Settings { get; } = [];
     public bool HasSettings => Settings.Count > 0;
     internal Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent => _session?.FooterIntent;
+    internal bool DisableFooter => _session?.DisableFooter == true;
+    public bool ShowsBaseFooter => _session is { BaseFooter: not null } && !_session.Capabilities.Any(static capability =>
+        capability.IsAvailable && capability.Settings.Any(static setting =>
+            setting is VendorToggleSetting { Id: VendorFooterOptionIds.Enabled, Value: true }));
+    public bool RecalculateFooter
+    {
+        get => !DisableFooter;
+        set
+        {
+            if (_open && !_refreshing && _session is not null) { _session.DisableFooter = !value; }
+        }
+    }
     public long? OutputLength => _session?.OutputLength;
     public string Warning { get; private set; } = string.Empty;
 
@@ -51,8 +64,16 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
         _session = defaultSession ?? outputSession;
         _open = true;
         _openingVendor = _session?.SelectedVendor;
+        _openingDisableFooter = DisableFooter;
         _openingValues.Clear();
         RememberValues();
+        if (_session is { SelectedVendor: null, BaseFooter: { } footer } &&
+            _session.Vendors.FirstOrDefault(vendor => vendor.Id == footer.VendorId) is { } baseVendor)
+        {
+            _session.SelectedVendor = baseVendor;
+            RememberValues();
+            _session.SetChoice(footer.CapabilityId, VendorFooterOptionIds.Method, footer.Algorithm);
+        }
         _session?.Changed += SessionChanged;
         Refresh();
     }
@@ -90,6 +111,7 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
                 }
             }
             _session.SelectedVendor = _openingVendor;
+            _session.DisableFooter = _openingDisableFooter;
         }
         _openingValues.Clear();
     }
@@ -138,6 +160,8 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
             {
                 foreach (VendorSetting setting in capability.Settings)
                 {
+                    if (ShowsBaseFooter && capability.TypeId == VendorFooterOptionIds.TypeId &&
+                        setting.Id == VendorFooterOptionIds.Enabled) { continue; }
                     (string Capability, string Setting) key = (capability.Id, setting.Id);
                     if (!_rows.TryGetValue(key, out VendorSettingViewModel? row))
                     {

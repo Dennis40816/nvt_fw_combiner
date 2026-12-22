@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -40,7 +40,7 @@ internal static class VerifiedBankReferenceInputs
         }
 
         if (!inputs.TryGetValue(context.Reference.ArtifactId, out byte[]? reference) ||
-            reference.LongLength != context.Reference.LengthBytes || Hash(reference) != context.Reference.Sha256 ||
+            reference.LongLength != context.Reference.LengthBytes || CanonicalSha256.Compute(reference) != context.Reference.Sha256 ||
             context.Banks.Any(bank => inputs.ContainsKey(bank.Reference.ArtifactId)))
         {
             issues.Add(new CompositionIssue(CompositionRunIssueCodes.BankReferenceIdentityMismatch,
@@ -51,7 +51,7 @@ internal static class VerifiedBankReferenceInputs
         foreach (CompiledReferenceBank bank in context.Banks)
         {
             byte[] slice = reference.AsSpan(checked((int)bank.OutputRange.Start), checked((int)bank.OutputRange.Length)).ToArray();
-            if (slice.LongLength != bank.Reference.LengthBytes || Hash(slice) != bank.Reference.Sha256)
+            if (slice.LongLength != bank.Reference.LengthBytes || CanonicalSha256.Compute(slice) != bank.Reference.Sha256)
             {
                 issues.Add(new CompositionIssue(CompositionRunIssueCodes.BankReferenceSliceMismatch,
                     $"Captured Reference slice no longer matches {bank.BankId}'s local compilation.", context.Reference.ArtifactId));
@@ -60,10 +60,5 @@ internal static class VerifiedBankReferenceInputs
 
             inputs.Add(bank.Reference.ArtifactId, slice);
         }
-    }
-
-    private static string Hash(byte[] bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 }

@@ -188,8 +188,8 @@ public sealed partial class ReportHistoryControlTests
         {
             await CloseAndFlushAsync(window);
         }
-        IReadOnlyList<ReportHistorySnapshot> persisted = await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken);
+        IReadOnlyList<ReportHistorySnapshot> persisted = (await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots;
         Assert.Equal(expected.Select(entry => (entry.SourceName, entry.ReportJson, entry.OutputArtifactPath, entry.Metadata)),
             persisted.Select(entry => (entry.SourceName, entry.ReportJson, entry.OutputArtifactPath, entry.Metadata)));
     }
@@ -216,7 +216,7 @@ public sealed partial class ReportHistoryControlTests
             Activate(window, ClearHistoryButton(window, shell.Reports), "Enter");
             AssertClearAllConfirmation(window, shell.Reports, chinese);
             Assert.Equal(2, shell.Reports.ReportHistoryCount);
-            Button confirm = ConfirmationButton(window, chinese ? "全部清除" : "Clear all");
+            Button confirm = ConfirmationButton(window, chinese ? "清除全部" : "Clear all");
             Assert.Contains("danger", confirm.Classes);
             Activate(window, confirm, "Enter");
             Assert.False(shell.Reports.IsHistoryDeleteConfirmationOpen);
@@ -229,8 +229,8 @@ public sealed partial class ReportHistoryControlTests
         {
             await CloseAndFlushAsync(window);
         }
-        Assert.Empty(await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken));
+        Assert.Empty((await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots);
     }
 
     /// <summary>The real shortcut opens the same visible confirmation from the shell or history.</summary>

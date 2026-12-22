@@ -125,6 +125,15 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
     }
 
+    private void RunToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox toggle)
+        {
+            OutputLayoutVisuals.Resource(toggle, CheckBox.ForegroundProperty,
+                toggle.IsChecked == true ? "NfcTextBrush" : "NfcTextMutedBrush");
+        }
+    }
+
     private void BundleToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
     {
         if (DataContext is OutputDeliveryConfirmationViewModel viewModel)

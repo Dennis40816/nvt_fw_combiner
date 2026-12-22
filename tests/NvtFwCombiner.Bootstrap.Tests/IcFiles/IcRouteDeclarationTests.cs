@@ -29,7 +29,7 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     [Fact]
     public void DefaultSourceUsesTheDeclaredAssociation()
     {
-        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: DiagnosticPolicy());
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: BootstrapTestSupport.DiagnosticPolicy(fixture.Policy));
 
         Assert.All(fixture.Policy.Routes, row =>
         {
@@ -56,7 +56,7 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
     {
         CapabilityRouteIdentity identity = new("NT51950", ExperienceIds.StandardMerge, "selector-free", "nt51950-standard-merge-512k");
         IcBuiltInFirmwareSource production = new(BuiltInIcTreeSource.Instance);
-        IcBuiltInFirmwareSource diagnostic = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: DiagnosticPolicy());
+        IcBuiltInFirmwareSource diagnostic = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: BootstrapTestSupport.DiagnosticPolicy(fixture.Policy));
         IcPublishedRoute row = Assert.Single(fixture.Catalog.PublishedRoutes, route => route.RouteId == identity.RouteId);
         IcPublishedProfile profile = Assert.Single(row.Profiles);
         IcPublishedRoute incomplete = row with { Profiles = [profile with { MetadataPlan = [] }] };
@@ -76,19 +76,6 @@ public sealed class IcRouteDeclarationTests(IcCatalogBaselineFixture fixture) : 
         BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(result).Refusal;
         Assert.Equal(new BuiltInFirmwareSourceRefusal(BuiltInFirmwareSourceRefusalKind.MissingFact,
             "Dynamic.MapBound.ExactProfileAndSource"), refusal);
-    }
-
-    private CanonicalCapabilityPolicySnapshot DiagnosticPolicy()
-    {
-        return fixture.Policy with
-        {
-            Routes = [.. fixture.Policy.Routes.Select(static row => row with
-            {
-                Publication = new PinnedCapabilityDecision<CapabilityPublicationStatus>(row.Publication.DecisionId,
-                    row.Identity.RouteId, row.CapabilityFingerprint, CapabilityPublicationStatus.TestOnly,
-                    row.Publication.SourceReference),
-            })],
-        };
     }
 
     private static TheoryData<string> CreateRoutes()

@@ -76,14 +76,14 @@ public sealed partial class VendorOptionsDialogTests
         Assert.Equal(chinese ? "無" : "None", noneLabel);
         Assert.Equal(0, noneToggleCount);
         Assert.True(dropdownOpen);
-        Assert.Equal(PlacementMode.Top, placement);
+        Assert.Equal(PlacementMode.TopEdgeAlignedLeft, placement);
         Assert.Equal(3, captions);
         Assert.False(offChecked);
         Assert.Equal(0, offMethodCount);
         Assert.True(onChecked);
         Assert.Equal("checksum32", onMethod);
         Assert.Equal(Size(16, 262160), onSize);
-        Assert.Equal(chinese ? "可繼續 · crc32 尚未對過真實樣本" : "Ready · crc32 not yet matched to a real sample", Status(host).Text);
+        Assert.Equal(Vm(host).Text.Format("VendorUnverified", "crc32"), Status(host).Text);
         Assert.True(Icon(host).IsEffectivelyVisible);
         Assert.True(Confirm(host).IsEnabled);
     }

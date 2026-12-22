@@ -12,7 +12,6 @@ internal sealed partial class ReplacePresentationViewModel
     private CtrlRamInspectionDisplay? _preparedCtrlRamDisplay;
     // UI thread only. Typed geometry, pending state and projection failure share one preparation lifetime.
     private OutputLayoutDisplayContext _memoryDisplayContext = new();
-    private IReadOnlyList<MemoryCoverageLogicalItemViewModel> _coverageItems = [];
     private (string RangeLabel, IReadOnlyList<MemoryMapRowViewModel> Rows,
         IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments)? _preparedMemoryDisplay;
     private string? _viewedCtrlRamBankId;
@@ -193,10 +192,7 @@ internal sealed partial class ReplacePresentationViewModel
             ReplaceMemoryRangeLabel = display.RangeLabel;
             ReplaceMemoryRows.ReplaceRows(display.Rows);
             RefreshCtrlRamViewport();
-            _coverageItems = ReplaceRegionGroupBuilder.CreateLogicalItems(display.CoverageSegments, Text);
             ReplaceCoverageSegments.ReplaceAll(display.CoverageSegments);
-            ReplaceCoverageGroups.ReplaceRows(IsCtrlRamReplaceModeSelected && display.CoverageSegments.All(static segment => segment.RegionId is not null)
-                ? ReplaceRegionGroupBuilder.GroupLogicalItems(_coverageItems, Text) : []);
             _preparedMemoryDisplay = null;
         }
         else if (refreshViewport) { RefreshCtrlRamViewport(); }
@@ -207,7 +203,7 @@ internal sealed partial class ReplacePresentationViewModel
             new RelayCommand<bool>(viewBankB => { IsViewingCtrlRamBankB = viewBankB; })) : null;
         OutputLayout.Publish(ReplaceOutputLayoutProjection.Create(
             _memoryDisplayContext, Text, ReplaceMemoryRangeLabel, ReplaceMemoryRows,
-            ReplaceCoverageSegments, _coverageItems, CtrlRamOverview,
+            ReplaceCoverageSegments, CtrlRamOverview,
             bank, GetReplaceMemorySlots(),
             Text.GetReplaceMemorySummary(SelectedReplaceMode), Issues.Projection.Model), Text);
         NotifyOutputFileNamesChanged();
