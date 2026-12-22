@@ -140,14 +140,23 @@ hosted execution.
   path-escaping, symlinked, hash-mismatched, counter-drifted, or extra evidence.
   Producers publish from a clean allowlisted staging root, and the finalizer
   preserves each artifact name/root until ownership and collision checks pass.
-  The job log and the artifacts are public, so they carry no raw test output.
-  Before hashing, the producer removes every `Output` and `RunInfos` element
-  (failure messages, stack traces and captured output) from each TRX, replaces
-  each `attempt.log` with the line `Test output scrubbed.`, and publishes no TRX
-  it cannot parse. Test names and outcomes stay. This replaces the output part
-  of owner decisions 41 and 243; reproduce a failure locally to read its message.
+  The job log and the artifacts are public, so the first run of a workflow run
+  prints no failure message. The producer removes every `Output` and `RunInfos`
+  element (failure messages, stack traces and captured output) from each TRX and
+  replaces each `attempt.log` with the line `Test output scrubbed.`. The job log
+  and step summary name each failed test method with its exception type or
+  assertion, and say that a re-run prints the messages. A re-run
+  (`GITHUB_RUN_ATTEMPT` above 1, with no manual switch) keeps the test output in
+  the TRX and `attempt.log` and prints the failure messages. Every run removes
+  byte lists, separated byte runs and hex strings of 32 digits or more (40 and 64
+  digit hashes stay), so firmware content and Golden bytes are not published.
+  That filter works on text shapes: it cannot recognize a single compared value
+  or another encoding, so Golden assertions must not print bytes themselves. An
+  intermittent failure may pass on the re-run, and its message is then not
+  available from CI. A producer publishes no TRX it cannot parse. This replaces
+  the output part of owner decisions 41 and 243.
   A failed test shard still uploads each failed project's discovery list and
-  scrubbed TRX, and its coverage pair only
+  cleaned TRX, and its coverage pair only
   after the same pairing and path normalization as passing evidence; coverage
   that fails them, and files outside the diagnostic allowlist, stay out. The shard's failed-test
   report in the job log and the step summary names the failed test methods (from
@@ -162,8 +171,8 @@ hosted execution.
   its manifest; the finalizer requires a complete download of every attempt
   and verifies each producer's newest one, so producers that "Re-run failed
   jobs" did not re-run keep their earlier evidence. This is pending
-  verification by a real re-run; until then, after a failed run start a new
-  workflow run instead of re-running failed jobs.
+  verification by a real re-run. Until then, re-run failed jobs only to read
+  their failure messages, and take merge evidence from a new workflow run.
   Coverage paths are normalized to verified repository-relative identities
   before hashing so the finalizer never trusts runner roots;
   missing, outside, ambiguous, or normalization-colliding identities fail at
@@ -250,10 +259,10 @@ finalizer must run the same candidate contract. Job-local retry does not resolve
 the pending real-workflow-re-run gate described above.
 
 Each project writes under `shards/<shard>/results/<project>/attempt-1/`:
-`discovered-tests.txt`, scrubbed `test-results.trx`, the fixed-line
-`attempt.log`, and its normalized JSON/Cobertura pair. A retry writes a distinct
-`attempt-2/` containing its own scrubbed `test-results.trx` and `attempt.log`.
-Both attempts are kept even when the retry fails. Build, restore, SDK and cleanup diagnostics stay in `shard.log`.
+`discovered-tests.txt`, cleaned `test-results.trx`, `attempt.log`, and its
+normalized JSON/Cobertura pair. A retry writes a distinct `attempt-2/` containing
+its own cleaned `test-results.trx` and `attempt.log`. Both attempts are kept even when
+the retry fails. Build, restore, SDK and cleanup diagnostics stay in `shard.log`.
 
 The project row retains its initial counters and `discovery`, `trx`,
 `coverageJson`, `coverageCobertura`, `testAssemblySha256` and `relativePath`.
@@ -278,15 +287,14 @@ Every CI test execution enables VSTest's
 `--Blame:CollectHangDump;TestTimeout=5m;HangDumpType=None`. `CollectHangDump`
 activates hang detection; `HangDumpType=None` disables memory-dump collection.
 A detected hang ends the host and fails the project without retry. Available
-sequence and scrubbed TRX enter the existing producer artifact; the attempt log
-there is the fixed line, so elapsed time comes from the TRX. The five-minute
+sequence, TRX and attempt log enter the existing producer artifact. The five-minute
 timer is VSTest's test-progress/inactivity timer, not a separate wall-clock timer
 for each concurrent test; progress resets it and termination adds time. Decision
 193 accepts this distinction. The **first real Windows CI hang** remains a closure
-gate: retain the sequence file, stalled test identity, TRX with observed
+gate: retain the sequence file, stalled test identity, attempt log with observed
 elapsed time, timer/termination behavior, and proof that no dump was collected or
 uploaded. Fake-runner tests certify command and allowlist behavior only. Sequence
-identities and TRX timing are evidence, not an invented per-test duration field.
+identities and log timing are evidence, not an invented per-test duration field.
 
 Two further closure gates need the first real CI runs. First, the release
 zero-flaky gate reads flaky annotations and has no positive count signal yet, so

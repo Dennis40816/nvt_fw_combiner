@@ -8742,10 +8742,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(
                 (self.CI_RUN_ID, 2), (manifest["runId"], manifest["runAttempt"])
             )
-            # The artifact is public: names and outcomes stay, failure text does not.
+            # A re-run keeps the failure text in the uploaded TRX.
             uploaded_trx = (upload_root / project_root / "test-results.trx").read_bytes()
-            self.assertIn(failed_identity.encode("utf-8"), uploaded_trx)
-            self.assertNotIn(sentinel.encode("utf-8"), uploaded_trx)
+            self.assertEqual(
+                (evidence_root / project_root / "test-results.trx").read_bytes(),
+                uploaded_trx,
+            )
+            self.assertIn(sentinel.encode("utf-8"), uploaded_trx)
             # Coverage is uploaded only after the passing-evidence path normalization.
             self.assertEqual(
                 {"Probe.dll": {"src/Probe/Probe.cs": {}}},
@@ -8772,8 +8775,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertIn("### .NET CI shard `probe` failures", summary)
             self.assertIn("```text\nProbe.Tests.Broken\n```", summary)
             for report in (console.getvalue(), summary):
-                self.assertNotIn(sentinel, report)
-                self.assertNotIn("value: 1", report)
+                # Decision 243 projects bounded failed ErrorInfo into log/summary.
+                self.assertIn(sentinel, report)
+                self.assertIn("(attempt-1)", report)
+                self.assertIn("(no stack trace in TRX)", report)
 
     def test_ci_dotnet_shard_keeps_its_failure_when_failed_evidence_has_a_reparse_point(
         self,
