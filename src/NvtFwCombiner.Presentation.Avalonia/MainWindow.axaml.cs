@@ -140,8 +140,14 @@ public sealed partial class MainWindow : Window, IDisposable
         viewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         viewModel.Reports.PropertyChanged += Reports_OnPropertyChanged;
         _startupTrace.Mark("shell-notifications.ready");
+        Dispatcher.UIThread.UnhandledException += Dispatcher_OnUnhandledException;
 
         _startupTrace.Mark("main-window-constructor.completed");
+    }
+
+    private void Dispatcher_OnUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        UiEvents.RecoverCommandFailure(this, e);
     }
 
     private void ConfirmExit()
@@ -227,6 +233,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
         _isDisposed = true;
         ClosePhase = WindowClosePhase.Closed;
+        Dispatcher.UIThread.UnhandledException -= Dispatcher_OnUnhandledException;
         _windowPublication.Revoke();
         _localStateSave.Detach();
         _startupLoadCancellation.Cancel();
