@@ -174,13 +174,15 @@ public sealed class SettingsModalTabTests
         {
             return Assert.Single(visible.OfType<Button>(), control => control.Command == command);
         }
-        // A title with a helper line is a Tab stop, so the keyboard can open the same tooltip as hover.
-        Control Title()
+        // A title or column header with a helper line is a Tab stop, so the keyboard can open the same tooltip as hover.
+        Control[] Described(Func<TextBlock, bool> match)
         {
-            TextBlock title = Assert.Single(visible.OfType<TextBlock>(), control => control.Classes.Contains("describedTitle"));
-            Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(ToolTip.GetTip(title))));
-            return title;
+            TextBlock[] found = [.. visible.OfType<TextBlock>().Where(control => control.Classes.Contains("describedTitle") && match(control))];
+            Assert.All(found, control => Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(ToolTip.GetTip(control)))));
+            return found;
         }
+        Control Title() => Assert.Single(Described(control => control.Classes.Contains("modalPageTitle")));
+        Control[] Headers() => Described(control => !control.Classes.Contains("modalPageTitle"));
         switch (section)
         {
             case "Overview":
@@ -199,7 +201,8 @@ public sealed class SettingsModalTabTests
                 EventBufferFormatDraftRowViewModel row = Assert.Single(vm.Settings.EventBufferFormatRows);
                 Assert.False(Action(vm.Settings.SaveEventBufferFormatCommand).IsEffectivelyEnabled);
                 Assert.False(Action(vm.Settings.DiscardEventBufferFormatChangesCommand).IsEffectivelyEnabled);
-                return [Title(), Action(vm.Settings.ReloadEventBufferFormatCommand), Assert.Single(visible.OfType<ComboBox>()),
+                Assert.Equal(2, Headers().Length);
+                return [Title(), Action(vm.Settings.ReloadEventBufferFormatCommand), .. Headers(), Assert.Single(visible.OfType<ComboBox>()),
                     Assert.Single(visible.OfType<TextBox>()),
                     .. visible.OfType<Button>().Where(control => control.Command == row.RemoveRecognitionValueCommand),
                     Action(row.BeginAddRecognitionValueCommand), Action(vm.Settings.RestoreEventBufferFormatDefaultsCommand)];
@@ -215,7 +218,7 @@ public sealed class SettingsModalTabTests
                 Assert.Empty(vm.Settings.VersionRows);
                 Assert.False(vm.Settings.IsUpdateSourceEditing);
                 return [Title(), Action(vm.Settings.RunVersionSelfTestCommand), Assert.Single(visible.OfType<TextBox>()),
-                    Action(vm.Settings.BeginEditUpdateSourceCommand), Action(vm.Settings.CheckNowCommand)];
+                    Action(vm.Settings.BeginEditUpdateSourceCommand), Action(vm.Settings.CheckNowCommand), Assert.Single(Headers())];
             case "SupportMatrix":
                 Assert.Empty(visible.OfType<Expander>());
                 return [Assert.Single(visible.OfType<ToggleSwitch>()),
