@@ -139,13 +139,13 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public string GlobalBuildBlockerText => IsRefreshInProgress
         ? Text.Get("BuildPausedDuringRefresh")
         : GlobalBuildBlocker is { } blocker
-            ? $"{Text.GetSystemDiagnosticMessage(blocker)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
+            ? $"{(Text.FindSystemDiagnosticMessage(blocker, forBuildStatus: true) ?? blocker.Message)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
 
     /// <summary>Compact canonical catalog state and identity.</summary>
     public string CatalogSummary => Current.CatalogVersion is null
         ? Text.GetCatalogStateLabel(Current.CatalogState)
-        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} · {Current.CatalogVersion}";
+        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} 繚 {Current.CatalogVersion}";
 
     /// <summary>Compact external-tool publication state, work inventory, and generation.</summary>
     public string ExternalEnvironmentSummary =>
@@ -367,7 +367,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                     Text.GetSystemDiagnosticMessage(diagnostic),
                     ShellTextResources.GetSystemDiagnosticAction(diagnostic),
                     IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
-                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning)),
+                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning,
+                    $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}")),
             .. _systemInformation.Activity
                 .Where(activity => IsDebugActivityExpanded ||
                     (activity.Importance == SystemActivityImportance.Important &&
@@ -385,9 +386,11 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                 .Select(activity => new MessageCenterActivityItem(
                     activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
                     Text.GetSystemActivityTitle(activity, IsDebugActivityExpanded),
-                    IsDebugActivityExpanded ? Text.GetSystemActivityDetail(activity) : string.Empty,
+                    IsDebugActivityExpanded && activity.Diagnostic is null ? Text.GetSystemActivityDetail(activity) : string.Empty,
                     IsDebugActivityExpanded ? Text.GetSystemActivityCategory(activity.Category) : string.Empty,
-                    Text.GetSystemActivityStatus(activity.Severity), activity.Severity)),
+                    Text.GetSystemActivityStatus(activity.Severity), activity.Severity,
+                    activity.Diagnostic is { } diagnostic
+                        ? $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}" : string.Empty)),
         ];
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActivityItems)));
@@ -593,7 +596,8 @@ internal sealed record MessageCenterActivityItem(
     string Detail,
     string Category,
     string Status,
-    SystemActivitySeverity Severity)
+    SystemActivitySeverity Severity,
+    string ToolTip)
 {
     public bool IsInformation => Severity == SystemActivitySeverity.Information;
 
@@ -609,7 +613,7 @@ internal sealed record MessageCenterActivityItem(
 
     public bool HasDetailLine => DetailLine.Length > 0;
 
-    public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}.";
+    public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}. {ToolTip}";
 }
 
 internal sealed record MessageCenterDiagnosticItem(

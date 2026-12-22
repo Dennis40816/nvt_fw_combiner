@@ -319,8 +319,8 @@ public sealed partial class ReportHistoryControlTests
             await CloseAndFlushAsync(window);
         }
 
-        IReadOnlyList<ReportHistorySnapshot> persisted = await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken);
+        IReadOnlyList<ReportHistorySnapshot> persisted = (await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots;
         Assert.Equal(retained.SourceName, Assert.Single(persisted).SourceName);
         Assert.DoesNotContain(persisted, entry => entry.SourceName == removed.SourceName);
 
@@ -346,8 +346,8 @@ public sealed partial class ReportHistoryControlTests
         {
             await CloseAndFlushAsync(reopened);
         }
-        Assert.Empty(await ReportHistoryFileStore.LoadAsync(
-            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken));
+        Assert.Empty((await ReportHistoryFileStore.LoadAsync(
+            services.LocalFiles, ReportHistoryFileStore.PathIn(services.LocalStateDirectory), TestContext.Current.CancellationToken)).Snapshots);
     }
 
     private static void SeedHistory(MainWindowViewModel shell)
