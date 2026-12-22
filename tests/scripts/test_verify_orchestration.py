@@ -895,6 +895,63 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 )
             self.assertEqual(2, len(commands))  # Fails before execution.
 
+    def test_release_golden_run_keeps_test_output_off_the_public_log(self) -> None:
+        secret = "DE-AD-BE-EF-13-37"
+        method = "Probe.Tests.Cases.CompareGolden"
+        identity = f'{method}(caseId: "{secret}")'
+        trx = (
+            '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010"><Results>'
+            f"<UnitTestResult testName='{identity}' outcome='Failed'><Output><ErrorInfo>"
+            f"<Message>expected {secret}</Message></ErrorInfo></Output></UnitTestResult>"
+            "</Results></TestRun>"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage = MagicMock(spec=MODULE.LocalDotnetCoverageStage)
+            stage.project = MODULE.CiDotnetProject("tests/Probe/Probe.Tests.csproj")
+            stage.test_assembly = root / "Probe.Tests.dll"
+            stage.discovery_report = root / "discovered-tests.txt"
+            stage.results_directory = root / "results"
+            stage.results_directory.mkdir()
+
+            def fake_run(command: list[str], *, environment: object, log_path: Path) -> None:
+                if "--ListTests" in command:
+                    self.write_vstest_discovery(log_path, (method,))
+                    return
+                log_path.write_text(f"Assert.Equal() failed: {secret}\n", encoding="utf-8")
+                (stage.results_directory / "test-results.trx").write_text(trx, encoding="utf-8")
+                raise subprocess.CalledProcessError(1, command)
+
+            def lane_action(log_path: Path | None) -> None:
+                MODULE.run_local_dotnet_coverage_project(
+                    stage, "dotnet", None, {}, log_path,
+                    test_case_filter="FullyQualifiedName~.CompareGolden",
+                )
+
+            # Only the hosted log is public. A re-run stays quiet; a local run prints all.
+            for actions, attempt, public in (
+                ("true", "1", True), ("true", "2", True), ("", "1", False),
+            ):
+                output = io.StringIO()
+                with (
+                    self.subTest(actions=actions, attempt=attempt),
+                    patch.dict(os.environ, {"GITHUB_ACTIONS": actions, "GITHUB_RUN_ATTEMPT": attempt}),
+                    patch.object(MODULE, "run", side_effect=fake_run),
+                    patch.object(MODULE, "ci_partition_approved_skips"),
+                    contextlib.redirect_stdout(output),
+                ):
+                    results = MODULE.run_lanes(
+                        (MODULE.VerificationLane("Probe.Tests", lane_action),),
+                        jobs=1,
+                        log_directory=root / f"logs-{actions}-{attempt}",
+                    )
+                    MODULE.report_lane_results(results)
+                    self.assertFalse(results[0].succeeded)
+                    self.assertIn("Probe.Tests=FAIL", output.getvalue())
+                    self.assertEqual(not public, secret in output.getvalue())
+                    if public:
+                        self.assertIn(f"Failed tests: 1\n  {method} (1)", output.getvalue())
+
     TEST_SESSION_ENVIRONMENT_VARIABLES = (
         "NFC_TEST_AREA_ROOT",
         "NFC_TEST_SESSION_ROOT",

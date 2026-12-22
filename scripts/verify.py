@@ -4215,6 +4215,27 @@ def require_local_dotnet_project_evidence(
     )
 
 
+def append_failed_test_names(results_directory: Path, log_path: Path | None) -> None:
+    """Report a run whose output was discarded: failed method names and counts only."""
+
+    try:
+        reports = tuple(results_directory.rglob("*.trx"))
+        if len(reports) != 1:
+            raise RuntimeError("expected one TRX")
+        failed = parse_trx_test_outcomes(reports[0])["Failed"]
+        lines = [f"Failed tests: {sum(failed.values())}"]
+        lines += [f"  {name} ({count})" for name, count in sorted(failed.items())]
+    except (RuntimeError, ValueError, OSError):
+        # The parser's message can quote the report, so none of it is printed.
+        lines = ["Failed tests: unknown (no readable TRX)"]
+    text = "\n".join(["Test output is not printed here: this job log is public.", *lines])
+    if log_path is None:
+        print(text, flush=True)
+        return
+    with log_path.open("a", encoding="utf-8", newline="\n") as report:
+        print(text, file=report)
+
+
 def run_local_dotnet_coverage_project(
     stage: LocalDotnetCoverageStage,
     dotnet: str,
@@ -4251,17 +4272,25 @@ def run_local_dotnet_coverage_project(
             parse_vstest_discovery(complete_report),
             parse_vstest_discovery(stage.discovery_report),
         )
-    run(
-        local_dotnet_vstest_command(
-            dotnet,
-            stage.test_assembly,
-            adapter_path,
-            stage.results_directory,
-            test_case_filter=test_case_filter,
-        ),
-        environment=environment,
-        log_path=log_path,
+    command = local_dotnet_vstest_command(
+        dotnet,
+        stage.test_assembly,
+        adapter_path,
+        stage.results_directory,
+        test_case_filter=test_case_filter,
     )
+    if test_case_filter is not None and os.environ.get("GITHUB_ACTIONS") == "true":
+        # The release job log is public and the lane log is printed into it, so
+        # the raw test output is discarded and only failed test names remain.
+        with tempfile.TemporaryDirectory(
+            prefix="nfc-test-output-", ignore_cleanup_errors=True
+        ) as discarded:
+            try:
+                run(command, environment=environment, log_path=Path(discarded) / "output.log")
+            finally:
+                append_failed_test_names(stage.results_directory, log_path)
+    else:
+        run(command, environment=environment, log_path=log_path)
     require_local_dotnet_project_evidence(
         stage.project,
         stage.results_directory,
