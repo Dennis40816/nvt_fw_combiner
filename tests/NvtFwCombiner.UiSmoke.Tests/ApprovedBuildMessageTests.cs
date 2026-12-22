@@ -84,7 +84,7 @@ public sealed class ApprovedBuildMessageTests
             SystemDiagnosticCategory.CapabilityCatalog, SystemDiagnosticSeverity.Blocking,
             "The capability catalog is unavailable, so Build is disabled.", "Correct the catalog source and reload.");
         ShellTextResources text = ShellTextResources.For(language);
-        string message = text.GetSystemDiagnosticMessage(diagnostic);
+        string message = text.FindSystemDiagnosticMessage(diagnostic, forBuildStatus: true)!;
 
         Assert.Equal(expected, message);
         Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
