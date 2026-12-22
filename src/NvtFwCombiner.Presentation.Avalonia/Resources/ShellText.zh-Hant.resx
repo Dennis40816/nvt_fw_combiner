@@ -4706,7 +4706,7 @@ Runtime 選擇已儲存。
 請重新瀏覽選擇 Runtime。</value>
   </data>
   <data name="ToolchainBundledMissing" xml:space="preserve">
-    <value>內附 Runtime無法使用。
+    <value>內附 Runtime 無法使用。
 請修復應用程式套件。</value>
   </data>
   <data name="ToolchainToolMissing" xml:space="preserve">
