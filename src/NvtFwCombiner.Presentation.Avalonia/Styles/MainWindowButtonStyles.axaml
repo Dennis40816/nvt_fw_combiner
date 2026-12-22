@@ -716,4 +716,49 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
+  <!-- Shell bar: back button and breadcrumb crumbs have no frame. Hover and press only fill, focus draws the ring outside the box. -->
+  <Style Selector="Button.shellBack, Button.shellCrumb">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
+    <!-- FluentTheme clips Button to its bounds, which would cut the focus ring drawn outside the box. -->
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="Button.shellBack /template/ ContentPresenter#PART_ContentPresenter, Button.shellCrumb /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+  </Style>
+  <Style Selector="Button.shellBack:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
+  </Style>
+  <Style Selector="Button.shellBack:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.shellBack:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.shellCrumb:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Button.shellBack:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.shellCrumb:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NfcSecondaryActionPressedBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
+  </Style>
+  <Style Selector="Button.shellBack:focus-visible /template/ ContentPresenter#PART_ContentPresenter, Button.shellCrumb:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BoxShadow" Value="{DynamicResource NfcShellBarFocusRingShadow}" />
+  </Style>
+  <!-- The trail's item containers must not clip the crumbs' focus ring either. -->
+  <Style Selector="ItemsControl.shellTrail">
+    <Setter Property="ClipToBounds" Value="False" />
+  </Style>
+  <Style Selector="TextBlock.shellCrumbCurrent">
+    <Setter Property="Margin" Value="4,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
+  </Style>
 </Styles>

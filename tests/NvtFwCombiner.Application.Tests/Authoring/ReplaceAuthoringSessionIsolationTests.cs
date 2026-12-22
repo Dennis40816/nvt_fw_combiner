@@ -1,6 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Application.Tests.Authoring.AuthoringSessionTestHelpers;
 
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
@@ -309,15 +309,6 @@ public sealed class ReplaceAuthoringSessionIsolationTests
         Assert.Empty(cli.CurrentSnapshot!.DerivedPublications);
     }
 
-    private static string? SelectedPath(
-        AuthoringSessionState session,
-        string slotDefinitionId)
-    {
-        return Assert.Single(
-            session.CurrentSnapshot!.Slots,
-            slot => slot.DefinitionId == slotDefinitionId).SelectedPath;
-    }
-
     private static void Publish(
         AuthoringSessionState session,
         AuthoringDerivedResultKind kind,
@@ -328,86 +319,6 @@ public sealed class ReplaceAuthoringSessionIsolationTests
             lease,
             new AuthoringDerivedPublication(kind, resultReference));
         Assert.True(result.Succeeded, result.Issue?.Message);
-    }
-
-    private static ActiveSessionSnapshot SetDraft(
-        AuthoringSessionState session,
-        AuthoringDraftState draft)
-    {
-        AuthoringSessionTransitionResult result = session.SetDraft(draft);
-        Assert.True(result.Succeeded, result.Issue?.Message);
-        return result.Snapshot!;
-    }
-
-    private static AuthoringCapabilityCatalogSnapshot Catalog(
-        string workflowId,
-        string token,
-        params AuthoringCapabilityRoute[] routes)
-    {
-        return new AuthoringCapabilityCatalogSnapshot(
-            workflowId,
-            new ResolutionToken(token),
-            routes);
-    }
-
-    private static AuthoringCapabilityRoute Route(
-        string icId,
-        string workflowId,
-        string icCount,
-        string mapVariant,
-        string capabilityFingerprint,
-        params string[] slotDefinitionIds)
-    {
-        return new AuthoringCapabilityRoute(
-            new CapabilityRouteIdentity(
-                icId,
-                workflowId,
-                icCount,
-                mapVariant),
-            capabilityFingerprint,
-            executionAdmitted: true,
-            slotDefinitionIds.Select(static definitionId =>
-                new AuthoringSlotDefinitionReference(definitionId)));
-    }
-
-    private static FileStamp Stamp(long length, int revision)
-    {
-        return new FileStamp(length, $"{revision:x64}");
-    }
-
-    private static ActiveSessionSnapshot Activate(
-        AuthoringSessionState session,
-        AuthoringCapabilityCatalogSnapshot catalog)
-    {
-        AuthoringSessionTransitionResult result = session.Activate(catalog);
-        Assert.True(result.Succeeded, result.Issue?.Message);
-        return result.Snapshot!;
-    }
-
-    private static ActiveSessionSnapshot Select(
-        AuthoringSessionState session,
-        string icId,
-        string icCount)
-    {
-        AuthoringSessionTransitionResult result = session.Select(
-            icId,
-            icCount);
-        Assert.True(result.Succeeded, result.Issue?.Message);
-        return result.Snapshot!;
-    }
-
-    private static ActiveSessionSnapshot SetFile(
-        AuthoringSessionState session,
-        string slotDefinitionId,
-        string path,
-        FileStamp stamp)
-    {
-        AuthoringSessionTransitionResult result = session.SetSlotFile(
-            slotDefinitionId,
-            path,
-            stamp);
-        Assert.True(result.Succeeded, result.Issue?.Message);
-        return result.Snapshot!;
     }
 
     private sealed record TestDraftState(string Value)

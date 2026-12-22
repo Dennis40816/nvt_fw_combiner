@@ -312,6 +312,11 @@ public sealed class TpSvnInputInspectionTests
         Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
         Assert.Equal(InputArtifactInspectionIssueCodes.ExtensionNotAccepted, status.InspectionIssueCode);
         Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, status.InspectionNextAction);
+        Assert.Equal(new CompiledInputArtifactInspectionFinding(
+            new CompiledInputArtifactFindingIdentity(status.SlotId, CompositionAddressSpaceIds.TpInput,
+                InputArtifactInspectionIssueCodes.ExtensionNotAccepted, null, status.SlotId),
+            CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, null),
+            Assert.Single(status.InspectionFindings));
         Assert.True(status.BlocksBuild);
         Assert.Null(status.FileStamp);
         Assert.Null(status.Inspection);

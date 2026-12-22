@@ -90,13 +90,10 @@ internal static partial class WindowsNoFollowPath
     internal static partial class NativeMethods
     {
         internal const uint GenericRead = 0x80000000;
-        internal const uint ReadData = 0x00000001;
-        internal const uint WriteData = 0x00000002;
         internal const uint ListDirectory = 0x00000001;
         internal const uint AddFile = 0x00000002;
         internal const uint AddSubdirectory = 0x00000004;
         internal const uint ReadAttributes = 0x00000080;
-        internal const uint WriteAttributes = 0x00000100;
         internal const uint Delete = 0x00010000;
         internal const uint Synchronize = 0x00100000;
         internal const uint ShareRead = 0x00000001;
@@ -111,8 +108,6 @@ internal static partial class WindowsNoFollowPath
         internal const uint WriteThrough = 0x00000002;
         internal const uint DeleteOnClose = 0x00001000;
         internal const uint FileOpen = 1;
-        internal const uint FileCreate = 2;
-        internal const uint FileOpenIf = 3;
         internal const int ErrorFileNotFound = 2;
         internal const int ErrorPathNotFound = 3;
         internal const int ErrorAccessDenied = 5;
@@ -122,7 +117,6 @@ internal static partial class WindowsNoFollowPath
         internal const int StatusObjectNameInvalid = unchecked((int)0xC0000033);
         internal const int StatusObjectNameNotFound = unchecked((int)0xC0000034);
         internal const int StatusObjectNameCollision = unchecked((int)0xC0000035);
-        internal const int StatusObjectPathInvalid = unchecked((int)0xC0000039);
         internal const int StatusObjectPathNotFound = unchecked((int)0xC000003A);
         internal const int StatusSharingViolation = unchecked((int)0xC0000043);
         internal const int StatusDeletePending = unchecked((int)0xC0000056);

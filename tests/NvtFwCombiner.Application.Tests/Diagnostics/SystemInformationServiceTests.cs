@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Diagnostics;
 
@@ -536,14 +537,6 @@ public sealed partial class SystemInformationServiceTests
             cancellationToken.ThrowIfCancellationRequested();
             ReloadCount++;
             _index = Math.Min(_index + 1, results.Length - 1);
-        }
-    }
-
-    private sealed class StubRuntimeProbe : ISystemRuntimeProbe
-    {
-        public SystemRuntimeFacts Probe()
-        {
-            return new SystemRuntimeFacts(".NET test", "Windows test", "x64");
         }
     }
 

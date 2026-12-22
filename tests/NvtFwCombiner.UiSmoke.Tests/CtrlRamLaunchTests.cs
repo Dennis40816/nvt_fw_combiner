@@ -10,6 +10,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.AbMergeLaunchTests;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -314,16 +315,5 @@ public sealed class CtrlRamLaunchTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => MainWindow.ApplyCtrlRamLaunchAsync(
             shell, request, TestContext.Current.CancellationToken));
         Assert.False(shell.HasSelectedFiles);
-    }
-
-    private sealed class NoRunExecution : ICompositionExecution
-    {
-        internal int Calls { get; private set; }
-        public ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
-            CompositionRunProgressFeed progress, CancellationToken cancellationToken)
-        {
-            Calls++;
-            throw new InvalidOperationException("Startup must not execute Preview or Build.");
-        }
     }
 }

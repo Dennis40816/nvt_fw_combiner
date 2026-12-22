@@ -69,7 +69,7 @@ internal sealed partial class UserScriptUserFolder
         File.Delete(path);
     }
 
-    internal static async ValueTask WriteGlobalsAsync(string path, ReadOnlyMemory<byte> bytes,
+    internal async ValueTask WriteGlobalsAsync(string path, ReadOnlyMemory<byte> bytes,
         Func<CancellationToken, ValueTask> beforeReplace, CancellationToken cancellationToken)
     {
         RejectLinkedAncestors(path);

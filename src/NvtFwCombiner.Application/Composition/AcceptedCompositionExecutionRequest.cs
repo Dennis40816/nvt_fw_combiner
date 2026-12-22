@@ -26,6 +26,9 @@ public sealed class AcceptedCompositionExecutionRequest(
     /// <summary>Run-local footer selection, absent for an unchanged output.</summary>
     public VendorFooterIntent? FooterIntent { get; init; }
 
+    /// <summary>Skips footer finishing, including an explicit intent and the inspected Base footer fallback.</summary>
+    public bool DisableFooter { get; init; }
+
     /// <summary>Per-Build confirmation of mapping and final script lengths before publication; never persisted.</summary>
     public Func<long, long, CancellationToken, ValueTask<bool>>? ConfirmScriptOutputLengthAsync { get; init; }
 

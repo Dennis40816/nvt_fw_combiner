@@ -128,7 +128,7 @@ internal static partial class AcceptedSessionCompositionExecution
 /// </summary>
 internal sealed class AcceptedSessionExecutionInputs
 {
-    private static readonly StringComparer ArtifactLocatorComparer = OperatingSystem.IsWindows()
+    internal static readonly StringComparer ArtifactLocatorComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 

@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.VendorOptions;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.UiPorts;
@@ -31,6 +32,22 @@ public sealed class FakeVendorOptionsSession : IVendorOptionsSession
 
     /// <inheritdoc />
     public IReadOnlyList<VendorCapability> Capabilities => _session.Capabilities;
+
+    /// <inheritdoc />
+    public VendorFooterIntent? BaseFooter => _session.BaseFooter;
+
+    /// <inheritdoc />
+    public void SetBaseFooter(VendorFooterIntent? footer)
+    {
+        _session.SetBaseFooter(footer);
+    }
+
+    /// <inheritdoc />
+    public bool DisableFooter
+    {
+        get => _session.DisableFooter;
+        set => _session.DisableFooter = value;
+    }
 
     /// <inheritdoc />
     public long? OutputLength => _session.OutputLength;

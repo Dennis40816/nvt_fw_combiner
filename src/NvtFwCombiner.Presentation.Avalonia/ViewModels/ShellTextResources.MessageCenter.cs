@@ -82,6 +82,12 @@ internal sealed partial class ShellTextResources
     public string GetSystemDiagnosticMessage(ActionableSystemDiagnostic diagnostic)
     {
         ArgumentNullException.ThrowIfNull(diagnostic);
+        return FindSystemDiagnosticMessage(diagnostic) ?? diagnostic.Message;
+    }
+
+    /// <summary>Returns localized text for a known system code, or null when only producer text is available.</summary>
+    internal string? FindSystemDiagnosticMessage(ActionableSystemDiagnostic diagnostic)
+    {
         return diagnostic.Code switch
         {
             SystemDiagnosticCodes.CapabilityCatalogUnavailable => Get("DiagnosticCapabilityCatalogUnavailable"),
@@ -89,7 +95,7 @@ internal sealed partial class ShellTextResources
             SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => Get("DiagnosticCapabilityCatalogLastKnownGood"),
             SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => Get("DiagnosticExternalProcessorEnvironmentUnavailable"),
             SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => Get("DiagnosticExternalProcessorEnvironmentLastKnownGood"),
-            _ => diagnostic.Message,
+            _ => null,
         };
     }
 

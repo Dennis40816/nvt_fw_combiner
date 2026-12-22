@@ -27,7 +27,7 @@ public sealed class CtrlRamBaseInspection
         IEnumerable<CtrlRamBaseBankInspection> banks, IEnumerable<CompositionIssue> issues, ResolutionToken resolutionToken,
         FileStamp referenceStamp, byte? standardEventBufferFormatVersion = null, TpSvnObservation? standardTpSvn = null,
         (ByteRange PayloadRange, VendorFooterIntent Intent)? vendorFooter = null,
-        CtrlRamBaseFooterFields? vendorFooterFields = null)
+        VendorFooterParseResult? vendorFooterFields = null)
     {
         VendorFooterFields = vendorFooterFields;
         Kind = kind;
@@ -56,7 +56,7 @@ public sealed class CtrlRamBaseInspection
     /// <summary>Declared footer and payload extent for method preselection; null when the Base has no footer.</summary>
     public (ByteRange PayloadRange, VendorFooterIntent Intent)? VendorFooter { get; }
     /// <summary>Every declared field of that footer, in the stored order, for display; null when the Base has no footer.</summary>
-    public CtrlRamBaseFooterFields? VendorFooterFields { get; }
+    public VendorFooterParseResult? VendorFooterFields { get; }
     /// <summary>Canonical optional field from a unique exact Standard candidate or agreement across all declared map candidates in this capture.</summary>
     public byte? StandardEventBufferFormatVersion { get; }
     /// <summary>TP SVN stamp read through the unique exact Standard plan, or identical across every declared map candidate, from this capture.</summary>
