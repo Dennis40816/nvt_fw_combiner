@@ -47,10 +47,10 @@ public sealed class TypedDiagnosticCauseMessageTests
             ShellTextResources text = ShellTextResources.For(language);
             bool chinese = language == ShellLanguage.ChineseTraditional;
             // Old titles are generic and details omit the recorded message/action in both languages.
-            Assert.Equal(chinese ? activatedChinese + "請按「重新整理」確認目前狀態。"
-                : activatedEnglish + " Select Refresh to check the current status.", text.GetSystemActivityTitle(activated));
-            Assert.Equal(chinese ? issueChinese + "已解除。請按「重新整理」確認目前狀態。"
-                : issueEnglish + " is no longer active. Select Refresh to check the current status.", text.GetSystemActivityTitle(resolved));
+            Assert.Equal(chinese ? activatedChinese + "\n請按「重新整理」確認目前狀態。"
+                : activatedEnglish + "\nSelect Refresh to check the current status.", text.GetSystemActivityTitle(activated));
+            Assert.Equal(chinese ? issueChinese + "已解除。\n請按「重新整理」確認目前狀態。"
+                : issueEnglish + " is no longer active.\nSelect Refresh to check the current status.", text.GetSystemActivityTitle(resolved));
             Assert.Equal(code + " · Recorded cause. · Recorded corrective action.", text.GetSystemActivityDetail(activated));
             Assert.Equal(code + " · Recorded cause. · Recorded corrective action.", text.GetSystemActivityDetail(resolved));
             // These preservation and button-label guards already pass before the change.
