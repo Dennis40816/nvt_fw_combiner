@@ -91,7 +91,6 @@ internal sealed partial class ShellTextResources
         return diagnostic.Code switch
         {
             SystemDiagnosticCodes.CapabilityCatalogUnavailable => Get("DiagnosticCapabilityCatalogUnavailable"),
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => Get("DiagnosticPrebuiltCatalogUnused"),
             SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => Get("DiagnosticCapabilityCatalogLastKnownGood"),
             SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => Get("DiagnosticExternalProcessorEnvironmentUnavailable"),
             SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => Get("DiagnosticExternalProcessorEnvironmentLastKnownGood"),
@@ -104,7 +103,7 @@ internal sealed partial class ShellTextResources
         ArgumentNullException.ThrowIfNull(diagnostic);
         return diagnostic.Code switch
         {
-            SystemDiagnosticCodes.CapabilityCatalogUnavailable or SystemDiagnosticCodes.PrebuiltCatalogUnused or
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable or
             SystemDiagnosticCodes.CapabilityCatalogLastKnownGood or SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable or
             SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => string.Empty,
             _ => diagnostic.Action,

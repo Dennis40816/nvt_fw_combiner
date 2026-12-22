@@ -20,9 +20,6 @@ public sealed class TypedDiagnosticCauseMessageTests
     [InlineData(SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood,
         "External tool refresh failed.", "當時外部工具重新整理失敗。",
         "The external tool refresh warning", "外部工具重新整理警告")]
-    [InlineData(SystemDiagnosticCodes.PrebuiltCatalogUnused,
-        "The prebuilt catalog was unused.", "當時未使用預建目錄。",
-        "The prebuilt catalog warning", "預建目錄警告")]
     public void RecordedDiagnosticHistoryRetranslatesWithoutLosingItsCause(
         string code, string activatedEnglish, string activatedChinese, string issueEnglish, string issueChinese)
     {
@@ -68,8 +65,6 @@ public sealed class TypedDiagnosticCauseMessageTests
     [InlineData(true, SystemDiagnosticNextAction.ReviewCatalogAndReload)]
     [InlineData(false, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh)]
     [InlineData(true, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh)]
-    [InlineData(false, SystemDiagnosticNextAction.RepairPackageAndRestart)]
-    [InlineData(true, SystemDiagnosticNextAction.RepairPackageAndRestart)]
     public void UnknownDiagnosticPreservesOriginalTextAndContext(bool chinese, SystemDiagnosticNextAction nextAction)
     {
         ActionableSystemDiagnostic diagnostic = new("opaque-diagnostic-code", SystemDiagnosticCategory.CapabilityCatalog,

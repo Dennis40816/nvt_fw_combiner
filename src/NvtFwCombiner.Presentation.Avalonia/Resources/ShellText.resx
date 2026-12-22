@@ -716,9 +716,6 @@ Select Refresh under System activity in Message Center.</value>
   <data name="DiagnosticExternalProcessorEnvironmentUnavailable" xml:space="preserve">
     <value>External tools are unavailable. Check their configuration files, then select Refresh.</value>
   </data>
-  <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
-    <value>The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.</value>
-  </data>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>Export failed. Select Export and choose another local folder.</value>
   </data>
@@ -1402,12 +1399,6 @@ Make an edit before using Undo.</value>
   </data>
   <data name="HistoryExternalProcessorEnvironmentUnavailableResolved" xml:space="preserve">
     <value>The external tool availability warning is no longer active.</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedActive" xml:space="preserve">
-    <value>The prebuilt catalog was unused.</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedResolved" xml:space="preserve">
-    <value>The prebuilt catalog warning is no longer active.</value>
   </data>
   <data name="HomeLabel" xml:space="preserve">
     <value>Home</value>

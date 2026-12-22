@@ -227,11 +227,10 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Equal(issue.Code, message.Code);
     }
 
-    /// <summary>System rows reuse the five existing localized diagnostics and keep codes outside their sentences.</summary>
+    /// <summary>System rows reuse the four existing localized diagnostics and keep codes outside their sentences.</summary>
     [Theory]
     [InlineData(SystemDiagnosticCodes.CapabilityCatalogUnavailable)]
     [InlineData(SystemDiagnosticCodes.CapabilityCatalogLastKnownGood)]
-    [InlineData(SystemDiagnosticCodes.PrebuiltCatalogUnused)]
     [InlineData(SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable)]
     [InlineData(SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood)]
     public void SystemMessagesReuseLocalizedDiagnosticAndRemedy(string code)

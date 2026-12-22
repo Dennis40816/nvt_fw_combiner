@@ -34,16 +34,11 @@ public enum SystemDiagnosticNextAction
 
     /// <summary>Review external tool manifests and refresh the environment.</summary>
     ReviewExternalToolsAndRefresh,
-
-    /// <summary>Repair or reinstall the package and restart the application.</summary>
-    RepairPackageAndRestart,
 }
 
 /// <summary>Stable diagnostic codes emitted by the System Information lifecycle.</summary>
 public static class SystemDiagnosticCodes
 {
-    /// <summary>The process selected JSON admission after rejecting the derived pack.</summary>
-    public const string PrebuiltCatalogUnused = "system.catalog.prebuilt-unused";
     /// <summary>No canonical publication exists after a load attempt.</summary>
     public const string CapabilityCatalogUnavailable = "system.catalog.unavailable";
 

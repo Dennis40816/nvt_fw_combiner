@@ -158,7 +158,6 @@ public sealed class SystemInformationService : ISystemInformationService
         CanonicalSupportMatrixQueryResult catalog = _catalogQuery.Query();
         CanonicalSupportMatrixSnapshot? matrix = catalog.Matrix;
         ExternalProcessorEnvironmentStatus externalEnvironment = _externalEnvironment.Current;
-        BuiltInProfileAdmission? admission = BuiltInProfileAdmission;
         return new SystemInformationSnapshot(
             generation,
             _clock.UtcNow,
@@ -171,13 +170,12 @@ public sealed class SystemInformationService : ISystemInformationService
             matrix?.ResolutionToken.Value,
             catalog.ReloadIssues.Select(static issue => issue.Code),
             externalEnvironment,
-            DiagnosticsFor(catalog.State, externalEnvironment.State, admission), admission);
+            DiagnosticsFor(catalog.State, externalEnvironment.State), BuiltInProfileAdmission);
     }
 
     private static List<ActionableSystemDiagnostic> DiagnosticsFor(
         CanonicalSupportMatrixCatalogState state,
-        ExternalProcessorEnvironmentState externalState,
-        BuiltInProfileAdmission? admission)
+        ExternalProcessorEnvironmentState externalState)
     {
         List<ActionableSystemDiagnostic> diagnostics = state switch
         {
@@ -231,16 +229,6 @@ public sealed class SystemInformationService : ISystemInformationService
                 "Review external tool manifests and refresh.")
             {
                 NextAction = SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
-            });
-        }
-        if (admission?.Source == BuiltInProfileAdmissionSource.Json)
-        {
-            diagnostics.Add(new(SystemDiagnosticCodes.PrebuiltCatalogUnused,
-                SystemDiagnosticCategory.CapabilityCatalog, SystemDiagnosticSeverity.Warning,
-                "The prebuilt profile catalog is unused; JSON admission is in use.",
-                "Repair or reinstall the package and restart the application.")
-            {
-                NextAction = SystemDiagnosticNextAction.RepairPackageAndRestart,
             });
         }
         return diagnostics;
