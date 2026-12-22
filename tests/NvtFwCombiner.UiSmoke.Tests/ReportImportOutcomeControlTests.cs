@@ -51,14 +51,20 @@ public sealed class ReportImportOutcomeControlTests
             Border background = Assert.Single(icon.Children.OfType<Border>(), item => item.IsVisible);
             Assert.True(window.TryFindResource("NfcTextSecondaryBrush", window.ActualThemeVariant, out object? neutralBrush));
             Assert.Equal(neutralBrush, background.Background);
-            Assert.Equal(chinese ? "未知" : "Unknown", shell.Reports.LoadedReport.OutcomeTitle);
+            Assert.Equal(shell.Text.Get("ReportOutcomeUnknown"), shell.Reports.LoadedReport.OutcomeTitle);
             TextBlock title = Assert.Single(icon.GetVisualParent()!.GetVisualDescendants().OfType<TextBlock>(),
                 item => item.Classes.Contains("cardTitle") && item.Text == shell.Reports.LoadedReport.OutcomeTitle);
             Assert.True(title.IsEffectivelyVisible);
             Assert.DoesNotContain("error", title.Classes);
+            Expander summary = Assert.Single(icon.GetVisualAncestors().OfType<Expander>());
+            summary.IsExpanded = true;
+            Dispatcher.UIThread.RunJobs();
+            _ = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                item => item.IsEffectivelyVisible && item.Text == shell.Reports.LoadedReport.OutcomeDetail);
+            Assert.Empty(shell.Reports.LoadedReport.ByteDifferenceDetail);
             if (severity is not null)
             {
-                Assert.Equal("Original issue", Assert.Single(shell.Reports.LoadedReport.Issues).Detail);
+                Assert.Contains("Original issue", Assert.Single(shell.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
             }
             Assert.False(Assert.Single(shell.Reports.ReportHistoryEntries).IsSuccess);
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();

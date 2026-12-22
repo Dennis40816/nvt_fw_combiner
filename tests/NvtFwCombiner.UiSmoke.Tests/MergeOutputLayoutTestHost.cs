@@ -146,6 +146,8 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     /// <summary>Waits for the production inspection task and pumps deterministic layout.</summary>
     internal async Task SettleAsync()
     {
+        // Two-way hex normalization can start a new inspection; drain it before capturing ActiveTask.
+        Render();
         await Shell.Merge.Inspection.ActiveTask.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Render();
     }
@@ -200,13 +202,19 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
     /// <summary>Writes a complete production-window frame using the existing PNG helper.</summary>
     internal void Capture(string name)
     {
+        Capture(Window, name, Render);
+    }
+
+    /// <summary>Writes a complete window frame after the supplied render pass when visual output is enabled.</summary>
+    internal static void Capture(Window window, string name, Action render)
+    {
         string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
         if (string.IsNullOrWhiteSpace(directory)) { return; }
-        Render();
+        render();
         _ = Directory.CreateDirectory(directory);
-        using Avalonia.Media.Imaging.Bitmap? frame = Window.GetLastRenderedFrame();
+        using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
         Assert.NotNull(frame);
-        Assert.Equal(new PixelSize((int)Window.Width, (int)Window.Height), frame.PixelSize);
+        Assert.Equal(new PixelSize((int)window.Width, (int)window.Height), frame.PixelSize);
         frame.SavePng(Path.Combine(directory, name + ".png"));
     }
 

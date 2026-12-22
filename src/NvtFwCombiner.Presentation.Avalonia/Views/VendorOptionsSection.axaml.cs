@@ -21,7 +21,7 @@ public sealed partial class VendorOptionsSection : UserControl
     {
         if (args.NameScope.Find<Popup>("PART_Popup") is { } popup)
         {
-            popup.Placement = PlacementMode.Top;
+            popup.Placement = PlacementMode.TopEdgeAlignedLeft;
         }
     }
 

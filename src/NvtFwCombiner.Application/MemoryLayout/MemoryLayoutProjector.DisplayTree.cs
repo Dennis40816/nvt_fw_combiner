@@ -119,8 +119,10 @@ public static partial class MemoryLayoutProjector
 
         void Visit(string? parent)
         {
-            foreach (FirmwareRegion region in declarations.Where(region => region.ParentRegionId == parent)
-                .OrderBy(static region => region.Range.Start).ThenByDescending(static region => region.Range.Length)
+            foreach (FirmwareRegion region in declarations.Where(region => region.ParentRegionId == parent ||
+                (parent is null && region.Owner == FirmwareRegionOwner.Ldc))
+                .OrderByDescending(static region => region.Owner == FirmwareRegionOwner.Ldc)
+                .ThenBy(static region => region.Range.Start).ThenByDescending(static region => region.Range.Length)
                 .ThenBy(static region => region.RegionId, StringComparer.Ordinal))
             {
                 IReadOnlyList<ByteRange> clipped = MemoryLayoutNode.Merge(windows.Select(window => window.Intersect(region.Range)).OfType<ByteRange>());

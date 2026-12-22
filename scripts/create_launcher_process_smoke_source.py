@@ -9,11 +9,11 @@ import importlib.util
 import json
 import re
 import shutil
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
 import create_update_catalog
+from synthetic_lab_package import write_package
 from update_source_registry_policy import validate_registry_document
 
 
@@ -105,21 +105,7 @@ def _manifest(version: str, files: dict[str, bytes]) -> bytes:
 
 
 def _write_package(path: Path, version: str, files: dict[str, bytes], manifest: bytes) -> None:
-    prefix = f"NvtFwCombiner-v{version}-win-x64/"
-    checksums = {
-        **{name: _sha256(data) for name, data in files.items()},
-        "RELEASE-MANIFEST.json": _sha256(manifest),
-    }
-    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for name, data in [
-            ("RELEASE-MANIFEST.json", manifest),
-            ("SHA256SUMS.txt", "".join(f"{digest}  {name}\n" for name, digest in sorted(checksums.items())).encode()),
-            *sorted(files.items()),
-        ]:
-            entry = zipfile.ZipInfo(prefix + name, ZIP_TIMESTAMP)
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, data)
+    write_package(path, version, files, manifest, ZIP_TIMESTAMP)
 
 
 def build_source(output: Path, app: Path, stable_launcher: Path, failing_launcher: Path) -> None:

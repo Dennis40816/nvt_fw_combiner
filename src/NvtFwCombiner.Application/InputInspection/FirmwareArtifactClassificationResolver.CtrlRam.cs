@@ -40,9 +40,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         }
         (ByteRange PayloadRange, VendorFooterIntent Intent)? footer = intent is not null && payload.PayloadRange is { } range
             ? (range, intent) : null;
-        CtrlRamBaseFooterFields? footerFields =
-            footer is not null && payload is { Method: { } method, Date: { } date, Time: { } time, Value: { } value }
-                ? new(method.Code, method.Algorithm, date, time, value) : null;
+        VendorFooterParseResult? footerFields = footer is { } parsedFooter
+            ? VendorFooterParser.Parse(candidate.Span[checked((int)parsedFooter.PayloadRange.EndExclusive)..]) : null;
         if (footer is { } recognizedFooter)
         {
             candidate = candidate[..checked((int)recognizedFooter.PayloadRange.Length)];

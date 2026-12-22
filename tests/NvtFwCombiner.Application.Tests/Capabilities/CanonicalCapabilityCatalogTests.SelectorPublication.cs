@@ -459,32 +459,35 @@ public sealed partial class CanonicalCapabilityCatalogTests
     }
 
     /// <summary>A publication replaced inside captured compilation discards the adapter result.</summary>
-    [Fact]
-    public void CapturedCompilationRejectsCatalogReloadDuringAdapterCall()
+    [Theory]
+    [InlineData(null)]
+    [InlineData((byte)0xFF)]
+    [InlineData((byte)0x00)]
+    public void CapturedCompilationRejectsCatalogReloadDuringAdapterCall(byte? outputFillByte)
     {
         CapabilityRouteIdentity identity = CreateAbRoute(
             "NT51951", "selector-free", "desay-maps");
         CanonicalCapabilityCatalogCandidate candidate = new(
             "captured-reload-test", "1.0.0", new string('a', 64), [],
             [CreateDynamicAbDefinition(identity)]);
-        var catalog = new CanonicalCapabilityCatalog(new QueueCapabilitySource(
+        CanonicalCapabilityCatalog catalog = new(new QueueCapabilitySource(
             CapabilityCatalogLoadResult.Success(candidate),
             CapabilityCatalogLoadResult.Success(candidate)));
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         ResolutionToken before = catalog.GetCurrentSnapshot().ResolutionToken;
-        var adapter = new ReloadingCapturedCompiler
+        ReloadingCapturedCompiler adapter = new()
         {
             BeforeCapturedResult = () =>
                 Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded),
         };
-        var compiler = new CanonicalCapabilityCompilerAdapter(catalog, adapter);
+        CanonicalCapabilityCompilerAdapter compiler = new(catalog, adapter);
 
         bool routed = compiler.TryCompilePublishedDynamicCapability(
             identity, 4,
             [new FirmwareArtifactPayload("dp-input", new byte[4])],
             [], out CompiledComposition? composition,
             out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues);
+            out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
 
         Assert.True(routed);
         Assert.Equal(1, adapter.CapturedCalls);
@@ -706,10 +709,11 @@ public sealed partial class CanonicalCapabilityCatalogTests
             long? requestedMapCapacity,
             IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts,
             IReadOnlyCollection<string>? selectedInputSlotIds,
+            string? explicitMapId,
             out CompiledComposition? composition,
             out MetadataPlanDefinition? metadataPlan,
             out IReadOnlyList<CompositionIssue> issues,
-            TopologySelection? requestedTopology = null)
+            TopologySelection? requestedTopology = null, byte? outputFillByte = null)
         {
             _ = identity;
             _ = requestedMapCapacity;

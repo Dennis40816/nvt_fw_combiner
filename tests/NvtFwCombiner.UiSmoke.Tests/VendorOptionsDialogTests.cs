@@ -20,6 +20,31 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed partial class VendorOptionsDialogTests
 {
+    /// <summary>The upward Vendor popup preserves both control edges without changing downward shared popups.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task UpwardVendorPopupAlignsWithBothControlEdges(bool dark, bool chinese)
+    {
+        using var workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            width: 1280, height: 900, dark: dark, chinese: chinese, vendorOptionsSession: Create());
+        await host.LoadStandardAsync();
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        host.Render();
+        ComboBox combo = VendorCombo(host);
+        combo.IsDropDownOpen = true;
+        host.Render();
+        Popup popup = Assert.Single(combo.GetVisualDescendants().OfType<Popup>());
+        Border surface = Assert.IsType<Border>(popup.Child);
+        Assert.Equal(host.Bounds(combo).Left, host.Bounds(surface).Left, 1);
+        Assert.Equal(host.Bounds(combo).Right, host.Bounds(surface).Right, 1);
+        Assert.True(host.Bounds(surface).Bottom < host.Bounds(combo).Top);
+        combo.IsDropDownOpen = false;
+    }
+
     /// <summary>An empty injected port hides the section; production and declared ports start at None with no capability rows.</summary>
     /// <remarks>An absent injected session now uses the production proposal; an explicitly empty session remains hidden.</remarks>
     [AvaloniaTheory]
@@ -61,7 +86,7 @@ public sealed partial class VendorOptionsDialogTests
         host.Render();
         string[] expected = ["None", "Panel maker", "Second panel", "INX", "OEM", "Example vendor B"];
         Assert.Equal(expected, combo.Items.Cast<VendorListEntry>().Select(static item => item.Label));
-        Assert.Equal(PlacementMode.Top, combo.GetVisualDescendants().OfType<Popup>().Single().Placement);
+        Assert.Equal(PlacementMode.TopEdgeAlignedLeft, combo.GetVisualDescendants().OfType<Popup>().Single().Placement);
         for (int index = 0; index < combo.ItemCount; index++)
         {
             var entry = (VendorListEntry)combo.Items[index]!;
@@ -150,14 +175,14 @@ public sealed partial class VendorOptionsDialogTests
         method.SelectedItem = Methods[^1];
         host.Render();
         Assert.Equal(Methods[^1].Value, Method(session).Value);
-        Assert.Equal("Ready · crc32 not yet matched to a real sample", Status(host).Text);
+        Assert.Equal(Vm(host).Text.Format("VendorUnverified", "crc32"), Status(host).Text);
         Assert.Contains("warningText", Status(host).Classes);
         Assert.True(Icon(host).IsEffectivelyVisible);
         Assert.True(Confirm(host).IsEnabled);
         Assert.Contains("primary", Confirm(host).Classes);
         session.SetOutputState(null, new UiPortMessage("vendor-options.unavailable", []));
         host.Render();
-        Assert.Equal("Unavailable for the current IC and mode.", Status(host).Text);
+        Assert.Equal(Vm(host).Text.Get("VendorUnavailable"), Status(host).Text);
         Assert.True(Icon(host).IsEffectivelyVisible);
         Assert.True(Confirm(host).IsEnabled);
         Vm(host).BeginOutputFileNameEdit();
@@ -190,12 +215,12 @@ public sealed partial class VendorOptionsDialogTests
         Select(host, Vendors[0]);
         ToggleSwitch toggle = VendorControls<ToggleSwitch>(host).Single();
         Assert.False(toggle.IsEnabled);
-        Assert.Equal(capabilityAvailable ? "Read only" : "Unavailable for the current IC and mode.", ToolTip.GetTip(toggle));
+        Assert.Equal(capabilityAvailable ? Vm(host).Text.Get("VendorReadOnly") : Vm(host).Text.Get("VendorUnavailable"), ToolTip.GetTip(toggle));
         Assert.True(ToolTip.GetShowOnDisabled(toggle));
         host.Shell.SelectedLanguage = "Traditional Chinese";
         host.Render();
         Assert.Equal("附加 footer", AutomationProperties.GetName(toggle));
-        Assert.Equal(capabilityAvailable ? "唯讀" : "目前的 IC 與模式無法使用。", ToolTip.GetTip(toggle));
+        Assert.Equal(capabilityAvailable ? Vm(host).Text.Get("VendorReadOnly") : Vm(host).Text.Get("VendorUnavailable"), ToolTip.GetTip(toggle));
         Assert.False(Enabled(session));
         VendorCapability capability = session.Capabilities[0];
         session.SetCapabilities(Vendors[0].Id, [capability with { Settings = [.. capability.Settings.Select(setting =>
@@ -203,7 +228,7 @@ public sealed partial class VendorOptionsDialogTests
         host.Render();
         ComboBox disabledMethod = VendorControls<ComboBox>(host).Single();
         Assert.False(disabledMethod.IsEnabled);
-        Assert.Equal(capabilityAvailable ? "唯讀" : "目前的 IC 與模式無法使用。", ToolTip.GetTip(disabledMethod));
+        Assert.Equal(capabilityAvailable ? Vm(host).Text.Get("VendorReadOnly") : Vm(host).Text.Get("VendorUnavailable"), ToolTip.GetTip(disabledMethod));
     }
 
     /// <summary>External Changed publications refresh permission, row order, complete length and all localized labels.</summary>
@@ -228,14 +253,14 @@ public sealed partial class VendorOptionsDialogTests
             VendorCombo(host).Items.Cast<VendorListEntry>().Select(static entry => entry.Label));
         Assert.Equal("附加 footer", AutomationProperties.GetName(VendorControls<ToggleSwitch>(host).Single()));
         Assert.Equal("Footer 方法", AutomationProperties.GetName(VendorControls<ComboBox>(host).Single()));
-        Assert.Equal("可繼續 · crc32 尚未對過真實樣本", Status(host).Text);
+        Assert.Equal(Vm(host).Text.Format("VendorUnverified", "crc32"), Status(host).Text);
         Assert.Equal(0, writes);
         host.Shell.SelectedLanguage = "English";
         host.Render();
         Assert.Equal("Vendor", AutomationProperties.GetName(VendorCombo(host)));
         Assert.Equal("Append footer", AutomationProperties.GetName(VendorControls<ToggleSwitch>(host).Single()));
         Assert.Equal("Footer method", AutomationProperties.GetName(VendorControls<ComboBox>(host).Single()));
-        Assert.Equal("Ready · crc32 not yet matched to a real sample", Status(host).Text);
+        Assert.Equal(Vm(host).Text.Format("VendorUnverified", "crc32"), Status(host).Text);
         Assert.Equal(0, writes);
         VendorCapability footer = session.Capabilities[0];
         VendorCapability second = footer with { Id = "second-footer", TitleKey = "Second capability" };
@@ -268,7 +293,7 @@ public sealed partial class VendorOptionsDialogTests
             host.Render();
             Assert.False(toggle.IsChecked);
             Assert.False(Enabled(session));
-            Assert.Equal("Select a footer method.", Status(host).Text);
+            Assert.Equal(Vm(host).Text.Get("VendorMethodRequired"), Status(host).Text);
             Assert.Empty(VendorControls<ComboBox>(host));
         }
         Assert.Equal(1, changes);
@@ -387,7 +412,7 @@ public sealed partial class VendorOptionsDialogTests
 
     private static string Size(int difference, int length)
     {
-        return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} bytes ({1:N0} bytes)", difference, length);
+        return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} B ({1:N0} bytes)", difference, length);
     }
 
     private static void Press(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)

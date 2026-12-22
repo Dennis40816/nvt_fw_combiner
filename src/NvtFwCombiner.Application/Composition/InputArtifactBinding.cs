@@ -70,7 +70,7 @@ public sealed class InputArtifactBinding
 
     private static void EnsureReportSafeId(string value)
     {
-        if (value.IndexOfAny(['/', '\\', ':']) >= 0 || value is "." or "..")
+        if (FileNameRules.HasPathSyntax(value))
         {
             throw new ArgumentException("Binding id must be report-safe and must not contain path syntax.", nameof(value));
         }

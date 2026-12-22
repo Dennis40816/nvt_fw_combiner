@@ -181,7 +181,7 @@ public sealed class HexTextInputBehavior : AvaloniaObject
         }
     }
 
-    private static (string Text, int Caret) NormalizeAddress(string source, int caret)
+    internal static (string Text, int Caret) NormalizeAddress(string source, int caret)
     {
         int bodyStart = source.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
         string body = NormalizeHexDigits(source.AsSpan(bodyStart), maximumDigits: 16);

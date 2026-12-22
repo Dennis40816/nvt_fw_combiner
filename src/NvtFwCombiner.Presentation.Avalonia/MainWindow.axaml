@@ -283,11 +283,11 @@
         Margin="28,0,28,12"
         Padding="14,10"
         Classes="statusNotice warning"
-        AutomationProperties.HelpText="{ReflectionBinding DetailToolTip}"
+        AutomationProperties.HelpText="{ReflectionBinding AccessibleStatus}"
         AutomationProperties.LiveSetting="Polite"
         AutomationProperties.Name="{ReflectionBinding AccessibleStatus}"
         IsVisible="{ReflectionBinding IsVisible}">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
+      <Grid ColumnDefinitions="Auto,280,Auto,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
         <Panel Width="18" Height="18" VerticalAlignment="Center">
           <Path
               Data="M9 1.8L16.8 15.6H1.2Z"
@@ -307,7 +307,7 @@
             FontSize="{DynamicResource NfcFontSize13}"
             FontWeight="Bold"
             Foreground="{DynamicResource NfcWarningTextMutedBrush}"
-            Text="{ReflectionBinding Title}" />
+            Text="{ReflectionBinding Title}" TextWrapping="Wrap" />
         <TextBlock
             Grid.Column="2"
             VerticalAlignment="Center"
@@ -323,11 +323,13 @@
             Foreground="{DynamicResource NfcWarningTextMutedBrush}"
             Text="{ReflectionBinding Detail}"
             TextWrapping="Wrap"
-            ToolTip.Tip="{ReflectionBinding DetailToolTip}" />
+            ToolTip.Placement="TopEdgeAlignedLeft"
+            ToolTip.Tip="{ReflectionBinding DetailToolTip}"
+            ToolTip.VerticalOffset="-12" />
         <Button
             x:Name="LocalStateSaveRetryButton"
             Grid.Column="4"
-            Width="34"
+            Padding="8,0"
             Height="34"
             MinWidth="34"
             VerticalAlignment="Center"
@@ -339,14 +341,17 @@
             ToolTip.Placement="Left"
             ToolTip.Tip="{ReflectionBinding RetryLabel}"
             ToolTip.VerticalOffset="0">
-          <Path
-              Width="16"
-              Height="16"
-              Data="M12.6 12.6A6.5 6.5 0 1 1 14.28 6.32M14.28 1.32V6.32H9.28"
-              Stroke="{Binding $self.(TextElement.Foreground)}"
-              StrokeJoin="Round"
-              StrokeLineCap="Round"
-              StrokeThickness="1.8" />
+          <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+            <Path
+                Width="16"
+                Height="16"
+                Data="M12.6 12.6A6.5 6.5 0 1 1 14.28 6.32M14.28 1.32V6.32H9.28"
+                Stroke="{Binding $self.(TextElement.Foreground)}"
+                StrokeJoin="Round"
+                StrokeLineCap="Round"
+                StrokeThickness="1.8" />
+            <TextBlock Text="{ReflectionBinding RetryLabel}" FontSize="{DynamicResource NfcFontSize13}" />
+          </StackPanel>
         </Button>
       </Grid>
     </Border>

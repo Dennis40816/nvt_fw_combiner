@@ -21,6 +21,10 @@ internal static class CapabilityBlockerText
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale => text.Get("BuildBlockerToolStatusStale"),
             _ => null,
         };
+        if (message is not null)
+        {
+            return message;
+        }
         string action = blocker.NextAction switch
         {
             CapabilityReadinessNextAction.SelectAvailableRoute => text.Get("BuildActionSelectAvailableRoute"),
@@ -34,6 +38,6 @@ internal static class CapabilityBlockerText
                 blocker.NextAction,
                 null),
         };
-        return message ?? $"{blocker.Message} {action}";
+        return text.Get("BuildBlockerUnknown") + Environment.NewLine + action;
     }
 }

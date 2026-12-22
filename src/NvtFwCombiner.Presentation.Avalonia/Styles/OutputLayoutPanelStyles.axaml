@@ -3,9 +3,6 @@
   <Style Selector="views|OutputLayoutPanel">
     <Setter Property="FontFamily" Value="{DynamicResource NfcOutputLayoutFontFamily}" />
   </Style>
-  <Style Selector="views|OutputLayoutPanel TextBlock">
-    <Setter Property="FontFeatures" Value="-calt,-liga" />
-  </Style>
   <Style Selector="Border.outputLayoutFrame">
     <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcMemoryPanelBorderBrush}" />

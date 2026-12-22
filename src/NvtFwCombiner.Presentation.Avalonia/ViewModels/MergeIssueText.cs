@@ -7,35 +7,48 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Localized sentences and coordinate labels from unchanged typed owner details.</summary>
-internal static class MergeIssueText
+internal static partial class MergeIssueText
 {
     internal static IssueListItem Format(string key, CompositionIssue issue,
         ShellTextResources text, Func<string, string?> locationName, IEnumerable<string>? affectedInputs = null,
         bool inputRefusal = false, IEnumerable<CompositionIssueLocation>? locations = null)
     {
         string? input = issue.OperationId is { } id ? locationName(id) : null;
-        return new(key, issue.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
+        IssueListItem item = new(key, issue.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
             AuthoringIssueText.FindPublished(text.Language, issue) ?? (inputRefusal
                 ? text.GetInputIssueHelp(issue.Code, issue.Severity)?.Title ?? UnnamedInputSentence(issue.Severity, text)
                 : AbMergeIssueText.Sentence(issue.Code, text.Language)),
             (affectedInputs ?? (input is null ? [] : [input])).Concat(
                 (locations ?? []).Where(static location => location.SourceRange is not null)
                     .Select(location => Location(location, text, locationName))).Distinct(StringComparer.Ordinal), 1, [issue.Code]);
+        item.Message = CompilationMessage(issue, item.Sentence, text);
+        return item;
     }
 
     internal static IssueListItem Format(string key, CompiledInputArtifactInspectionFinding finding,
         ShellTextResources text, Func<string, string?> locationName)
     {
         (string Title, string Detail)? help = text.GetInputIssueHelp(finding.Identity.IssueCode, finding.Severity, finding.DiagnosticEvidence);
-        return new(key, finding.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
-            help?.Title ?? (finding.NextAction == CompiledInputArtifactInspectionNextAction.None
-                ? UnnamedInputSentence(finding.Severity, text) : InputAction(finding.NextAction, text)),
+        IssueListItem item = new(key, finding.Severity == CompositionIssueSeverity.Error ? IssueListSeverity.Error : IssueListSeverity.Warning,
+            help?.Title ?? UnnamedInputSentence(finding.Severity, text,
+                finding.DiagnosticEvidence?.ActualLength, finding.DiagnosticEvidence?.RequiredEndExclusive),
             [Location(finding.ToLocation(), text, locationName)], 1,
             [finding.Identity.IssueCode, help?.Detail ?? InputAction(finding.NextAction, text)]);
+        if (help is null)
+        {
+            string? facts = finding.DiagnosticEvidence is { ActualLength: { } actual, RequiredEndExclusive: { } required }
+                ? text.FormatInvariant("MergeIssueInputFacts", actual, required) : null;
+            string action = InputAction(finding.NextAction, text);
+            item.Message = new(item.Sentence, facts, null, null, null, null,
+                action.Length > 0 ? action : text.Get(finding.Severity == CompositionIssueSeverity.Error
+                    ? "MergeIssueInputErrorAction" : "MergeIssueInputWarningAction"), finding.Identity.IssueCode);
+        }
+        return item;
     }
 
     internal static IssueListItem Format(string key, CompositionIssueOccurrence[] members,
-        ShellTextResources text, Func<string, string?>? locationName)
+        ShellTextResources text, Func<string, string?>? locationName, GeneralAuthoringAdmissionResult? general = null,
+        Func<string, string?>? fileName = null)
     {
         CompositionIssueOccurrence first = members[0];
         string[] chips = LocationChips(members, text, locationName);
@@ -52,8 +65,10 @@ internal static class MergeIssueText
             CompositionIssueSeverity.Warning => IssueListSeverity.Warning,
             _ => throw new ArgumentOutOfRangeException(nameof(members)),
         };
-        return new(key, severity, Sentence(first, text, members.Length > 1), chips, members.Length,
+        IssueListItem item = new(key, severity, Sentence(first, text, members.Length > 1), chips, members.Length,
             [first.OccurrenceId.Cause.Code, .. details]);
+        item.Message = OccurrenceMessage(members, item.Sentence, text, general, locationName, fileName);
+        return item;
     }
 
     internal static string[] LocationChips(IEnumerable<CompositionIssueOccurrence> members,
@@ -73,22 +88,21 @@ internal static class MergeIssueText
             CompositionIssueSelectedFileDetail selected => text.FormatGeneralSelectedFileWarning(selected.Issue),
             CompositionIssueInputDetail input => text.GetInputIssueHelp(occurrence.OccurrenceId.Cause.Code,
                 occurrence.Severity, grouped ? null : input.Inspection?.DiagnosticEvidence, grouped ? null : input.Inspection)?.Title ??
-                (input.NextAction == CompiledInputArtifactInspectionNextAction.None
-                    ? UnnamedInputSentence(occurrence.Severity, text) : InputAction(input.NextAction, text)),
+                UnnamedInputSentence(occurrence.Severity, text, input.Inspection?.ActualLength, input.Inspection?.RequiredEndExclusive),
             CompositionIssueBlockerDetail blocker => text.FormatCapabilityActionBlocker(blocker.Blocker),
             CompositionIssueGeneralDetail general => GeneralSentence(general.Issue.Code, text),
             CompositionIssueNamingDetail => text.Get("MergeIssueOutputName"),
-            CompositionIssueSystemDetail => text.Get("MergeIssueSystemDiagnostic"),
-            CompositionIssueTpSvnDetail => text.Get("MergeIssueTpSvn"),
+            CompositionIssueSystemDetail system => SystemMessage(system.Diagnostic, text).Headline,
+            CompositionIssueTpSvnDetail svn => SvnHeadline(svn.Observation, text),
             _ => throw new ArgumentOutOfRangeException(nameof(occurrence)),
         };
     }
 
-    private static string UnnamedInputSentence(string severity, ShellTextResources text)
+    private static string UnnamedInputSentence(string severity, ShellTextResources text,
+        long? actual = null, long? required = null)
     {
-        return severity == CompositionIssueSeverity.Error
-            ? text.Get("MergeIssueInputError")
-            : text.Get("MergeIssueInputWarning");
+        return severity != CompositionIssueSeverity.Error ? text.Get("MergeIssueInputWarning")
+            : text.Get(actual < required ? "InputIssueTooShort" : "MergeIssueInputError");
     }
 
     private static string Detail(CompositionIssueDetail detail, CompositionIssueOccurrence occurrence, ShellTextResources text)
@@ -131,7 +145,10 @@ internal static class MergeIssueText
 
     private static string InputFacts(CompiledInputArtifactInspectionResult? inspection, ShellTextResources text)
     {
-        return inspection is null ? string.Empty : text.FormatInvariant("MergeIssueInputFacts", inspection.ActualLength, inspection.RequiredEndExclusive);
+        if (inspection is null) { return string.Empty; }
+        string facts = text.FormatInvariant("MergeIssueInputFacts", inspection.ActualLength, inspection.RequiredEndExclusive);
+        return inspection.IgnoredTrailingRange is { } ignored
+            ? facts + " " + text.FormatInvariant("MergeIssueIgnoredFacts", AuthoringByteRangeCodec.FormatHalfOpenRange(ignored)) : facts;
     }
 
     private static string InputAction(CompiledInputArtifactInspectionNextAction action, ShellTextResources text)
@@ -150,21 +167,26 @@ internal static class MergeIssueText
 
     internal static string GeneralSentence(string code, ShellTextResources text)
     {
+        return text.Get(GeneralKey(code));
+    }
+
+    private static string GeneralKey(string code)
+    {
         return code switch
         {
-            GeneralAuthoringIssueCodes.TargetIntersection => text.Get("MappingTargetIntersection"),
-            GeneralAuthoringIssueCodes.TargetOutOfBounds => text.Get("MappingTargetOutOfBounds"),
-            GeneralAuthoringIssueCodes.SourceOutOfBounds => text.Get("MappingSourceOutOfBounds"),
-            GeneralAuthoringIssueCodes.InputResourceMissing => text.Get("MappingInputResourceMissing"),
-            GeneralAuthoringIssueCodes.MappingCountExceeded => text.Get("MappingCountExceeded"),
+            GeneralAuthoringIssueCodes.TargetIntersection => "MappingTargetIntersection",
+            GeneralAuthoringIssueCodes.TargetOutOfBounds => "MappingTargetOutOfBounds",
+            GeneralAuthoringIssueCodes.SourceOutOfBounds => "MappingSourceOutOfBounds",
+            GeneralAuthoringIssueCodes.InputResourceMissing => "MappingInputResourceMissing",
+            GeneralAuthoringIssueCodes.MappingCountExceeded => "MappingCountExceeded",
             GeneralAuthoringIssueCodes.TotalWriteBytesExceeded or
-                GeneralAuthoringIssueCodes.TotalWriteBytesOverflow => text.Get("MappingTotalWriteExceeded"),
-            GeneralAuthoringIssueCodes.FileSizeExceeded => text.Get("MappingFileSizeExceeded"),
-            GeneralAuthoringIssueCodes.TrustedParentSlotMissing => text.Get("MappingSlotMissing"),
-            GeneralAuthoringIssueCodes.InputResourceDuplicate => text.Get("MappingInputDuplicate"),
-            GeneralAuthoringIssueCodes.SlotLengthRejected => text.Get("MappingSlotLengthRejected"),
-            GeneralAuthoringIssueCodes.EffectiveLimitsEmpty => text.Get("MappingLimitsEmpty"),
-            _ => text.Get("MergeIssueMappingRefused"),
+                GeneralAuthoringIssueCodes.TotalWriteBytesOverflow => "MappingTotalWriteExceeded",
+            GeneralAuthoringIssueCodes.FileSizeExceeded => "MappingFileSizeExceeded",
+            GeneralAuthoringIssueCodes.TrustedParentSlotMissing => "MappingSlotMissing",
+            GeneralAuthoringIssueCodes.InputResourceDuplicate => "MappingInputDuplicate",
+            GeneralAuthoringIssueCodes.SlotLengthRejected => "MappingSlotLengthRejected",
+            GeneralAuthoringIssueCodes.EffectiveLimitsEmpty => "MappingLimitsEmpty",
+            _ => "MergeIssueMappingRefused",
         };
     }
 
@@ -179,8 +201,8 @@ internal static class MergeIssueText
     {
         string[] ids = [.. new[] { location.SlotId, location.MappingId, location.OperationId, location.RegionId }
             .OfType<string>()];
-        // An address space is internal; it names the place only when nothing else does.
-        if (ids.Length == 0 && location.AddressSpaceId is { } space) { ids = [space]; }
+        // Output ranges already carry their localized label below.
+        if (ids.Length == 0 && location.OutputRange is null && location.AddressSpaceId is { } space) { ids = [space]; }
         List<string> parts = [.. ids.Select(id => locationName?.Invoke(id) ?? id).Distinct(StringComparer.Ordinal)];
         if (location.SourceRange is { } source) { parts.Add(SourceRange(source, text)); }
         if (location.OutputRange is { } output) { parts.Add(text.Get("OutputLabel") + " " + AuthoringByteRangeCodec.FormatHalfOpenRange(output)); }

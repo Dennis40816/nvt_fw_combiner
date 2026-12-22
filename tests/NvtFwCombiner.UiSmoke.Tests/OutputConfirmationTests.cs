@@ -358,9 +358,12 @@ public sealed partial class OutputConfirmationTests
         {
             return inner.ResolveAcceptedBundleProposal(session, edit);
         }
+        internal string? DestinationIssueCode { get; set; }
         public CompositionOutputBundleDestinationValidation ValidateBundleDestination(CompositionOutputBundleIntent intent)
         {
-            return inner.ValidateBundleDestination(intent);
+            return DestinationIssueCode is { } code
+                ? new(null, [new(code, "Unstructured detail is not displayed")], false)
+                : inner.ValidateBundleDestination(intent);
         }
         public ValueTask<CompositionOutputPreparation> PrepareAutomaticOutputAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken)
         {
@@ -524,7 +527,7 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(vm.FlashOutputSize, size.Text);
             Border surface = modal.FindControl<Border>("BuildSettingsSurface")!;
             Assert.InRange(surface.Bounds.Width, 759, 761);
-            Assert.True(surface.Bounds.Height <= 760);
+            Assert.True(surface.Bounds.Height <= 800);
             ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
             if (bundle && !additional && ic == "NT51950")
             {

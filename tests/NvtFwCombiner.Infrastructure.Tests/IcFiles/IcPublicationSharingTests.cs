@@ -3,6 +3,7 @@
 using System.Text;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.IcFiles;
@@ -13,6 +14,31 @@ namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
 /// <summary>Immutable publication results are shared locally without weakening admission.</summary>
 public sealed class IcPublicationSharingTests
 {
+    /// <summary>Concurrent IC reads share one available or refused result within their publication.</summary>
+    [Theory]
+    [InlineData("NT51923", false)]
+    [InlineData("NT51929", false)]
+    [InlineData("NT00000", false)]
+    [InlineData("NT51923", true)]
+    public async Task CtrlRamEndFlagResultsAreSharedPerPublication(string icId, bool refuse)
+    {
+        IcBuiltInFirmwareSource baseline = new(BuiltInIcTreeSource.Instance);
+        CanonicalCapabilityPolicySnapshot policy = refuse ? baseline.Policy with { Routes = [] } : baseline.Policy;
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: policy);
+        IcBuiltInFirmwareSource independent = new(BuiltInIcTreeSource.Instance, diagnosticPolicy: policy);
+
+        BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>[] results = await Task.WhenAll(
+            Enumerable.Range(0, 16).Select(_ => Task.Run(() => source.ReadCtrlRamBaseNvtEndFlag(icId),
+                TestContext.Current.CancellationToken)));
+
+        Assert.All(results, result => Assert.Same(results[0], result));
+        Assert.Equal(refuse, results[0] is BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution>.Refused);
+        Assert.NotSame(results[0], source.ReadCtrlRamBaseNvtEndFlag("NT51925"));
+        BuiltInFirmwareSourceResult<FirmwareNvtEndFlagResolution> fresh = independent.ReadCtrlRamBaseNvtEndFlag(icId);
+        Assert.NotSame(results[0], fresh);
+        Assert.Equivalent(fresh, results[0], strict: true);
+    }
+
     /// <summary>Concurrent readers share one result equal to an independently parsed complete envelope.</summary>
     [Fact]
     public async Task SharedPostbuildProfilesEqualFreshProjection()

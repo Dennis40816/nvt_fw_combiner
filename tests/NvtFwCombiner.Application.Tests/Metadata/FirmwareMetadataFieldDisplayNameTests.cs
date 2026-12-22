@@ -5,16 +5,6 @@ namespace NvtFwCombiner.Application.Tests.Metadata;
 /// <summary>Tests the common display projection over canonical field ids.</summary>
 public sealed class FirmwareMetadataFieldDisplayNameTests
 {
-    /// <summary>Indexed header fields retain their semantic acronym and logical index.</summary>
-    [Theory]
-    [InlineData("header-0-dlm-crc", "DLM CRC 0")]
-    [InlineData("header-3-ilm-crc", "ILM CRC 3")]
-    [InlineData("common-header-crc", "Common Header CRC")]
-    public void FormatsCanonicalHeaderFieldIds(string fieldId, string expected)
-    {
-        Assert.Equal(expected, FirmwareMetadataFieldDisplayName.Format(fieldId));
-    }
-
     /// <summary>An owner-declared source label remains authoritative.</summary>
     [Fact]
     public void PreservesDeclaredSourceName()
@@ -28,6 +18,9 @@ public sealed class FirmwareMetadataFieldDisplayNameTests
 
     /// <summary>Every shared acronym and fallback shape is projected deterministically.</summary>
     [Theory]
+    [InlineData("header-0-dlm-crc", null, "DLM CRC 0")]
+    [InlineData("header-3-ilm-crc", null, "ILM CRC 3")]
+    [InlineData("common-header-crc", null, "Common Header CRC")]
     [InlineData("dlm-crc-7", null, "DLM CRC 7")]
     [InlineData("command-mode", null, "Command header mode")]
     [InlineData(

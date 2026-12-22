@@ -12,7 +12,7 @@ public static class LdcTpIcCountAdmission
     /// <summary>
     /// Reads the canonical FWConfig Backup <c>u8Chip_Num</c> of every TP input of the workflow and
     /// refuses an unreadable or unsupported count, or AB TP inputs that declare different counts.
-    /// A compile that captured no TP input yet (route recognition, classification, DP-only selection)
+    /// A compile that has not captured every TP input yet (route recognition, classification, partial selection)
     /// returns no issue and count 0: the count stays undecided and the caller keeps the declared plan.
     /// TP is a required input, so every build compiles again with the TP bytes and passes this admission.
     /// </summary>
@@ -27,7 +27,7 @@ public static class LdcTpIcCountAdmission
             ? [("tp-a-fwconfig-backup", CompositionAddressSpaceIds.TpAInput), ("tp-b-fwconfig-backup", CompositionAddressSpaceIds.TpBInput)]
             : [(FirmwareConfigGeneralParametersContract.StructureId, CompositionAddressSpaceIds.TpInput)];
         count = 0;
-        if (!artifacts.Any(artifact => sources.Any(source => source.SlotId == artifact.ArtifactId)))
+        if (!sources.All(source => artifacts.Any(artifact => artifact.ArtifactId == source.SlotId)))
         {
             return null;
         }
