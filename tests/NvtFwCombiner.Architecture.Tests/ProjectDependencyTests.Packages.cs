@@ -96,7 +96,8 @@ public sealed partial class ProjectDependencyTests
         string[] allowed = host switch
         {
             "Bootstrap" or "LauncherBootstrap" => BootstrapPackages,
-            "DistributionLauncher" => [.. BootstrapPackages, .. AvaloniaPackages],
+            "DistributionLauncher" => [.. BootstrapPackages, .. AvaloniaPackages,
+                "CommunityToolkit.Mvvm 8.4.2", "Nvt.Core.Avalonia 0.9.17"],
             "Desktop" => [.. BootstrapPackages, .. AvaloniaPackages,
                 "CommunityToolkit.Mvvm 8.4.2", "Nvt.Core.Avalonia 0.9.17"],
             _ => throw new ArgumentOutOfRangeException(nameof(host)),

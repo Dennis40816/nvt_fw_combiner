@@ -368,6 +368,7 @@
           "Avalonia.Desktop": "[12.1.1, )",
           "Avalonia.Fonts.Inter": "[12.1.1, )",
           "Avalonia.Themes.Fluent": "[12.1.1, )",
+          "Nvt.Core.Avalonia": "[0.9.17, 0.9.17]",
           "NvtFwCombiner.Bootstrap": "[1.0.0, )",
           "NvtFwCombiner.VersionManagement.Application": "[1.0.0, )"
         }
@@ -466,6 +467,12 @@
           "Avalonia": "12.1.1"
         }
       },
+      "CommunityToolkit.Mvvm": {
+        "type": "CentralTransitive",
+        "requested": "[8.4.2, )",
+        "resolved": "8.4.2",
+        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
+      },
       "JsonSchema.Net": {
         "type": "CentralTransitive",
         "requested": "[8.0.5, )",
@@ -480,6 +487,17 @@
         "requested": "[0.9.17, 0.9.17]",
         "resolved": "0.9.17",
         "contentHash": "/AQWE+5UWWrZA5HBxJf5xfEfJp1KFZZPz5mtdjAjGc2uGr8VTaruVvDK1RpCsfO/uVnaxa+/LB7Cc0eXkxWV1w=="
+      },
+      "Nvt.Core.Avalonia": {
+        "type": "CentralTransitive",
+        "requested": "[0.9.17, 0.9.17]",
+        "resolved": "0.9.17",
+        "contentHash": "gsXHZT7TMNHahOkEfQQjR+r6aOdOgB4GjfuQMBpJk+GyLIlOzZRZ1RndiiROodOkkwa2tokyHbZLvQvcPCkVag==",
+        "dependencies": {
+          "Avalonia": "12.1.1",
+          "CommunityToolkit.Mvvm": "8.4.2",
+          "Nvt.Core": "0.9.17"
+        }
       }
     }
   }

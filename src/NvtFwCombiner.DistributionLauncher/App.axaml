@@ -41,6 +41,7 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Nvt.Core.Avalonia/Theme/ThemeTokens.axaml" />
         <ResourceInclude Source="avares://NvtFwCombiner.DistributionLauncher/Styles/ThemeTokens.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
