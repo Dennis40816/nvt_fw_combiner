@@ -4234,17 +4234,22 @@ def run_local_dotnet_coverage_project(
             parse_vstest_discovery(complete_report),
             parse_vstest_discovery(stage.discovery_report),
         )
-    run(
-        local_dotnet_vstest_command(
-            dotnet,
-            stage.test_assembly,
-            adapter_path,
-            stage.results_directory,
-            test_case_filter=test_case_filter,
-        ),
-        environment=environment,
-        log_path=log_path,
+    command = local_dotnet_vstest_command(
+        dotnet,
+        stage.test_assembly,
+        adapter_path,
+        stage.results_directory,
+        test_case_filter=test_case_filter,
     )
+    if test_case_filter is not None and os.environ.get("GITHUB_ACTIONS") == "true":
+        # The release job log is public and the lane log is printed into it, so
+        # drop the raw test output; the Golden ledger still names each failed case.
+        with tempfile.TemporaryDirectory(
+            prefix="nfc-test-output-", ignore_cleanup_errors=True
+        ) as discarded:
+            run(command, environment=environment, log_path=Path(discarded) / "output.log")
+    else:
+        run(command, environment=environment, log_path=log_path)
     require_local_dotnet_project_evidence(
         stage.project,
         stage.results_directory,

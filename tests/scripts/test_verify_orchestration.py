@@ -895,6 +895,38 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 )
             self.assertEqual(2, len(commands))  # Fails before execution.
 
+    def test_release_golden_run_keeps_test_output_off_the_public_log(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            lane_log = root / "lane.log"
+            stage = MagicMock(spec=MODULE.LocalDotnetCoverageStage)
+            stage.project = MODULE.CiDotnetProject("tests/Probe/Probe.Tests.csproj")
+            stage.test_assembly = root / "Probe.Tests.dll"
+            stage.discovery_report = root / "discovered-tests.txt"
+            stage.results_directory = root / "results"
+            targets: list[Path] = []
+
+            def fake_run(command: list[str], *, environment: object, log_path: Path) -> None:
+                if "--ListTests" in command:
+                    self.write_vstest_discovery(log_path, ("Probe.Tests.Case0",))
+                else:
+                    targets.append(log_path)
+
+            # Only the hosted log is public; a local release run keeps its output.
+            for actions, keeps_lane_log in (("true", False), ("", True)):
+                with (
+                    self.subTest(actions=actions),
+                    patch.dict(os.environ, {"GITHUB_ACTIONS": actions}),
+                    patch.object(MODULE, "run", side_effect=fake_run),
+                    patch.object(MODULE, "ci_partition_approved_skips"),
+                    patch.object(MODULE, "require_local_dotnet_project_evidence"),
+                ):
+                    MODULE.run_local_dotnet_coverage_project(
+                        stage, "dotnet", None, {}, lane_log,
+                        test_case_filter="FullyQualifiedName~.Case0",
+                    )
+                    self.assertEqual(keeps_lane_log, targets.pop() == lane_log)
+
     TEST_SESSION_ENVIRONMENT_VARIABLES = (
         "NFC_TEST_AREA_ROOT",
         "NFC_TEST_SESSION_ROOT",
