@@ -223,10 +223,28 @@ internal sealed partial class MergePresentationViewModel
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
-    public CapabilityActionAvailability BuildAvailability => CapabilityActionReadinessResolver.ResolveBuildAvailability(
-        (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot,
-        IsGeneralMergeModeSelected ? GeneralMergeMode : IsAbCodeMergeModeSelected ? AbCodeMergeMode : NormalMergeMode,
-        IsGeneralMergeModeSelected ? _generalMergeActionReadiness : IsAbCodeMergeModeSelected ? _abMergeActionReadiness : null);
+    public CapabilityActionAvailability BuildAvailability => Actions.Build;
+
+    /// <summary>Gets what the selected mode can start, before the screen-busy checks.</summary>
+    internal AuthoringActions Actions
+    {
+        get
+        {
+            ActiveSessionSnapshot? session = (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot;
+            bool matchesIc = HasSelectedIc && StringComparer.Ordinal.Equals(session?.SelectedIc, SelectedIc);
+            return SelectedMergeMode switch
+            {
+                GeneralMergeMode => CapabilityActionReadinessResolver.ResolveActions(session, GeneralMergeMode,
+                    HasSelectedIc && _generalMergeDraft is not null, _generalMergeActionReadiness),
+                AbCodeMergeMode => CapabilityActionReadinessResolver.ResolveActions(session, AbCodeMergeMode,
+                    matchesIc && IsAbMergeSupported && ReferenceEquals(session, _abMergeReadinessSession) &&
+                        (!HasAbMergeTopologyChoices || GetSelectedAbMergeTopologyToken() is not null),
+                    _abMergeActionReadiness),
+                _ => CapabilityActionReadinessResolver.ResolveActions(session, NormalMergeMode,
+                    matchesIc && IsNormalMergeModeSelected, currentReadiness: null),
+            };
+        }
+    }
 
     public IRelayCommand AddGeneralMergeMappingCommand { get; }
 
