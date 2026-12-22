@@ -3,7 +3,6 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain;
-using NvtFwCombiner.Infrastructure.Files;
 
 namespace NvtFwCombiner.Infrastructure.UserScripts;
 
@@ -13,7 +12,7 @@ public sealed partial class UserScriptLibrary
     internal async ValueTask<ImmutableArray<UserScriptIdentity>> ListUnderLockAsync(CancellationToken cancellationToken)
     {
         string scripts = Path.Combine(_folder.Root, "scripts");
-        UserScriptUserFolder.RejectLinkedAncestors(scripts);
+        _folder.RejectLinkedAncestors(scripts);
         FileAttributes attributes;
         try
         {
@@ -32,7 +31,7 @@ public sealed partial class UserScriptLibrary
         ImmutableArray<UserScriptIdentity>.Builder identities = ImmutableArray.CreateBuilder<UserScriptIdentity>();
         foreach (string directory in Directory.EnumerateFileSystemEntries(scripts).Order(StringComparer.Ordinal))
         {
-            UserScriptUserFolder.RejectLinkedAncestors(directory);
+            _folder.RejectLinkedAncestors(directory);
             string name = Path.GetFileName(directory);
             if (!Directory.Exists(directory) || !IsSupportedName(name))
             {
@@ -42,16 +41,16 @@ public sealed partial class UserScriptLibrary
             _ = ResolveNameDirectory(name);
             foreach (string path in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
             {
-                UserScriptUserFolder.RejectLinkedAncestors(path);
+                _folder.RejectLinkedAncestors(path);
                 string hash = Path.GetFileName(path);
                 // An interrupted import leaves only the atomic writer's own siblings. They are not versions.
-                if (File.Exists(path) && AtomicFileWriteScope.SiblingDestination(hash) is { } destination &&
-                    IsVersionFileName(destination))
+                if (File.Exists(path) && SiblingDestination(hash) is { } destination &&
+                    CanonicalSha256.IsValid(destination))
                 {
                     continue;
                 }
 
-                if (!IsVersionFileName(hash))
+                if (!CanonicalSha256.IsValid(hash))
                 {
                     throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.UnsafePath);
                 }
@@ -70,9 +69,18 @@ public sealed partial class UserScriptLibrary
         return identities.ToImmutable();
     }
 
-    private static bool IsVersionFileName(string name)
+    private static string? SiblingDestination(string fileName)
     {
-        return CanonicalSha256.IsValid(name);
+        string? suffix = fileName.EndsWith(".tmp", StringComparison.Ordinal) ? ".tmp"
+            : fileName.EndsWith(".lease", StringComparison.Ordinal) ? ".lease" : null;
+        if (suffix is null || fileName.Length <= suffix.Length || fileName[0] != '.')
+        {
+            return null;
+        }
+
+        string stem = fileName[1..^suffix.Length];
+        int separator = stem.LastIndexOf('.');
+        return separator > 0 && Guid.TryParseExact(stem[(separator + 1)..], "N", out _) ? stem[..separator] : null;
     }
 
     internal async ValueTask<long> RemoveUnderLockAsync(UserScriptIdentity identity, CancellationToken cancellationToken)

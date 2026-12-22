@@ -158,27 +158,9 @@ internal sealed class OutputLayoutBar : Panel
     {
         if (Nodes.Count == 0) { return finalSize; }
         double width = finalSize.Width;
-        double minimum = Math.Min(2, width / Nodes.Count);
-        double[] floors = [.. _segments.Select(segment => segment.Selected
-            ? Math.Min(segment.Label.TextLayout.WidthIncludingTrailingWhitespace + 18, Math.Max(minimum, width - (minimum * (Nodes.Count - 1)))) : minimum)];
-        double total = Nodes.Sum(node => (double)node.Length);
-        double[] weights = [.. Nodes.Select(node => Math.Max(node.Length / total, _height == 36 ? 0.17 : 0))];
-        // A segment keeps its padding (selected) or its divider before it takes a share of the rest.
-        double[] bases = [.. _segments.Select((segment, i) => segment.Selected ? 18d : i < Nodes.Count - 1 ? 1 : 0)];
-        double[] sizes = new double[Nodes.Count];
-        var remaining = Enumerable.Range(0, Nodes.Count).ToList();
-        double available = width - bases.Sum();
-        while (remaining.Count > 0)
-        {
-            double weight = remaining.Sum(i => weights[i]);
-            int[] constrained = [.. remaining.Where(i => bases[i] + (available * weights[i] / weight) < floors[i])];
-            if (constrained.Length == 0)
-            {
-                foreach (int i in remaining) { sizes[i] = bases[i] + (available * weights[i] / weight); }
-                break;
-            }
-            foreach (int i in constrained) { sizes[i] = floors[i]; available -= sizes[i] - bases[i]; _ = remaining.Remove(i); }
-        }
+        int selectedIndex = _segments.FindIndex(segment => segment.Selected);
+        double[] sizes = AllocateWidths([.. Nodes.Select(node => node.Length)], width, selectedIndex,
+            selectedIndex >= 0 ? _segments[selectedIndex].Label.TextLayout.WidthIncludingTrailingWhitespace : 0, _height == 36);
         double x = 0;
         for (int i = 0; i < Nodes.Count; i++)
         {
@@ -193,5 +175,32 @@ internal sealed class OutputLayoutBar : Panel
             x += size;
         }
         return finalSize;
+    }
+
+    internal static double[] AllocateWidths(IReadOnlyList<long> lengths, double width, int selectedIndex,
+        double selectedLabelWidth, bool isTopLevel)
+    {
+        double minimum = Math.Min(2, width / lengths.Count);
+        double[] floors = [.. lengths.Select((_, i) => i == selectedIndex
+            ? Math.Min(selectedLabelWidth + 18, Math.Max(minimum, width - (minimum * (lengths.Count - 1)))) : minimum)];
+        double total = lengths.Sum(length => (double)length);
+        double[] weights = [.. lengths.Select(length => Math.Max(length / total, isTopLevel ? 0.17 : 0))];
+        // A segment keeps its padding (selected) or its divider before it takes a share of the rest.
+        double[] bases = [.. lengths.Select((_, i) => i == selectedIndex ? 18d : i < lengths.Count - 1 ? 1 : 0)];
+        double[] sizes = new double[lengths.Count];
+        var remaining = Enumerable.Range(0, lengths.Count).ToList();
+        double available = width - bases.Sum();
+        while (remaining.Count > 0)
+        {
+            double weight = remaining.Sum(i => weights[i]);
+            int[] constrained = [.. remaining.Where(i => bases[i] + (available * weights[i] / weight) < floors[i])];
+            if (constrained.Length == 0)
+            {
+                foreach (int i in remaining) { sizes[i] = bases[i] + (available * weights[i] / weight); }
+                break;
+            }
+            foreach (int i in constrained) { sizes[i] = floors[i]; available -= sizes[i] - bases[i]; _ = remaining.Remove(i); }
+        }
+        return sizes;
     }
 }

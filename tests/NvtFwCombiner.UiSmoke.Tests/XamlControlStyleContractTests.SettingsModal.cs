@@ -1,3 +1,5 @@
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -10,9 +12,15 @@ using Avalonia.Headless;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
+using Nvt.Core.Launcher.Activation;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using VerifiedUpdateCandidate = Nvt.Core.Launcher.Contracts.VerifiedUpdateCandidate;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -723,7 +731,7 @@ public sealed partial class XamlControlStyleContractTests
             new(active, "identity-0.10.5", ManagedVersionIntegrity.Healthy, null, true, false),
             new(installed, "identity-0.9.15", ManagedVersionIntegrity.Healthy, null, false, true),
         ]);
-        var available = new UpdateCatalogVersionSnapshot(
+        UpdateCatalogVersionSnapshot available = UpdateCatalogFixtures.Version(
             ManagedAppVersion.Parse("0.10.6"),
             DateTimeOffset.Parse(
                 "2026-08-21T00:00:00Z",
@@ -733,7 +741,7 @@ public sealed partial class XamlControlStyleContractTests
             hash,
             hash,
             "Version 0.10.6 release notes");
-        var currentCatalog = new UpdateCatalogVersionSnapshot(
+        UpdateCatalogVersionSnapshot currentCatalog = UpdateCatalogFixtures.Version(
             active,
             DateTimeOffset.Parse(
                 "2026-08-19T00:00:00Z",
@@ -743,7 +751,7 @@ public sealed partial class XamlControlStyleContractTests
             hash,
             hash,
             "Version 0.10.5 release notes");
-        var installedCatalog = new UpdateCatalogVersionSnapshot(
+        UpdateCatalogVersionSnapshot installedCatalog = UpdateCatalogFixtures.Version(
             installed,
             DateTimeOffset.Parse(
                 "2026-03-12T00:00:00Z",
@@ -756,7 +764,7 @@ public sealed partial class XamlControlStyleContractTests
         return new(
             state,
             inventory,
-            new UpdateCatalogSnapshot([available, currentCatalog, installedCatalog]),
+            UpdateCatalogFixtures.Catalog([available, currentCatalog, installedCatalog]),
             new VerifiedUpdateCandidate(available.Version, available.Identity, available.ReleaseNotes),
             VersionSourceStatus.Connected,
             CatalogIssue: null,

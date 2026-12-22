@@ -1,0 +1,25 @@
+<ResourceDictionary
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <!-- Same value as Nvt.Menu.PopupShadow in Nvt.Core.Avalonia ListTokens.axaml. A UiSmoke test compares them. -->
+      <BoxShadows x:Key="NfcComboBoxPopupShadow">0 4 12 0 #26000000</BoxShadows>
+      <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="NfcSurfaceBrush" />
+      <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="NfcBorderBrush" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <BoxShadows x:Key="NfcComboBoxPopupShadow">0 4 12 0 #66000000</BoxShadows>
+      <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="NfcSurfaceBrush" />
+      <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="NfcBorderBrush" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <!-- The visible list is at most 330 DIP high, the value of Nvt.ComboBox.DropDownMaxHeight in Nvt.Core.Avalonia
+       ListTokens.axaml. The popup window adds the shadow margin on every side: 330 + 2 x 16 = 362.
+       Margin 16 is the value of Nvt.Menu.PopupShadowMargin. A UiSmoke test compares these values with Core. -->
+  <Thickness x:Key="NfcComboBoxPopupShadowMargin">16</Thickness>
+  <x:Double x:Key="NfcComboBoxPopupMaxHeight">362</x:Double>
+  <!-- The list sits 4 DIP below the control with the control's left edge: the shadow margin moves the window by -16. -->
+  <x:Double x:Key="NfcComboBoxPopupHorizontalOffset">-16</x:Double>
+  <x:Double x:Key="NfcComboBoxPopupVerticalOffset">-12</x:Double>
+</ResourceDictionary>

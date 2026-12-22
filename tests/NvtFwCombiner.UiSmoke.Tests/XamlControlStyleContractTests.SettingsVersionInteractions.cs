@@ -1,3 +1,5 @@
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -10,7 +12,6 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 

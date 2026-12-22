@@ -1,6 +1,31 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using ManagedActivationCoordinator = Nvt.Core.Launcher.Coordination.ManagedActivationCoordinator;
+using ManagedLauncherOutcome = Nvt.Core.Launcher.Coordination.ManagedLauncherOutcome;
+using ManagedLauncherResult = Nvt.Core.Launcher.Coordination.ManagedLauncherResult;
+using ManagedVersionSeedBootstrapper = Nvt.Core.Launcher.Coordination.ManagedVersionSeedBootstrapper;
+using ManagedVersionSeedOutcome = Nvt.Core.Launcher.Coordination.ManagedVersionSeedOutcome;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogLoadResult = Nvt.Core.Launcher.Integration.UpdateCatalogLoadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -68,7 +93,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             package,
             TestContext.Current.CancellationToken);
 
-        Assert.True(installed.IsSuccess, installed.Issue.ToString());
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         ManagedExecutableLaunchLeaseResult acquired = await repository.AcquireApplicationLaunchLeaseAsync(
             managedRoot,
             installed.Admission!,
@@ -416,7 +441,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         VersionManagementExperience CreateExperience(string runningVersion)
         {
-            return new(
+            return CoreExperienceDependencies.CreateExperience(
                 ManagedAppVersion.Parse(runningVersion),
                 managedRoot,
                 new JsonVersionManagerStateStore(statePath),

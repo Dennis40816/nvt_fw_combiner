@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -117,9 +117,9 @@ public sealed class BootstrapProgramSeedExitTests
             InheritedManagedProcessLifetime.JobEnvironment,
             InheritedManagedProcessLifetime.StatePathEnvironment,
             InheritedManagedProcessLifetime.KindEnvironment,
-            BootstrapStartGate.ContextEnvironment,
-            BootstrapStartGate.HandleEnvironment,
-            AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
+            InheritedManagedProcessLifetime.BootstrapStartContextEnvironment,
+            InheritedManagedProcessLifetime.BootstrapStartHandleEnvironment,
+            InheritedManagedProcessLifetime.BootstrapAdmissionPipeHandleEnvironment,
             InheritedManagedProcessLifetime.BootstrapIdentityEnvironment,
         })
         {

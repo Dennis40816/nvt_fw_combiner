@@ -42,11 +42,6 @@ internal sealed partial class MergePresentationViewModel
         addressSpaceId: CompositionAddressSpaceIds.LdcInput);
     internal IReadOnlyList<FirmwareSlotViewModel> StandardMergeSlots => field ??= [MergeDpSlot, MergeTpSlot, MergeLdcSlot];
 
-    internal bool IsStandardMergeSlot(FirmwareSlotViewModel slot)
-    {
-        return StandardMergeSlots.Contains(slot);
-    }
-
     private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
     {
         [NormalMergeMode] = new(),
@@ -106,7 +101,6 @@ internal sealed partial class MergePresentationViewModel
                 build ? AuthoringDerivedResultKind.Build : AuthoringDerivedResultKind.Preview));
     }
 
-    private int _generalMergeMappingCounter;
     private string _selectedMergeMode = NormalMergeMode;
     private bool _isApplyingGeneralMergeInitializer;
     private string? _catalogReconciliationPreviousMode;
@@ -169,6 +163,9 @@ internal sealed partial class MergePresentationViewModel
         AbCodeMergeMode => AbMergeOutputFileName,
         _ => StandardMergeOutputFileName,
     };
+
+    /// <summary>Only a nonempty name with every naming token resolved is shown.</summary>
+    public bool HasResolvedMergeOutputFileName => !string.IsNullOrEmpty(MergeOutputFileName) && !MergeOutputFileName.Contains('{');
 
     private string ResolveAcceptedOutputFileName(
         ActiveSessionSnapshot? session,
@@ -297,8 +294,7 @@ internal sealed partial class MergePresentationViewModel
     internal bool StageAuthorableModeForCatalogReconciliation(
         Func<string, bool> isAuthorable)
     {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        string nextMode = ResolveAuthorableModeForCatalogReconciliation(isAuthorable);
+        string nextMode = WorkflowSelectorProjection.Mode(ShellPage.Merge, _selectedMergeMode, isAuthorable);
         if (string.Equals(_selectedMergeMode, nextMode, StringComparison.Ordinal))
         {
             return false;
@@ -307,17 +303,6 @@ internal sealed partial class MergePresentationViewModel
         _catalogReconciliationPreviousMode = _selectedMergeMode;
         _selectedMergeMode = nextMode;
         return true;
-    }
-
-    internal string ResolveAuthorableModeForCatalogReconciliation(
-        Func<string, bool> isAuthorable)
-    {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        return !string.IsNullOrWhiteSpace(_selectedMergeMode) &&
-            isAuthorable(_selectedMergeMode)
-            ? _selectedMergeMode
-            : WorkflowPageModeCatalog.ForPage(ShellPage.Merge)
-                .FirstOrDefault(isAuthorable) ?? string.Empty;
     }
 
     internal bool StageModeForWorkflowNavigation(string mode, bool isAuthorable)
@@ -409,6 +394,7 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(StandardMergeOutputFileName));
         OnPropertyChanged(nameof(GeneralMergeOutputFileName));
         OnPropertyChanged(nameof(MergeOutputFileName));
+        OnPropertyChanged(nameof(HasResolvedMergeOutputFileName));
         OnPropertyChanged(nameof(AbMergeOutputFileName));
         OnPropertyChanged(nameof(MergeReadinessStatus));
         OnPropertyChanged(nameof(CanBuildMerge));
@@ -473,6 +459,7 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(StandardMergeOutputFileName));
         OnPropertyChanged(nameof(GeneralMergeOutputFileName));
         OnPropertyChanged(nameof(MergeOutputFileName));
+        OnPropertyChanged(nameof(HasResolvedMergeOutputFileName));
     }
 
     private void ApplyGeneralMergeOutputInitializer(

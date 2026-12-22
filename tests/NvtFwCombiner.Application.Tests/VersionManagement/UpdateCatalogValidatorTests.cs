@@ -1,5 +1,7 @@
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -241,6 +243,65 @@ public sealed class UpdateCatalogValidatorTests
         Assert.False(result.IsValid);
         Assert.Null(result.Snapshot);
         Assert.Contains(result.Issues, issue => issue.Code == UpdateCatalogIssueCode.TooManyVersions);
+    }
+
+    /// <summary>Core preserves the managed relative-file grammar, including its exact length boundary.</summary>
+    [Theory]
+    [MemberData(nameof(RelativeFilePathCases))]
+    public void RelativeFilePathsPreserveManagedAdmission(string? path, bool expectedSafe)
+    {
+        Assert.Equal(expectedSafe, ContractValidation.IsSafeRelativePath(path));
+    }
+
+    /// <summary>Character, segment, device-name and length cases frozen before adopting Core's rule.</summary>
+    public static TheoryData<string?, bool> RelativeFilePathCases
+    {
+        get
+        {
+            var cases = new TheoryData<string?, bool>
+            {
+                { null, false },
+                { string.Empty, false },
+            };
+            string[] invalidPaths =
+            [
+                " ", "\t", "/a", @"\a", @"a\b", ":a", "a:b", ".", "..",
+                "a/./b", "a/../b", "a ", "a.", "a /b", "a./b", "a//b", "a/", "a/ /b",
+            ];
+            foreach (string path in invalidPaths)
+            {
+                cases.Add(path, false);
+            }
+            for (char character = '\0'; character < ' '; character++)
+            {
+                cases.Add($"a{character}b", false);
+            }
+            foreach (char character in "<>\"|?*")
+            {
+                cases.Add($"a{character}b", false);
+            }
+            string[] deviceNames =
+            [
+                "CON", "con", "PRN", "AUX", "NUL", "COM1", "COM9", "LPT1", "LPT9",
+                "CONIN$", "CONOUT$", "CLOCK$",
+            ];
+            foreach (string deviceName in deviceNames)
+            {
+                cases.Add(deviceName, false);
+                cases.Add(deviceName + ".txt", false);
+            }
+            string[] validPaths =
+            [
+                "COM0", "COM0.txt", "LPT0", "LPT0.txt", "a", "a/b", "a b/c.txt", "packages/update.zip",
+            ];
+            foreach (string path in validPaths)
+            {
+                cases.Add(path, true);
+            }
+            cases.Add(new string('a', 512), true);
+            cases.Add(new string('a', 513), false);
+            return cases;
+        }
     }
 
     /// <summary>Forbidden package path values that exercise every bounded path clause.</summary>

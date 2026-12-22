@@ -9,7 +9,7 @@ public sealed partial class HostInfrastructureBoundaryTests
         string contract = ReadText(
             "src/NvtFwCombiner.Contracts/VersionManagement/UpdateSourceRegistryDocument.cs");
         string application = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/UpdateSourceRegistry.cs");
+            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/VersionManagementCoreLimits.cs");
         string infrastructure = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemUpdateSourceRegistry.cs"),
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/HttpUpdateSourceRegistry.cs"),
@@ -19,10 +19,13 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         Assert.Contains("UpdateSourceRegistryDocument", contract, StringComparison.Ordinal);
         Assert.DoesNotContain("System.IO", contract, StringComparison.Ordinal);
-        Assert.Contains("IUpdateSourceRegistry", application, StringComparison.Ordinal);
-        Assert.Contains("UpdateSourceRegistryEntryStatus.Latest", application, StringComparison.Ordinal);
-        Assert.Contains("UpdateSourceRegistryEntryStatus.Available", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("UpdateSourceRegistryEntryStatus.Deprecated =>", application, StringComparison.Ordinal);
+        AssertContainsAll(application, "ProductionRegistryId = \"nvt-fw-combiner-production\"", "MaximumRegistryEntries = 16");
+        AssertContainsAll(infrastructure, "UpdateSourceRegistrySnapshot.Create(", "VersionManagementCoreLimits.Value,",
+            "CoreExperienceTranslation.Product,");
+        AssertDoesNotContainAny(ReadProductionSources(), "class UpdateSourceRegistrySnapshot", "interface IUpdateSourceRegistry",
+            "enum UpdateSourceRegistryEntryStatus", "class VersionEnvironmentSelfTestResult", "record VersionEnvironmentSelfTestAttempt",
+            "interface IVersionManagementExperience", "class VersionManagementExperience", "record VersionManagementSnapshot",
+            "class ManagedApplicationStartupCoordinator", "interface IManagedApplicationStartupCoordinator");
         Assert.Contains("FileSystemUpdateSourceRegistry", infrastructure, StringComparison.Ordinal);
         Assert.Contains("HttpUpdateSourceRegistry", infrastructure, StringComparison.Ordinal);
         Assert.Equal(
@@ -67,23 +70,19 @@ public sealed partial class HostInfrastructureBoundaryTests
     {
         string implementation = string.Concat(
             ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Native.cs"),
-            ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs"),
-            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsStablePathCustody.Promotion.cs"));
+            ReadText("src/NvtFwCombiner.Platform/Files/WindowsNoFollowPath.Native.cs"));
 
         Assert.DoesNotContain("Directory.Move(", implementation, StringComparison.Ordinal);
         Assert.DoesNotContain("recursive: true", implementation, StringComparison.Ordinal);
         Assert.DoesNotContain("NtCreateFile", implementation, StringComparison.Ordinal);
         Assert.Contains("NtSetInformationFile", implementation, StringComparison.Ordinal);
-        Assert.Contains("RevalidateClosedTree", implementation, StringComparison.Ordinal);
 
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
         AssertContainsAll(materializer,
             "Nvt.Core.Launcher.Recovery.FileSystemManagedFirstInstallationRootMaterializer",
             "SetupLayout, CoreExperienceDependencies.CreateSeedStore, new CoreExperienceDependencies.SetupMarkerCodec()",
-            "_materializer.MaterializeAsync(", "capture.Source");
+            "_materializer.MaterializeAsync(", "payload, candidate, seed, progress, cancellationToken)");
         AssertDoesNotContainAny(materializer, "TryAcquireImmutableTree(", "Directory.Move(", "recursive: true");
         Assert.False(File.Exists(Path.Combine(Root.FullName,
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/WindowsManagedSetupPathCustody.cs")));
@@ -103,26 +102,25 @@ public sealed partial class HostInfrastructureBoundaryTests
                     StringComparison.Ordinal)),
         ];
         string repository = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.Installation.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs");
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
 
         _ = Assert.Single(declarations);
-        Assert.Contains("ManagedPackageVerifier.CreatePlanAsync", repository, StringComparison.Ordinal);
-        Assert.Contains("ManagedPackageVerifier.ExtractAsync", repository, StringComparison.Ordinal);
-        Assert.Contains("ManagedPackageVerifier.VerifyInstalledAsync", repository, StringComparison.Ordinal);
+        AssertContainsAll(repository, "_core.VerifyPackageAsync(", "_core.InstallAsync(", "_core.InventoryAsync(");
+        AssertDoesNotContainAny(repository, "ManagedPackageVerifier", "ZipArchive");
         Assert.DoesNotContain("ManagedPackageVerifier", materializer, StringComparison.Ordinal);
-        AssertContainsAll(materializer, "Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository",
-            "new CoreExperienceDependencies.PackagePolicy(), PackageLimits",
-            "new CoreExperienceDependencies.AdmissionCodec(_translation)");
+        string dependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        AssertContainsAll(materializer, "CoreExperienceDependencies.CreateVersionRepository(PackageLimits)");
+        AssertContainsAll(dependencies, "R.FileSystemManagedVersionRepository CreateVersionRepository(",
+            "new(Product, new PackagePolicy(), limits, new AdmissionCodec())");
     }
 
     /// <summary>Recovery diagnosis has one codec, one typed decision owner, and no second writer.</summary>
     [Fact]
     public void ManagedSetupRecoveryDiagnosisKeepsObservationAndDecisionInOwningLayers()
     {
-        string application = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryDiagnosis.cs");
         string composition = ReadText("src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs");
         string stateStore = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs");
@@ -149,19 +147,17 @@ public sealed partial class HostInfrastructureBoundaryTests
         _ = Assert.Single(parserOwners);
         Assert.EndsWith("ManagedSetupTransactionCodec.cs", parserOwners[0], StringComparison.Ordinal);
         Assert.Contains("ManagedInstallationRecoveryExperience", composition, StringComparison.Ordinal);
-        Assert.Contains("IManagedSetupRecoveryStateReader", application, StringComparison.Ordinal);
-        Assert.Contains("IManagedSetupRecoveryStateReader", stateStore, StringComparison.Ordinal);
-        Assert.Contains("StatePathIdentity => _path", stateStore, StringComparison.Ordinal);
-        Assert.Contains("IManagedProcessLifetimeProbe", application, StringComparison.Ordinal);
+        Assert.Contains("Recovery.IManagedSetupRecoveryStateReader", stateStore, StringComparison.Ordinal);
+        Assert.Contains("string StatePathIdentity { get; }", stateStore, StringComparison.Ordinal);
+        Assert.Contains("IManagedProcessLifetimeProbe", lifetimeProbe, StringComparison.Ordinal);
         AssertContainsAll(composition, "using Recovery = Nvt.Core.Launcher.Recovery;",
             "Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(",
-            "recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter");
-        Assert.DoesNotContain("System.IO", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("Directory.", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("IImmutableBootstrapHandoff", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("StartAsync(", application, StringComparison.Ordinal);
-        Assert.DoesNotContain("StartUntilReadyAsync", application, StringComparison.Ordinal);
+            "stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter");
+        Assert.False(File.Exists(Path.Combine(Root.FullName,
+            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedSetupRecoveryDiagnosis.cs")));
+        AssertDoesNotContainAny(ReadProductionSources(), "class ManagedLauncherEntryCoordinator",
+            "interface IManagedProcessLifetimeProbe", "interface IManagedSetupRecoveryStateReader",
+            "class ImmutableBootstrapExitCodeCodec", "enum ManagedProcessLifetimeKind");
         AssertContainsAll(probe, "Nvt.Core.Launcher.Recovery.FileSystemManagedSetupRecoveryProbe",
             "new CoreExperienceDependencies.SetupMarkerCodec()", "_probe.ObserveAsync(");
         string coreDependencies = ReadText(
@@ -198,12 +194,14 @@ public sealed partial class HostInfrastructureBoundaryTests
         string composition = ReadText("src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs");
 
         AssertContainsAll(dependencies, "Recovery.FileSystemManagedSetupRecoveryExecution CreateRecoveryExecution",
-            "SetupLayout, CreateSeedStore, new PackagePolicy(), PackageLimits, new AdmissionCodec(translation)",
-            "Recovery.IManagedSetupRecoveryStateStore",
-            "P.FileSystemVersionManagerWriteLease.TryAcquireAsync(path");
+            "SetupLayout, CreateSeedStore, new PackagePolicy(),", "PackageLimits, new AdmissionCodec()",
+            "Recovery.IManagedSetupRecoveryStateStore");
+        AssertContainsAll(
+            ReadText("src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/JsonVersionManagerStateStore.cs"),
+            "P.FileSystemVersionManagerWriteLease.TryAcquireAsync(");
         AssertContainsAll(composition, "CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath)",
             "Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(",
-            "recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter");
+            "stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter, recoveryAdapter");
         AssertDoesNotContainAny(ReadProductionSources(), "class FileSystemManagedSetupRecoveryExecution",
             "class ManagedInstallationRecoveryExperience", "class ManagedSetupRecoveryExecutionCoordinator",
             "class ManagedSetupRecoveryPolicy", "new ManagedSetupRecoveryExecutionRequest(");

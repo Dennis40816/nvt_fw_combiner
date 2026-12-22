@@ -1,4 +1,18 @@
-using NvtFwCombiner.Application.VersionManagement;
+using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
+using Nvt.Core.Launcher.Activation;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDeleteBlock = Nvt.Core.Launcher.Activation.ManagedVersionDeleteBlock;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using UpdateCatalogSnapshot = Nvt.Core.Launcher.Integration.UpdateCatalogSnapshot;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

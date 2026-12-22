@@ -1,4 +1,6 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

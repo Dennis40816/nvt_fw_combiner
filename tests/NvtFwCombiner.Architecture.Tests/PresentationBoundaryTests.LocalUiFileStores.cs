@@ -29,7 +29,9 @@ public sealed partial class PresentationBoundaryTests
         AssertContainsAll(bootstrap, "LocalFiles = localFiles ?? new LocalFileStore();",
             "public static ILocalFileStore CreateLocalFileStore()");
         AssertContainsAll(adapter, "FileShare.Read | FileShare.Delete",
-            "AtomicFileWriteScope.Open(fullPath)");
+            "using Nvt.Core.IO;", "using AtomicFileWriteScope writeScope = AtomicFileWriteScope.Open(fullPath)",
+            "writeScope.WriteAsync(bytes, cancellationToken)",
+            "writeScope.WriteAsync(bytes, overwrite: options.Mode == LocalFileWriteMode.ReplaceExisting,");
         AssertContainsAll(reportInput, "MaximumStandaloneReportBytes = 10L * 1024 * 1024");
         AssertDoesNotContainAny(reportInput, "File.ReadAllText", "ReadToEndAsync", "Task.Run");
         AssertContainsAll(history, "MaximumHistoryFileBytes = 64L * 1024 * 1024",

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -22,8 +23,8 @@ internal sealed partial class ReportReviewViewModel
                         operation.Status.ToString(),
                         FormatEndpoint(
                             operation.SourceSpaceId,
-                            operation.SourceRange is { } sourceRange ? FormatRange(sourceRange) : null),
-                        FormatEndpoint(operation.TargetSpaceId, FormatRange(operation.TargetRange)),
+                            operation.SourceRange is { } sourceRange ? AuthoringByteRangeCodec.FormatRange(sourceRange) : null),
+                        FormatEndpoint(operation.TargetSpaceId, AuthoringByteRangeCodec.FormatRange(operation.TargetRange)),
                         operation.OverlapPolicy.ToString(),
                         operation.ProcessorId,
                         operation.ToolBindingId,
@@ -265,24 +266,24 @@ internal sealed partial class ReportReviewViewModel
             rows.Add(new ReportRangeTableRowViewModel(
                 text.SourceLabel,
                 sourceSpace,
-                FormatRange(sourceRange),
+                AuthoringByteRangeCodec.FormatRange(sourceRange),
                 text.Get("ReportOperationInput")));
         }
 
         rows.Add(new ReportRangeTableRowViewModel(
             text.Get("ReportTarget"),
             operation.TargetSpaceId,
-            FormatRange(operation.TargetRange),
+            AuthoringByteRangeCodec.FormatRange(operation.TargetRange),
             text.Get("ReportWorkImage")));
         rows.AddRange(operation.ProcessorAllowedReadRanges.Select(range => new ReportRangeTableRowViewModel(
             text.Get("ReportProcessorRead"),
             operation.TargetSpaceId,
-            FormatRange(range),
+            AuthoringByteRangeCodec.FormatRange(range),
             text.Get("ReportReadPolicy"))));
         rows.AddRange(operation.ProcessorAllowedWriteRanges.Select(range => new ReportRangeTableRowViewModel(
             text.Get("ReportProcessorWrite"),
             operation.TargetSpaceId,
-            FormatRange(range),
+            AuthoringByteRangeCodec.FormatRange(range),
             text.Get("ReportWritePolicy"))));
         return rows;
     }

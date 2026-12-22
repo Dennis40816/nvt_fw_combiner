@@ -1,35 +1,16 @@
+using Nvt.Core.Launcher.Setup;
 using System.IO.Compression;
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using NvtFwCombiner.TestSupport;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
 public sealed partial class ManagedDistributionLauncherRuntimeTests
 {
-    /// <summary>Actual counters publish only stage entry and changed integer percentages.</summary>
-    [Fact]
-    public void MeasuredProgressDoesNotRepublishTheSameIntegerPercent()
-    {
-        var updates = new List<ManagedFirstInstallationProgress>();
-        var projection = new MeasuredFirstInstallationStageProgress(
-            new InlineProgress<ManagedFirstInstallationProgress>(updates.Add),
-            ManagedFirstInstallationProgressStage.ReadingPackage);
-
-        projection.Report(0, 1_000);
-        projection.Report(1, 1_000);
-        projection.Report(9, 1_000);
-        projection.Report(10, 1_000);
-        projection.Report(11, 1_000);
-        projection.Report(999, 1_000);
-        projection.Report(1_000, 1_000);
-        projection.Report(1_000, 1_000);
-
-        Assert.Equal([0, 1, 99, 100], updates.Select(static update => update.Percent));
-        Assert.All(updates, update =>
-            Assert.Equal(ManagedFirstInstallationProgressStage.ReadingPackage, update.Stage));
-    }
-
     /// <summary>Every measurable first-install stage ends at its actual completed byte total.</summary>
     [Fact]
     public async Task RealPackageMaterializerReportsActualStageLocalByteCompletion()
@@ -45,7 +26,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         ManagedVersionAdmission admission = Admission(candidate);
         string packagePath = Path.Combine(
             candidate.Identity.SourceRoot,
-            candidate.Package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         long packageBytes = new FileInfo(packagePath).Length;
         long declaredPayloadBytes;
         long expandedArchiveBytes;
@@ -119,11 +100,4 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         Assert.Null(updates[finalizationStarted].Percent);
     }
 
-    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
-    {
-        public void Report(T value)
-        {
-            report(value);
-        }
-    }
 }

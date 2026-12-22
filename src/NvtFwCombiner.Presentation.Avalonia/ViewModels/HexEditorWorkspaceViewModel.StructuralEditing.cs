@@ -17,7 +17,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     public partial decimal InsertByteCount { get; set; } = 1;
 
     private long _insertAnchor;
-    public string InsertTargetAddress => FormatAddress(_insertAnchor);
+    public string InsertTargetAddress => HexRangeViewModel.FormatAddress(_insertAnchor);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasInsertBytesFeedback))]
@@ -78,7 +78,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     {
         if (!CanSubmitInsertBytes)
         {
-            InsertBytesFeedback = Text.HexEditorInvalidByteCountDetail;
+            InsertBytesFeedback = DescribeIssue(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidByteCount));
             return;
         }
 
@@ -88,7 +88,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
             : _editor.InsertZeroBytesAfter(InsertTargetAddress, count);
         if (result.Issue is { } issue)
         {
-            InsertBytesFeedback = DescribeIssue(issue);
+            InsertBytesFeedback = DescribeIssue(issue, InsertTargetAddress);
             return;
         }
 

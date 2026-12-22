@@ -1,8 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -15,7 +19,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
     public async Task ExactReleaseCoupledLauncherReturnsBoundOwnerIdentity()
     {
         await using LauncherFixture fixture = await LauncherFixture.CreateAsync();
-        var repository = new FileSystemInstalledLauncherRepository();
+        Nvt.Core.Launcher.Repository.FileSystemInstalledLauncherRepository repository = CoreExperienceDependencies.CreateInstalledLauncherRepository();
 
         InstalledLauncherResult result = await repository.VerifyAsync(
             fixture.ManagedRoot,
@@ -40,7 +44,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
             "changed",
             TestContext.Current.CancellationToken);
 
-        InstalledLauncherResult result = await new FileSystemInstalledLauncherRepository().VerifyAsync(
+        InstalledLauncherResult result = await CoreExperienceDependencies.CreateInstalledLauncherRepository().VerifyAsync(
             fixture.ManagedRoot,
             fixture.Admission,
             TestContext.Current.CancellationToken);
@@ -63,7 +67,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
             changed,
             TestContext.Current.CancellationToken);
 
-        InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .AcquireLaunchLeaseAsync(
                 fixture.ManagedRoot,
                 fixture.Admission,
@@ -93,7 +97,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
             changedPath,
             changed,
             TestContext.Current.CancellationToken);
-        InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .AcquireLaunchLeaseAsync(
                 fixture.ManagedRoot,
                 fixture.Admission,
@@ -137,7 +141,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
                 throw new InvalidOperationException("The test mutation is undefined.");
         }
 
-        InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .AcquireLaunchLeaseAsync(
                 fixture.ManagedRoot,
                 fixture.Admission,
@@ -153,7 +157,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
     public async Task AcquiredLauncherLeaseDeniesExecutableSwapUntilReleased()
     {
         await using LauncherFixture fixture = await LauncherFixture.CreateAsync();
-        InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .AcquireLaunchLeaseAsync(
                 fixture.ManagedRoot,
                 fixture.Admission,
@@ -174,7 +178,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
     public async Task AcquiredLauncherLeaseDeniesManifestLibraryAndRootMutationUntilReleased()
     {
         await using LauncherFixture fixture = await LauncherFixture.CreateAsync();
-        InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .AcquireLaunchLeaseAsync(
                 fixture.ManagedRoot,
                 fixture.Admission,
@@ -191,34 +195,23 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
         File.AppendAllText(fixture.LibraryPath, "released");
     }
 
-    /// <summary>A real repository lease rejects a child added at the final Process.Start gate.</summary>
+    /// <summary>A real repository lease rejects a child added before the final Process.Start gate.</summary>
     [Fact]
-    public async Task RepositoryLeaseRejectsLateChildBeforeLauncherProcessStart()
+    public async Task RepositoryLeaseRejectsLateChildAtStartValidation()
     {
         await using LauncherFixture fixture = await LauncherFixture.CreateAsync(useRunnableLauncher: true);
-        InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+        InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
             .AcquireLaunchLeaseAsync(
                 fixture.ManagedRoot,
                 fixture.Admission,
                 TestContext.Current.CancellationToken);
         Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
+        Assert.True(acquired.Lease!.TryValidateForStart());
         string unexpected = fixture.VersionPath("late-child.dll");
-        using BootstrapAdmissionSignal admission = BootstrapAdmissionSignal.Capture();
-        var process = new AnonymousPipeManagedLauncherProcess(
-            ManagedProcessTermination.Instance,
-            admission,
-            beforeStartValidation: _ => File.WriteAllText(unexpected, "foreign"));
 
-        LauncherProcessStartResult started = await process.StartUntilReadyAsync(
-            fixture.ManagedRoot,
-            Path.Combine(fixture.Root, "state", "version-manager.v1.json"),
-            acquired.Identity!,
-            acquired.Lease!,
-            TimeSpan.FromSeconds(1),
-            TestContext.Current.CancellationToken);
+        File.WriteAllText(unexpected, "foreign");
 
-        Assert.Equal(LauncherProcessStartOutcome.StartFailed, started.Outcome);
-        Assert.True(File.Exists(unexpected));
+        Assert.False(acquired.Lease!.TryValidateForStart());
         acquired.Lease!.Dispose();
         File.Delete(unexpected);
     }
@@ -233,7 +226,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
             ReleaseManifestSha256 = new string('f', 64),
         };
 
-        InstalledLauncherResult result = await new FileSystemInstalledLauncherRepository().VerifyAsync(
+        InstalledLauncherResult result = await CoreExperienceDependencies.CreateInstalledLauncherRepository().VerifyAsync(
             fixture.ManagedRoot,
             wrong,
             TestContext.Current.CancellationToken);
@@ -248,7 +241,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
     {
         await using LauncherFixture fixture = await LauncherFixture.CreateAsync(protocolVersion: 2);
 
-        InstalledLauncherResult result = await new FileSystemInstalledLauncherRepository().VerifyAsync(
+        InstalledLauncherResult result = await CoreExperienceDependencies.CreateInstalledLauncherRepository().VerifyAsync(
             fixture.ManagedRoot,
             fixture.Admission,
             TestContext.Current.CancellationToken);
@@ -309,7 +302,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
                 ["NvtFwCombiner.exe"] = [0x4d, 0x5a, 0x01],
                 ["NvtFwCombiner.Core.dll"] = [0x4d, 0x5a, 0x04],
                 ["NvtFwCombiner.runtimeconfig.json"] = Encoding.UTF8.GetBytes("{}"),
-                [ManagedLauncherIdentity.ExecutablePath] = launcherBytes,
+                [CoreExperienceTranslation.LauncherExecutablePath] = launcherBytes,
                 ["external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe"] = [0x4d, 0x5a, 0x03],
                 ["THIRD-PARTY-NOTICES.txt"] = Encoding.UTF8.GetBytes("notices"),
                 ["LICENSE.txt"] = Encoding.UTF8.GetBytes("license"),
@@ -324,7 +317,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
                 await File.WriteAllBytesAsync(path, bytes, TestContext.Current.CancellationToken);
             }
 
-            string launcherSha = Hash(files[ManagedLauncherIdentity.ExecutablePath]);
+            string launcherSha = Hash(files[CoreExperienceTranslation.LauncherExecutablePath]);
             object[] entries = [.. files.Select(pair => new
             {
                 path = pair.Key,
@@ -334,7 +327,7 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
                 {
                     "NvtFwCombiner.exe" or "NvtFwCombiner.Core.dll" or
                         "NvtFwCombiner.runtimeconfig.json" => "application",
-                    ManagedLauncherIdentity.ExecutablePath => "launcher",
+                    CoreExperienceTranslation.LauncherExecutablePath => "launcher",
                     "THIRD-PARTY-NOTICES.txt" => "notices",
                     "LICENSE.txt" => "license",
                     "README.txt" => "readme",
@@ -365,8 +358,8 @@ public sealed class FileSystemInstalledLauncherRepositoryTests
                 {
                     launcherVersion = "1.0.0",
                     protocolVersion,
-                    executableRelativePath = ManagedLauncherIdentity.ExecutablePath,
-                    size = files[ManagedLauncherIdentity.ExecutablePath].Length,
+                    executableRelativePath = CoreExperienceTranslation.LauncherExecutablePath,
+                    size = files[CoreExperienceTranslation.LauncherExecutablePath].Length,
                     sha256 = launcherSha,
                 },
             });

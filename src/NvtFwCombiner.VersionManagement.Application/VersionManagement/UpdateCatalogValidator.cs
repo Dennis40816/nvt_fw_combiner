@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Application.VersionManagement;
 
@@ -135,8 +137,8 @@ public static class UpdateCatalogValidator
                 issues.Add(new(UpdateCatalogIssueCode.InvalidPackageSize, versionText));
             }
 
-            bool packageHashValid = UpdateSourceRegistrySnapshot.IsLowerSha256(entry.PackageSha256);
-            bool manifestHashValid = UpdateSourceRegistrySnapshot.IsLowerSha256(entry.ReleaseManifestSha256);
+            bool packageHashValid = ContractValidation.IsLowerHex(entry.PackageSha256, 64);
+            bool manifestHashValid = ContractValidation.IsLowerHex(entry.ReleaseManifestSha256, 64);
             if (!packageHashValid || !manifestHashValid)
             {
                 issues.Add(new(UpdateCatalogIssueCode.InvalidSha256, versionText));
@@ -164,7 +166,9 @@ public static class UpdateCatalogValidator
             if (publishedValid && pathValid && sizeValid && packageHashValid && manifestHashValid &&
                 releaseNotesValid && policyValid)
             {
-                admitted.Add(new(
+                admitted.Add(UpdateCatalogVersionSnapshot.Create(
+                    VersionManagementCoreLimits.Value.MaximumPackageBytes,
+                    VersionManagementCoreLimits.Value.MaximumReleaseNoteBytes,
                     version,
                     publishedAt,
                     packagePath,
@@ -176,13 +180,10 @@ public static class UpdateCatalogValidator
             }
         }
 
-        if (issues.Count > 0)
-        {
-            return UpdateCatalogValidationResult.Failure(issues);
-        }
-
-        admitted.Sort(static (left, right) => right.Version.CompareTo(left.Version));
-        return UpdateCatalogValidationResult.Success(new UpdateCatalogSnapshot([.. admitted]));
+        return issues.Count > 0
+            ? UpdateCatalogValidationResult.Failure(issues)
+            : UpdateCatalogValidationResult.Success(
+                UpdateCatalogSnapshot.Create(VersionManagementCoreLimits.Value, admitted));
     }
 
     private static UpdateNotificationPolicy? ParseNotificationPolicy(string? value)
@@ -228,7 +229,7 @@ public static class UpdateCatalogValidator
         path = default;
         if (value is null ||
             value.Length < 5 ||
-            !ManagedRelativePathRules.IsSafeFilePath(value) ||
+            !ContractValidation.IsSafeRelativePath(value) ||
             !value.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
         {
             return false;

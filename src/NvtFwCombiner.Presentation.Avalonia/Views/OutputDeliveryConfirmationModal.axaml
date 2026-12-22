@@ -12,8 +12,17 @@
       <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style Selector="TextBlock#FillByteValidation">
+      <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource NfcWarningTextMutedBrush}" />
+    </Style>
+    <Style Selector="TextBox#FillByteInput.invalid">
+      <Setter Property="BorderBrush" Value="{DynamicResource NfcWarningAccentStrongBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
   </UserControl.Styles>
-  <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="760" Margin="16" Padding="0"
+  <Border x:Name="BuildSettingsSurface" Classes="modalSurface" Width="760" MaxHeight="800" Margin="16" Padding="0"
           HorizontalAlignment="Center" VerticalAlignment="Center">
     <Grid RowDefinitions="Auto,*,Auto,Auto">
       <Border Padding="22,18,14,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
@@ -162,6 +171,60 @@
             <TextBlock x:Name="FlashOutputSizeValue" Grid.Row="3" Grid.Column="1" Text="{Binding FlashOutputSize}" TextWrapping="Wrap" />
           </Grid>
 
+          <Border x:Name="FillByteSettingSection" Padding="0,16,0,6" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
+                  BorderThickness="0,0,0,1" IsVisible="{Binding HasFillByteOptions}">
+            <!-- The last row keeps the room of the error line, so the dialog does not grow and re-center while the user types. -->
+            <Grid ColumnDefinitions="*,34" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" MinHeight="44" />
+              </Grid.RowDefinitions>
+              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
+              <StackPanel x:Name="FillByteValueRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}"
+                          VerticalAlignment="Center" MinHeight="34" IsVisible="{Binding FillByteOptions.IsDisplayed}">
+                <!-- One text block with two runs, so the value and the Default mark share one baseline. -->
+                <TextBlock x:Name="FillByteValue" VerticalAlignment="Center" MinHeight="24" Classes="versionValue"
+                           FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontWeight="Normal"
+                           AutomationProperties.Name="{Binding Text.OutputFillByteLabel}">
+                  <Run Text="{Binding FillByteOptions.AcceptedValue}" /><Run Text="{Binding FillByteOptions.DefaultNote}"
+                       FontFamily="{DynamicResource NfcUiFontFamily}" FontSize="{DynamicResource NfcFontSize12}"
+                       Foreground="{DynamicResource NfcTextMutedBrush}" />
+                </TextBlock>
+              </StackPanel>
+              <StackPanel x:Name="FillByteEditRow" Grid.Row="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace4}"
+                          VerticalAlignment="Center" IsVisible="{Binding FillByteOptions.IsEditing}">
+                <TextBlock VerticalAlignment="Center" Padding="0,1,0,0" FontFamily="{DynamicResource NfcTechnicalFontFamily}"
+                           FontSize="{DynamicResource NfcFontSize14}" Foreground="{DynamicResource NfcTextMutedBrush}"
+                           Text="{Binding FillByteOptions.HexPrefix}" />
+                <TextBox x:Name="FillByteInput" Classes="technicalCenteredInput hexByteInput" MinHeight="34" MaxHeight="34"
+                         Classes.invalid="{Binding FillByteOptions.HasValidation}"
+                         FontSize="{DynamicResource NfcFontSize14}" FontWeight="Normal"
+                         AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
+                         Text="{Binding FillByteOptions.CustomText, Mode=TwoWay}" KeyDown="FillByteInput_OnKeyDown" />
+              </StackPanel>
+              <Button x:Name="EditFillByteButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                      Classes="semanticAction inlineEdit outputNameEdit"
+                      AutomationProperties.Name="{Binding Text.OutputFillByteEditLabel}"
+                      Click="EditFillByteButton_OnClick" IsVisible="{Binding FillByteOptions.IsDisplayed}"
+                      ToolTip.Tip="{Binding Text.OutputFillByteEditLabel}">
+                <Path Width="16" Height="16" Data="{StaticResource NfcEditIconGeometry}"
+                      Fill="Transparent" StrokeThickness="1.5" Stretch="Uniform" />
+              </Button>
+              <Button x:Name="CompleteFillByteEditButton" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center"
+                      Classes="semanticAction inlineEdit outputNameEdit" IsVisible="{Binding FillByteOptions.IsEditing}"
+                      IsEnabled="{Binding FillByteOptions.IsValid}"
+                      AutomationProperties.Name="{Binding Text.OutputFillByteDoneLabel}"
+                      ToolTip.Tip="{Binding Text.OutputFillByteDoneLabel}" Click="CompleteFillByteEditButton_OnClick">
+                <Path Width="16" Height="16" Data="{StaticResource NfcDoneIconGeometry}"
+                      Fill="Transparent" StrokeThickness="1.5" Stretch="Uniform" />
+              </Button>
+              <TextBlock x:Name="FillByteValidation" Grid.Row="2" Grid.ColumnSpan="2" IsVisible="{Binding FillByteOptions.HasValidation}"
+                         AutomationProperties.LiveSetting="Assertive"
+                         Text="{Binding FillByteValidationMessage}" TextWrapping="Wrap" />
+            </Grid>
+          </Border>
+
           <Border x:Name="CtrlRamVersionSettingSection" Padding="0,16" BorderBrush="{DynamicResource NfcBorderMutedBrush}"
                   BorderThickness="0,0,0,1" IsVisible="{Binding HasCtrlRamOptions}">
             <StackPanel>
@@ -171,7 +234,7 @@
                 <TextBlock x:Name="CtrlRamBaseVersionValue" Classes="versionValue"
                            FontFamily="{DynamicResource NfcUiFontFamily}" FontWeight="Medium"
                            Text="{Binding CtrlRamOptions.CtrlRamFirmwareVersionCurrentValue}" />
-                <TextBlock Classes="detailText" Text="{Binding CtrlRamOptions.Text.CtrlRamFirmwareVersionDetail}" TextWrapping="Wrap" />
+                <TextBlock Classes="detailText" Text="{Binding CtrlRamOptions.CtrlRamFirmwareVersionMetadataDetail}" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel x:Name="CtrlRamVersionControlGroup" Grid.Column="1" Width="300"
                           Spacing="{DynamicResource NfcSpace12}">
@@ -405,8 +468,12 @@
       <Grid x:Name="ScriptConsentSection" IsVisible="{Binding HasScripts}" Margin="22,8"
             RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
         <CheckBox x:Name="ScriptConsentToggle" Content="{Binding ScriptConsentSummary}"
+                  IsVisible="{Binding NeedsScriptConsent}"
                   AutomationProperties.Name="{Binding ScriptConsentSummary}"
                   IsChecked="{Binding ScriptsConsented, Mode=TwoWay}" />
+        <Panel IsVisible="{Binding !NeedsScriptConsent}" MinHeight="{Binding #ScriptConsentToggle.MinHeight}">
+          <TextBlock Text="{Binding ScriptConsentSummary}" VerticalAlignment="Center" />
+        </Panel>
         <ToggleButton x:Name="ScriptDetailsDisclosure" Grid.Column="1" Classes="inlineDisclosure buildSettingsDisclosure"
                       Padding="4,2" MinHeight="24" VerticalAlignment="Center"
                       AutomationProperties.Name="{Binding Text.DetailLabel}"
@@ -426,10 +493,22 @@
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="{DynamicResource NfcSpace8}">
             <TextBlock Text="{Binding Text.ScriptConsentWarning}" TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding ScriptIdentities}">
+            <ItemsControl ItemsSource="{Binding ScriptRows}" Margin="28,0,0,0">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" />
+                <DataTemplate x:DataType="vm:ScriptRunRow">
+                  <Grid ColumnDefinitions="28,106,*" MinHeight="28">
+                    <CheckBox x:Name="RunToggle" MinWidth="20" MinHeight="24" VerticalAlignment="Center"
+                              Foreground="{DynamicResource NfcTextMutedBrush}"
+                              IsCheckedChanged="RunToggle_OnIsCheckedChanged" IsChecked="{Binding IsRun, Mode=TwoWay}"
+                              AutomationProperties.Name="{Binding Identity.Name}"
+                              ToolTip.Tip="{Binding $parent[ItemsControl].DataContext.Text.RunScriptThisBuild}" />
+                    <SelectableTextBlock Grid.Column="1" Classes="detailText" Text="{Binding Identity.Name}"
+                                         Foreground="{Binding #RunToggle.Foreground}" VerticalAlignment="Center"
+                                         Margin="0,0,8,0" TextWrapping="Wrap" />
+                    <SelectableTextBlock Grid.Column="2" Text="{Binding Identity.Sha256}" TextWrapping="Wrap"
+                                         Foreground="{Binding #RunToggle.Foreground}" VerticalAlignment="Center"
+                                         FontFamily="{DynamicResource NfcTechnicalFontFamily}" FontSize="{DynamicResource NfcFontSize11}" />
+                  </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -441,7 +520,7 @@
       <Border Grid.Row="3" Padding="22,14" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
           <TextBlock Grid.ColumnSpan="2" Margin="0,0,0,8" Classes="warningText"
-                     AutomationProperties.LiveSetting="Assertive" IsVisible="{Binding HasValidationMessage}"
+                     AutomationProperties.LiveSetting="Assertive" IsVisible="{Binding HasBlockingMessage}"
                      Text="{Binding ValidationMessage}" TextWrapping="Wrap" />
           <Panel Grid.Row="1" IsVisible="{Binding !IsScriptLengthConfirmation}">
           <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding CanConfirm}">
@@ -453,7 +532,7 @@
                        AutomationProperties.LiveSetting="Polite" Text="{Binding BuildReadinessSummary}" />
           </Grid>
           </Panel>
-          <StackPanel Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
+          <StackPanel Grid.Row="1" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
             <Button x:Name="CancelButton" Classes="semanticAction secondary" Command="{Binding CancelCommand}"
                     Content="{Binding Text.OutputDeliveryCancelLabel}" />
             <Button x:Name="ConfirmButton" Classes="semanticAction primary" MinWidth="72" Padding="13,8" Click="ConfirmButton_OnClick"

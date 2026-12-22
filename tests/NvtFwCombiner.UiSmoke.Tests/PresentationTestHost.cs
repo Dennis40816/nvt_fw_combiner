@@ -180,8 +180,8 @@ internal static class PresentationTestHost
 
     internal static PresentationHostServices CreateServices(
         string applicationVersion,
-        Application.VersionManagement.IVersionManagementExperience versionManagement,
-        Application.VersionManagement.IStableLauncherHandoff? stableLauncherHandoff = null)
+        Nvt.Core.Launcher.Integration.IVersionManagementExperience versionManagement,
+        Nvt.Core.Launcher.Transport.IStableLauncherHandoff? stableLauncherHandoff = null)
     {
         ArgumentNullException.ThrowIfNull(versionManagement);
         var externalEnvironment = new ExternalProcessorEnvironmentLoader(ExternalEnvironment.Value);
@@ -210,8 +210,8 @@ internal static class PresentationTestHost
             host.LocalFiles,
             host.LocalStateDirectory,
             versionManagement,
-            new Application.VersionManagement.ManagedApplicationStartupCoordinator(
-                Application.VersionManagement.ManagedAppVersion.Parse(applicationVersion),
+            new Nvt.Core.Launcher.Coordination.ManagedApplicationStartupCoordinator(
+                Nvt.Core.Launcher.Contracts.ManagedAppVersion.Parse(applicationVersion),
                 new UnmanagedApplicationReadySignal(),
                 versionManagement),
             stableLauncherHandoff);
@@ -285,15 +285,15 @@ internal static class PresentationTestHost
     }
 
     private sealed class UnmanagedApplicationReadySignal
-        : Application.VersionManagement.IApplicationReadySignal
+        : Nvt.Core.Launcher.Coordination.IApplicationReadySignal
     {
-        public ValueTask<Application.VersionManagement.ApplicationReadySignalOutcome> ReportReadyAsync(
-            Application.VersionManagement.ManagedAppVersion version,
+        public ValueTask<Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome> ReportReadyAsync(
+            Nvt.Core.Launcher.Contracts.ManagedAppVersion version,
             CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             return ValueTask.FromResult(
-                Application.VersionManagement.ApplicationReadySignalOutcome.NotInherited);
+                Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome.NotInherited);
         }
     }
 }

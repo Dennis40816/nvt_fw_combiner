@@ -117,11 +117,15 @@ public sealed partial class XamlControlStyleContractTests
                               StringComparer.Ordinal.Equals(value, definition.Groups["value"].Value));
         }
 
+        // The drop-down popup tokens mirror Core values and live in their own file next to the theme tokens.
+        definedKeys.UnionWith(ResourceKeyRegex().Matches(ReadPresentationFile("Styles/ComboBoxPopupTokens.axaml"))
+            .Select(static match => match.Groups["key"].Value)
+            .Where(static key => key.StartsWith("Nfc", StringComparison.Ordinal)));
+
         string[] migratedPaths =
         [
             "MainWindow.axaml",
             "Styles/MainWindowControlStyles.axaml",
-            "Styles/MemoryCoverageStyles.axaml",
             "Styles/OutputLayoutPanelStyles.axaml",
             "Styles/OutputLayoutPartsStyles.axaml",
             "Views/OutputLayoutPanel.axaml",
@@ -202,6 +206,8 @@ public sealed partial class XamlControlStyleContractTests
             string key = $"NfcMemory{role}FillBrush";
             Assert.Contains(key, themeKeys["Light"]);
             Assert.Contains(key, themeKeys["Dark"]);
+            // The output layout composes these keys from the fill role in C#.
+            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
@@ -396,6 +402,9 @@ public sealed partial class XamlControlStyleContractTests
 
     [GeneratedRegex("\"(?<key>Nfc[A-Za-z0-9]+)\"", RegexOptions.CultureInvariant)]
     private static partial Regex PresentationThemeResourceRegex();
+
+    [GeneratedRegex("x:Key=\"(?<key>[^\"]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex ResourceKeyRegex();
 
     private static bool IsMergeReadinessProjection(XElement element)
     {

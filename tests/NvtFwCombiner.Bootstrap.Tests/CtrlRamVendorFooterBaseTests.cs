@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
@@ -41,6 +42,19 @@ public sealed class CtrlRamVendorFooterBaseTests
         Assert.Equal(FileStamp.FromBytes(reference), inspection.ReferenceStamp);
         Assert.Equal((new ByteRange(0, payload.Length), new VendorFooterIntent("inx", "inx-footer", algorithm)),
             inspection.VendorFooter);
+        VendorFooterReadResult read = VendorFooterReader.Read(
+            reference, [payload.Length], new Dictionary<byte, string> { [code] = algorithm });
+        VendorFooterParseResult fields = Assert.IsType<VendorFooterParseResult>(inspection.VendorFooterFields);
+        Assert.Equal(code == 0 ? VendorFooterParseState.Supported : VendorFooterParseState.NotSupported, fields.State);
+        Assert.Equal(code, fields.MethodCode);
+        Assert.Equal(new DateOnly(2026, 12, 15), fields.Date);
+        Assert.Equal(new TimeOnly(12, 34, 56), fields.Time);
+        Assert.Equal(code == 0 ? null : "input.vendor-footer.method-not-supported", fields.ReasonCode);
+        Assert.Equal(["Date", "Time", "Method", "Value", "Zero"], fields.Fields.Select(static field => field.Name));
+        Assert.Equal(reference.AsSpan(payload.Length).ToArray(),
+            fields.Fields.SelectMany(static field => field.RawBytes.ToArray()).ToArray());
+        ReadOnlyMemory<byte> value = Assert.Single(fields.Fields, static field => field.Name == "Value").RawBytes;
+        Assert.True(read.Value!.Value.Span.SequenceEqual(value.Span));
     }
 
     /// <summary>Editing the firmware version re-inspects only the payload of an accepted footer-bearing Base.</summary>
@@ -135,6 +149,47 @@ public sealed class CtrlRamVendorFooterBaseTests
             accepted.ExactCapability!.CompiledComposition, CompositionAddressSpaceIds.ReferenceBase));
         Assert.Equal(original, reference);
         Assert.Equal(new ByteRange(payload.Length, 16), result.Report.Mutations[^1].TargetRange);
+        Assert.EndsWith("_INX.bin", result.OutputFileName, StringComparison.Ordinal);
+    }
+
+    /// <summary>Explicit off omits the Base footer while retaining the complete replaced payload.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("checksum32")]
+    public async Task DisabledFooterKeepsFullPayloadWithoutFooterMutation(string? explicitMethod)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] payload = Nt51925MapClassificationTests.CreateReference(2, 0x40000, fullFlash: true);
+        byte[] reference = [.. payload, .. VendorFooterBuilder.Build(payload, 4, "sha256", RunTime.DateTime).Bytes];
+        ActiveSessionSnapshot accepted = Prepare(workspace, reference);
+
+        CompositionRunResult result = await ExecuteAsync(accepted, disableFooter: true,
+            footerIntent: explicitMethod is null ? null : new VendorFooterIntent("inx", "inx-footer", explicitMethod));
+
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
+        Assert.Equal(ExpectedPayload(payload), result.OutputBytes.ToArray());
+        Assert.DoesNotContain(result.Report.Mutations, static mutation => mutation.Kind == CompositionOperationKind.AppendVendorFooter);
+        Assert.DoesNotContain("_INX", result.OutputFileName, StringComparison.Ordinal);
+    }
+
+    /// <summary>The host seeds vendor options from the accepted Base inspection, including naming.</summary>
+    [Fact]
+    public async Task VendorSessionReceivesAcceptedBaseFooter()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] payload = Nt51925MapClassificationTests.CreateReference(2, 0x40000, fullFlash: true);
+        byte[] reference = [.. payload, .. VendorFooterBuilder.Build(payload, 4, "sha256", RunTime.DateTime).Bytes];
+        ActiveSessionSnapshot accepted = Prepare(workspace, reference);
+
+        IVendorOptionsSession options = BootstrapTestHost.Services.CreateVendorOptionsSession(accepted);
+
+        Assert.Equal(new VendorFooterIntent("inx", "inx-footer", "sha256"), options.BaseFooter);
+        Assert.False(options.DisableFooter);
+        Assert.Equal("out_INX.bin", options.ResolveOutputFileName("out.bin"));
+        Assert.Equal((await ExecuteAsync(accepted)).OutputBytes.Length, options.OutputLength);
+        options.DisableFooter = true;
+        Assert.Equal("out.bin", options.ResolveOutputFileName("out.bin"));
+        Assert.Equal((await ExecuteAsync(accepted, disableFooter: true)).OutputBytes.Length, options.OutputLength);
     }
 
     /// <summary>A base with no footer retains the existing complete Replace output without an appended footer.</summary>
@@ -202,7 +257,8 @@ public sealed class CtrlRamVendorFooterBaseTests
         return expected;
     }
 
-    private static ValueTask<CompositionRunResult> ExecuteAsync(ActiveSessionSnapshot accepted)
+    private static ValueTask<CompositionRunResult> ExecuteAsync(ActiveSessionSnapshot accepted, bool disableFooter = false,
+        VendorFooterIntent? footerIntent = null)
     {
         CanonicalTestContext canonical = BootstrapTestHost.Canonical;
         WorkbenchCtrlRamPhysicalInputTests.InspectingProcessor processor = new(
@@ -213,6 +269,6 @@ public sealed class CtrlRamVendorFooterBaseTests
             new FileContentSnapshotInspector(), new Lazy<ICanonicalDynamicCompilationAdapter>(
                 static () => CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require()));
         return CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(canonical, accepted, false, null, processor,
-            TestContext.Current.CancellationToken, execution: execution);
+            TestContext.Current.CancellationToken, execution: execution, disableFooter: disableFooter, footerIntent: footerIntent);
     }
 }

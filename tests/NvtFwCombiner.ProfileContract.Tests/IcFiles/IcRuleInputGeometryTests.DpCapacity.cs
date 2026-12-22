@@ -42,8 +42,6 @@ public sealed partial class IcRuleInputGeometryTests
     [InlineData("NT51950", "512k", 0x80000, 1)]
     [InlineData("NT51950", "1024k", 0x100000, -1)]
     [InlineData("NT51950", "1024k", 0x100000, 1)]
-    [InlineData("NT51951", "512k", 0x80000, -1)]
-    [InlineData("NT51951", "512k", 0x80000, 1)]
     [InlineData("NT51951", "1024k", 0x100000, -1)]
     [InlineData("NT51951", "1024k", 0x100000, 1)]
     public void StandardMergeRejectsDpOneByteOutsideCapacity(string icId, string suffix, int capacity, int delta)
@@ -53,14 +51,6 @@ public sealed partial class IcRuleInputGeometryTests
 
         IcFileResult<IcCompiledRulePlan> result = IcRuleCompiler.Compile(
             catalog, selection, DpCapacityRequest(checked(capacity + delta)));
-        if (icId == "NT51951" && suffix == "512k")
-        {
-            SourceEnvelopeExtent envelope = Assert.IsType<SourceEnvelopeExtent>(IcFileAssertions.Success(result).SourceEnvelope);
-            Assert.Equal(capacity + delta, envelope.ActualOutputLength);
-            Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", envelope.UnexpectedLengthIssueCode);
-            return;
-        }
-
         IcFileError error = IcFileAssertions.Failure(result, IcFileErrorCode.InvalidField);
 
         Assert.Equal("dp-input", error.Subject);
@@ -104,7 +94,7 @@ public sealed partial class IcRuleInputGeometryTests
 
     private static (IcRuleCatalog Catalog, IcRuleSelection Selection) SelectDpCapacity(string icId, string suffix)
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         string profile = icId.ToLowerInvariant();
         string binding = $"{profile}-standard-merge-dp-perspective@{profile}-standard-merge-{suffix}";
         IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, icId, binding,

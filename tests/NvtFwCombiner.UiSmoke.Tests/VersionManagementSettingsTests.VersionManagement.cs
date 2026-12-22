@@ -1,9 +1,31 @@
+using NvtFwCombiner.TestSupport;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Transport;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteBlock = Nvt.Core.Launcher.Activation.ManagedVersionDeleteBlock;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -294,7 +316,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         return initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             ShouldPromptForUpdate = true,
             SourceStatus = VersionSourceStatus.Connected,
@@ -309,7 +331,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -351,7 +373,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -508,7 +530,7 @@ public sealed partial class VersionManagementSettingsTests
 
     private static UpdateCatalogVersionSnapshot CatalogVersion(string version)
     {
-        return new(
+        return UpdateCatalogFixtures.Version(
             ManagedAppVersion.Parse(version),
             DateTimeOffset.Parse("2026-08-21T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture),
             new($"packages/NvtFwCombiner-v{version}-win-x64.zip"),
@@ -543,8 +565,7 @@ public sealed partial class VersionManagementSettingsTests
 
         internal VersionManagementSnapshot? UpdateSourceCommitResult { get; init; }
 
-        internal VersionEnvironmentSelfTestResult SelfTestResult { get; init; } =
-            new(UpdateSourceRegistryLoadIssue.NotConfigured, []);
+        internal VersionEnvironmentSelfTestResult? SelfTestResult { get; init; }
 
         internal TaskCompletionSource? SelfTestGate { get; init; }
 
@@ -594,7 +615,7 @@ public sealed partial class VersionManagementSettingsTests
             {
                 await SelfTestGate.Task.WaitAsync(cancellationToken);
             }
-            return SelfTestResult;
+            return SelfTestResult ?? await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.NotConfigured);
         }
 
         public ValueTask<VersionManagementSnapshot> CommitUpdateSourceAsync(

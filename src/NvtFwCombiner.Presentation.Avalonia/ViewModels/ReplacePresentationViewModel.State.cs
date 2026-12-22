@@ -81,8 +81,6 @@ internal sealed partial class ReplacePresentationViewModel
 
     internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> ReplaceCoverageSegments { get; } = [];
 
-    internal ObservableCollection<MemoryCoverageGroupViewModel> ReplaceCoverageGroups { get; } = [];
-
     internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> CtrlRamOverview { get; } = [];
 
     internal ObservableCollection<MemoryMapRowViewModel> ReplaceMemoryRows { get; } = [];
@@ -258,8 +256,7 @@ internal sealed partial class ReplacePresentationViewModel
     internal bool StageAuthorableModeForCatalogReconciliation(
         Func<string, bool> isAuthorable)
     {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        string nextMode = ResolveAuthorableModeForCatalogReconciliation(isAuthorable);
+        string nextMode = WorkflowSelectorProjection.Mode(ShellPage.Replace, _selectedReplaceMode, isAuthorable);
         if (string.Equals(_selectedReplaceMode, nextMode, StringComparison.Ordinal))
         {
             return false;
@@ -268,17 +265,6 @@ internal sealed partial class ReplacePresentationViewModel
         _catalogReconciliationPreviousMode = _selectedReplaceMode;
         _selectedReplaceMode = nextMode;
         return true;
-    }
-
-    internal string ResolveAuthorableModeForCatalogReconciliation(
-        Func<string, bool> isAuthorable)
-    {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        return !string.IsNullOrWhiteSpace(_selectedReplaceMode) &&
-            isAuthorable(_selectedReplaceMode)
-            ? _selectedReplaceMode
-            : WorkflowPageModeCatalog.ForPage(ShellPage.Replace)
-                .FirstOrDefault(isAuthorable) ?? string.Empty;
     }
 
     internal bool StageModeForWorkflowNavigation(string mode, bool isAuthorable)

@@ -1,6 +1,10 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Activation;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using ManagedVersionInventoryReadIssue = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadIssue;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 

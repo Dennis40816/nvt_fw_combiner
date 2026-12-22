@@ -2,9 +2,11 @@ using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLi
 using System.Diagnostics;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using NvtFwCombiner.TestSupport;
+using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
 using Recovery = Nvt.Core.Launcher.Recovery;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -27,8 +29,8 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         {
             return;
         }
-        using var temporary = new TemporaryDirectory();
-        string stateDirectory = Path.Combine(temporary.Path, "state");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string stateDirectory = Path.Combine(temporary.Root, "state");
         _ = Directory.CreateDirectory(stateDirectory);
         string statePath = Path.Combine(stateDirectory, "version-manager-state.json");
         string leasePath = statePath + LifetimeSuffix(kind);
@@ -52,8 +54,8 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         {
             return;
         }
-        using var temporary = new TemporaryDirectory();
-        string missingParent = Path.Combine(temporary.Path, "missing", "state");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string missingParent = Path.Combine(temporary.Root, "missing", "state");
         string statePath = Path.Combine(missingParent, "version-manager-state.json");
 
         ManagedProcessLifetimeStatus status = await new FileSystemManagedProcessLifetimeProbe()
@@ -77,8 +79,8 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         {
             return;
         }
-        using var temporary = new TemporaryDirectory();
-        string statePath = Path.Combine(temporary.Path, "state", "version-manager-state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string statePath = Path.Combine(temporary.Root, "state", "version-manager-state.json");
         string leasePath = statePath + LifetimeSuffix(kind);
         using Process process = Assert.IsType<Process>(Process.Start(new ProcessStartInfo(
             "cmd.exe",
@@ -87,7 +89,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             CreateNoWindow = true,
             UseShellExecute = false,
         }));
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, kind);
         Assert.NotNull(lease);
         nint rawJob = OpenJobObjectForTest(
             JobObjectAssignProcess | JobObjectQuery,
@@ -121,9 +123,9 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         {
             return;
         }
-        using var temporary = new TemporaryDirectory();
-        string statePath = Path.Combine(temporary.Path, "state", "version-manager-state.json");
-        ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)kind);
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string statePath = Path.Combine(temporary.Root, "state", "version-manager-state.json");
+        ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, kind);
         Assert.NotNull(lease);
         var probe = new FileSystemManagedProcessLifetimeProbe();
 
@@ -204,10 +206,10 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [Fact]
     public async Task ProbeReportsAbsentWithoutFilesystemMutation()
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
-        SortedDictionary<string, string> before = CaptureTree(temporary.Path);
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
+        SortedDictionary<string, string> before = CaptureTree(temporary.Root);
 
         Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
@@ -215,16 +217,16 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Absent, fact.Kind);
-        Assert.Equal(before, CaptureTree(temporary.Path));
+        Assert.Equal(before, CaptureTree(temporary.Root));
     }
 
     /// <summary>Missing parent ancestry is unavailable, not a proven marker absence.</summary>
     [Fact]
     public async Task ProbeDoesNotTreatMissingParentAsAbsent()
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "missing-parent", "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "missing-parent", "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
 
         Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
@@ -239,16 +241,16 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [Fact]
     public async Task ProbeReturnsExactTypedTransactionOnlyForEveryBoundIdentity()
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
         ManagedSetupTransactionDocument marker = CreateMarker(root, state);
         string path = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
         await File.WriteAllBytesAsync(
             path,
             ManagedSetupTransactionCodec.Serialize(marker),
             TestContext.Current.CancellationToken);
-        SortedDictionary<string, string> before = CaptureTree(temporary.Path);
+        SortedDictionary<string, string> before = CaptureTree(temporary.Root);
 
         Recovery.ManagedSetupRecoveryFact fact = await new FileSystemManagedSetupRecoveryProbe().ObserveAsync(
             root,
@@ -293,7 +295,7 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         Assert.Equal(
             marker.Candidate.ReleaseManifestSha256,
             transaction.Candidate.ReleaseManifestSha256);
-        Assert.Equal(before, CaptureTree(temporary.Path));
+        Assert.Equal(before, CaptureTree(temporary.Root));
     }
 
     /// <summary>Every and only schema-declared phase projects to the typed phase.</summary>
@@ -305,9 +307,9 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         string markerPhase,
         Recovery.ManagedSetupRecoveryPhase expected)
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
         ManagedSetupTransactionDocument marker = CreateMarker(root, state) with { Phase = markerPhase };
         byte[] canonicalBytes = ManagedSetupTransactionCodec.Serialize(marker);
         var coreCodec = new CoreExperienceDependencies.SetupMarkerCodec();
@@ -359,9 +361,9 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [Fact]
     public async Task ProbeReportsIdentityMismatchForForeignStateOrOwnedPaths()
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
         ManagedSetupTransactionDocument marker = CreateMarker(root, state) with
         {
             OwnedPaths = ["managed", "foreign.json"],
@@ -386,17 +388,17 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [InlineData(false)]
     public async Task ProbeRejectsRootOrStateIdentityMismatch(bool mismatchRoot)
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
         ManagedSetupTransactionDocument marker = CreateMarker(root, state) with
         {
             ManagedRootIdentity = mismatchRoot
-                ? Path.Combine(temporary.Path, "foreign-root")
+                ? Path.Combine(temporary.Root, "foreign-root")
                 : root,
             StatePathIdentity = mismatchRoot
                 ? state
-                : Path.Combine(temporary.Path, "foreign-state.json"),
+                : Path.Combine(temporary.Root, "foreign-state.json"),
         };
         await File.WriteAllBytesAsync(
             FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root),
@@ -416,13 +418,13 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [Fact]
     public async Task ProbeReportsMalformedForInvalidOrOversizedMarkerBytes()
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
         string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
         var probe = new FileSystemManagedSetupRecoveryProbe();
         await File.WriteAllTextAsync(marker, "{}", TestContext.Current.CancellationToken);
-        SortedDictionary<string, string> invalidBefore = CaptureTree(temporary.Path);
+        SortedDictionary<string, string> invalidBefore = CaptureTree(temporary.Root);
 
         Recovery.ManagedSetupRecoveryFact invalid = await probe.ObserveAsync(
             root,
@@ -430,18 +432,18 @@ public sealed partial class ManagedSetupRecoveryProbeTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Malformed, invalid.Kind);
-        Assert.Equal(invalidBefore, CaptureTree(temporary.Path));
+        Assert.Equal(invalidBefore, CaptureTree(temporary.Root));
         await File.WriteAllBytesAsync(
             marker,
             new byte[ManagedSetupTransactionCodec.MaximumDocumentBytes + 1],
             TestContext.Current.CancellationToken);
-        SortedDictionary<string, string> oversizedBefore = CaptureTree(temporary.Path);
+        SortedDictionary<string, string> oversizedBefore = CaptureTree(temporary.Root);
         Recovery.ManagedSetupRecoveryFact oversized = await probe.ObserveAsync(
             root,
             state,
             TestContext.Current.CancellationToken);
         Assert.Equal(Recovery.ManagedSetupRecoveryFactKind.Malformed, oversized.Kind);
-        Assert.Equal(oversizedBefore, CaptureTree(temporary.Path));
+        Assert.Equal(oversizedBefore, CaptureTree(temporary.Root));
     }
 
     /// <summary>Reparse markers are rejected without following their target.</summary>
@@ -452,10 +454,10 @@ public sealed partial class ManagedSetupRecoveryProbeTests
         {
             return;
         }
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "managed");
-        string state = Path.Combine(temporary.Path, "state.json");
-        string target = Path.Combine(temporary.Path, "target.json");
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "managed");
+        string state = Path.Combine(temporary.Root, "state.json");
+        string target = Path.Combine(temporary.Root, "target.json");
         await File.WriteAllBytesAsync(
             target,
             ManagedSetupTransactionCodec.Serialize(CreateMarker(root, state)),

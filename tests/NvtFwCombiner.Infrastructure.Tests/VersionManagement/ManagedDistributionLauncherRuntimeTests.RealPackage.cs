@@ -1,6 +1,13 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Setup;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
 using Recovery = Nvt.Core.Launcher.Recovery;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -27,7 +34,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 await installation.RecordBootstrapLaunchAsync(token));
             await stateStore.SaveAsync(
                 ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(installation.Admission).BindToManagedRoot(root), token);
-            InstalledLauncherResult launcher = await new FileSystemInstalledLauncherRepository()
+            InstalledLauncherResult launcher = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
                 .VerifyAsync(root, installation.Admission, token);
             ManagedLauncherIdentity identity = Assert.IsType<ManagedLauncherIdentity>(launcher.Identity);
             LauncherBootstrapStateSaveResult saved = await new JsonLauncherBootstrapStateStore(statePath)
@@ -38,16 +45,13 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         string launcherStatePath = JsonLauncherBootstrapStateStore.DerivePath(statePath);
         byte[] launcherState = await File.ReadAllBytesAsync(launcherStatePath, token);
         Dictionary<string, (long Length, string Sha256)> members = await ReadInstalledMembersAsync(root);
-        CoreExperienceTranslation translation = new();
-        CoreExperienceDependencies.StateStore recoveryState =
-            CoreExperienceDependencies.CreateRecoveryStateStore(stateStore, translation);
-        CoreExperienceDependencies.RecoveryRootProbe rootProbe = new(new FileSystemManagedInstallationRootProbe());
+        FileSystemManagedInstallationRootProbe rootProbe = new();
         FileSystemManagedSetupRecoveryProbe markerProbe = new();
-        CoreExperienceDependencies.RecoveryLifetimeProbe lifetime = new(new FileSystemManagedProcessLifetimeProbe());
+        FileSystemManagedProcessLifetimeProbe lifetime = new();
         Recovery.FileSystemManagedSetupRecoveryExecution adapter = CoreExperienceDependencies.CreateRecoveryExecution(statePath);
-        Recovery.ManagedInstallationRecoveryExperience diagnosis = new(recoveryState, rootProbe, markerProbe, lifetime, adapter);
+        Recovery.ManagedInstallationRecoveryExperience diagnosis = new(stateStore, rootProbe, markerProbe, lifetime, adapter);
         Recovery.ManagedSetupRecoveryExecutionCoordinator execution = new(
-            recoveryState, rootProbe, markerProbe, lifetime, adapter, adapter);
+            stateStore, rootProbe, markerProbe, lifetime, adapter, adapter);
 
         Assert.True(File.Exists(marker));
         Recovery.ManagedSetupRecoveryDiagnosis plan = await diagnosis.DiagnoseAsync(root, token);
@@ -100,13 +104,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
                 root,
                 FileSystemManagedVersionRepository.VersionsDirectoryName,
                 admission.Version.ToString());
-            WindowsStableCustodyResult tree = WindowsStablePathCustody.TryAcquireImmutableTree(
-                versionRoot,
-                cancellationToken: TestContext.Current.CancellationToken);
-            Assert.True(tree.IsAcquired, tree.Issue.ToString());
-            tree.Custody!.Dispose();
-
-            InstalledLauncherLaunchResult acquired = await new FileSystemInstalledLauncherRepository()
+            InstalledLauncherLaunchResult acquired = await CoreExperienceDependencies.CreateInstalledLauncherRepository()
                 .AcquireLaunchLeaseAsync(
                     root,
                     admission,
@@ -171,7 +169,7 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         string installedVersion = Path.Combine(root, "versions", candidate.Package.Version.ToString());
         string packagePath = Path.Combine(
             candidate.Identity.SourceRoot,
-            candidate.Package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+            candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         Dictionary<string, (long Length, string Sha256)> expectedMembers =
             await ReadPackageMembersAsync(packagePath, candidate.Package.Version.ToString());
         Dictionary<string, (long Length, string Sha256)> actualMembers =

@@ -128,8 +128,8 @@ public sealed partial class ShellNavigationSystemTests
             static _ => { });
         string catalogMessage = blockedCatalog
             ? chinese
-                ? "Build 已阻擋：功能目錄無法使用。請開啟「訊息中心 > 系統活動」並按「重新整理」。"
-                : "Build is blocked: the capability catalog is unavailable. Open Message Center > System activity and select Refresh."
+                ? "無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。"
+                : "The capability catalog is unavailable.\nSelect Refresh under System activity in Message Center."
             : chinese
                 ? "目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。"
                 : "Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.";
@@ -303,11 +303,43 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Same(snapshot, diagnostics.Current);
     }
 
+    /// <summary>Filter changes replace the shared activity projection with the matching complete rows.</summary>
+    [Fact]
+    public void ActivityFilterChangesRefreshSharedProjection()
+    {
+        StubCatalog catalog = new();
+        MessageRewriteEnvironment environment = new(ExternalProcessorEnvironmentState.Unavailable);
+        SystemInformationService diagnostics = new("test", catalog, catalog, environment,
+            new StubRuntimeProbe(), new StubClock(), admissionStatus: new MessageRewriteAdmission());
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        MessageCenterViewModel center = new(() => text, diagnostics, environment,
+            new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
+            static _ => { });
+        center.ReportExportFailure();
+        IReadOnlyList<MessageCenterActivityItem> important = center.ActivityItems;
+        MessageCenterActivityItem[] warnings = [.. important.Where(row => row.IsWarning)];
+        MessageCenterActivityItem error = Assert.Single(important, row => row.IsError);
+        Assert.NotEmpty(warnings);
+        Assert.Same(important, center.ActivityItems);
+
+        center.ShowErrorActivityCommand.Execute(null);
+
+        Assert.Equal(error, Assert.Single(center.ActivityItems));
+        IReadOnlyList<MessageCenterActivityItem> errors = center.ActivityItems;
+        Assert.Same(errors, center.ActivityItems);
+        Assert.True(center.HasActivityItems);
+        Assert.False(center.HasNoActivityItems);
+        center.ShowWarningActivityCommand.Execute(null);
+        Assert.Equal(warnings, center.ActivityItems);
+        center.ShowImportantActivityCommand.Execute(null);
+        Assert.Equal(important, center.ActivityItems);
+    }
+
     /// <summary>Local-state technical text uses the same existing Debug disclosure as activity.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SaveDiagnosticsAreHiddenUntilDebugActivityIsExpanded(bool chinese)
+    public void SaveDiagnosticsStayInTooltipWhenDebugActivityIsExpanded(bool chinese)
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
@@ -317,26 +349,28 @@ public sealed partial class ShellNavigationSystemTests
         notice.ObserveSave(LocalStateSaveTarget.Preferences,
             new IOException("technical disk failure", unchecked((int)0x80070070)));
         notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new UnauthorizedAccessException("technical access failure"));
-        string expectedTooltip = chinese
-            ? "執行報告: 存取遭拒" + Environment.NewLine + "偏好設定: 磁碟空間不足"
-            : "Run reports: access denied" + Environment.NewLine + "Preferences: the disk is full";
+        string expectedTooltip = shell.Text.Format("LocalStateSaveAccessDeniedReason", shell.Text.LocalStateReportHistoryLabel)
+            + Environment.NewLine + shell.Text.Format("LocalStateSaveStorageFullReason", shell.Text.LocalStatePreferencesLabel);
 
         Assert.True(notice.IsVisible);
         Assert.False(shell.MessageCenter.IsDebugActivityExpanded);
         Assert.Equal(expectedTooltip, notice.DetailToolTip);
-        Assert.Equal(chinese ? "無法儲存：存取遭拒。目前的工作不受影響。"
-            : "Could not save: access denied. Your current work is not affected.", notice.Detail);
-        Assert.Equal((chinese ? "最近的工作未儲存" : "Recent work not saved") + " — " + notice.Detail,
-            notice.AccessibleStatus);
+        string expectedMessage = shell.Text.Format("LocalStateSaveAccessDeniedReason", shell.Text.LocalStateReportHistoryLabel);
+        Assert.Equal(expectedMessage.Split('\n', 2)[1], notice.Detail);
+        Assert.Equal(expectedMessage, notice.AccessibleStatus);
         Assert.DoesNotContain("technical", notice.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("technical", notice.AccessibleStatus, StringComparison.Ordinal);
         changed.Clear();
 
         shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
 
-        Assert.Contains(chinese ? "診斷資訊：執行報告: technical access failure"
-            : "Diagnostic: Run reports: technical access failure", notice.Detail, StringComparison.Ordinal);
-        Assert.Contains("technical disk failure", notice.Detail, StringComparison.Ordinal);
+        Assert.Equal(expectedMessage, notice.AccessibleStatus);
+        Assert.DoesNotContain("technical", notice.Detail, StringComparison.Ordinal);
+        Assert.Equal(shell.Text.Format("LocalStateSaveAccessDeniedReason", shell.Text.LocalStateReportHistoryLabel)
+            + Environment.NewLine + "technical access failure" + Environment.NewLine
+            + shell.Text.Format("LocalStateSaveStorageFullReason", shell.Text.LocalStatePreferencesLabel)
+            + Environment.NewLine + "technical disk failure", notice.DetailToolTip);
+        Assert.Contains("technical disk failure", notice.DetailToolTip, StringComparison.Ordinal);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.Detail), changed);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.DetailToolTip), changed);
         shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
@@ -346,13 +380,13 @@ public sealed partial class ShellNavigationSystemTests
         notice.Detach();
     }
 
-    /// <summary>Redirected-folder context stays in the tooltip in both disclosure states and languages.</summary>
+    /// <summary>Redirected-folder messages match in both disclosure states and omit launch speculation.</summary>
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(true, true)]
-    public void RedirectedSaveExplainsPackagedLaunchOnlyInTooltip(bool chinese, bool debug)
+    public void RedirectedSaveKeepsActionableCopyWithoutLaunchSpeculation(bool chinese, bool debug)
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
@@ -364,15 +398,11 @@ public sealed partial class ShellNavigationSystemTests
         notice.ObserveSave(LocalStateSaveTarget.Preferences,
             new IOException("technical redirect failure", unchecked((int)0x8007112B)));
 
-        string help = chinese ? "（通常是從其他已封裝的 app 啟動 NFC）"
-            : "(usually when NFC is launched from another packaged app)";
-        string reason = debug ? "technical redirect failure" : chinese
-            ? "Windows 轉向了 NFC 的本機狀態資料夾。請直接啟動 NFC"
-            : "Windows redirected NFC's local state folder. Launch NFC directly";
-        Assert.Equal((chinese ? "偏好設定: " : "Preferences: ") + reason + Environment.NewLine + help,
-            notice.DetailToolTip);
-        Assert.DoesNotContain(help, notice.Detail, StringComparison.Ordinal);
-        Assert.DoesNotContain(help, notice.AccessibleStatus, StringComparison.Ordinal);
+        Assert.Equal(debug ? shell.Text.LocalStateSaveRedirectedReason + Environment.NewLine + "technical redirect failure"
+            : shell.Text.LocalStateSaveRedirectedReason, notice.DetailToolTip);
+        Assert.Equal(shell.Text.LocalStateSaveRedirectedReason, notice.AccessibleStatus);
+        Assert.DoesNotContain("technical", notice.Detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("usually", notice.DetailToolTip, StringComparison.Ordinal);
         Assert.False(notice.IsRetryAvailable);
         notice.ObserveSave(LocalStateSaveTarget.Preferences, null);
         Assert.Empty(notice.DetailToolTip);

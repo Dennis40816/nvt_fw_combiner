@@ -1,4 +1,5 @@
-using NvtFwCombiner.Application.VersionManagement;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -56,7 +57,7 @@ public sealed partial class VersionManagementSettingsTests
         {
             SelfTestGate = gate,
             SelfTestStarted = started,
-            SelfTestResult = new(UpdateSourceRegistryLoadIssue.InvalidManifest, []),
+            SelfTestResult = await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.InvalidManifest),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -89,19 +90,7 @@ public sealed partial class VersionManagementSettingsTests
         const string privateSource = @"C:\Users\operator\private-update-root";
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
         {
-            SelfTestResult = new(
-                UpdateSourceRegistryLoadIssue.None,
-                [new(
-                    privateSource,
-                    UpdateSourceRegistryEntryStatus.Latest,
-                    UpdateCatalogLoadIssue.None,
-                    ManagedVersionInstallIssue.None,
-                    ManagedAppVersion.Parse("0.10.6"),
-                    isVerified: true)],
-                [
-                    new(1, UpdateSourceRegistryLoadIssue.None, 8, IsSelected: true),
-                    new(2, UpdateSourceRegistryLoadIssue.None, 7, IsSelected: false),
-                ]),
+            SelfTestResult = await VersionSelfTestCases.VerifiedAsync(privateSource, "0.10.6"),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -130,19 +119,19 @@ public sealed partial class VersionManagementSettingsTests
         const string selected = "Backup 1: revision 8 selected";
         const string unavailable = " · Latest: source folder is unavailable";
 
-        await AssertStatusAsync(VersionSelfTestCases.MissingRegistry,
+        await AssertStatusAsync(await VersionSelfTestCases.MissingRegistry,
             "Self-test failed: the fixed Registry file is missing. " + missing + "Backup 1: the fixed Registry request timed out");
-        await AssertStatusAsync(VersionSelfTestCases.StateUnavailable,
+        await AssertStatusAsync(await VersionSelfTestCases.StateUnavailable,
             "Self-test failed: the durable version state is unavailable. " + missing + selected);
-        await AssertStatusAsync(VersionSelfTestCases.Rollback,
+        await AssertStatusAsync(await VersionSelfTestCases.Rollback,
             "Self-test failed: the selected Registry revision is older than the last accepted revision. " +
             missing + "Backup 1: stale revision 7 (accepted 8)");
-        await AssertStatusAsync(VersionSelfTestCases.Unverified,
+        await AssertStatusAsync(await VersionSelfTestCases.Unverified,
             "Self-test failed: 0/1 automatic sources verified. " + missing + selected + unavailable);
-        await AssertStatusAsync(VersionSelfTestCases.Partial,
+        await AssertStatusAsync(await VersionSelfTestCases.Partial,
             "Self-test needs attention: 1/2 automatic sources verified. " + missing + selected + unavailable +
             " · Available: version 0.10.6 verified");
-        await AssertStatusAsync(VersionSelfTestCases.Partial,
+        await AssertStatusAsync(await VersionSelfTestCases.Partial,
             "自我測試需要注意：1/2 個自動來源驗證成功。 主要: 找不到固定 Registry 檔案 · 備援 1：已選用版本 8 · 最新：來源資料夾無法使用 · 可用：版本 0.10.6 驗證成功",
             "Traditional Chinese");
     }
@@ -168,7 +157,7 @@ public sealed partial class VersionManagementSettingsTests
     {
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
         {
-            SelfTestResult = new(UpdateSourceRegistryLoadIssue.NotConfigured, []),
+            SelfTestResult = await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.NotConfigured),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -209,7 +198,7 @@ public sealed partial class VersionManagementSettingsTests
     {
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
         {
-            SelfTestResult = new(issue, []),
+            SelfTestResult = await VersionSelfTestCases.FailureAsync(issue),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),

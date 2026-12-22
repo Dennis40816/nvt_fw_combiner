@@ -43,7 +43,21 @@ internal sealed partial class OutputLayoutPanelPresenter
             OutputLayoutVisuals.Resource(size, Run.ForegroundProperty, "NfcMemoryTextSecondaryBrush");
             capacity.Inlines.Add(size);
         }
-        Find<TextBlock>("LayoutDevice").Text = model?.DeviceLabel;
+        TextBlock device = Find<TextBlock>("LayoutDevice");
+        if (model?.Layout?.BlankFillByte is { } fill && fill != 0xFF)
+        {
+            device.Text = null;
+            device.Inlines!.Clear();
+            device.Inlines.Add(new Run(model.DeviceLabel + " · Fill "));
+            var value = new Run(FormattableString.Invariant($"0x{fill:X2}")) { FontSize = 10 };
+            OutputLayoutVisuals.Resource(value, Run.FontFamilyProperty, "NfcTechnicalFontFamily");
+            device.Inlines.Add(value);
+        }
+        else
+        {
+            device.Inlines!.Clear();
+            device.Text = model?.DeviceLabel;
+        }
         TextBlock issues = Find<TextBlock>("LayoutIssues");
         issues.Text = model is { BlockingInputIssueCount: > 0 }
             ? Text.Shell.FormatBlockedByInputIssues(model.BlockingInputIssueCount)
@@ -105,37 +119,26 @@ internal sealed partial class OutputLayoutPanelPresenter
         RefreshIssueSelection();
         StackPanel problems = Find<StackPanel>("LayoutProblems");
         problems.Children.Clear();
-        var listed = new HashSet<string>(StringComparer.Ordinal);
-        foreach (OutputLayoutNodeViewModel root in _tree.Nodes)
+        foreach (OutputLayoutProblemRow row in OutputLayoutProblemRow.Create(_tree.Nodes, Text.Shell))
         {
-            foreach (OutputLayoutNodeViewModel node in root.Children.Count > 0 ? root.Children : [root])
+            OutputLayoutNodeViewModel node = row.Node;
+            var button = new Button
             {
-                if (!node.HasProblem && !node.HasWarning) { continue; }
-                string overlap = node.Problems.FirstOrDefault(fact => fact.Label == Text.Shell.Get("OutputLayoutOverlap"))?.Value ?? string.Empty;
-                string other = node.Problems.FirstOrDefault(fact => fact.Label == Text.Shell.Get("OutputLayoutWith"))?.Value ?? string.Empty;
-                string[] sides = [node.DisplayName, other];
-                Array.Sort(sides, StringComparer.Ordinal);
-                if (overlap.Length > 0 && !listed.Add(overlap + string.Join("|", sides))) { continue; }
-                string detail = overlap.Length > 0 ? overlap + " · " + Text.Shell.Format("OutputLayoutAnd", sides[0], sides[1])
-                    : node.DisplayName + " · " + node.ProblemLabel;
-                var button = new Button
+                Classes = { "outputLayoutProblem" },
+                Content = new StackPanel
                 {
-                    Classes = { "outputLayoutProblem" },
-                    Content = new StackPanel
+                    Children =
                     {
-                        Children =
-                        {
-                            new TextBlock { Text = node.ProblemLabel, FontSize = 12, FontWeight = FontWeight.SemiBold },
-                            OutputLayoutVisuals.Text(detail, "layoutNodeAddress"),
-                        },
+                        new TextBlock { Text = node.ProblemLabel, FontSize = 12, FontWeight = FontWeight.SemiBold },
+                        OutputLayoutVisuals.Text(row.Detail, "layoutNodeAddress"),
                     },
-                    HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
-                };
-                if (node.HasProblem) { OutputLayoutVisuals.Resource(button, Button.ForegroundProperty, "NfcCriticalBorderBrush"); }
-                OutputLayoutVisuals.Name(button, node.AccessibleName, "OutputLayout.Problem." + node.Id);
-                button.Click += (_, _) => { _tree.OpenPath = root.Id == node.Id ? [root.Id] : [root.Id, node.Id]; };
-                problems.Children.Add(button);
-            }
+                },
+                HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
+            };
+            if (node.HasProblem) { OutputLayoutVisuals.Resource(button, Button.ForegroundProperty, "NfcCriticalBorderBrush"); }
+            OutputLayoutVisuals.Name(button, node.AccessibleName, "OutputLayout.Problem." + node.Id);
+            button.Click += (_, _) => { _tree.OpenPath = row.OpenPath; };
+            problems.Children.Add(button);
         }
         issues.IsVisible = problems.Children.Count == 0;
         Find<Border>("LayoutProblemSummary").IsVisible = issues.IsVisible;

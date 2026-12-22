@@ -1,3 +1,7 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
+using ManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupCoordinator;
 using System.Collections.Immutable;
 using Nvt.Core.Processes;
 using ManagedInstallationLayout = Nvt.Core.Launcher.Integration.ManagedInstallationLayout;
@@ -10,7 +14,6 @@ using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Domain.Firmware;
@@ -22,6 +25,13 @@ using NvtFwCombiner.Infrastructure.Shell;
 using NvtFwCombiner.Infrastructure.Time;
 using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using IApplicationReadySignal = Nvt.Core.Launcher.Coordination.IApplicationReadySignal;
+using IInheritedManagedProcessLifetimeCapture = Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
+using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Bootstrap;
 
@@ -364,7 +374,7 @@ public sealed partial class CompositionHostServices
         ManagedAppVersion version = ManagedAppVersion.Parse(applicationVersion);
         string root = managedRoot ?? ManagedInstallationLayout.ResolveManagedRoot(AppContext.BaseDirectory);
         string exactStatePath = statePath ?? JsonVersionManagerStateStore.GetDefaultPath();
-        return new VersionManagementExperience(
+        return CoreExperienceDependencies.CreateExperience(
             version,
             root,
             new JsonVersionManagerStateStore(exactStatePath),

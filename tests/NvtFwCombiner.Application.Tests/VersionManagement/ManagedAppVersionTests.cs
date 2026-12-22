@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -44,18 +44,13 @@ public sealed class ManagedAppVersionTests
         Assert.Equal(default, version);
     }
 
-    /// <summary>The throwing parser reports a malformed public version as a format error.</summary>
-    [Fact]
-    public void ParseRejectsMalformedVersion()
+    /// <summary>The throwing parser rejects malformed and development versions as format errors.</summary>
+    [Theory]
+    [InlineData("v1.0.0")]
+    [InlineData("1.3.0-g.0")]
+    public void ParseRejectsMalformedOrDevelopmentVersion(string value)
     {
-        _ = Assert.Throws<FormatException>(() => _ = ManagedAppVersion.Parse("v1.0.0"));
-    }
-
-    /// <summary>Development versions remain invalid at the stable runtime admission boundary.</summary>
-    [Fact]
-    public void ParseRejectsDevelopmentVersion()
-    {
-        _ = Assert.Throws<FormatException>(() => _ = ManagedAppVersion.Parse("1.3.0-g.0"));
+        _ = Assert.Throws<FormatException>(() => _ = ManagedAppVersion.Parse(value));
     }
 
     /// <summary>Managed identity comes from build metadata while informational versions remain intact.</summary>

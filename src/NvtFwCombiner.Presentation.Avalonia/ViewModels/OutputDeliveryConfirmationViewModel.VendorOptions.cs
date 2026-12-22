@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class OutputDeliveryConfirmationViewModel
@@ -18,7 +20,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         }
         long difference = length - currentLength;
         return $"{FormatOutputMagnitude(currentLength)} {(difference >= 0 ? "+" : "−")} " +
-            $"{FormatInputBytes(Math.Abs(difference))} ({FormatInputBytes(length)})";
+            string.Format(CultureInfo.CurrentCulture, "{0:N0} B ({1})", Math.Abs(difference), FormatInputBytes(length));
     }
 
     private void NotifyVendorOptions()

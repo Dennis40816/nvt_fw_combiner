@@ -1,6 +1,4 @@
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
@@ -38,7 +36,7 @@ public sealed class ToolchainConfigurationHostTests
         CompositionHostServices host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(static (_, _) =>
                 ValueTask.FromResult(new ExternalProcessorRuntimeEnvironment(
-                    null, new StubReadiness(), 0))),
+                    null, new UnsupportedReadinessProvider(), 0))),
             loadPolicy: null,
             localStateDirectory: IsolatedLocalState.CreateDirectory(),
             toolchainConfiguration: session);
@@ -78,17 +76,6 @@ public sealed class ToolchainConfigurationHostTests
             throw new NotSupportedException();
         }
         public ValueTask<IReadOnlyList<ToolchainRuntimeCandidateInspection>> DetectAsync(CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-    }
-
-    private sealed class StubReadiness : IRuntimeDependencyReadinessProvider
-    {
-        public ValueTask<RuntimeDependencyReadinessSnapshot> RefreshAsync(
-            RuntimeDependencyReadinessRequest request,
-            long generation,
-            CancellationToken cancellationToken)
         {
             throw new NotSupportedException();
         }

@@ -18,6 +18,3 @@ public abstract record RuleValue
 
 /// <summary>A localization key and unformatted typed arguments; never executable policy.</summary>
 public sealed record UiPortMessage(string Code, ImmutableDictionary<string, RuleValue> Arguments);
-
-/// <summary>A field-local issue with a stable code and localization arguments.</summary>
-public sealed record UiPortFieldIssue(string FieldId, UiPortMessage Message);

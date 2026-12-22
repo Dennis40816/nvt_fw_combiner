@@ -1,4 +1,4 @@
-using NvtFwCombiner.Application.VersionManagement;
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 

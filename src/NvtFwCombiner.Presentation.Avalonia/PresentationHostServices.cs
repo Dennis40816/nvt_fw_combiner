@@ -1,3 +1,5 @@
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Diagnostics;
@@ -6,7 +8,7 @@ using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Application.UserScripts;
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 

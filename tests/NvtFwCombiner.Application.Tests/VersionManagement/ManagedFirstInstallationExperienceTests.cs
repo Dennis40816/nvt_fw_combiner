@@ -1,4 +1,7 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Setup;
+using NvtFwCombiner.TestSupport;
+using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
+using ManagedInstallationRootStatus = Nvt.Core.Launcher.Setup.ManagedInstallationRootStatus;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -93,40 +96,6 @@ public sealed partial class ManagedFirstInstallationExperienceTests
                 "writer-release:2",
             ],
             state.Events);
-    }
-
-    /// <summary>Determinate progress is stage-local, bounded, and owns the sole percentage.</summary>
-    [Fact]
-    public void FirstInstallationProgressRejectsInvalidCountersAndCalculatesOnePercent()
-    {
-        var progress = new ManagedFirstInstallationProgress(
-            ManagedFirstInstallationProgressStage.ReadingPackage,
-            42,
-            100);
-
-        Assert.Equal(42, progress.Percent);
-        Assert.Null(ManagedFirstInstallationProgress.Indeterminate(
-            ManagedFirstInstallationProgressStage.RevalidatingSource).Percent);
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ManagedFirstInstallationProgress(
-            ManagedFirstInstallationProgressStage.ReadingPackage,
-            -1,
-            100));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ManagedFirstInstallationProgress(
-            ManagedFirstInstallationProgressStage.ReadingPackage,
-            1,
-            null));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ManagedFirstInstallationProgress(
-            ManagedFirstInstallationProgressStage.ReadingPackage,
-            101,
-            100));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ManagedFirstInstallationProgress(
-            ManagedFirstInstallationProgressStage.ReadingPackage,
-            0,
-            0));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ManagedFirstInstallationProgress(
-            (ManagedFirstInstallationProgressStage)999,
-            0,
-            null));
     }
 
     /// <summary>The one install owner preserves measured materializer progress and stage order.</summary>
@@ -326,14 +295,6 @@ public sealed partial class ManagedFirstInstallationExperienceTests
         Assert.Equal(1, materializer.Transaction.RecordLaunchCount);
         Assert.Equal(0, handoff.StartCount);
         Assert.Equal(0, materializer.Transaction.CompleteCount);
-    }
-
-    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
-    {
-        public void Report(T value)
-        {
-            report(value);
-        }
     }
 
     private sealed class ThrowingProgress<T> : IProgress<T>

@@ -1,17 +1,33 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
+/// <summary>The rule file action retained by the caller for a failed interaction.</summary>
+internal enum RuleFileAction
+{
+    Open,
+    Save,
+    SaveAs,
+}
+
 internal sealed partial class MergeIssuePresentationViewModel
 {
-    internal string? RuleIssueCode { get; private set; }
+    public string? RuleIssueCode { get; private set; }
     private Func<ShellTextResources, string>? _ruleMessage;
-    private string? InitializerMessage { get; set; }
+    private string? InitializerCode { get; set; }
     public string RuleIssueMessage => _ruleMessage?.Invoke(Text) ?? string.Empty;
     public bool HasRuleIssue => _ruleMessage is not null;
-    public string GeneralMergeInitializerIssueMessage => InitializerMessage ?? string.Empty;
+    public string GeneralMergeInitializerIssueMessage => InitializerCode switch
+    {
+        null => string.Empty,
+        GeneralMergeInitializerIssueCodes.CapacityInvalid => Text.Format("InitializerCapacityInvalid", _merge?.GeneralMergeOutputLength),
+        GeneralMergeInitializerIssueCodes.CapacityUnsupported => Text.Format("InitializerCapacityUnsupported", _merge?.GeneralMergeOutputLength, GeneralMergeOutputInitializer.MaximumCapacity),
+        GeneralMergeInitializerIssueCodes.FillByteInvalid => Text.Format("InitializerFillByteInvalid", _merge?.GeneralMergeOutputFillByte),
+        _ => Text.Format("InitializerCapacityInvalid", _merge?.GeneralMergeOutputLength),
+    };
 
     public bool HasGeneralMergeInitializerIssue => !string.IsNullOrEmpty(GeneralMergeInitializerIssueMessage);
 
@@ -22,15 +38,22 @@ internal sealed partial class MergeIssuePresentationViewModel
         NotifyRuleMessage();
     }
 
+    internal void SetRuleActionFailure(RuleFileAction action, string? path)
+    {
+        SetRuleMessage("saved-rule.action.failed", text => text.GetRuleActionFailure(action, path));
+    }
+
     private void NotifyRuleMessage()
     {
         OnPropertyChanged(nameof(RuleIssueMessage));
+        OnPropertyChanged(nameof(RuleIssueCode));
         OnPropertyChanged(nameof(HasRuleIssue));
     }
 
     internal void RefreshRuleText()
     {
         NotifyRuleMessage();
+        OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
         foreach (GeneralMergeMappingViewModel mapping in _merge?.GeneralMergeMappings ?? [])
         {
             if (mapping.NeedsSlotFile) { ApplyMissingSlot(mapping); }
@@ -44,7 +67,7 @@ internal sealed partial class MergeIssuePresentationViewModel
 
     internal void AcceptGeneralDraft(GeneralMergeDraftPreparation? preparation)
     {
-        InitializerMessage = preparation?.Initializer.Issue?.Message;
+        InitializerCode = preparation?.Initializer.Issue?.Code;
         OnPropertyChanged(nameof(GeneralMergeInitializerIssueMessage));
         OnPropertyChanged(nameof(HasGeneralMergeInitializerIssue));
         SetRuleMessage(null, null);

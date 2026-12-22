@@ -924,7 +924,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         if (execution)
         {
             int acquisitions = 0;
-            var destinations = new RejectedFormatDestination();
+            AbMergeCliCommandTests.CliRefusalDestinations destinations = new("Rejected format must not prepare an output destination.");
             var executor = new CompositionExecutionExperience(host.Catalog, destinations, () =>
             {
                 acquisitions++;
@@ -1266,17 +1266,6 @@ public sealed partial class AbMergeFormatRuntimeTests
 
         Assert.False(prepared.Succeeded);
         Assert.Contains(prepared.Issues, issue => issue.Code == expectedCode);
-    }
-
-    private sealed class RejectedFormatDestination : ICompositionExecutionDestinationProvider
-    {
-        internal int Calls { get; private set; }
-
-        public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
-        {
-            Calls++;
-            throw new InvalidOperationException("Rejected format must not prepare an output destination.");
-        }
     }
 
     // An operation that ends before signalling entry reports its own failure instead of leaving the test waiting.

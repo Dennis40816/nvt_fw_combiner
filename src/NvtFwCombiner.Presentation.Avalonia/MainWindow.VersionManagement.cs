@@ -1,7 +1,9 @@
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using ManagedApplicationStartupResult = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupResult;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 

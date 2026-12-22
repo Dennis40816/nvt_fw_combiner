@@ -24,7 +24,8 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
         _text = text ?? ShellTextResources.For(ShellLanguage.English);
     }
 
-    public string MappingId { get; }
+    /// <summary>The binding name that scripts and issues use. It follows the row's place in the list.</summary>
+    public string MappingId { get; private set; }
 
     public int Index { get; private set; }
 
@@ -101,11 +102,18 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
         _zeroPaddedRange = HexTextInputBehavior.KeepsAddressValue(oldValue, newValue) ? propertyName : null;
     }
 
-    /// <summary>Updates the one-based display index after rows are added or removed.</summary>
-    public void SetIndex(int index)
+    /// <summary>Updates the one-based display index and the binding name after rows are removed.</summary>
+    public void SetPosition(int index, string mappingId)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(mappingId);
+
         Index = index;
         OnPropertyChanged(nameof(Index));
+        if (!StringComparer.Ordinal.Equals(MappingId, mappingId))
+        {
+            MappingId = mappingId;
+            OnPropertyChanged(nameof(MappingId));
+        }
     }
 
     /// <summary>Projects the current Application-owned selected-file result.</summary>

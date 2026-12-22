@@ -43,7 +43,8 @@
         </Button>
       </Grid>
       <Border Classes="firmwareSlotFact error" Padding="8,6"
-          IsVisible="{Binding Issues.HasRuleIssue}" AutomationProperties.LiveSetting="Assertive">
+          IsVisible="{Binding Issues.HasRuleIssue}" AutomationProperties.LiveSetting="Assertive"
+          ToolTip.Tip="{Binding Issues.RuleIssueCode}">
         <TextBlock Text="{Binding Issues.RuleIssueMessage}" TextWrapping="Wrap" />
       </Border>
       <ItemsControl Classes="mergeMappings" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"

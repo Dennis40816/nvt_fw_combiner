@@ -87,22 +87,41 @@ public interface IVendorOptionsSession
     /// </summary>
     IReadOnlyList<VendorCapability> Capabilities { get; }
 
+    /// <summary>The accepted Base's inspected footer, or null when no Base footer is present.</summary>
+    Domain.Firmware.Integrity.VendorFooterIntent? BaseFooter { get; }
+
+    /// <summary>Publishes the accepted Base observation without changing the user's footer choice.</summary>
+    void SetBaseFooter(Domain.Firmware.Integrity.VendorFooterIntent? footer);
+
+    /// <summary>Suppresses explicit and Base footers for this run; new sessions default to false.</summary>
+    bool DisableFooter { get; set; }
+
     /// <summary>Projects the delivery filename through the host's declared vendor naming owner.</summary>
     string ResolveOutputFileName(string fileName)
     {
         return fileName;
     }
 
-    /// <summary>Captures the selected, available footer method for one run.</summary>
+    /// <summary>
+    /// Captures the selected, available footer method for one run: an enabled footer, or another method chosen
+    /// on the Base's own footer, which needs no switch.
+    /// </summary>
     Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent
     {
         get
         {
-            VendorCapability? footer = Capabilities.FirstOrDefault(static capability =>
+            static bool Enabled(VendorCapability capability)
+            {
+                return capability.Settings.Any(static setting =>
+                    setting is VendorToggleSetting { Id: VendorFooterOptionIds.Enabled, Value: true });
+            }
+
+            VendorCapability? footer = Capabilities.FirstOrDefault(capability =>
                 capability is { IsAvailable: true, TypeId: VendorFooterOptionIds.TypeId } &&
-                capability.Settings.Any(static setting => setting is VendorToggleSetting { Id: VendorFooterOptionIds.Enabled, Value: true }));
+                (capability.Id == BaseFooter?.CapabilityId || Enabled(capability)));
             return SelectedVendor is { } vendor && footer?.Settings.OfType<VendorChoiceSetting>()
-                .FirstOrDefault(static setting => setting.Id == VendorFooterOptionIds.Method)?.Value is { } method
+                .FirstOrDefault(static setting => setting.Id == VendorFooterOptionIds.Method)?.Value is { } method &&
+                (Enabled(footer) || (vendor.Id == BaseFooter?.VendorId && method != BaseFooter.Algorithm))
                 ? new(vendor.Id, footer.Id, method) : null;
         }
     }

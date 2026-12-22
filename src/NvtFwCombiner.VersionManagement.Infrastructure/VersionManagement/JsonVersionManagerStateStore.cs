@@ -1,15 +1,17 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Nvt.Core.IO;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
+using P = Nvt.Core.Launcher.Persistence;
+using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
 /// <summary>Strict atomic JSON adapter for separate launcher state v1.</summary>
 public sealed class JsonVersionManagerStateStore :
-    IVersionManagerStateStore,
-    IManagedSetupRecoveryStateReader
+    Recovery.IManagedSetupRecoveryStateStore,
+    Recovery.IManagedSetupRecoveryStateReader
 {
     /// <summary>The launcher-state file name under per-user local application data.</summary>
     public const string StateFileName = "version-manager.v1.json";
@@ -28,15 +30,15 @@ public sealed class JsonVersionManagerStateStore :
     };
     private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
     private readonly bool _allowUnboundSeedTemplate;
-    private readonly string _path;
+    private readonly P.VersionManagerStateFile _file;
 
     /// <summary>Creates a state store at an explicit executable-owned location.</summary>
     /// <param name="path">Exact state-file path.</param>
     /// <param name="allowUnboundSeedTemplate">Whether this store is exclusively writing a packaged unbound seed template.</param>
     public JsonVersionManagerStateStore(string path, bool allowUnboundSeedTemplate = false)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _path = Path.GetFullPath(path);
+        _file = new(path, MaximumStateBytes);
+        StatePathIdentity = _file.StatePathIdentity;
         _allowUnboundSeedTemplate = allowUnboundSeedTemplate;
     }
 
@@ -60,15 +62,15 @@ public sealed class JsonVersionManagerStateStore :
     }
 
     /// <inheritdoc />
-    string IManagedSetupRecoveryStateReader.StatePathIdentity => _path;
+    public string StatePathIdentity { get; }
 
     /// <inheritdoc />
-    public ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
+    public ValueTask<P.VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
         TimeSpan waitTimeout,
         CancellationToken cancellationToken)
     {
-        return FileSystemVersionManagerWriteLease.TryAcquireAsync(
-            _path,
+        return P.FileSystemVersionManagerWriteLease.TryAcquireAsync(
+            StatePathIdentity,
             waitTimeout,
             cancellationToken);
     }
@@ -76,16 +78,13 @@ public sealed class JsonVersionManagerStateStore :
     /// <inheritdoc />
     public async ValueTask<VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
     {
-        if (!File.Exists(_path))
+        if (!File.Exists(StatePathIdentity))
         {
             return Failure(VersionManagerStateLoadIssue.Missing);
         }
         try
         {
-            byte[]? bytes = await ManagedPathSafety.ReadBoundedFileAsync(
-                _path,
-                MaximumStateBytes,
-                cancellationToken).ConfigureAwait(false);
+            byte[]? bytes = await _file.ReadAsync(cancellationToken).ConfigureAwait(false);
             if (bytes is null)
             {
                 return Failure(VersionManagerStateLoadIssue.Invalid);
@@ -138,11 +137,7 @@ public sealed class JsonVersionManagerStateStore :
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
             document,
             JsonContext.VersionManagerStateDocument);
-        if (bytes.Length > MaximumStateBytes)
-        {
-            throw new InvalidOperationException("Version-manager state exceeds its bounded size.");
-        }
-        await AtomicOutput.WriteBytesAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
+        await _file.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
     }
 
     private static VersionManagerState? Project(VersionManagerStateDocument document)
@@ -154,7 +149,7 @@ public sealed class JsonVersionManagerStateStore :
             if (admission is null ||
                 !ManagedAppVersion.TryParse(admission.Version, out ManagedAppVersion version) ||
                 string.IsNullOrWhiteSpace(admission.AdmissionIdentity) ||
-                !UpdateSourceRegistrySnapshot.IsLowerSha256(admission.ReleaseManifestSha256))
+                !ContractValidation.IsLowerHex(admission.ReleaseManifestSha256, 64))
             {
                 return null;
             }
@@ -194,7 +189,7 @@ public sealed class JsonVersionManagerStateStore :
                 mutationDocument.Admission is not { } admissionDocument ||
                 !ManagedAppVersion.TryParse(admissionDocument.Version, out ManagedAppVersion mutationVersion) ||
                 string.IsNullOrWhiteSpace(admissionDocument.AdmissionIdentity) ||
-                !UpdateSourceRegistrySnapshot.IsLowerSha256(admissionDocument.ReleaseManifestSha256))
+                !ContractValidation.IsLowerHex(admissionDocument.ReleaseManifestSha256, 64))
             {
                 return null;
             }

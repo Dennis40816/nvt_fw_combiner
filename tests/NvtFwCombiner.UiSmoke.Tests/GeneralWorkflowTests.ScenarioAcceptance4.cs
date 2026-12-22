@@ -46,16 +46,16 @@ public sealed partial class GeneralWorkflowTests
         Assert.True(host.Shell.Merge.CanBuildMerge, host.Shell.Merge.MergeReadinessStatus);
     }
 
-    /// <summary>Initializer failures display the unchanged Application refusal in the real window.</summary>
+    /// <summary>Initializer failures display a localized sentence in the real window.</summary>
     [AvaloniaTheory]
-    [InlineData("0", "0xFF", "Customized Merge output length must be a positive byte count.")]
-    [InlineData("2147483648", "0xFF", "Customized Merge output length exceeds the supported in-memory composition size.")]
-    [InlineData("0x40000", "0x100", "Customized Merge fill byte must be a hexadecimal or decimal value from 0x00 through 0xFF.")]
-    public async Task GeneralMergeInvalidInitializerShowsVisibleDiagnosis(string capacity, string fill, string message)
+    [InlineData("0", "0xFF", "InitializerCapacityInvalid")]
+    [InlineData("2147483648", "0xFF", "InitializerCapacityUnsupported")]
+    [InlineData("0x40000", "0x100", "InitializerFillByteInvalid")]
+    public async Task GeneralMergeInvalidInitializerShowsVisibleDiagnosis(string capacity, string fill, string messageKey)
     {
         ArgumentNullException.ThrowIfNull(capacity);
         ArgumentNullException.ThrowIfNull(fill);
-        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(messageKey);
         using var workspace = TempWorkspace.Create();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadGeneralAsync(workspace);
@@ -64,6 +64,11 @@ public sealed partial class GeneralWorkflowTests
         host.Shell.Merge.GeneralMergeOutputFillByte = fill;
         await host.SettleAsync();
 
+        string message = host.Shell.Merge.Text.Format(messageKey,
+            messageKey == "InitializerFillByteInvalid" ? host.Shell.Merge.GeneralMergeOutputFillByte : host.Shell.Merge.GeneralMergeOutputLength,
+            GeneralMergeOutputInitializer.MaximumCapacity);
+        Assert.Equal(message, host.Shell.Merge.Issues.GeneralMergeInitializerIssueMessage);
+        Assert.Equal(3, message.Split('\n').Length);
         Assert.Contains(host.Window.GetVisualDescendants().OfType<TextBlock>(),
             text => text.IsEffectivelyVisible && text.Text == message);
         Assert.False(host.Shell.Merge.CanBuildMerge);

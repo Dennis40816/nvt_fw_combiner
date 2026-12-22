@@ -17,31 +17,19 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 root,
                 admissionContext);
         return admission.IsValid
-            ? ProjectMappings(root, admission.ParentBinding!)
+            ? ProjectMappings(root, admission.ParentBinding!, admission.Rule!)
             : Failed(admission.Issues);
     }
 
     private static SavedRuleV2InspectionResult ProjectMappings(
         JsonElement root,
-        SavedRuleV2ParentBinding parentBinding)
+        SavedRuleV2ParentBinding parentBinding,
+        SavedRuleV2AdmittedGeneralMergeRule rule)
     {
         List<SavedRuleValidationIssue> issues = [];
-        string ruleId = ReadRequiredString(
-            root,
-            "ruleId",
-            "$.ruleId",
-            issues);
-        string ruleVersion = ReadRequiredString(
-            root,
-            "ruleVersion",
-            "$.ruleVersion",
-            issues);
-        GeneralMappingDraftRow[] rows = ReadMappings(
-            root,
-            ReadSlotTemplateIds(root, issues),
-            ruleId,
-            ruleVersion,
-            issues);
+        string ruleId = rule.RuleId;
+        string ruleVersion = rule.RuleVersion;
+        GeneralMappingDraftRow[] rows = ReadMappings(rule, issues);
         if (issues.Count != 0)
         {
             return Failed(issues);
@@ -67,100 +55,23 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         }
     }
 
-    private static HashSet<string> ReadSlotTemplateIds(
-        JsonElement root,
-        List<SavedRuleValidationIssue> issues)
-    {
-        HashSet<string> result = new(StringComparer.Ordinal);
-        if (!root.TryGetProperty("slotTemplates", out JsonElement templates) ||
-            templates.ValueKind != JsonValueKind.Array)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.InputSlotTemplatesInvalid,
-                "Saved Rule v2 slotTemplates must be an array.",
-                "$.slotTemplates"));
-            return result;
-        }
-
-        int index = 0;
-        foreach (JsonElement template in templates.EnumerateArray())
-        {
-            string path = $"$.slotTemplates[{index++}]";
-            if (template.ValueKind != JsonValueKind.Object)
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.InputSlotTemplateInvalid,
-                    "Saved Rule v2 slot template must be an object.",
-                    path));
-                continue;
-            }
-
-            string id = ReadRequiredString(
-                template,
-                "slotTemplateId",
-                $"{path}.slotTemplateId",
-                issues);
-            if (id.Length > 0 && !result.Add(id))
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.InputSlotTemplateDuplicate,
-                    $"Saved Rule v2 slot template '{id}' is duplicated.",
-                    $"{path}.slotTemplateId"));
-            }
-        }
-
-        return result;
-    }
-
     private static GeneralMappingDraftRow[] ReadMappings(
-        JsonElement root,
-        IReadOnlySet<string> slotTemplateIds,
-        string ruleId,
-        string ruleVersion,
+        SavedRuleV2AdmittedGeneralMergeRule rule,
         List<SavedRuleValidationIssue> issues)
     {
         List<GeneralMappingDraftRow> rows = [];
-        if (!root.TryGetProperty(
-                "mappingFragments",
-                out JsonElement fragments) ||
-            fragments.ValueKind != JsonValueKind.Array)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.OperationFragmentsRequired,
-                "Saved Rule v2 mappingFragments must be an array.",
-                "$.mappingFragments"));
-            return [];
-        }
-
         int index = 0;
-        foreach (JsonElement fragment in fragments.EnumerateArray())
+        foreach ((JsonElement fragment, string sourceSlotId) in rule.Mappings)
         {
             string path = $"$.mappingFragments[{index++}]";
-            if (fragment.ValueKind != JsonValueKind.Object)
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.OperationFragmentInvalid,
-                    "Saved Rule v2 mapping fragment must be an object.",
-                    path));
-                continue;
-            }
-
             TryAddMapping(
                 fragment,
                 path,
-                slotTemplateIds,
-                ruleId,
-                ruleVersion,
+                sourceSlotId,
+                rule.RuleId,
+                rule.RuleVersion,
                 rows,
                 issues);
-        }
-
-        if (fragments.GetArrayLength() == 0)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.OperationFragmentsEmpty,
-                "Saved Rule v2 requires at least one Customized Merge mapping fragment.",
-                "$.mappingFragments"));
         }
 
         return [.. rows];
@@ -169,7 +80,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
     private static void TryAddMapping(
         JsonElement fragment,
         string path,
-        IReadOnlySet<string> slotTemplateIds,
+        string slotId,
         string ruleId,
         string ruleVersion,
         List<GeneralMappingDraftRow> rows,
@@ -224,11 +135,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 $"{path}.targetRegionId"));
         }
 
-        string slotId = ReadSourceSlotId(
-            fragment,
-            path,
-            slotTemplateIds,
-            issues);
         if (!TryReadRange(
                 fragment,
                 "sourceRange",
@@ -267,7 +173,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
             $"{path}.reason",
             issues);
         if (fragmentId.Length == 0 ||
-            slotId.Length == 0 ||
             operationKind != expectedOperationKind ||
             overlapPolicy != SavedRuleSchemaTokens.MappingOverlapReject ||
             targetRegionId != GeneralMergeIds.OutputRegionId ||
@@ -299,62 +204,6 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
                 $"Saved Rule v2 mapping '{fragmentId}' is invalid: {exception.Message}",
                 path));
         }
-    }
-
-    private static string ReadSourceSlotId(
-        JsonElement fragment,
-        string path,
-        IReadOnlySet<string> slotTemplateIds,
-        List<SavedRuleValidationIssue> issues)
-    {
-        if (!fragment.TryGetProperty(
-                "sourceSlot",
-                out JsonElement sourceSlot) ||
-            sourceSlot.ValueKind != JsonValueKind.Object)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.MappingRowSourceReference,
-                "Saved Rule v2 mapping requires sourceSlot.",
-                $"{path}.sourceSlot"));
-            return string.Empty;
-        }
-
-        string kind = ReadRequiredString(
-            sourceSlot,
-            "kind",
-            $"{path}.sourceSlot.kind",
-            issues);
-        string propertyName = kind switch
-        {
-            "rule-slot" => "slotTemplateId",
-            "parent-slot" => "slotId",
-            _ => string.Empty,
-        };
-        if (propertyName.Length == 0)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.MappingRowSourceReference,
-                "Saved Rule v2 sourceSlot.kind must be rule-slot or parent-slot.",
-                $"{path}.sourceSlot.kind"));
-            return string.Empty;
-        }
-
-        string slotId = ReadRequiredString(
-            sourceSlot,
-            propertyName,
-            $"{path}.sourceSlot.{propertyName}",
-            issues);
-        if (kind == "rule-slot" &&
-            slotId.Length > 0 &&
-            !slotTemplateIds.Contains(slotId))
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.MappingRowSourceSlotTemplateUnknown,
-                $"Saved Rule v2 mapping references undeclared slot template '{slotId}'.",
-                $"{path}.sourceSlot.{propertyName}"));
-        }
-
-        return slotId;
     }
 
 }

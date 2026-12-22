@@ -1,7 +1,40 @@
+using Nvt.Core.Launcher.Setup;
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Persistence;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using UpdateCatalogSnapshot = Nvt.Core.Launcher.Integration.UpdateCatalogSnapshot;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using VerifiedUpdateCandidate = Nvt.Core.Launcher.Contracts.VerifiedUpdateCandidate;
 using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using IImmutableBootstrapLeaseHandoff = Nvt.Core.Launcher.Transport.IImmutableBootstrapLeaseHandoff;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
+using IManagedDistributionPayloadSource = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadSource;
+using IManagedInstallationRootProbe = Nvt.Core.Launcher.Setup.IManagedInstallationRootProbe;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapAdmissionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionResult;
+using ImmutableBootstrapCompletionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionOutcome;
+using ImmutableBootstrapCompletionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionResult;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
+using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
+using ManagedDistributionPayloadCaptureResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadCaptureResult;
+using ManagedDistributionPayloadEntryAdmissionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadEntryAdmissionResult;
+using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
+using ManagedDistributionPayloadInspectionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadInspectionResult;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedInstallationRootObservation = Nvt.Core.Launcher.Setup.ManagedInstallationRootObservation;
+using ManagedInstallationRootStatus = Nvt.Core.Launcher.Setup.ManagedInstallationRootStatus;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -12,10 +45,12 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     internal const string HashB =
         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-    internal static readonly ManagedImmutableBootstrapIdentity Bootstrap = new(
-        "NvtFwCombiner.Bootstrap.exe",
-        1024,
-        HashB);
+    internal static readonly ManagedImmutableBootstrapIdentity Bootstrap =
+        ManagedImmutableBootstrapIdentity.Create(
+            NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.Product,
+            "NvtFwCombiner.Bootstrap.exe",
+            1024,
+            HashB);
 
     internal static ManagedFirstInstallationExperience Create(
         SequencedStateStore state,
@@ -41,6 +76,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
     internal static ManagedDistributionPayloadIdentity PayloadIdentity()
     {
         return new(
+            NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.MaximumSetupDescriptorBytes,
             ManagedAppVersion.Parse("1.0.4"),
             new string('c', 40),
             2048,
@@ -67,7 +103,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
                 "Release 1.0.4")]);
         UpdateCatalogVersionSnapshot package = Assert.IsType<UpdateCatalogSnapshot>(
             UpdateCatalogValidator.Validate(document).Snapshot).Versions[0];
-        var identity = new FreshInstallationCandidateIdentity(
+        FreshInstallationCandidateIdentity identity = new(
+            VersionManagementCoreLimits.Value.MaximumRegistryIdCharacters,
             "nvt-fw-combiner-production",
             1,
             HashA,
@@ -76,8 +113,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             HashB,
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
+            FreshInstallationSourceStatus.Latest,
+            package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,
             package.ReleaseManifestSha256);
@@ -185,7 +222,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
                     : LeaseIssue;
             if (issue != VersionManagerWriteLeaseIssue.None)
             {
-                return new((Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue)issue);
+                return new(issue);
             }
             CoreWriter writer = await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(
                 StatePath(), waitTimeout, cancellationToken);
@@ -276,6 +313,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             Assert.Equal(identity, expected);
             ManagedDistributionPayloadIdentity capturedIdentity = ReturnMismatchedCapture
                 ? new(
+                    NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.MaximumSetupDescriptorBytes,
                     identity.LauncherVersion,
                     new string('d', 40),
                     identity.LauncherSize,

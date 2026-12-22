@@ -1,3 +1,8 @@
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using ManagedApplicationStartupResult = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupResult;
+using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
 using Avalonia.Headless.XUnit;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -7,11 +12,16 @@ using Avalonia.Automation;
 using Avalonia.VisualTree;
 using System.Reflection;
 using System.Text;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using ApplicationReadySignalOutcome = Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome;
+using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
+using StableLauncherStartOutcome = Nvt.Core.Launcher.Transport.StableLauncherStartOutcome;
+using StableLauncherStartResult = Nvt.Core.Launcher.Transport.StableLauncherStartResult;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -1205,7 +1215,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };

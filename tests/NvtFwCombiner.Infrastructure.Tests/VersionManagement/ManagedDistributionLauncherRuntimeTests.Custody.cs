@@ -1,7 +1,18 @@
+using Nvt.Core.Launcher.Setup;
 using System.IO.Compression;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapAdmissionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionResult;
+using ImmutableBootstrapExitCodeCodec = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitCodeCodec;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
+using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -213,45 +224,6 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             ownedLease?.Dispose();
             installation.Dispose();
         }
-    }
-
-    /// <summary>A cancelled first clone duplicate is closed before control returns.</summary>
-    [Fact]
-    public async Task CloneCancellationClosesFirstPartialDuplicate()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return;
-        }
-
-        await using TemporaryRoot temporary = new();
-        string root = Path.Combine(temporary.Path, "held-root");
-        _ = Directory.CreateDirectory(root);
-        await File.WriteAllTextAsync(
-            Path.Combine(root, "payload.bin"),
-            "verified-payload",
-            TestContext.Current.CancellationToken);
-        WindowsStableCustodyResult acquired = WindowsStablePathCustody.TryAcquirePromotableTree(
-            root,
-            cancellationToken: TestContext.Current.CancellationToken);
-        using WindowsStablePathCustody original = Assert.IsType<WindowsStablePathCustody>(
-            acquired.Custody,
-            exactMatch: true);
-        Assert.True(acquired.IsAcquired);
-
-        using var cancellation = new CancellationTokenSource();
-        _ = Assert.Throws<OperationCanceledException>(() => original.TryClone(
-            _ => cancellation.Cancel(),
-            cancellation.Token));
-
-        original.Dispose();
-        WindowsStableCustodyResult reacquired = WindowsStablePathCustody.TryAcquireWritableParent(
-            root,
-            cancellationToken: TestContext.Current.CancellationToken);
-        using WindowsStablePathCustody replacement = Assert.IsType<WindowsStablePathCustody>(
-            reacquired.Custody,
-            exactMatch: true);
-        Assert.True(reacquired.IsAcquired);
     }
 
     /// <summary>Exclusive transaction custody blocks a competing marker handle before completion.</summary>

@@ -1,3 +1,5 @@
+using Nvt.Core.Launcher.Integration;
+
 namespace NvtFwCombiner.Application.VersionManagement;
 
 /// <summary>Stable configured-folder catalog validation issue.</summary>
@@ -33,106 +35,8 @@ public enum UpdateCatalogIssueCode
     InvalidNotificationPolicy,
 }
 
-/// <summary>Closed effective policy for background update notification.</summary>
-public enum UpdateNotificationPolicy
-{
-    /// <summary>The entry remains visible only to explicit checks and explicit install.</summary>
-    ManualOnly,
-    /// <summary>The entry may become the existing automatic notification candidate.</summary>
-    Notify,
-}
-
 /// <summary>One stable catalog issue with an optional entry identity.</summary>
 public sealed record UpdateCatalogIssue(UpdateCatalogIssueCode Code, string? Version = null);
-
-/// <summary>Canonical safe catalog-relative package path.</summary>
-public readonly record struct UpdateCatalogPackagePath(string Value);
-
-/// <summary>Immutable admitted package metadata; configured source path is intentionally absent.</summary>
-public sealed class UpdateCatalogVersionSnapshot
-{
-    internal UpdateCatalogVersionSnapshot(
-        ManagedAppVersion version,
-        DateTimeOffset publishedAt,
-        UpdateCatalogPackagePath packagePath,
-        long packageSize,
-        string packageSha256,
-        string releaseManifestSha256,
-        string releaseNotes,
-        UpdateNotificationPolicy notificationPolicy = UpdateNotificationPolicy.Notify)
-    {
-        Version = version;
-        PublishedAt = publishedAt;
-        PackagePath = packagePath;
-        PackageSize = packageSize;
-        PackageSha256 = packageSha256;
-        ReleaseManifestSha256 = releaseManifestSha256;
-        ReleaseNotes = releaseNotes;
-        NotificationPolicy = notificationPolicy;
-        Identity = string.Join(
-            '|',
-            Version,
-            PackagePath.Value,
-            PackageSize.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            PackageSha256,
-            ReleaseManifestSha256);
-    }
-
-    /// <summary>Gets the package version.</summary>
-    public ManagedAppVersion Version { get; }
-
-    /// <summary>Gets the normalized UTC publication timestamp.</summary>
-    public DateTimeOffset PublishedAt { get; }
-
-    /// <summary>Gets the catalog-relative package path.</summary>
-    public UpdateCatalogPackagePath PackagePath { get; }
-
-    /// <summary>Gets the declared package length in bytes.</summary>
-    public long PackageSize { get; }
-
-    /// <summary>Gets the lowercase package SHA-256 digest.</summary>
-    public string PackageSha256 { get; }
-
-    /// <summary>Gets the lowercase inner release-manifest SHA-256 digest.</summary>
-    public string ReleaseManifestSha256 { get; }
-
-    /// <summary>Gets the bounded release notes.</summary>
-    public string ReleaseNotes { get; }
-
-    /// <summary>Gets the Application-owned effective background-notification policy.</summary>
-    public UpdateNotificationPolicy NotificationPolicy { get; }
-
-    /// <summary>Gets the location-independent catalog-entry identity.</summary>
-    public string Identity { get; }
-}
-
-/// <summary>Fully validated immutable catalog publication.</summary>
-public sealed class UpdateCatalogSnapshot
-{
-    internal UpdateCatalogSnapshot(IReadOnlyList<UpdateCatalogVersionSnapshot> versions)
-    {
-        Versions = versions;
-    }
-
-    /// <summary>Gets admitted entries ordered newest first.</summary>
-    public IReadOnlyList<UpdateCatalogVersionSnapshot> Versions { get; }
-
-    /// <summary>Finds the newest catalog version strictly newer than the supplied version.</summary>
-    /// <param name="current">The active application version.</param>
-    /// <returns>The newest newer entry, or <see langword="null"/>.</returns>
-    public UpdateCatalogVersionSnapshot? FindNewestNewerThan(ManagedAppVersion current)
-    {
-        return Versions.FirstOrDefault(version => version.Version > current);
-    }
-
-    /// <summary>Finds the newest newer entry eligible for the existing automatic prompt.</summary>
-    public UpdateCatalogVersionSnapshot? FindNewestNotifyNewerThan(ManagedAppVersion current)
-    {
-        return Versions.FirstOrDefault(version =>
-            version.Version > current &&
-            version.NotificationPolicy == UpdateNotificationPolicy.Notify);
-    }
-}
 
 /// <summary>Fail-closed validation result: a snapshot or issues, never both.</summary>
 public sealed class UpdateCatalogValidationResult

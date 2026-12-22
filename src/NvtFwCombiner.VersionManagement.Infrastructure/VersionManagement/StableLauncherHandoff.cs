@@ -1,4 +1,6 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Setup;
+using Nvt.Core.Launcher.Transport;
 using CoreHandoff = Nvt.Core.Launcher.Transport.StableLauncherHandoff;
 using static NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation;
 
@@ -26,38 +28,34 @@ public sealed class StableLauncherHandoff :
         {
             throw new ArgumentException("Managed root must be an absolute path.", nameof(managedRoot));
         }
-        _handoff = new(Product, ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, 128,
+        _handoff = new(Product, ManagedImmutableBootstrapIdentity.MaximumExecutableBytes, MaximumBootstrapIdentityCharacters,
             InheritedManagedProcessLifetime.JobNamePrefix, managedRoot,
             statePath ?? JsonVersionManagerStateStore.GetDefaultPath(),
             ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget,
-            expectedIdentity is null ? null : ToCore(expectedIdentity));
+            expectedIdentity);
     }
 
     /// <inheritdoc />
-    public async ValueTask<StableLauncherStartResult> TryStartLauncherAsync(CancellationToken cancellationToken)
+    public ValueTask<StableLauncherStartResult> TryStartLauncherAsync(CancellationToken cancellationToken)
     {
-        Nvt.Core.Launcher.Transport.StableLauncherStartResult result = await _handoff.TryStartLauncherAsync(cancellationToken).ConfigureAwait(false);
-        return new((StableLauncherStartOutcome)result.Outcome, result.ExitCode);
+        return _handoff.TryStartLauncherAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ImmutableBootstrapStartResult> StartAsync(
+    public ValueTask<ImmutableBootstrapStartResult> StartAsync(
         string managedRoot, ManagedImmutableBootstrapIdentity expectedIdentity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(expectedIdentity);
-        return ToNfc(await _handoff.StartAsync(managedRoot, ToCore(expectedIdentity), cancellationToken).ConfigureAwait(false));
+        return _handoff.StartAsync(managedRoot, expectedIdentity, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async ValueTask<ImmutableBootstrapStartResult> StartAsync(
+    public ValueTask<ImmutableBootstrapStartResult> StartAsync(
         string managedRoot, ManagedImmutableBootstrapIdentity expectedIdentity,
         IManagedExecutableLaunchLease ownedLease, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(expectedIdentity);
         ArgumentNullException.ThrowIfNull(ownedLease);
-#pragma warning disable CA2000 // Core's handoff takes ownership of the lease adapter.
-        return ToNfc(await _handoff.StartAsync(managedRoot, ToCore(expectedIdentity),
-            new CoreExperienceDependencies.ExecutableLease(ownedLease), cancellationToken).ConfigureAwait(false));
-#pragma warning restore CA2000
+        return _handoff.StartAsync(managedRoot, expectedIdentity, ownedLease, cancellationToken);
     }
 }

@@ -28,7 +28,7 @@ internal sealed partial class ReportReviewViewModel
                 ? text.Get("ReportDifferenceNoChangesDetail")
                 : text.Get("ReportDifferenceNoCheckDetail")
             : outputDifferences.HasReviewRequired
-                ? text.Get("ReportDifferenceReviewDetail")
+                ? text.FormatInvariant("ReportDifferenceReviewDetail", outputDifferences.AcceptedCount, outputDifferences.Count)
                 : text.Get("ReportDifferenceExpectedDetail");
     }
 

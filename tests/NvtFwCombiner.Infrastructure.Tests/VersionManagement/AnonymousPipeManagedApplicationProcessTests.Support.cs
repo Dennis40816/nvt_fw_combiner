@@ -6,9 +6,12 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Nvt.Core.Processes;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
+using ManagedProcessStartResult = Nvt.Core.Launcher.Coordination.ManagedProcessStartResult;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -207,13 +210,13 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             throw new Xunit.Sdk.XunitException(
                 $"Application child observation timed out: marker='{marker}', statePath='{statePath}', " +
                 $"outcome={result.Outcome}, exitCode={result.ExitCode}, " +
-                $"lifetime={(ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Application)}. " +
+                $"lifetime={ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Application)}. " +
                 exception.Message);
         }
 
         long deadline = Environment.TickCount64 + 10_000;
         ManagedProcessLifetimeStatus status;
-        while ((status = (ManagedProcessLifetimeStatus)ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Application)) != ManagedProcessLifetimeStatus.Exited &&
+        while ((status = ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Application)) != ManagedProcessLifetimeStatus.Exited &&
                Environment.TickCount64 < deadline)
         {
             await Task.Delay(25, TestContext.Current.CancellationToken);

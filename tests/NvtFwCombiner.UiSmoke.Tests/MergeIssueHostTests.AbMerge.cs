@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
@@ -104,6 +105,13 @@ public sealed partial class MergeIssueHostTests
             list.BringIntoView();
             host.Render();
             Button row = SelectedRow(list);
+            string visible = string.Join(Environment.NewLine, row.GetVisualDescendants().OfType<TextBlock>()
+                .Where(static text => text.IsEffectivelyVisible).Select(static text => text.Text));
+            foreach (string internalId in new[] { "tp-a-input", "tp-b-input", "dp-input", "tp-input", "input-space", "output-image" })
+            {
+                Assert.DoesNotContain(internalId, visible, StringComparison.Ordinal);
+            }
+            if (chinese) { Assert.DoesNotContain("Single IC", visible, StringComparison.Ordinal); }
             Assert.Contains(row.GetVisualDescendants().OfType<TextBlock>(), text =>
                 text.IsEffectivelyVisible && text.Text == sentence);
             Button[] eyes = [.. row.GetVisualDescendants().OfType<Button>().Where(button =>
@@ -123,7 +131,7 @@ public sealed partial class MergeIssueHostTests
                     Assert.Equal("FC", item.Message!.EmphasizedValue);
                 }
                 Assert.Equal(dialog.Range.Start, dialog.ViewportSnapshot.SelectedAddress);
-                if (!primary) { Assert.Contains(MergeIssueText.Range(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal); }
+                if (!primary) { Assert.Contains(AuthoringByteRangeCodec.FormatHalfOpenRange(dialog.Range), string.Join(" ", item.LocationChips), StringComparison.Ordinal); }
                 Assert.Same((findings[index].Identity.SlotId == a.SlotId ? a : b)
                     .CurrentInspectionProjection!.Capture, dialog.Capture);
                 projection.CloseHex();
@@ -203,16 +211,16 @@ public sealed partial class MergeIssueHostTests
     {
         return (code, chinese) switch
         {
-            ("firmware-config.chip-count-required", false) => "The TP IC Count is 0. Set FWConfig Chip_Num to a positive count.",
-            ("firmware-config.chip-count-required", true) => "TP IC Count 為 0，請將 FWConfig Chip_Num 設為正整數。",
-            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read. Select a BIN with a valid FWConfig Backup.",
-            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC Count，請選擇具有有效 FWConfig Backup 的 BIN。",
-            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts. Select TP inputs with matching counts.",
-            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC Count 不同，請選擇 IC Count 相同的 TP 輸入。",
-            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts. Review the topology or TP inputs.",
-            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC Count 不符，請確認拓撲或 TP 輸入。",
-            ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats. Select TP inputs with matching formats.",
-            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同，請選擇格式相同的 TP 輸入。",
+            ("firmware-config.chip-count-required", false) => "The TP IC Count must be positive",
+            ("firmware-config.chip-count-required", true) => "TP IC 數量必須是正整數",
+            ("firmware-config.chip-count-unreadable", false) => "The TP IC Count cannot be read",
+            ("firmware-config.chip-count-unreadable", true) => "無法讀取 TP IC 數量",
+            ("AB_TP_TOPOLOGY_MISMATCH", false) => "TPA and TPB have different IC Counts",
+            ("AB_TP_TOPOLOGY_MISMATCH", true) => "TPA 與 TPB 的 IC 數量不同",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", false) => "The selected topology does not match the TP IC Counts",
+            ("AB_TP_TOPOLOGY_SELECTION_MISMATCH", true) => "所選拓撲與 TP IC 數量不符",
+            ("AB_FORMAT_MISMATCH", false) => "TPA and TPB use different Event Buffer Formats",
+            ("AB_FORMAT_MISMATCH", true) => "TPA 與 TPB 的 Event Buffer Format 不同",
             _ => throw new ArgumentOutOfRangeException(nameof(code)),
         };
     }

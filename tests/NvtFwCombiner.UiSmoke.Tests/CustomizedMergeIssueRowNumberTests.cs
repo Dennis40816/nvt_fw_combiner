@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -35,10 +37,37 @@ public sealed class CustomizedMergeIssueRowNumberTests
 
         Assert.True(host.Shell.Merge.RemoveGeneralMapping(first));
 
-        Assert.Equal("customized-merge-map-2", Assert.Single(host.Shell.Merge.GeneralMergeMappings).MappingId);
+        // The remaining source moves up and takes the name of its new place.
+        Assert.Same(second, Assert.Single(host.Shell.Merge.GeneralMergeMappings));
+        Assert.Equal("customized-merge-map-1", second.MappingId);
         Assert.Equal("Source 1", host.Shell.Merge.Issues.LocationName(second.MappingId));
 
         host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
-        Assert.Equal("customized-merge-map-3", host.Shell.Merge.GeneralMergeMappings[^1].MappingId);
+        Assert.Equal("customized-merge-map-2", host.Shell.Merge.GeneralMergeMappings[^1].MappingId);
+    }
+
+    /// <summary>A source card hands out the binding name of its new place, so Clear and file select reach the right source.</summary>
+    [AvaloniaFact]
+    public async Task SourceCardFollowsTheNewBindingNameAfterARemoval()
+    {
+        using var workspace = TempWorkspace.Create("card-after-remove");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        await host.LoadGeneralAsync(workspace);
+        GeneralMergeMappingViewModel first = Assert.Single(host.Shell.Merge.GeneralMergeMappings);
+        host.Shell.Merge.AddGeneralMergeMappingCommand.Execute(null);
+        await host.SettleAsync();
+        GeneralMergeMappingViewModel second = host.Shell.Merge.GeneralMergeMappings[^1];
+        Assert.Equal("customized-merge-map-2", SelectionIdOf(host, second));
+
+        Assert.True(host.Shell.Merge.RemoveGeneralMapping(first));
+        await host.SettleAsync();
+
+        Assert.Equal("customized-merge-map-1", SelectionIdOf(host, second));
+    }
+
+    private static string? SelectionIdOf(MergeOutputLayoutTestHost host, GeneralMergeMappingViewModel mapping)
+    {
+        return Assert.Single(host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
+            card => card.IsEffectivelyVisible && ReferenceEquals(card.DataContext, mapping)).Display.SelectionId;
     }
 }

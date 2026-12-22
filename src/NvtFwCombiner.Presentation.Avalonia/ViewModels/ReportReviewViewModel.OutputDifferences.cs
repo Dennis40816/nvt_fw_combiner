@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Contracts.Reports;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -206,10 +207,10 @@ internal sealed partial class ReportReviewViewModel
         var text = ShellTextResources.For(language);
         string classification = GetString(difference, "Classification");
         bool accepted = IsAcceptedOutputDifference(difference, classification);
-        string beforeFullHex = GetStringOrNull(difference, "BeforeHex") ?? string.Empty;
-        string afterFullHex = GetStringOrNull(difference, "AfterHex") ?? string.Empty;
-        string beforePreviewHex = GetStringOrNull(difference, "BeforeHexPreview") ?? string.Empty;
-        string afterPreviewHex = GetStringOrNull(difference, "AfterHexPreview") ?? string.Empty;
+        string beforeFullHex = GetString(difference, "BeforeHex");
+        string afterFullHex = GetString(difference, "AfterHex");
+        string beforePreviewHex = GetString(difference, "BeforeHexPreview");
+        string afterPreviewHex = GetString(difference, "AfterHexPreview");
         bool hasFullHex = !string.IsNullOrWhiteSpace(beforeFullHex) || !string.IsNullOrWhiteSpace(afterFullHex);
         long previewByteCount = GetLong(difference, "HexPreviewByteCount");
         bool useBeforeFullHex = string.IsNullOrWhiteSpace(beforePreviewHex) && !string.IsNullOrWhiteSpace(beforeFullHex);
@@ -234,8 +235,8 @@ internal sealed partial class ReportReviewViewModel
             : usesContractHexPreview && previewByteCount > 0
                 ? Math.Min(previewByteCount, MaximumRenderedHexPreviewBytes)
                 : Math.Max(beforePreview.ByteCount, afterPreview.ByteCount);
-        string before = hasHex ? beforePreview.Value : GetString(difference, "BeforeSha256");
-        string after = hasHex ? afterPreview.Value : GetString(difference, "AfterSha256");
+        string before = hasHex ? beforePreview.Value : Shorten(GetString(difference, "BeforeSha256"), 16);
+        string after = hasHex ? afterPreview.Value : Shorten(GetString(difference, "AfterSha256"), 16);
         string semanticSubjectLabel = GetSemanticString(difference, "SubjectLabel");
         string semanticExplanation = GetSemanticString(difference, "Explanation");
         string? recordedExplanation = difference.TryGetProperty("Explanation", out JsonElement explanation) &&
@@ -244,7 +245,8 @@ internal sealed partial class ReportReviewViewModel
         string sectionLabel = GetOutputDifferenceSectionLabel(difference, classification, language);
         string reason = !string.IsNullOrWhiteSpace(semanticExplanation)
             ? semanticExplanation
-            : FormatDifferenceReason(classification, recordedExplanation, sectionLabel, language);
+            : FormatDifferenceReason(classification, recordedExplanation, sectionLabel, language,
+                GetRangeOrNull(difference, "Range") ?? string.Empty, GetLong(difference, "ChangedByteCount"));
         string title = !string.IsNullOrWhiteSpace(semanticSubjectLabel)
             ? semanticSubjectLabel
             : GetString(difference, "DifferenceId");
@@ -302,7 +304,8 @@ internal sealed partial class ReportReviewViewModel
         string sectionLabel = GetOutputDifferenceSectionLabel(difference, language);
         string reason = !string.IsNullOrWhiteSpace(difference.Semantic?.Explanation)
             ? difference.Semantic.Explanation
-            : FormatDifferenceReason(difference.Classification, difference.Explanation, sectionLabel, language);
+            : FormatDifferenceReason(difference.Classification, difference.Explanation, sectionLabel, language,
+                AuthoringByteRangeCodec.FormatRange(difference.Range), difference.ChangedByteCount);
         string title = !string.IsNullOrWhiteSpace(difference.Semantic?.SubjectLabel)
             ? difference.Semantic.SubjectLabel
             : difference.DifferenceId;
@@ -322,18 +325,18 @@ internal sealed partial class ReportReviewViewModel
                 difference.Evidence),
             classification: difference.Classification,
             isAccepted: accepted,
-            range: FormatRange(difference.Range),
+            range: AuthoringByteRangeCodec.FormatRange(difference.Range),
             changedSummary: FormatChangedBytes(difference.ChangedByteCount, language),
             reason: reason,
             sectionLabel: sectionLabel,
             beforeLabel: hasHex
                 ? FormatByteValueLabel(isBefore: true, isComplete: isHexComplete, displayedByteCount, language)
                 : text.Get("ReportDifferenceBeforeHash"),
-            beforeValue: hasHex ? beforePreview.Value : difference.BeforeSha256,
+            beforeValue: hasHex ? beforePreview.Value : Shorten(difference.BeforeSha256, 16),
             afterLabel: hasHex
                 ? FormatByteValueLabel(isBefore: false, isComplete: isHexComplete, displayedByteCount, language)
                 : text.Get("ReportDifferenceAfterHash"),
-            afterValue: hasHex ? afterPreview.Value : difference.AfterSha256);
+            afterValue: hasHex ? afterPreview.Value : Shorten(difference.AfterSha256, 16));
     }
 
     private static string FormatDifferenceClassification(string classification, ShellLanguage language)
@@ -462,18 +465,19 @@ internal sealed partial class ReportReviewViewModel
         string classification,
         string? recordedExplanation,
         string sectionLabel,
-        ShellLanguage language)
+        ShellLanguage language, string range, long changedByteCount)
     {
         var text = ShellTextResources.For(language);
-        return !string.IsNullOrWhiteSpace(recordedExplanation)
+        return !string.IsNullOrWhiteSpace(recordedExplanation) && classification != OutputDifferenceClassifications.DeclaredReplacement
             ? recordedExplanation
             : classification switch
             {
                 OutputDifferenceClassifications.DeclaredReplacement => text.Format("ReportDifferenceReplacementReason",
-                    string.IsNullOrWhiteSpace(sectionLabel) ? text.Get("ReportDifferenceDefaultRange") : sectionLabel),
+                    string.IsNullOrWhiteSpace(sectionLabel) ? text.Get("ReportDifferenceDefaultRange")
+                        : sectionLabel == "DP payload" ? text.Get("ReportDifferenceDpPayload") : sectionLabel),
                 OutputDifferenceClassifications.PostbuildCrcHeader => text.Format("ReportDifferencePostbuildReason", NormalizePostbuildSectionForReason(sectionLabel)),
-                OutputDifferenceClassifications.PreservedReference => text.Get("ReportDifferencePreservedReason"),
-                _ => text.Get("ReportDifferenceUnknownReason"),
+                OutputDifferenceClassifications.PreservedReference => text.FormatInvariant("ReportDifferencePreservedReason", range, changedByteCount),
+                _ => text.FormatInvariant("ReportDifferenceUnknownReason", range, changedByteCount),
             };
     }
 
@@ -494,7 +498,7 @@ internal sealed partial class ReportReviewViewModel
     {
         return difference.TryGetProperty("Semantic", out JsonElement semantic) &&
                semantic.ValueKind == JsonValueKind.Object
-            ? GetStringOrNull(semantic, propertyName) ?? string.Empty
+            ? GetString(semantic, propertyName)
             : string.Empty;
     }
 

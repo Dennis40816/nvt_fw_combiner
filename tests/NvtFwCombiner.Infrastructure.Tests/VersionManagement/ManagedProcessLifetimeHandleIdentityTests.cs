@@ -5,9 +5,9 @@ using System.Globalization;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -36,7 +36,7 @@ public sealed partial class ManagedProcessLifetimeHandleIdentityTests
             FileMode.Open,
             FileAccess.Read,
             FileShare.Read);
-        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, (Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind)ManagedProcessLifetimeKind.Application);
+        using ManagedProcessLifetimeLease? lease = ManagedProcessLifetimeLease.TryAcquire(InheritedManagedProcessLifetime.Protocol, statePath, ManagedProcessLifetimeKind.Application);
         Assert.NotNull(lease);
         using var readyPipe = new AnonymousPipeServerStream(
             PipeDirection.In,

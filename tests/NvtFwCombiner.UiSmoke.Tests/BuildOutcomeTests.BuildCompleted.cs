@@ -1,10 +1,10 @@
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -110,7 +110,7 @@ public sealed partial class BuildOutcomeTests
         Assert.True(viewModel.Reports.IsReportModalOpen);
         Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
-        Assert.Contains("Combiner executable is not available", viewModel.RunSession.LastRunResult.Detail, StringComparison.Ordinal);
+        Assert.Contains("Combiner executable is not available", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
     }
 
     /// <summary>A blocked Preview retains the report toast without treating its expected lack of committed output as Build failure.</summary>
@@ -155,7 +155,7 @@ public sealed partial class BuildOutcomeTests
                 new Dictionary<string, string>()));
 
         Assert.True(viewModel.Reports.IsReportModalOpen);
-        Assert.Equal("No exact CtrlRAM route.", Assert.Single(viewModel.Reports.LoadedReport.Issues).Detail);
+        Assert.EndsWith("No exact CtrlRAM route.", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
     }
 

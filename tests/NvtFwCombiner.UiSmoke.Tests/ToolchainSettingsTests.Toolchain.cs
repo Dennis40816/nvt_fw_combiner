@@ -24,7 +24,7 @@ public sealed class ToolchainSettingsTests
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 return ValueTask.FromResult(new ExternalProcessorRuntimeEnvironment(
-                    null, new EmptyReadiness(), 0, null, session.Current.Generation));
+                    null, new UnsupportedReadinessProvider(), 0, null, session.Current.Generation));
             }, session);
         Assert.True((await ReadEnvironmentAsync(loader)).Succeeded);
         long lease = loader.AcquireCurrent().Generation;
@@ -64,7 +64,7 @@ public sealed class ToolchainSettingsTests
         await vm.Settings.DetectToolchainCommand.ExecuteAsync(null);
 
         Assert.Empty(vm.Settings.ToolchainCandidates);
-        Assert.Contains("untrusted", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain("untrusted", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
         Assert.Contains("Microsoft trust unavailable", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
     }
 
@@ -110,7 +110,7 @@ public sealed class ToolchainSettingsTests
                 loadCount++;
                 return ValueTask.FromResult(new ExternalProcessorRuntimeEnvironment(
                     null,
-                    new EmptyReadiness(),
+                    new UnsupportedReadinessProvider(),
                     0,
                     null,
                     session.Current.Generation));
@@ -165,7 +165,7 @@ public sealed class ToolchainSettingsTests
                 }
                 return new(
                     null,
-                    new EmptyReadiness(),
+                    new UnsupportedReadinessProvider(),
                     0,
                     null,
                     session.Current.Generation);
@@ -213,7 +213,7 @@ public sealed class ToolchainSettingsTests
                 loadCount++;
                 return ValueTask.FromResult(new ExternalProcessorRuntimeEnvironment(
                     null,
-                    new EmptyReadiness(),
+                    new UnsupportedReadinessProvider(),
                     0,
                     null,
                     ToolchainGeneration: 1));
@@ -287,6 +287,12 @@ public sealed class ToolchainSettingsTests
         Assert.True(vm.Settings.IsBundledToolchainSelected);
         Assert.Equal(vm.Text.ToolchainFailedLabel, vm.Settings.ToolchainVerification);
         Assert.Contains("missing", vm.Settings.ToolchainIssueText, StringComparison.Ordinal);
+        // The code is a hover, not part of the visible sentence.
+        Assert.NotEmpty(vm.Settings.ToolchainIssueCodes);
+        foreach (string code in vm.Settings.ToolchainIssueCodes.Split(", "))
+        {
+            Assert.DoesNotContain(code + ":", vm.Settings.ToolchainIssueText, StringComparison.Ordinal);
+        }
     }
 
     /// <summary>A publication race rejects metadata from an older selection generation.</summary>
@@ -406,15 +412,6 @@ public sealed class ToolchainSettingsTests
         public ValueTask<IReadOnlyList<ToolchainRuntimeCandidateInspection>> DetectAsync(CancellationToken cancellationToken)
         {
             return ValueTask.FromResult<IReadOnlyList<ToolchainRuntimeCandidateInspection>>([]);
-        }
-    }
-
-    private sealed class EmptyReadiness : IRuntimeDependencyReadinessProvider
-    {
-        public ValueTask<RuntimeDependencyReadinessSnapshot> RefreshAsync(
-            RuntimeDependencyReadinessRequest request, long generation, CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
         }
     }
 }

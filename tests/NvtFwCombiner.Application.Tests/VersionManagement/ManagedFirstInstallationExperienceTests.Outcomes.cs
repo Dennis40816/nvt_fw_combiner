@@ -1,4 +1,17 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Setup;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Persistence;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
+using IImmutableBootstrapLeaseHandoff = Nvt.Core.Launcher.Transport.IImmutableBootstrapLeaseHandoff;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedInstallationRootStatus = Nvt.Core.Launcher.Setup.ManagedInstallationRootStatus;
+using ImmutableBootstrapExitCodeCodec = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitCodeCodec;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
+using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

@@ -14,8 +14,9 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
 {
     private const int BytesPerRow = HexViewportSnapshot.BytesPerRow;
     private const string AddressSpace = "raw-binary-work-buffer";
-    private readonly RawBinaryEditorSession _editor = new();
-    private readonly IRawBinaryEditorFileSession _files;
+    private RawBinaryEditorSession _editor = new();
+    private IRawBinaryEditorFileSession _files;
+    private readonly IRawBinaryEditorFileSessionFactory _fileSessions;
     private readonly Func<string, long, CancellationToken, Task<RawBinaryEditorSearchResult>> _findAsciiAsync;
     private RawBinaryEditorState _state;
     private long _saveDialogGeneration;
@@ -28,9 +29,11 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(fileSessions);
         Text = text ?? throw new ArgumentNullException(nameof(text));
+        _fileSessions = fileSessions;
         _state = _editor.State;
         _files = fileSessions.Create(_editor);
-        _findAsciiAsync = findAsciiAsync ?? _files.FindAsciiAsync;
+        _findAsciiAsync = findAsciiAsync ?? ((searchText, startOffset, token) =>
+            _files.FindAsciiAsync(searchText, startOffset, token));
         ChangedBlockPage = CreateChangedBlockPage([]);
         EditorStatus = text.HexEditorSourceEmptyDetail;
     }
@@ -94,7 +97,10 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     public partial string? SourcePath { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditorStatusHeadline))]
     public partial string EditorStatus { get; set; } = string.Empty;
+
+    public string EditorStatusHeadline => EditorStatus.Split('\n')[0];
 
     public string SourceName => string.IsNullOrWhiteSpace(SourcePath)
         ? Text.NoBinSelectedLabel
@@ -130,7 +136,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         ? CreateAccessibleLabel(cell)
         : SelectedByteAddress ?? string.Empty;
 
-    public string WorkingLengthLabel => FormattableString.Invariant($"0x{_state.WorkingLength:X} bytes");
+    public string WorkingLengthLabel => Text.FormatInvariant("HexEditorWorkingLengthTemplate", _state.WorkingLength);
 
     public int TotalRowCount => checked((int)((_state.WorkingLength + BytesPerRow - 1) / BytesPerRow));
 
@@ -172,9 +178,12 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     [RelayCommand]
     private void GoTo()
     {
-        if (!RawBinaryEditorSession.TryParseAddress(ViewportAddress, out long address) || !IsInDocument(address))
+        ViewportAddress = Behaviors.HexTextInputBehavior.NormalizeAddress(ViewportAddress, 0).Text;
+        bool parsed = RawBinaryEditorSession.TryParseAddress(ViewportAddress, out long address);
+        if (!parsed || !IsInDocument(address))
         {
-            EditorStatus = Text.HexEditorInvalidAddressDetail;
+            EditorStatus = DescribeIssue(new RawBinaryEditorIssue(parsed
+                ? RawBinaryEditorIssueCode.AddressOutOfRange : RawBinaryEditorIssueCode.InvalidAddress), ViewportAddress);
             return;
         }
 
@@ -236,13 +245,13 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
             return;
         }
 
-        RawBinaryEditorOperationResult result = _editor.OverwriteByte(FormatAddress(request.Address), request.Value);
+        RawBinaryEditorOperationResult result = _editor.OverwriteByte(HexRangeViewModel.FormatAddress(request.Address), request.Value);
         if (result.Succeeded)
         {
             ActiveInlineEditAddress = null;
         }
 
-        ApplyOperation(result, request.Address);
+        ApplyOperation(result, request.Address, request.Value);
     }
 
     [RelayCommand]
@@ -288,7 +297,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
     {
         if (IsInDocument(address))
         {
-            ApplyOperation(edit(FormatAddress(address)), after ? checked(address + 1) : address);
+            ApplyOperation(edit(HexRangeViewModel.FormatAddress(address)), after ? checked(address + 1) : address);
         }
     }
 
@@ -307,11 +316,12 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         IsSaveConfirmationOpen = false;
     }
 
-    private void ApplyOperation(RawBinaryEditorOperationResult result, long? selectedAddress)
+    private void ApplyOperation(RawBinaryEditorOperationResult result, long? selectedAddress, string? submittedValue = null, bool updateHistoryFeedback = false)
     {
         if (result.Issue is { } issue)
         {
-            EditorStatus = DescribeIssue(issue);
+            // The only count failure that reaches here is the one-byte insert of the context menu.
+            EditorStatus = DescribeIssue(issue, submittedValue, requestedByteCount: 1);
             return;
         }
 
@@ -320,7 +330,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         SearchResult = null;
         RefreshChangeTracking();
         ViewportStartRow = Math.Min(ViewportStartRow, DocumentScrollMaximum);
-        RefreshViewportSnapshot();
+        RefreshViewportSnapshot(updateHistoryFeedback);
         if (selectedAddress is long address)
         {
             UpdateSelection(IsInDocument(address) ? address : null);
@@ -341,17 +351,21 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         RefreshViewportSnapshot();
     }
 
-    private void RefreshViewportSnapshot()
+    private void RefreshViewportSnapshot(bool updateHistoryFeedback = false)
     {
         _selections.Clear();
-        if (TotalRowCount == 0)
+        long start = checked((long)ViewportStartRow * BytesPerRow);
+        RawBinaryEditorViewport? page = TotalRowCount == 0 ? null : _editor.CreatePage(start, VisibleRowCount);
+        if (updateHistoryFeedback)
+        {
+            UpdateHistoryFeedback(page?.Rows ?? []);
+        }
+        if (page is null)
         {
             ViewportSnapshot = HexViewportSnapshot.Empty(HexViewportCapabilityProfile.RawEditor, AddressSpace);
         }
         else
         {
-            long start = checked((long)ViewportStartRow * BytesPerRow);
-            RawBinaryEditorViewport page = _editor.CreatePage(start, VisibleRowCount);
             if (page.Issue is { } issue)
             {
                 EditorStatus = DescribeIssue(issue);
@@ -389,6 +403,7 @@ internal sealed partial class HexEditorWorkspaceViewModel : ObservableObject
         RedoCommand.NotifyCanExecuteChanged();
         RequestSaveCommand.NotifyCanExecuteChanged();
         FindAsciiCommand.NotifyCanExecuteChanged();
+        ClearCommand.NotifyCanExecuteChanged();
     }
 
 }

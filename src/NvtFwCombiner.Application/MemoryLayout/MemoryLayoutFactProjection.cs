@@ -79,20 +79,16 @@ internal static class MemoryLayoutFactProjection
                 area = (input, []);
                 areas.Add(input.SourceSlotId, area);
             }
-            ByteRange range = segment.Range;
-            if (area.Ranges.Count > 0 && area.Ranges[^1].Range.EndExclusive == range.Start)
-            {
-                range = ByteRange.FromStartEndExclusive(area.Ranges[^1].Range.Start, range.EndExclusive);
-                area.Ranges.RemoveAt(area.Ranges.Count - 1);
-            }
-            area.Ranges.Add(new FirmwareAddressedRange(segment.AddressSpaceId, range));
+            area.Ranges.Add(new FirmwareAddressedRange(segment.AddressSpaceId, segment.Range));
         }
 
         // AB lists both TP inputs before the optional LDC, whose primary window precedes TPB in flash.
         return MemoryLayoutFactSet<MemoryLayoutInputArea>.Known(areas.Values
             .OrderBy(area => experienceId == ExperienceIds.AbMerge && area.Input.ArtifactKind == MemoryArtifactKind.Ldc)
             .ThenBy(static area => area.Ranges[0].Range.Start)
-            .Select(static area => new MemoryLayoutInputArea(area.Input, area.Ranges)));
+            .Select(static area => new MemoryLayoutInputArea(area.Input,
+                MemoryLayoutNode.Merge(area.Ranges.Select(static range => range.Range))
+                    .Select(range => new FirmwareAddressedRange(area.Ranges[0].AddressSpaceId, range)))));
     }
 
     internal static MemoryLayoutFactSet<MemoryLayoutReadOnlyRange> ProjectReadOnlyRanges(

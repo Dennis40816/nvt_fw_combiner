@@ -1,8 +1,11 @@
 using System.IO.Pipes;
 using System.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

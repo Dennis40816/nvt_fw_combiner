@@ -3,9 +3,17 @@ using System.IO.Pipes;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapAdmissionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionResult;
+using ImmutableBootstrapCompletionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionOutcome;
+using ImmutableBootstrapCompletionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionResult;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -38,7 +46,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         byte[] bytes = await File.ReadAllBytesAsync(
             bootstrap,
             TestContext.Current.CancellationToken);
-        ManagedImmutableBootstrapIdentity identity = new(
+        ManagedImmutableBootstrapIdentity identity = ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             bytes.LongLength,
             Convert.ToHexStringLower(SHA256.HashData(bytes)));

@@ -1,7 +1,9 @@
 using NvtFwCombiner.Application.MemoryLayout;
 using System.Globalization;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -17,7 +19,35 @@ internal static partial class UiCompositionRunner
     {
         ArgumentNullException.ThrowIfNull(inspection);
         text ??= ShellTextResources.For(ShellLanguage.English);
+        IReadOnlyList<FirmwareSlotFactViewModel> facts = GetFirmwareSlotFactsBeforeFooter(
+            inspection, includeBaseFacts, text, includeTpVersion);
+        return includeBaseFacts && inspection.CtrlRamBaseInspection is { VendorFooterFields: { } footer, VendorFooter: { } recognized }
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Intent.Algorithm, text)]
+            : facts;
+    }
 
+    // Q304: every declared INX footer field of a Base is shown, as stored.
+    private static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
+    {
+        bool unsupported = footer.State == VendorFooterParseState.NotSupported;
+        return
+        [
+            // An unsupported method shows its stored code only (N-107 board, panel C).
+            new(text.FirmwareFooterMethodLabel,
+                FormattableString.Invariant($"0x{footer.MethodCode:X}") + (unsupported ? "" : $" {algorithm}"),
+                unsupported ? FirmwareSlotFactState.Warning : FirmwareSlotFactState.Ordinary,
+                unsupported ? text.FirmwareSlotWarningLabel : null,
+                unsupported ? text.FirmwareFooterNotSupportedLabel : null),
+            new(text.FirmwareFooterDateLabel, FormattableString.Invariant($"{footer.Date:yyyy-MM-dd}")),
+            new(text.FirmwareFooterTimeLabel, FormattableString.Invariant($"{footer.Time:HH:mm:ss}")),
+            new(text.FirmwareFooterValueLabel, "0x" + new FirmwareMetadataBytes(
+                footer.Fields.Single(static field => field.Name == "Value").RawBytes.Span).Hex.ToUpperInvariant()),
+        ];
+    }
+
+    private static IReadOnlyList<FirmwareSlotFactViewModel> GetFirmwareSlotFactsBeforeFooter(
+        FirmwareInspectionSnapshot inspection, bool includeBaseFacts, ShellTextResources text, bool includeTpVersion)
+    {
         if (includeBaseFacts && inspection.CtrlRamBaseInspection is { Kind: CtrlRamBaseKind.AbFlash } ab)
         {
             return GetAbBaseFacts(ab.Banks, text);

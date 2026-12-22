@@ -1,7 +1,7 @@
 # NVT FW Combiner（NFC）實作規格
 
 > 文件狀態：`1.3.0 Development; release gates pending`
-> 文件版本：`1.3.0-g.4`
+> 文件版本：`1.3.0-g.5`
 > 文件基準日期：`2026-09-10`
 > 產品名稱：`NVT FW Combiner`
 > 短名：`NFC`
@@ -947,7 +947,11 @@ made distinct with `-2`, `-3` and so on.
 
 One immutable Customized Merge initializer owns the exact positive output capacity and blank fill byte
 for an authoring revision. Fill accepts the complete `0x00..0xFF` byte domain and defaults to
-`0x00` only when omitted. UI, CLI, profile compilation, Preview/Build identity, reports, and Saved
+`0xFF` only when omitted. Standard and AB Merge inherit the same Domain-owned default and
+accept one session-only typed fill override; CLI exposes it as `--fill`. The override affects
+blank output initialization only. Input empty-byte detection and private AB scratch fills
+retain their existing contracts. Replace keeps its immutable reference initialization.
+UI, CLI, profile compilation, Preview/Build identity, reports, and Saved
 Rules v2 and v3 consume that same value.
 
 ### 10.6 Replace experiences
@@ -1993,7 +1997,7 @@ to each `0.10.x` version.
     limits; unreferenced file tails are allowed unless the whole file violates
     the technical ceiling or resolved slot contract.
     Customized Merge owns one positive logical-output capacity and one blank fill
-    byte (`0x00..0xFF`, omitted/default `0x00`) as compilation/Preview identity.
+    byte (`0x00..0xFF`, omitted/default `0xFF`) as compilation/Preview identity.
     A reproducible Customized Merge Saved Rule closes over both. Rules for the
     retired Replace experience fail validation. A 2.0 Customized Merge rule whose
     recorded parent no longer matches the installed IC definitions must be

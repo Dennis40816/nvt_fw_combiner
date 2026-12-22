@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using Nvt.Core.Processes;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
@@ -29,8 +30,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 ", ",
                 ranges
                     .Take(12)
-                    .Select(range => FormattableString.Invariant(
-                        $"0x{range.Start:X}-0x{range.EndExclusive - 1:X} (len 0x{range.Length:X})"))) +
+                    .Select(AuthoringByteRangeCodec.FormatRange)) +
             (ranges.Count > 12
                 ? FormattableString.Invariant($" ... {ranges.Count - 12} more")
                 : string.Empty);

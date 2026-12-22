@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -18,14 +18,6 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
 
     /// <summary>The maximum raw catalog length.</summary>
     public const int MaximumCatalogBytes = 1024 * 1024;
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 16,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-    private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
 
     /// <inheritdoc />
     public async ValueTask<UpdateCatalogLoadResult> LoadAsync(
@@ -160,7 +152,7 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
                 }
                 UpdateCatalogDocument? document = JsonSerializer.Deserialize(
                     bytes,
-                    JsonContext.UpdateCatalogDocument);
+                    VersionManagementJsonContext.Read.UpdateCatalogDocument);
                 if (document is null)
                 {
                     return Failure(UpdateCatalogLoadIssue.InvalidManifest);
@@ -175,7 +167,7 @@ public sealed class FileSystemUpdateCatalogSource : IUpdateCatalogSource
                 }
                 UpdateCatalogV2Document? document = JsonSerializer.Deserialize(
                     bytes,
-                    JsonContext.UpdateCatalogV2Document);
+                    VersionManagementJsonContext.Read.UpdateCatalogV2Document);
                 if (document is null)
                 {
                     return Failure(UpdateCatalogLoadIssue.InvalidManifest);

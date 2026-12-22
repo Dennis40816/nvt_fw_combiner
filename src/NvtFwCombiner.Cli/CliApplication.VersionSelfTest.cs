@@ -1,4 +1,8 @@
-using NvtFwCombiner.Application.VersionManagement;
+using UpdateSourceRegistryReplicaObservation = Nvt.Core.Launcher.Integration.UpdateSourceRegistryReplicaObservation;
+using UpdateSourceRegistryIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryIssue;
+using VersionEnvironmentSelfTestAttempt = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestAttempt;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 
 namespace NvtFwCombiner.Cli;
 
@@ -52,7 +56,7 @@ public static partial class CliApplication
         }
         foreach (UpdateSourceRegistryReplicaObservation replica in result.Replicas)
         {
-            string role = replica.BackupNumber is { } number ? $"Backup {number}" : "Primary";
+            string role = replica.Position == 1 ? "Primary" : $"Backup {replica.Position - 1}";
             await output.WriteLineAsync(
                 $"Registry replica {replica.Position}: Role={role}; Issue={replica.Issue}; " +
                 $"Revision={replica.RegistryRevision}; Selected={replica.IsSelected}")

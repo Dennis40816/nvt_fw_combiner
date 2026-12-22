@@ -1,5 +1,11 @@
+using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryIssue;
+using VersionEnvironmentSelfTestAttempt = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestAttempt;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using CommunityToolkit.Mvvm.Input;
-using NvtFwCombiner.Application.VersionManagement;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -74,8 +80,8 @@ internal sealed partial class SettingsViewModel
             " · ",
             result.Replicas.Select(replica =>
             {
-                string role = replica.BackupNumber is { } number
-                    ? text.Format("SelfTestBackup", number)
+                string role = replica.Position != 1
+                    ? text.Format("SelfTestBackup", replica.Position - 1)
                     : text.Get("SelfTestPrimary");
                 return replica.Issue != UpdateSourceRegistryLoadIssue.None
                     ? $"{role}: {FormatRegistrySelfTestIssue(replica.Issue)}"

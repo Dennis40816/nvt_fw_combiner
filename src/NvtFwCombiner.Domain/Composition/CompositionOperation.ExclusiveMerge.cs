@@ -38,22 +38,4 @@ public sealed partial class CompositionOperation
             ExclusiveMergeSlots = Array.AsReadOnly(snapshot),
         };
     }
-
-    private System.Collections.ObjectModel.ReadOnlyCollection<ByteRange> GetExclusiveMergeWriteRanges()
-    {
-        List<ByteRange> union = [];
-        foreach (ByteRange range in ExclusiveMergeSlots.Select(static slot => slot.DestinationRange).OrderBy(static range => range.Start))
-        {
-            if (union.Count > 0 && range.Start <= union[^1].EndExclusive)
-            {
-                union[^1] = ByteRange.FromStartEndExclusive(union[^1].Start,
-                    Math.Max(union[^1].EndExclusive, range.EndExclusive));
-            }
-            else
-            {
-                union.Add(range);
-            }
-        }
-        return union.AsReadOnly();
-    }
 }

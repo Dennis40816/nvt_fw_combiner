@@ -93,7 +93,7 @@
             <ScrollViewer Grid.Row="1" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">
               <StackPanel Spacing="20">
                 <StackPanel Spacing="{DynamicResource NfcSpace8}" IsVisible="{Binding Reports.HasReportLoadFailure}">
-                  <TextBlock Classes="bodyStrongText" Text="{Binding Text.ReportLoadFailedToast}" TextWrapping="Wrap"
+                  <TextBlock Classes="bodyStrongText" Text="{Binding Reports.ReportLoadFailureText}" TextWrapping="Wrap"
                       AutomationProperties.LiveSetting="Polite" />
                   <Expander x:Name="ReportLoadFailureDetails" Classes="inlineDisclosure" Header="{Binding Text.DetailLabel}">
                     <ScrollViewer MaxHeight="160" Classes="contentScrollSurface" HorizontalScrollBarVisibility="Disabled">

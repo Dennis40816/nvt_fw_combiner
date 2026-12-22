@@ -8,7 +8,7 @@ internal static class InputIssueAdvice
 {
     internal static string? SuggestedAction(ShellLanguage language, string code, string severity)
     {
-        // The IC count details are facts about the firmware, so the report keeps its general next step.
+        // IC count findings keep the report's existing general next step.
         return code is InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable
             ? null
             : ShellTextResources.For(language).GetInputIssueHelp(code, severity)?.Detail;

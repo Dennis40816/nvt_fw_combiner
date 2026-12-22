@@ -1,7 +1,15 @@
+using Nvt.Core.Launcher.Setup;
 using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
+using ManagedDistributionPayloadCaptureResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadCaptureResult;
+using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
+using ManagedDistributionPayloadInspectionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadInspectionResult;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -84,7 +92,8 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             "1.0.4",
             includeManagedLauncher: true,
             useStandaloneLauncherProbe: useStandaloneLauncherProbe);
-        var identity = new FreshInstallationCandidateIdentity(
+        FreshInstallationCandidateIdentity identity = new(
+            VersionManagementCoreLimits.Value.MaximumRegistryIdCharacters,
             "nvt-fw-combiner-production",
             1,
             HashA,
@@ -93,8 +102,8 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
             HashB,
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
+            FreshInstallationSourceStatus.Latest,
+            package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,
             package.ReleaseManifestSha256);

@@ -1,3 +1,6 @@
+using NvtFwCombiner.Domain.Composition;
+using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 /// <summary>Readable UI projection of a CLI/application run report JSON file.</summary>
@@ -87,7 +90,8 @@ internal sealed partial class ReportReviewViewModel
         PrimaryIssue = issues.FirstOrDefault(IsBlocking) ?? ReportLineViewModel.Empty;
         InputGroups = CreateInputGroups(inputs, language);
         OperationFlow = CreateOperationFlow(inputs, operations, outputFileName, status, language);
-        OutcomeTitle = CreateOutcomeTitle(status, issues, language);
+        OutcomeTitle = HasPrimaryIssue ? PrimaryIssue.IssueDescription
+            : HasWarnings ? Issues.First(IsWarning).IssueDescription : CreateOutcomeTitle(status, issues, language);
         OutcomeDetail = CreateOutcomeDetail(IsOutputNotGenerated ? string.Empty : output, issues, compositionKind, outputDifferences, language);
         OutcomeMeta = CreateOutcomeMeta(issues, language);
         OutcomeIcon = HasPrimaryIssue || HasWarnings ? "!" : "✓";
@@ -99,35 +103,38 @@ internal sealed partial class ReportReviewViewModel
         NextStepTitle = HasPrimaryIssue
             ? CreateNextStepTitle(PrimaryIssue, language)
             : HasWarnings
-                ? text.Get("ReportReviewWarning")
+                ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
+                    ? text.Get("ReportTruncatedTitle") : text.Get("ReportReviewWarning")
                 : CreateCleanNextStepTitle(outputDifferences, language);
         NextStepDetail = HasPrimaryIssue
             ? CreateIssueAction(PrimaryIssue, language)
             : HasWarnings
-            ? Issues.First(IsWarning).Detail
+            ? Issues.First(IsWarning).Title == CompositionIssueCodes.InputAddressSpaceTruncated
+                ? CreateIssueAction(Issues.First(IsWarning), language) : text.Get("ReportFirstWarningAction")
             : CreateCleanNextStepDetail(outputDifferences, operations, language);
         ByteDifferenceTitle = CreateByteDifferenceTitle(compositionKind, outputDifferences, language);
         ByteDifferenceDetail = CreateByteDifferenceDetail(compositionKind, outputDifferences, language);
         ByteDifferenceMeta = CreateByteDifferenceMeta(outputDifferences, language);
         OutputDifferenceSummaryRows = outputDifferences.SummaryRows;
-        OutputDifferenceSummaryPage = ReportPagedListViewModel.Create(OutputDifferenceSummaryRows, 8, language);
-        OutputDifferenceGroupPage = ReportPagedListViewModel.Create(OutputDifferenceGroups, 8, language);
-        MutationPage = ReportPagedListViewModel.Create(Mutations, 40, language);
-        OperationFlowPage = ReportPagedListViewModel.Create(OperationFlow, 24, language);
-        StepOperationPage = ReportPagedListViewModel.Create(StepOperations, 24, language);
-        PostbuildInvocationPage = ReportPagedListViewModel.Create(PostbuildInvocations, 24, language);
-        IssuePage = ReportPagedListViewModel.Create(Issues, 40, language);
+        Nvt.Core.Avalonia.ReportList.ReportListLabels reportListLabels = text.CreateReportListLabels();
+        OutputDifferenceSummaryPage = CoreReportPagedListViewModel.Create(OutputDifferenceSummaryRows, 8, reportListLabels);
+        OutputDifferenceGroupPage = CoreReportPagedListViewModel.Create(OutputDifferenceGroups, 8, reportListLabels);
+        MutationPage = CoreReportPagedListViewModel.Create(Mutations, 40, reportListLabels);
+        OperationFlowPage = CoreReportPagedListViewModel.Create(OperationFlow, 24, reportListLabels);
+        StepOperationPage = CoreReportPagedListViewModel.Create(StepOperations, 24, reportListLabels);
+        PostbuildInvocationPage = CoreReportPagedListViewModel.Create(PostbuildInvocations, 24, reportListLabels);
+        IssuePage = CoreReportPagedListViewModel.Create(Issues, 40, reportListLabels);
         if (isOutcomeUnknown)
         {
-            OutcomeTitle = text.Get("UnknownLabel");
-            OutcomeDetail = text.Get("ReportIncompleteOutcome");
+            OutcomeTitle = text.Get("ReportOutcomeUnknown");
+            OutcomeDetail = text.Format("ReportIncompleteOutcome", sourceName);
             OutcomeMeta = text.Get("ReportIncompleteData");
             OutcomeIcon = "?";
             OutcomeAccessibilityLabel = text.Get("ReportOutcomeUnknown");
             NextStepTitle = text.Get("ReportInspectRaw");
             NextStepDetail = text.Get("ReportRawHint");
-            ByteDifferenceTitle = OutcomeTitle;
-            ByteDifferenceDetail = OutcomeDetail;
+            ByteDifferenceTitle = text.Get("UnknownLabel");
+            ByteDifferenceDetail = string.Empty;
             ByteDifferenceMeta = OutcomeMeta;
         }
     }

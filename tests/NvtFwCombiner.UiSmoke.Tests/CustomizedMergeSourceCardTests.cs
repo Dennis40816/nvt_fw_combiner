@@ -16,6 +16,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.CustomizedMergeEmptyRowTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -346,7 +347,16 @@ public sealed class CustomizedMergeSourceCardTests
         Assert.Equal(1, survivor.Index);
         GeneralMergeDraftState after = Assert.IsType<GeneralMergeDraftState>(host.Shell.Merge.CurrentIssueSession!.DraftState);
         Assert.Equal(before.OutputInitializer, after.OutputInitializer);
-        Assert.True(new GeneralMappingDraftState([expected]).HasSameValue(after.Mappings));
+        // The survivor moved up, so only its binding name changes. Every other value stays.
+        GeneralMappingDraftRow kept = Assert.Single(after.Mappings.Rows);
+        Assert.Equal("customized-merge-map-1", kept.MappingId);
+        Assert.Equal(expected.Source.Reference, kept.Source.Reference);
+        Assert.Equal(expected.Source.AcceptedFileStamp, kept.Source.AcceptedFileStamp);
+        Assert.Equal(expected.SourceRange, kept.SourceRange);
+        Assert.Equal(expected.TargetRange, kept.TargetRange);
+        Assert.Equal(expected.TargetAddressSpaceId, kept.TargetAddressSpaceId);
+        Assert.Equal(expected.OverlapPolicy, kept.OverlapPolicy);
+        Assert.Equal(expected.Alignment, kept.Alignment);
         MemoryCoverageSegmentViewModel write = Assert.Single(host.Shell.Merge.OutputLayout.Current.CoverageSegments,
             static segment => segment.IsSelectedForWrite);
         Assert.Equal(survivor.MappingId, write.SourceSlotId);
@@ -378,13 +388,6 @@ public sealed class CustomizedMergeSourceCardTests
     {
         return [.. host.Window.GetVisualDescendants().OfType<FirmwareSlotCard>()
             .Where(card => card.IsEffectivelyVisible && card.DataContext is GeneralMergeMappingViewModel)];
-    }
-
-    private static void Press(Window window, Button button)
-    {
-        Assert.True(button.Focus());
-        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
     }
 
     private static void Tab(Window window)

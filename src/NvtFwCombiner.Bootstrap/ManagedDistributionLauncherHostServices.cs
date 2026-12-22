@@ -1,6 +1,13 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
+using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
 using System.Reflection;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
+using ManagedLauncherEntryResult = Nvt.Core.Launcher.Setup.ManagedLauncherEntryResult;
 using Recovery = Nvt.Core.Launcher.Recovery;
 
 namespace NvtFwCombiner.Bootstrap;
@@ -230,7 +237,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             ? null
             : new ReplicatedUpdateSourceRegistry(registries);
         var repository = new FileSystemManagedVersionRepository();
-        var versionManagement = new VersionManagementExperience(
+        VersionManagementExperience versionManagement = CoreExperienceDependencies.CreateExperience(
             runningLauncherVersion,
             managedRoot,
             stateStore,
@@ -244,17 +251,12 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
             exactStatePath);
         var markerProbe = new FileSystemManagedSetupRecoveryProbe();
         var lifetimeProbe = new FileSystemManagedProcessLifetimeProbe();
-        CoreExperienceTranslation recoveryTranslation = new();
-        CoreExperienceDependencies.StateStore recoveryState =
-            CoreExperienceDependencies.CreateRecoveryStateStore(stateStore, recoveryTranslation);
-        CoreExperienceDependencies.RecoveryRootProbe recoveryRoot = new(rootProbe);
-        CoreExperienceDependencies.RecoveryLifetimeProbe recoveryLifetime = new(lifetimeProbe);
         Recovery.FileSystemManagedSetupRecoveryExecution recoveryAdapter =
             CoreExperienceDependencies.CreateRecoveryExecution(exactStatePath);
         Recovery.ManagedInstallationRecoveryExperience recoveryExperience = new(
-            recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter);
+            stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter);
         Recovery.ManagedSetupRecoveryExecutionCoordinator recoveryExecution = new(
-            recoveryState, recoveryRoot, markerProbe, recoveryLifetime, recoveryAdapter, recoveryAdapter);
+            stateStore, rootProbe, markerProbe, lifetimeProbe, recoveryAdapter, recoveryAdapter);
         return new(
             managedRoot,
             exactStatePath,
@@ -278,7 +280,7 @@ public sealed class ManagedDistributionLauncherHostServices : IDisposable
         Action? showCheckingInstallation = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ManagedLauncherEntryResult entry = await EntryCoordinator.RunAsync(cancellationToken, showCheckingInstallation)
+        ManagedLauncherEntryResult entry = await EntryCoordinator.RunAsync(showCheckingInstallation, cancellationToken)
             .ConfigureAwait(false);
         ManagedDistributionPayloadIssue issue =
             entry.Outcome == ManagedLauncherEntryOutcome.PayloadUnavailable

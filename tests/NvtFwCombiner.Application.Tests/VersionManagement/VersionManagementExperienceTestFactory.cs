@@ -1,6 +1,15 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
 using NvtFwCombiner.Application.VersionManagement;
 using System.Runtime.CompilerServices;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Persistence;
+using ILauncherMutationFence = Nvt.Core.Launcher.Activation.ILauncherMutationFence;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using IUpdateCatalogSource = Nvt.Core.Launcher.Integration.IUpdateCatalogSource;
+using LauncherMutationFenceIssue = Nvt.Core.Launcher.Activation.LauncherMutationFenceIssue;
+using LauncherMutationProtection = Nvt.Core.Launcher.Activation.LauncherMutationProtection;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
 
 [assembly: AssemblyFixture(typeof(NvtFwCombiner.Application.Tests.VersionManagement.ExperienceLeaseWorkspace))]
@@ -41,15 +50,13 @@ internal static class VersionManagementExperienceTestFactory
         string path = LeasePaths.GetValue(stateStore,
             static _ => ExperienceLeaseWorkspace.Workspace.PathFor($"{Guid.NewGuid():N}.json"));
         return new VersionManagementExperience(
-            currentAppVersion,
-            managedRoot,
-            stateStore,
-            catalogSource,
-            repository,
-            launcherFence ?? ClearLauncherMutationFence.Instance,
-            path,
-            (timeout, token) => AcquireWriterAsync(stateStore, path, timeout, token),
-            sourceRegistry);
+            currentAppVersion, managedRoot, path,
+            new NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceDependencies.StateStore(
+                stateStore, path, (timeout, token) => AcquireWriterAsync(stateStore, path, timeout, token)),
+            catalogSource, repository, launcherFence ?? ClearLauncherMutationFence.Instance,
+            NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.Product,
+            VersionManagementCoreLimits.Value,
+            new NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceDependencies.Retention(), sourceRegistry);
     }
 
     private static async ValueTask<CoreWriter> AcquireWriterAsync(
@@ -59,7 +66,7 @@ internal static class VersionManagementExperienceTestFactory
 #pragma warning disable CA2000 // Ownership of either Core writer result transfers to the experience.
         return policy.IsAcquired
             ? await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(path, timeout, token)
-            : new((Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue)policy.Issue);
+            : new(policy.Issue);
 #pragma warning restore CA2000
     }
 

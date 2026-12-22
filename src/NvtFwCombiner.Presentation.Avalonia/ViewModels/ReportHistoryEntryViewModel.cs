@@ -33,9 +33,11 @@ internal sealed class ReportHistoryEntryViewModel
         var text = ShellTextResources.For(language);
         Status = text.GetReportActionStatus(hasLoadedReport: true, snapshot.Metadata.Status);
         // The result column is narrow: a failed load shows a short label there and the full sentence in its tooltip.
-        bool loadFailed = Status == text.ReportLoadFailedStatus;
+        bool readFailed = snapshot.Metadata.Status == "report-json";
+        bool loadFailed = Status == text.ReportLoadFailedStatus || readFailed;
         ResultLabel = loadFailed ? text.ReportLoadFailedLabel : Status;
-        ResultDetail = loadFailed ? Status : null;
+        ResultDetail = loadFailed ? string.Join("\n", Status, text.Format("ReportSourceFacts", snapshot.SourceName),
+            text.Get(readFailed ? "ReportReadHint" : "ReportLoadHint")) : null;
         StoredByteCount = GetStoredByteCount(snapshot, reportJsonUtf8ByteCount);
     }
 

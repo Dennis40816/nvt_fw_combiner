@@ -34,61 +34,49 @@ fixtures under the declared golden policy; other private evidence stays out.
 - Respond in Traditional Chinese unless the owner requests otherwise; preserve
   exact identifiers, commands, protocol vocabulary, and quoted source text.
 - Explanation, inventory, status, and review requests authorize relevant
-  inspection and a report. Diagnosis may reproduce a failure; it does not
-  authorize a product fix unless the owner also requests one.
-- An implementation request authorizes completing its clear, bounded local
-  work and proportionate verification. Preserve unrelated edits and continue
-  through ordinary implementation choices without asking again for authority
-  already given. A request to work personally means the primary agent performs
-  that work without delegation.
-- Choose routine, reversible implementation details from the accepted contract
-  and existing conventions. Prefer the smallest sufficient change through the
-  existing owner; add abstractions or infrastructure only for a demonstrated
-  need. Disclose assumptions that affect the result, without turning every
-  local choice into an approval question.
-- Interpret "OK" or "continue" against the immediately preceding concrete
-  proposal. A follow-up may amend the current scope; retain unfinished work
-  unless superseded. Do not revive unrelated historical TODOs or treat assent
-  to a diagnosis as authorization for an unproposed fix.
+  inspection and a report. Diagnosis may reproduce a failure; a product fix
+  needs the owner's request.
+- An implementation request authorizes its clear, bounded local work and
+  proportionate verification. Preserve unrelated edits and continue through
+  ordinary choices without asking again for authority already given. A request
+  to work personally means the primary agent performs the work, undelegated.
+- Choose routine, reversible details from the accepted contract and existing
+  conventions: the smallest sufficient change through the existing owner, with
+  new abstractions or infrastructure only for a demonstrated need. Disclose
+  assumptions that affect the result.
+- Read "OK" or "continue" against the immediately preceding concrete proposal.
+  A follow-up may amend the current scope; unfinished work stays unless
+  superseded. Unrelated historical TODOs stay dormant, and assent to a
+  diagnosis is not authorization for an unproposed fix.
 - Ask when essential information is missing, a material product decision is
-  unresolved, or the next action exceeds authorization. State the exact issue
+  unresolved, or the next action exceeds authorization: state the exact issue
   and continue independent in-scope work. A plan alone does not complete an
   implementation request.
-- Local edits do not by themselves authorize deployment, publication, external
-  messages, credential access, or important data deletion. Retain the specific
-  authority required for these operations and for GitHub writes; an existing
-  approval applies only to its stated action and scope.
-- Load referenced documents and skills for the affected authority. Do not turn
-  a read-only task or wording correction into a repository-wide audit,
-  specification interview, ticket rewrite, or release exercise.
-  Start with named paths and existing entry points, widening only for a
-  dependency, inconsistency, or unresolved question. Read credentials, private
+- Deployment, publication, external messages, credential access, important data
+  deletion, and GitHub writes each need their own specific authority; an
+  approval covers only its stated action and scope.
+- Start from named paths and existing entry points, load the referenced
+  documents and skills for the affected authority, and widen only for a
+  dependency, inconsistency, or unresolved question. A read-only task or wording
+  correction stays that size: no repository-wide audit, specification
+  interview, ticket rewrite, or release exercise. Read credentials, private
   conversations, or caches only when specifically necessary and authorized.
 
 ## Delegation and model selection
 
-Use one writer per mutable surface. Delegate independent, bounded work when
-its value exceeds coordination cost; preserve other writers' changes. An owner
-request to work personally keeps execution with the primary agent.
+Use one writer per mutable surface and preserve other writers' changes.
+Delegate independent, bounded work when its value exceeds coordination cost; an
+owner request to work personally keeps execution with the primary agent. The
+primary agent owns integration and checks decisive evidence for firmware,
+coverage and release conclusions.
 
-Select from the models actually exposed by the runtime, by capability,
-difficulty and risk. Explicit owner choices prevail when supported. Current
-dated tier defaults live in
-[`agent-model-routing.md`](docs/governance/agent-model-routing.md); a model
-choice never weakens review, evidence or approval requirements.
-
-Before dispatch, disclose the configured model or known inheritance, exposed
-reasoning effort, role, read/write scope and selection reason. Tool configuration
-is evidence; never infer a model from prose or a role name. Give workers the
-bounded question, required context and expected evidence. Reuse workers and
-their evidence for follow-ups; the primary agent owns integration and checks
-decisive evidence for firmware, coverage and release conclusions.
-
-For concurrent work, reconstruction, R3 migration or conflict-heavy integration,
-read the [handoff protocol](docs/handoff/README.md) for the dispatch envelope,
-version board and workstream logs. Every runtime records found bugs in its
-[bug ledger](docs/handoff/README.md#bug-ledger) before reporting; recording does
-not authorize an out-of-scope fix.
+[`agent-model-routing.md`](docs/governance/agent-model-routing.md) owns model
+selection, dispatch disclosure and worker briefs; a model choice never weakens
+review, evidence or approval requirements. For concurrent work, reconstruction,
+R3 migration or conflict-heavy integration, follow the
+[handoff protocol](docs/handoff/README.md). Every runtime records found bugs in
+its [bug ledger](docs/handoff/README.md#bug-ledger) before reporting; recording
+does not authorize an out-of-scope fix.
 
 One runtime is sufficient. Independent review prefers another runtime; when
 unavailable or out of capacity, use a fresh session of the same runtime,
@@ -110,11 +98,10 @@ python scripts/verify.py --all
 python -m pytest                  # from tools/crc-worker
 ```
 
-`scripts/verify.py` remains the repository verifier. For implementation, use
-`docs/governance/development-execution-workflow.md` for applicable preflight,
-narrow-test selection, retry, and checkpoints, with the task scope and local
-verification rules below. Test-area setup is required for tests/verifiers, not
-ordinary Git or document inspection.
+`scripts/verify.py` remains the repository verifier. Implementation follows
+[`development-execution-workflow.md`](docs/governance/development-execution-workflow.md)
+for preflight, narrow-test selection, retry, and checkpoints. Test-area setup is
+required for tests/verifiers, not ordinary Git or document inspection.
 
 ## Immutable architecture and firmware rules
 
@@ -163,30 +150,23 @@ A task-specific owner decision about review applies only to that task. It
 does not waive test results, Golden evidence, external permissions, or protected
 checks, and must not be recorded as a permanent exemption for future work.
 
-Read-only assessment needs no implementation admission. For ordinary R0 prose,
-finish the authorized edit on the existing branch and report briefly; no new
-issue, fixed-head review, code-size census or handoff document is required.
-The authority policy classifies paths, not prose meaning: `AGENTS.md` and
-other governed documents retain their review and integration requirements.
-Normative, governance, permission and executable-policy changes use their
+Read-only assessment needs no implementation admission. Ordinary R0 prose
+finishes on the existing branch with a brief report: no new issue, fixed-head
+review, code-size census or handoff document. The authority policy classifies
+paths, not prose meaning: `AGENTS.md`, other governed documents, and every
+normative, governance, permission or executable-policy change use their
 affected gates. Commit/publish authority and required CI are unchanged.
 
-During development, run the affected tests after each coherent correction.
-A full-suite run belongs at a frozen integration/release boundary or a
-cross-cutting change whose impact is not covered by narrow gates. Do not
-require every R1 edit or each delegated writer to repeat the complete suite.
-Full-suite wording in a skill follows these applicability conditions. The
-active CI/release contract decides whether an existing exact-source full run
-satisfies that boundary; evidence reuse is not permission to skip required
-Golden execution. Protected CI and release workflow requirements remain in
-force until separately changed and verified. Local test selection never turns
-a failed or omitted workflow gate into a pass.
-
-For a failed check, distinguish change-related, pre-existing, and environment
-failures using evidence; do not assume the category. Rerun when code, inputs,
-or the relevant environment have materially changed. Report an unchanged known
-blocker instead of repeating the same expensive run; continue independent
-authorized work. Required failing checks still block integration/publication.
+Run the affected tests after each coherent correction. The full suite belongs
+at a frozen integration/release boundary or a cross-cutting change whose impact
+is not covered by narrow gates; the active CI/release contract decides whether
+an existing exact-source full run satisfies that boundary, and evidence reuse
+never skips required Golden execution. Protected CI and release workflow
+requirements stay in force until separately changed and verified. Local test
+selection never turns a failed or omitted workflow gate into a pass.
+Failed-check triage and retries follow the
+[retry policy](docs/governance/development-execution-workflow.md#retry-policy);
+required failing checks still block integration/publication.
 
 Firmware-semantic R3 requires firmware-owner review, byte/golden evidence, and
 exact write-range audit. Release/signing/permission R3 requires release-owner
@@ -229,18 +209,17 @@ current review decision. Instruction edits do not reconfigure already-loaded
 agent developer instructions or executable CI policy; identify any remaining
 conflict and propose out-of-scope changes without silently applying them.
 
-Before a specification, architecture, terminology, or planning change becomes
-an implementation goal or ticket rewrite, use skill `nfc-grill-with-docs` while owner
-decisions remain. Ask only unresolved material decisions; a clear owner request
-or an already accepted decision does not require a new interview. Record
-accepted results in the affected canonical owner and check consistency of the
-affected documents. Use skill `nfc-to-tickets` only when ticket creation/rewrite is part
-of the request. Use the personal `grilling` skill for an explicitly requested generic
-interview, when available. Do not restore a separate `domain-modeling` workflow.
+Use skill `nfc-grill-with-docs` for owner decisions that remain open before a
+specification, architecture, terminology, or planning change becomes an
+implementation goal or ticket rewrite; ask only unresolved material decisions.
+A clear owner request or an already accepted decision needs no new interview.
+Use skill `nfc-to-tickets` only when ticket creation/rewrite is part of the
+request. Use the personal `grilling` skill for an explicitly requested generic
+interview, when available.
 
 When documentation updates are authorized, record accepted decisions in their
-existing canonical owner and synchronize affected entry links; use
-`docs/AGENTS.md` for ownership and historical-record boundaries.
+existing canonical owner and synchronize affected entry links; `docs/AGENTS.md`
+covers ownership and historical-record boundaries.
 
 An explanation/review ends with evidence-backed answers and limitations. An
 implementation ends when the authorized result is complete, applicable checks

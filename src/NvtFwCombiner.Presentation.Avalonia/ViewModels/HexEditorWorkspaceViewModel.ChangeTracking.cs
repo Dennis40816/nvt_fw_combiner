@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nvt.Core.Avalonia.ReportList;
 using NvtFwCombiner.Application.HexEditor;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -11,7 +12,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private const int RowHeight = 25;
     private int _selectedChangedRangeIndex = -1;
 
-    public ReportPagedListViewModel ChangedBlockPage { get; private set; }
+    public ReportWindowedListViewModel ChangedBlockPage { get; private set; }
 
     /// <summary>Current physical height reserved for the bounded document and compact change inspector.</summary>
     [ObservableProperty]
@@ -77,11 +78,11 @@ internal sealed partial class HexEditorWorkspaceViewModel
         SelectNextChangedBlockCommand.NotifyCanExecuteChanged();
     }
 
-    private ReportPagedListViewModel CreateChangedBlockPage(IReadOnlyList<RawBinaryEditorChangedRange> ranges)
+    private ReportWindowedListViewModel CreateChangedBlockPage(IReadOnlyList<RawBinaryEditorChangedRange> ranges)
     {
         var rows = new FactoryReadOnlyList<HexEditorChangedBlockViewModel>(
             ranges.Count, index => CreateChangedBlock(ranges[index], index));
-        return ReportPagedListViewModel.CreateWindow(rows, 64, Text.Language);
+        return ReportWindowedListViewModel.Create(rows, 64, Text.CreateReportListLabels());
     }
 
     internal HexEditorChangedBlockViewModel? GetChangedBlock(int index)
@@ -93,7 +94,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
     {
         (long start, long end) = DisplayBounds(range);
         return new HexEditorChangedBlockViewModel(
-            index, FormatAddress(start), FormatAddress(end), FormattableString.Invariant($"0x{range.Length:X} bytes"),
+            index, HexRangeViewModel.FormatAddress(start), HexRangeViewModel.FormatAddress(end), FormattableString.Invariant($"0x{range.Length:X} bytes"),
             range.ChangeKind, CreateChangedBlockReason(range));
     }
 
@@ -157,7 +158,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
         if (valueChangeCount > 0)
         {
             RawBinaryEditorValueChange first = range.ValueChanges[0];
-            string address = FormatAddress(first.Start);
+            string address = HexRangeViewModel.FormatAddress(first.Start);
             string before = first.FirstOriginalValue.ToString("X2", CultureInfo.InvariantCulture);
             string after = first.FirstCurrentValue.ToString("X2", CultureInfo.InvariantCulture);
             reasons.Add(valueChangeCount == 1
@@ -174,7 +175,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
                 CultureInfo.InvariantCulture,
                 template,
                 change.Count,
-                FormatAddress(change.Address)));
+                HexRangeViewModel.FormatAddress(change.Address)));
         }
 
         return reasons.Count == 0 ? Text.HexEditorChangedBlockReasonFallback : string.Join(Environment.NewLine, reasons);
@@ -220,17 +221,17 @@ internal sealed partial class HexEditorWorkspaceViewModel
         long address = useEnd == true ? end : start;
         if (useEnd.HasValue)
         {
-            ViewportAddress = FormatAddress(address);
+            ViewportAddress = HexRangeViewModel.FormatAddress(address);
         }
         else
         {
-            RangeStartAddress = FormatAddress(start);
-            RangeEndAddress = FormatAddress(end);
+            RangeStartAddress = HexRangeViewModel.FormatAddress(start);
+            RangeEndAddress = HexRangeViewModel.FormatAddress(end);
         }
 
         NavigateTo(address);
         EditorStatus = string.Format(CultureInfo.InvariantCulture, Text.HexEditorChangedBlockSelectedDetail,
-            index + 1, ChangedBlockCount, FormatAddress(start), FormatAddress(end));
+            index + 1, ChangedBlockCount, HexRangeViewModel.FormatAddress(start), HexRangeViewModel.FormatAddress(end));
     }
 }
 

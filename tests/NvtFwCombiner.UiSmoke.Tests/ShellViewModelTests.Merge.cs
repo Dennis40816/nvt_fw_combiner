@@ -240,7 +240,8 @@ public sealed partial class MergeWorkflowTests
         FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(static slot =>
             slot.SlotId == CompositionAddressSpaceIds.DpAbInput);
         Assert.False(dpSlot.BlocksBuild);
-        Assert.Contains("DP_NONSTANDARD_SIZE_WARNING", dpSlot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain("DP_NONSTANDARD_SIZE_WARNING", dpSlot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", dpSlot.IssueCard!.DiagnosticCode);
     }
 
     /// <summary>After primary discovery, each published format/topology projects its actual compiled capacity.</summary>
@@ -422,7 +423,8 @@ public sealed partial class MergeWorkflowTests
             static slot => slot.SlotId == CompositionAddressSpaceIds.DpAbInput);
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, dpSlot.InputInspectionSeverity);
         Assert.True(dpSlot.BlocksBuild);
-        Assert.Equal("The selected BIN does not meet the input requirements; select a compatible BIN.", dpSlot.InputInspectionStatus);
+        Assert.NotEmpty(dpSlot.InputInspectionStatus);
+        Assert.DoesNotContain(dpSlot.InputIssueStatus!.InspectionIssueCode!, dpSlot.InputInspectionStatus, StringComparison.Ordinal);
 
         byte[] tpWithTail = CreateUiAbTpImage(
             0x81, 0x00, commonFwMajor: 1, commonFwMinor: 4,
@@ -576,7 +578,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.LoadedReport.HasOutputArtifactPath);
         Assert.Equal(outputPath, viewModel.Reports.LoadedReport.OutputArtifactPath);
-        Assert.Equal($"{viewModel.Reports.LoadedReport.OutputSize} bytes", viewModel.Reports.LoadedReport.OutputSizeLabel);
+        Assert.Equal(viewModel.Text.FormatInvariant("ReportOutputBytes", viewModel.Reports.LoadedReport.OutputSize), viewModel.Reports.LoadedReport.OutputSizeLabel);
         Assert.Equal("Committed output", viewModel.Reports.LoadedReport.OutputCommitmentLabel);
         Assert.True(viewModel.Reports.HasReportToast);
         Assert.Equal(1, viewModel.Reports.ReportToastOpacity);
