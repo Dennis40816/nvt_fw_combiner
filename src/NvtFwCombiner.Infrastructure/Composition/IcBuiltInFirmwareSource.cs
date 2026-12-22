@@ -30,6 +30,7 @@ internal sealed partial class IcBuiltInFirmwareSource : IBuiltInFirmwareSource
     internal CanonicalCapabilityPolicySnapshot Policy => _policy.Value;
     /// <summary>Captured declaration projection shared by publication and runtime materialization.</summary>
     internal IcBuiltInFirmwarePublication Publication => _publication.Value;
+    public FeatureCatalog Features => Publication.Features;
     internal IcBuiltInFirmwareRouteCompilation Compilation { get; }
 
     internal IcBuiltInFirmwareSource(BuiltInIcTreeSource source,

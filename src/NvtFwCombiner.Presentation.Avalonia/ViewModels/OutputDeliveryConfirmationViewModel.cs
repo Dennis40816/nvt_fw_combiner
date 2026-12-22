@@ -314,8 +314,22 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         bool prepareModeSpecific = true)
     {
         _ = RefreshValidation();
-        if (!CanConfirm) { return; }
+        await ConfirmAsync(new OutputDeliveryDecision(
+            outputPath,
+            additionalOutputPath,
+            outputPathUsesAutomaticName,
+            additionalOutputPathUsesAutomaticName,
+            BundleIntent: null), prepareModeSpecific);
+    }
 
+    internal Task ConfirmBundleAsync()
+    {
+        return ConfirmAsync(decision: null, prepareModeSpecific: true);
+    }
+
+    private async Task ConfirmAsync(OutputDeliveryDecision? decision, bool prepareModeSpecific)
+    {
+        if (!CanConfirm) { return; }
         if (prepareModeSpecific && !await PrepareModeSpecificAsync())
         {
             return;
@@ -327,49 +341,23 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             return;
         }
 
-        _ = RefreshValidation();
-        if (!CanConfirm) { return; }
-
-        VendorOptions.Close(restore: false);
-        IsOpen = false;
-        OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new OutputDeliveryDecision(
-            outputPath,
-            additionalOutputPath,
-            outputPathUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName,
-            BundleIntent: null));
-    }
-
-    internal async Task ConfirmBundleAsync()
-    {
-        if (!CanConfirm) { return; }
-        if (!await PrepareModeSpecificAsync())
-        {
-            return;
-        }
-
-        OutputDeliveryRequest request = RequireOpenRequest();
-        if (!await EnsureCurrentAsync(request))
-        {
-            return;
-        }
-
         CompositionOutputBundleIntent? intent = RefreshValidation();
-        if (intent is null || !IsBundleDestinationValid || !CanConfirm)
+        if (!CanConfirm) { return; }
+        if (decision is null)
         {
-            return;
+            if (intent is null || !IsBundleDestinationValid) { return; }
+            decision = new OutputDeliveryDecision(
+                OutputPath: null,
+                AdditionalOutputPath: null,
+                OutputPathUsesAutomaticName: false,
+                AdditionalOutputPathUsesAutomaticName: false,
+                intent);
         }
 
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new OutputDeliveryDecision(
-            OutputPath: null,
-            AdditionalOutputPath: null,
-            OutputPathUsesAutomaticName: false,
-            AdditionalOutputPathUsesAutomaticName: false,
-            intent));
+        await request.ExecuteAsync(decision);
     }
 
     internal void ApplyLanguageChanged()

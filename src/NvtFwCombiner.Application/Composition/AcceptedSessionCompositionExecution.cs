@@ -211,24 +211,25 @@ internal sealed class AcceptedSessionExecutionInputs
             GeneralMergeDraftState merge => merge.Mappings,
             _ => throw new InvalidOperationException("The accepted General session has no typed mapping draft."),
         };
+        Dictionary<string, AuthoringSlotState> slots = acceptedSession.Slots
+            .ToDictionary(static slot => slot.DefinitionId, StringComparer.Ordinal);
+        Dictionary<string, GeneralMappingDraftRow> rows = draft.Rows
+            .ToDictionary(static row => row.MappingId, StringComparer.Ordinal);
         List<InputArtifactBinding> bindings = [];
         Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
         foreach (InputArtifactBinding planned in plannedBindings)
         {
-            AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.DefinitionId, planned.BindingId)) ??
+            AuthoringSlotState slot = slots.GetValueOrDefault(planned.BindingId) ??
                 throw new InvalidOperationException(
                     $"The accepted session does not contain General input '{planned.BindingId}'.");
-            GeneralMappingDraftRow row = draft.Rows.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.MappingId, planned.BindingId)) ??
+            GeneralMappingDraftRow row = rows.GetValueOrDefault(planned.BindingId) ??
                 throw new InvalidOperationException(
                     $"The accepted General draft does not contain file input '{planned.BindingId}'.");
             InputArtifactBinding binding = CreateBinding(
                 compiledComposition,
                 planned.AddressSpaceId,
                 row.Source.Reference,
-                acceptedSession,
-                planned.BindingId);
+                slot);
             if ((planned.AcceptedContentStamp is { } plannedStamp &&
                  plannedStamp != binding.AcceptedContentStamp) ||
                 slot.AcceptedByteArray is null)
@@ -267,22 +268,16 @@ internal sealed class AcceptedSessionExecutionInputs
                     "The run requires one exact current accepted authoring compilation.");
     }
 
-    internal static InputArtifactBinding CreateBinding(
+    private static InputArtifactBinding CreateBinding(
         CompiledComposition compiledComposition,
         string addressSpaceId,
         string selectedPath,
-        ActiveSessionSnapshot acceptedSession,
-        string? slotDefinitionId = null)
+        AuthoringSlotState slot)
     {
-        ArgumentNullException.ThrowIfNull(acceptedSession);
         string definitionId = ResolveSlotDefinitionId(
             compiledComposition.V2Details.InputContract.SpaceBindings,
             addressSpaceId,
-            slotDefinitionId);
-        AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
-            StringComparer.Ordinal.Equals(candidate.DefinitionId, definitionId)) ??
-            throw new InvalidOperationException(
-                $"The accepted session does not contain input slot '{definitionId}'.");
+            slot.DefinitionId);
         string fullPath = Path.GetFullPath(selectedPath);
         bool pathMatches = slot.SelectedPath is { } acceptedPath &&
             ArtifactLocatorComparer.Equals(Path.GetFullPath(acceptedPath), fullPath);

@@ -28,6 +28,11 @@ internal sealed partial class BuiltInGeneralAuthoringPlanner
         ResolvedCapability? retainedCapability,
         IcBuiltInFirmwareSource firmwareSource)
     {
+        if (firmwareSource.Publication.RefuseMergeFill(icId, ExperienceIds.GeneralMerge, draft.OutputInitializer.FillByte) is { } fillRefusal)
+        {
+            return new(null, null, [fillRefusal]);
+        }
+
         GeneralMappingDraftState mappingDraft = draft.Mappings;
         BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext> result = firmwareSource.ReadGeneralMergeParent(icId);
         if (result is BuiltInFirmwareSourceResult<SavedRuleV2GeneralMergeAdmissionContext>.Refused refused)

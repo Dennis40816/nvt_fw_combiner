@@ -15,10 +15,17 @@ internal static class FirmwareVersionLowering
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap,
         bool truncatesCtrlRamSources, bool hasProcessor,
         V2RuntimeReferenceReplaceFirmwareVersionEdit? edit,
-        IReadOnlyDictionary<string, FirmwareRegion> regionsById, List<CompositionIssue> issues)
+        IReadOnlyDictionary<string, FirmwareRegion> regionsById, List<CompositionIssue> issues, bool enabled = true)
     {
         if (edit is null)
         {
+            return RuntimeFirmwareVersionEditLowering.Empty;
+        }
+
+        if (!enabled)
+        {
+            issues.Add(new CompositionIssue(RuntimeReferenceFirmwareVersionEditInvalid,
+                "Firmware version editing is disabled for this IC.", "firmware-version"));
             return RuntimeFirmwareVersionEditLowering.Empty;
         }
 
