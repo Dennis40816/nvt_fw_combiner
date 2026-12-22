@@ -38,7 +38,7 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssueOccurrence located = new(original.OccurrenceId, original.Severity,
             [new(reference.Cause, reference.Severity, reference.Detail, [.. reference.Locations, .. placements])], original.NavigationTarget);
         MergeIssueProjection projection = new();
-        projection.Publish(new(Identity, [located], []), ShellTextResources.For(
+        projection.Present(new CompositionIssueSnapshot(Identity, [located], []), ShellTextResources.For(
             chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English));
         IssueListItem row = Assert.Single(projection.Model!.Issues);
         using var host = new IssueListTestHost(projection.Model, selectedKey: row.Key);
@@ -51,7 +51,7 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Contains(host.List.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible &&
             block.Text!.Contains("copy-dp-backup", StringComparison.Ordinal));
         Assert.Equal(1L, projection.Model!.ErrorCount);
-        projection.Publish(new(Identity, [original], []), ShellTextResources.For(
+        projection.Present(new CompositionIssueSnapshot(Identity, [original], []), ShellTextResources.For(
             chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English));
         Assert.DoesNotContain(Assert.Single(projection.Model!.Issues).DetailLines, line =>
             line.Contains(chinese ? "預定輸出範圍" : "Planned output range", StringComparison.Ordinal));

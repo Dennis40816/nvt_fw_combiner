@@ -38,7 +38,7 @@ public sealed partial class MergeIssueProjectionTests
             CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
                 new(Identity, new CapabilityActionAvailability([])), [], generalAdmission: new(Identity, admission));
             MergeIssueProjection projection = new();
-            projection.Publish(snapshot, text, id => InputName(id, text), general: admission);
+            projection.Present(snapshot, text, id => InputName(id, text), general: admission);
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
             Assert.Equal(text.Get(key), item.Sentence);
@@ -78,7 +78,7 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
             new(Identity, new CapabilityActionAvailability([])), [], generalAdmission: new(Identity, admission));
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, text, id => InputName(id, text), general: admission);
+        projection.Present(snapshot, text, id => InputName(id, text), general: admission);
         Assert.Equal(text.FormatInvariant("MergeIssueFileFacts", text.Format("SourceCardNumber", 1) + " · first.bin",
             text.FormatInvariant("MappingSlotLengthFacts", 10, text.FormatInvariant("MappingSlotIntervalFacts", 2, 4))),
             Assert.Single(projection.Model!.Issues).Message!.ValueSentence);
@@ -93,7 +93,7 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
             new(Identity, new CapabilityActionAvailability([])), [], generalAdmission: new(Identity, admission));
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        projection.Present(snapshot, ShellTextResources.For(ShellLanguage.English));
         Assert.Null(Assert.Single(projection.Model!.Issues).Message!.ValueSentence);
     }
 
@@ -113,8 +113,8 @@ public sealed partial class MergeIssueProjectionTests
             FirmwareInspectionSnapshot second = MessageInspection(issue, "tp-b-input", b);
             bool pair = code != "firmware-config.chip-count-required";
             MergeIssueProjection projection = new();
-            projection.PublishFindings(pair ? [("a.bin", first), ("b.bin", second)] : [("a.bin", first)],
-                text, static id => id == "tp-a-input" ? "TPA BIN" : "TPB BIN", [issue], selectedTopology: "single");
+            projection.Present(PreCompilationDiagnostics.FromRefusedCompilation(pair ? [Input("a.bin", first), Input("b.bin", second)] : [Input("a.bin", first)], []),
+                text, static id => id == "tp-a-input" ? "TPA BIN" : "TPB BIN", selectedTopology: "single");
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
             Assert.Equal(text.Get(key), item.Sentence);
@@ -150,7 +150,8 @@ public sealed partial class MergeIssueProjectionTests
             };
         }
         MergeIssueProjection projection = new();
-        projection.PublishFindings([("a.bin", inspection)], ShellTextResources.For(ShellLanguage.English), static id => id, [issue]);
+        projection.Present(PreCompilationDiagnostics.FromRefusedCompilation([Input("a.bin", inspection)], []),
+            ShellTextResources.For(ShellLanguage.English), static id => id);
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         Assert.Null(message.ValueSentence);
         Assert.Null(message.LocationText);
@@ -171,7 +172,7 @@ public sealed partial class MergeIssueProjectionTests
         FileStamp stamp = FileStamp.FromBytes(longer);
         tp = tp with { FileStamp = stamp, Capture = new(stamp, longer) };
         MergeIssueProjection projection = new();
-        projection.PublishFindings([("input.bin", tp), ("input.bin", dp)], text, static _ => "DP BIN", [issue],
+        projection.Present(PreCompilationDiagnostics.FromRefusedCompilation([Input("input.bin", tp), Input("input.bin", dp)], []), text, static _ => "DP BIN",
             inputForSpace: space => space == "dp-input" ? ("input.bin", dp) : null);
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         Assert.Equal(text.Get("StandardLdcDpTooShort"), message.Headline);
@@ -195,7 +196,7 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(Identity,
             new(Identity, new CapabilityActionAvailability([])), [], tpSvn: [new(Identity, "tp", observation)]);
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, text, static _ => "TP BIN", fileName: static _ => "tp.bin");
+        projection.Present(snapshot, text, static _ => "TP BIN", fileName: static _ => "tp.bin");
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         Assert.Equal(text.Get(missing ? "MergeIssueTpSvnNotStamped" : "MergeIssueTpSvnUndefinedFlags"), message.Headline);
         Assert.Equal(missing ? text.Get("MergeIssueTpSvnNotStampedFacts")
@@ -218,7 +219,7 @@ public sealed partial class MergeIssueProjectionTests
             new(Identity, new CapabilityActionAvailability([])), [],
             naming: new(Identity, new CompositionOutputNamePreview("output.bin", null, [issue])));
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, text);
+        projection.Present(snapshot, text);
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         Assert.Equal(text.Get("MergeIssueOutputName"), message.Headline);
         Assert.Equal(text.Get("MergeIssueOutputNameAction"), message.Action);
@@ -312,7 +313,7 @@ public sealed partial class MergeIssueProjectionTests
             AuthoringCompilationFindings = [finding],
         };
         MergeIssueProjection projection = new();
-        projection.PublishFindings([("input.bin", inspection)], text, _ => text.Format("SourceCardNumber", 1));
+        projection.Present(PreCompilationDiagnostics.FromInputs([Input("input.bin", inspection)]), text, _ => text.Format("SourceCardNumber", 1));
         IssueMessage message = Assert.Single(projection.Model!.Issues).Message!;
         string key = error ? "MergeIssueInputError" : "MergeIssueInputWarning";
         Assert.Equal(text.Get(shortInput ? "InputIssueTooShort" : key), message.Headline);
