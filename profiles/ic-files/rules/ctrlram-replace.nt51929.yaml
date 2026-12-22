@@ -82,57 +82,15 @@ plans:
     rename:
       nt51919: "nt51929"
   -
-    id: "ctrlram-replace-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
-    kind: "ctrlram-replace"
-    uses-inputs: ["reference-base", "ctrlram-source"]
-    initial:
-      kind: "clone"
-      input: "reference-base"
-      length:
-        extent: "output"
-    settings: []
-    user-mappings:
-      -
-        input: "ctrlram-source"
-        root: "flash-image"
-        allowed-regions: ["nf-ctrlram", "normal-ctrlram", "vn-ctrlram"]
-        overlap: "reject"
-        length-policy: "exact"
-        on-protected: "enforce"
-    option-defaults: []
-    pre: []
-    steps:
-      -
-        kind: "integrity"
-        id: "postbuild-single"
-        run: "nt51932-fw1x-single-combiner-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
-    post: []
+    copy-from: ["rules/ctrlram-replace.nt51929.yaml", "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"]
+    set:
+      "/id": "ctrlram-replace-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+      "/steps/postbuild-single/run": "nt51932-fw1x-single-combiner-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
   -
-    id: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
-    kind: "ctrlram-replace"
-    uses-inputs: ["reference-base", "ctrlram-source"]
-    initial:
-      kind: "clone"
-      input: "reference-base"
-      length:
-        extent: "output"
-    settings: []
-    user-mappings:
-      -
-        input: "ctrlram-source"
-        root: "flash-image"
-        allowed-regions: ["nf-ctrlram", "normal-ctrlram", "vn-ctrlram", "diff-ctrlram"]
-        overlap: "reject"
-        length-policy: "exact"
-        on-protected: "enforce"
-    option-defaults: []
-    pre: []
-    steps:
-      -
-        kind: "integrity"
-        id: "postbuild-cascade"
-        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
-    post: []
+    copy-from: ["rules/ctrlram-replace.nt51929.yaml", "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"]
+    set:
+      "/id": "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+      "/steps/postbuild-cascade/run": "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
   -
     for-ic-count: [3, 4, 5, 6, 7, 8]
     id: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count{count}"

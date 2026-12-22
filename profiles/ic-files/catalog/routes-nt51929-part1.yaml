@@ -353,15 +353,10 @@ routes:
             structure-id: "tp-b-svn"
             purposes: ["display"]
       -
-        profile-id: "nt51929-ctrlram-replace-fw200-single"
-        profile-version: "0.3.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "single-selector"
+        copy-from: ["catalog/routes-nt51919-part1.yaml", "route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k", "nt51919-ctrlram-replace-fw200-single"]
+        set:
+          "/profile-id": "nt51929-ctrlram-replace-fw200-single"
+          "/evidence-refs": ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
     selections:
       -
         file: "ic/nt51929.yaml"
@@ -438,22 +433,12 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51929-ctrlram-replace-fw1x-cascade"
-        profile-version: "0.5.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "cascade-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-cascade"
-              sequence: 2147483647
-              reason: "Refresh the owner-provided NT51929 cascade header and integrity fields after all runtime CtrlRAM mappings."
-          validations: []
+        copy-from: ["catalog/routes-nt51919-part1.yaml", "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash", "nt51919-ctrlram-replace-fw1x-cascade"]
+        rename:
+          NT51919: "NT51929"
+        set:
+          "/profile-id": "nt51929-ctrlram-replace-fw1x-cascade"
+          "/evidence-refs": ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
     selections:
       -
         file: "ic/nt51929.yaml"
@@ -709,15 +694,10 @@ routes:
       -
         copy-from: ["catalog/routes-nt51929-part1.yaml", "route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k", "nt51929-ab-merge"]
       -
-        profile-id: "nt51929-ctrlram-replace-fw1x-cascade"
-        profile-version: "0.5.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "cascade-selector"
+        copy-from: ["catalog/routes-nt51919-part1.yaml", "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k", "nt51919-ctrlram-replace-fw1x-cascade"]
+        set:
+          "/profile-id": "nt51929-ctrlram-replace-fw1x-cascade"
+          "/evidence-refs": ["nt51929-fw200-single-auto-prj-594-owner-golden-20260717"]
     selections:
       -
         file: "ic/nt51929.yaml"

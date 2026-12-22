@@ -44,30 +44,10 @@ layouts:
     rename:
       nt51919: "nt51929"
   -
-    id: "nt51932-ab-merge-512k-ab-merge-ic-count1"
-    size: "0x80000"
-    banks:
-      -
-        id: "a-bank"
-        start: "0x0"
-        tp-code-region: "tpa-code"
-      -
-        id: "b-bank"
-        start: "0x40000"
-        tp-code-region: "tpb-code"
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    mutable-space-order: ["tp-b-work", "output-image"]
-    integrity: []
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-a-bank", "shared-regions-and-fields-and-extents-tp-a-svn", "shared-inputs-and-integrity-source", "shared-inputs-reference-base"]
-    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+    copy-from: ["ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1"]
+    set:
+      "/id": "nt51932-ab-merge-512k-ab-merge-ic-count1"
+      "/physical-map": "nt51929-ab-merge-512k-ab-merge-ic-count1"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
     size: "0x40000"
@@ -245,50 +225,14 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-fields-common-fw-version", "shared-regions-fw-config-backup"]
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x2F000"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x1400"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image"]
   -
     copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"]
     rename:
@@ -1005,377 +949,59 @@ layouts:
         length-issue-code: "input.address-space.length-mismatch"
         uniform-issue-code: "ctrlram.diffdlm.placeholder"
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x2F900"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x2800"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-          -
-            space: "ctrlram-source"
-            start: "0x1400"
-            end: "0x1F90"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1"]
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x30D00"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x3C00"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-          -
-            space: "ctrlram-source"
-            start: "0x1400"
-            end: "0x1F90"
-          -
-            space: "ctrlram-source"
-            start: "0x2800"
-            end: "0x3390"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2"]
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x32100"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x5000"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-          -
-            space: "ctrlram-source"
-            start: "0x1400"
-            end: "0x1F90"
-          -
-            space: "ctrlram-source"
-            start: "0x2800"
-            end: "0x3390"
-          -
-            space: "ctrlram-source"
-            start: "0x3C00"
-            end: "0x4790"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3"]
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x33500"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x6400"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-          -
-            space: "ctrlram-source"
-            start: "0x1400"
-            end: "0x1F90"
-          -
-            space: "ctrlram-source"
-            start: "0x2800"
-            end: "0x3390"
-          -
-            space: "ctrlram-source"
-            start: "0x3C00"
-            end: "0x4790"
-          -
-            space: "ctrlram-source"
-            start: "0x5000"
-            end: "0x5B90"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4"]
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x34900"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x7800"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-          -
-            space: "ctrlram-source"
-            start: "0x1400"
-            end: "0x1F90"
-          -
-            space: "ctrlram-source"
-            start: "0x2800"
-            end: "0x3390"
-          -
-            space: "ctrlram-source"
-            start: "0x3C00"
-            end: "0x4790"
-          -
-            space: "ctrlram-source"
-            start: "0x5000"
-            end: "0x5B90"
-          -
-            space: "ctrlram-source"
-            start: "0x6400"
-            end: "0x6F90"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"]
   -
-    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8"
-    size: "0x40000"
-    banks: []
-    regions:
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
-        space: "output-image"
-        start: "0x35D00"
-        end: "0x37000"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
-        space: "output-image"
-        start: "0x34900"
-        end: "0x35490"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index6-from-postbuild-diffdlm"
-        space: "postbuild-diffdlm"
-        start: "0x7800"
-        end: "0x8390"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index6-to-output-image"
-        space: "output-image"
-        start: "0x34900"
-        end: "0x35490"
-        origin: "operation"
-      -
-        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8-nf-to-output-image"
-        space: "output-image"
-        start: "0x1FC00"
-        end: "0x21B90"
-        kind: "ctrlram"
-        owner: "tp"
-        access: "explicit"
-        origin: "operation"
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity:
-      -
-        id: "nt51929-fw1x-cascade-combiner"
-        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8"
-    extents: []
-    include:
-      -
-        file: "parts/nt51929.facts.yaml"
-        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"]
-    source-checks:
-      -
-        input: "ctrlram-source"
-        target-region: "diff-ctrlram"
-        minimum-length: "0x8C00"
-        nonuniform-ranges:
-          -
-            space: "ctrlram-source"
-            start: "0x0"
-            end: "0xB90"
-          -
-            space: "ctrlram-source"
-            start: "0x1400"
-            end: "0x1F90"
-          -
-            space: "ctrlram-source"
-            start: "0x2800"
-            end: "0x3390"
-          -
-            space: "ctrlram-source"
-            start: "0x3C00"
-            end: "0x4790"
-          -
-            space: "ctrlram-source"
-            start: "0x5000"
-            end: "0x5B90"
-          -
-            space: "ctrlram-source"
-            start: "0x6400"
-            end: "0x6F90"
-          -
-            space: "ctrlram-source"
-            start: "0x7800"
-            end: "0x8390"
-        length-issue-code: "input.address-space.length-mismatch"
-        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/include":
+        -
+          file: "parts/nt51929.facts.yaml"
+          fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"]
   -
     id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
     size: "0x40000"
@@ -2035,77 +1661,20 @@ rules:
       nt51919: "nt51929"
       NT51919: "NT51929"
   -
-    id: "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
-    ic-refs: ["NT51929"]
-    rule: "ctrlram-replace.nt51929"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "equals"
-                equals: 1
-              -
-                fact: "fields.common-fw-version"
-                kind: "interval"
-                at-least: "1.0.0"
-              -
-                fact: "reference-base"
-                kind: "present"
-            use: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
-    plan-bindings:
-      -
-        layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
-        plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
-        naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
-            sources: ["reference-base"]
-            processor-stages: ["nt51929-fw200-single-combiner"]
-            write-locations:
-              -
-                space: "output-image"
-                start: "0x7100"
-                end: "0x7200"
-    contract: "nt51919-ctrlram-replace-fw200-single"
+    copy-from: ["ic/nt51929.yaml", "nt51919-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"]
+    rename:
+      nt51919: "nt51929"
+    set:
+      "/ic-refs": ["NT51929"]
+      "/contract": "nt51919-ctrlram-replace-fw200-single"
   -
-    id: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
-    ic-refs: ["NT51919"]
-    rule: "standard-merge"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "tp-input"
-                kind: "present"
-            use: "nt51919-standard-merge-256k"
-    plan-bindings:
-      -
-        layout: "nt51919-standard-merge-256k"
-        plan: "standard-merge-for-nt51919-standard-merge-256k"
-        naming-ref: "nt51917-standard-merge-gen-flash-alias"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
-            sources: ["tp-input"]
-            processor-stages: []
-            write-locations:
-              -
-                space: "output-image"
-                start: "0x7100"
-                end: "0x7200"
-    contract: "nt51919-standard-merge-gen-flash-alias"
+    copy-from: ["ic/nt51929.yaml", "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"]
+    rename:
+      nt51929: "nt51919"
+    set:
+      "/id": "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
+      "/ic-refs": ["NT51919"]
+      "/contract": "nt51919-standard-merge-gen-flash-alias"
   -
     id: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
     ic-refs: ["NT51929"]
@@ -2382,62 +1951,21 @@ rules:
         plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
         naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
   -
-    id: "ab-replace@nt51919-ab-merge-512k@1-ic"
-    ic-refs: ["NT51919"]
-    rule: "ab-replace.nt51929"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "equals"
-                equals: 1
-              -
-                fact: "fields.common-fw-version"
-                kind: "interval"
-                at-least: "1.0.0"
-              -
-                fact: "reference-base"
-                kind: "present"
-            use: "nt51919-ab-merge-512k-ab-replace-ic-count1"
-    plan-bindings:
-      -
-        layout: "nt51919-ab-merge-512k-ab-replace-ic-count1"
-        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
-        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
-    contract: "nt51919-ctrlram-replace-fw200-single"
+    copy-from: ["ic/nt51929.yaml", "ab-replace@nt51932-ab-merge-512k@1-ic"]
+    rename:
+      nt51932: "nt51919"
+      single: "cascade"
+    set:
+      "/ic-refs": ["NT51919"]
+      "/contract": "nt51919-ctrlram-replace-fw200-single"
   -
-    id: "ab-replace@nt51919-ab-merge-512k@ic-count2-through8"
-    ic-refs: ["NT51919"]
-    rule: "ab-replace.nt51929"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "interval"
-                at-least: 2
-                at-most: 8
-              -
-                fact: "fields.common-fw-version"
-                kind: "interval"
-                at-least: "1.0.0"
-              -
-                fact: "reference-base"
-                kind: "present"
-            use: "nt51919-ab-merge-512k-ab-replace-ic-count2"
-    plan-bindings:
-      -
-        layout: "nt51919-ab-merge-512k-ab-replace-ic-count2"
-        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
-        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
-    contract: "nt51919-ctrlram-replace-fw200-single"
+    copy-from: ["ic/nt51929.yaml", "ab-replace@nt51932-ab-merge-512k@ic-count2-through8"]
+    rename:
+      nt51932: "nt51919"
+      single: "cascade"
+    set:
+      "/ic-refs": ["NT51919"]
+      "/contract": "nt51919-ctrlram-replace-fw200-single"
   -
     id: "ab-replace@nt51929-ab-merge-512k@ic-count2-through8"
     ic-refs: ["NT51929"]

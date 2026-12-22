@@ -668,15 +668,10 @@ routes:
             structure-id: "tp-b-svn"
             purposes: ["display"]
       -
-        profile-id: "nt51932-ctrlram-replace-fw1x-single"
-        profile-version: "0.3.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "single-selector"
+        copy-from: ["catalog/routes-nt51919-part1.yaml", "route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k", "nt51919-ctrlram-replace-fw200-single"]
+        set:
+          "/profile-id": "nt51932-ctrlram-replace-fw1x-single"
+          "/evidence-refs": ["nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"]
     selections:
       -
         file: "ic/nt51929.yaml"
@@ -709,15 +704,10 @@ routes:
       -
         copy-from: ["catalog/routes-nt51932-part1.yaml", "route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k", "nt51932-ab-merge"]
       -
-        profile-id: "nt51932-ctrlram-replace-fw200-cascade"
-        profile-version: "0.5.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "cascade-selector"
+        copy-from: ["catalog/routes-nt51919-part1.yaml", "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k", "nt51919-ctrlram-replace-fw1x-cascade"]
+        set:
+          "/profile-id": "nt51932-ctrlram-replace-fw200-cascade"
+          "/evidence-refs": ["nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"]
     selections:
       -
         file: "ic/nt51929.yaml"
