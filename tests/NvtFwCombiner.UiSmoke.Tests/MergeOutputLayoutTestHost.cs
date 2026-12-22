@@ -63,6 +63,9 @@ internal sealed class MergeOutputLayoutTestHost(MainWindow window) : IAsyncDispo
             var host = new MergeOutputLayoutTestHost(window);
             window.Show();
             await ReportControlTestHost.AwaitHistoryReadyAsync(window);
+            // Build is paused while the later startup stages refresh diagnostics, so the page is ready only after
+            // they finish. History alone leaves a test to race that pause on a loaded machine.
+            await window.StartupWork.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
             host.Shell.IsReducedMotionEnabled = true;
             host.Shell.ShowMergeCommand.Execute(null);
             host.Shell.WorkflowSession.SelectedIc = "NT51929";
