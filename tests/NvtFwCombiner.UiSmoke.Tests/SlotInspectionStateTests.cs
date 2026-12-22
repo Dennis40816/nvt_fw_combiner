@@ -69,6 +69,29 @@ public sealed class SlotInspectionStateTests
         AssertNoIssues(slot);
     }
 
+    /// <summary>A new path keeps a state that has no verdict yet; only its owner moves it on.</summary>
+    [Theory]
+    [InlineData(true, nameof(FirmwareSlotSemanticState.Checking))]
+    [InlineData(false, nameof(FirmwareSlotSemanticState.Inspected))]
+    public void PathChangeKeepsAStateWithoutAVerdict(bool pending, string expectedState)
+    {
+        FirmwareSlotViewModel slot = BlockedSlot();
+        if (pending)
+        {
+            slot.SetInputInspectionPending("Checking file");
+        }
+        else
+        {
+            slot.SetBaseDiscoveryInspected("Base found");
+        }
+
+        slot.FilePath = @"C:\firmware\other.bin";
+
+        Assert.Equal(expectedState, slot.SemanticState.ToString());
+        Assert.Equal(pending ? "Checking file" : "Base found", slot.InputInspectionStatus);
+        AssertNoIssues(slot);
+    }
+
     /// <summary>Base discovery is never a passed inspection, in either language, and its text follows the language.</summary>
     [Fact]
     public void BaseDiscoveryIsNotAPassAndFollowsTheLanguage()
