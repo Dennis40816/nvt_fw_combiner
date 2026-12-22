@@ -444,7 +444,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, Assert.Single(refused.Issues).Code);
     }
 
-    /// <summary>Readiness of the accepted request compiles nothing; another request or a catalog reload still compiles.</summary>
+    /// <summary>Readiness of the accepted request compiles nothing; a differently written or different request and a catalog reload compile.</summary>
     [Fact]
     public async Task CtrlRamReadinessReadsTheAcceptedSessionWithoutCompiling()
     {
@@ -468,14 +468,17 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         Assert.NotNull(await Readiness("NT51929", "single", paths));
         Assert.Equal(callsAfterPrepare, adapter.Counts);
+        (int resolvedBefore, int comparedBefore) = adapter.Counts;
+        Assert.Null(await Readiness("NT51929", "SINGLE", paths));
+        Assert.Null(await Readiness("nt51929", "single", paths));
         Assert.Null(await Readiness("NT51929", "2", paths));
         Assert.Null(await Readiness("NT51950", "single", paths));
         Assert.Null(await Readiness("NT51929", "single", With("replace-ctrlram-nf", paths[CompositionSlotIds.ReplaceBase])));
         Assert.Null(await Readiness("NT51929", "single", With("replace-ctrlram-other", paths["replace-ctrlram-nf"])));
-        (int resolvedBefore, int comparedBefore) = adapter.Counts;
+        Assert.Equal((resolvedBefore, comparedBefore + 6), adapter.Counts);
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         Assert.NotNull(await Readiness("NT51929", "single", paths));
-        Assert.Equal((resolvedBefore, comparedBefore + 1), adapter.Counts);
+        Assert.Equal((resolvedBefore, comparedBefore + 7), adapter.Counts);
     }
 
     private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)

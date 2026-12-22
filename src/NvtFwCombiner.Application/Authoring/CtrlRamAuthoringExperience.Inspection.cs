@@ -219,8 +219,9 @@ internal sealed partial class CtrlRamAuthoringExperience
     }
 
     /// <summary>
-    /// A request equal to the accepted one needs no compilation. Every other request is decided by compiling it, as
-    /// before: a derived topology keeps its selector token, not the typed Number, and a reloaded catalog may differ.
+    /// A request written exactly like the accepted one needs no compilation. Every other request is decided by
+    /// compiling it, as before: a derived topology keeps its selector token, an AB route matches the IC and Number
+    /// text exactly, and a reloaded catalog may differ.
     /// </summary>
     private bool IsAcceptedSelection(
         ActiveSessionSnapshot session,
@@ -242,29 +243,19 @@ internal sealed partial class CtrlRamAuthoringExperience
         string number,
         IReadOnlyDictionary<string, string> slotPaths)
     {
-        if (!capability.ExecutionAdmitted ||
-            !_artifactClassification.IsCurrent(capability.ResolutionToken) ||
-            !StringComparer.Ordinal.Equals(capability.Identity.IcId, IcIdentifier.Normalize(icId)) ||
-            capability.CtrlRamExecutionPlan?.IcNumberSelection.Parts is not [var acceptedNumber] ||
-            !StringComparer.OrdinalIgnoreCase.Equals(acceptedNumber, number))
-        {
-            return false;
-        }
-
-        var expected = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach ((string slotId, string path) in slotPaths.Where(static pair => !string.IsNullOrWhiteSpace(pair.Value)))
-        {
-            if (StringComparer.Ordinal.Equals(slotId, CompositionSlotIds.ReplaceBase))
-            {
-                expected.Add(CompositionAddressSpaceIds.ReferenceBase, Path.GetFullPath(path));
-            }
-            else if (slotId.StartsWith(CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix, StringComparison.Ordinal))
-            {
-                expected.Add(slotId, path);
-            }
-        }
-
-        return HasExpectedPaths(session, expected);
+        return capability.ExecutionAdmitted &&
+            _artifactClassification.IsCurrent(capability.ResolutionToken) &&
+            StringComparer.Ordinal.Equals(capability.Identity.IcId, icId) &&
+            capability.CtrlRamExecutionPlan is { IcNumberSelection.Parts: [var acceptedNumber] } plan &&
+            StringComparer.Ordinal.Equals(acceptedNumber, number) &&
+            Equals(session.DraftState, plan.Draft) &&
+            session.Slots.Count == slotPaths.Count(static pair => !string.IsNullOrWhiteSpace(pair.Value)) &&
+            session.Slots.All(slot => slot.SelectedPath is { } selected &&
+                slotPaths.TryGetValue(RequestSlotId(slot.DefinitionId), out string? path) &&
+                !string.IsNullOrWhiteSpace(path) &&
+                StringComparer.Ordinal.Equals(
+                    selected,
+                    slot.DefinitionId == CompositionAddressSpaceIds.ReferenceBase ? Path.GetFullPath(path) : path));
     }
 
     private static bool HasExpectedPaths(
@@ -281,10 +272,15 @@ internal sealed partial class CtrlRamAuthoringExperience
         ActiveSessionSnapshot session)
     {
         return session.InputSlotStatuses.ToDictionary(
-            static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
-                ? CompositionSlotIds.ReplaceBase
-                : status.AddressSpaceId,
+            static status => RequestSlotId(status.AddressSpaceId),
             static status => status.AcceptedByteArray!,
             StringComparer.Ordinal);
+    }
+
+    private static string RequestSlotId(string addressSpaceId)
+    {
+        return addressSpaceId == CompositionAddressSpaceIds.ReferenceBase
+            ? CompositionSlotIds.ReplaceBase
+            : addressSpaceId;
     }
 }
