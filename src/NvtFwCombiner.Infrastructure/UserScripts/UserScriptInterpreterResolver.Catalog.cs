@@ -13,6 +13,7 @@ internal sealed partial class UserScriptInterpreterResolver
     internal async ValueTask<ImmutableArray<UserScriptInterpreter>> ReadKnownAsync(
         UserScriptInterpreterSettings settings,
         Func<ResolvedUserScriptInterpreter, CancellationToken, ValueTask<string?>> readVersion,
+        bool allowMissingConfigured,
         CancellationToken cancellationToken)
     {
         ImmutableArray<UserScriptInterpreter>.Builder known = ImmutableArray.CreateBuilder<UserScriptInterpreter>();
@@ -24,7 +25,7 @@ internal sealed partial class UserScriptInterpreterResolver
             ResolvedUserScriptInterpreter? resolved = Resolve(language, settings);
             if (resolved is null)
             {
-                if (configured)
+                if (configured && !allowMissingConfigured)
                 {
                     throw new UserScriptUserFolder.StoreException(UserScriptStoreFailure.InterpreterNotFound);
                 }

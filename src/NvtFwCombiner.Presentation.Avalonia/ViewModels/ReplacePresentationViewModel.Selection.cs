@@ -10,20 +10,19 @@ internal sealed partial class ReplacePresentationViewModel
         {
             int selected = GetSelectedReplacementCount();
             int targetCount = GetReplaceTargetCount();
-            string noun = targetCount == 1 ? "target" : "targets";
-            return $"{selected} / {targetCount} {noun} selected";
+            return Text.Format(targetCount == 1 ? "ReplaceSelectionSingleCount" : "ReplaceSelectionCount", selected, targetCount);
         }
     }
 
     public string ReplaceSelectionSubtitle => $"{SelectedIc} / {SelectedNumber} / {SelectedReplaceMode}";
 
     public string ReplaceSelectionStatusLabel => CanRunReplace()
-        ? "Ready for Build"
+        ? Text.Get("ReplaceSelectionReady")
         : ReplaceReadinessStatus;
 
     public string ReplaceSelectionRunHint => CanRunReplace()
-        ? "Build will validate selected inputs, ask for an output BIN path, then record the report details."
-        : "Complete the required inputs before Build can validate the operation trace.";
+        ? Text.Get("ReplaceSelectionBuildHint")
+        : Text.Get("ReplaceSelectionIncomplete");
 
     /// <summary>Gets selected replacement inputs visible even when groups are collapsed.</summary>
     public IReadOnlyList<ReportLineViewModel> ReplaceSelectionRows
@@ -35,10 +34,8 @@ internal sealed partial class ReplacePresentationViewModel
                 ? rows
                 :
                 [
-                    new ReportLineViewModel(
-                        "No replacement inputs selected",
-                        "Collapsed groups keep the base firmware unchanged until a replacement BIN is selected.",
-                        SelectedReplaceMode),
+                    Text.FormatReplaceSelectionRow(
+                        "ReplaceSelectionEmpty", WorkflowModeDisplayConverters.GetDisplayName(SelectedReplaceMode)),
                 ];
         }
     }
@@ -117,10 +114,7 @@ internal sealed partial class ReplacePresentationViewModel
         List<ReportLineViewModel> rows = [];
         if (!ReplaceBaseSlot.HasFile)
         {
-            rows.Add(new ReportLineViewModel(
-                ReplaceBaseSlot.Title,
-                ReplaceBaseSlot.DisplayName,
-                "Required reference firmware before any Replace build."));
+            rows.Add(Text.FormatReplaceSelectionRow("ReplaceSelectionBaseMissing", ReplaceBaseSlot.Title));
         }
 
         foreach (FirmwareSlotViewModel slot in ReplaceSlots.Where(slot =>
@@ -136,10 +130,7 @@ internal sealed partial class ReplacePresentationViewModel
 
         if (IsCtrlRamReplaceModeSelected && GetSelectedReplacementCount() == 0)
         {
-            rows.Add(new ReportLineViewModel(
-                "CtrlRAM replacement",
-                "No CtrlRAM region BIN is selected.",
-                "Select at least one region BIN; empty CtrlRAM regions stay from the base firmware."));
+            rows.Add(Text.FormatReplaceSelectionRow("ReplaceSelectionCtrlRamMissing"));
         }
 
         return rows;

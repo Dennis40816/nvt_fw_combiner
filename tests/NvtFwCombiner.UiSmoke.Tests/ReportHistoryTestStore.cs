@@ -14,7 +14,7 @@ internal static class ReportHistoryTestStore
     {
         return ReportHistoryFileStore.LoadAsync(Files, path, CancellationToken.None)
             .GetAwaiter()
-            .GetResult();
+            .GetResult().Snapshots;
     }
 
     internal static void Save(string path, IEnumerable<ReportHistorySnapshot> snapshots)

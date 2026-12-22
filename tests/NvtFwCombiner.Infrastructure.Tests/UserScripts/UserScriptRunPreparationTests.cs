@@ -109,6 +109,55 @@ public sealed class UserScriptRunPreparationTests
         _ = Assert.IsType<UserScriptCatalogResult.Refused>(await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken));
     }
 
+    /// <summary>A skipped pinned global needs neither its stale configured interpreter nor consent.</summary>
+    [Fact]
+    public async Task SkippedGlobalAllowsMissingConfiguredInterpreter()
+    {
+        using ScriptCatalogFixture fixture = new();
+        UserScriptCatalogSnapshot before = await fixture.SeedAsync(1);
+        UserScriptGlobalEntry pinned = before.Globals[0] with { Interpreter = before.Interpreters[0].Id };
+        _ = Assert.IsType<UserScriptCatalogResult.Ready>(await fixture.Catalog.SaveGlobalsAsync(
+            new([pinned], before.Revision), TestContext.Current.CancellationToken));
+        string missing = fixture.Workspace.PathFor("removed-python");
+        ScriptCatalogFixture.SeedInterpreterSettings(fixture.Workspace, new(missing, null));
+        UserScriptCatalogSeams seams = new(TimeProvider.System,
+            static (_, _) => ValueTask.FromResult<ImmutableArray<UserScriptRule>>([]),
+            static (_, _) => throw new InvalidOperationException("A missing interpreter cannot be probed."));
+        UserScriptCatalog catalog = new(fixture.Workspace.PathFor("user"), seams,
+            new UserScriptInterpreterResolver(false, name => name == missing ? null : fixture.Workspace.PathFor(name)));
+
+        UserScriptRunPreparationResult result = await catalog.PrepareRunAsync(
+            new(skippedScripts: [pinned.Script]), TestContext.Current.CancellationToken);
+
+        UserScriptRunPreparation preparation = Assert.IsType<UserScriptRunPreparationResult.Ready>(result).Preparation;
+        Assert.Equal(pinned.Script, Assert.Single(preparation.Globals).Script);
+        Assert.DoesNotContain(preparation.Interpreters, static interpreter => interpreter.Language == UserScriptLanguage.Python);
+        Assert.Equal(UserScriptStoreFailure.InterpreterNotFound,
+            Assert.IsType<UserScriptCatalogResult.Refused>(await catalog.ReadCatalogAsync([], TestContext.Current.CancellationToken)).Failure);
+    }
+
+    /// <summary>A Python global can run while the configured PowerShell interpreter is missing.</summary>
+    [Fact]
+    public async Task MissingOtherLanguageInterpreterDoesNotBlockGlobal()
+    {
+        using ScriptCatalogFixture fixture = new();
+        UserScriptCatalogSnapshot before = await fixture.SeedAsync(1);
+        string missing = fixture.Workspace.PathFor("removed-pwsh");
+        ScriptCatalogFixture.SeedInterpreterSettings(fixture.Workspace, new(null, missing));
+        UserScriptCatalogSeams seams = new(TimeProvider.System,
+            static (_, _) => ValueTask.FromResult<ImmutableArray<UserScriptRule>>([]),
+            static (_, _) => throw new InvalidOperationException("An unconfigured interpreter needs no probe."));
+        UserScriptCatalog catalog = new(fixture.Workspace.PathFor("user"), seams,
+            new UserScriptInterpreterResolver(false, name => name == missing ? null : fixture.Workspace.PathFor(name)));
+
+        UserScriptRunPreparationResult result = await catalog.PrepareRunAsync(
+            new(allowedScriptHashes: [before.Globals[0].Script.Sha256]), TestContext.Current.CancellationToken);
+
+        UserScriptRunPreparation preparation = Assert.IsType<UserScriptRunPreparationResult.Ready>(result).Preparation;
+        Assert.Equal(before.Globals[0].Script, Assert.Single(preparation.Globals).Script);
+        Assert.Equal(UserScriptLanguage.Python, Assert.Single(preparation.Interpreters).Language);
+    }
+
     /// <summary>Invalid stored globals remain a typed catalog refusal without a partial preparation.</summary>
     [Fact]
     public async Task CatalogFailureIsPreserved()

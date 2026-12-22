@@ -239,18 +239,15 @@ public sealed partial class XamlControlStyleContractTests
             "Base flash",
             "Kept bytes",
             MemoryCoverageFillRole.Kept,
-            20,
             disposition: MemoryWorkflowDisposition.Kept,
             usesBaseFirmwarePattern: true,
             regionGroup: ReplaceRegionGroup.Common,
-            displayGroup: ReplaceRegionGroup.Base,
             logicalCoverageGroupId: "slot:reference-base");
         MemoryCoverageSegmentViewModel changed = new(
             "0x0010-0x0020",
             "TP input",
             "Written bytes",
             MemoryCoverageFillRole.Tp,
-            20,
             disposition: MemoryWorkflowDisposition.WillWrite,
             observedChange: MemoryObservedChange.Changed);
         MemoryCoverageSegmentViewModel planned = new(
@@ -258,18 +255,15 @@ public sealed partial class XamlControlStyleContractTests
             "TP input",
             "Planned bytes",
             MemoryCoverageFillRole.Tp,
-            20,
             disposition: MemoryWorkflowDisposition.WillReplace,
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional),
             regionGroup: ReplaceRegionGroup.SlaveLeft,
-            displayGroup: ReplaceRegionGroup.SlaveLeft,
             logicalCoverageGroupId: "slot:planned");
         MemoryCoverageSegmentViewModel unchanged = new(
             "0x0010-0x0020",
             "TP input",
             "Compared bytes",
             MemoryCoverageFillRole.Tp,
-            20,
             disposition: MemoryWorkflowDisposition.WillReplace,
             observedChange: MemoryObservedChange.Unchanged,
             text: ShellTextResources.For(ShellLanguage.ChineseTraditional));
@@ -278,14 +272,12 @@ public sealed partial class XamlControlStyleContractTests
             "Reserved",
             "Protected bytes",
             MemoryCoverageFillRole.Neutral,
-            20,
             regionId: "customer-info");
         MemoryCoverageSegmentViewModel pendingConflict = new(
             "Pending",
             "Base BIN needs attention",
             "Fix the selected base BIN.",
-            MemoryCoverageFillRole.Conflict,
-            20);
+            MemoryCoverageFillRole.Conflict);
 
         Assert.False(kept.IsChanged);
         Assert.True(kept.UsesKeptPattern);
