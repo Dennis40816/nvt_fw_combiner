@@ -3606,9 +3606,6 @@ Save a local copy.</value>
   <data name="SettingsOverviewSubtitle" xml:space="preserve">
     <value>Installed version and authoring availability from the current catalog.</value>
   </data>
-  <data name="SettingsOverviewTitle" xml:space="preserve">
-    <value>Product information</value>
-  </data>
   <data name="SettingsPreferencesNavigationLabel" xml:space="preserve">
     <value>Appearance</value>
   </data>
@@ -4146,9 +4143,6 @@ Review the selected footer method before continuing.</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>
-  </data>
-  <data name="VersionPageTitle" xml:space="preserve">
-    <value>Version management</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>The stable launcher could not be started. The version switch is still pending and was not rolled back; it stays pending if you close the app.</value>

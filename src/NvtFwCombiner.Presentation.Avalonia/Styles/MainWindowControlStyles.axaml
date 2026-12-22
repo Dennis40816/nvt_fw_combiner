@@ -1,7 +1,8 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
+    xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus">
   <!-- Semantic visual roles shared by pages, report templates, and modal views. -->
   <Style Selector="Border.surface, Border.modalSurface, Border.fileDropZone">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
@@ -373,10 +374,17 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
+  <!-- A settings row: flat, divided by a line. The background makes the whole row hover its tooltip. -->
   <Style Selector="Border.settingRow">
-    <Setter Property="Padding" Value="0,0,0,9" />
+    <Setter Property="MinHeight" Value="60" />
+    <Setter Property="Padding" Value="0,8" />
+    <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
+  </Style>
+  <Style Selector="Border.settingRow TextBlock.strongText">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="TextBlock.settingsGroupLabel">
     <Setter Property="Margin" Value="14,0,0,4" />
@@ -391,9 +399,6 @@
   </Style>
   <Style Selector="Border.settingsBodySurface">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-  </Style>
-  <Style Selector="Border.settingsOptionRow">
-    <Setter Property="Padding" Value="16,14" />
   </Style>
 
   <Style Selector="TextBlock.pageTitle">
@@ -436,6 +441,14 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Margin" Value="0,6" />
+  </Style>
+  <!-- A title whose helper line is its tooltip, on hover or keyboard focus. -->
+  <Style Selector="TextBlock.describedTitle">
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="ToolTip.Placement" Value="BottomEdgeAlignedLeft" />
+    <Setter Property="focus:FocusToolTipBehavior.IsEnabled" Value="True" />
   </Style>
   <Style Selector="TextBlock.cardTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />

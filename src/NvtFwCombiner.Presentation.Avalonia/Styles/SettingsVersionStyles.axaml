@@ -4,9 +4,6 @@
   <Style Selector="TextBlock.versionPageTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
   </Style>
-  <Style Selector="TextBlock.versionPageSubtitle">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
-  </Style>
   <Style Selector="TextBlock.versionSectionTitle">
     <Setter Property="FontSize" Value="18" />
   </Style>

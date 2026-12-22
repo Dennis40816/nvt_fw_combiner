@@ -33,13 +33,10 @@
         </Style>
       </Grid.Styles>
       <StackPanel Grid.Row="0" Spacing="{DynamicResource NfcSpace8}">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Classes="supportingText" Text="{Binding Text.EventBufferFormatNavigationLabel}" />
-          <TextBlock Classes="supportingText" Text="/" />
-          <TextBlock Classes="supportingText" Text="{Binding Text.EventBufferFormatTitle}" />
-        </StackPanel>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.EventBufferFormatTitle}" TextWrapping="Wrap" />
+          <TextBlock Classes="pageTitle modalPageTitle describedTitle" Text="{Binding Text.EventBufferFormatTitle}" TextWrapping="Wrap"
+              ToolTip.Tip="{Binding Text.EventBufferFormatSubtitle}"
+              AutomationProperties.HelpText="{Binding Text.EventBufferFormatSubtitle}" />
           <Button Grid.Column="1" Classes="semanticAction secondary"
               AutomationProperties.Name="{Binding Text.EventBufferFormatReloadLabel}"
               AutomationProperties.HelpText="{Binding Text.EventBufferFormatReloadHint}"
@@ -47,7 +44,6 @@
               Command="{Binding Settings.ReloadEventBufferFormatCommand}"
               Content="{Binding Text.EventBufferFormatReloadLabel}" />
         </Grid>
-        <TextBlock Classes="pageSubtitle" Text="{Binding Text.EventBufferFormatSubtitle}" TextWrapping="Wrap" />
         <Border Margin="0,20,0,0" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,1" />
       </StackPanel>
 

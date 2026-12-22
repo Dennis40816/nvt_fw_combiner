@@ -6,15 +6,12 @@
   <Thickness x:Key="ToolchainSourceRowPadding">4,18</Thickness>
   <DataTemplate x:Key="SettingsToolchainPageTemplate" DataType="vm:MainWindowViewModel">
     <Grid x:Name="ToolchainPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="24">
-      <StackPanel Spacing="{DynamicResource NfcSpace8}">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Classes="supportingText" Text="{Binding Text.EventBufferFormatNavigationLabel}" />
-          <TextBlock Classes="supportingText" Text="/" />
-          <TextBlock Classes="supportingText" Text="{Binding Text.ToolchainTitle}" />
-        </StackPanel>
-        <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.ToolchainTitle}" />
-        <TextBlock Classes="pageSubtitle" Text="{Binding Text.ToolchainSubtitle}" TextWrapping="Wrap" />
-      </StackPanel>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Classes="pageTitle modalPageTitle describedTitle" Text="{Binding Text.ToolchainTitle}"
+          ToolTip.Tip="{Binding Text.ToolchainSubtitle}"
+          AutomationProperties.HelpText="{Binding Text.ToolchainSubtitle}" />
       <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <Border x:Name="ToolchainBundledRow" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1" Padding="{StaticResource ToolchainSourceRowPadding}">

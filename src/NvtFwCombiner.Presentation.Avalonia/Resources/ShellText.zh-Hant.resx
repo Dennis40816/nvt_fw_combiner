@@ -3606,9 +3606,6 @@ IC：{0}。模式：{1}。
   <data name="SettingsOverviewSubtitle" xml:space="preserve">
     <value>已安裝版本，以及目前目錄中的編輯可用性。</value>
   </data>
-  <data name="SettingsOverviewTitle" xml:space="preserve">
-    <value>產品資訊</value>
-  </data>
   <data name="SettingsPreferencesNavigationLabel" xml:space="preserve">
     <value>外觀</value>
   </data>
@@ -4146,9 +4143,6 @@ IC：{0}。模式：{1}。
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>檢查、安裝及切換已驗證的應用程式版本。</value>
-  </data>
-  <data name="VersionPageTitle" xml:space="preserve">
-    <value>版本管理</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>無法啟動穩定啟動器。版本切換仍待處理，設定未還原；關閉程式後也會保留。</value>

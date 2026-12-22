@@ -8,12 +8,12 @@
 
 <DataTemplate x:Key="SettingsVersionPageTemplate" DataType="vm:MainWindowViewModel">
   <StackPanel x:Name="VersionPageRoot" Spacing="28">
-    <StackPanel MinHeight="97" Spacing="{DynamicResource NfcSpace4}">
+    <StackPanel Spacing="{DynamicResource NfcSpace4}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
-        <StackPanel Spacing="{DynamicResource NfcSpace4}">
-          <TextBlock Classes="pageTitle versionPageTitle modalPageTitle" Text="{Binding Settings.VersionPageTitle}" />
-          <TextBlock Classes="pageSubtitle versionPageSubtitle" Text="{Binding Settings.VersionPageSubtitle}" TextWrapping="Wrap" />
-        </StackPanel>
+        <TextBlock Classes="pageTitle versionPageTitle modalPageTitle describedTitle"
+            Text="{Binding Settings.VersionNavigationLabel}"
+            ToolTip.Tip="{Binding Settings.VersionPageSubtitle}"
+            AutomationProperties.HelpText="{Binding Settings.VersionPageSubtitle}" />
         <Button
             Grid.Column="1"
             VerticalAlignment="Center"

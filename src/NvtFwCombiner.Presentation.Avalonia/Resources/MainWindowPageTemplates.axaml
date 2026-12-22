@@ -110,14 +110,18 @@
 </DataTemplate>
 
 <DataTemplate x:Key="SettingsSummaryRowTemplate" DataType="vm:SettingSummaryViewModel">
-  <Border Classes="settingRow" Margin="0,0,0,8">
-    <StackPanel Spacing="{DynamicResource NfcSpace2}">
+  <Border Classes="settingRow" Focusable="True"
+      AutomationProperties.Name="{Binding Title}"
+      AutomationProperties.HelpText="{Binding Description}"
+      ToolTip.Tip="{Binding Description}"
+      ToolTip.Placement="Bottom"
+      focus:FocusToolTipBehavior.IsEnabled="True">
+    <StackPanel Spacing="{DynamicResource NfcSpace2}" VerticalAlignment="Center">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-        <TextBlock Classes="panelTitle" Text="{Binding Title}" />
+        <TextBlock Classes="strongText" Text="{Binding Title}" />
         <TextBlock Grid.Column="1" Classes="infoText" Text="{Binding Status}" />
       </Grid>
       <TextBlock Classes="technicalDetail" Text="{Binding Value}" TextWrapping="Wrap" />
-      <TextBlock Classes="captionText" Text="{Binding Description}" TextWrapping="Wrap" />
     </StackPanel>
   </Border>
 </DataTemplate>
@@ -470,32 +474,32 @@
           HorizontalScrollBarVisibility="Disabled"
           VerticalScrollBarVisibility="Auto">
       <Grid>
-        <StackPanel IsVisible="{Binding Settings.IsOverviewSelected}" Spacing="{DynamicResource NfcSpace16}">
-          <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="sectionTitle modalPageTitle" Text="{Binding Text.SettingsOverviewTitle}" />
-            <TextBlock Classes="supportingText" Text="{Binding Text.SettingsOverviewSubtitle}" TextWrapping="Wrap" />
-          </StackPanel>
-          <Border Classes="panelSurface roomyPanel">
+        <!-- Pages share one right edge. The Scripts pages cap their own content. -->
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+          </Grid.ColumnDefinitions>
+          <StackPanel IsVisible="{Binding Settings.IsOverviewSelected}" Spacing="{DynamicResource NfcSpace16}">
+            <TextBlock Classes="sectionTitle modalPageTitle describedTitle"
+                Text="{Binding Text.SettingsOverviewNavigationLabel}"
+                ToolTip.Tip="{Binding Text.SettingsOverviewSubtitle}"
+                AutomationProperties.HelpText="{Binding Text.SettingsOverviewSubtitle}" />
             <ItemsControl ItemTemplate="{StaticResource SettingsSummaryRowTemplate}" ItemsSource="{Binding Settings.OverviewRows}" />
-          </Border>
-          <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="sectionTitle" Text="{Binding Text.SettingsCapabilitiesTitle}" />
-            <TextBlock Classes="supportingText" Text="{Binding Text.SettingsCapabilitiesSubtitle}" TextWrapping="Wrap" />
-          </StackPanel>
-          <Border Classes="panelSurface roomyPanel">
+            <TextBlock Classes="sectionTitle describedTitle"
+                Text="{Binding Text.SettingsCapabilitiesTitle}"
+                ToolTip.Tip="{Binding Text.SettingsCapabilitiesSubtitle}"
+                AutomationProperties.HelpText="{Binding Text.SettingsCapabilitiesSubtitle}" />
             <ItemsControl ItemTemplate="{StaticResource SettingsSummaryRowTemplate}" ItemsSource="{Binding Settings.CapabilityRows}" />
-          </Border>
-        </StackPanel>
-
-        <StackPanel IsVisible="{Binding Settings.IsPreferencesSelected}" Spacing="{DynamicResource NfcSpace16}">
-          <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="sectionTitle modalPageTitle" Text="{Binding Text.SettingsPreferencesTitle}" />
-            <TextBlock Classes="supportingText" Text="{Binding Text.SettingsPreferencesSubtitle}" TextWrapping="Wrap" />
           </StackPanel>
-          <Border Classes="panelSurface roomyPanel">
-            <StackPanel Spacing="{DynamicResource NfcSpace8}">
-              <Border Classes="compactSubtleSurface settingsOptionRow">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+
+          <StackPanel IsVisible="{Binding Settings.IsPreferencesSelected}" Spacing="{DynamicResource NfcSpace16}">
+            <TextBlock Classes="sectionTitle modalPageTitle describedTitle"
+                Text="{Binding Text.SettingsPreferencesNavigationLabel}"
+                ToolTip.Tip="{Binding Text.SettingsPreferencesSubtitle}"
+                AutomationProperties.HelpText="{Binding Text.SettingsPreferencesSubtitle}" />
+            <StackPanel>
+              <Border Classes="settingRow">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}" VerticalAlignment="Center">
                   <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Text.ThemeLabel}" />
                   <ComboBox
                       Grid.Column="1"
@@ -512,8 +516,8 @@
                   </ComboBox>
                 </Grid>
               </Border>
-              <Border Classes="compactSubtleSurface settingsOptionRow">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+              <Border Classes="settingRow">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}" VerticalAlignment="Center">
                   <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Text.LanguageLabel}" />
                   <ComboBox
                       Grid.Column="1"
@@ -530,12 +534,12 @@
                   </ComboBox>
                 </Grid>
               </Border>
-              <Border Classes="compactSubtleSurface settingsOptionRow">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
-                  <StackPanel Spacing="{DynamicResource NfcSpace2}">
-                    <TextBlock Classes="strongText" Text="{Binding Text.ReducedMotionLabel}" />
-                    <TextBlock Classes="supportingText" Text="{Binding Text.ReducedMotionDescription}" TextWrapping="Wrap" />
-                  </StackPanel>
+              <Border Classes="settingRow"
+                  ToolTip.Tip="{Binding Text.ReducedMotionDescription}"
+                  ToolTip.Placement="Bottom"
+                  focus:FocusToolTipBehavior.IsEnabled="True">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}" VerticalAlignment="Center">
+                  <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Text.ReducedMotionLabel}" />
                   <ToggleSwitch
                       Grid.Column="1"
                       Width="42"
@@ -544,15 +548,16 @@
                       OnContent="{x:Null}"
                       OffContent="{x:Null}"
                       AutomationProperties.Name="{Binding Text.ReducedMotionLabel}"
+                      AutomationProperties.HelpText="{Binding Text.ReducedMotionDescription}"
                       IsChecked="{Binding IsReducedMotionEnabled, Mode=TwoWay}" />
                 </Grid>
               </Border>
-              <Border Classes="compactSubtleSurface settingsOptionRow">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
-                  <StackPanel Spacing="{DynamicResource NfcSpace2}">
-                    <TextBlock Classes="strongText" Text="{Binding Text.ExpandInputDetailsLabel}" />
-                    <TextBlock Classes="supportingText" Text="{Binding Text.ExpandInputDetailsDescription}" TextWrapping="Wrap" />
-                  </StackPanel>
+              <Border Classes="settingRow"
+                  ToolTip.Tip="{Binding Text.ExpandInputDetailsDescription}"
+                  ToolTip.Placement="Bottom"
+                  focus:FocusToolTipBehavior.IsEnabled="True">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}" VerticalAlignment="Center">
+                  <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Text.ExpandInputDetailsLabel}" />
                   <ToggleSwitch
                       Grid.Column="1"
                       Width="42"
@@ -561,12 +566,86 @@
                       OnContent="{x:Null}"
                       OffContent="{x:Null}"
                       AutomationProperties.Name="{Binding Text.ExpandInputDetailsLabel}"
+                      AutomationProperties.HelpText="{Binding Text.ExpandInputDetailsDescription}"
                       IsChecked="{Binding ExpandInputDetailsByDefault, Mode=TwoWay}" />
                 </Grid>
               </Border>
             </StackPanel>
-          </Border>
-        </StackPanel>
+          </StackPanel>
+
+          <ContentControl
+              Content="{Binding}"
+              ContentTemplate="{StaticResource SettingsVersionPageTemplate}"
+              IsVisible="{Binding Settings.IsVersionSelected}" />
+
+
+          <StackPanel x:Name="SupportMatrixPage" IsVisible="{Binding Settings.IsSupportMatrixOpen}" Margin="0,0,12,0" Spacing="{DynamicResource NfcSpace12}">
+            <StackPanel Spacing="{DynamicResource NfcSpace4}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+                <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SupportMatrixTitle}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
+                  <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}" />
+                  <ToggleSwitch x:Name="SupportMatrixDeveloperToggle"
+                                Width="42" MinHeight="24" OnContent="{x:Null}" OffContent="{x:Null}"
+                                IsVisible="{Binding Settings.IsSupportMatrixOpen}"
+                                AutomationProperties.Name="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}"
+                                IsChecked="{Binding Settings.SupportMatrix.ShowDeveloperDetails, Mode=TwoWay}" />
+                </StackPanel>
+              </Grid>
+              <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
+                <ContentControl.DataTemplates>
+                  <StaticResource ResourceKey="SupportMatrixDeveloperSubtitleTemplate" />
+                </ContentControl.DataTemplates>
+              </ContentControl>
+            </StackPanel>
+            <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
+              <ContentControl.DataTemplates>
+                <StaticResource ResourceKey="SupportMatrixDeveloperCatalogTemplate" />
+              </ContentControl.DataTemplates>
+            </ContentControl>
+            <ContentControl
+                Content="{Binding Settings.SupportMatrix.StatusNotice}"
+                ContentTemplate="{StaticResource DisclosureStatusTemplate}"
+                IsVisible="{Binding Settings.SupportMatrix.HasStatusNotice}" />
+            <Border Classes="panelSurface" BorderThickness="1" ClipToBounds="True" IsVisible="{Binding Settings.SupportMatrix.HasRows}">
+              <Grid ColumnDefinitions="Auto,*">
+                <StackPanel Width="100">
+                  <Border Classes="supportMatrixWorkflowHeader" Height="46">
+                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Text.SupportMatrixIcLabel}" />
+                  </Border>
+                  <ItemsControl ItemsSource="{Binding Settings.SupportMatrix.IcRows}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate DataType="vm:SupportMatrixIcRowViewModel">
+                        <Border Classes="supportMatrixIcHeader" Height="46" Padding="6" AutomationProperties.Name="{Binding IcId}">
+                          <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding IcId}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+                <ScrollViewer x:Name="SupportMatrixScroll" Grid.Column="1" AllowAutoHide="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                  <StackPanel MinWidth="{Binding #SupportMatrixScroll.Viewport.Width}">
+                    <ItemsControl
+                        ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
+                        ItemTemplate="{StaticResource SupportMatrixWorkflowHeaderTemplate}"
+                        ItemsPanel="{StaticResource HorizontalSupportMatrixPanel}"
+                        ItemsSource="{Binding Settings.SupportMatrix.WorkflowColumns}" />
+                    <ItemsControl
+                        AutomationProperties.Name="{Binding Text.SupportMatrixTitle}"
+                        ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
+                        ItemTemplate="{StaticResource SupportMatrixIcRowTemplate}"
+                        ItemsSource="{Binding Settings.SupportMatrix.IcRows}" />
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+            <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
+              <ContentControl.DataTemplates>
+                <StaticResource ResourceKey="SupportMatrixDeveloperFooterTemplate" />
+              </ContentControl.DataTemplates>
+            </ContentControl>
+          </StackPanel>
+        </Grid>
 
         <ContentControl Content="{Binding Settings.Scripts}" IsVisible="{Binding Settings.IsScriptsSelected}"
             HorizontalContentAlignment="Stretch">
@@ -585,78 +664,6 @@
             </DataTemplate>
           </ContentControl.DataTemplates>
         </ContentControl>
-        <ContentControl
-            Content="{Binding}"
-            ContentTemplate="{StaticResource SettingsVersionPageTemplate}"
-            IsVisible="{Binding Settings.IsVersionSelected}" />
-
-
-        <StackPanel x:Name="SupportMatrixPage" IsVisible="{Binding Settings.IsSupportMatrixOpen}" Margin="0,0,12,0" Spacing="{DynamicResource NfcSpace12}">
-          <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
-              <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SupportMatrixTitle}" />
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
-                <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}" />
-                <ToggleSwitch x:Name="SupportMatrixDeveloperToggle"
-                              Width="42" MinHeight="24" OnContent="{x:Null}" OffContent="{x:Null}"
-                              IsVisible="{Binding Settings.IsSupportMatrixOpen}"
-                              AutomationProperties.Name="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}"
-                              IsChecked="{Binding Settings.SupportMatrix.ShowDeveloperDetails, Mode=TwoWay}" />
-              </StackPanel>
-            </Grid>
-            <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
-              <ContentControl.DataTemplates>
-                <StaticResource ResourceKey="SupportMatrixDeveloperSubtitleTemplate" />
-              </ContentControl.DataTemplates>
-            </ContentControl>
-          </StackPanel>
-          <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
-            <ContentControl.DataTemplates>
-              <StaticResource ResourceKey="SupportMatrixDeveloperCatalogTemplate" />
-            </ContentControl.DataTemplates>
-          </ContentControl>
-          <ContentControl
-              Content="{Binding Settings.SupportMatrix.StatusNotice}"
-              ContentTemplate="{StaticResource DisclosureStatusTemplate}"
-              IsVisible="{Binding Settings.SupportMatrix.HasStatusNotice}" />
-          <Border Classes="panelSurface" BorderThickness="1" ClipToBounds="True" IsVisible="{Binding Settings.SupportMatrix.HasRows}">
-            <Grid ColumnDefinitions="Auto,*">
-              <StackPanel Width="100">
-                <Border Classes="supportMatrixWorkflowHeader" Height="46">
-                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Text.SupportMatrixIcLabel}" />
-                </Border>
-                <ItemsControl ItemsSource="{Binding Settings.SupportMatrix.IcRows}" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="vm:SupportMatrixIcRowViewModel">
-                      <Border Classes="supportMatrixIcHeader" Height="46" Padding="6" AutomationProperties.Name="{Binding IcId}">
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding IcId}" />
-                      </Border>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-              <ScrollViewer x:Name="SupportMatrixScroll" Grid.Column="1" AllowAutoHide="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                <StackPanel MinWidth="{Binding #SupportMatrixScroll.Viewport.Width}">
-                  <ItemsControl
-                      ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
-                      ItemTemplate="{StaticResource SupportMatrixWorkflowHeaderTemplate}"
-                      ItemsPanel="{StaticResource HorizontalSupportMatrixPanel}"
-                      ItemsSource="{Binding Settings.SupportMatrix.WorkflowColumns}" />
-                  <ItemsControl
-                      AutomationProperties.Name="{Binding Text.SupportMatrixTitle}"
-                      ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
-                      ItemTemplate="{StaticResource SupportMatrixIcRowTemplate}"
-                      ItemsSource="{Binding Settings.SupportMatrix.IcRows}" />
-                </StackPanel>
-              </ScrollViewer>
-            </Grid>
-          </Border>
-          <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding Settings.SupportMatrix.DeveloperDetails}" IsVisible="{Binding Settings.SupportMatrix.ShowDeveloperDetails}">
-            <ContentControl.DataTemplates>
-              <StaticResource ResourceKey="SupportMatrixDeveloperFooterTemplate" />
-            </ContentControl.DataTemplates>
-          </ContentControl>
-        </StackPanel>
       </Grid>
       </ScrollViewer>
       <ContentControl

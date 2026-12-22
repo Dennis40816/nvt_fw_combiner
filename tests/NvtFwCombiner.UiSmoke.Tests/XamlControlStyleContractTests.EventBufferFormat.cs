@@ -82,12 +82,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.InRange(editorBounds.Right, width - 80, width);
             TextBlock pageTitle = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("pageTitle"));
-            TextBlock pageSubtitle = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
-                control => control.Classes.Contains("pageSubtitle"));
             Assert.Equal(16, pageTitle.FontSize);
-            Assert.Equal(13, pageSubtitle.FontSize);
+            Assert.Equal(viewModel.Text.EventBufferFormatSubtitle, ToolTip.GetTip(pageTitle));
             AssertEventBufferFits(EventBufferBounds(pageTitle, window), editorBounds);
-            AssertEventBufferFits(EventBufferBounds(pageSubtitle, window), editorBounds);
             ComboBox identity = Assert.Single(editor.GetVisualDescendants().OfType<ComboBox>(),
                 control => control.DataContext is EventBufferFormatDraftRowViewModel);
             TextBox alias = Assert.Single(editor.GetVisualDescendants().OfType<TextBox>(), control => control.Text == "Desay");

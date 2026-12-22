@@ -118,9 +118,6 @@ internal sealed partial class SettingsViewModel
     public partial string VersionNavigationLabel { get; private set; } = ShellTextResources.Neutral.Get("VersionLabel");
 
     [ObservableProperty]
-    public partial string VersionPageTitle { get; private set; } = ShellTextResources.Neutral.Get("VersionPageTitle");
-
-    [ObservableProperty]
     public partial string VersionPageSubtitle { get; private set; } = string.Empty;
 
     [ObservableProperty]
@@ -431,7 +428,6 @@ internal sealed partial class SettingsViewModel
     {
         ShellTextResources text = _textProvider();
         VersionNavigationLabel = text.Get("VersionLabel");
-        VersionPageTitle = text.Get("VersionPageTitle");
         VersionPageSubtitle = text.Get("VersionPageSubtitle");
         CurrentVersionHeading = text.Get("CurrentVersionHeading");
         UpdateSourceHeading = text.Get("UpdateSourceHeading");
