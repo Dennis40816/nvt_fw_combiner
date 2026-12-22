@@ -1,0 +1,18 @@
+{
+ "config": {
+  "version": 1,
+  "kind": "cs",
+  "folder": "src",
+  "minimum_tokens": 75,
+  "metric": "duplicated tokens, every copy counted"
+ },
+ "repos": {
+  "nfc": {
+   "tokens": 194,
+   "commit": "cb1d715620d529bc72dd33c1e92540bfe5353815",
+   "files": {
+    "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceTranslation.cs": 194
+   }
+  }
+ }
+}

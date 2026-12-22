@@ -45,12 +45,7 @@ public sealed partial class ReportModal : UserControl
         e.Handled = stops[next].Focus(NavigationMethod.Tab, e.KeyModifiers);
     }
 
-    private void SaveReportButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        UiEventAdapter.Run(this, "ReportModal.SaveReport", _ => HandleSaveReportButton_OnClickAsync(sender, e));
-    }
-
-    private async Task HandleSaveReportButton_OnClickAsync(object? sender, RoutedEventArgs e)
+    private async void SaveReportButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (TopLevel.GetTopLevel(this) is { } topLevel)
         {
@@ -70,6 +65,7 @@ public sealed partial class ReportModal : UserControl
         string reportJson = viewModel.LoadedReportJson;
         string suggestedName = viewModel.ReportSaveFileName;
         bool destinationSelected = false;
+        string? selectedDestinationName = null;
         _isSavingReport = true;
         try
         {
@@ -84,6 +80,7 @@ public sealed partial class ReportModal : UserControl
 
                 destinationSelected = true;
                 destinationName = file.Name;
+                selectedDestinationName = destinationName;
                 string? localPath = file.TryGetLocalPath();
                 bestEffortProviderWrite = localPath is null;
                 if (localPath is not null)
@@ -108,7 +105,7 @@ public sealed partial class ReportModal : UserControl
         catch (Exception exception)
         {
             // Contain provider and disposal faults at this UI operation boundary.
-            await viewModel.NotifyReportSaveFailedWhenAllowedAsync(exception.Message);
+            await viewModel.NotifyReportSaveFailedWhenAllowedAsync(selectedDestinationName, exception.Message);
         }
         finally
         {

@@ -27,9 +27,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Contains(
             prepared.Issues,
             static issue => issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
-        GoldenAssert.AssertEqualsGolden(oversized,
-            await GoldenFileIo.ReadAllBytesAsync(
+        Assert.Equal(oversized, await File.ReadAllBytesAsync(
             paths[CompositionAddressSpaceIds.DpAbInput],
-            TestContext.Current.CancellationToken), "firmware image");
+            TestContext.Current.CancellationToken));
     }
 }

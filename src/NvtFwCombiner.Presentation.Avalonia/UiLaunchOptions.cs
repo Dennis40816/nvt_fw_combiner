@@ -7,37 +7,37 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 /// <summary>Command-line options that put the UI shell into a reviewable startup state.</summary>
 internal sealed partial class UiLaunchOptions
 {
-    private UiLaunchOptions(
-        ShellPage? page,
-        bool openSettings,
-        string? reportPath,
-        bool openReport,
-        IReadOnlyList<string> issues,
-        CtrlRamLaunchRequest? ctrlRam = null,
-        AbMergeLaunchRequest? abMerge = null,
-        StandardMergeLaunchRequest? standardMerge = null,
-        bool scriptedRequest = false,
-        LaunchParseState? parsed = null)
+    private UiLaunchOptions(LaunchParseState parsed)
     {
-        Page = page;
-        OpenSettings = openSettings;
-        ReportPath = reportPath;
-        OpenReport = openReport;
-        Issues = issues;
-        CtrlRam = ctrlRam;
-        AbMerge = abMerge;
-        StandardMerge = standardMerge;
-        IsScriptedRequest = scriptedRequest;
-        InitializeCapture(parsed);
-        InitializeReportTabs(parsed);
-        InitializeAppearance(parsed);
-        InitializeWorkflowState(parsed);
-        InitializeNavigation(parsed);
-        InitializeUtilities(parsed);
+        OpenSettings = parsed.OpenSettings;
+        ReportPath = NormalizeBlank(parsed.ReportPath);
+        OpenReport = parsed.OpenReport;
+        Issues = parsed.Issues;
+        IsScriptedRequest = parsed.Scripted;
+        Help = parsed.Help;
+        OverwriteCapture = parsed.OverwriteCapture;
+        CapturePath = NormalizeBlank(parsed.CapturePath);
+        ProtectedInputs = parsed.ProtectedInputs;
+        HasReportTarget = parsed.ReportTarget is not null;
+
+        switch (parsed.InputOptions.GetValueOrDefault("--workflow"))
+        {
+            case ExperienceIds.AbMerge:
+                AbMerge = ParseAbMergeRequest(parsed);
+                break;
+            case ExperienceIds.StandardMerge:
+                StandardMerge = ParseStandardMergeRequest(parsed);
+                break;
+            default:
+                CtrlRam = ParseCtrlRamRequest(parsed);
+                break;
+        }
+        Page = AbMerge is not null || StandardMerge is not null
+            ? ShellPage.Merge : CtrlRam is not null ? ShellPage.Replace : parsed.Page;
     }
 
     /// <summary>Gets empty launch options.</summary>
-    public static UiLaunchOptions Empty { get; } = new(null, openSettings: false, null, openReport: false, []);
+    public static UiLaunchOptions Empty { get; } = new(new LaunchParseState(scripted: false));
 
     /// <summary>Gets the shell page selected after startup.</summary>
     public ShellPage? Page { get; }
@@ -66,7 +66,7 @@ internal sealed partial class UiLaunchOptions
     /// <summary>Gets whether ordinary firmware input preload was requested.</summary>
     public bool HasStartupInputs => CtrlRam is not null || AbMerge is not null || StandardMerge is not null;
 
-    internal bool HasStartupReportStage => Issues.Count > 0 || !string.IsNullOrWhiteSpace(ReportPath) || OpenReport;
+    internal bool HasStartupReportStage => Issues.Count > 0 || ReportPath is not null || OpenReport;
 
     /// <summary>Parses UI shell startup arguments; capture validation requires the supplied local-file port.</summary>
     public static UiLaunchOptions Parse(IReadOnlyList<string> args, ILocalFileStore? files = null,
@@ -74,76 +74,55 @@ internal sealed partial class UiLaunchOptions
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        ShellPage? page = null;
+        var parsed = new LaunchParseState(RequestsScriptedCompletion(args));
+        List<string> issues = parsed.Issues;
         int pageCount = 0;
         int reportCount = 0;
-        bool scriptedRequest = RequestsScriptedCompletion(args);
-        var singletonFlags = new HashSet<string>(StringComparer.Ordinal);
-        bool openSettings = false;
-        string? reportPath = null;
-        bool openReport = false;
-        List<string> issues = [];
-        var inputOptions = new Dictionary<string, string>(StringComparer.Ordinal);
-        var inputs = new List<CtrlRamLaunchInput>();
-        var unknownArguments = new List<string>();
-        var parsed = new LaunchParseState(scriptedRequest, singletonFlags, issues, inputOptions, inputs, unknownArguments);
         if (protectedInputs is not null) { parsed.ProtectedInputs.AddRange(protectedInputs); }
 
         for (int index = 0; index < args.Count; index++)
         {
             string argument = args[index];
-            if (TakeInputOption(args, ref index, inputOptions, inputs, issues))
+            if (TakeInputOption(args, ref index, parsed.InputOptions, parsed.CtrlRamInputs, issues))
             {
                 continue;
             }
-            bool consumed = false;
-            ConsumeCaptureToken(parsed, args, ref index, ref consumed);
-            ConsumeReportTabsToken(parsed, args, ref index, ref consumed);
-            ConsumeAppearanceToken(parsed, args, ref index, ref consumed);
-            ConsumeWorkflowStateToken(parsed, args, ref index, ref consumed);
-            ConsumeNavigationToken(parsed, args, ref index, ref consumed);
-            ConsumeUtilitiesToken(parsed, args, ref index, ref consumed);
-            if (consumed)
+            if (argument is "--open-report" or "--help" or "--overwrite-capture")
             {
-                continue;
-            }
-            if (argument == "--open-report")
-            {
-                if (!singletonFlags.Add(argument) && scriptedRequest)
+                if (!parsed.SingletonFlags.Add(argument) && parsed.Scripted)
                 {
                     issues.Add($"Duplicate option '{argument}'.");
                 }
-                openReport = true;
-                continue;
-            }
-            if (TrySplitValue(argument, "--page", out string? inlinePage))
-            {
-                pageCount++;
-                string? value = scriptedRequest
-                    ? TakeOptionValue(args, ref index, "--page", inlinePage, issues)
-                    : inlinePage ?? TakeValue(args, ref index, "--page", issues);
-                page = ParsePage(value, issues, out bool settingsRequested);
-                openSettings |= settingsRequested;
                 continue;
             }
 
-            if (TrySplitValue(argument, "--load-report", out string? inlineReport))
+            (string option, string? inline) = SplitOption(argument);
+            switch (option)
             {
-                reportCount++;
-                reportPath = TakeOptionValue(args, ref index, "--load-report", inlineReport, issues);
-                continue;
+                case "--capture":
+                    if (!parsed.SingletonFlags.Add(option)) { issues.Add($"Duplicate option '{option}'."); }
+                    parsed.CapturePath = TakeOptionValue(args, ref index, option, inline, issues);
+                    break;
+                case "--page":
+                    pageCount++;
+                    string? value = parsed.Scripted
+                        ? TakeOptionValue(args, ref index, option, inline, issues)
+                        : inline ?? TakeValue(args, ref index, option, issues);
+                    parsed.Page = ParsePage(value, issues, out bool settingsRequested);
+                    parsed.OpenSettings |= settingsRequested;
+                    break;
+                case "--load-report":
+                case "--report":
+                    reportCount++;
+                    parsed.ReportPath = TakeOptionValue(args, ref index, option, inline, issues);
+                    break;
+                default:
+                    parsed.UnknownArguments.Add(argument);
+                    break;
             }
-
-            if (TrySplitValue(argument, "--report", out inlineReport))
-            {
-                reportCount++;
-                reportPath = TakeOptionValue(args, ref index, "--report", inlineReport, issues);
-                continue;
-            }
-
-            unknownArguments.Add(argument);
         }
 
+        string? reportPath = parsed.ReportPath;
         if (!string.IsNullOrWhiteSpace(reportPath))
         {
             try
@@ -156,128 +135,96 @@ internal sealed partial class UiLaunchOptions
             }
         }
 
-        if (scriptedRequest)
+        if (parsed.Scripted)
         {
-            foreach (string argument in unknownArguments)
+            foreach (string argument in parsed.UnknownArguments)
             {
                 issues.Add($"Unsupported startup argument '{argument}'.");
             }
-            unknownArguments.Clear();
+            parsed.UnknownArguments.Clear();
             if (reportCount > 1) { issues.Add("Duplicate report option '--load-report'/'--report'."); }
-            ValidateCaptureSyntax(parsed, args);
-            if (openReport && string.IsNullOrWhiteSpace(reportPath))
+            if (parsed.Help && args.Count != 1) { issues.Add("--help must be used alone."); }
+            if (parsed.OpenReport && string.IsNullOrWhiteSpace(reportPath))
             {
-                issues.Add("--open-report requires a loaded report. Pass --load-report <path> or --report <path>.");
+                issues.Add(MissingReportMessage);
             }
-            if (openSettings && (reportPath is not null || openReport))
+            if (parsed.OpenSettings && (reportPath is not null || parsed.OpenReport))
             {
                 issues.Add("--page settings cannot be combined with report loading or --open-report.");
             }
         }
-        parsed.Page = page;
-        parsed.OpenSettings = openSettings;
-        parsed.ReportPath = reportPath;
-        parsed.OpenReport = openReport;
-        ValidateReportTabs(parsed, args, files);
-        ValidateAppearance(parsed, args, files);
-        ValidateWorkflowState(parsed, args, files);
-        ValidateNavigation(parsed, args, files);
-        ValidateUtilities(parsed, args, files);
-        ValidateCapture(parsed, args, files);
+        ValidateCapture(parsed, files);
         if (pageCount > 1) { issues.Add("Duplicate option '--page'."); }
-        ParseLegacyWorkflowInputs(parsed);
-        return new UiLaunchOptions(parsed.AbMerge is not null || parsed.StandardMerge is not null
-                ? ShellPage.Merge : parsed.CtrlRam is not null ? ShellPage.Replace : parsed.Page,
-            parsed.OpenSettings, NormalizeBlank(parsed.ReportPath), parsed.OpenReport, issues,
-            parsed.CtrlRam, parsed.AbMerge, parsed.StandardMerge, scriptedRequest, parsed);
+        return new(parsed);
     }
 
-    private static void ParseLegacyWorkflowInputs(LaunchParseState parsed)
+    private static void RequireInputOptions(
+        LaunchParseState parsed, string workflow, params string[] names)
     {
-        if (parsed.WorkflowInputs == WorkflowInputDisposition.LeaveSetupUnconfirmed)
+        foreach (string name in names)
         {
-            return;
+            if (!parsed.InputOptions.TryGetValue(name, out string? value) ||
+                string.IsNullOrWhiteSpace(value))
+            {
+                parsed.Issues.Add($"{workflow} startup requires {name}.");
+            }
         }
-        bool isAbMerge = parsed.InputOptions.GetValueOrDefault("--workflow") == ExperienceIds.AbMerge;
-        bool isStandardMerge = parsed.InputOptions.GetValueOrDefault("--workflow") == ExperienceIds.StandardMerge;
-        parsed.AbMerge = isAbMerge ? ParseAbMergeRequest(
-            parsed.InputOptions, parsed.Page, parsed.OpenSettings, parsed.ReportPath, parsed.OpenReport,
-            parsed.UnknownArguments, parsed.Issues) : null;
-        parsed.StandardMerge = isStandardMerge ? ParseStandardMergeRequest(
-            parsed.InputOptions, parsed.Page, parsed.OpenSettings, parsed.ReportPath, parsed.OpenReport,
-            parsed.UnknownArguments, parsed.Issues) : null;
-        parsed.CtrlRam = isAbMerge || isStandardMerge ? null : ParseCtrlRamRequest(
-            parsed.InputOptions, parsed.CtrlRamInputs, parsed.Page, parsed.OpenSettings, parsed.ReportPath, parsed.OpenReport,
-            parsed.UnknownArguments, parsed.Issues);
     }
 
-    static partial void ConsumeCaptureToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);
-    static partial void ValidateCaptureSyntax(LaunchParseState parsed, IReadOnlyList<string> args);
-    static partial void ValidateCapture(LaunchParseState parsed, IReadOnlyList<string> args, ILocalFileStore? files);
-    partial void InitializeCapture(LaunchParseState? parsed);
-    static partial void AppendCaptureHelp(List<string> entries);
+    /// <summary>Applies the rules all input startups share, then builds the request.</summary>
+    private static T? CreateInputRequest<T>(
+        LaunchParseState parsed, string workflow, ShellPage page, Func<T> create) where T : class
+    {
+        if ((parsed.Page is { } requested && requested != page) || parsed.OpenSettings ||
+            parsed.ReportPath is not null || parsed.OpenReport)
+        {
+            parsed.Issues.Add($"{workflow} startup cannot be combined with another page, Settings or report loading.");
+        }
+        foreach (string argument in parsed.UnknownArguments)
+        {
+            parsed.Issues.Add($"Unsupported input startup argument '{argument}'.");
+        }
+        if (parsed.Issues.Count > 0) { return null; }
+        try
+        {
+            return create();
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            parsed.Issues.Add(exception.Message);
+            return null;
+        }
+    }
 
-    static partial void ConsumeReportTabsToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);
-    static partial void ValidateReportTabs(LaunchParseState parsed, IReadOnlyList<string> args, ILocalFileStore? files);
-    partial void InitializeReportTabs(LaunchParseState? parsed);
-    static partial void AppendReportTabsHelp(List<string> entries);
-
-    static partial void ConsumeAppearanceToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);
-    static partial void ValidateAppearance(LaunchParseState parsed, IReadOnlyList<string> args, ILocalFileStore? files);
-    partial void InitializeAppearance(LaunchParseState? parsed);
-    static partial void AppendAppearanceHelp(List<string> entries);
-
-    static partial void ConsumeWorkflowStateToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);
-    static partial void ValidateWorkflowState(LaunchParseState parsed, IReadOnlyList<string> args, ILocalFileStore? files);
-    partial void InitializeWorkflowState(LaunchParseState? parsed);
-    static partial void AppendWorkflowStateHelp(List<string> entries);
-
-    static partial void ConsumeNavigationToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);
-    static partial void ValidateNavigation(LaunchParseState parsed, IReadOnlyList<string> args, ILocalFileStore? files);
-    partial void InitializeNavigation(LaunchParseState? parsed);
-    static partial void AppendNavigationHelp(List<string> entries);
-
-    static partial void ConsumeUtilitiesToken(LaunchParseState parsed, IReadOnlyList<string> args, ref int index, ref bool consumed);
-    static partial void ValidateUtilities(LaunchParseState parsed, IReadOnlyList<string> args, ILocalFileStore? files);
-    partial void InitializeUtilities(LaunchParseState? parsed);
-    static partial void AppendUtilitiesHelp(List<string> entries);
-
-    private enum WorkflowInputDisposition { LoadInputs, LeaveSetupUnconfirmed }
-
-    private sealed partial class LaunchParseState(bool scripted, HashSet<string> singletonFlags, List<string> issues,
-        Dictionary<string, string> inputOptions, List<CtrlRamLaunchInput> ctrlRamInputs, List<string> unknownArguments)
+    private sealed class LaunchParseState(bool scripted)
     {
         internal bool Scripted { get; } = scripted;
-        internal HashSet<string> SingletonFlags { get; } = singletonFlags;
-        internal List<string> Issues { get; } = issues;
+        internal HashSet<string> SingletonFlags { get; } = new(StringComparer.Ordinal);
+        internal List<string> Issues { get; } = [];
         internal ShellPage? Page { get; set; }
         internal bool OpenSettings { get; set; }
         internal string? ReportPath { get; set; }
-        internal bool OpenReport { get; set; }
-        internal Dictionary<string, string> InputOptions { get; } = inputOptions;
-        internal List<CtrlRamLaunchInput> CtrlRamInputs { get; } = ctrlRamInputs;
-        internal List<string> UnknownArguments { get; } = unknownArguments;
-        internal bool HasInputOptions => InputOptions.Count > 0;
-        internal WorkflowInputDisposition WorkflowInputs { get; set; } = WorkflowInputDisposition.LoadInputs;
-        internal CtrlRamLaunchRequest? CtrlRam { get; set; }
-        internal AbMergeLaunchRequest? AbMerge { get; set; }
-        internal StandardMergeLaunchRequest? StandardMerge { get; set; }
-        internal bool CaptureTargetSupported { get; set; }
+        internal bool OpenReport => SingletonFlags.Contains("--open-report");
+        internal bool Help => SingletonFlags.Contains("--help");
+        internal bool OverwriteCapture => SingletonFlags.Contains("--overwrite-capture");
+        internal string? CapturePath { get; set; }
+        internal string? ReportTarget => OpenReport && !OpenSettings && InputOptions.Count == 0
+            ? NormalizeBlank(ReportPath) : null;
         internal List<string> ProtectedInputs { get; } = [];
+        internal Dictionary<string, string> InputOptions { get; } = new(StringComparer.Ordinal);
+        internal List<CtrlRamLaunchInput> CtrlRamInputs { get; } = [];
+        internal List<string> UnknownArguments { get; } = [];
     }
+
+    internal const string MissingReportMessage =
+        "--open-report requires a loaded report. Pass --load-report <path> or --report <path>.";
 
     internal bool IsScriptedRequest { get; }
 
     internal static bool RequestsScriptedCompletion(IReadOnlyList<string> args)
     {
-        return args.Any(IsScriptedArgument);
-    }
-
-    private static bool IsScriptedArgument(string argument)
-    {
-        return argument is "--capture" or "--help" ||
-            argument.StartsWith("--capture=", StringComparison.Ordinal) ||
-            argument.StartsWith("--help=", StringComparison.Ordinal);
+        return args.Any(static argument => DesktopApplication.IsCaptureArgument(argument) ||
+            argument == "--help" || argument.StartsWith("--help=", StringComparison.Ordinal));
     }
 
     private const string CoreUsage = """
@@ -294,36 +241,28 @@ internal sealed partial class UiLaunchOptions
                                               CtrlRAM inputs; distinct slots may repeat.
         """;
 
-    internal static string Usage
+    internal static string Usage => CoreUsage + Environment.NewLine + CaptureUsage;
+
+    private static (string Option, string? Value) SplitOption(string argument)
     {
-        get
-        {
-            List<string> entries = [CoreUsage];
-            AppendCaptureHelp(entries);
-            AppendReportTabsHelp(entries);
-            AppendAppearanceHelp(entries);
-            AppendWorkflowStateHelp(entries);
-            AppendNavigationHelp(entries);
-            AppendUtilitiesHelp(entries);
-            return string.Join(Environment.NewLine, entries);
-        }
+        int separator = argument.IndexOf('=', StringComparison.Ordinal);
+        return separator < 0 ? (argument, null) : (argument[..separator], argument[(separator + 1)..]);
     }
 
     private static bool TrySplitValue(string argument, string option, out string? value)
     {
-        value = null;
-        if (string.Equals(argument, option, StringComparison.Ordinal))
+        if (!argument.StartsWith(option, StringComparison.Ordinal))
         {
-            return true;
+            value = null;
+            return false;
         }
-
-        string prefix = option + "=";
-        if (!argument.StartsWith(prefix, StringComparison.Ordinal))
+        (string name, value) = SplitOption(argument);
+        if (name != option)
         {
+            value = null;
             return false;
         }
 
-        value = argument[prefix.Length..];
         return true;
     }
 
@@ -347,7 +286,7 @@ internal sealed partial class UiLaunchOptions
         List<string> issues)
     {
         string? value = inlineValue ?? TakeValue(args, ref index, option, issues);
-        if (value is not null && (inlineValue is not null || RequestsScriptedCompletion(args)) && string.IsNullOrWhiteSpace(value))
+        if (value is not null && string.IsNullOrWhiteSpace(value) && (inlineValue is not null || RequestsScriptedCompletion(args)))
         {
             issues.Add($"{option} requires a value.");
         }
@@ -360,8 +299,7 @@ internal sealed partial class UiLaunchOptions
         openSettings = string.Equals(value?.Trim(), "settings", StringComparison.OrdinalIgnoreCase);
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant() switch
         {
-            "home" => ShellPage.Home,
-            "settings" => ShellPage.Home,
+            "home" or "settings" => ShellPage.Home,
             "merge" => ShellPage.Merge,
             "replace" => ShellPage.Replace,
             "hex-editor" => ShellPage.HexEditor,

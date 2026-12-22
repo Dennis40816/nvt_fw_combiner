@@ -8,7 +8,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Cards and Report translate owner facts without scanning or parsing firmware diagnostics.</summary>
 public sealed class IssueCardProjectionTests
 {
-    /// <summary>Minimum size is concise, localized and only attributed to the source-coverage issue.</summary>
+    /// <summary>The approved summary keeps its typed minimum in detail and clears stale facts on file changes.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -17,8 +17,13 @@ public sealed class IssueCardProjectionTests
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
             "input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144), chinese);
         IssueCardViewModel card = Assert.IsType<IssueCardViewModel>(slot.IssueCard);
-        Assert.Contains("≥ 256 KiB", card.Summary, StringComparison.Ordinal);
+        Assert.Equal(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", card.Summary);
+        Assert.Contains("≥\u00a0262,144\u00a0" + (chinese ? "位元組" : "bytes"), card.Action, StringComparison.Ordinal);
         Assert.DoesNotContain("262143", card.AutomationText, StringComparison.Ordinal);
+        // The code stays in the details card and for assistive technology, not in the visible sentence.
+        Assert.DoesNotContain(card.DiagnosticCode, slot.SemanticStateText, StringComparison.Ordinal);
+        Assert.Contains(card.Summary, slot.SemanticStateText, StringComparison.Ordinal);
+        Assert.Contains(card.DiagnosticCode, slot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.True(slot.BlocksBuild);
         Assert.DoesNotContain("Error: Error:", slot.SemanticStateAutomationText, StringComparison.Ordinal);
         slot.ApplyExperienceText(ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional));
@@ -44,8 +49,9 @@ public sealed class IssueCardProjectionTests
         var evidence = new InputDiagnosticEvidence("tp-input", null, null, new ByteRange(0, 2), repeatedByte);
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(StandardMergeFeedbackTests.Status(
             "TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning, evidence: evidence), false);
-        Assert.Equal($"TP region contains only 0x{repeatedByte:X2}", slot.IssueCard!.Summary);
-        Assert.DoesNotContain("0x0,", slot.IssueCard.AutomationText, StringComparison.Ordinal);
+        Assert.Equal("The TP range contains only one byte value.", slot.IssueCard!.Summary);
+        Assert.Contains($"0x{repeatedByte:X2}", slot.IssueCard.Action, StringComparison.Ordinal);
+        Assert.Contains("[0x0, 0x2)", slot.IssueCard.Action, StringComparison.Ordinal);
         Assert.False(slot.BlocksBuild);
         Assert.Contains("Does not block Build", slot.SemanticStateAutomationText, StringComparison.Ordinal);
         slot.SetInputInspectionPending("Checking");
@@ -71,17 +77,20 @@ public sealed class IssueCardProjectionTests
         var reopened = ReportReviewViewModel.FromJson(ReportInputFeedbackTests.Json(source), "saved.json", language: language);
         Assert.Equal(live.SummaryIssueDescriptions, reopened.SummaryIssueDescriptions);
         Assert.DoesNotContain("0xFF", reopened.Issues[0].Detail, StringComparison.Ordinal);
-        Assert.Contains("0xFF", reopened.Issues[1].IssueSummary, StringComparison.Ordinal);
+        Assert.DoesNotContain("0xFF", reopened.Issues[1].IssueSummary, StringComparison.Ordinal);
+        Assert.Contains("0xFF", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("[0x7000, 0x40000)", reopened.Issues[1].Detail, StringComparison.Ordinal);
         Assert.Contains("262,143", reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Contains("262,144", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "缺少：1 bytes" : "Missing: 1 bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
-        Assert.Contains("≥ 256 KiB", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "缺少：\u20601\u00a0位元組" : "Missing:\u00a01\u00a0bytes", reopened.Issues[2].Detail, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "所選 BIN 太短。" : "The selected BIN is too short.", reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.DoesNotContain("≥\u00a0262,144\u00a0" + (chinese ? "位元組" : "bytes"), reopened.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains("≥\u00a0262,144\u00a0" + (chinese ? "位元組" : "bytes"), reopened.Issues[2].Detail, StringComparison.Ordinal);
         Assert.Equal(live.Issues.Select(static row => row.Detail), reopened.Issues.Select(static row => row.Detail));
-        Assert.Equal(issues.Select(static issue => issue.Message), reopened.Issues.Select(static row => row.CodeBlock));
+        Assert.Equal(issues.Select(static issue => issue.Message), reopened.Issues.Select(static row => row.CodeBlock[(row.CodeBlock.IndexOf('\n', StringComparison.Ordinal) + 1)..]));
         Assert.Equal(1, reopened.BlockingIssueCount);
         Assert.Equal(2, reopened.WarningCount);
-        Assert.Contains(chinese ? "沒有產生輸出" : "did not produce an output", reopened.OutcomeDetail, StringComparison.Ordinal);
+        Assert.Equal(chinese ? "報告：saved.json；未記錄輸出。" : "Report: saved.json; no output recorded.", reopened.OutcomeDetail);
     }
 
     /// <summary>Invalid optional evidence cannot break or reclassify a durable report.</summary>
@@ -113,7 +122,7 @@ public sealed class IssueCardProjectionTests
             default: throw new ArgumentOutOfRangeException(nameof(failure), failure, null);
         }
         var report = ReportReviewViewModel.FromJson(root.ToJsonString(), "invalid.json");
-        Assert.Equal("Original raw diagnostic", Assert.Single(report.Issues).CodeBlock);
+        Assert.EndsWith("Original raw diagnostic", Assert.Single(report.Issues).CodeBlock, StringComparison.Ordinal);
         Assert.DoesNotContain("only 0xFF", report.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Equal(0, report.BlockingIssueCount);
         Assert.Equal(1, report.WarningCount);

@@ -1,4 +1,12 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
+using Nvt.Core.Launcher.Activation;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionDeleteBlock = Nvt.Core.Launcher.Activation.ManagedVersionDeleteBlock;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

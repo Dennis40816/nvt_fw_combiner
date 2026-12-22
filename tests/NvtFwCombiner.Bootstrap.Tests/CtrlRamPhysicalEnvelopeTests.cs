@@ -47,16 +47,16 @@ public sealed class CtrlRamPhysicalEnvelopeTests
             ["replace-ctrlram-vn"] = ArtifactPath("vn-ctrlram-input"),
             ["replace-ctrlram-diff"] = ArtifactPath("diffdlm-input"),
         };
-        Dictionary<string, byte[]> bytes = paths.ToDictionary(pair => pair.Key, pair => GoldenFileIo.ReadAllBytes(pair.Value));
+        Dictionary<string, byte[]> bytes = paths.ToDictionary(pair => pair.Key, pair => File.ReadAllBytes(pair.Value));
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), ic, "cascade", paths, bytes);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
         CtrlRamInspectionDisplay display = BootstrapTestHost.Canonical.CtrlRamAuthoring
             .GetDiscoveryDisplayFromAcceptedBase(ic, "cascade", bytes["replace-base"]);
         CtrlRamRegion diff = Assert.Single(display.Regions, region => region.Role == CtrlRamRegionRole.DiffDlm);
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
-        FirmwareRegion canonical = composition.V2Details.Provenance.ResolvedMap.ImageMap.Regions.Single(region => region.RegionId == "diff-ctrlram");
+        FirmwareRegion canonical = composition.V2Details.Provenance.PhysicalContext.Geometry.Regions.Single(region => region.RegionId == "diff-ctrlram");
         Assert.Equal(canonical.Range.Start, diff.Start);
         Assert.Equal(canonical.Range.Length, diff.Length);
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(session.ExactCapability, session, composition, display.Regions);

@@ -2,18 +2,6 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
-      "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
-        "type": "Direct",
-        "requested": "[3.3.4, )",
-        "resolved": "3.3.4",
-        "contentHash": "0k2Jwpc8eq0hjOtX6TxRkHm9clkJ2PAQ3heEHgqIJZcsfdFosC/iyz18nsgTVDDWpID80rC7aiYK7ripx+Qndg=="
-      },
-      "Microsoft.VisualStudio.Threading.Analyzers": {
-        "type": "Direct",
-        "requested": "[17.14.15, )",
-        "resolved": "17.14.15",
-        "contentHash": "mXQPJsbuUD2ydq4/ffd8h8tSOFCXec+2xJOVNCvXjuMOq/+5EKHq3D2m2MC2+nUaXeFMSt66VS/J4HdKBixgcw=="
-      },
       "Avalonia.Angle.Windows.Natives": {
         "type": "Transitive",
         "resolved": "2.1.27548.20260419",
@@ -220,7 +208,10 @@
         }
       },
       "nvtfwcombiner.platform": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Nvt.Core": "[0.9.17, 0.9.17]"
+        }
       },
       "nvtfwcombiner.presentation.avalonia": {
         "type": "Project",
@@ -230,6 +221,7 @@
           "Avalonia.Fonts.Inter": "[12.1.1, )",
           "Avalonia.Themes.Fluent": "[12.1.1, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
+          "Nvt.Core.Avalonia": "[0.9.17, 0.9.17]",
           "NvtFwCombiner.Application": "[1.0.0, )",
           "NvtFwCombiner.VersionManagement.Application": "[1.0.0, )"
         }
@@ -244,6 +236,7 @@
       "nvtfwcombiner.versionmanagement.application": {
         "type": "Project",
         "dependencies": {
+          "Nvt.Core": "[0.9.17, 0.9.17]",
           "NvtFwCombiner.Contracts": "[1.0.0, )"
         }
       },
@@ -312,6 +305,23 @@
         "contentHash": "QoEqdoAUgAkbzuFAiHySjGuh8lJs8L8DxkEDGJLEebtlZ6+EbEr0wmYlidErSS2ASNFOModueb83DLNIRLqshg==",
         "dependencies": {
           "JsonPointer.Net": "6.0.1"
+        }
+      },
+      "Nvt.Core": {
+        "type": "CentralTransitive",
+        "requested": "[0.9.17, 0.9.17]",
+        "resolved": "0.9.17",
+        "contentHash": "/AQWE+5UWWrZA5HBxJf5xfEfJp1KFZZPz5mtdjAjGc2uGr8VTaruVvDK1RpCsfO/uVnaxa+/LB7Cc0eXkxWV1w=="
+      },
+      "Nvt.Core.Avalonia": {
+        "type": "CentralTransitive",
+        "requested": "[0.9.17, 0.9.17]",
+        "resolved": "0.9.17",
+        "contentHash": "gsXHZT7TMNHahOkEfQQjR+r6aOdOgB4GjfuQMBpJk+GyLIlOzZRZ1RndiiROodOkkwa2tokyHbZLvQvcPCkVag==",
+        "dependencies": {
+          "Avalonia": "12.1.1",
+          "CommunityToolkit.Mvvm": "8.4.2",
+          "Nvt.Core": "0.9.17"
         }
       }
     },

@@ -15,11 +15,11 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed class OutputConfirmationLabelTests
 {
-    /// <summary>The accepted DP length advisory is readable on the Output Settings confirmation.</summary>
+    /// <summary>The DP advisory separates its localized headline, supplied lengths and next step.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NonstandardDpWarningExplainsSuspectedOsdWithoutBlocking(bool chinese)
+    public void NonstandardDpWarningSeparatesHeadlineFactsAndAction(bool chinese)
     {
         ShellTextResources text = ShellTextResources.For(
             chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
@@ -31,13 +31,35 @@ public sealed class OutputConfirmationLabelTests
         { Inspection = status.Inspection };
 
         string warning = text.FormatOutputInputWarning(input);
-        string expected = chinese
-            ? "DP BIN 大小 1,048,576 bytes，預期 524,288 bytes；可能是客製的 OSD 應用。請確認選擇的 BIN。"
-            : "DP BIN size is 1,048,576 bytes; expected 524,288 bytes. This may be a customized OSD application. Confirm the selected BIN.";
-        Assert.Equal(expected, warning);
-        Assert.Equal(expected, text.CreateInputIssueCard(status, "DP_AB BIN").Summary);
-        Assert.StartsWith(expected, text.GetInputSlotInspectionStatus(status), StringComparison.Ordinal);
+        string expected = (chinese
+            ? "DP BIN 大小為 1,048,576\u00a0位元組，預期\u00a0524,288\u00a0位元組。"
+            : "DP BIN size is 1,048,576\u00a0bytes; expected\u00a0524,288\u00a0bytes.") + Environment.NewLine + text.Get("DpSizeWarningAction");
+        Assert.Equal(text.Get("DpSizeMismatch") + Environment.NewLine + expected, warning);
+        IssueCardViewModel card = text.CreateInputIssueCard(status, "DP_AB BIN");
+        Assert.Equal(text.Get("DpSizeMismatch"), card.Summary);
+        Assert.Equal(expected, card.Action);
+        Assert.Equal(card.Summary, text.GetInputSlotInspectionStatus(status));
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", text.CreateInputIssueCard(status, "DP_AB BIN").DiagnosticCode);
+    }
+
+    /// <summary>A repeated data warning shown on its own still says what is wrong before the next step.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedDataWarningKeepsItsHeadline(bool chinese)
+    {
+        ShellTextResources text = ShellTextResources.For(
+            chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        AuthoringInputSlotStatus status = StandardMergeFeedbackTests.Status(
+            "DP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning);
+        var input = new CompositionOutputInputSummary("dp-ab-input", "dp-ab-input", "dp.bin", 4,
+            [], null, status.InspectionLifecycle, status.InspectionIssueCode)
+        { Inspection = status.Inspection };
+
+        (string title, string detail) = text.GetInputIssueHelp("DP_UNIFORM_CONTENT_WARNING", "warning",
+            inspection: status.Inspection)!.Value;
+
+        Assert.Equal(title + Environment.NewLine + detail, text.FormatOutputInputWarning(input));
     }
 
     /// <summary>Expected alternatives and absent expectations keep the observed length visible.</summary>
@@ -51,15 +73,15 @@ public sealed class OutputConfirmationLabelTests
             AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: [0x80000, 0x100000]);
         string detail = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: multiple.Inspection)!.Value.Detail;
-        Assert.Contains("786,432 bytes", detail, StringComparison.Ordinal);
-        Assert.Contains("524,288 / 1,048,576 bytes", detail, StringComparison.Ordinal);
+        Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
+        Assert.Contains("524,288 / 1,048,576\u00a0" + (chinese ? "位元組" : "bytes"), detail, StringComparison.Ordinal);
 
         AuthoringInputSlotStatus noExpected = StandardMergeFeedbackTests.Status("DP_NONSTANDARD_SIZE_WARNING",
             AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: []);
         string fallback = text.GetInputIssueHelp("DP_NONSTANDARD_SIZE_WARNING", "warning",
             inspection: noExpected.Inspection)!.Value.Detail;
-        Assert.Contains("786,432 bytes", fallback, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", fallback, StringComparison.Ordinal);
+        Assert.Contains("786,432\u00a0" + (chinese ? "位元組" : "bytes"), fallback, StringComparison.Ordinal);
+        Assert.DoesNotContain("524,288", fallback, StringComparison.Ordinal);
     }
 
     /// <summary>DP warning byte separators follow the confirmation's current-culture byte labels.</summary>
@@ -74,9 +96,9 @@ public sealed class OutputConfirmationLabelTests
                 AuthoringSlotLifecycle.Warning, actualLength: 0xC0000, expectedOuterLengths: [0x80000, 0x100000]);
             string detail = ShellTextResources.For(ShellLanguage.English).GetInputIssueHelp(
                 "DP_NONSTANDARD_SIZE_WARNING", "warning", inspection: status.Inspection)!.Value.Detail;
-            Assert.Contains(0xC0000L.ToString("N0", CultureInfo.CurrentCulture) + " bytes", detail, StringComparison.Ordinal);
+            Assert.Contains(0xC0000L.ToString("N0", CultureInfo.CurrentCulture) + "\u00a0bytes", detail, StringComparison.Ordinal);
             Assert.Contains(0x80000L.ToString("N0", CultureInfo.CurrentCulture) + " / " +
-                0x100000L.ToString("N0", CultureInfo.CurrentCulture) + " bytes", detail, StringComparison.Ordinal);
+                0x100000L.ToString("N0", CultureInfo.CurrentCulture) + "\u00a0bytes", detail, StringComparison.Ordinal);
         }
         finally
         {
@@ -133,6 +155,7 @@ public sealed class OutputConfirmationLabelTests
             var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming, () => ShellTextResources.For(language));
             vm.Open(new OutputDeliveryRequest(proposal, false, null, () => true, null, null, null, _ => Task.CompletedTask));
             Assert.Equal(language == ShellLanguage.English ? "Not applicable" : "不適用", vm.FlashMapSummary);
+            Assert.Null(vm.FlashMapHint);
         }
     }
 
@@ -196,6 +219,10 @@ public sealed class OutputConfirmationLabelTests
             Assert.Equal("Flash BIN + 1 source files", vm.DeliveryDescription);
             Assert.Equal("AB Code", vm.ModeSummary);
             Assert.Equal("Common", vm.FlashMapSummary);
+            string mapId = proposal.Confirmation!.FlashMap!.MapId;
+            Assert.Equal($"Common means the shared flash map, not a version made for one project.\nA project name means that project's own flash map.\nMap ID: {mapId}", vm.FlashMapHint);
+            Assert.Equal($"Common 代表使用共用（通用）的 Flash 配置，不是專案專屬版本。\n顯示專案名稱代表使用該專案專屬的 Flash 配置。\n配置編號：{mapId}",
+                ShellTextResources.For(ShellLanguage.ChineseTraditional).FormatOutputConfirmationFlashMapHint(mapId));
             Assert.True(vm.CanConfirm);
         }
         finally { window.Close(); }

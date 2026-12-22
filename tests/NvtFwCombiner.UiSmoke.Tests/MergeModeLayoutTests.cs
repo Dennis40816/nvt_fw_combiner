@@ -1,15 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
+using static NvtFwCombiner.UiSmoke.Tests.RunReportsListTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -37,7 +36,7 @@ public sealed class MergeModeLayoutTests
             shell.WorkflowSession.SelectedIc = "NT51950";
             shell.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
             Render();
-            Grid header = Assert.Single(window.GetVisualDescendants().OfType<Grid>(), x => x.Name == "MergePageHeader");
+            Control header = Assert.Single(window.GetVisualDescendants().OfType<Control>(), x => x.Name == "MergePageHeader");
             ComboBox mode = Assert.Single(header.GetVisualDescendants().OfType<ComboBox>());
             ScrollViewer scroll = header.GetVisualAncestors().OfType<ScrollViewer>().First();
             Assert.True(scroll.Extent.Height <= scroll.Viewport.Height);
@@ -54,12 +53,5 @@ public sealed class MergeModeLayoutTests
             }
         }
         finally { await CloseAndFlushAsync(window); }
-    }
-
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
     }
 }

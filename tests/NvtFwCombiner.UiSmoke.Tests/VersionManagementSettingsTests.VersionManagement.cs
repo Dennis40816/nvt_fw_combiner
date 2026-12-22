@@ -1,6 +1,31 @@
-using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.TestSupport;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Transport;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteBlock = Nvt.Core.Launcher.Activation.ManagedVersionDeleteBlock;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -171,8 +196,8 @@ public sealed partial class VersionManagementSettingsTests
         viewModel.Settings.ApplyVersionSnapshot(permissionDenied);
 
         Assert.True(viewModel.Settings.IsSourceDisconnected);
-        Assert.Equal("Permission denied", viewModel.Settings.SourceStatusText);
-        Assert.NotEqual("Offline", viewModel.Settings.SourceStatusText);
+        Assert.Equal("The update source could not be read.\nAllow read access to the update source.", viewModel.Settings.SourceStatusText);
+        Assert.NotEqual("The update source could not be reached.\nCheck the connection to the update source.", viewModel.Settings.SourceStatusText);
     }
 
     /// <summary>An unknown version directory is shown as recovery state, never as installed or deletable.</summary>
@@ -249,20 +274,53 @@ public sealed partial class VersionManagementSettingsTests
             row => row.IsLastKnownGood);
         viewModel.Settings.RequestDeleteVersionCommand.Execute(rollback);
         string title = viewModel.Settings.VersionConfirmationTitle;
-        UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
-        VersionManagementSnapshot update = experience.Current with
-        {
-            Catalog = new([available]),
-            VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
-            ShouldPromptForUpdate = true,
-            SourceStatus = VersionSourceStatus.Connected,
-        };
 
-        viewModel.Settings.ApplyVersionSnapshot(update);
+        viewModel.Settings.ApplyVersionSnapshot(AutomaticUpdate(experience.Current));
 
         Assert.True(viewModel.Settings.IsVersionConfirmationOpen);
         Assert.True(viewModel.Settings.IsVersionConfirmationDestructive);
         Assert.Equal(title, viewModel.Settings.VersionConfirmationTitle);
+    }
+
+    /// <summary>Startup discovery localizes the confirmation before Settings first refreshes its labels.</summary>
+    [AvaloniaFact]
+    public async Task StartupUpdateShowsTraditionalChineseInstallButtonOnFirstSettingsOpen()
+    {
+        VersionManagementSnapshot initial = Snapshot(false, @"C:\updates");
+        var experience = new RecordingVersionExperience(initial) { AutomaticCheckResult = AutomaticUpdate(initial) };
+        using var window = new MainWindow(
+            UiLaunchOptions.Empty, StartupTraceSession.Disabled, PresentationTestHost.CreateServices("0.10.5", experience),
+            ShellPreferenceSnapshot.Default with { Language = "Traditional Chinese" });
+        MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+        Assert.False(shell.IsSettingsModalOpen);
+
+        window.Show();
+        try
+        {
+            await window.StartupWork;
+            window.UpdateLayout();
+
+            Assert.True(shell.IsSettingsModalOpen);
+            Button confirm = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && button.Command == shell.Settings.ConfirmVersionActionCommand);
+            Assert.Equal("安裝更新", confirm.Content);
+        }
+        finally
+        {
+            await ReportControlTestHost.CloseAndFlushAsync(window);
+        }
+    }
+
+    private static VersionManagementSnapshot AutomaticUpdate(VersionManagementSnapshot initial)
+    {
+        UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
+        return initial with
+        {
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
+            VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
+            ShouldPromptForUpdate = true,
+            SourceStatus = VersionSourceStatus.Connected,
+        };
     }
 
     /// <summary>A verified update performs no install or activation until the user confirms the named version.</summary>
@@ -273,7 +331,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -315,7 +373,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -334,7 +392,7 @@ public sealed partial class VersionManagementSettingsTests
         viewModel.Settings.RequestVersionPrimaryActionCommand.Execute(update);
         await viewModel.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
 
-        Assert.Contains("Recovery required", viewModel.Settings.VersionOperationStatus);
+        Assert.Equal("Installation cleanup could not be completed.\nRestart the launcher before retrying installation.", viewModel.Settings.VersionOperationStatus);
         Assert.Empty(experience.Activations);
     }
 
@@ -472,7 +530,7 @@ public sealed partial class VersionManagementSettingsTests
 
     private static UpdateCatalogVersionSnapshot CatalogVersion(string version)
     {
-        return new(
+        return UpdateCatalogFixtures.Version(
             ManagedAppVersion.Parse(version),
             DateTimeOffset.Parse("2026-08-21T00:00:00Z", System.Globalization.CultureInfo.InvariantCulture),
             new($"packages/NvtFwCombiner-v{version}-win-x64.zip"),
@@ -507,8 +565,7 @@ public sealed partial class VersionManagementSettingsTests
 
         internal VersionManagementSnapshot? UpdateSourceCommitResult { get; init; }
 
-        internal VersionEnvironmentSelfTestResult SelfTestResult { get; init; } =
-            new(UpdateSourceRegistryLoadIssue.NotConfigured, []);
+        internal VersionEnvironmentSelfTestResult? SelfTestResult { get; init; }
 
         internal TaskCompletionSource? SelfTestGate { get; init; }
 
@@ -519,6 +576,7 @@ public sealed partial class VersionManagementSettingsTests
         internal int SelfTests { get; private set; }
 
         internal int Checks { get; private set; }
+        internal VersionManagementSnapshot? AutomaticCheckResult { get; init; }
 
         public ValueTask<VersionManagementSnapshot> InitializeAsync(CancellationToken cancellationToken, bool isReadOnly = false)
         {
@@ -536,6 +594,7 @@ public sealed partial class VersionManagementSettingsTests
             CancellationToken cancellationToken)
         {
             Checks++;
+            if (isAutomatic && AutomaticCheckResult is { } update) { Current = update; }
             return ValueTask.FromResult(Current);
         }
 
@@ -556,7 +615,7 @@ public sealed partial class VersionManagementSettingsTests
             {
                 await SelfTestGate.Task.WaitAsync(cancellationToken);
             }
-            return SelfTestResult;
+            return SelfTestResult ?? await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.NotConfigured);
         }
 
         public ValueTask<VersionManagementSnapshot> CommitUpdateSourceAsync(

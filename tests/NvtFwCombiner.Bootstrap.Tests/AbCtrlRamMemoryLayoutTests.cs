@@ -22,19 +22,19 @@ public sealed class AbCtrlRamMemoryLayoutTests
         string expectedDirectory = Path.Combine(CanonicalGoldenTestData.Root, "NT51950", "ab-merge",
             "boe-d82t80", "topology-unscoped", "nt51950-ab-boe-d82t80", "expected");
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
-        bytes[CompositionSlotIds.ReplaceBase] = GoldenFileIo.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
+        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes, new AbCtrlRamDraftState(selection));
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
         MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(
             session.ExactCapability!, session, session.ExactCapability!.CompiledComposition);
         Assert.False(layout.CanViewIndividualBanks);
         Assert.False(session.ExactCapability.CompiledComposition.V2Details.Ab!.IsFullySymmetric);
-        BankReplaceRouteBinding binding = CanonicalDynamicRouteInventory.FindBankReplaceBinding("NT51950", "1-ic")!;
-        CanonicalCapabilityCompilationContract original = CanonicalDynamicRouteInventory.Resolve(binding.Identity).CompilationContract;
-        MemoryLayoutContextMap wrongCapacity = CanonicalDynamicRouteInventory.FindBankReplaceBinding("NT51950", "2-ic")!
-            .Local.Route.MemoryLayoutContext!;
+        CanonicalCapabilityCompilationContract original = session.ExactCapability.CompilationContract;
+        CapabilityRouteIdentity largeBankIdentity = new("NT51950", ExperienceIds.CtrlRamReplace, "2-ic", "nt51950-ab-merge-1024k");
+        MemoryLayoutContextMap wrongCapacity = BootstrapTestHost.Canonical.Catalog.ResolveDynamicRoute(largeBankIdentity.RouteId)
+            .Route!.MemoryLayoutContext!;
         MemoryLayoutContextMap accepted = session.ExactCapability!.MemoryLayoutContext!;
         FirmwareImageMap wrongMap = FirmwareImageMapTestFactory.CreateDirect("synthetic-wrong-tp", "flash",
             accepted.Map.Applicability, accepted.Map.CoveragePolicy,
@@ -42,22 +42,21 @@ public sealed class AbCtrlRamMemoryLayoutTests
                 [new FirmwareRegion("tp", null, FirmwareRegionOwner.Tp, FirmwareRegionKind.Code,
                     new ByteRange(0, accepted.Map.CapacityBytes), FirmwareWriteConstraint.ExplicitRange)], ["synthetic"])],
             [], ["synthetic"]);
-        var wrongGeometry = new MemoryLayoutContextMap(accepted.IcId, accepted.ProfileId, accepted.ProfileVersion,
+        MemoryLayoutContextMap wrongGeometry = new(accepted.IcId, accepted.ProfileId, accepted.ProfileVersion,
             accepted.TrustedDefinitionSha256, wrongMap);
         foreach (MemoryLayoutContextMap invalidContext in new[] { wrongCapacity, wrongGeometry })
         {
-            var invalidContract = new CanonicalCapabilityCompilationContract(original.ProfileId, original.ProfileVersion,
-                original.TrustedDefinitionSha256, original.AllowedMapVariantIds, original.CompilerSemanticId,
-                [.. original.SemanticBindingIds.Where(static value => !value.StartsWith("memory-layout-context-", StringComparison.Ordinal)),
+            CanonicalCapabilityCompilationContract invalidContract = original.WithSemanticBindings(
+                [.. original.SemanticBindingIds.Except(accepted.SemanticBindingIds, StringComparer.Ordinal),
                     .. invalidContext.SemanticBindingIds]);
             ArgumentException rejected = Assert.Throws<ArgumentException>(() => invalidContract.ValidateCompilation(
-                binding.Identity, session.ExactCapability.CompiledComposition, session.ExactCapability.MetadataPlan.Definition,
+                session.ExactCapability.Identity, session.ExactCapability.CompiledComposition, session.ExactCapability.MetadataPlan.Definition,
                 session.ExactCapability.RuntimeReferenceProof, invalidContext));
             Assert.Contains("bank capacity", rejected.Message, StringComparison.Ordinal);
         }
-        RuntimeReferenceBankReplaceV2CompilationContext execution = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
+        IcPhysicalMapCompilationContext execution = Assert.IsType<IcPhysicalMapCompilationContext>(
             session.ExactCapability.CompiledComposition.V2Details.Provenance.Context);
-        Assert.All(layout.CanonicalRegions, region => Assert.Contains(execution.ResolvedMap.ImageMap.Regions,
+        Assert.All(layout.CanonicalRegions, region => Assert.Contains(execution.Geometry.Regions,
             originalRegion => ReferenceEquals(originalRegion, region)));
         Assert.Equal(0x80000, layout.Capacity);
         Assert.Equal(2, layout.Banks.Count);
@@ -90,7 +89,7 @@ public sealed class AbCtrlRamMemoryLayoutTests
         JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", sourceCase);
         JsonElement artifact = golden.GetProperty("artifacts").EnumerateArray().Single(static item =>
             item.GetProperty("artifactId").GetString() == "expected-output");
-        byte[] source = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
+        byte[] source = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
         byte[] bankBytes = new byte[0x80000];
         source.AsSpan(0, localLength).CopyTo(bankBytes);
         byte[] reference = [.. bankBytes, .. bankBytes];
@@ -109,7 +108,7 @@ public sealed class AbCtrlRamMemoryLayoutTests
         {
             CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
                 new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes, new AbCtrlRamDraftState(selection));
-            Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+            Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
             ActiveSessionSnapshot session = prepared.AcceptedSession!;
             MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(
                 session.ExactCapability!, session, session.ExactCapability!.CompiledComposition);
@@ -146,15 +145,16 @@ public sealed class AbCtrlRamMemoryLayoutTests
         Assert.Equal(0x80000, layout.Capacity);
         Assert.True(layout.CanViewIndividualBanks);
         Assert.True(composition.V2Details.Ab!.IsFullySymmetric);
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
+        IcPhysicalMapCompilationContext physical = Assert.IsType<IcPhysicalMapCompilationContext>(
             composition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(physical.BankReference);
         Assert.Collection(layout.Banks,
             bank => Assert.Equal("a-bank", bank.BankId),
             bank => Assert.Equal("b-bank", bank.BankId));
         Assert.All(layout.Banks, bank =>
         {
             Assert.Equal(layout.AddressSpaceId, bank.AddressSpaceId);
-            Assert.Equal(context.ResolvedMap.ImageMap.Regions.Single(region => region.RegionId == bank.BankId).Range, bank.Range);
+            Assert.Equal(Assert.Single(physical.Geometry.Regions, region => region.RegionId == bank.BankId).Range, bank.Range);
             Assert.True(new ByteRange(0, layout.Capacity).Contains(bank.Range));
         });
         Assert.False(layout.Banks[0].Range.Overlaps(layout.Banks[1].Range));
@@ -275,8 +275,8 @@ public sealed class AbCtrlRamMemoryLayoutTests
     public void StandardReferenceHasNoBankLocators()
     {
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
-        bytes[CompositionSlotIds.ReplaceBase] = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
-            "standard-merge", "NT51929", "expected-output"));
+        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+            "standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"));
         ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(
             BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
                 new(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes).AcceptedSession);

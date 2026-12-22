@@ -3,7 +3,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Report status for one planned operation.</summary>
-public sealed class OperationRunSummary
+public sealed partial class OperationRunSummary
 {
     /// <summary>Creates an operation run summary.</summary>
     public OperationRunSummary(
@@ -113,7 +113,7 @@ public sealed class OperationRunSummary
     /// <summary>Mutable target address space.</summary>
     public string TargetSpaceId { get; }
 
-    /// <summary>Target range written by this operation.</summary>
+    /// <summary>Descriptive target envelope; exclusive merge write authority is ExclusiveMergeWriteRanges.</summary>
     public ByteRange TargetRange { get; }
 
     /// <summary>Declared overlap policy.</summary>

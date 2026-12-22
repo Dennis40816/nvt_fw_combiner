@@ -1,8 +1,10 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -18,17 +20,28 @@ internal sealed partial class AbMergeAuthoringExperience
     }
 
     // A null selection with no issues is permitted only for an explicitly policy-absent family.
-    internal async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
+    internal ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
         ActiveSessionSnapshot session, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(session);
+        return AssessAcceptedFormatAsync(session, AcceptedAbCapability(session), cancellationToken);
+    }
+
+    private static ResolvedCapability? AcceptedAbCapability(ActiveSessionSnapshot session)
+    {
+        return session.WorkflowId == ExperienceIds.AbMerge ? session.CurrentInputCapability : null;
+    }
+
+    internal async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> AssessAcceptedFormatAsync(
+        ActiveSessionSnapshot session, ResolvedCapability? accepted, CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
-        ResolvedCapability? accepted = session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection);
-        if (accepted is null || session.WorkflowId != ExperienceIds.AbMerge || !session.HasCurrentInputInspection ||
+        if (accepted is null ||
             _catalog.ResolveCurrentCompilation(accepted.CompiledComposition, accepted) is null)
         {
             return (null, [new CompositionIssue("AB_FORMAT_SESSION_STALE", "Inspect the current AB inputs before continuing.")]);
         }
+
         CapabilityRouteResolutionResult currentRoute = _catalog.ResolveDynamicRoute(accepted.Identity.RouteId);
         if (currentRoute.Route is null)
         {
@@ -39,16 +52,42 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             return (null, issues);
         }
-        AbMergeDpMode mode = GetAcceptedAbDpMode(accepted, definition);
-        CompiledAuthoringSelectedInput[] inputs = CaptureAcceptedAbInputs(session);
-        FormatResolution resolved = await ResolveAbFormatAsync(accepted.Identity.IcId,
-            CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted), inputs, mode, cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-        return resolved.Capability is null
-            ? (null, resolved.Issues)
-            : !CompiledAuthoringWorkflowService.IsEquivalentExactCapability(accepted, resolved.Capability)
-                ? (null, [new CompositionIssue("AB_FORMAT_CHANGED", "Event Buffer Format rules changed the output layout. Reapply the selected inputs before continuing.")])
-                : (resolved.Format, resolved.Issues);
+        TopologySelection? topology = CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted);
+        if (definition.Family.AbFormatPolicy is null)
+        {
+            return (null, []);
+        }
+
+        // Settings can change across awaits. The primary fields and counts belong to the accepted TP pair.
+        AbMergeFormatSelection? format = session.InputSlotStatuses.FirstOrDefault(static status =>
+            status.AddressSpaceId == CompositionAddressSpaceIds.TpAInput)?.Inspection?.AcceptedPair?.Format;
+        EventBufferFormatConfigurationState? state = await LoadFormatConfigurationAsync(definition, cancellationToken).ConfigureAwait(false);
+        if (_catalog.GetCurrentSnapshot().ResolutionToken != accepted.ResolutionToken)
+        {
+            return (null, StaleAbPublication(currentRoute.Route, definition).Issues);
+        }
+        if (format is null || !ReferenceEquals(format, session.InputSlotStatuses.FirstOrDefault(static status =>
+            status.AddressSpaceId == CompositionAddressSpaceIds.TpBInput)?.Inspection?.AcceptedPair?.Format))
+        {
+            // A session assembled from independent slot inspections has no shared format decision yet.
+            FormatResolution first = ResolveCapturedFormat(currentRoute.Route, definition, topology,
+                CaptureAcceptedAbInputs(session), GetAcceptedAbDpMode(accepted, definition), state, accepted.CompiledComposition.Plan.OutputInitialization.FillByte);
+            if (first.Capability is null || CompiledAuthoringWorkflowService.IsEquivalentExactCapability(accepted, first.Capability))
+            {
+                return (first.Capability is null ? null : first.Format, first.Issues);
+            }
+        }
+        else
+        {
+            AbMergeFormatAdmissionResult refreshed = AbMergeFormatAdmission.Reassess(
+                definition.Family, accepted.Identity.IcId, state, topology, format);
+            if (refreshed.Selection is null || refreshed.Selection.MapId == format.MapId)
+            {
+                return (refreshed.Selection, refreshed.Issues);
+            }
+        }
+        return (null, [new CompositionIssue("AB_FORMAT_CHANGED",
+            "Event Buffer Format rules changed the output layout. Reapply the selected inputs before continuing.")]);
     }
 
     private static AbMergeDpMode GetAcceptedAbDpMode(ResolvedCapability accepted, CanonicalAbAuthoringDefinition definition)
@@ -58,14 +97,15 @@ internal sealed partial class AbMergeAuthoringExperience
 
     private static AbMergeDpMode GetDeclaredAbDpMode(IEnumerable<string> slotIds, CanonicalAbAuthoringDefinition definition)
     {
-        return slotIds.Any(slotId => definition.SelectionGroupMemberSlotIds.Contains(slotId, StringComparer.Ordinal))
+        return slotIds.Any(slotId => definition.InputBindings.Any(binding =>
+            binding.SlotId == slotId && binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput))
             ? AbMergeDpMode.Normal : AbMergeDpMode.Dummy;
     }
 
     private static CompiledAuthoringSelectedInput[] CaptureAcceptedAbInputs(ActiveSessionSnapshot session)
     {
-        return CaptureAbInputs([.. session.InputSlotStatuses.Select(static status =>
-            new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.AcceptedBytes))]);
+        return [.. session.InputSlotStatuses.Select(static status =>
+            new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.AcceptedBytes))];
     }
 
     /// <inheritdoc />
@@ -74,19 +114,13 @@ internal sealed partial class AbMergeAuthoringExperience
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ResolvedCapability? capability = acceptedSession.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Inspection);
-        if (capability is null ||
-            !acceptedSession.HasCurrentInputInspection ||
-            !StringComparer.Ordinal.Equals(
-                acceptedSession.WorkflowId,
-                ExperienceIds.AbMerge))
+        if (AcceptedAbCapability(acceptedSession) is not { } capability)
         {
             return null;
         }
 
         (AbMergeFormatSelection? _, IReadOnlyList<CompositionIssue> formatIssues) =
-            await AssessAcceptedFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+            await AssessAcceptedFormatAsync(acceptedSession, capability, cancellationToken).ConfigureAwait(false);
         if (formatIssues.Count != 0)
         {
             var unavailable = new CapabilityActionAvailability(formatIssues.Select(issue => new RankedBlocker(0,

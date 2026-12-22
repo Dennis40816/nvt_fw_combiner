@@ -4,18 +4,27 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>Adapts trusted CtrlRAM profiles and maps to the Application authoring use case.</summary>
 internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
+    IBuiltInFirmwareSource firmwareSource,
     ICanonicalCapabilityQuery catalog,
     ICompositionCapabilityExperience projection) : ICtrlRamAuthoringAdapter
 {
+    private readonly IBuiltInFirmwareSource _firmwareSource =
+        firmwareSource ?? throw new ArgumentNullException(nameof(firmwareSource));
     private readonly ICanonicalCapabilityQuery _catalog =
         catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly ICompositionCapabilityExperience _projection =
         projection ?? throw new ArgumentNullException(nameof(projection));
+
+    public (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadBaseFooter(string icId, ReadOnlySpan<byte> bytes)
+    {
+        return _firmwareSource.ReadCtrlRamBaseFooter(icId, bytes);
+    }
 
     public CtrlRamInspectionDisplay GetDiscoveryDisplay(
         string icId,
@@ -27,6 +36,7 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
             icId,
             number,
             declaredProfile,
+            commonFwVersion: null,
             hasReadableBase: false);
     }
 
@@ -37,16 +47,19 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
     {
         LegacyCombinerPostbuildProfile? postbuildProfile =
             BuiltInFirmwareInspection.TryResolvePostbuildProfileFromAcceptedBaseForDisplay(
+                _firmwareSource,
                 _projection,
                 icId,
                 acceptedBaseBytes.Span,
-                out LegacyCombinerPostbuildProfile? profile)
+                out LegacyCombinerPostbuildProfile? profile,
+                out string? commonFwVersion)
                     ? profile
                     : null;
         return CreateDisplay(
             icId,
             number,
             postbuildProfile,
+            commonFwVersion,
             hasReadableBase: true);
     }
 
@@ -54,23 +67,40 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         string icId,
         string number,
         LegacyCombinerPostbuildProfile? postbuildProfile,
-        bool hasReadableBase)
+        string? commonFwVersion,
+        bool hasReadableBase,
+        BuiltInTpFlashMapCatalog.Catalog? catalog = null)
     {
         var selection = IcNumberSelection.FromToken(number);
         LegacyCombinerPostbuildCommandPlan? commandPlan = postbuildProfile?.ResolvePlan(selection);
+        TpFlashMapProfile? tpFlashMap = BuiltInCommonFwSelector.FindTpFlashMap(icId, commonFwVersion, out string? issue, catalog);
+        IReadOnlyList<TpCtrlRamPostbuildSource> sources = [];
+        if (commandPlan is not null)
+        {
+            sources = BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSourcesOf(tpFlashMap, commandPlan);
+        }
         return MemoryLayoutProjector.ProjectCtrlRamDiscovery(
             number,
             commandPlan,
-            BuiltInTpFlashMapCatalog.GetRegions(
-                icId,
+            BuiltInTpFlashMapCatalog.GetRegionsOf(
+                tpFlashMap,
                 selection,
                 postbuildProfile,
                 TpFlashMapRegionKind.CtrlRam),
-            BuiltInTpFlashMapCatalog.GetPostbuildCtrlRamSources(
-                icId,
-                selection,
-                postbuildProfile),
-            hasReadableBase);
+            sources,
+            hasReadableBase) with
+        {
+            Issue = issue,
+            InitialCodeRegion = LayoutSlot(tpFlashMap?.Regions.SingleOrDefault(static region =>
+                region.RegionId is "dp" or "dp-initial-code")),
+            LdcRegion = LayoutSlot(tpFlashMap?.Regions.SingleOrDefault(static region =>
+                region.Kind == TpFlashMapRegionKind.Dp && region.RegionId.StartsWith("dp-ldc-", StringComparison.Ordinal))),
+        };
+    }
+
+    private static CtrlRamLayoutSlotRegion? LayoutSlot(TpFlashMapRegion? region)
+    {
+        return region is null ? null : new(region.RegionId, region.Range);
     }
 
     public CtrlRamAuthoringCompilation Resolve(
@@ -80,27 +110,57 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         CtrlRamAuthoringDraftState? firmwareVersionEdit,
         IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null)
     {
+        return ResolveCore(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes,
+            CtrlRamCompilationPurpose.Execution);
+    }
+
+    public CtrlRamAuthoringCompilation ResolveForInspection(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]> selectedInputBytes)
+    {
+        ArgumentNullException.ThrowIfNull(selectedInputBytes);
+        return ResolveCore(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes,
+            slotPaths.Any(pair => !string.IsNullOrWhiteSpace(pair.Value) &&
+                !selectedInputBytes.ContainsKey(pair.Key))
+                ? CtrlRamCompilationPurpose.InputInspection
+                : CtrlRamCompilationPurpose.Execution);
+    }
+
+    private CtrlRamAuthoringCompilation ResolveCore(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]>? selectedInputBytes,
+        CtrlRamCompilationPurpose purpose)
+    {
         if (firmwareVersionEdit is AbCtrlRamDraftState ab)
         {
-            return ResolveAb(icId, number, slotPaths, ab, selectedInputBytes);
+            return ResolveAb(icId, number, slotPaths, ab, selectedInputBytes, purpose);
         }
         CtrlRamReplaceRunContext context =
             CreateCtrlRamReplaceRunContext(
+                _firmwareSource,
                 _projection,
                 icId,
                 number,
                 slotPaths,
                 firmwareVersionEdit as CtrlRamFirmwareVersionDraftState,
-                selectedInputBytes);
+                selectedInputBytes,
+                purpose);
         IReadOnlyDictionary<string, string> expectedPaths =
             CreateExpectedPaths(context, slotPaths);
         return TryResolveCtrlRamCapability(
                 _catalog,
                 context,
                 out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues)
+                out IReadOnlyList<CompositionIssue> issues,
+                purpose)
             ? new CtrlRamAuthoringCompilation(capability, expectedPaths, [])
-            : new CtrlRamAuthoringCompilation(null, expectedPaths, issues);
+            : new CtrlRamAuthoringCompilation(null, expectedPaths, issues, context.Findings);
     }
 
     public bool IsAcceptedCapability(
@@ -113,27 +173,18 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter(
         out IReadOnlyDictionary<string, string> expectedPaths,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        if (firmwareVersionEdit is AbCtrlRamDraftState ab)
-        {
-            CtrlRamAuthoringCompilation resolved = ResolveAb(icId, number, slotPaths, ab, selectedInputBytes);
-            expectedPaths = resolved.ExpectedPaths;
-            issues = resolved.Issues;
-            return resolved.Capability is { } current && Equals(current.Identity, capability.Identity) &&
-                current.CompiledComposition.CompilationFingerprint == capability.CompiledComposition.CompilationFingerprint;
-        }
-        CtrlRamReplaceRunContext context =
-            CreateCtrlRamReplaceRunContext(
-                _projection,
-                icId,
-                number,
-                slotPaths,
-                firmwareVersionEdit as CtrlRamFirmwareVersionDraftState,
-                selectedInputBytes);
-        expectedPaths = CreateExpectedPaths(context, slotPaths);
-        issues = context.ValidationIssues;
-        return IsAcceptedCtrlRamCapability(
-            context,
-            capability);
+        CtrlRamAuthoringCompilation resolved = Resolve(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
+        expectedPaths = resolved.ExpectedPaths;
+        issues = resolved.Issues;
+        return capability.ExecutionAdmitted && resolved.Capability is { } current &&
+            Equals(current.Identity, capability.Identity) &&
+            current.CompiledComposition.CompilationFingerprint == capability.CompiledComposition.CompilationFingerprint;
+    }
+
+    internal enum CtrlRamCompilationPurpose
+    {
+        Execution,
+        InputInspection,
     }
 
     private static Dictionary<string, string> CreateExpectedPaths(

@@ -687,7 +687,7 @@
      "experience": {
       "properties": {
        "experienceId": {
-        "const": "general-merge"
+        "const": "customized-merge"
        },
        "layoutPolicy": {
         "const": "user-defined"

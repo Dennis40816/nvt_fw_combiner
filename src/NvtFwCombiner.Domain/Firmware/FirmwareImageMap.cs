@@ -14,7 +14,6 @@ public sealed class FirmwareImageMap
 {
     private readonly FirmwareMapFactBinding<FirmwareRegionSet>[] _regionSetBindings;
     private readonly FirmwareMapFactBinding<FirmwareMetadataSet>[] _metadataSetBindings;
-    private readonly FirmwareRegion[] _regions;
 
     /// <summary>Creates a checked physical image map from member-scoped immutable fact bindings.</summary>
     internal FirmwareImageMap(
@@ -24,40 +23,40 @@ public sealed class FirmwareImageMap
         FirmwareImageMapCoveragePolicy coveragePolicy,
         IEnumerable<FirmwareMapFactBinding<FirmwareRegionSet>> regionSetBindings,
         IEnumerable<FirmwareMapFactBinding<FirmwareMetadataSet>> metadataSetBindings,
-        IEnumerable<string> evidenceRefs)
+        IEnumerable<string> evidenceRefs,
+        FirmwareAddressedRange? tpReadArea = null,
+        FirmwareNvtEndFlagRule? nvtEndFlagRule = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mapId);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
         ArgumentNullException.ThrowIfNull(applicability);
         ClosedEnum.ThrowIfUndefined(coveragePolicy, "Unknown map coverage policy.");
 
-        _regionSetBindings = SnapshotBindings(
-            regionSetBindings,
-            mapId,
-            FirmwareFactKind.RegionSet,
-            requireValue: true);
-        _metadataSetBindings = SnapshotBindings(
-            metadataSetBindings,
-            mapId,
-            FirmwareFactKind.MetadataSet,
-            requireValue: false);
+        _regionSetBindings = SnapshotBindings(regionSetBindings, mapId, requireValue: true);
+        _metadataSetBindings = SnapshotBindings(metadataSetBindings, mapId, requireValue: false);
         Dictionary<string, FirmwareMetadataStructure> structuresById = BuildStructureIndex(_metadataSetBindings);
+        // Every map has a region binding, so this also validates all map predicates against the selected structures.
         ValidateBindingApplicability(_regionSetBindings, applicability, structuresById);
         ValidateBindingApplicability(_metadataSetBindings, applicability, structuresById);
-        ValidateBindingCoverage(_regionSetBindings, applicability.MemberIds, FirmwareFactKind.RegionSet);
-        ValidateBindingCoverage(_metadataSetBindings, applicability.MemberIds, FirmwareFactKind.MetadataSet);
+        ValidateBindingCoverage(_regionSetBindings, applicability.MemberIds);
+        ValidateBindingCoverage(_metadataSetBindings, applicability.MemberIds);
         ValidateCanonicalValueIdentity(_regionSetBindings);
         ValidateCanonicalValueIdentity(_metadataSetBindings);
         FirmwareRegionSet[] regionSetsSnapshot = DeriveCanonicalValues(_regionSetBindings, addressSpaceId);
-        _regions = [.. regionSetsSnapshot.SelectMany(static set => set.Regions)];
+        FirmwareRegion[] regions = [.. regionSetsSnapshot.SelectMany(static set => set.Regions)];
         DomainInvariant.Reject(
-            _regions.Select(static region => region.RegionId).Distinct(StringComparer.Ordinal).Count() !=
-            _regions.Length,
+            regions.Select(static region => region.RegionId).Distinct(StringComparer.Ordinal).Count() !=
+            regions.Length,
             "Firmware region ids must be ordinally unique across a map.",
             nameof(regionSetBindings));
 
-        Array.Sort(_regions, FirmwareRangeOrdering.Compare);
-        ValidateRegionGraph(_regions, applicability.CapacityBytes);
+        Array.Sort(regions, FirmwareRangeOrdering.Compare);
+        Geometry = new FirmwareMapGeometry(addressSpaceId, applicability.CapacityBytes, regions);
+        DomainInvariant.Reject(tpReadArea is not null &&
+            (tpReadArea.AddressSpaceId != addressSpaceId || tpReadArea.Range.EndExclusive > Geometry.CapacityBytes),
+            "The TP read area must lie inside the map's named address space.", nameof(tpReadArea));
+        TpReadArea = tpReadArea;
+        NvtEndFlagRule = nvtEndFlagRule;
         string[] evidenceRefsSnapshot = ImmutableStringSnapshot.Create(
             evidenceRefs,
             nameof(evidenceRefs),
@@ -72,9 +71,17 @@ public sealed class FirmwareImageMap
         RegionSetBindings = Array.AsReadOnly(_regionSetBindings);
         MetadataSetBindings = Array.AsReadOnly(_metadataSetBindings);
         RegionSets = Array.AsReadOnly(regionSetsSnapshot);
-        Regions = Array.AsReadOnly(_regions);
         EvidenceRefs = Array.AsReadOnly(evidenceRefsSnapshot);
+        nvtEndFlagRule?.Validate(this, structuresById);
     }
+
+    /// <summary>Physical geometry independent of family, bundle and profile identity.</summary>
+    public FirmwareMapGeometry Geometry { get; }
+
+    /// <summary>Artifact-local TP search authority, independent of physical write constraints.</summary>
+    internal FirmwareAddressedRange? TpReadArea { get; }
+
+    internal FirmwareNvtEndFlagRule? NvtEndFlagRule { get; }
 
     /// <summary>Stable canonical image-map identifier.</summary>
     public string MapId { get; }
@@ -99,7 +106,7 @@ public sealed class FirmwareImageMap
     internal IReadOnlyList<FirmwareRegionSet> RegionSets { get; }
 
     /// <summary>Flattened physical region graph in deterministic range order.</summary>
-    public IReadOnlyList<FirmwareRegion> Regions { get; }
+    public IReadOnlyList<FirmwareRegion> Regions => Geometry.Regions;
 
     /// <summary>Map-level evidence manifest ids in ordinal order.</summary>
     public IReadOnlyList<string> EvidenceRefs { get; }
@@ -107,7 +114,6 @@ public sealed class FirmwareImageMap
     private static FirmwareMapFactBinding<TFact>[] SnapshotBindings<TFact>(
         IEnumerable<FirmwareMapFactBinding<TFact>> bindings,
         string mapId,
-        FirmwareFactKind expectedKind,
         bool requireValue)
         where TFact : class, IFirmwareMapFact
     {
@@ -119,15 +125,8 @@ public sealed class FirmwareImageMap
         foreach (FirmwareMapFactBinding<TFact> binding in snapshot)
         {
             DomainInvariant.Reject(
-                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MapId, mapId) ||
-                (!StringComparer.Ordinal.Equals(binding.DirectSourceKey.MapId, mapId) &&
-                binding.Provenance.AliasChain.Count == 0),
+                !StringComparer.Ordinal.Equals(binding.EffectiveKey.MapId, mapId),
                 "Direct map bindings must use the containing map id.", nameof(bindings));
-
-            DomainInvariant.Reject(
-                binding.EffectiveKey.FactKind != expectedKind ||
-                binding.DirectSourceKey.FactKind != expectedKind,
-                "Image-map bindings use the wrong fact kind.", nameof(bindings));
         }
 
         DomainInvariant.Reject(
@@ -140,27 +139,23 @@ public sealed class FirmwareImageMap
 
     private static void ValidateBindingCoverage<TFact>(
         IReadOnlyList<FirmwareMapFactBinding<TFact>> bindings,
-        IReadOnlyList<string> memberIds,
-        FirmwareFactKind expectedKind)
+        IReadOnlyList<string> memberIds)
         where TFact : class, IFirmwareMapFact
     {
         foreach (IGrouping<string, FirmwareMapFactBinding<TFact>> group in bindings.GroupBy(
                      static binding => binding.EffectiveKey.FactId,
                      StringComparer.Ordinal))
         {
-            FirmwareMapFactBinding<TFact>[] references = [.. group];
+            // Effective keys are unique and the group fixes map, kind and fact id.
             DomainInvariant.Reject(
-                references.Any(binding => !memberIds.Contains(binding.EffectiveKey.MemberId, StringComparer.Ordinal)) ||
-                references.Select(static binding => binding.EffectiveKey.MemberId).Distinct(StringComparer.Ordinal).Count() !=
-                memberIds.Count ||
-                references.Length != memberIds.Count,
+                group.Count() != memberIds.Count ||
+                group.Any(binding => !memberIds.Contains(binding.EffectiveKey.MemberId, StringComparer.Ordinal)),
                 "Every image-map fact reference must bind exactly once for every map member.",
                 nameof(bindings));
 
+            TFact first = group.First().Value;
             DomainInvariant.Reject(
-                references.Any(binding => binding.EffectiveKey.FactKind != expectedKind) ||
-                references.Select(static binding => binding.CanonicalFactId).Distinct(StringComparer.Ordinal).Count() != 1 ||
-                references.Skip(1).Any(binding => !ReferenceEquals(binding.Value, references[0].Value)),
+                group.Skip(1).Any(binding => !ReferenceEquals(binding.Value, first)),
                 "One image-map fact reference must retain one canonical immutable value for all members.",
                 nameof(bindings));
         }
@@ -259,113 +254,6 @@ public sealed class FirmwareImageMap
         return kindComparison != 0
             ? kindComparison
             : StringComparer.Ordinal.Compare(left.EffectiveKey.FactId, right.EffectiveKey.FactId);
-    }
-
-    private static void ValidateRegionGraph(IReadOnlyList<FirmwareRegion> regions, long capacityBytes)
-    {
-        var regionsById = regions.ToDictionary(
-            static region => region.RegionId,
-            StringComparer.Ordinal);
-
-        foreach (FirmwareRegion region in regions)
-        {
-            DomainInvariant.Reject(
-                region.Range.EndExclusive > capacityBytes,
-                $"Firmware region '{region.RegionId}' exceeds the map capacity.",
-                nameof(regions));
-
-            if (region.ParentRegionId is not { } parentId)
-            {
-                continue;
-            }
-
-            DomainInvariant.Reject(
-                !regionsById.ContainsKey(parentId),
-                $"Firmware region '{region.RegionId}' references unknown parent '{parentId}'.",
-                nameof(regions));
-        }
-
-        ValidateAcyclicParents(regions, regionsById);
-        foreach (FirmwareRegion region in regions)
-        {
-            if (region.ParentRegionId is not { } parentId)
-            {
-                continue;
-            }
-
-            FirmwareRegion parent = regionsById[parentId];
-            DomainInvariant.Reject(
-                parent.Range == region.Range || !parent.Range.Contains(region.Range),
-                $"Firmware parent '{parentId}' must properly contain child '{region.RegionId}'.",
-                nameof(regions));
-        }
-
-        ValidateCompletePartitions(regions, regionsById, capacityBytes);
-    }
-
-    private static void ValidateAcyclicParents(
-        IEnumerable<FirmwareRegion> regions,
-        Dictionary<string, FirmwareRegion> regionsById)
-    {
-        _ = AcyclicDependencyGraph.Sort(
-            regions.Select(static region => region.RegionId),
-            regionId => regionsById[regionId].ParentRegionId is { } parentId ? [parentId] : [],
-            static (_, _) => new ArgumentException(
-                "Firmware region parent relationships cannot contain cycles.", nameof(regions)),
-            StringComparer.Ordinal);
-    }
-
-    private static void ValidateCompletePartitions(
-        IEnumerable<FirmwareRegion> regions,
-        Dictionary<string, FirmwareRegion> regionsById,
-        long capacityBytes)
-    {
-        List<FirmwareRegion> roots = [];
-        Dictionary<string, List<FirmwareRegion>> childrenByParent = new(StringComparer.Ordinal);
-        foreach (FirmwareRegion region in regions)
-        {
-            if (region.ParentRegionId is not { } parentId)
-            {
-                roots.Add(region);
-                continue;
-            }
-
-            if (!childrenByParent.TryGetValue(parentId, out List<FirmwareRegion>? children))
-            {
-                children = [];
-                childrenByParent.Add(parentId, children);
-            }
-
-            children.Add(region);
-        }
-
-        ValidatePartition(roots, new ByteRange(0, capacityBytes), "the map root");
-        foreach (KeyValuePair<string, List<FirmwareRegion>> entry in childrenByParent)
-        {
-            ValidatePartition(entry.Value, regionsById[entry.Key].Range, $"region '{entry.Key}'");
-        }
-    }
-
-    private static void ValidatePartition(
-        List<FirmwareRegion> regions,
-        ByteRange expectedRange,
-        string subject)
-    {
-        long coveredUntil = expectedRange.Start;
-        foreach (FirmwareRegion region in regions)
-        {
-            DomainInvariant.Reject(
-                region.Range.Start != coveredUntil,
-                $"Firmware children of {subject} must partition its range without overlap or implicit gaps.",
-                nameof(regions));
-
-            coveredUntil = region.Range.EndExclusive;
-        }
-
-        DomainInvariant.Reject(
-            regions.Count == 0 || coveredUntil != expectedRange.EndExclusive,
-            $"Firmware children of {subject} must cover its exact range.",
-            nameof(regions));
     }
 
 }

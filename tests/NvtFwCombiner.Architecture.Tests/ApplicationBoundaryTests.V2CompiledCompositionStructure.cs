@@ -26,9 +26,9 @@ public sealed partial class ApplicationBoundaryTests
         Assert.DoesNotContain("nfc.compiled-composition.legacy", productionSources, StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies production composition creation is owned only by trusted V2 compilers.</summary>
+    /// <summary>Production IC materialization uses one existing Profiles admission owner.</summary>
     [Fact]
-    public void ProductionCompiledCompositionCreationStaysV2Owned()
+    public void ProductionCompiledCompositionCreationUsesOneProfilesOwner()
     {
         string composition = ReadText("src/NvtFwCombiner.Domain/Composition/CompiledComposition.cs");
         string profileSources = ReadProfileSources();
@@ -51,19 +51,14 @@ public sealed partial class ApplicationBoundaryTests
         Assert.DoesNotContain("CompiledComposition.CreateLegacy(", productionSources, StringComparison.Ordinal);
         Assert.Contains("CompiledComposition.CreateV2(", profileSources, StringComparison.Ordinal);
         Assert.Contains("CompiledComposition.CreateV2RuntimeExecutable(", profileSources, StringComparison.Ordinal);
-        string[] candidateOwners =
-        [
-            "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs",
-            "src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.RuntimeReferenceReplace.BankCompilation.cs",
-        ];
-        foreach (string owner in candidateOwners)
-        {
-            Assert.Equal(1, CountOccurrences(ReadText(owner), "CompiledComposition.CreateV2("));
-        }
-
-        Assert.Equal(candidateOwners.Length, CountOccurrences(profileSources, "CompiledComposition.CreateV2("));
+        const string materializationOwner = "src/NvtFwCombiner.Profiles/Composition/CompositionOperationAdmission.cs";
+        Assert.Equal(1, CountOccurrences(ReadText(materializationOwner), "CompiledComposition.CreateV2("));
+        Assert.Equal(1, CountOccurrences(profileSources, "CompiledComposition.CreateV2("));
         Assert.Equal(1, CountOccurrences(profileSources, "CompiledComposition.CreateV2RuntimeExecutable("));
-        Assert.Equal(candidateOwners.Length, CountOccurrences(productionSources, "CompiledComposition.CreateV2("));
+        // Both IC materializers reuse the exact existing Profiles artifact owner.
+        Assert.Contains("CompositionOperationAdmission.MaterializeComposition(",
+            ReadText("src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.Static.cs"), StringComparison.Ordinal);
+        Assert.Equal(1, CountOccurrences(productionSources, "CompiledComposition.CreateV2("));
         Assert.Equal(1, CountOccurrences(productionSources, "CompiledComposition.CreateV2RuntimeExecutable("));
         Assert.Contains("internal static CompiledComposition CreateV2", composition, StringComparison.Ordinal);
         Assert.Contains("internal static CompiledComposition CreateV2RuntimeExecutable", composition, StringComparison.Ordinal);

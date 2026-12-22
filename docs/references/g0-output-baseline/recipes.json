@@ -1,0 +1,3435 @@
+{
+  "schemaVersion": 2,
+  "purpose": "Baseline input provenance only; not Golden, parity or support evidence. All 93 routes declare one kind. Derived operations execute in list order: copy half-open repository-artifact ranges to targetOrder offsets in the prepared input file, or apply declared fill/literal bytes; copyCount equals targetOrder length. No firmware-field interpretation. Synthetic patterns use (seed + index * step) modulo 256 and ordered literal overlays. CLI/Application own all Merge/Replace, bank, CRC/header and naming logic. Generated inputs exist only in the external test area.",
+  "recipes": [
+    {
+      "routeId": "route-7-nt51917-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
+      "capabilityFingerprint": "3d74ce654f5429c9ff8c4f2f9bd98abe5f48761a063141334912a937071e512f",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash",
+      "capabilityFingerprint": "8cb00f1a69cd8b2e85457f8578f4b0798a3a17b842f5e067f0123726339e25c5",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k",
+      "capabilityFingerprint": "bf7352cdd64828e3ea66d43e16c0c07fd728ee24c38c1f10166a46291f212b18",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash",
+      "capabilityFingerprint": "2b6b066ad9286ca83180904f25ca1a052ef885897622e0f5c6d50f83248ec484",
+      "kind": "native",
+      "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+      "bindings": [
+        {
+          "artifactId": "reference-base",
+          "option": "--base"
+        },
+        {
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-15-ctrlram-replace-4-2-ic-42-nt51927-ctrlram-fw132-twochip-tp-work-212k",
+      "capabilityFingerprint": "9c935c2ed817a28ebbce4831c346ec207586c508ed1d4ee0ff45f8ef875526a7",
+      "decision": "D2",
+      "kind": "derived",
+      "icCount": 2,
+      "members": {
+        "targetIc": "NT51917",
+        "referenceCaseId": "nt51917-fw132-cascade2-nt51927-alias",
+        "replacementCaseId": "nt51917-fw132-cascade2-nt51927-alias"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+                "artifactId": "reference-base"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "caseId": "nt51917-fw132-cascade2-nt51927-alias",
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        }
+      ],
+      "inventory": {
+        "reason": "D2: TP source view or cross-case reference/replacements; no untouched complete native route bundle.",
+        "nativeReplacement": "Exact IC/Common FW/count native TP or full reference with same-run role-labelled replacements; preserve route fingerprint."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash",
+      "capabilityFingerprint": "468e19c8f709e00832ecae82d08a80fa3b897c5465aecbb14f1ae6d60cf0a8ef",
+      "kind": "native",
+      "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+      "bindings": [
+        {
+          "artifactId": "reference-base",
+          "option": "--base"
+        },
+        {
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-l"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-l"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-15-ctrlram-replace-4-3-ic-44-nt51927-ctrlram-fw140-threechip-tp-work-212k",
+      "capabilityFingerprint": "9a7e00b8adcab6a1b9885cf97dddef195a4ba1025b060e2d036ce18393a95a34",
+      "decision": "D2",
+      "kind": "derived",
+      "icCount": 3,
+      "members": {
+        "targetIc": "NT51917",
+        "referenceCaseId": "nt51917-fw140-cascade3-nt51927-alias",
+        "replacementCaseId": "nt51917-fw140-cascade3-nt51927-alias"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+                "artifactId": "reference-base"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-normal-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-l"
+        },
+        {
+          "caseId": "nt51917-fw140-cascade3-nt51927-alias",
+          "artifactId": "replace-ctrlram-mp-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-l"
+        }
+      ],
+      "inventory": {
+        "reason": "D2: TP source view or cross-case reference/replacements; no untouched complete native route bundle.",
+        "nativeReplacement": "Exact IC/Common FW/count native TP or full reference with same-run role-labelled replacements; preserve route fingerprint."
+      }
+    },
+    {
+      "routeId": "route-7-nt51917-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "98bb605cdc61a6cdc82adf8190c590806da3971924de2b1a0e8486e973236917",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k",
+      "capabilityFingerprint": "b1f8daf7ddc5c19669a19e9d818605880579b89315bf029345d117ce7d143b31",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k",
+      "capabilityFingerprint": "6cf425df8d01a0e20d71d899829c6f0a969ed9c9bc5a1db20a86a2d7f472b4d7",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 1,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51919",
+        "referenceCaseId": "nt51929-ab-t05-d06",
+        "replacementCaseId": "nt51929-fw200-single-auto-prj-594-20260717"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51929-ab-t05-d06",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-nf-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-normal-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-vn-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
+      "capabilityFingerprint": "96004f2c128cc881b077fe8957e2ae5be627c8727789222c4f8be69accb7d831",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k",
+      "capabilityFingerprint": "d5bac1da86d492b5ba275758a901b16a67e5a33b1c158df43d52e5fab7d7d22e",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 3,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51919",
+        "referenceCaseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+        "replacementCaseId": "nt51932-fw200-cascade3-auto-prj-525-20260718"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 262144
+              },
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 0
+                },
+                {
+                  "bank": "b",
+                  "start": 262144
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00720400",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291172
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00F20500",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291176
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00D10600",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291180
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "diffdlm-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-diff"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash",
+      "capabilityFingerprint": "bc90a52577ecb183c61625d36d5a04b69d35ddbdd2fb886668e95cf82fc92553",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 2,
+      "inventory": {
+        "reason": "D4 round 2: input-unavailable; No usable same-IC NT51919 repository base: canonical NT51919 cases are fact-scoped aliases to NT51929 payloads, not NT51919 base artifacts. Round 2 requires the source IC to equal the route IC; a family alias cannot substitute.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "No usable same-IC NT51919 repository base: canonical NT51919 cases are fact-scoped aliases to NT51929 payloads, not NT51919 base artifacts. Round 2 requires the source IC to equal the route IC; a family alias cannot substitute."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51919-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "fef70dc08897f6a08c7ff24aca61db78b49d9e367162f19d2e0e62e98f08d2d7",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k",
+      "capabilityFingerprint": "447e97e8a79c8544ac1c3e3badf8a70c0838952e395c26a3a67d40156bb90dc2",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k",
+      "capabilityFingerprint": "f2ac2776e9186ae10bc52a6ca93e10ea23ced13736d67b006da3ef85f030be28",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-15-ctrlram-replace-4-1-ic-39-nt51923-ctrlram-fw141-single-full-flash",
+      "capabilityFingerprint": "b29635c994e2438ce467f076626a5b07a8e15c2329d5a59270e19b87ce9cc42a",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-15-ctrlram-replace-4-1-ic-41-nt51923-ctrlram-fw141-single-tp-work-240k",
+      "capabilityFingerprint": "3c1d9cc99ca2f4ab779006467499b1c94631e3a407f3ce9e25d7e6cd9f8b3e8f",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-41-nt51923-ctrlram-fw141-cascade3-full-flash",
+      "capabilityFingerprint": "54fac6e638170266046b8cdeb14028f6ce7026572cc56d22d3dc58df53818e9c",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-43-nt51923-ctrlram-fw141-cascade3-tp-work-240k",
+      "capabilityFingerprint": "122d8fad97a70ed8e6edccc10b9f26da5ecaee123ac0e4f2b5c25a05fe157eb6",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51923-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "8105a23efb401ca8f86d0cb6993157d66e3b4995df9dbbdac7ea2ea9b86834fa",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k",
+      "capabilityFingerprint": "485086fbfa013820f963eedb8e95962879e8eff90f829333dc277748012940b0",
+      "decision": "D1",
+      "kind": "private-native",
+      "mirrorCaseId": "nt51925-fw200-cascade-standard-merge-20261014",
+      "missingInputs": [
+        "dp-input",
+        "tp-input"
+      ],
+      "inventory": {
+        "reason": "D1: original inputs stay private; CI reader is outside this phase. Status: input-unavailable.",
+        "nativeReplacement": "Private CI access plus owner-certified effective FW, native IC count, same-run slots and immutable reference."
+      }
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw141-single-tp-work-192k",
+      "capabilityFingerprint": "3df58edc1887024ccb06cd20e7162ba50bfb4ede90ddc1e86d6ba0b2f09fe780",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 1,
+      "inventory": {
+        "reason": "Phase B round 2 result: input-unavailable. No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-41-nt51925-ctrlram-fw200-single-tp-work-192k",
+      "capabilityFingerprint": "458cbcdff9c981fe0e883d5414696786685b5d7a7f9a472229cc31961fa0fb08",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 1,
+      "inventory": {
+        "reason": "Phase B round 2 result: input-unavailable. No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw141-single-full-flash-256k",
+      "capabilityFingerprint": "4fd329d25d93d0e7467eb4c63f191f3a4ef88795d5bfde767102d0020422d595",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 1,
+      "inventory": {
+        "reason": "Phase B round 2 result: input-unavailable. No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-4-1-ic-44-nt51925-ctrlram-fw200-single-full-flash-256k",
+      "capabilityFingerprint": "f5642e9ff57280aa1f108456986be310eceb91fe78256bbc310a99f37324ea64",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 1,
+      "inventory": {
+        "reason": "Phase B round 2 result: input-unavailable. No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "No real NT51925 base exists in the repository. The synthetic base was rejected by Combiner 1.13.0 (exit -1). This route waits for the D1 private NT51925 data."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw141-cascade-tp-work-192k",
+      "capabilityFingerprint": "2f051a8e1d1ab5e5ddc80108ad677a6c0fa18c45de87952aa1dfa274f433dfb4",
+      "decision": "D1",
+      "kind": "private-native",
+      "missingInputs": [
+        "replace-base",
+        "ctrlram"
+      ],
+      "inventory": {
+        "reason": "D1: original inputs stay private; CI reader is outside this phase. Status: input-unavailable.",
+        "nativeReplacement": "Private CI access plus owner-certified effective FW, native IC count, same-run slots and immutable reference."
+      }
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-42-nt51925-ctrlram-fw200-cascade-tp-work-192k",
+      "capabilityFingerprint": "9557cbd7d5d40445574f693f80c8665526bc5a0523abadfff36c17c8a5382656",
+      "decision": "D1",
+      "kind": "private-native",
+      "mirrorCaseId": "nt51925-fw200-cascade-normal-ctrlram-20261014",
+      "missingInputs": [
+        "replace-base",
+        "ctrlram"
+      ],
+      "inventory": {
+        "reason": "D1: original inputs stay private; CI reader is outside this phase. Status: input-unavailable.",
+        "nativeReplacement": "Private CI access plus owner-certified effective FW, native IC count, same-run slots and immutable reference."
+      }
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw141-cascade-full-flash-256k",
+      "capabilityFingerprint": "ec7c8cc63ebcb15b9730c20d075c0a4353aecdec0596af617ee2e06248697a0f",
+      "decision": "D1",
+      "kind": "private-native",
+      "missingInputs": [
+        "replace-base",
+        "ctrlram"
+      ],
+      "inventory": {
+        "reason": "D1: original inputs stay private; CI reader is outside this phase. Status: input-unavailable.",
+        "nativeReplacement": "Private CI access plus owner-certified effective FW, native IC count, same-run slots and immutable reference."
+      }
+    },
+    {
+      "routeId": "route-7-nt51925-15-ctrlram-replace-9-2-plus-ic-45-nt51925-ctrlram-fw200-cascade-full-flash-256k",
+      "capabilityFingerprint": "f638ba450c57b24eced3c52214d2e88fc2ec00ca9528538e3027dd61ab61affb",
+      "decision": "D1",
+      "kind": "private-native",
+      "missingInputs": [
+        "replace-base",
+        "ctrlram"
+      ],
+      "inventory": {
+        "reason": "D1: original inputs stay private; CI reader is outside this phase. Status: input-unavailable.",
+        "nativeReplacement": "Private CI access plus owner-certified effective FW, native IC count, same-run slots and immutable reference."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-14-standard-merge-13-selector-free-27-nt51926-standard-merge-256k",
+      "capabilityFingerprint": "32b65ad2740bdf02d83ab30dc34a59271946d27d67095a165ea60582eb7393d5",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
+      "capabilityFingerprint": "fc65dd90caa74d81aa090e04d359aab4f68f56345249c2d6e900b9283dc958de",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw200-tp-work-240k",
+      "capabilityFingerprint": "cc47bbb8b0f3cf47af4f0e2e245b908b65c9fcda06f3226fc13a7232d1f3092a",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw141-full-flash-256k",
+      "capabilityFingerprint": "7de40c876c16adb0d46a2d969ad0f21261f9c7425e19a9a3c6ac13a9dbcaad05",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-4-1-ic-37-nt51926-ctrlram-fw200-full-flash-256k",
+      "capabilityFingerprint": "c7f62635548859df7c73bf96a8b2156cd8c7c2e0a161278661c44cc51c73e730",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
+      "capabilityFingerprint": "3bf393f05b45246dd82ef138629a8d841954d1f41ec1636d6cbeea8880b90bf8",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw200-tp-work-240k",
+      "capabilityFingerprint": "da44d23672a19ec604036d3a1fa02b068ca191de53fb0a5e76effeee695d6359",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw141-full-flash-256k",
+      "capabilityFingerprint": "89cd9597a286d6c496a1211bfec01805e093ae714759ac49b654286890583c64",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-37-nt51926-ctrlram-fw200-full-flash-256k",
+      "capabilityFingerprint": "7e556a2a54f3d276e08c611008d4ba3739dd05a2e27a66a261afd2dea96687f7",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51926-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "5b9339fd158b2f0ce84e7f863d056cfee857d069555b9f18dba99fdb0ae95c9c",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-14-standard-merge-13-selector-free-27-nt51927-standard-merge-256k",
+      "capabilityFingerprint": "e00b853de2f2671e97384741a66f4aa621eb3b51ae0d26115e2f637a93d6e899",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-15-ctrlram-replace-4-1-ic-39-nt51927-ctrlram-fw141-single-full-flash",
+      "capabilityFingerprint": "334afc0edfa44aa711521b1adb0b350c4413aea85142bec813ce716641fec8c5",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k",
+      "capabilityFingerprint": "d48b469eedc892322a690740d4659ae168ead8e47dde2b189df5fba5d4dc9f54",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-15-ctrlram-replace-4-2-ic-40-nt51927-ctrlram-fw132-twochip-full-flash",
+      "capabilityFingerprint": "8cfa9f9d447fd1500b360cfc4592f4f6afd35460afc205ec38900b665e21eac3",
+      "kind": "native",
+      "caseId": "nt51927-2chip-self-20260705",
+      "bindings": [
+        {
+          "artifactId": "reference-base",
+          "option": "--base"
+        },
+        {
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-15-ctrlram-replace-4-2-ic-42-nt51927-ctrlram-fw132-twochip-tp-work-212k",
+      "capabilityFingerprint": "a4cdbd7cffed8a80104167dfc88b913566fd57c195cd8cb09f311f73df8a1450",
+      "decision": "D2",
+      "kind": "derived",
+      "icCount": 2,
+      "members": {
+        "targetIc": "NT51927",
+        "referenceCaseId": "nt51927-2chip-self-20260705",
+        "replacementCaseId": "nt51927-2chip-self-20260705"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51927-2chip-self-20260705",
+                "artifactId": "reference-base"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        }
+      ],
+      "inventory": {
+        "reason": "D2: TP source view or cross-case reference/replacements; no untouched complete native route bundle.",
+        "nativeReplacement": "Exact IC/Common FW/count native TP or full reference with same-run role-labelled replacements; preserve route fingerprint."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-15-ctrlram-replace-4-3-ic-42-nt51927-ctrlram-fw140-threechip-full-flash",
+      "capabilityFingerprint": "38a57954c3bb1a0953350a7ceffcfe986368af91791a1779174f638d7974cd05",
+      "kind": "native",
+      "caseId": "nt51927-3chip-self-20260705",
+      "bindings": [
+        {
+          "artifactId": "reference-base",
+          "option": "--base"
+        },
+        {
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        },
+        {
+          "artifactId": "replace-ctrlram-normal-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-l"
+        },
+        {
+          "artifactId": "replace-ctrlram-mp-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-l"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-15-ctrlram-replace-4-3-ic-44-nt51927-ctrlram-fw140-threechip-tp-work-212k",
+      "capabilityFingerprint": "d0ef3df92388ad996ca1e9e8a75759e1ee9fcbf43def665b5ca7c2f78bd2fb53",
+      "decision": "D2",
+      "kind": "derived",
+      "icCount": 3,
+      "members": {
+        "targetIc": "NT51927",
+        "referenceCaseId": "nt51927-3chip-self-20260705",
+        "replacementCaseId": "nt51927-3chip-self-20260705"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51927-3chip-self-20260705",
+                "artifactId": "reference-base"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-l"
+        },
+        {
+          "caseId": "nt51927-3chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-slave-l",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-l"
+        }
+      ],
+      "inventory": {
+        "reason": "D2: TP source view or cross-case reference/replacements; no untouched complete native route bundle.",
+        "nativeReplacement": "Exact IC/Common FW/count native TP or full reference with same-run role-labelled replacements; preserve route fingerprint."
+      }
+    },
+    {
+      "routeId": "route-7-nt51927-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "4ec0e834e389698729cbae4dfbe0966f154b21ea200a826ec720bb2e8dcc7a8f",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k",
+      "capabilityFingerprint": "ce682965d830df0560ff0938cdd759ef63d16cb69c6cb662577ab8da63db1702",
+      "kind": "native",
+      "caseId": "nt51928-gen-flash",
+      "bindings": [
+        {
+          "artifactId": "dp-input",
+          "option": "--dp"
+        },
+        {
+          "artifactId": "tp-input",
+          "option": "--tp"
+        },
+        {
+          "artifactId": "ldc-input",
+          "option": "--ldc"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-15-ctrlram-replace-4-1-ic-39-nt51928-ctrlram-fw141-single-full-flash",
+      "capabilityFingerprint": "4b54c39700e6141492c09c5dbf0b8c5048483e06af9468092577f68687e61e9e",
+      "decision": "D4-R2",
+      "kind": "derived",
+      "icCount": 1,
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51928-gen-flash",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "01",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213015
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "010401",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213018
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "vn.bin",
+          "size": 288,
+          "operations": [
+            {
+              "kind": "fill",
+              "length": 288,
+              "value": 90,
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "input": "vn.bin",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D4 round 2: derived from nt51928-gen-flash/expected-output, the only direct NT51928 canonical base. Its original Common FW 1.3.2 two-chip evidence is the closest same-IC FW line; no direct NT51928 FW 1.4.1 single or FW 1.4.0 three-chip base exists. Copy the full image or TP prefix, preserving CRC lengths, header and firmware structure; declare only backup count/version literals for the requested route. The primary config stays unchanged. VN is a declared fill. Behavior baseline only, never hardware parity.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-15-ctrlram-replace-4-1-ic-41-nt51928-ctrlram-fw141-single-tp-work-212k",
+      "capabilityFingerprint": "5ebe73114afb25d1e0a6a3e0b9fa9d8aa5ac3147daf874770f4da7f4d7442c26",
+      "decision": "D4-R2",
+      "kind": "derived",
+      "icCount": 1,
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51928-gen-flash",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "01",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213015
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "010401",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213018
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "vn.bin",
+          "size": 288,
+          "operations": [
+            {
+              "kind": "fill",
+              "length": 288,
+              "value": 90,
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "input": "vn.bin",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D4 round 2: derived from nt51928-gen-flash/expected-output, the only direct NT51928 canonical base. Its original Common FW 1.3.2 two-chip evidence is the closest same-IC FW line; no direct NT51928 FW 1.4.1 single or FW 1.4.0 three-chip base exists. Copy the full image or TP prefix, preserving CRC lengths, header and firmware structure; declare only backup count/version literals for the requested route. The primary config stays unchanged. VN is a declared fill. Behavior baseline only, never hardware parity.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-15-ctrlram-replace-4-2-ic-40-nt51928-ctrlram-fw132-twochip-full-flash",
+      "capabilityFingerprint": "f23a8f28776f7fb741115ffa0ab62e0bb8840ed0983182def13b536b36a82997",
+      "decision": "D2",
+      "kind": "derived",
+      "icCount": 2,
+      "members": {
+        "targetIc": "NT51928",
+        "referenceCaseId": "nt51928-gen-flash",
+        "replacementCaseId": "nt51927-2chip-self-20260705"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51928-gen-flash",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        }
+      ],
+      "inventory": {
+        "reason": "D2: TP source view or cross-case reference/replacements; no untouched complete native route bundle.",
+        "nativeReplacement": "Exact IC/Common FW/count native TP or full reference with same-run role-labelled replacements; preserve route fingerprint."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-15-ctrlram-replace-4-2-ic-42-nt51928-ctrlram-fw132-twochip-tp-work-212k",
+      "capabilityFingerprint": "294f6b5e1f16bf20025a6cc9f4c3829da58d601353e45c764be4bd7beecc838d",
+      "decision": "D2",
+      "kind": "derived",
+      "icCount": 2,
+      "members": {
+        "targetIc": "NT51928",
+        "referenceCaseId": "nt51928-gen-flash",
+        "replacementCaseId": "nt51927-2chip-self-20260705"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51928-gen-flash",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-nf",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-master"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-master",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-master"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-vn",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-normal-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal-slave-r"
+        },
+        {
+          "caseId": "nt51927-2chip-self-20260705",
+          "artifactId": "replace-ctrlram-mp-slave-r",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-mp-slave-r"
+        }
+      ],
+      "inventory": {
+        "reason": "D2: TP source view or cross-case reference/replacements; no untouched complete native route bundle.",
+        "nativeReplacement": "Exact IC/Common FW/count native TP or full reference with same-run role-labelled replacements; preserve route fingerprint."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-15-ctrlram-replace-4-3-ic-42-nt51928-ctrlram-fw140-threechip-full-flash",
+      "capabilityFingerprint": "b9b7473aa2d66bf5d152eec5dc5ea75d503a1296c421e933d3df640c0b8924ab",
+      "decision": "D4-R2",
+      "kind": "derived",
+      "icCount": 3,
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51928-gen-flash",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "03",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213015
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "010400",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213018
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "vn.bin",
+          "size": 288,
+          "operations": [
+            {
+              "kind": "fill",
+              "length": 288,
+              "value": 90,
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "input": "vn.bin",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D4 round 2: derived from nt51928-gen-flash/expected-output, the only direct NT51928 canonical base. Its original Common FW 1.3.2 two-chip evidence is the closest same-IC FW line; no direct NT51928 FW 1.4.1 single or FW 1.4.0 three-chip base exists. Copy the full image or TP prefix, preserving CRC lengths, header and firmware structure; declare only backup count/version literals for the requested route. The primary config stays unchanged. VN is a declared fill. Behavior baseline only, never hardware parity.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-15-ctrlram-replace-4-3-ic-44-nt51928-ctrlram-fw140-threechip-tp-work-212k",
+      "capabilityFingerprint": "817a6d8dbfe778eade2bb9f2c75545b8a1b507b56070bc1aa87f7d5e57eed7eb",
+      "decision": "D4-R2",
+      "kind": "derived",
+      "icCount": 3,
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 217088,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51928-gen-flash",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 217088
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "03",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213015
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "010400",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 213018
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "vn.bin",
+          "size": 288,
+          "operations": [
+            {
+              "kind": "fill",
+              "length": 288,
+              "value": 90,
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "input": "vn.bin",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D4 round 2: derived from nt51928-gen-flash/expected-output, the only direct NT51928 canonical base. Its original Common FW 1.3.2 two-chip evidence is the closest same-IC FW line; no direct NT51928 FW 1.4.1 single or FW 1.4.0 three-chip base exists. Copy the full image or TP prefix, preserving CRC lengths, header and firmware structure; declare only backup count/version literals for the requested route. The primary config stays unchanged. VN is a declared fill. Behavior baseline only, never hardware parity.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51928-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "3b4fca96d0b44f33e0710417a9c7bfe6e1c9b6a9e4b39571a9c2c218410a4518",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k",
+      "capabilityFingerprint": "2963f9f86fa3f4b227b5af4034992e98408ffb2c2178141d4f9fb6e87b6c2a41",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k",
+      "capabilityFingerprint": "39f70c88799c892aefeb7770acdb51c42b231306f0cd28ddcbf0f44f6a9ed11e",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 1,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51929",
+        "referenceCaseId": "nt51929-ab-t05-d06",
+        "replacementCaseId": "nt51929-fw200-single-auto-prj-594-20260717"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51929-ab-t05-d06",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-nf-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-normal-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-vn-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
+      "capabilityFingerprint": "d0553a01b72c4d66f9bf0d4cc3fce7ad2dcd50e95c27a9015aee3a3db00d43a0",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k",
+      "capabilityFingerprint": "6d902a148283a14d39a52fe17d78c3ba2ccb99a11768602122f8c888bdb59c92",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 3,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51929",
+        "referenceCaseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+        "replacementCaseId": "nt51932-fw200-cascade3-auto-prj-525-20260718"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 262144
+              },
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 0
+                },
+                {
+                  "bank": "b",
+                  "start": 262144
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00720400",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291172
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00F20500",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291176
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00D10600",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291180
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "diffdlm-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-diff"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-15-ctrlram-replace-6-2-8-ic-39-nt51929-ctrlram-fw1x-cascade-full-flash",
+      "capabilityFingerprint": "bdf9c13a1576b491dd58b8bc182b45cf2c5ffa6854395d4590609e1ccca2fe48",
+      "decision": "D4-R2",
+      "kind": "derived",
+      "icCount": 2,
+      "inventory": {
+        "reason": "Phase B round 2 result: input-unavailable. The base derived from nt51929-gen-flash/expected-output was not accepted by the CRC processor: it changed bytes outside its declared write ranges at [0x2effd, 0x2f000). A real same-IC NT51929 FW1.x cascade base is required.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "The base derived from nt51929-gen-flash/expected-output was not accepted by the CRC processor: it changed bytes outside its declared write ranges at [0x2effd, 0x2f000). A real same-IC NT51929 FW1.x cascade base is required."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51929-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "f210fc637df43bde1248f0e4014dedaf213ab1c43229d4070885fd1bf6c386b4",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k",
+      "capabilityFingerprint": "4a8b31347da763005a0eef6f146717047797a109b5166ba9a207b437276c3a5c",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k",
+      "capabilityFingerprint": "2395383f69fe18148b5de9e128615951c4295f934c99a88a6ba5a657d444fc40",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k",
+      "capabilityFingerprint": "f8e93c98b1d4513d5b1664259255059d6488a17b3ff1972c43328814eedf9ecc",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 1,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51932",
+        "referenceCaseId": "nt51929-ab-t05-d06",
+        "replacementCaseId": "nt51929-fw200-single-auto-prj-594-20260717"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51929-ab-t05-d06",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-nf-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-normal-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51929-fw200-single-auto-prj-594-20260717",
+          "artifactId": "postbuild-vn-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-15-ctrlram-replace-4-1-ic-38-nt51932-ctrlram-fw1x-single-full-flash",
+      "capabilityFingerprint": "93b64923a85747db4535e57cdfe3f934887121188478d377e71cb23b76a059f1",
+      "decision": "D4-R2",
+      "kind": "derived",
+      "icCount": 1,
+      "inventory": {
+        "reason": "Phase B round 2 result: input-unavailable. The base derived from nt51932-gen-flash/expected-output was not accepted by the CRC processor: it changed bytes outside its declared write ranges at [0x7128, 0x7130) and [0x33ffd, 0x34000). A real same-IC NT51932 FW1.x single base is required.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      },
+      "missingInputs": [
+        "The base derived from nt51932-gen-flash/expected-output was not accepted by the CRC processor: it changed bytes outside its declared write ranges at [0x7128, 0x7130) and [0x33ffd, 0x34000). A real same-IC NT51932 FW1.x single base is required."
+      ]
+    },
+    {
+      "routeId": "route-7-nt51932-15-ctrlram-replace-6-2-8-ic-21-nt51932-ab-merge-512k",
+      "capabilityFingerprint": "7037bce73b507f51ac4e3841fe96c737fa02d7691e7d59c58cbac9c6f646962e",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 3,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51932",
+        "referenceCaseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+        "replacementCaseId": "nt51932-fw200-cascade3-auto-prj-525-20260718"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 262144
+              },
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 0
+                },
+                {
+                  "bank": "b",
+                  "start": 262144
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00720400",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291172
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00F20500",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291176
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00D10600",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 291180
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "diffdlm-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-diff"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51932-fw200-cascade3-auto-prj-525-20260718",
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-15-ctrlram-replace-6-2-8-ic-40-nt51932-ctrlram-fw200-cascade-full-flash",
+      "capabilityFingerprint": "f4ba26802a18e3973595808f40bae04405009cffbb59149a8c6cbc47b2712156",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "10ea5801ab49eca8087d62eb1a32dfbe312a0339a2f2be5552ced62e7dabbf49",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k",
+      "capabilityFingerprint": "e0d646beb749c3122e85570d37481fdd5937eca8ca0679686e19d7ae15e2aa1b",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-256k",
+      "capabilityFingerprint": "69a47055499f7b1a015a670fc8ed0d34ca6008eea5fb24fa9ee67ff369a7221b",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-14-standard-merge-13-selector-free-27-nt51950-standard-merge-512k",
+      "capabilityFingerprint": "50f1e69ca0e42f97a6586bd91fa78a3dc4447fd31b528c24105e155eb1163924",
+      "kind": "synthetic",
+      "inputs": [
+        {
+          "name": "dp.bin",
+          "size": 524288,
+          "pattern": {
+            "seed": 49,
+            "step": 37
+          }
+        },
+        {
+          "name": "tp.bin",
+          "size": 225280,
+          "pattern": {
+            "seed": 199,
+            "step": 37
+          },
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "817E"
+            },
+            {
+              "offset": 221207,
+              "hex": "01"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "dp.bin",
+          "option": "--dp"
+        },
+        {
+          "input": "tp.bin",
+          "option": "--tp"
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-14-standard-merge-13-selector-free-28-nt51950-standard-merge-1024k",
+      "capabilityFingerprint": "2c51675d83dd71036055f2fb6e6e3790ef41a5a9e7972a8e1c28c34c9d2dc484",
+      "kind": "synthetic",
+      "inputs": [
+        {
+          "name": "dp.bin",
+          "size": 1048576,
+          "pattern": {
+            "seed": 49,
+            "step": 37
+          }
+        },
+        {
+          "name": "tp.bin",
+          "size": 225280,
+          "pattern": {
+            "seed": 199,
+            "step": 37
+          },
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "817E"
+            },
+            {
+              "offset": 221207,
+              "hex": "01"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "dp.bin",
+          "option": "--dp"
+        },
+        {
+          "input": "tp.bin",
+          "option": "--tp"
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k",
+      "capabilityFingerprint": "aa2cf668f22df34c5c1e3bd3c58a8828c59d2d68f4dcd135a83bb2f21e12e35b",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 1,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51950",
+        "referenceCaseId": "nt51950-ab-boe-d82t80",
+        "replacementCaseId": "nt51950-fw200-single-auto-prj-676-20260717"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 524288,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51950-ab-boe-d82t80",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "none",
+                  "start": 0
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51950-fw200-single-auto-prj-676-20260717",
+          "artifactId": "postbuild-nf-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51950-fw200-single-auto-prj-676-20260717",
+          "artifactId": "postbuild-normal-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51950-fw200-single-auto-prj-676-20260717",
+          "artifactId": "postbuild-vn-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-15-ctrlram-replace-4-1-ic-36-nt51950-ctrlram-fw200-single-tp-work",
+      "capabilityFingerprint": "c2a7e5b9c01c2f69dd17d59376b323973b6a243c50b4ff6c2600ab10e27349d0",
+      "kind": "native",
+      "caseId": "nt51950-fw200-single-auto-prj-676-20260717",
+      "bindings": [
+        {
+          "artifactId": "tp-input",
+          "option": "--base"
+        },
+        {
+          "artifactId": "postbuild-nf-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "artifactId": "postbuild-normal-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "artifactId": "postbuild-vn-ctrlram",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-15-ctrlram-replace-4-1-ic-39-nt51950-ctrlram-fw200-single-full-flash",
+      "capabilityFingerprint": "03a78d11e9b29342e03a514e8b2ef45c00c0867388e1d1007c7096025ff13d19",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k",
+      "capabilityFingerprint": "40c1ff79e58f766a2daa26d7df8f53010289473ba12d80bac6a8349327328dfc",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 2,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51950",
+        "referenceCaseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+        "replacementCaseId": "nt51951-fw200-cascade2-auto-prj-599-20260731"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 1048576,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 262144
+              },
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 0
+                },
+                {
+                  "bank": "b",
+                  "start": 524288
+                }
+              ]
+            },
+            {
+              "kind": "fill",
+              "length": 262144,
+              "value": 90,
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 262144
+                },
+                {
+                  "bank": "b",
+                  "start": 786432
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00A20800",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565504
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00220A00",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565520
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00000800",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565536
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+          "artifactId": "diffdlm-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-diff"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-15-ctrlram-replace-4-2-ic-36-nt51950-ctrlram-fw1x-cascade-tp-work",
+      "capabilityFingerprint": "28235044ba970bcb597ecfb92b5ddfe78b8fda4246ef7cea1cb801a0f8b1584b",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-15-ctrlram-replace-4-2-ic-39-nt51950-ctrlram-fw1x-cascade-full-flash",
+      "capabilityFingerprint": "5d7a7f93880c6b8f49019e955bdaca868d079a92efe097d52c3a6096d294b304",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "96f780d54b7fac65e336de8f0ea845a72c05654b2ceeaaf3711ca6bab0a3c8c8",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps",
+      "capabilityFingerprint": "d589a21cc9c56ccab8f2c21ade61dfbf882bdeb112c29e08197820c3c9418fce",
+      "kind": "native",
+      "caseId": "nt51950-ab-osd-d03t02-20260924",
+      "bindings": [
+        {
+          "artifactId": "dp-ab-input",
+          "option": "--dp-ab"
+        },
+        {
+          "artifactId": "tp-a-input",
+          "option": "--tp-a"
+        },
+        {
+          "artifactId": "tp-b-input",
+          "option": "--tp-b"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps",
+      "capabilityFingerprint": "1bffcdd10997736099c8c4c4a7f9b83997b898a35b80425902c6b19568d86281",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 2,
+      "inputs": [
+        {
+          "name": "dp-ab.bin",
+          "size": 1048576,
+          "fill": 0,
+          "overlays": [
+            {
+              "offset": 0,
+              "hex": "A1"
+            },
+            {
+              "offset": 524288,
+              "hex": "B2"
+            }
+          ]
+        },
+        {
+          "name": "tp-a.bin",
+          "size": 225280,
+          "fill": 0,
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "42BD"
+            },
+            {
+              "offset": 221207,
+              "hex": "02"
+            },
+            {
+              "offset": 221210,
+              "hex": "020000"
+            },
+            {
+              "offset": 221218,
+              "hex": "3412"
+            },
+            {
+              "offset": 221184,
+              "hex": "807F"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            },
+            {
+              "offset": 139776,
+              "hex": "31CE"
+            },
+            {
+              "offset": 139788,
+              "hex": "84"
+            },
+            {
+              "offset": 41216,
+              "hex": "00A20000"
+            },
+            {
+              "offset": 41232,
+              "hex": "00220200"
+            },
+            {
+              "offset": 41248,
+              "hex": "00000000"
+            }
+          ]
+        },
+        {
+          "name": "tp-b.bin",
+          "size": 225280,
+          "fill": 0,
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "42BD"
+            },
+            {
+              "offset": 221207,
+              "hex": "02"
+            },
+            {
+              "offset": 221210,
+              "hex": "020000"
+            },
+            {
+              "offset": 221218,
+              "hex": "3412"
+            },
+            {
+              "offset": 221184,
+              "hex": "817E"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            },
+            {
+              "offset": 139776,
+              "hex": "31CE"
+            },
+            {
+              "offset": 139788,
+              "hex": "84"
+            },
+            {
+              "offset": 41216,
+              "hex": "00A20000"
+            },
+            {
+              "offset": 41232,
+              "hex": "00220200"
+            },
+            {
+              "offset": 41248,
+              "hex": "00000000"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "dp-ab.bin",
+          "option": "--dp-ab"
+        },
+        {
+          "input": "tp-a.bin",
+          "option": "--tp-a"
+        },
+        {
+          "input": "tp-b.bin",
+          "option": "--tp-b"
+        }
+      ],
+      "topology": "cascade",
+      "inventory": {
+        "reason": "D4: no exact native bundle established; owner authorized generated behavior inputs only, never hardware parity.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k",
+      "capabilityFingerprint": "8aaef2366895e186c415be656d8220d07c7fc242e1a1ae459acc4727c2949627",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k",
+      "capabilityFingerprint": "b0d5d8e4addb8a6e79905de6f649b327f4d2e9f67fbed22e23de1713c98c649b",
+      "kind": "synthetic",
+      "inputs": [
+        {
+          "name": "dp.bin",
+          "size": 1048576,
+          "pattern": {
+            "seed": 49,
+            "step": 37
+          }
+        },
+        {
+          "name": "tp.bin",
+          "size": 225280,
+          "pattern": {
+            "seed": 199,
+            "step": 37
+          },
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "817E"
+            },
+            {
+              "offset": 221207,
+              "hex": "01"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "dp.bin",
+          "option": "--dp"
+        },
+        {
+          "input": "tp.bin",
+          "option": "--tp"
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k",
+      "capabilityFingerprint": "19c6f526d6b0ba348f6d562a2623c5540bfdd08f0ccbc1128d3ebd4ba62133b5",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 1,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51951",
+        "referenceCaseId": "nt51951-fw200-single-auto-prj-695-20260718",
+        "replacementCaseId": "nt51951-fw200-single-auto-prj-695-20260718"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 1048576,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51951-fw200-single-auto-prj-695-20260718",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 0
+                },
+                {
+                  "bank": "b",
+                  "start": 524288
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00A20800",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565504
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00220A00",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565520
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00000800",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565536
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51951-fw200-single-auto-prj-695-20260718",
+          "artifactId": "nf-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "caseId": "nt51951-fw200-single-auto-prj-695-20260718",
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51951-fw200-single-auto-prj-695-20260718",
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work",
+      "capabilityFingerprint": "8090ce621179a3d762e9f02a2c27aa792975ebb26aac7876ae4992d89a82dc55",
+      "kind": "native",
+      "caseId": "nt51951-fw200-single-auto-prj-695-20260718",
+      "bindings": [
+        {
+          "artifactId": "tp-input",
+          "option": "--base"
+        },
+        {
+          "artifactId": "nf-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-nf"
+        },
+        {
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash",
+      "capabilityFingerprint": "065aa93b5b8418c6421e9c48e2aa3538e232a911735dc4e184770086ac460b13",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k",
+      "capabilityFingerprint": "4341be831f8b83c86060af89f8b450bf02f954f9761e1c39f9f6d33a8097fa9f",
+      "decision": "D3",
+      "kind": "derived",
+      "icCount": 2,
+      "bank": "b",
+      "members": {
+        "targetIc": "NT51951",
+        "referenceCaseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+        "replacementCaseId": "nt51951-fw200-cascade2-auto-prj-599-20260731"
+      },
+      "inputs": [
+        {
+          "name": "reference.bin",
+          "size": 1048576,
+          "operations": [
+            {
+              "kind": "copy",
+              "source": {
+                "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+                "artifactId": "expected-output"
+              },
+              "sourceRange": {
+                "addressSpace": "repository-artifact",
+                "start": 0,
+                "endExclusive": 524288
+              },
+              "copyCount": 2,
+              "targetOrder": [
+                {
+                  "bank": "a",
+                  "start": 0
+                },
+                {
+                  "bank": "b",
+                  "start": 524288
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00A20800",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565504
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00220A00",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565520
+                }
+              ]
+            },
+            {
+              "kind": "literal",
+              "hex": "00000800",
+              "copyCount": 1,
+              "targetOrder": [
+                {
+                  "bank": "b",
+                  "start": 565536
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "reference.bin",
+          "option": "--base"
+        },
+        {
+          "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+          "artifactId": "diffdlm-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-diff"
+        }
+      ],
+      "inventory": {
+        "reason": "D3: AB reference and replacements assembled across named cases; repeated banks, padding and literal relocations are declared where needed.",
+        "nativeReplacement": "Owner-certified native AB reference for the exact member/count/map plus physical replacement slots and declared bank."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work",
+      "capabilityFingerprint": "f1d6b4d2feb7d49524917ef6abb3878b14b8e8c7ef84bc4f245edfaf1bb2ac90",
+      "kind": "native",
+      "caseId": "nt51951-fw200-cascade2-auto-prj-599-20260731",
+      "bindings": [
+        {
+          "artifactId": "tp-firmware-input",
+          "option": "--base"
+        },
+        {
+          "artifactId": "normal-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-normal"
+        },
+        {
+          "artifactId": "vn-ctrlram-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-vn"
+        },
+        {
+          "artifactId": "diffdlm-input",
+          "option": "--ctrlram",
+          "slotId": "replace-ctrlram-diff"
+        }
+      ],
+      "inventory": {
+        "reason": "Unchanged repository artifacts; native input provenance.",
+        "nativeReplacement": "Already native; retain exact case, role and artifact hashes."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash",
+      "capabilityFingerprint": "94df6b8ee0399893c8508afc228b0be23e267b78f5229c86b3f56746d789bca6",
+      "kind": "native",
+      "source": "route-evidence",
+      "inventory": {
+        "reason": "Original repository DP/TP and replacement artifacts are unchanged; the existing CLI assembles a separately recorded intermediate base_build.",
+        "nativeReplacement": "Source artifacts are native. Replacing the CLI intermediate requires an exact native full-Flash reference plus an approved baseline binding."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-16-customized-merge-14-not-applicable-7-generic",
+      "capabilityFingerprint": "1e0584bdf2bb3f88ccd23e9289bff0addaecd2249066b1ca8bb2f21c326c3d26",
+      "kind": "synthetic",
+      "size": 4,
+      "fill": 0,
+      "inputs": [
+        {
+          "name": "source.bin",
+          "size": 2,
+          "pattern": {
+            "seed": 16,
+            "step": 1
+          }
+        }
+      ],
+      "bindings": [
+        {
+          "input": "source.bin",
+          "option": "--mapping",
+          "sourceStart": 0,
+          "targetStart": 1,
+          "length": 2
+        }
+      ],
+      "inventory": {
+        "reason": "Phase A: deterministic public behavior input generator; no native route bundle binding.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    },
+    {
+      "routeId": "route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k",
+      "capabilityFingerprint": "4f1fc4a28fd72feafca5dd1529ecf6024d87833884df82dcd6b87fc84f133dd4",
+      "decision": "D4",
+      "kind": "synthetic",
+      "icCount": 1,
+      "inputs": [
+        {
+          "name": "dp-ab.bin",
+          "size": 1048576,
+          "fill": 0,
+          "overlays": [
+            {
+              "offset": 0,
+              "hex": "A1"
+            },
+            {
+              "offset": 524288,
+              "hex": "B2"
+            }
+          ]
+        },
+        {
+          "name": "tp-a.bin",
+          "size": 225280,
+          "fill": 0,
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "42BD"
+            },
+            {
+              "offset": 221207,
+              "hex": "01"
+            },
+            {
+              "offset": 221210,
+              "hex": "020000"
+            },
+            {
+              "offset": 221218,
+              "hex": "3412"
+            },
+            {
+              "offset": 221184,
+              "hex": "807F"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            },
+            {
+              "offset": 139776,
+              "hex": "31CE"
+            },
+            {
+              "offset": 139788,
+              "hex": "84"
+            },
+            {
+              "offset": 41216,
+              "hex": "00A20000"
+            },
+            {
+              "offset": 41232,
+              "hex": "00220200"
+            },
+            {
+              "offset": 41248,
+              "hex": "00000000"
+            }
+          ]
+        },
+        {
+          "name": "tp-b.bin",
+          "size": 225280,
+          "fill": 0,
+          "overlays": [
+            {
+              "offset": 221184,
+              "hex": "42BD"
+            },
+            {
+              "offset": 221207,
+              "hex": "01"
+            },
+            {
+              "offset": 221210,
+              "hex": "020000"
+            },
+            {
+              "offset": 221218,
+              "hex": "3412"
+            },
+            {
+              "offset": 221184,
+              "hex": "817E"
+            },
+            {
+              "offset": 225276,
+              "hex": "004E5654"
+            },
+            {
+              "offset": 139776,
+              "hex": "31CE"
+            },
+            {
+              "offset": 139788,
+              "hex": "84"
+            },
+            {
+              "offset": 41216,
+              "hex": "00A20000"
+            },
+            {
+              "offset": 41232,
+              "hex": "00220200"
+            },
+            {
+              "offset": 41248,
+              "hex": "00000000"
+            }
+          ]
+        }
+      ],
+      "bindings": [
+        {
+          "input": "dp-ab.bin",
+          "option": "--dp-ab"
+        },
+        {
+          "input": "tp-a.bin",
+          "option": "--tp-a"
+        },
+        {
+          "input": "tp-b.bin",
+          "option": "--tp-b"
+        }
+      ],
+      "inventory": {
+        "reason": "D4: no exact native bundle established; owner authorized generated behavior inputs only, never hardware parity.",
+        "nativeReplacement": "Exact IC/workflow/map/count native input bundle with metadata, role bindings, sizes and hashes; General routes also need approved mappings."
+      }
+    }
+  ],
+  "inventorySource": {
+    "source": "G03 input-gaps.json and input-gaps.md, 2026-11-27",
+    "disposition": "Portable per-route summaries are stored as inventory; owner approved D2, D3 and synthetic D4 at 2026-11-27 12:37. D1 private CI reader is deferred."
+  }
+}

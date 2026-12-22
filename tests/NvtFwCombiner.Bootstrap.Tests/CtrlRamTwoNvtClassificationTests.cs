@@ -17,7 +17,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// declared end flag, exactly one marker in the bank. Markers away from a declared end flag are neither counted nor
 /// rejected.
 /// </summary>
-public sealed class CtrlRamTwoNvtClassificationTests
+public sealed partial class CtrlRamTwoNvtClassificationTests
 {
     private const string Nt51950Osd = "nt51950-ab-osd-d03t02-20260924";
     private const string Nt51950Single = "nt51950-fw200-single-auto-prj-676-20260717";
@@ -30,18 +30,18 @@ public sealed class CtrlRamTwoNvtClassificationTests
     /// layout at that length is not AB evidence and every Number keeps the Standard result.
     /// </summary>
     [Theory]
-    [InlineData("NT51950", "standard-merge", 0xFF, IcNumberSelectionTokens.SingleChip)]
-    [InlineData("NT51950", "standard-merge", 0xFF, IcNumberSelectionTokens.Cascade)]
-    [InlineData("NT51950", "standard-merge", null, IcNumberSelectionTokens.SingleChip)]
+    [InlineData("NT51950", "51950-dp-256k", 0xFF, IcNumberSelectionTokens.SingleChip)]
+    [InlineData("NT51950", "51950-dp-256k", 0xFF, IcNumberSelectionTokens.Cascade)]
+    [InlineData("NT51950", "51950-dp-256k", null, IcNumberSelectionTokens.SingleChip)]
     [InlineData("NT51950", Nt51950Single, 0xFF, IcNumberSelectionTokens.SingleChip)]
-    [InlineData("NT51951", "standard-merge", 0xFF, IcNumberSelectionTokens.SingleChip)]
+    [InlineData("NT51951", "51951-dp-512k", 0xFF, IcNumberSelectionTokens.SingleChip)]
     [InlineData("NT51951", Nt51951Cascade, 0xFF, IcNumberSelectionTokens.SingleChip)]
     [InlineData("NT51951", Nt51951Cascade, null, IcNumberSelectionTokens.Cascade)]
     [InlineData("NT51951", Nt51951Single, 0xFF, IcNumberSelectionTokens.SingleChip)]
     public void StandardBaseWithOneNvtMarkerIsNotAb(string ic, string source, int? tailFill, string number)
     {
-        byte[] standard = source == "standard-merge"
-            ? GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"))
+        byte[] standard = source is "51950-dp-256k" or "51951-dp-512k"
+            ? File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: source))
             : CtrlRamExpectedOutput(source);
         byte[] reference = [.. standard, .. NonNvtTail(standard.Length, tailFill)];
         Assert.Equal(1, TotalMarkers(reference));
@@ -97,7 +97,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
             Assert.True(config.IsFirmwareVersionBarValid);
             Assert.True(config.ChipNumber > 0);
             Assert.Equal((long)marker + 3 - 0xFFF, config.FirmwareConfigBackupStart);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[bytes[checked((int)config.FirmwareConfigBackupStart)]], [config.FirmwareVersion], "firmware image");
+            Assert.Equal(bytes[checked((int)config.FirmwareConfigBackupStart)], config.FirmwareVersion);
             Assert.True(bank.TpVersion!.IsKnown);
         }
     }
@@ -162,7 +162,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
     [InlineData(0x76FFC, CtrlRamBaseKind.AbFlash)]
     public void OsdHalfMarkerCountsOnlyAtTheBEndFlag(int offset, CtrlRamBaseKind expected)
     {
-        byte[] reference = WithMarker([.. StandardOutput("NT51950"), .. NonNvtTail(0x40000, 0xFF)], offset);
+        byte[] reference = WithMarker([.. StandardOutput("NT51950", "51950-dp-256k"), .. NonNvtTail(0x40000, 0xFF)], offset);
 
         CtrlRamBaseInspection inspected = Inspect("NT51950", reference, IcNumberSelectionTokens.SingleChip);
 
@@ -182,9 +182,9 @@ public sealed class CtrlRamTwoNvtClassificationTests
         byte[] reference = shape switch
         {
             "osd-under-nt51951-geometry" => RealAbReference(Nt51950Osd),
-            "nt51950-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51950"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
-            "nt51950-standard-in-b-extra-b-marker" => WithMarker([.. NonNvtTail(0x40000, 0xFF), .. StandardOutput("NT51950")], 0x41000),
-            "nt51929-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51929"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
+            "nt51950-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51950", "51950-dp-256k"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
+            "nt51950-standard-in-b-extra-b-marker" => WithMarker([.. NonNvtTail(0x40000, 0xFF), .. StandardOutput("NT51950", "51950-dp-256k")], 0x41000),
+            "nt51929-standard-extra-a-marker" => WithMarker([.. StandardOutput("NT51929", "nt51929-gen-flash"), .. NonNvtTail(0x40000, 0xFF)], 0x1000),
             _ => throw new ArgumentOutOfRangeException(nameof(shape)),
         };
         Assert.Equal(2, TotalMarkers(reference));
@@ -251,6 +251,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
     private static List<AbLayoutCandidate> CompileAbLayouts(string ic, byte[] reference)
     {
         var adapter = new BuiltInCtrlRamAuthoringAdapter(
+     CompositionHostServices.CreateBuiltInFirmwareSource(),
             BootstrapTestHost.Canonical.Catalog, BootstrapTestHost.Canonical.Projection);
         CanonicalCapabilityCompilerAdapter compiler = BootstrapTestHost.Canonical.Compiler;
         TopologySelection?[] selections =
@@ -267,7 +268,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
             {
                 continue;
             }
-            int[] counts = [.. layout.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+            int[] counts = [.. layout.V2Details.Provenance.PhysicalContext.Geometry.Regions
                 .Where(static region => region.RegionId is "a-bank" or "b-bank")
                 .OrderBy(static region => region.Range.Start)
                 .Select(region => BankMarkerCount(layout, reference, region.Range))];
@@ -311,7 +312,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
             "nt51950-boe-d82t80" => AbMergeOutput("NT51950", "boe-d82t80"),
             "nt51950-hiway-d82t80" => AbMergeOutput("NT51950", "hiway-d82t80"),
             "perfect-cascade-3" => AbCtrlRamReferencePlanTests.CascadeReference(),
-            Nt51950Osd => GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(
+            Nt51950Osd => File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(
                 CanonicalGoldenTestData.LoadDirectCase("ab-merge", Nt51950Osd), "expected-output"))),
             _ => PartialTwoBankReference(CtrlRamExpectedOutput(source)),
         };
@@ -319,7 +320,7 @@ public sealed class CtrlRamTwoNvtClassificationTests
 
     private static byte[] AbMergeOutput(string ic, string variant)
     {
-        return GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("ab-merge", ic, "expected-output", variant));
+        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("ab-merge", ic, "expected-output", variant));
     }
 
     /// <summary>The existing Partial-family AB evidence: two equal local outputs with B TP addresses relocated.</summary>
@@ -338,13 +339,13 @@ public sealed class CtrlRamTwoNvtClassificationTests
     private static byte[] CtrlRamExpectedOutput(string caseId)
     {
         JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
-        return GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
             CanonicalGoldenTestData.Artifact(golden, "expected-output")));
     }
 
-    private static byte[] StandardOutput(string ic)
+    private static byte[] StandardOutput(string ic, string caseId)
     {
-        return GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output"));
+        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId));
     }
 
     private static byte[] NonNvtTail(int length, int? fill)

@@ -1,0 +1,25 @@
+<Project>
+  <!-- Importing projects declare their own ReadyProbe ProjectReference so the
+       repository validator sees each dependency in the importing csproj. -->
+  <PropertyGroup>
+    <ReadyProbeSingleFilePublishDir>$(MSBuildThisFileDirectory)bin\$(Configuration)\single-file\</ReadyProbeSingleFilePublishDir>
+  </PropertyGroup>
+  <Target Name="PublishSingleFileReadyProbe" AfterTargets="Build"
+          Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <!-- Custody admits one executable only. Bundle the already-built fixture;
+         test runners provide .NET, so do not include another runtime payload.
+         Every importer passes the same properties, so one build publishes the
+         fixture once and the other importers reuse that result. A PublishDir
+         per importer made two publishes write the same obj files at the same
+         time (MSB3491 on ReadyProbe.genpublishdeps.cache). -->
+    <MSBuild Projects="..\NvtFwCombiner.ReadyProbe\NvtFwCombiner.ReadyProbe.csproj"
+             Targets="Publish"
+             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=win-x64;AppendRuntimeIdentifierToOutputPath=false;SelfContained=false;PublishSingleFile=true;NoBuild=true;PublishDir=$(ReadyProbeSingleFilePublishDir)" />
+    <ItemGroup>
+      <ReadyProbeSingleFile Include="$(ReadyProbeSingleFilePublishDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ReadyProbeSingleFile)"
+          DestinationFiles="@(ReadyProbeSingleFile->'$(TargetDir)ready-probe-single-file\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

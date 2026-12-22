@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.MemoryLayout;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -35,22 +36,18 @@ internal enum MemoryCoverageFillRole
 internal sealed class MemoryCoverageSegmentViewModel
 {
     private readonly string _accessibleBody;
-    private readonly string _baseDisplayTitle;
-    private bool _hasDisplayOrdinal;
 
     public MemoryCoverageSegmentViewModel(
         string rangeLabel,
         string sourceLabel,
         string detail,
         MemoryCoverageFillRole fillRole,
-        double barWidth,
         MemoryWorkflowDisposition disposition = MemoryWorkflowDisposition.Resolved,
         MemoryObservedChange observedChange = MemoryObservedChange.NotObserved,
         MemoryDiagnosticSeverity diagnosticSeverity = MemoryDiagnosticSeverity.None,
         bool usesBaseFirmwarePattern = false,
         string? regionId = null,
         string? sourceSlotId = null,
-        string? logicalSourceLabel = null,
         IReadOnlyList<MemoryLayoutPreservationDetail>? preservationDetails = null,
         ShellTextResources? text = null,
         ReplaceRegionGroup regionGroup = ReplaceRegionGroup.Common,
@@ -59,7 +56,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         string? addressRangeLabel = null,
         string? lengthLabel = null,
         string? compactDetail = null,
-        string? changeLabel = null,
         string? logicalCoverageGroupId = null,
         MemoryContentRole contentRole = MemoryContentRole.General,
         CtrlRamRegionRole ctrlRamRegionRole = CtrlRamRegionRole.Other,
@@ -67,47 +63,18 @@ internal sealed class MemoryCoverageSegmentViewModel
         string? sourceFieldLabel = null,
         string? displayTitle = null,
         string? addressSpaceId = null,
-        bool isPrimaryContent = true,
-        string? contentArtifactIdentity = null,
-        IReadOnlyList<MemoryCoverageSegmentViewModel>? displayParts = null,
-        ReplaceRegionGroup? displayGroup = null)
+        bool isPrimaryContent = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rangeLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
-        if (!Enum.IsDefined(fillRole))
-        {
-            throw new ArgumentOutOfRangeException(nameof(fillRole));
-        }
-        if (!Enum.IsDefined(diagnosticSeverity))
-        {
-            throw new ArgumentOutOfRangeException(nameof(diagnosticSeverity));
-        }
-        if (!Enum.IsDefined(contentRole))
-        {
-            throw new ArgumentOutOfRangeException(nameof(contentRole));
-        }
-        if (!Enum.IsDefined(ctrlRamRegionRole))
-        {
-            throw new ArgumentOutOfRangeException(nameof(ctrlRamRegionRole));
-        }
-
-        if (addressRangeLabel is not null)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(addressRangeLabel);
-        }
-        if (compactDetail is not null)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(compactDetail);
-        }
-        if (logicalSourceLabel is not null)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(logicalSourceLabel);
-        }
-        if (logicalCoverageGroupId is not null)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(logicalCoverageGroupId);
-        }
+        if (!Enum.IsDefined(fillRole)) { throw new ArgumentOutOfRangeException(nameof(fillRole)); }
+        if (!Enum.IsDefined(diagnosticSeverity)) { throw new ArgumentOutOfRangeException(nameof(diagnosticSeverity)); }
+        if (!Enum.IsDefined(contentRole)) { throw new ArgumentOutOfRangeException(nameof(contentRole)); }
+        if (!Enum.IsDefined(ctrlRamRegionRole)) { throw new ArgumentOutOfRangeException(nameof(ctrlRamRegionRole)); }
+        if (addressRangeLabel is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(addressRangeLabel); }
+        if (compactDetail is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(compactDetail); }
+        if (logicalCoverageGroupId is not null) { ArgumentException.ThrowIfNullOrWhiteSpace(logicalCoverageGroupId); }
         if (rangeStart.HasValue != rangeEndExclusive.HasValue ||
             (rangeStart is { } start && rangeEndExclusive <= start))
         {
@@ -117,21 +84,17 @@ internal sealed class MemoryCoverageSegmentViewModel
         }
 
         RangeLabel = rangeLabel;
-        ContentArtifactIdentity = contentArtifactIdentity;
-        DisplayParts = displayParts ?? [];
         IsPrimaryContent = isPrimaryContent;
         AddressRangeLabel = addressRangeLabel ?? rangeLabel;
         LengthLabel = lengthLabel ?? string.Empty;
         SizeValue = rangeStart is { } sizeStart && rangeEndExclusive is { } sizeEnd
-            ? FormattableString.Invariant($"0x{sizeEnd - sizeStart:X} ({(sizeEnd - sizeStart) / 1024d:0.###} KiB)")
+            ? FormattableString.Invariant($"0x{sizeEnd - sizeStart:X} ({OutputLayoutPanelText.KiB(sizeEnd - sizeStart)})")
             : LengthLabel;
         ProcessingFacts = processingFacts?.ToArray() ?? [];
         SourceLabel = sourceLabel;
-        LogicalSourceLabel = logicalSourceLabel ?? sourceLabel;
         Detail = detail;
         CompactDetail = compactDetail ?? detail;
         FillRole = fillRole;
-        BarWidth = barWidth;
         Disposition = disposition;
         ObservedChange = observedChange;
         DiagnosticSeverity = diagnosticSeverity;
@@ -145,9 +108,8 @@ internal sealed class MemoryCoverageSegmentViewModel
         SourceFieldLabel = sourceFieldLabel ?? text.MemorySourceLabel;
         DisplayTitle = displayTitle ?? (contentRole == MemoryContentRole.CustomerInformation ? text.MemoryCustomerInformationLabel : sourceLabel);
         SourceCaption = contentRole == MemoryContentRole.CustomerInformation ? text.FormatMemorySourceCaption(sourceLabel) : string.Empty;
-        ChangeLabel = changeLabel ?? text.GetOutputLayoutStateLabel(disposition, observedChange);
+        ChangeLabel = text.GetOutputLayoutStateLabel(disposition, observedChange);
         RegionGroup = regionGroup;
-        DisplayGroup = displayGroup;
         RegionGroupLabel = text.GetReplaceRegionGroupTitle(regionGroup);
         RangeStart = rangeStart;
         RangeEndExclusive = rangeEndExclusive;
@@ -156,7 +118,6 @@ internal sealed class MemoryCoverageSegmentViewModel
         [
             .. (preservationDetails ?? []).Select(detail =>
                 new DiffDlmPreservationDetailViewModel(detail, text)),
-            .. DisplayParts.SelectMany(static part => part.PreservationDetails),
         ];
         PreservationSummary = PreservationDetails.Count > 0
             ? text.FormatDiffDlmPreservationSummary(PreservationDetails.Count)
@@ -170,50 +131,18 @@ internal sealed class MemoryCoverageSegmentViewModel
                 $"{item.IcLabel}, {item.BlockLabel}, {item.ArtifactRangeLabel}, {item.FlashRangeLabel}, {item.DispositionLabel}"));
         string stateAccessibility = HasChangeState ? $"{ChangeLabel}. " : string.Empty;
         string additionalDetail = HasDistinctDetail ? $" {Detail}" : string.Empty;
-        _accessibleBody = string.IsNullOrEmpty(preservationAccessibility)
-            ? $"{RangeLabel}. {stateAccessibility}{PreservationSummary}.{additionalDetail}"
-            : $"{RangeLabel}. {stateAccessibility}{PreservationSummary}. {preservationAccessibility}.{additionalDetail}";
-        _baseDisplayTitle = DisplayTitle;
+        string preservation = preservationAccessibility.Length == 0 ? string.Empty : $" {preservationAccessibility}.";
+        _accessibleBody = $"{RangeLabel}. {stateAccessibility}{PreservationSummary}.{preservation}{additionalDetail}";
         AccessibleDetail = ComposeAccessibleDetail();
     }
 
     private string ComposeAccessibleDetail()
     {
         string plain = $"{SourceLabel}. {_accessibleBody}";
-        return (_hasDisplayOrdinal, HasSourceCaption, StringComparer.Ordinal.Equals(DisplayTitle, SourceLabel)) switch
-        {
-            (true, _, _) => $"{DisplayTitle}. {_accessibleBody}",
-            (_, true, _) => $"{DisplayTitle}. {SourceCaption}. {plain}",
-            (_, _, true) => plain,
-            _ => $"{DisplayTitle}. {SourceFieldLabel}: {SourceLabel}. {plain}",
-        };
+        return HasSourceCaption
+            ? $"{DisplayTitle}. {SourceCaption}. {plain}"
+            : DisplayTitle == SourceLabel ? plain : $"{DisplayTitle}. {SourceFieldLabel}: {SourceLabel}. {plain}";
     }
-
-    /// <summary>
-    /// Numbers a legend title that repeats on one rail; 0 restores the plain title. Only a row whose title
-    /// is its source label may be numbered, so the ordinal replaces the source label in the accessible text.
-    /// </summary>
-    internal void SetDisplayOrdinal(int ordinal)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-        _hasDisplayOrdinal = ordinal > 0;
-        DisplayTitle = _hasDisplayOrdinal ? FormattableString.Invariant($"{_baseDisplayTitle} #{ordinal}") : _baseDisplayTitle;
-        AccessibleDetail = ComposeAccessibleDetail();
-    }
-
-    /// <summary>True for a primary row whose title is its source label, the only rows a repeated title may number.</summary>
-    internal bool CanNumberRepeatedTitle => IsPrimaryContent &&
-        ContentRole is not (MemoryContentRole.CtrlRam or MemoryContentRole.Unmapped or MemoryContentRole.Reserved) &&
-        !UsesKeptPattern && StringComparer.Ordinal.Equals(_baseDisplayTitle, SourceLabel);
-
-    /// <summary>Shared display-only interaction state for a row and its proportional segments.</summary>
-    public MemoryCoverageInteractionState Interaction { get; internal set; } = new();
-
-    /// <summary>Original physical parts used only to retain partial-fill geometry in a focus cell.</summary>
-    public IReadOnlyList<MemoryCoverageSegmentViewModel> DisplayParts { get; internal init; } = [];
-
-    /// <summary>Opaque Application-owned loaded BIN identity, valid only within its snapshot.</summary>
-    public string? ContentArtifactIdentity { get; }
 
     /// <summary>Address range in half-open hex notation.</summary>
     public string RangeLabel { get; }
@@ -228,7 +157,6 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     public string SizeValue { get; }
     public IReadOnlyList<MemoryRegionFact> ProcessingFacts { get; }
-    public bool HasProcessingFacts => ProcessingFacts.Count > 0;
 
     /// <summary>Final source occupying this range.</summary>
     public string SourceLabel { get; }
@@ -238,19 +166,13 @@ internal sealed class MemoryCoverageSegmentViewModel
     public string SourceCaption { get; }
     public bool HasSourceCaption => SourceCaption.Length > 0;
 
-    /// <summary>Topology-neutral source identity used by a cross-group logical item.</summary>
-    public string LogicalSourceLabel { get; }
-
     public string Detail { get; }
 
     public bool HasDistinctDetail => !StringComparer.Ordinal.Equals(Detail, PreservationSummary);
-    public bool HasAdditionalDetail => !HasProcessingFacts && HasDistinctDetail;
 
     public string CompactDetail { get; }
 
     public MemoryCoverageFillRole FillRole { get; }
-
-    public double BarWidth { get; }
 
     public MemoryWorkflowDisposition Disposition { get; }
 
@@ -260,20 +182,10 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     public bool IsChanged => ObservedChange == MemoryObservedChange.Changed;
 
-    public bool IsSelectedForWrite => Disposition is
-        MemoryWorkflowDisposition.WillWrite or
-        MemoryWorkflowDisposition.WillReplace or
-        MemoryWorkflowDisposition.DpAbBase or
-        MemoryWorkflowDisposition.TpaOverlay or
-        MemoryWorkflowDisposition.TpbOverlay;
-
-    public bool HasAttentionDiagnostic => DiagnosticSeverity is
-        MemoryDiagnosticSeverity.Warning or MemoryDiagnosticSeverity.Error;
+    public bool IsSelectedForWrite => MemoryLayoutSegment.IsWriteDisposition(Disposition);
 
     /// <summary>True when retained base-firmware bytes need a non-color visual pattern.</summary>
     public bool UsesKeptPattern { get; }
-
-    public ReplaceRegionGroup? DisplayGroup { get; }
 
     /// <summary>Profile-owned selection identity for a replaceable physical region, when present.</summary>
     public string? RegionId { get; }
@@ -284,10 +196,10 @@ internal sealed class MemoryCoverageSegmentViewModel
     /// <summary>Typed canonical input slot supplying this range, when one exists.</summary>
     public string? SourceSlotId { get; }
 
-    /// <summary>Application-owned physical/logical content role used only for compatible row coalescing.</summary>
+    /// <summary>Application-owned physical/logical content role.</summary>
     public MemoryContentRole ContentRole { get; }
 
-    /// <summary>Application-owned CtrlRAM subtype used only for compatible row coalescing.</summary>
+    /// <summary>Application-owned CtrlRAM subtype used by shared-source hints.</summary>
     public CtrlRamRegionRole CtrlRamRegionRole { get; }
 
     public string ChangeLabel { get; }
@@ -305,16 +217,6 @@ internal sealed class MemoryCoverageSegmentViewModel
 
     /// <summary>Canonical target address space, never inferred from a display label.</summary>
     public string? AddressSpaceId { get; }
-
-    /// <summary>Physical display continuity requires known ranges in the same declared address space.</summary>
-    internal bool ImmediatelyFollows(MemoryCoverageSegmentViewModel previous)
-    {
-        return !string.IsNullOrWhiteSpace(AddressSpaceId) &&
-            StringComparer.Ordinal.Equals(AddressSpaceId, previous.AddressSpaceId) &&
-            RangeStart is >= 0 && previous.RangeStart is >= 0 &&
-            RangeEndExclusive > RangeStart && previous.RangeEndExclusive > previous.RangeStart &&
-            previous.RangeEndExclusive == RangeStart;
-    }
 
     public long? RangeEndExclusive { get; }
 
@@ -343,13 +245,8 @@ internal sealed class DiffDlmPreservationDetailViewModel
         IcLabel = text.FormatDiffDlmIcLabel(detail.BlockIndex);
         BlockLabel = text.FormatDiffDlmBlockLabel(detail.BlockIndex);
         ArtifactRangeLabel = text.FormatDiffDlmArtifactRangeLabel(
-            detail.SourceSpaceId,
-            FormatRange(
-                detail.ArtifactRelativeRange.Start,
-                detail.ArtifactRelativeRange.EndExclusive));
-        FlashRangeLabel = text.FormatDiffDlmFlashRangeLabel(FormatRange(
-            detail.ResolvedRange.Start,
-            detail.ResolvedRange.EndExclusive));
+            detail.SourceSpaceId, AuthoringByteRangeCodec.FormatHalfOpenRange(detail.ArtifactRelativeRange));
+        FlashRangeLabel = text.FormatDiffDlmFlashRangeLabel(AuthoringByteRangeCodec.FormatHalfOpenRange(detail.ResolvedRange));
         DispositionLabel = text.FormatDiffDlmKeptDisposition();
     }
 
@@ -361,9 +258,4 @@ internal sealed class DiffDlmPreservationDetailViewModel
     /// <summary>Half-open resolved Flash range.</summary>
     public string FlashRangeLabel { get; }
     public string DispositionLabel { get; }
-
-    private static string FormatRange(long start, long endExclusive)
-    {
-        return FormattableString.Invariant($"[0x{start:X}, 0x{endExclusive:X})");
-    }
 }

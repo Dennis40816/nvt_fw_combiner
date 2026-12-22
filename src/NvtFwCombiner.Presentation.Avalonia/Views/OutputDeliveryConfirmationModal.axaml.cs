@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -15,6 +16,7 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         AvaloniaProperty.Register<OutputDeliveryConfirmationModal, bool>(nameof(IsOpen));
 
     private IInputElement? _returnFocus;
+    private NavigationMethod _returnMethod;
     private Func<bool>? _canRestoreFocus;
     private int _confirmationInProgress;
     private bool _isFocusRestorePending;
@@ -57,14 +59,19 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
         else
         {
+            foreach (ComboBox combo in VendorSection.GetVisualDescendants().OfType<ComboBox>().ToArray())
+            {
+                combo.IsDropDownOpen = false;
+            }
             _isFocusRestorePending = true;
             Dispatcher.UIThread.Post(RestoreFocusAfterClose, DispatcherPriority.Input);
         }
     }
 
-    internal void CaptureReturnFocus(IInputElement returnFocus, Func<bool>? canRestoreFocus = null)
+    internal void CaptureReturnFocus(IInputElement returnFocus, NavigationMethod returnMethod, Func<bool>? canRestoreFocus = null)
     {
         _returnFocus = returnFocus ?? throw new ArgumentNullException(nameof(returnFocus));
+        _returnMethod = returnMethod;
         _canRestoreFocus = canRestoreFocus;
         _isFocusRestorePending = false;
     }
@@ -90,10 +97,14 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
 
     private void EnterModal()
     {
-        _returnFocus ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+        if (_returnFocus is null)
+        {
+            _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
+            _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
+        }
         BuildSettingsViewport.Offset = default;
         Dispatcher.UIThread.Post(
-            () => _ = CancelButton.Focus(NavigationMethod.Tab),
+            () => _ = CancelButton.Focus(),
             DispatcherPriority.Input);
     }
 
@@ -106,11 +117,20 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
             return;
         }
 
-        if (_returnFocus?.Focus() == true)
+        if (_returnFocus?.Focus(_returnMethod) == true)
         {
             _isFocusRestorePending = false;
             _returnFocus = null;
             _canRestoreFocus = null;
+        }
+    }
+
+    private void RunToggle_OnIsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox toggle)
+        {
+            OutputLayoutVisuals.Resource(toggle, CheckBox.ForegroundProperty,
+                toggle.IsChecked == true ? "NfcTextBrush" : "NfcTextMutedBrush");
         }
     }
 
@@ -215,6 +235,37 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         CompleteNameEditOnEnter(sender, e, CompleteOutputFileNameEditButton_OnClick);
     }
 
+    private void EditFillByteButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not OutputDeliveryConfirmationViewModel { FillByteOptions: { } fill }) { return; }
+        fill.BeginEdit();
+        FocusNameInput(FillByteInput, () => fill.IsEditing);
+    }
+
+    private void CompleteFillByteEditButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not OutputDeliveryConfirmationViewModel { FillByteOptions: { } fill }) { return; }
+        fill.CompleteEdit();
+        if (!fill.IsEditing) { FocusEditButton(EditFillByteButton); }
+    }
+
+    private void FillByteInput_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not OutputDeliveryConfirmationViewModel { FillByteOptions: { } fill }) { return; }
+        if (e.Key == Key.Enter)
+        {
+            CompleteFillByteEditButton_OnClick(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape)
+        {
+            // Esc only closes the box. It must not reach the dialog, which would cancel the whole build.
+            fill.CancelEdit();
+            FocusEditButton(EditFillByteButton);
+            e.Handled = true;
+        }
+    }
+
     private void FolderNameInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
         CompleteNameEditOnEnter(sender, e, CompleteBundleDestinationEditButton_OnClick);
@@ -257,12 +308,7 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         e.Handled = true;
     }
 
-    private void ChooseParentButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        UiEventAdapter.Run(this, "OutputDeliveryConfirmationModal.ChooseParent", _ => HandleChooseParentButton_OnClickAsync(sender, e));
-    }
-
-    private async Task HandleChooseParentButton_OnClickAsync(object? sender, RoutedEventArgs e)
+    private async void ChooseParentButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not OutputDeliveryConfirmationViewModel viewModel ||
             TopLevel.GetTopLevel(this) is not { StorageProvider: { } storageProvider })
@@ -290,15 +336,17 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
     }
 
-    private void ConfirmButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        UiEventAdapter.Run(this, "OutputDeliveryConfirmationModal.Confirm", _ => HandleConfirmButton_OnClickAsync(sender, e));
-    }
-
-    private async Task HandleConfirmButton_OnClickAsync(object? sender, RoutedEventArgs e)
+    private async void ConfirmButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not OutputDeliveryConfirmationViewModel viewModel)
         {
+            return;
+        }
+
+        // The original Build is awaiting this decision, so do not enter another Build or picker.
+        if (viewModel.IsScriptLengthConfirmation)
+        {
+            viewModel.ConfirmScriptOutputLength();
             return;
         }
 
@@ -343,13 +391,13 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
             () => viewModel.IsReplaceOutput
                 ? FirmwareFilePickerDialogs.PickReplacedFirmwareOutputPathAsync(
                     storageProvider,
-                    viewModel.OutputFileName)
+                    viewModel.DeliveryOutputFileName, viewModel.VendorOptions.ResolveOutputFileName)
                 : FirmwareFilePickerDialogs.PickMergedFirmwareOutputPathAsync(
                     storageProvider,
-                    viewModel.OutputFileName),
+                    viewModel.DeliveryOutputFileName, viewModel.VendorOptions.ResolveOutputFileName),
             () => FirmwareFilePickerDialogs.PickAbAFlashCodeOutputPathAsync(
                 storageProvider,
-                viewModel.AdditionalOutputFileName));
+                viewModel.DeliveryAdditionalOutputFileName, viewModel.VendorOptions.ResolveOutputFileName));
     }
 
     internal static async Task ConfirmPreparedLooseWithPickersAsync(
@@ -382,11 +430,11 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
 
         bool primaryAutomatic =
             viewModel.OutputFileNameUsesAutomaticName &&
-            StringComparer.Ordinal.Equals(Path.GetFileName(outputPath), viewModel.OutputFileName);
+            StringComparer.Ordinal.Equals(Path.GetFileName(outputPath), viewModel.DeliveryOutputFileName);
         bool additionalAutomatic = additionalPath is not null && viewModel.AdditionalOutputFileNameUsesAutomaticName &&
             StringComparer.Ordinal.Equals(
                 Path.GetFileName(additionalPath),
-                viewModel.AdditionalOutputFileName);
+                viewModel.DeliveryAdditionalOutputFileName);
         await viewModel.ConfirmLooseAsync(
             outputPath,
             additionalPath,

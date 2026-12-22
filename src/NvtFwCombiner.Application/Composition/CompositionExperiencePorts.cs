@@ -59,6 +59,12 @@ public interface ICompositionCapabilityExperience
         string icId,
         string replaceMode);
 
+    /// <summary>Gets workflow evidence, scoped to the selected exact route when known.</summary>
+    CapabilityWorkflowReadiness GetWorkflowReadiness(
+        string icId,
+        string workflowId,
+        string? routeId = null);
+
     /// <summary>Returns whether the selected Replace workflow is authorable.</summary>
     bool IsReplaceWorkflowAvailable(string icId, string replaceMode);
 
@@ -75,12 +81,15 @@ public interface ICompositionCapabilityExperience
 /// <summary>Focused Standard Merge authoring operations over one canonical workflow owner.</summary>
 public interface IStandardMergeAuthoring
 {
-    /// <summary>Resolves an exact selection from one already-captured DP artifact.</summary>
+    /// <summary>Resolves an exact selection from the already-captured artifact of <see cref="GetCapturedSelectionSlotId"/>.</summary>
     CompiledAuthoringSelectionSnapshot ResolveCapturedDpSelection(
         string icId,
         ReadOnlyMemory<byte> dpBytes,
         IReadOnlyCollection<string> selectedSlotIds,
         AuthoringRevision authoringRevision);
+
+    /// <summary>Gets the input slot whose captured bytes select the exact route: the declared map-selection prerequisite, otherwise DP.</summary>
+    string GetCapturedSelectionSlotId(string icId);
 
     /// <summary>Returns whether the IC has one authorable Standard Merge route.</summary>
     bool IsSupported(string icId);
@@ -166,19 +175,19 @@ public interface IAbMergeAuthoring
         CancellationToken cancellationToken);
 }
 
-/// <summary>Focused General Merge and General Replace authoring owner.</summary>
+/// <summary>Focused General Merge authoring owner.</summary>
 public interface IGeneralAuthoring
 {
+    /// <summary>Prepares General Merge text while retaining canonical initializer and mapping refusals.</summary>
+    GeneralMergeDraftPreparation PrepareMergeDraft(
+        string? outputLength,
+        string? outputFillByte,
+        IReadOnlyList<AuthoringMappingState> states);
+
     /// <summary>Gets General Merge admission from the trusted parent.</summary>
     GeneralAuthoringAdmissionResult GetMergeAdmission(
         string icId,
         GeneralMergeDraftState draft);
-
-    /// <summary>Gets General Replace admission from the trusted parent.</summary>
-    GeneralAuthoringAdmissionResult? GetReplaceAdmission(
-        string icId,
-        long referenceCapacity,
-        GeneralMappingDraftState mappingDraft);
 
     /// <summary>Gets the profile-owned default output length text.</summary>
     string GetDefaultOutputLength(string icId);
@@ -193,35 +202,16 @@ public interface IGeneralAuthoring
         GeneralMergeDraftState draft,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null);
-
-    /// <summary>Prepares one exact General Replace accepted session.</summary>
-    ValueTask<GeneralAuthoringSessionPreparation> PrepareReplaceSessionAsync(
-        AuthoringSessionState session,
-        string icId,
-        string number,
-        string referencePath,
-        GeneralMappingDraftState draft,
-        CancellationToken cancellationToken,
-        IProgress<AuthoringInspectionProgress>? progress = null);
 }
 
-/// <summary>Focused trusted Saved Rule v2 authoring operations.</summary>
+/// <summary>Saved Rule inspection and encoding against the current catalog.</summary>
 public interface ISavedRuleAuthoring
 {
-    /// <summary>Loads one exact General Merge Saved Rule through its trusted Parent.</summary>
-    SavedRuleV2DraftLoadResult<GeneralMergeDraftState> LoadGeneralMergeSavedRule(
-        string icId,
-        string path,
-        IReadOnlyDictionary<string, string> slotsById);
+    /// <summary>Inspects a supported document without binding files or executing scripts.</summary>
+    SavedRuleInspection InspectSavedRule(string path);
 
-    /// <summary>Gets the exact Parent-owned General Replace reference slot.</summary>
-    string? GetGeneralReplaceSavedRuleReferenceSlotId(string icId);
-
-    /// <summary>Loads one exact General Replace Saved Rule through its trusted Parent.</summary>
-    SavedRuleV2DraftLoadResult<GeneralMappingDraftState> LoadGeneralReplaceSavedRule(
-        string icId,
-        string path,
-        IReadOnlyDictionary<string, string> slotsById);
+    /// <summary>Returns canonical UTF-8 bytes or a refusal with no bytes.</summary>
+    SavedRuleValidationIssue? WriteSavedRuleV3(SavedRuleV3 rule, out byte[]? bytes);
 
     /// <summary>Inspects one Saved Rule v2 document against its exact trusted Parent.</summary>
     SavedRuleV2InspectionResult InspectSavedRuleV2(string path);
@@ -292,8 +282,7 @@ public sealed record GeneralAuthoringSessionPreparation(
     ActiveSessionSnapshot? AcceptedSession,
     IReadOnlyList<CompositionIssue> Issues,
     GeneralAuthoringAdmissionResult? Admission = null,
-    CapabilityActionReadinessSnapshot? Readiness = null,
-    CompositionRunReport? DiagnosticPreviewReport = null)
+    CapabilityActionReadinessSnapshot? Readiness = null)
 {
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;
@@ -349,6 +338,16 @@ public interface ICompositionOutputNaming
     ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CancellationToken cancellationToken,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
+
+    /// <summary>Prepares confirmation using the exact published output and authoring issues without reevaluating their owners.</summary>
+    ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+        CompositionIssueSnapshot issues, CancellationToken cancellationToken);
+
+    /// <summary>Requires the same current issue publication and the existing catalog and format freshness checks.</summary>
+    /// <remarks>The caller must recheck its live issue publication and accepted session after awaiting.</remarks>
+    ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+        CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken);
 
     /// <summary>Rejects obsolete publication or format configuration before confirmation continues.</summary>
     ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal, CancellationToken cancellationToken);

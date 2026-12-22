@@ -6,9 +6,15 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UiPortSamples.cs" Link="Files\Contracts\UiPortSamples.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\UserScriptCatalogContractTests*.cs"
+             Link="UserScripts\Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\IUserScriptCatalogContractFixture.cs"
+             Link="UserScripts\Shared\IUserScriptCatalogContractFixture.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\LegacyCombinerPostbuildCatalogAlias.cs"
              Link="LegacyCombinerPostbuildCatalogAlias.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\VersionManagement\ManualTimeProvider.cs"
+             Link="ManualTimeProvider.cs" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Infrastructure\NvtFwCombiner.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Application\NvtFwCombiner.Application.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.VersionManagement.Application\NvtFwCombiner.VersionManagement.Application.csproj" />
@@ -28,14 +34,14 @@
     <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\external-tools\legacy-combiner\1.13.0\manifest.json"
-          Link="external-tools\legacy-combiner\1.13.0\manifest.json"
+    <None Include="..\..\external-tools\legacy-combiner\1.14.0\manifest.json"
+          Link="external-tools\legacy-combiner\1.14.0\manifest.json"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\external-tools\legacy-combiner\1.13.0\Combiner.exe"
-          Link="external-tools\legacy-combiner\1.13.0\Combiner.exe"
+    <None Include="..\..\external-tools\legacy-combiner\1.14.0\Combiner.exe"
+          Link="external-tools\legacy-combiner\1.14.0\Combiner.exe"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\external-tools\legacy-combiner\1.13.0\vcruntime140.dll"
-          Link="external-tools\legacy-combiner\1.13.0\vcruntime140.dll"
+    <None Include="..\..\external-tools\legacy-combiner\1.14.0\vcruntime140.dll"
+          Link="external-tools\legacy-combiner\1.14.0\vcruntime140.dll"
           CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="CopyReadyProbe" AfterTargets="Build">
@@ -54,12 +60,6 @@
           DestinationFiles="@(LauncherBootstrapFiles->'$(OutDir)launcher-bootstrap\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
-  <Target Name="PublishSingleFileReadyProbe" AfterTargets="Build"
-          Condition="$([MSBuild]::IsOSPlatform('Windows'))">
-    <!-- Custody admits one executable only. Bundle the already-built fixture;
-         test runners provide .NET, so do not include another runtime payload. -->
-    <MSBuild Projects="..\NvtFwCombiner.ReadyProbe\NvtFwCombiner.ReadyProbe.csproj"
-             Targets="Publish"
-             Properties="Configuration=$(Configuration);TargetFramework=$(TargetFramework);RuntimeIdentifier=win-x64;AppendRuntimeIdentifierToOutputPath=false;SelfContained=false;PublishSingleFile=true;NoBuild=true;PublishDir=$(TargetDir)ready-probe-single-file\" />
-  </Target>
+  <Import Project="..\NvtFwCombiner.ReadyProbe\SingleFileProbe.targets" />
+  <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>

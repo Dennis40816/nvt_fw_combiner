@@ -40,8 +40,8 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x12, 0x34], result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xFF, 0xFF], source, "firmware image");
+        Assert.Equal([0x12, 0x34], result.OutputBytes.ToArray());
+        Assert.Equal([0xFF, 0xFF], source);
     }
 
     /// <summary>Verifies a work-buffer clone consumes only the normalized declared prefix and reports the outer tail.</summary>
@@ -83,11 +83,11 @@ public sealed partial class CompositionEngineTests
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["source"] = source }));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x12, 0x34], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x12, 0x34], result.OutputBytes.ToArray());
         CompositionIssue warning = Assert.Single(result.Issues);
         Assert.Equal("INPUT_OUTER_LENGTH", warning.Code);
         Assert.Equal(CompositionIssueSeverity.Warning, warning.Severity);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x12, 0x34, 0x99], source, "firmware image");
+        Assert.Equal([0x12, 0x34, 0x99], source);
     }
 
     /// <summary>Verifies a work-buffer clone can consume a checked source view while ignoring a non-authoritative tail.</summary>
@@ -127,9 +127,9 @@ public sealed partial class CompositionEngineTests
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["source"] = source }));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x12, 0x34], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x12, 0x34], result.OutputBytes.ToArray());
         Assert.Empty(result.Issues);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x12, 0x34, 0x99], source, "firmware image");
+        Assert.Equal([0x12, 0x34, 0x99], source);
     }
 
     /// <summary>Verifies caller bytes cannot seed any engine-owned work buffer.</summary>
@@ -177,7 +177,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, EmptyInput());
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x22], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x22], result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies every mutable buffer capacity is checked before allocation.</summary>

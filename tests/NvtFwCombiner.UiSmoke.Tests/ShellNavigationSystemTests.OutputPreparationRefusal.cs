@@ -14,7 +14,7 @@ public sealed partial class ShellNavigationSystemTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("ui-replace-exact-session-refusal");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         CompositionRunContext original = viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode, build: true);
         ActiveSessionSnapshot older = Assert.IsType<ActiveSessionSnapshot>(original.AcceptedSession);
@@ -52,15 +52,36 @@ public sealed partial class ShellNavigationSystemTests
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host);
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
 
-        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.Merge.BuildMergeCommand.ExecuteAsync(null);
 
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
         Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
-        Assert.Contains("Save a valid Event Buffer Format configuration", viewModel.RunSession.LastRunResult.Detail);
+        Assert.Equal("AB_FORMAT_CONFIGURATION_INVALID: Save a valid Event Buffer Format configuration for this scope.",
+            viewModel.RunSession.LastRunResult.Detail);
         Assert.False(viewModel.Merge.HasCurrentAbMergeActionReadiness(build: true));
+        Assert.False(viewModel.Merge.BuildMergeCommand.CanExecute(null));
         Assert.False(viewModel.RunSession.IsRunInProgress);
+    }
+
+    /// <summary>A refused build does not leave the earlier "Build completed" notice on screen.</summary>
+    [Fact]
+    public async Task RefusedOutputPreparationClosesTheEarlierBuildNotice()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("build-notice-refused");
+        CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
+            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host);
+        Assert.True(viewModel.TryShowBuildCompleted(
+            BuildOutcomeTests.CreateRunResult(succeeded: true, workspace.PathFor("merged.bin")), build: true));
+        Assert.True(BuildOutcomeTests.HasCompletionToast(viewModel));
+        _ = workspace.Write("format.json", "invalid"u8.ToArray());
+
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+
+        Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
+        Assert.Equal(workspace.PathFor("merged.bin"), viewModel.BuildResult.LatestCommittedOutputPath);
     }
 
     /// <summary>A stale refusal cannot replace the current result or disturb a newer confirmation.</summary>
@@ -107,8 +128,25 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.RunSession.IsRunInProgress);
     }
 
-    private sealed class HeldOutputPreparation(ICompositionOutputNaming inner) : ICompositionOutputNaming
+    internal sealed class HeldOutputPreparation(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
+        /// <summary>Holds snapshot-aware preparation, which Merge uses once it has published issues.</summary>
+        public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+            ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+            CompositionIssueSnapshot issues, CancellationToken cancellationToken)
+        {
+            _ = Entered.TrySetResult(acceptedSession);
+            await Release.Task.WaitAsync(cancellationToken);
+            return await inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
+        }
+
+        /// <summary>Forwards snapshot-aware freshness without changing the existing test gate.</summary>
+        public ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+            CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken)
+        {
+            return inner.IsProposalCurrentAsync(proposal, currentIssues, cancellationToken);
+        }
+
         public CompositionOutputBundleValidationIssue? ValidateName(string value)
         {
             return inner.ValidateName(value);
@@ -118,7 +156,7 @@ public sealed partial class ShellNavigationSystemTests
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken, CtrlRamFirmwareVersionDraftState? edit = null)
         {
-            Entered.SetResult(session);
+            _ = Entered.TrySetResult(session);
             await Release.Task.WaitAsync(cancellationToken);
             return await inner.PrepareBundleProposalAsync(session, cancellationToken, edit);
         }

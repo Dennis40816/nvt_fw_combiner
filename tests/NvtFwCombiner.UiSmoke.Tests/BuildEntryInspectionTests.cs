@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -20,7 +21,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
     public async Task MergeBuildRoutedClickDoesNotRepeatAcceptedFirmwareInspection()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         int inspectionBatchCount = 0;
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         PresentationHostServices services = await Task.Run(
@@ -80,7 +81,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
             static entry => new AcceptedSourceEvidence(
                 Path.GetFileName(entry.Value),
                 new FileInfo(entry.Value).Length,
-                Convert.ToHexStringLower(SHA256.HashData(GoldenFileIo.ReadAllBytes(entry.Value)))),
+                Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(entry.Value)))),
             StringComparer.Ordinal);
         int inspectionBatchCount = 0;
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
@@ -144,13 +145,13 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
         Assert.Equal(acceptedCanonicalName, viewModel.OutputDelivery.CanonicalOutputFileName);
         Assert.Equal(acceptedCanonicalName, viewModel.OutputDelivery.OutputFileName);
         Assert.Equal(3, viewModel.OutputDelivery.Sources.Count);
-        foreach (var source in viewModel.OutputDelivery.Sources)
+        Assert.All(viewModel.OutputDelivery.Sources, source =>
         {
             AcceptedSourceEvidence evidence = acceptedEvidence[source.SlotId];
-            Assert.True(string.Equals(evidence.FileName, source.OriginalFileName, StringComparison.Ordinal), "Source file name differs.");
+            Assert.Equal(evidence.FileName, source.OriginalFileName);
             Assert.Equal(evidence.Size, source.Size);
-            GoldenAssert.AssertHashEqualsGolden(evidence.Sha256, source.Sha256, "SHA-256");
-        }
+            Assert.Equal(evidence.Sha256, source.Sha256);
+        });
     }
 
     /// <summary>Opening CtrlRAM Build Settings after source mutation never starts a second input inspection batch.</summary>
@@ -162,7 +163,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-build-inspection");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string? replacementPath = null;
         int inspectionBatchCount = 0;
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
@@ -202,7 +203,7 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
         string acceptedReplacementPath = Assert.IsType<string>(replacementPath);
         if (overwriteSource)
         {
-            byte[] changedBytes = await GoldenFileIo.ReadAllBytesAsync(
+            byte[] changedBytes = await File.ReadAllBytesAsync(
                 acceptedReplacementPath,
                 cancellationToken);
             Assert.NotEmpty(changedBytes);
@@ -213,11 +214,11 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
                 changedBytes,
                 cancellationToken);
             Assert.True(File.Exists(acceptedReplacementPath));
-            byte[] persistedBytes = await GoldenFileIo.ReadAllBytesAsync(
+            byte[] persistedBytes = await File.ReadAllBytesAsync(
                 acceptedReplacementPath,
                 cancellationToken);
-            GoldenAssert.AssertEqualsGolden(changedBytes, persistedBytes, "firmware image");
-            Assert.True(acceptedFirstByte != persistedBytes[0], "Persisted first byte did not change.");
+            Assert.Equal(changedBytes, persistedBytes);
+            Assert.NotEqual(acceptedFirstByte, persistedBytes[0]);
         }
         else
         {
@@ -292,7 +293,15 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
             source.PropertyChanged += OnChanged;
             try
             {
-                Button build = Assert.IsType<Button>(window.FindControl<Control>(buttonName));
+                // Materialize the workspace template without starting another window startup/inspection cycle.
+                if (buttonName == "MergeBuildButton")
+                {
+                    window.FindControl<ContentControl>("MergePageHost")!.Content = viewModel.Merge;
+                }
+                window.ApplyTemplate();
+                window.Measure(new Size(1280, 800));
+                window.Arrange(new Rect(0, 0, 1280, 800));
+                Button build = window.BuildPart<Button>(buttonName == "MergeBuildButton" ? "Merge" : "Replace", "BuildButton");
                 build.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 if (predicate())
                 {

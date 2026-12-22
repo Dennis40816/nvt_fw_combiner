@@ -1,52 +1,60 @@
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
 
-/// <summary>Executes the one renderer selected by the compiled output-name contract.</summary>
-internal static class CompiledOutputNameResolver
+/// <summary>Resolves profile-owned output templates from accepted typed field values.</summary>
+internal static partial class CompiledOutputNameResolver
 {
     internal static OutputNameResolution Resolve(
         CompositionRunRequest request,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         DateTimeOffset startedAtUtc,
-        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
+        DateTimeOffset runDateLocal)
     {
         ArgumentNullException.ThrowIfNull(request);
-        CompiledOutputNamingRequirement output =
-            request.CompiledComposition.V2Details.OutputNamingRequirement;
-        return output?.RendererKind switch
+        return Resolve(request.CompiledComposition, request.OutputFileName, request.IsOutputFileNameOverride,
+            request.OutputNamingInspection, request.OutputNamingAdmission, inputBytes, inputSummaries,
+            startedAtUtc, runDateLocal: runDateLocal);
+    }
+
+    internal static OutputNameResolution Resolve(
+        CompiledComposition composition,
+        string requestedFileName,
+        bool isExplicitOverride,
+        AcceptedOutputNamingInspection? acceptedInspection,
+        OutputNamingAdmissionIdentity? admission,
+        IReadOnlyDictionary<string, byte[]> inputBytes,
+        IReadOnlyList<InputArtifactSummary> inputSummaries,
+        DateTimeOffset startedAtUtc,
+        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
+        DateTimeOffset? runDateLocal = null)
+    {
+        CompiledOutputNamingRequirement output = composition.V2Details.OutputNamingRequirement;
+        return output.RendererKind switch
         {
-            null or CompiledOutputNameRendererKind.Static =>
-                OutputNameResolution.Static(request.OutputFileName),
-            CompiledOutputNameRendererKind.AbCodeV1 =>
-                AbCodeOutputNameResolver.Resolve(
-                    request,
-                    inputBytes,
-                    inputSummaries,
-                    startedAtUtc),
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-                CompiledOutputNameRendererKind.TpFirmwareV1 =>
-                    ResolveNormal(
-                        request.CompiledComposition.V2Details.Provenance.Context.MemberId,
-                        output,
-                        request.OutputFileName,
-                        request.IsOutputFileNameOverride,
-                        request.OutputNamingInspection,
-                        inputSummaries,
-                        startedAtUtc,
-                        request.OutputNamingAdmission,
-                        ctrlRamVersionEdit),
-            CompiledOutputNameRendererKind.DeferredTokenTemplate =>
+            CompiledOutputNameRendererKind.Static => OutputNameResolution.Static(requestedFileName),
+            _ when acceptedInspection is { } inspection && !inspection.IsCurrent(inputSummaries) =>
+                new OutputNameResolution(requestedFileName, null,
+                    [new CompositionIssue("output-naming.inspection-stale",
+                        output.RendererKind == CompiledOutputNameRendererKind.AbCodeV1
+                            ? "The accepted metadata inspection does not match the immutable execution input."
+                            : "The accepted metadata inspection does not match the immutable execution input; no inspected value was used for output naming.",
+                        severity: CompositionIssueSeverity.Error)]),
+            CompiledOutputNameRendererKind.AbCodeV1 when output.IsAbFlashCode =>
+                ResolveBankFields(composition, requestedFileName, isExplicitOverride, acceptedInspection,
+                    inputBytes, inputSummaries, startedAtUtc, runDateLocal ?? startedAtUtc),
+            CompiledOutputNameRendererKind.NormalFlashCodeV1 or CompiledOutputNameRendererKind.TpFirmwareV1 =>
+                ResolveNormal(composition.V2Details.Provenance.Context.MemberId, output, requestedFileName,
+                    isExplicitOverride, acceptedInspection, inputSummaries, startedAtUtc, admission,
+                    ctrlRamVersionEdit, UnverifiedCandidateOutputName.Applies(composition), runDateLocal),
+            CompiledOutputNameRendererKind.AbCodeV1 or CompiledOutputNameRendererKind.DeferredTokenTemplate =>
                 throw new InvalidOperationException(
-                    "A deferred output-name template cannot execute."),
+                    "A delivery-only or deferred output-name template cannot execute."),
             _ => throw new ArgumentOutOfRangeException(
-                nameof(request),
-                output.RendererKind,
-                "Unknown compiled output-name renderer."),
+                nameof(composition), output.RendererKind, "Unknown compiled output-name renderer."),
         };
     }
 
@@ -59,7 +67,8 @@ internal static class CompiledOutputNameResolver
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         DateTimeOffset startedAtUtc,
         OutputNamingAdmissionIdentity? admission = null,
-        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
+        CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null,
+        bool markUnverified = false, DateTimeOffset? runDateLocal = null)
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestedFileName);
@@ -73,109 +82,65 @@ internal static class CompiledOutputNameResolver
                 nameof(output));
         }
 
-        if (acceptedInspection is not null &&
-            !acceptedInspection.IsCurrent(inputSummaries))
+        if (markUnverified && isExplicitOverride)
         {
             return new OutputNameResolution(
                 requestedFileName,
                 Summary: null,
                 [
                     new CompositionIssue(
-                        "output-naming.inspection-stale",
-                        "The accepted metadata inspection does not match the immutable execution input; no inspected value was used for output naming.",
+                        "output-naming.unverified-override-rejected",
+                        "An unverified candidate output cannot use a custom file name; the unverified marker is part of the output name.",
                         severity: CompositionIssueSeverity.Error),
                 ]);
         }
 
-        string canonicalIcId = GetCanonicalIcIdentity(compiledIcId);
-        var issues = new List<CompositionIssue>();
-        var tokens = new List<OutputNamingTokenSummary>
-        {
-            new("ic", canonicalIcId, IsKnown: true, null, null, "compiled-profile"),
-        };
-
-        TokenResolution? dpVersion = null;
+        List<CompositionIssue> issues = [];
+        List<CompositionOutputNameIssueCause> causes = [];
+        List<OutputNameTokenValue> tokenValues = [OutputNameTokenValue.ForIc(compiledIcId)];
         if (output.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1)
         {
-            dpVersion = ResolveDpVersion(
-                output,
-                acceptedInspection,
-                inputSummaries,
-                issues);
-            tokens.Add(dpVersion.Summary);
+            tokenValues.Add(ResolveDpVersion(output, acceptedInspection, inputSummaries, issues, causes));
         }
 
-        TokenResolution tpVersion =
-            ResolveTpVersion(
-                output,
-                acceptedInspection,
-                inputSummaries,
-                issues,
-                ctrlRamVersionEdit);
-        tokens.Add(tpVersion.Summary);
-        string date = startedAtUtc.UtcDateTime.ToString(
-            "yyyyMMdd",
-            CultureInfo.InvariantCulture);
-        tokens.Add(new OutputNamingTokenSummary(
-            "date",
-            date,
-            IsKnown: true,
-            null,
-            null,
-            "utc-clock"));
+        tokenValues.Add(ResolveTpVersion(output, acceptedInspection, inputSummaries, issues, causes, ctrlRamVersionEdit));
+        tokenValues.Add(OutputNameTokenValue.ForDate(runDateLocal ?? startedAtUtc));
+        string template = AddLdcVersionToken(output.FileNameTemplate, "tp-version", tokenValues,
+            acceptedInspection, inputSummaries);
+        string rendererId = output.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1
+            ? "normal-flashcode-v1" : "tp-firmware-v1";
+        OutputNamingSummary summary = CreateSummary(rendererId, template, tokenValues, startedAtUtc,
+            isExplicitOverride ? requestedFileName : null, admission, markUnverified);
+        return new OutputNameResolution(summary.ActualFileName, summary, issues, causes);
+    }
 
-        string automaticFileName = output.RendererKind switch
+    private static OutputNamingSummary CreateSummary(
+        string rendererId, string template, IReadOnlyList<OutputNameTokenValue> tokenValues,
+        DateTimeOffset startedAtUtc, string? overrideName, OutputNamingAdmissionIdentity? admission, bool markUnverified)
+    {
+        string automaticFileName = ResolveTemplate(template, tokenValues);
+        List<OutputNamingTokenSummary> tokens = [.. tokenValues.Select(static token => token.Summary)];
+        if (markUnverified)
         {
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 =>
-                $"{canonicalIcId}_FlashCode_D{dpVersion!.Summary.Value}T{tpVersion.Summary.Value}_{date}.bin",
-            CompiledOutputNameRendererKind.TpFirmwareV1 =>
-                $"{canonicalIcId}_TPFW_T{tpVersion.Summary.Value}_{date}.bin",
-            CompiledOutputNameRendererKind.Static or
-                CompiledOutputNameRendererKind.DeferredTokenTemplate or
-                CompiledOutputNameRendererKind.AbCodeV1 =>
-                    throw new InvalidOperationException(
-                        "Normal renderer changed during resolution."),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(output),
-                output.RendererKind,
-                "Unknown compiled output-name renderer."),
-        };
-        CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(
-            automaticFileName,
-            nameof(automaticFileName));
-        if (isExplicitOverride)
-        {
-            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(
-                requestedFileName,
-                nameof(requestedFileName));
+            automaticFileName = UnverifiedCandidateOutputName.Apply(automaticFileName);
+            CompiledOutputNamingRequirement.ValidateRuntimeLiteralFileName(automaticFileName, nameof(automaticFileName));
+            tokens.Add(new OutputNamingTokenSummary(
+                "verification",
+                "unverified",
+                IsKnown: true,
+                null,
+                null,
+                "compiled-promotion-stage"));
         }
 
-        string actualFileName =
-            isExplicitOverride ? requestedFileName : automaticFileName;
-        string rendererId = output.RendererKind switch
-        {
-            CompiledOutputNameRendererKind.NormalFlashCodeV1 =>
-                "normal-flashcode-v1",
-            CompiledOutputNameRendererKind.TpFirmwareV1 =>
-                "tp-firmware-v1",
-            CompiledOutputNameRendererKind.Static or
-                CompiledOutputNameRendererKind.DeferredTokenTemplate or
-                CompiledOutputNameRendererKind.AbCodeV1 =>
-                    throw new InvalidOperationException(
-                        "Normal renderer changed during summary creation."),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(output),
-                output.RendererKind,
-                "Unknown compiled output-name renderer."),
-        };
-        var summary = new OutputNamingSummary(
+        return new OutputNamingSummary(
             rendererId,
-            output.FileNameTemplate,
+            template,
             automaticFileName,
-            actualFileName,
-            isExplicitOverride,
-            "utc",
-            startedAtUtc,
+            overrideName ?? automaticFileName,
+            overrideName is not null,
+            "run-date-local",
+            startedAtUtc.ToUniversalTime(),
             tokens,
             admission is null
                 ? null
@@ -184,24 +149,24 @@ internal static class CompiledOutputNameResolver
                     admission.CompilationFingerprint,
                     admission.ResolutionToken.Value,
                     admission.AuthoringRevision));
-        return new OutputNameResolution(actualFileName, summary, issues);
     }
 
-    internal static string GetCanonicalIcIdentity(string compiledIcId)
-    {
-        CompiledOutputNamingRequirement.ValidateCanonicalIcIdentity(
-            compiledIcId,
-            nameof(compiledIcId));
-        return compiledIcId;
-    }
-
-    private static TokenResolution ResolveDpVersion(
+    private static OutputNameTokenValue ResolveDpVersion(
         CompiledOutputNamingRequirement output,
         AcceptedOutputNamingInspection? acceptedInspection,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
-        List<CompositionIssue> issues)
+        List<CompositionIssue> issues,
+        List<CompositionOutputNameIssueCause> causes)
     {
         const string TokenId = "dp-version";
+        if (output.TokenRequirements.Single(static candidate =>
+                StringComparer.Ordinal.Equals(candidate.TokenId, TokenId)).SourceKind ==
+            CompiledOutputTokenSourceKind.Unspecified)
+        {
+            return ResolveMissingToken(
+                output, TokenId, sourceSpaceId: null, sourceSha256: null, "compiled-unspecified", issues, causes);
+        }
+
         CompiledOutputTokenRequirement requirement =
             GetTokenRequirement(
                 output,
@@ -209,7 +174,7 @@ internal static class CompiledOutputNameResolver
                 CompiledOutputTokenSourceKind.DpcmiVersion);
         string? sourceSpaceId = null;
         string? sourceSha256 = null;
-        TokenResolution? known = acceptedInspection is not null &&
+        OutputNameTokenValue? known = acceptedInspection is not null &&
             acceptedInspection.TryGetOutputNamingSource(
                 requirement.MetadataBindingId!,
                 requirement.MetadataSpaceId!,
@@ -220,13 +185,12 @@ internal static class CompiledOutputNameResolver
                 acceptedInspection.Snapshot,
                 requirement.MetadataBindingId!,
                 out DpcmiMetadataFacts facts)
-            ? new TokenResolution(new OutputNamingTokenSummary(
+            ? new OutputNameTokenValue(
                 TokenId,
                 facts.VersionToken,
-                IsKnown: true,
                 sourceSpaceId,
                 sourceSha256,
-                "canonical-dpcmi"))
+                "canonical-dpcmi")
             : null;
         return known ?? ResolveMissingToken(
                 output,
@@ -234,27 +198,28 @@ internal static class CompiledOutputNameResolver
                 sourceSpaceId,
                 sourceSha256,
                 "canonical-dpcmi",
-                issues);
+                issues,
+                causes);
     }
 
-    private static TokenResolution ResolveTpVersion(
+    private static OutputNameTokenValue ResolveTpVersion(
         CompiledOutputNamingRequirement output,
         AcceptedOutputNamingInspection? acceptedInspection,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         List<CompositionIssue> issues,
+        List<CompositionOutputNameIssueCause> causes,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit)
     {
         const string TokenId = "tp-version";
         if (ctrlRamVersionEdit is not null)
         {
-            return new TokenResolution(new OutputNamingTokenSummary(
+            return new OutputNameTokenValue(
                 TokenId,
                 FormattableString.Invariant(
                     $"{ctrlRamVersionEdit.FirmwareVersion:X2}{ctrlRamVersionEdit.FirmwareSubVersion:X2}"),
-                IsKnown: true,
                 SourceAddressSpaceId: null,
                 AcceptedSnapshotSha256: null,
-                "accepted-ctrlram-version-draft"));
+                "accepted-ctrlram-version-draft");
         }
 
         CompiledOutputTokenRequirement requirement =
@@ -264,7 +229,7 @@ internal static class CompiledOutputNameResolver
                 CompiledOutputTokenSourceKind.FirmwareConfigTpVersion);
         string? sourceSpaceId = null;
         string? sourceSha256 = null;
-        TokenResolution? known = acceptedInspection is not null &&
+        OutputNameTokenValue? known = acceptedInspection is not null &&
             acceptedInspection.TryGetOutputNamingSource(
                 requirement.MetadataBindingId!,
                 requirement.MetadataSpaceId!,
@@ -276,14 +241,13 @@ internal static class CompiledOutputNameResolver
                 requirement.MetadataBindingId!,
                 out FirmwareConfigGeneralParametersFacts facts) &&
             facts.IsTpFirmwareVersionComplementValid
-            ? new TokenResolution(new OutputNamingTokenSummary(
+            ? new OutputNameTokenValue(
                 TokenId,
                 FormattableString.Invariant(
                     $"{facts.TpFirmwareVersion:X2}{facts.TpFirmwareSubVersion:X2}"),
-                IsKnown: true,
                 sourceSpaceId,
                 sourceSha256,
-                "canonical-firmware-config-general-parameters"))
+                "canonical-firmware-config-general-parameters")
             : null;
         return known ?? ResolveMissingToken(
                 output,
@@ -291,16 +255,18 @@ internal static class CompiledOutputNameResolver
                 sourceSpaceId,
                 sourceSha256,
                 "canonical-firmware-config-general-parameters",
-                issues);
+                issues,
+                causes);
     }
 
-    private static TokenResolution ResolveMissingToken(
+    private static OutputNameTokenValue ResolveMissingToken(
         CompiledOutputNamingRequirement output,
         string tokenId,
         string? sourceSpaceId,
         string? sourceSha256,
         string parserId,
-        List<CompositionIssue> issues)
+        List<CompositionIssue> issues,
+        List<CompositionOutputNameIssueCause> causes)
     {
         CompiledOutputTokenRequirement requirement =
             output.TokenRequirements.Single(candidate =>
@@ -310,7 +276,7 @@ internal static class CompiledOutputNameResolver
         string value = hasPlaceholder
             ? requirement.Placeholder!
             : string.Empty;
-        issues.Add(new CompositionIssue(
+        CompositionIssue issue = new(
             hasPlaceholder
                 ? "output-naming.metadata-unknown"
                 : "output-naming.metadata-required",
@@ -320,14 +286,20 @@ internal static class CompiledOutputNameResolver
             sourceSpaceId,
             hasPlaceholder
                 ? CompositionIssueSeverity.Warning
-                : CompositionIssueSeverity.Error));
-        return new TokenResolution(new OutputNamingTokenSummary(
+                : CompositionIssueSeverity.Error);
+        issues.Add(issue);
+        causes.Add(new CompositionOutputNameIssueCause(
+            issue,
+            new CompositionIssueCauseRef(CompositionIssueSource.OutputNaming, issue.Code, tokenId, parserId),
             tokenId,
-            value,
-            IsKnown: false,
+            sourceSpaceId is null ? null : new CompositionIssueLocation(sourceSpaceId)));
+        return new OutputNameTokenValue(
+            tokenId,
+            Value: null,
             sourceSpaceId,
             sourceSha256,
-            parserId));
+            parserId,
+            MissingValue: value);
     }
 
     private static CompiledOutputTokenRequirement GetTokenRequirement(
@@ -345,6 +317,4 @@ internal static class CompiledOutputNameResolver
                 $"Compiled output token '{tokenId}' does not retain its typed metadata source.")
             : requirement;
     }
-
-    private sealed record TokenResolution(OutputNamingTokenSummary Summary);
 }

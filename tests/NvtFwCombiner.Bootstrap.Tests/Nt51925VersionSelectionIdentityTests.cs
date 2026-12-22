@@ -1,0 +1,73 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+using System.Collections.Frozen;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests;
+
+/// <summary>Pins unrelated policy rows and pre-existing family schemas to the task base.</summary>
+public sealed class Nt51925VersionSelectionIdentityTests
+{
+    /// <summary>
+    /// The new opt-in does not alter any other IC's policy row. NT51925 routes are excluded on both sides,
+    /// as are the routes of ICs added after the task base.
+    /// The exact Combiner 1.14.0 amendment changes only processor-backed identities; all other rows retain the task base.
+    /// </summary>
+    [Fact]
+    public void OtherIcIdentitiesRemainExactlyAtTheTaskBase()
+    {
+        using var baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
+            "profiles/nt51925-version-selection-base-pins.json")));
+        using JsonDocument policy = Read("docs/contracts/canonical-capability-policy-v1.json");
+        Dictionary<string, string> actualPolicy = policy.RootElement.GetProperty("routes").EnumerateArray()
+            .Where(static row => row.GetProperty("icId").GetString() is { } icId &&
+                icId != "NT51925" && !IcsWithoutV2.Ids.Contains(icId))
+            .ToDictionary(static row => row.GetProperty("routeId").GetString()!, HashRow, StringComparer.Ordinal);
+
+        Assert.Equal("d554add5e98eba11064dda83c47b4222b3209341", baseline.RootElement.GetProperty("sourceBase").GetString());
+        AssertRows(baseline.RootElement.GetProperty("policyRows"), actualPolicy,
+            CanonicalCapabilityCatalogMigrationTests.IsRetiredRoute, Combiner114IdentityPins.PolicyRows);
+    }
+
+    /// <summary>All seven previous family schema files retain their exact base bytes.</summary>
+    [Fact]
+    public void ExistingFamilySchemaBytesRemainUnchanged()
+    {
+        using var baseline = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
+            "profiles/nt51925-version-selection-base-pins.json")));
+        Assert.All(baseline.RootElement.GetProperty("familySchemas").EnumerateObject(), entry =>
+            Assert.Equal(entry.Value.GetString(), Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(
+                RepositoryPaths.FromRepositoryRoot("docs", "contracts", entry.Name))))));
+    }
+
+    private static void AssertRows(
+        JsonElement expected,
+        Dictionary<string, string> actual,
+        Func<string, bool> excluded,
+        FrozenDictionary<string, string> toolIdentityPins)
+    {
+        (string Name, JsonElement Value)[] rows =
+        [
+            .. expected.EnumerateObject().Where(entry => !excluded(entry.Name))
+                .Select(entry => (Name: CanonicalCapabilityCatalogMigrationTests.ProjectFrozenIds(entry.Name), entry.Value)),
+        ];
+        Assert.Equal(rows.Length, actual.Count);
+        Assert.All(toolIdentityPins.Keys, key => Assert.Contains(rows, entry => entry.Name == key));
+        Assert.All(rows, entry => Assert.Equal(
+            toolIdentityPins.TryGetValue(entry.Name, out string? pin) ? pin : entry.Value.GetString(),
+            actual[entry.Name]));
+    }
+
+    private static string HashRow(JsonElement row)
+    {
+        return Convert.ToHexStringLower(SHA256.HashData(
+            Encoding.UTF8.GetBytes(row.GetRawText().Replace("\r\n", "\n", StringComparison.Ordinal))));
+    }
+
+    private static JsonDocument Read(string path)
+    {
+        return JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(path)));
+    }
+}

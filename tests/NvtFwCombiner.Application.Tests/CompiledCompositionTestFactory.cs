@@ -30,13 +30,14 @@ internal static class CompiledCompositionTestFactory
         IReadOnlyList<string>? outputRequiredTokenIds = null,
         CompiledInputLengthRequirement? inputLengthRequirement = null,
         CompiledInputArtifactClass? nonReferenceArtifactClass = null,
-        long? nvtEndFlagStart = null)
+        long? nvtEndFlagStart = null,
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? resolvedMapOverride = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(identity);
         long capacity = plan.OutputInitialization.Capacity;
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap =
-            CreateResolvedMap(identity, capacity, mapId, nvtEndFlagStart);
+            resolvedMapOverride ?? CreateResolvedMap(identity, capacity, mapId, nvtEndFlagStart);
         var provenance = new V2CompilationProvenance(
             new ProfileBundleIdentity(
                 "application-test-bundle",

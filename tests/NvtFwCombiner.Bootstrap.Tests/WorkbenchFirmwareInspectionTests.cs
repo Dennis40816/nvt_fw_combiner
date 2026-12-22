@@ -20,16 +20,22 @@ public sealed partial class FirmwareInspectionSnapshotTests
     /// support state, or CtrlRAM subtype.
     /// </summary>
     [Theory]
-    [MemberData(nameof(DirectCtrlRamFixtureRolesClassifyDisplayWithoutAdmittingRouteSupportOrSubtypeCases))]
-
-
-
-
-
-
-
+    [InlineData("nt51923-fw141-single-auto-prj-662-20260717", "NT51923", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51923-fw141-single-auto-prj-662-20260717", "NT51923", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
+    [InlineData("nt51926-fw200-single-auto-prj-597-20260718", "NT51926", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51926-fw200-single-auto-prj-597-20260718", "NT51926", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
+    [InlineData("nt51927-fw141-single-auto-prj-529-20260717", "NT51927", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51927-fw141-single-auto-prj-529-20260717", "NT51927", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
+    [InlineData("nt51929-fw200-single-auto-prj-594-20260717", "NT51929", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51929-fw200-single-auto-prj-594-20260717", "NT51929", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
+    [InlineData("nt51932-fw200-cascade3-auto-prj-525-20260718", "NT51932", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51932-fw200-cascade3-auto-prj-525-20260718", "NT51932", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
+    [InlineData("nt51950-fw200-single-auto-prj-676-20260717", "NT51950", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51950-fw200-single-auto-prj-676-20260717", "NT51950", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
+    [InlineData("nt51951-fw200-single-auto-prj-695-20260718", "NT51951", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false)]
+    [InlineData("nt51951-fw200-single-auto-prj-695-20260718", "NT51951", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true)]
     public void DirectCtrlRamFixtureRolesClassifyDisplayWithoutAdmittingRouteSupportOrSubtype(
-        GoldenCaseId caseId,
+        string caseId,
         string icId,
         string artifactId,
         BaseFirmwareArtifactKind expectedBaseKind,
@@ -38,7 +44,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase(
             "ctrlram-replace",
-            caseId.Value);
+            caseId);
         JsonElement artifact = fixtureCase.GetProperty("artifacts")
             .EnumerateArray()
             .Single(candidate => StringComparer.Ordinal.Equals(
@@ -166,8 +172,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void Nt51926StandardMergeInspectionProjectsCanonicalDpcmi()
     {
-        string dpPath = GoldenArtifactPath("51926", "dp-input");
-        string tpPath = GoldenArtifactPath("51926", "tp-input");
+        string dpPath = GoldenArtifactPath("51926", "dp-input", caseId: "nt51926-gen-flash");
+        string tpPath = GoldenArtifactPath("51926", "tp-input", caseId: "nt51926-gen-flash");
 
         BuiltInFirmwareInspection exactInspection = CreateInspection(
             new InterceptingMetadataPlanQuery(
@@ -201,7 +207,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                         tpPath,
                         StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
                 ],
-                static path => GoldenFileIo.ReadAllBytes(path));
+                static path => File.ReadAllBytes(path));
         FirmwareInspectionSnapshot typedInspection = typedResults
             .Single(static result => result.InspectionId == "merge-dp")
             .Inspection;
@@ -211,8 +217,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         CmiDpCodeMetadata cmi = Assert.IsType<CmiDpCodeMetadata>(inspection.CmiDpCode);
         CmiDpCodeMetadata typedCmi = Assert.IsType<CmiDpCodeMetadata>(
             typedInspection.CmiDpCode);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x01], [cmi.MajorVersionByte], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x00], [cmi.MinorVersionNibble], "firmware image");
+        Assert.Equal((byte)0x01, cmi.MajorVersionByte);
+        Assert.Equal((byte)0x00, cmi.MinorVersionNibble);
         Assert.Equal((ushort)597, cmi.JiraNumber);
         Assert.Equal(cmi, typedCmi);
         Assert.Null(typedInspection.DpMetadataPrerequisite);
@@ -222,8 +228,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void Nt51950StandardMergeDpPublishesTypedTpPrerequisite()
     {
-        string dpPath = GoldenArtifactPath("51950", "dp-input");
-        string tpPath = GoldenArtifactPath("51950", "tp-input");
+        string dpPath = GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k");
+        string tpPath = GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k");
 
         FirmwareInspectionSnapshot dpOnly = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
@@ -262,7 +268,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void ProductPolicyFullFlashRetainsReadOnlyDpcmiMetadata()
     {
-        string basePath = GoldenArtifactPath("51926", "expected-output");
+        string basePath = GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash");
 
         List<(string IcId, string WorkflowId, string IcCountVariant, long? Capacity)> calls = [];
         ICanonicalCapabilityQuery inner = BootstrapTestHost.ProductCanonical.Catalog;
@@ -289,7 +295,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                         IcNumberSelectionTokens.Cascade),
                     CtrlRamReplaceAddressSpaceId:
                         CompositionAddressSpaceIds.ReferenceBase)],
-                static path => GoldenFileIo.ReadAllBytes(path)))
+                static path => File.ReadAllBytes(path)))
             .Inspection;
         CapabilityResolutionResult authoring =
             BootstrapTestHost.ProductCanonical.Catalog.ResolveUniqueRoute(
@@ -321,7 +327,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionMatchesExistingFirmwareAndCtrlRamDisplayReaders()
     {
-        string basePath = GoldenArtifactPath("51926", "expected-output");
+        string basePath = GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash");
         var ctrlRamRequest = new CtrlRamInspectionRequest(IcNumberSelectionTokens.Cascade);
 
         FirmwareInspectionSnapshot inspection = FirmwareInspectionTestSupport.InspectFirmware(
@@ -331,7 +337,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             ctrlRamRequest);
 
         Assert.Equal(
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(BootstrapTestHost.Canonical.Projection, "NT51926", basePath),
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), BootstrapTestHost.Canonical.Projection, "NT51926", basePath),
             inspection.FirmwareConfig);
         Assert.Equal(
             FirmwareInspectionTestSupport.TryReadDpVersionMetadata("NT51926", basePath),
@@ -348,7 +354,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             BootstrapTestHost.Services.CtrlRamAuthoring.GetDiscoveryDisplayFromAcceptedBase(
                 "NT51926",
                 ctrlRamRequest.NumberToken,
-                GoldenFileIo.ReadAllBytes(basePath));
+                File.ReadAllBytes(basePath));
         Assert.Equal(ctrlRamRequest.NumberToken, display.NumberToken);
         Assert.Equal(expectedDisplay.Regions, display.Regions);
         AssertCtrlRamInputSlotsEqual(expectedDisplay.InputSlots, display.InputSlots);
@@ -384,9 +390,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionReadsEachDistinctPathAtMostOnce()
     {
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
-        byte[] dpBytes = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", "dp-256k"));
-        byte[] tpBytes = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", "dp-256k"));
+        byte[] baseBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
+        byte[] dpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
+        byte[] tpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
         var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             ["base.bin"] = baseBytes,
@@ -419,8 +425,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal("CC00", distinctPaths.DpVersion?.VersionToken);
         CmiDpCodeMetadata cmi = Assert.IsType<CmiDpCodeMetadata>(
             distinctPaths.CmiDpCode);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xCC], [cmi.MajorVersionByte], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x00], [cmi.MinorVersionNibble], "firmware image");
+        Assert.Equal((byte)0xCC, cmi.MajorVersionByte);
+        Assert.Equal((byte)0x00, cmi.MinorVersionNibble);
         Assert.Equal((ushort)0x0240, cmi.JiraNumber);
         Assert.Equal(0x3B016, cmi.Register16Offset);
         Assert.Equal(["dp.bin", "tp.bin"], reads);
@@ -492,6 +498,24 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 property.PropertyType == typeof(ReadOnlyMemory<byte>));
     }
 
+    /// <summary>A BT or JT file name names NT51928BT, not NT51928.</summary>
+    /// <param name="fileName">Selected file name.</param>
+    [Theory]
+    [InlineData("NT51928BT_payload.bin")]
+    [InlineData("fw_51928jt.bin")]
+    public void InspectionFileNameHintKeepsNt51928BtSeparateFromNt51928(string fileName)
+    {
+        FirmwareInspectionSnapshot inspection = FirmwareInspectionTestSupport.InspectFirmware(
+            "NT51928",
+            fileName,
+            tpPath: null,
+            ctrlRamRequest: null,
+            _ => null);
+
+        Assert.Equal("NT51928BT", inspection.DetectedIcId);
+        Assert.Equal(FirmwareIcHintSource.FileName, inspection.DetectedIcHintSource);
+    }
+
     /// <summary>The bounded byte probe preserves the outgoing regex across boundary and randomized cases.</summary>
     [Fact]
     public void InspectionHeaderHintMatchesLegacyAsciiRegex()
@@ -507,6 +531,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
             Encoding.ASCII.GetBytes("151926 51928"),
             Encoding.ASCII.GetBytes("51926TT7"),
             Encoding.ASCII.GetBytes("a51923b51926"),
+            Encoding.ASCII.GetBytes("NT51928BT"),
+            Encoding.ASCII.GetBytes("fw 51928jt 51926"),
+            Encoding.ASCII.GetBytes("51928B"),
+            Encoding.ASCII.GetBytes("151928BT"),
+            Encoding.ASCII.GetBytes("51926BT"),
             [0xFF, (byte)'5', (byte)'1', (byte)'9', (byte)'3', (byte)'2', 0x80],
         ];
         foreach (byte[] sample in craftedSamples)
@@ -561,7 +590,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionKeepsMultiProfileSelectionIndependentFromFirmwareVersionBar()
     {
-        byte[] validBytes = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51926", "expected-output"));
+        byte[] validBytes = File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash"));
         FirmwareInspectionSnapshot validInspection = FirmwareInspectionTestSupport.InspectFirmware(
             "NT51926",
             "base.bin",
@@ -594,7 +623,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     private static void AssertHeaderHintMatchesLegacyRegex(byte[] image, Regex legacyMarker)
     {
         Match expectedMatch = legacyMarker.Match(Encoding.ASCII.GetString(image));
-        string? expected = expectedMatch.Success ? $"NT{expectedMatch.Groups["ic"].Value}" : null;
+        string? expected = !expectedMatch.Success ? null
+            : expectedMatch.Groups["bt"].Success ? "NT51928BT" : $"NT{expectedMatch.Groups["ic"].Value}";
 
         FirmwareInspectionSnapshot inspection = FirmwareInspectionTestSupport.InspectFirmware(
             "NT51926",
@@ -606,15 +636,15 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(expected, inspection.DetectedIcId);
     }
 
-    [GeneratedRegex(@"(?<!\d)(?:NT)?(?<ic>519\d{2})(?:TT)?(?!\d)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<!\d)(?:NT)?(?:(?<bt>51928(?:BT|JT))|(?<ic>519\d{2})(?:TT)?(?!\d))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex LegacyFirmwareIcHintMarker();
 
     /// <summary>Generic Standard metadata takes its branch from the supplied TP and does not substitute DP when TP is missing.</summary>
     [Fact]
     public void GenericDistinctTpMetadataUsesOnlyTheSuppliedTpPrerequisite()
     {
-        byte[] dp = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", "dp-256k"));
-        byte[] tp = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", "dp-256k"));
+        byte[] dp = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
+        byte[] tp = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
         // The DP-only artifact has no IC Count authority. Place TP-like decoy bytes
         // at the same coordinates to catch accidental DP-as-TP substitution.
         StampTpLikeBytes(dp, 2);
@@ -640,7 +670,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             readFirmwareImage: Read);
         CmiDpCodeMetadata cmi = Assert.IsType<CmiDpCodeMetadata>(withTp.CmiDpCode);
         Assert.Equal(0x3B016, cmi.Register16Offset);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x12], [cmi.MajorVersionByte], "firmware image");
+        Assert.Equal((byte)0x12, cmi.MajorVersionByte);
 
         FirmwareInspectionSnapshot withoutTp = FirmwareInspectionTestSupport.InspectFirmware(
             "NT51950", "dp.bin", "missing-tp.bin", ctrlRamRequest: null,
@@ -661,8 +691,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
     [Fact]
     public void InspectionBatchReadsEveryDistinctPathOnce()
     {
-        byte[] dpBytes = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", "dp-256k"));
-        byte[] tpBytes = GoldenFileIo.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", "dp-256k"));
+        byte[] dpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "dp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
+        byte[] tpBytes = File.ReadAllBytes(GoldenArtifactPath("51950", "tp-input", caseId: "51950-dp-256k", variantOrVersion: "dp-256k"));
         var artifacts = new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             ["dp.bin"] = dpBytes,
@@ -732,23 +762,4 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         Assert.Equal(0, reads);
     }
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string, string, BaseFirmwareArtifactKind, CompiledFirmwareArtifactKind, bool> DirectCtrlRamFixtureRolesClassifyDisplayWithoutAdmittingRouteSupportOrSubtypeCases() => new()
-    {
-        { new GoldenCaseId("nt51923-fw141-single-auto-prj-662-20260717"), "NT51923", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51923-fw141-single-auto-prj-662-20260717"), "NT51923", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-        { new GoldenCaseId("nt51926-fw200-single-auto-prj-597-20260718"), "NT51926", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51926-fw200-single-auto-prj-597-20260718"), "NT51926", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-        { new GoldenCaseId("nt51927-fw141-single-auto-prj-529-20260717"), "NT51927", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51927-fw141-single-auto-prj-529-20260717"), "NT51927", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-        { new GoldenCaseId("nt51929-fw200-single-auto-prj-594-20260717"), "NT51929", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51929-fw200-single-auto-prj-594-20260717"), "NT51929", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-        { new GoldenCaseId("nt51932-fw200-cascade3-auto-prj-525-20260718"), "NT51932", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51932-fw200-cascade3-auto-prj-525-20260718"), "NT51932", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-        { new GoldenCaseId("nt51950-fw200-single-auto-prj-676-20260717"), "NT51950", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51950-fw200-single-auto-prj-676-20260717"), "NT51950", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-        { new GoldenCaseId("nt51951-fw200-single-auto-prj-695-20260718"), "NT51951", "tp-input", BaseFirmwareArtifactKind.TpFirmware, CompiledFirmwareArtifactKind.TpFirmware, false },
-        { new GoldenCaseId("nt51951-fw200-single-auto-prj-695-20260718"), "NT51951", "expected-output", BaseFirmwareArtifactKind.FlashCode, CompiledFirmwareArtifactKind.FlashCode, true },
-    };
 }

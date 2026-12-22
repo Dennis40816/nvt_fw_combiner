@@ -1,6 +1,7 @@
 # ADR 0050: Deliver optional output bundles through one atomic host boundary
 
 - Status: Accepted by product owner directive on 2026-08-20; independent R2 review `PASS-WITH-HUMAN-GATE` on 2026-08-20
+- Amended by: [ADR 0098](0098-normal-ab-output-delivery.md) for Normal AB allocation and commit boundaries
 - Owners: Product owner, architecture owner
 - Amends: ADR 0036 and ADR 0037 only when bundle intent is enabled
 - Risk: R2 delivery and public host-contract change; no firmware-semantic change
@@ -27,7 +28,7 @@ not change firmware bytes, compiled operations, profiles, or Golden evidence.
 Application accepts one optional typed bundle-delivery intent with the parent
 destination and one validated plain folder name. It derives the proposed
 Standard Merge name from the accepted canonical IC, typed DP/TP naming tokens,
-and the same injected UTC run clock as primary output naming. Other routes use
+and the same injected run clock and local date as primary output naming. Other routes use
 an explicitly owned template or the canonical output basename. The default
 folder name does not add a redundant `_bundle` suffix; destination collisions
 still receive the next numeric suffix. Presentation never parses firmware facts
@@ -52,8 +53,8 @@ When bundle intent is enabled, optional additional artifacts, including the ADR
 0037 A-only FlashCode, are members of that same transaction. Effective primary output,
 additional artifacts, and accepted sources are staged together and promoted
 once; bundle mode never requests an independent secondary destination. This
-does not remove ADR 0037's loose A-only desktop delivery. The CLI separately
-rejects loose A-only delivery and requires bundle intent. Neither path changes
+does not remove ADR 0037's loose A-only desktop delivery. The CLI also accepts
+loose A-only delivery with `--loose-files` (2026-12-12). Neither path changes
 A-only eligibility, half-open range, bytes, naming tokens, or canonical
 firmware result identity.
 
@@ -66,10 +67,40 @@ only staging and leaves no visible partial bundle; inputs are never reopened,
 moved, modified, or overwritten.
 
 The GUI uses one in-app pre-delivery confirmation surface and a native picker
-for the parent directory. CLI opt-in options create the same typed intent with
-no prompt. Omitting bundle intent preserves existing loose-output behavior.
+for the parent directory. CLI options create the same typed intent with no
+prompt. Normal AB Merge defaults to this folder in both CLI and GUI through
+the shared Application proposal.
+Application's `AbMergeAuthoringExperience` owns the Normal/Dummy decision, and
+the bundle proposal takes its default from that owner's prepared TPFW name (ADR
+0036); neither host repeats that decision. The folder is the automatic
+FlashCode filename without
+`.bin`, or the operator's custom bundle name. The CLI uses the current directory
+unless `--bundle-parent` selects another existing parent. Normal AB CLI loose
+files require `--loose-files`; `--output` requires that option. An explicit
+Dummy DP run retains its existing single primary, Dummy name and loose default.
+Other workflows retain their existing delivery defaults.
 Reports add resolved bundle/artifact provenance and hashes; the effective primary
 name follows ADR 0036 while canonical automatic naming provenance remains retained.
+
+## Normal AB delivery amendment (1.3.0, 2026-12-09)
+
+The Normal AB bundle contains the FlashCode, mandatory TPFW intermediate and
+accepted sources. If selected, the ADR 0037 A-only FlashCode for NT51919,
+NT51929 or NT51932 joins that same atomic transaction. Existing folder clashes
+receive the existing numeric suffix; nothing in an existing folder is overwritten.
+The TPFW name is declared by the IC rule, locked, and not renameable. It follows
+ADR 0036 and is independent of a primary-name override. This is the exception
+to the independent BIN renaming decision below. Confirmation shows it read-only
+for loose delivery. Bundle-only delivery lists TPFW in the bundle contents line
+and hides the name row, so the window stays within its 720-pixel height.
+For Normal AB CLI, this supersedes ADR 0037's explicit `--bundle-parent`
+prerequisite: the default bundle also accepts `--include-a-flashcode`.
+
+The owner also requests the run report inside the bundle. The current writer
+accepts pre-commit artifacts, while the existing report serializer receives the
+completed report after commit. This amendment does not authorize another writer
+or a second publication path. Automatic bundled report delivery remains a gap;
+existing CLI `--report` and GUI report saving remain available separately.
 
 ## Independent additional-output names (2026-09-21)
 
@@ -158,14 +189,14 @@ semantics change. Independent R2 design admission: `name_validation_design`,
 ## Verification
 
 - Test Standard Merge typed default naming and generic fallback without filename
-  parsing, including unknown tokens and the injected UTC date.
+  parsing, including unknown tokens and the injected local date.
 - Test invalid/reserved/traversal/path-length names and inline UI diagnostics.
 - Test deterministic source order, identical-source de-duplication, duplicate
   basename suffixes, destination races, cancellation, and injected copy failure.
 - Test that an optional AB A-only artifact selected with bundle intent is
   included in the same promotion and never survives as a loose or partial
-  output; separately retain the GUI loose-delivery and CLI bundle-only
-  admission regressions owned by ADR 0037.
+  output; separately retain the GUI and CLI loose-delivery regressions owned
+  by ADR 0037.
 - Test that no visible folder survives failure and no selected input is reopened
   or mutated.
 - Test UI cancellation/state retention, localization, keyboard/focus behavior,

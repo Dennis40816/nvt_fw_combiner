@@ -117,7 +117,8 @@ public static class CompiledFirmwareArtifactClassifier
             return Unknown(capacity: 0);
         }
 
-        long capacity = details.Provenance.ResolvedMap.CapacityBytes;
+        long capacity = details.Provenance.Context is IPhysicalCompilationContext physical
+            ? physical.CapacityBytes : details.Provenance.ResolvedMap.CapacityBytes;
         CompiledFirmwareArtifactSignal capacitySignal = new(
             CompiledFirmwareArtifactSignalKind.DeclaredContainerCapacity,
             candidate.Length == capacity
@@ -231,7 +232,7 @@ public static class CompiledFirmwareArtifactClassifier
         foreach (ByteRange range in validations.SelectMany(static validation => validation.Ranges))
         {
             if (range.EndExclusive > candidate.Length ||
-                IsUniform(candidate.Slice(checked((int)range.Start), checked((int)range.Length))))
+                Composition.CompiledInputLoadValidationEvaluator.IsUniform(candidate.Slice(checked((int)range.Start), checked((int)range.Length))))
             {
                 failedRange = range;
                 break;
@@ -248,11 +249,6 @@ public static class CompiledFirmwareArtifactClassifier
                 addressSpaceId,
                 requiredEndExclusive,
                 failedRange));
-    }
-
-    private static bool IsUniform(ReadOnlySpan<byte> bytes)
-    {
-        return bytes.IsEmpty || bytes[1..].IndexOfAnyExcept(bytes[0]) < 0;
     }
 
     private static CompiledFirmwareArtifactClassification Unknown(long capacity)
@@ -401,30 +397,18 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
             return (null, null, null);
         }
 
-        long? authoritativeCapacity = exactCapability?
-            .CompiledComposition.Plan.OutputInitialization.Capacity;
-        if (authoritativeCapacity is not null &&
-            TryClassifyExactCapacity(
+        long capacity = exactCapability?
+            .CompiledComposition.Plan.OutputInitialization.Capacity ?? candidate.Length;
+        if (TryClassifyExactCapacity(
                 compositions,
-                authoritativeCapacity.Value,
-                candidate,
-                out CompiledFirmwareArtifactClassification? authoritative,
-                out StandardCandidate? authoritativeCandidate))
-        {
-            return IsCurrentSnapshot(snapshot)
-                ? (authoritative, authoritativeCandidate?.Capability, null)
-                : (null, null, null);
-        }
-
-        if (authoritativeCapacity is null && TryClassifyExactCapacity(
-                compositions,
-                candidate.Length,
+                capacity,
                 candidate,
                 out CompiledFirmwareArtifactClassification? exact,
-                out StandardCandidate? exactCandidate))
+                out StandardCandidate? exactCandidate,
+                out IReadOnlyList<ResolvedCapability>? exactConsensus))
         {
             return IsCurrentSnapshot(snapshot)
-                ? (exact, exactCandidate?.Capability, null)
+                ? (exact, exactCandidate?.Capability, exactConsensus)
                 : (null, null, null);
         }
 
@@ -502,7 +486,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
                 prefixLength,
                 candidate[..prefixLength],
                 out CompiledFirmwareArtifactClassification? prefix,
-                out StandardCandidate? exact) ||
+                out StandardCandidate? exact,
+                out _) ||
             prefix?.Kind != CompiledFirmwareArtifactKind.FlashCode)
         {
             return false;
@@ -524,6 +509,21 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
     }
 
     private StandardCandidate[]? ResolveCurrentCompositions(
+        CanonicalCapabilityCatalogSnapshot snapshot,
+        string icId)
+    {
+        try
+        {
+            return ResolveCurrentCompositionsCore(snapshot, icId);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // An unavailable trusted bundle cannot establish agreement across all declared maps.
+            return null;
+        }
+    }
+
+    private StandardCandidate[]? ResolveCurrentCompositionsCore(
         CanonicalCapabilityCatalogSnapshot snapshot,
         string icId)
     {
@@ -565,34 +565,37 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
                 selectedCapacity = matches[0].Capacity;
             }
             IReadOnlyList<string> memberSlotIds =
-                route.CompilationContract.SemanticBindingIds;
+                route.CompilationContract.OfferedSelectionGroupMemberSlotIds;
             string[][] selections = memberSlotIds.Count == 0
                 ? [[]]
                 : [[], [.. memberSlotIds]];
+            string?[] explicitMapIds = _compiler.GetStandardMapSelectionPrerequisite(icId) is not null
+                ? [.. route.CompilationContract.AllowedMapVariantIds]
+                : [null];
             var dynamicCompositions = new List<StandardCandidate>(selections.Length);
-            foreach (string[] selection in selections)
+            foreach (string? explicitMapId in explicitMapIds)
             {
-                bool compiled = selectedCapacity is { } capacity
-                    ? _compiler.TryCompilePublishedClassificationCandidate(
-                        route, capacity, selection, out ResolvedCapability? exactCapability)
-                    : _compiler.TryCompilePublishedClassificationCandidate(
-                        route, selection, out exactCapability);
-                if (!compiled ||
-                    exactCapability is null ||
-                    !IsCurrentCapability(snapshot, icId, exactCapability))
+                foreach (string[] selection in selections)
                 {
-                    return null;
-                }
+                    bool compiled = _compiler.TryCompilePublishedClassificationCandidate(
+                        route, selection, out ResolvedCapability? exactCapability, explicitMapId, selectedCapacity);
+                    if (!compiled ||
+                        exactCapability is null ||
+                        !IsCurrentCapability(snapshot, icId, exactCapability))
+                    {
+                        return null;
+                    }
 
-                AddUnique(dynamicCompositions, new StandardCandidate(
-                    exactCapability.CompiledComposition, exactCapability));
+                    AddUnique(dynamicCompositions, new StandardCandidate(
+                        exactCapability.CompiledComposition, exactCapability));
+                }
             }
 
             string[] compiledMapIds =
             [
                 .. dynamicCompositions
                     .Select(static candidate =>
-                        candidate.Composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId)
+                        candidate.Composition.V2Details.Provenance.PhysicalContext.MapId)
                     .Distinct(StringComparer.Ordinal)
                     .Order(StringComparer.Ordinal),
             ];
@@ -622,16 +625,13 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
         string icId,
         ResolvedCapability capability)
     {
+        string routeId = capability.Identity.RouteId;
         return capability.ResolutionToken == snapshot.ResolutionToken &&
             StringComparer.Ordinal.Equals(capability.Identity.IcId, icId) &&
-            (snapshot.Capabilities.Any(current => ReferenceEquals(current, capability)) ||
-             snapshot.DynamicRoutes.Any(route =>
-                 StringComparer.Ordinal.Equals(
-                     route.Identity.RouteId,
-                     capability.Identity.RouteId) &&
-                 StringComparer.Ordinal.Equals(
-                     route.CapabilityFingerprint,
-                     capability.CapabilityFingerprint)));
+            (snapshot.TryGet(routeId, out ResolvedCapability? current)
+                ? ReferenceEquals(current, capability)
+                : snapshot.TryGetDynamic(routeId, out ResolvedCapabilityRoute? route) &&
+                    route!.CapabilityFingerprint == capability.CapabilityFingerprint);
     }
 
     private static bool TryClassifyExactCapacity(
@@ -639,7 +639,8 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
         long capacity,
         ReadOnlySpan<byte> candidate,
         out CompiledFirmwareArtifactClassification? classification,
-        out StandardCandidate? exactCandidate)
+        out StandardCandidate? exactCandidate,
+        out IReadOnlyList<ResolvedCapability>? consensusCapabilities)
     {
         StandardCandidate[] exact =
         [
@@ -650,6 +651,20 @@ internal sealed partial class FirmwareArtifactClassificationResolver(
         classification = exact.Length == 1
             ? CompiledFirmwareArtifactClassifier.Classify(exact[0].Composition, candidate)
             : null;
+        consensusCapabilities = null;
+        if (exact.Length > 1)
+        {
+            var classifications = new CompiledFirmwareArtifactClassification[exact.Length];
+            for (int index = 0; index < exact.Length; index++)
+            {
+                classifications[index] = CompiledFirmwareArtifactClassifier.Classify(exact[index].Composition, candidate);
+            }
+            CompiledFirmwareArtifactKind kind = classifications[0].Kind;
+            classification = classifications.All(item => item.Kind == kind)
+                ? CreateConsensus(classifications, kind) : null;
+            consensusCapabilities = classification is not null && exact.All(static item => item.Capability is not null)
+                ? Array.AsReadOnly(exact.Select(static item => item.Capability!).ToArray()) : null;
+        }
         return exact.Length != 0;
     }
 

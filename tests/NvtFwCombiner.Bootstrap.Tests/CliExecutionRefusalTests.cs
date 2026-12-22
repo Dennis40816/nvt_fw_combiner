@@ -1,6 +1,4 @@
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -13,12 +11,16 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class CliExecutionRefusalTests
 {
+    private const string CatalogReloadMessage =
+        "The capability catalog was reloaded after this run was accepted, so its compilation is no longer published; the run was not started.";
+
     /// <summary>A runtime reload after the CtrlRAM readiness check ends in a typed refusal, not an unhandled exception.</summary>
     [Fact]
     public async Task CtrlRamReplaceRuntimeReloadAfterReadinessIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ctrlram");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
+        long generation = host.ExternalEnvironment.AcquireCurrent().Generation;
         var execution = new BeforeExecution(host.CompositionExecution, async () =>
             _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
                 progress: null,
@@ -33,7 +35,6 @@ public sealed class CliExecutionRefusalTests
         int exitCode = await ReplaceCliCommandHandler.RunAsync(
             CreateServices(host, execution),
             host.LocalFiles,
-            "ctrlram-replace",
             [
                 "build", "--profile", "NT51926", "--ic-num", "cascade",
                 "--base", CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact),
@@ -44,8 +45,9 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.CtrlRamReplace);
-        Assert.True(GoldenDiagnostics.Contains("runtime generation changed from", error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        long reloaded = host.ExternalEnvironment.AcquireCurrent().Generation;
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "ctrlram-replace",
+            $"The external tool runtime generation changed from {generation} to {reloaded} after the action readiness was checked; the run was not started.");
     }
 
     /// <summary>
@@ -57,7 +59,7 @@ public sealed class CliExecutionRefusalTests
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ctrlram-config");
         var toolchain = new PublishingToolchainSession(1);
-        CompositionHostServices host = CompositionHostServices.Create(
+        var host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(toolchain),
             loadPolicy: null,
             localStateDirectory: IsolatedLocalState.CreateDirectory(),
@@ -65,6 +67,7 @@ public sealed class CliExecutionRefusalTests
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
             progress: null,
             TestContext.Current.CancellationToken)).Succeeded);
+        long generation = host.ExternalEnvironment.AcquireCurrent().Generation;
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             toolchain.Publish(2);
@@ -81,7 +84,6 @@ public sealed class CliExecutionRefusalTests
         int exitCode = await ReplaceCliCommandHandler.RunAsync(
             CreateServices(host, execution),
             host.LocalFiles,
-            "ctrlram-replace",
             [
                 "build", "--profile", "NT51926", "--ic-num", "cascade",
                 "--base", CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact),
@@ -92,8 +94,8 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.CtrlRamReplace);
-        Assert.True(GoldenDiagnostics.Contains("is no longer available", error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "ctrlram-replace",
+            $"The external tool runtime generation {generation} that the action readiness checked is no longer available because the tool configuration changed; the run was not started.");
     }
 
     /// <summary>
@@ -104,7 +106,7 @@ public sealed class CliExecutionRefusalTests
     public async Task AbMergeCatalogReloadAfterReadinessIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ab");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -114,21 +116,26 @@ public sealed class CliExecutionRefusalTests
         string reportPath = workspace.PathFor("report.json");
         using var output = new StringWriter();
         using var error = new StringWriter();
+        string[] arguments = CreateAbBuildArguments(workspace, outputPath, reportPath);
+        string[] inputs = WorkspaceEntries(workspace);
 
         int exitCode = await AbMergeCliCommandHandler.RunAsync(
             CreateServices(host, execution),
             host.LocalFiles,
-            CreateAbBuildArguments(workspace, outputPath, reportPath),
+            arguments,
             output,
             error,
             TestContext.Current.CancellationToken);
 
-        Assert.True(exitCode == 1, GoldenDiagnostics.TextSummary(error.ToString()) + "; " + GoldenDiagnostics.TextSummary(output.ToString()));
+        Assert.True(exitCode == 1, error + Environment.NewLine + output);
         Assert.Equal(1, execution.Calls);
-        Assert.True(GoldenDiagnostics.StartsWith("error: AB_FORMAT_SESSION_STALE: ", error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        Assert.Equal("error: AB_FORMAT_SESSION_STALE: Inspect the current AB inputs before continuing." +
+            Environment.NewLine, error.ToString());
         Assert.Empty(output.ToString());
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
+        // A loose-file run would also write the TPFW intermediate. The refusal leaves only the inputs.
+        Assert.Equal(inputs, WorkspaceEntries(workspace));
     }
 
     /// <summary>A plain invariant failure from AB execution propagates instead of becoming exit code 1.</summary>
@@ -136,18 +143,20 @@ public sealed class CliExecutionRefusalTests
     public async Task AbMergeUntypedExecutionFailureIsNotSwallowed()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-ab-untyped");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var injected = new InvalidOperationException("Injected execution invariant failure.");
         var execution = new BeforeExecution(host.CompositionExecution, () => throw injected);
         string outputPath = workspace.PathFor("output.bin");
         using var output = new StringWriter();
         using var error = new StringWriter();
+        string[] arguments = CreateAbBuildArguments(workspace, outputPath, workspace.PathFor("report.json"));
+        string[] inputs = WorkspaceEntries(workspace);
 
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             AbMergeCliCommandHandler.RunAsync(
                 CreateServices(host, execution),
                 host.LocalFiles,
-                CreateAbBuildArguments(workspace, outputPath, workspace.PathFor("report.json")),
+                arguments,
                 output,
                 error,
                 TestContext.Current.CancellationToken));
@@ -155,49 +164,15 @@ public sealed class CliExecutionRefusalTests
         Assert.Same(injected, failure);
         Assert.Empty(error.ToString());
         Assert.False(File.Exists(outputPath));
+        Assert.Equal(inputs, WorkspaceEntries(workspace));
     }
 
-    /// <summary>A catalog reload after General Replace preparation ends in a typed refusal, not an unhandled exception.</summary>
-    [Fact]
-    public async Task GeneralReplaceCatalogReloadAfterPreparationIsATypedRefusal()
-    {
-        using var workspace = TempWorkspace.Create("nfc-cli-refusal-general-replace");
-        CompositionHostServices host = await CreateLoadedHostAsync();
-        var execution = new BeforeExecution(host.CompositionExecution, () =>
-        {
-            Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-            return Task.CompletedTask;
-        });
-        string outputPath = workspace.PathFor("output.bin");
-        string reportPath = workspace.PathFor("report.json");
-        using var output = new StringWriter();
-        using var error = new StringWriter();
-
-        int exitCode = await ReplaceCliCommandHandler.RunAsync(
-            CreateServices(host, execution),
-            host.LocalFiles,
-            "general-replace",
-            [
-                "build", "--profile", "NT51926", "--ic-num", "single",
-                "--base", workspace.Write(
-                    "reference.bin",
-                    GoldenFileIo.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output"))),
-                "--mapping", $"0x3E020+0x2={workspace.Write("source.bin", [0xBE, 0xEF])}",
-                "--output", outputPath, "--report", reportPath,
-            ],
-            output,
-            error,
-            TestContext.Current.CancellationToken);
-
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.GeneralReplace);
-    }
-
-    /// <summary>A catalog reload after General Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
+    /// <summary>A catalog reload after Customized Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
     [Fact]
     public async Task GeneralMergeCatalogReloadAfterPreparationIsATypedRefusal()
     {
-        using var workspace = TempWorkspace.Create("nfc-cli-refusal-general-merge");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        using var workspace = TempWorkspace.Create("nfc-cli-refusal-customized-merge");
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -210,6 +185,7 @@ public sealed class CliExecutionRefusalTests
 
         int exitCode = await MergeCliCommandHandler.RunAsync(
             CreateServices(host, execution),
+            host.UserScriptRunPreparation,
             [
                 "build", "--profile", "NT51950", "--size", "0x4",
                 "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
@@ -219,7 +195,7 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.GeneralMerge);
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "customized-merge", CatalogReloadMessage);
     }
 
     /// <summary>A catalog reload after Standard Merge preparation ends in a typed refusal, not an unhandled exception.</summary>
@@ -227,7 +203,7 @@ public sealed class CliExecutionRefusalTests
     public async Task StandardMergeCatalogReloadAfterPreparationIsATypedRefusal()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-standard-merge");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var execution = new BeforeExecution(host.CompositionExecution, () =>
         {
             Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -260,7 +236,7 @@ public sealed class CliExecutionRefusalTests
             error,
             TestContext.Current.CancellationToken);
 
-        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, ExperienceIds.StandardMerge);
+        AssertTypedRefusal(exitCode, output, error, execution, outputPath, reportPath, "standard-merge", CatalogReloadMessage);
     }
 
     /// <summary>A plain invariant failure from execution still propagates; only the typed refusal is mapped.</summary>
@@ -268,7 +244,7 @@ public sealed class CliExecutionRefusalTests
     public async Task UntypedExecutionFailureIsNotSwallowed()
     {
         using var workspace = TempWorkspace.Create("nfc-cli-refusal-untyped");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var injected = new InvalidOperationException("Injected execution invariant failure.");
         var execution = new BeforeExecution(host.CompositionExecution, () => throw injected);
         using var output = new StringWriter();
@@ -277,6 +253,7 @@ public sealed class CliExecutionRefusalTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             MergeCliCommandHandler.RunAsync(
                 CreateServices(host, execution),
+                host.UserScriptRunPreparation,
                 [
                     "build", "--profile", "NT51950", "--size", "0x4",
                     "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
@@ -298,15 +275,14 @@ public sealed class CliExecutionRefusalTests
         BeforeExecution execution,
         string outputPath,
         string reportPath,
-        string workflowId)
+        string workflowId,
+        string message)
     {
-        Assert.True(exitCode == 1, GoldenDiagnostics.TextSummary(error.ToString()) + "; " + GoldenDiagnostics.TextSummary(output.ToString()));
+        Assert.True(exitCode == 1, error + Environment.NewLine + output);
         Assert.Equal(1, execution.Calls);
-        Assert.True(GoldenDiagnostics.StartsWith("Issues:", error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
-        Assert.True(GoldenDiagnostics.Contains(
-            $"  {CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale} [{workflowId}]: ",
-            error.ToString(),
-            StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        Assert.Equal("Issues:" + Environment.NewLine +
+            $"  capability.readiness.runtime-snapshot-stale [{workflowId}]: {message}" + Environment.NewLine,
+            error.ToString());
         Assert.Empty(output.ToString());
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
@@ -318,29 +294,15 @@ public sealed class CliExecutionRefusalTests
         [
             "build", "--profile", "NT51929",
             "--dp-ab", workspace.Write("dp-ab.bin", new byte[0x80000]),
-            "--tp-a", workspace.Write("tp-a.bin", CreateAbTp()),
-            "--tp-b", workspace.Write("tp-b.bin", CreateAbTp()),
-            "--output", outputPath, "--report", reportPath,
+            "--tp-a", workspace.Write("tp-a.bin", FirmwareInspectionExtensionAdmissionTests.CreateSingleIcTp()),
+            "--tp-b", workspace.Write("tp-b.bin", FirmwareInspectionExtensionAdmissionTests.CreateSingleIcTp()),
+            "--loose-files", "--output", outputPath, "--report", reportPath,
         ];
     }
 
-    private static byte[] CreateAbTp()
+    private static string[] WorkspaceEntries(TempWorkspace workspace)
     {
-        byte[] tp = new byte[0x40000];
-        tp[0] = 0xA7;
-        tp[1] = 0x58;
-        tp[0x17] = 1;
-        "\0NVT"u8.CopyTo(tp.AsSpan(0xFFC));
-        return tp;
-    }
-
-    private static async Task<CompositionHostServices> CreateLoadedHostAsync()
-    {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
-        _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            progress: null,
-            TestContext.Current.CancellationToken);
-        return host;
+        return [.. Directory.EnumerateFileSystemEntries(workspace.Root, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
     }
 
     private static CliCompositionServices CreateServices(
@@ -355,7 +317,7 @@ public sealed class CliExecutionRefusalTests
             host.CtrlRamAuthoring,
             host.GeneralAuthoring,
             host.CompositionOutputNaming,
-            execution);
+            execution, host.ReadVendorOptions);
     }
 
     /// <summary>Changes the host's runtime or publication after the CLI readiness check, then executes.</summary>

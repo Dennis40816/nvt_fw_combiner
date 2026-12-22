@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Metadata;
 
@@ -72,6 +73,19 @@ public sealed record MetadataPlanSourceIdentity
     {
         return new(familyId, familyVersion, familyContentHash, viewId, trustedBundleSha256);
     }
+
+    /// <summary>Creates an IC source identity without claiming bundle or family custody.</summary>
+    public static MetadataPlanSourceIdentity ForIcSource(string profileId, string profileVersion, IcCompilationIdentity identity)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        return new MetadataPlanSourceIdentity(profileId, profileVersion, identity.UnitH3)
+        {
+            IcIdentity = identity,
+        };
+    }
+
+    /// <summary>Exact IC compilation closure, or null for a family-backed plan.</summary>
+    public IcCompilationIdentity? IcIdentity { get; private init; }
 }
 
 /// <summary>Typed report-classification projection retained by a metadata plan.</summary>
@@ -135,13 +149,10 @@ public sealed class MetadataPlanDefinition
         {
             MetadataPlanEntry first = _entries[0];
             if (_entries.Any(entry =>
-                    !ReferenceEquals(
-                        entry.FamilyDefinition,
-                        first.FamilyDefinition) ||
+                    !entry.HasSameSource(first) ||
                     !ReferenceEquals(entry.ImageMap, first.ImageMap) ||
                     entry.MemberId != first.MemberId ||
-                    !ReferenceEquals(entry.FullImageContext, fullImageContext) ||
-                    (fullImageContext is null && !ReferenceEquals(entry.ResolvedMap, first.ResolvedMap))))
+                    !ReferenceEquals(entry.FullImageContext, fullImageContext)))
             {
                 throw new ArgumentException(
                     "One metadata plan cannot mix family or map resolutions.",
@@ -149,6 +160,15 @@ public sealed class MetadataPlanDefinition
             }
         }
 
+        if (_entries.Any(entry => entry.IcContext is not null &&
+            (sourceIdentity?.IcIdentity != entry.IcContext.IcIdentity)))
+        {
+            throw new ArgumentException("IC metadata entries require their exact admitted source identity.", nameof(sourceIdentity));
+        }
+        if (sourceIdentity?.IcIdentity is not null && _entries.Any(static entry => entry.IcContext is null))
+        {
+            throw new ArgumentException("IC metadata sources cannot retain family-backed entries.", nameof(entries));
+        }
         if (fullImageContext is not null &&
             (_entries.Length != fullImageContext.View.MetadataBindings.Count ||
              _entries.Any(entry => !ReferenceEquals(entry.FullImageContext, fullImageContext))))

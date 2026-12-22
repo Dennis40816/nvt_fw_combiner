@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Contracts;
@@ -6,7 +7,7 @@ using NvtFwCombiner.Infrastructure.Contracts;
 namespace NvtFwCombiner.Infrastructure.Composition;
 
 /// <summary>One trusted parent input policy available to Saved Rule v2 narrowing.</summary>
-internal sealed record SavedRuleV2ParentInputPolicy(
+internal sealed partial record SavedRuleV2ParentInputPolicy(
     string SlotId,
     string Role,
     CompiledInputSlotCardinality Cardinality,
@@ -14,19 +15,26 @@ internal sealed record SavedRuleV2ParentInputPolicy(
 
 /// <summary>
 /// Immutable trusted-parent facts required before a Saved Rule v2 document may
-/// materialize a General Merge draft.
+/// materialize a Customized Merge draft.
 /// </summary>
-internal sealed record SavedRuleV2GeneralMergeAdmissionContext(
+internal sealed partial record SavedRuleV2GeneralMergeAdmissionContext(
     SavedRuleV2ParentBinding ParentBinding,
     string PromotionStage,
     IReadOnlyList<SavedRuleV2ParentInputPolicy> InputPolicies,
     IReadOnlyList<string> ValidationRuleIds,
     IReadOnlyList<string> ProcessorStageIds);
 
+/// <summary>One admitted rule with its checked source-slot references.</summary>
+internal sealed record SavedRuleV2AdmittedGeneralMergeRule(
+    string RuleId,
+    string RuleVersion,
+    IReadOnlyList<(JsonElement Fragment, string SourceSlotId)> Mappings);
+
 /// <summary>Result of complete schema and exact-parent admission.</summary>
 internal sealed record SavedCompositionRuleV2AdmissionResult(
     SavedRuleV2ParentBinding? ParentBinding,
     GeneralMergeOutputInitializer? Initializer,
+    SavedRuleV2AdmittedGeneralMergeRule? Rule,
     IReadOnlyList<SavedRuleValidationIssue> Issues)
 {
     internal bool IsValid =>
@@ -46,6 +54,17 @@ internal static partial class SavedCompositionRuleV2Admission
     {
         ArgumentNullException.ThrowIfNull(context);
         List<SavedRuleValidationIssue> issues = [];
+        ValidateUniqueProperties(root, "$", issues);
+        if (issues.Count == 0 && root.TryGetProperty("sourceExperienceId", out JsonElement source) &&
+            source.ValueKind == JsonValueKind.String && source.GetString() is { } id &&
+            GeneralMergeIds.ReadPersistedId(id) != id)
+        {
+            // Only the admission projection changes. The loader hashes the original document.
+            JsonObject rule = JsonNode.Parse(root.GetRawText())!.AsObject();
+            rule["sourceExperienceId"] = ExperienceIds.GeneralMerge;
+            root = JsonElement.Parse(rule.ToJsonString());
+        }
+
         if (!SavedCompositionRuleV2Schema.IsValid(root))
         {
             issues.Add(Issue(
@@ -54,10 +73,10 @@ internal static partial class SavedCompositionRuleV2Admission
                 "$"));
         }
 
-        ValidateUniqueProperties(root, "$", issues);
         if (issues.Count != 0)
         {
             return new SavedCompositionRuleV2AdmissionResult(
+                null,
                 null,
                 null,
                 issues);
@@ -65,13 +84,13 @@ internal static partial class SavedCompositionRuleV2Admission
 
         SavedRuleV2ParentBinding parentBinding =
             NormalizeParentBinding(root.GetProperty("parentBinding"));
-        GeneralMergeOutputInitializer initializer =
-            NormalizeInitializer(root.GetProperty("imageInitialization"));
-        if (parentBinding != context.ParentBinding)
+        GeneralMergeOutputInitializer? initializer =
+            NormalizeInitializer(root.GetProperty("imageInitialization"), issues);
+        if (!context.ParentTrust.Matches(parentBinding))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.V2ParentNarrowingInvalid,
-                "Saved Rule v2 parentBinding does not match the exact trusted General Merge parent.",
+                "Saved Rule v2 parentBinding does not match the exact trusted Customized Merge parent.",
                 "$.parentBinding"));
         }
 
@@ -79,40 +98,66 @@ internal static partial class SavedCompositionRuleV2Admission
         ValidateUniqueObjectIds(root, issues);
         ValidateSlotNarrowing(root, context, issues);
         ValidateParentReferences(root, context, issues);
-        ValidateSourceSlotReferences(root, context, issues);
-        ValidateAccessNarrowing(root, targetRegions: null, issues);
+        (JsonElement Fragment, string SourceSlotId)[] mappings =
+            ValidateSourceSlotReferences(root, context, issues);
+        ValidateAccessNarrowing(root, issues);
 
         return new SavedCompositionRuleV2AdmissionResult(
             parentBinding,
             initializer,
+            issues.Count == 0
+                ? new SavedRuleV2AdmittedGeneralMergeRule(
+                    root.GetProperty("ruleId").GetString()!,
+                    root.GetProperty("ruleVersion").GetString()!,
+                    mappings)
+                : null,
             issues);
     }
 
     private static SavedRuleV2ParentBinding NormalizeParentBinding(
         JsonElement parent)
     {
+        string profileId = parent.GetProperty("profileId").GetString()!;
+        string currentId = GeneralMergeIds.ReadPersistedId(profileId);
+        string bundleHash = parent.GetProperty("bundleContentHash").GetString()!;
+        string profileHash = parent.GetProperty("profileContentHash").GetString()!;
+        string familyHash = parent.GetProperty("familyContentHash").GetString()!;
+        // All three hashes identify one IC tree. Limit compatibility to this exact rename.
+        const string previous = "69eb8d333849c343893e3af687e9e411fc539d283bab03e4237b6255d29ac81b";
+        if (profileId != currentId && bundleHash == previous && profileHash == previous && familyHash == previous)
+        {
+            bundleHash = profileHash = familyHash = "74038a0f0bdaa8af962941e002a8945de70002ac288fd1cb060f1c5bce0f6756";
+        }
+
         return new SavedRuleV2ParentBinding(
             parent.GetProperty("bundleId").GetString()!,
             parent.GetProperty("bundleVersion").GetString()!,
-            parent.GetProperty("bundleContentHash").GetString()!,
-            parent.GetProperty("profileId").GetString()!,
+            bundleHash,
+            currentId,
             parent.GetProperty("profileVersion").GetString()!,
-            parent.GetProperty("profileContentHash").GetString()!,
+            profileHash,
             parent.GetProperty("familyId").GetString()!,
             parent.GetProperty("familyVersion").GetString()!,
-            parent.GetProperty("familyContentHash").GetString()!,
+            familyHash,
             parent.GetProperty("mapId").GetString()!);
     }
 
-    private static GeneralMergeOutputInitializer NormalizeInitializer(
-        JsonElement initialization)
+    private static GeneralMergeOutputInitializer? NormalizeInitializer(
+        JsonElement initialization,
+        List<SavedRuleValidationIssue> issues)
     {
-        long capacity = initialization.GetProperty("capacity").GetInt64();
-        byte fillByte = initialization.TryGetProperty(
-            "fillByte",
-            out JsonElement fill)
-            ? checked((byte)fill.GetInt32())
-            : GeneralMergeOutputInitializer.DefaultFillByte;
+        byte fillByte = GeneralMergeOutputInitializer.DefaultFillByte;
+        if (!initialization.GetProperty("capacity").TryGetInt64(out long capacity) ||
+            (initialization.TryGetProperty("fillByte", out JsonElement fill) &&
+             !fill.TryGetByte(out fillByte)))
+        {
+            issues.Add(Issue(
+                SavedRuleIssueCodes.RangeOverflow,
+                "Saved Rule v2 image initialization values cannot be read as supported integers.",
+                "$.imageInitialization"));
+            return null;
+        }
+
         return new GeneralMergeOutputInitializer(capacity, fillByte);
     }
 
@@ -325,11 +370,12 @@ internal static partial class SavedCompositionRuleV2Admission
         }
     }
 
-    private static void ValidateSourceSlotReferences(
+    private static (JsonElement Fragment, string SourceSlotId)[] ValidateSourceSlotReferences(
         JsonElement root,
         SavedRuleV2GeneralMergeAdmissionContext context,
         List<SavedRuleValidationIssue> issues)
     {
+        List<(JsonElement Fragment, string SourceSlotId)> mappings = [];
         var ruleSlots = root.GetProperty("slotTemplates")
             .EnumerateArray()
             .Select(static template =>
@@ -367,13 +413,15 @@ internal static partial class SavedCompositionRuleV2Admission
                     $"$.mappingFragments[{index}].sourceSlot"));
             }
 
+            mappings.Add((fragment, id));
             index++;
         }
+
+        return [.. mappings];
     }
 
     private static void ValidateAccessNarrowing(
         JsonElement root,
-        IReadOnlyDictionary<string, ByteRange>? targetRegions,
         List<SavedRuleValidationIssue> issues)
     {
         JsonElement envelope = root.GetProperty("accessEnvelope");
@@ -382,24 +430,12 @@ internal static partial class SavedCompositionRuleV2Admission
             .EnumerateArray()
             .Select(static item => item.GetString()!)
             .ToHashSet(StringComparer.Ordinal);
-        if (targetRegions is null &&
-            !allowedRegions.SetEquals([GeneralMergeIds.OutputRegionId]))
+        if (!allowedRegions.SetEquals([GeneralMergeIds.OutputRegionId]))
         {
             issues.Add(Issue(
                 SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                $"General Merge Saved Rule v2 accessEnvelope must close over only '{GeneralMergeIds.OutputRegionId}'.",
+                $"Customized Merge Saved Rule v2 accessEnvelope must close over only '{GeneralMergeIds.OutputRegionId}'.",
                 "$.accessEnvelope.allowedRegionIds"));
-        }
-        else if (targetRegions is not null)
-        {
-            foreach (string regionId in allowedRegions.Where(
-                         regionId => !targetRegions.ContainsKey(regionId)))
-            {
-                issues.Add(Issue(
-                    SavedRuleIssueCodes.V2ParentNarrowingInvalid,
-                    $"General Replace Saved Rule region '{regionId}' is not writable by its exact Parent.",
-                    "$.accessEnvelope.allowedRegionIds"));
-            }
         }
 
         JsonElement fragments = root.GetProperty("mappingFragments");
@@ -410,10 +446,7 @@ internal static partial class SavedCompositionRuleV2Admission
             string path = $"$.mappingFragments[{index}]";
             string targetRegionId =
                 fragment.GetProperty("targetRegionId").GetString()!;
-            bool parentAllowsTarget = targetRegions is null ||
-                targetRegions.ContainsKey(targetRegionId);
-            if (!allowedRegions.Contains(targetRegionId) ||
-                !parentAllowsTarget)
+            if (!allowedRegions.Contains(targetRegionId))
             {
                 issues.Add(Issue(
                     SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
@@ -435,31 +468,9 @@ internal static partial class SavedCompositionRuleV2Admission
             {
                 try
                 {
-                    if (targetRegions is not null &&
-                        targetRegions.TryGetValue(
-                            targetRegionId,
-                            out ByteRange targetRegion))
-                    {
-                        long offset = fragment
-                            .GetProperty("targetOffset")
-                            .GetInt64();
-                        ByteRange target = new(
-                            checked(targetRegion.Start + offset),
-                            length);
-                        if (!targetRegion.Contains(target))
-                        {
-                            issues.Add(Issue(
-                                SavedRuleIssueCodes.MappingRowTargetRegionUnsupported,
-                                $"General Replace Saved Rule target range is outside canonical region '{targetRegionId}'.",
-                                $"{path}.targetOffset"));
-                        }
-                    }
-
                     totalWriteBytes = checked(totalWriteBytes + length);
                 }
-                catch (Exception exception) when (
-                    exception is ArgumentOutOfRangeException or
-                    OverflowException)
+                catch (OverflowException)
                 {
                     issues.Add(Issue(
                         SavedRuleIssueCodes.RangeOverflow,

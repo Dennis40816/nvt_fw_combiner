@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -11,31 +11,39 @@ internal static class VerifiedBankReferenceInputs
     {
         return evidence is null || evidence.AddressSpaceId != bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId
             ? evidence
-            : new InputDiagnosticEvidence(evidence.AddressSpaceId,
-                evidence.ActualLength.HasValue ? referenceLength : null,
-                evidence.RequiredEndExclusive is { } end ? checked(bank.OutputRange.Start + end) : null,
-                evidence.SourceRange is { } range ? new ByteRange(checked(bank.OutputRange.Start + range.Start), range.Length) : null,
-                evidence.RepeatedByte);
+            : evidence.TranslateSource(evidence.AddressSpaceId, bank.OutputRange.Start, referenceLength);
+    }
+
+    internal static ByteRange? ProjectSourceRange(CompiledReferenceBank bank, string addressSpaceId, ByteRange? range)
+    {
+        return addressSpaceId == bank.LocalComposition.Plan.OutputInitialization.ReferenceSpaceId
+            ? InputDiagnosticEvidence.TranslateSourceRange(range, bank.OutputRange.Start)
+            : range;
     }
 
     internal static CompositionIssue? ProjectIssue(CompiledReferenceBank bank, CompositionIssue? issue)
     {
         return issue is null ? null : new CompositionIssue(issue.Code, $"{bank.BankId}: {issue.Message}",
-            $"{bank.BankId}/{issue.OperationId}", issue.Severity);
+            ProjectOperationId(bank, issue.OperationId), issue.Severity);
+    }
+
+    internal static string ProjectOperationId(CompiledReferenceBank bank, string? operationId)
+    {
+        return $"{bank.BankId}/{operationId}";
     }
 
     internal static void Add(CompiledComposition compilation, Dictionary<string, byte[]> inputs, List<CompositionIssue> issues)
     {
-        if (compilation.V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext context)
+        if (compilation.V2Details.Provenance.Context is not IPhysicalCompilationContext { BankReference: { } context })
         {
             return;
         }
 
         if (!inputs.TryGetValue(context.Reference.ArtifactId, out byte[]? reference) ||
-            reference.LongLength != context.Reference.LengthBytes || Hash(reference) != context.Reference.Sha256 ||
+            reference.LongLength != context.Reference.LengthBytes || CanonicalSha256.Compute(reference) != context.Reference.Sha256 ||
             context.Banks.Any(bank => inputs.ContainsKey(bank.Reference.ArtifactId)))
         {
-            issues.Add(new CompositionIssue("input.bank-reference.identity-mismatch",
+            issues.Add(new CompositionIssue(CompositionRunIssueCodes.BankReferenceIdentityMismatch,
                 "AB Replace requires the exact captured Reference and forbids supplied private bank inputs.", context.Reference.ArtifactId));
             return;
         }
@@ -43,19 +51,14 @@ internal static class VerifiedBankReferenceInputs
         foreach (CompiledReferenceBank bank in context.Banks)
         {
             byte[] slice = reference.AsSpan(checked((int)bank.OutputRange.Start), checked((int)bank.OutputRange.Length)).ToArray();
-            if (slice.LongLength != bank.Reference.LengthBytes || Hash(slice) != bank.Reference.Sha256)
+            if (slice.LongLength != bank.Reference.LengthBytes || CanonicalSha256.Compute(slice) != bank.Reference.Sha256)
             {
-                issues.Add(new CompositionIssue("input.bank-reference.slice-mismatch",
+                issues.Add(new CompositionIssue(CompositionRunIssueCodes.BankReferenceSliceMismatch,
                     $"Captured Reference slice no longer matches {bank.BankId}'s local compilation.", context.Reference.ArtifactId));
                 return;
             }
 
             inputs.Add(bank.Reference.ArtifactId, slice);
         }
-    }
-
-    private static string Hash(byte[] bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
     }
 }

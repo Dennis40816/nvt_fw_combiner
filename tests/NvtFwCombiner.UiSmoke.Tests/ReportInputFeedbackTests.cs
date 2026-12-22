@@ -46,17 +46,18 @@ public sealed class ReportInputFeedbackTests
             Assert.Equal(original.Code, row.Title);
             Assert.Equal(original.Severity, row.Severity);
             Assert.Equal(original.OperationId, row.Meta);
-            Assert.Equal(original.Message, row.CodeBlock);
+            Assert.Contains(original.Message, row.CodeBlock, StringComparison.Ordinal);
+            Assert.Contains(original.Code, row.CodeBlock, StringComparison.Ordinal);
             Assert.Equal((row.Title, row.Detail, row.Meta, row.CodeBlock),
                 (reopened.Title, reopened.Detail, reopened.Meta, reopened.CodeBlock));
-            Assert.Contains("Build", row.Detail, StringComparison.Ordinal);
+            Assert.NotEmpty(row.Detail);
             Assert.DoesNotContain(original.Code, row.Detail, StringComparison.Ordinal);
         }
         Assert.Equal(3, live.WarningCount);
         Assert.Equal(7, live.BlockingIssueCount);
         Assert.Equal(issues[3].Code, live.PrimaryIssue.Title);
         Assert.Equal(loaded.SummaryIssueDescriptions, live.SummaryIssueDescriptions);
-        Assert.Contains(chinese ? "TP 範圍疑似為填充值" : "TP range contains repeated data", live.SummaryIssueDescriptions, StringComparison.Ordinal);
+        Assert.Contains(chinese ? "TP 範圍包含重複資料。" : "The TP range contains repeated data.", live.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Contains(chinese ? "另有 5 項" : "+5 more", live.SummaryIssueDescriptions, StringComparison.Ordinal);
         Assert.Equal(6, live.SummaryIssueDescriptions.Split(Environment.NewLine).Length);
         Assert.DoesNotContain("UNIFORM_CONTENT_WARNING", live.SummaryIssueDescriptions, StringComparison.Ordinal);
@@ -74,8 +75,9 @@ public sealed class ReportInputFeedbackTests
             "Input range is a repeated-byte placeholder and cannot be used.", "tp-content-plausibility", "warning")]);
         var review = ReportReviewViewModel.FromJson(Json(source), "warning.json", language: language);
         Assert.True(review.HasWarningsWithoutBlockingIssues);
-        Assert.Equal(chinese ? "警告: TP 範圍疑似為填充值" : "Warning: TP range contains repeated data", review.SummaryIssueDescriptions);
-        Assert.Contains(chinese ? "此警告不會阻擋 Build" : "This warning does not block Build", review.NextStepDetail, StringComparison.Ordinal);
+        Assert.Equal(chinese ? "警告：TP 範圍包含重複資料。" : "Warning: The TP range contains repeated data.", review.SummaryIssueDescriptions);
+        Assert.Equal(ShellTextResources.For(language).Get("ReportFirstWarningAction"), review.NextStepDetail);
+        Assert.Equal(ShellTextResources.For(language).Get("InputIssueRepeatedDataDetail"), Assert.Single(review.Issues).Detail);
         Assert.DoesNotContain("cannot be used", review.NextStepDetail, StringComparison.Ordinal);
         Assert.Contains("cannot be used", Assert.Single(review.Issues).CodeBlock, StringComparison.Ordinal);
     }
@@ -87,8 +89,12 @@ public sealed class ReportInputFeedbackTests
         CompositionIssue[] issues = [new("OTHER", "Unknown raw message", "step", "warning"),
             new("TP_UNIFORM_CONTENT_WARNING", "Blocking raw message", "step", "error")];
         var review = ReportReviewViewModel.FromJson(Json(Report(issues)), "fallback.json");
-        Assert.Equal(issues.Select(static issue => issue.Message), review.Issues.Select(static issue => issue.Detail));
-        Assert.All(review.Issues, static row => Assert.False(row.HasCodeBlock));
+        Assert.All(review.Issues, row =>
+        {
+            Assert.Equal(ShellTextResources.Neutral.Format("ReportUnknownIssueHint", "step"), row.Detail);
+            Assert.True(row.HasCodeBlock);
+        });
+        Assert.All(issues, issue => Assert.Contains(review.Issues, row => row.CodeBlock.Contains(issue.Message, StringComparison.Ordinal)));
         Assert.Equal(1, review.WarningCount);
         Assert.Equal(1, review.BlockingIssueCount);
     }
@@ -102,7 +108,7 @@ public sealed class ReportInputFeedbackTests
             new("input.source-view.incomplete", "raw short input"),
             new("OTHER", "A custom finding"),
         ])), "mixed.json");
-        Assert.Equal(["Warning: TP range contains repeated data", "Error: Input is too short", "Error: A custom finding"],
+        Assert.Equal(["Warning: The TP range contains repeated data.", "Error: The selected BIN is too short.", "Error: " + ShellTextResources.Neutral.Get("ReportUnknownIssue")],
             review.SummaryIssueDescriptions.Split(Environment.NewLine));
         Assert.Equal(3, review.Issues.Count);
         Assert.Equal("input.source-view.incomplete", review.PrimaryIssue.Title);
@@ -120,24 +126,25 @@ public sealed class ReportInputFeedbackTests
         CompositionRunReport source = Report([new("TP_UNIFORM_CONTENT_WARNING", "Informational raw finding", severity: "info")]);
         var live = ReportReviewViewModel.FromReportCancellable(source, false, "live", null, null, language, TestContext.Current.CancellationToken);
         var loaded = ReportReviewViewModel.FromJson(Json(source), "info.json", language: language);
-        Assert.Equal(chinese ? "資訊: Informational raw finding" : "Info: Informational raw finding", loaded.SummaryIssueDescriptions);
+        Assert.Equal((chinese ? "資訊：" : "Info: ") + ShellTextResources.For(language).Get("ReportUnknownIssue"), loaded.SummaryIssueDescriptions);
         Assert.Equal(loaded.SummaryIssueDescriptions, live.SummaryIssueDescriptions);
         Assert.Equal(0, loaded.BlockingIssueCount);
         Assert.Equal(0, loaded.WarningCount);
         Assert.Equal(0, live.WarningCount);
         Assert.False(loaded.HasPrimaryIssue);
         Assert.Equal("✓", loaded.OutcomeIcon);
-        Assert.False(Assert.Single(loaded.Issues).HasCodeBlock);
+        Assert.True(Assert.Single(loaded.Issues).HasCodeBlock);
     }
 
     internal static CompositionRunReport Report(IReadOnlyList<CompositionIssue> issues,
-        IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null)
+        IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null,
+        CapabilityRunSummary? capability = null)
     {
         DateTimeOffset timestamp = new(2026, 9, 6, 0, 0, 0, TimeSpan.Zero);
         return new CompositionRunReport("feedback-test", "test-profile", "1.0.0", "NT51929",
             "standard-merge", "standard-merge", CompositionKind.Merge, timestamp, timestamp,
             [], [], [], issues, new OutputArtifactSummary("preview.bin", 0, new string('a', 64), committed: false),
-            inputDiagnostics: inputDiagnostics);
+            inputDiagnostics: inputDiagnostics, capability: capability);
     }
 
     internal static string Json(CompositionRunReport report)

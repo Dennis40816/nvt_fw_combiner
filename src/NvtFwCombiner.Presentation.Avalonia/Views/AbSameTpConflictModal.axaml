@@ -29,7 +29,7 @@
             Command="{Binding CancelAbSameTpConflictCommand}"
             Content="{Binding Text.OutputDeliveryCancelLabel}" />
         <Button
-            Classes="semanticAction action"
+            Classes="semanticAction secondary"
             AutomationProperties.Name="{Binding Text.AbSameTpKeepBLabel}"
             Command="{Binding KeepTpBForAbSameTpCommand}"
             Content="{Binding Text.AbSameTpKeepBLabel}" />

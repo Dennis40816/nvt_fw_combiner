@@ -31,7 +31,7 @@ public static partial class MemoryLayoutProjector
 
         foreach (CompiledInputSpaceBinding binding in inputContract.SpaceBindings)
         {
-            string? stateId = binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding
+            string stateId = binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding
                 ? ResolvePerBindingStateId(
                     binding.AddressSpaceId,
                     generalRows,
@@ -41,11 +41,6 @@ public static partial class MemoryLayoutProjector
                     !statesById.ContainsKey(binding.AddressSpaceId)
                         ? binding.SlotId
                         : binding.AddressSpaceId;
-            if (stateId is null)
-            {
-                continue;
-            }
-
             slotsBySpace.Add(binding.AddressSpaceId, stateId);
             CompiledInputSlotRequirement requirement = slotsById[binding.SlotId];
             if (!requirementsByStateId.TryAdd(stateId, requirement) &&
@@ -63,18 +58,13 @@ public static partial class MemoryLayoutProjector
     private static Dictionary<string, GeneralMappingDraftRow>? ResolveGeneralRows(
         AuthoringDraftState? draftState)
     {
-        GeneralMappingDraftState? mappings = draftState switch
-        {
-            GeneralMappingDraftState replace => replace,
-            GeneralMergeDraftState merge => merge.Mappings,
-            _ => null,
-        };
+        GeneralMappingDraftState? mappings = (draftState as GeneralMergeDraftState)?.Mappings;
         return mappings?.Rows.ToDictionary(
             static row => row.MappingId,
             StringComparer.Ordinal);
     }
 
-    private static string? ResolvePerBindingStateId(
+    private static string ResolvePerBindingStateId(
         string addressSpaceId,
         Dictionary<string, GeneralMappingDraftRow>? generalRows,
         Dictionary<string, CompositionOperation[]> operationsBySourceSpace,
@@ -103,22 +93,13 @@ public static partial class MemoryLayoutProjector
                 .Cast<GeneralMappingDraftRow>()
                 .DistinctBy(static row => row.MappingId, StringComparer.Ordinal),
         ];
-        if (rows.Length == 0)
+        return rows.Length switch
         {
-            return addressSpaceId;
-        }
-
-        GeneralMappingDraftRow[] fileRows =
-        [
-            .. rows.Where(static row =>
-                row.Source.Kind == GeneralMappingSourceKind.FileArtifact),
-        ];
-        return fileRows.Length == 0
-            ? null
-            : fileRows.Length == 1 && fileRows.Length == rows.Length
-                ? fileRows[0].MappingId
-                : throw new ArgumentException(
-                    "One compiled General input space must represent exactly one typed source row.",
-                    nameof(addressSpaceId));
+            0 => addressSpaceId,
+            1 => rows[0].MappingId,
+            _ => throw new ArgumentException(
+                "One compiled General input space must represent exactly one typed source row.",
+                nameof(addressSpaceId)),
+        };
     }
 }

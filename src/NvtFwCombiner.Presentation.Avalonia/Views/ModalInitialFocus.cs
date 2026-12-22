@@ -8,10 +8,19 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
 internal static class ModalInitialFocus
 {
+    /// <summary>How focus comes back to a control: with its ring only if it shows one now, so read this before focus leaves.</summary>
+    internal static NavigationMethod ReturnMethod(IInputElement? focused)
+    {
+        return focused is StyledElement { Classes: var classes } && classes.Contains(":focus-visible")
+            ? NavigationMethod.Directional
+            : NavigationMethod.Unspecified;
+    }
+
     internal static void Register(UserControl modal, Func<Control?> target)
     {
         Window? owner = null;
         Control? returnFocus = null;
+        NavigationMethod returnMethod = NavigationMethod.Unspecified;
         bool ownsFocus = false;
         int opening = 0;
         Visual[] visibilityHosts = [];
@@ -43,6 +52,7 @@ internal static class ModalInitialFocus
             }
             if (owner is not null || TopLevel.GetTopLevel(modal) is not Window window) { return; }
             Control? previous = window.FocusManager?.GetFocusedElement() as Control;
+            NavigationMethod previousMethod = ReturnMethod(previous);
             int request = ++opening;
             Dispatcher.UIThread.Post(() =>
             {
@@ -54,9 +64,10 @@ internal static class ModalInitialFocus
                 IInputElement? current = window.FocusManager?.GetFocusedElement();
                 if (!ReferenceEquals(current, previous) &&
                     (current is not Control focused || (!ReferenceEquals(focused, modal) && !modal.IsVisualAncestorOf(focused)))) { return; }
-                if (target()?.Focus(NavigationMethod.Tab) != true) { return; }
+                if (target()?.Focus() != true) { return; }
                 owner = window;
                 returnFocus = previous;
+                returnMethod = previousMethod;
                 ownsFocus = true;
                 window.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
             }, DispatcherPriority.Input);
@@ -72,6 +83,7 @@ internal static class ModalInitialFocus
         {
             if (owner is not { } window) { return; }
             Control? previous = returnFocus;
+            NavigationMethod method = returnMethod;
             bool restore = ownsFocus;
             int request = opening;
             window.RemoveHandler(InputElement.GotFocusEvent, TrackFocus);
@@ -90,7 +102,7 @@ internal static class ModalInitialFocus
                 if (current is null || (current is Control control &&
                     (ReferenceEquals(control, modal) || modal.IsVisualAncestorOf(control))))
                 {
-                    _ = previous.Focus(NavigationMethod.Tab);
+                    _ = previous.Focus(method);
                 }
             }, DispatcherPriority.Input);
         }

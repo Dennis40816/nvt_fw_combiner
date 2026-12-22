@@ -9,6 +9,7 @@ public sealed class PresentationCompositionServices
         IStandardMergeAuthoring standardMergeAuthoring,
         IAbMergeAuthoring abMergeAuthoring,
         IGeneralAuthoring generalAuthoring,
+        ISavedRuleAuthoring savedRuleAuthoring,
         ICtrlRamAuthoring ctrlRamAuthoring,
         IFirmwareInspection firmwareInspection,
         ICompositionOutputNaming outputNaming,
@@ -21,6 +22,7 @@ public sealed class PresentationCompositionServices
             throw new ArgumentNullException(nameof(abMergeAuthoring));
         GeneralAuthoring = generalAuthoring ??
             throw new ArgumentNullException(nameof(generalAuthoring));
+        SavedRuleAuthoring = savedRuleAuthoring ?? throw new ArgumentNullException(nameof(savedRuleAuthoring));
         CtrlRamAuthoring = ctrlRamAuthoring ??
             throw new ArgumentNullException(nameof(ctrlRamAuthoring));
         FirmwareInspection = firmwareInspection ?? throw new ArgumentNullException(nameof(firmwareInspection));
@@ -37,8 +39,11 @@ public sealed class PresentationCompositionServices
     /// <summary>Canonical AB Merge authoring.</summary>
     public IAbMergeAuthoring AbMergeAuthoring { get; }
 
-    /// <summary>Canonical General Merge and General Replace authoring.</summary>
+    /// <summary>Canonical General Merge authoring.</summary>
     public IGeneralAuthoring GeneralAuthoring { get; }
+
+    /// <summary>Saved Rule inspection and encoding against the active catalog.</summary>
+    public ISavedRuleAuthoring SavedRuleAuthoring { get; }
 
     /// <summary>Canonical CtrlRAM Replace authoring.</summary>
     public ICtrlRamAuthoring CtrlRamAuthoring { get; }
@@ -52,20 +57,11 @@ public sealed class PresentationCompositionServices
     /// <summary>Preview and build execution.</summary>
     public ICompositionExecution Execution { get; }
 
-    internal PresentationCompositionServices WithFirmwareInspection(
-        IFirmwareInspection firmwareInspection)
+    internal PresentationCompositionServices WithFirmwareInspection(IFirmwareInspection firmwareInspection)
     {
-        ArgumentNullException.ThrowIfNull(firmwareInspection);
         return ReferenceEquals(FirmwareInspection, firmwareInspection)
             ? this
-            : new PresentationCompositionServices(
-                Capabilities,
-                StandardMergeAuthoring,
-                AbMergeAuthoring,
-                GeneralAuthoring,
-                CtrlRamAuthoring,
-                firmwareInspection,
-                OutputNaming,
-                Execution);
+            : new(Capabilities, StandardMergeAuthoring, AbMergeAuthoring, GeneralAuthoring,
+                SavedRuleAuthoring, CtrlRamAuthoring, firmwareInspection, OutputNaming, Execution);
     }
 }

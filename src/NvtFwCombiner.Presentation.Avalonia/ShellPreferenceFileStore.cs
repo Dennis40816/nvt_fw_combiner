@@ -1,6 +1,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using static Nvt.Core.Persistence.LocalJsonDocument;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
@@ -14,11 +15,11 @@ public static class ShellPreferenceFileStore
     /// <summary>Gets the preference path inside the host-composed local-state directory.</summary>
     internal static string PathIn(string localStateDirectory)
     {
-        return LocalJsonDocument.GetPath(localStateDirectory, PreferencesFileName);
+        return GetPath(localStateDirectory, PreferencesFileName);
     }
 
     /// <summary>Loads a bounded preference snapshot without blocking framework initialization.</summary>
-    internal static async Task<ShellPreferenceSnapshot> LoadAsync(ILocalFileStore files, string path)
+    internal static async Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> LoadAsync(ILocalFileStore files, string path)
     {
         ArgumentNullException.ThrowIfNull(files);
         try
@@ -26,20 +27,25 @@ public static class ShellPreferenceFileStore
             ShellPreferenceFile? file = await files.ReadAsync(
                     path,
                     MaximumPreferencesFileBytes,
-                    LocalJsonDocument.DeserializeAsync<ShellPreferenceFile>,
+                    DeserializeAsync<ShellPreferenceFile>,
                     CancellationToken.None)
                 .ConfigureAwait(false);
-            return file is { SchemaVersion: SchemaVersion, Preferences: { } entry }
+            ShellPreferenceSnapshot snapshot = file is { SchemaVersion: SchemaVersion, Preferences: { } entry }
                 ? new(
                     entry.Theme ?? string.Empty,
                     entry.Language ?? string.Empty,
                     entry.IsReducedMotionEnabled,
                     entry.ExpandInputDetailsByDefault)
                 : ShellPreferenceSnapshot.Default;
+            return (snapshot, null);
+        }
+        catch (LocalFileNotFoundException)
+        {
+            return (ShellPreferenceSnapshot.Default, null);
         }
         catch (Exception exception) when (exception is LocalFileReadException or JsonException or NotSupportedException)
         {
-            return ShellPreferenceSnapshot.Default;
+            return (ShellPreferenceSnapshot.Default, exception.Message);
         }
     }
 
@@ -63,7 +69,7 @@ public static class ShellPreferenceFileStore
                             preferences.Language,
                             preferences.IsReducedMotionEnabled,
                             preferences.ExpandInputDetailsByDefault)),
-                    LocalJsonDocument.Options),
+                    CreateOptions()),
                 cancellationToken)
             .ConfigureAwait(false);
     }

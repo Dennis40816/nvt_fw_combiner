@@ -20,7 +20,7 @@ param(
 
     [switch]$RequirePreloadLifecycle,
 
-    [ValidateScript({ [StringComparer]::Ordinal.Equals($_, 'prebuilt') -or [StringComparer]::Ordinal.Equals($_, 'json') })]
+    [ValidateScript({ [StringComparer]::Ordinal.Equals($_, 'prebuilt') -or [StringComparer]::Ordinal.Equals($_, 'json') -or [StringComparer]::Ordinal.Equals($_, 'embedded-ic') })]
     [string]$RequireAdmissionSource = ''
 )
 
@@ -133,10 +133,16 @@ function Get-MetricSummary {
         $sorted[$middle]
     }
 
+    # Nearest rank selects sorted[Ceiling(p * count) - 1].
+    # With five scored runs, P95 and P99 both equal the maximum.
     return [ordered]@{
         minimum = [Math]::Round($sorted[0], 3)
         median = [Math]::Round($median, 3)
         maximum = [Math]::Round($sorted[-1], 3)
+        scoredRuns = $sorted.Count
+        p50 = [Math]::Round($sorted[[int][Math]::Ceiling(0.50 * $sorted.Count) - 1], 3)
+        p95 = [Math]::Round($sorted[[int][Math]::Ceiling(0.95 * $sorted.Count) - 1], 3)
+        p99 = [Math]::Round($sorted[[int][Math]::Ceiling(0.99 * $sorted.Count) - 1], 3)
     }
 }
 
@@ -493,8 +499,8 @@ function New-StartupSampleEvidence {
         @($Trace.stages).Count -eq 0) {
         throw 'The application wrote an unsupported or empty startup trace.'
     }
-    if ($RequiredAdmissionSource -ne '' -and -not (Test-OrdinalValue -Value $RequiredAdmissionSource -Allowed @('prebuilt', 'json'))) {
-        throw 'Admission source must be exactly prebuilt or json.'
+    if ($RequiredAdmissionSource -ne '' -and -not (Test-OrdinalValue -Value $RequiredAdmissionSource -Allowed @('prebuilt', 'json', 'embedded-ic'))) {
+        throw 'Admission source must be exactly prebuilt, json or embedded-ic.'
     }
     $RequireLifecycle = $RequireLifecycle -or $RequiredAdmissionSource -ne ''
     $preloadLifecycle = Get-PreloadLifecycleEvidence -Trace $Trace -Required $RequireLifecycle

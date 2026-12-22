@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;
@@ -32,18 +33,18 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             "tp-a-input",
             "t05-d06");
 
-        byte[] abBytes = GoldenFileIo.ReadAllBytes(expectedPath);
+        byte[] abBytes = File.ReadAllBytes(expectedPath);
         byte[] baseBytes = abBytes[..0x40000];
-        byte[] tpBytes = GoldenFileIo.ReadAllBytes(tpPath);
-        GoldenAssert.AssertHashEqualsGolden("e257e734a63d0d8a0e471bc7b541366578b9b56c94dd914197508d5af1127c12", Convert.ToHexString(SHA256.HashData(baseBytes)).ToLowerInvariant(), "SHA-256"
-
-);
+        byte[] tpBytes = File.ReadAllBytes(tpPath);
+        Assert.Equal(
+            "e257e734a63d0d8a0e471bc7b541366578b9b56c94dd914197508d5af1127c12",
+            Convert.ToHexString(SHA256.HashData(baseBytes)).ToLowerInvariant());
         AssertSameBytes(baseBytes, tpBytes, 0x1FC00, 0x1F90);
         AssertSameBytes(baseBytes, tpBytes, 0x21B90, 0x4A00);
         AssertSameBytes(baseBytes, tpBytes, 0x26590, 0x1960);
 
         ExternalCombinerToolManifest manifest = LoadManifest(
-            Path.Combine(toolRoot, "legacy-combiner", "1.13.0", "manifest.json"));
+            Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(
             "NT51929",
             out LegacyCombinerPostbuildProfile? profile));
@@ -59,11 +60,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-nt51929-ab-evidence-{Guid.NewGuid():N}");
         try
         {
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 new ExternalCombinerToolRegistry([manifest]),
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+                runtimeDeployment: null);
             byte[] output = await RunPostbuildProcessorAsync(
                 processor,
                 profile!,
@@ -88,6 +91,6 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
     private static void AssertSameBytes(byte[] left, byte[] right, int start, int length)
     {
-        GoldenAssert.AssertEqualsGolden(left.AsSpan(start, length), right.AsSpan(start, length), "firmware image");
+        Assert.True(left.AsSpan(start, length).SequenceEqual(right.AsSpan(start, length)));
     }
 }

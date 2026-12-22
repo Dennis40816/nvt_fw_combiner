@@ -12,24 +12,18 @@ internal sealed partial class FirmwareSlotViewModel
         "M6,5 L14,5 L15,6 L15,14 L14,15 L6,15 L5,14 L5,6 Z M8,8 L12,8 L12,12 L8,12 Z M8,2 L8,5 M12,2 L12,5 M8,15 L8,18 M12,15 L12,18 M2,8 L5,8 M2,12 L5,12 M15,8 L18,8 M15,12 L18,12";
     private const string BinIconPathData =
         "M5,3 L15,3 L15,17 L5,17 Z M7,7 L13,7 M7,10 L13,10 M7,13 L11,13";
-    public string SlotIconPathData => SlotKind switch
-    {
-        FirmwareSlotKind.Unknown => BinIconPathData,
-        FirmwareSlotKind.Base => BaseIconPathData,
-        FirmwareSlotKind.Dp => DpIconPathData,
-        FirmwareSlotKind.Tp => TpIconPathData,
-        FirmwareSlotKind.CtrlRam => CtrlRamIconPathData,
-        _ => BinIconPathData,
-    };
 
-    public string SlotIconTooltip => SlotKind switch
-    {
-        FirmwareSlotKind.Unknown => "BIN input",
-        FirmwareSlotKind.Base => "Reference firmware input",
-        FirmwareSlotKind.Dp => "DP BIN",
-        FirmwareSlotKind.Tp => "TP BIN",
-        FirmwareSlotKind.CtrlRam => "CtrlRAM BIN",
-        _ => "BIN input",
-    };
+    public string SlotIconPathData => SlotIcon.PathData;
 
+    public string SlotIconTooltip => SlotIcon.Tooltip;
+
+    private (string PathData, string Tooltip) SlotIcon => SlotKind switch
+    {
+        FirmwareSlotKind.Unknown => (BinIconPathData, "BIN input"),
+        FirmwareSlotKind.Base => (BaseIconPathData, "Reference firmware input"),
+        FirmwareSlotKind.Dp => (DpIconPathData, "DP BIN"),
+        FirmwareSlotKind.Tp => (TpIconPathData, "TP BIN"),
+        FirmwareSlotKind.CtrlRam => (CtrlRamIconPathData, "CtrlRAM BIN"),
+        _ => (BinIconPathData, "BIN input"),
+    };
 }

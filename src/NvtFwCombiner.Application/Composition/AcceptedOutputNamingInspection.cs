@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -19,7 +20,14 @@ public sealed class AcceptedOutputNamingInspection
         MetadataInspectionSnapshot snapshot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(routeId);
-        ValidateFingerprint(compilationFingerprint, nameof(compilationFingerprint));
+        ArgumentException.ThrowIfNullOrWhiteSpace(compilationFingerprint);
+        if (!CanonicalSha256.IsValid(compilationFingerprint))
+        {
+            throw new ArgumentException(
+                "Compilation fingerprint must be 64 lowercase hexadecimal characters.",
+                nameof(compilationFingerprint));
+        }
+
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(snapshot);
         if (snapshot.ResolutionToken != plan.ResolutionToken)
@@ -58,13 +66,13 @@ public sealed class AcceptedOutputNamingInspection
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentOutOfRangeException.ThrowIfNegative(currentAuthoringRevision);
         ArgumentNullException.ThrowIfNull(currentArtifacts);
-        CapabilityPublicationCoherence.ValidateResolved(capability);
-        FirmwareArtifactPayload[] artifacts = [.. currentArtifacts];
-        return !MetadataInspectionPublicationGate.IsCurrent(
+        return capability.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly
+            ? throw new ArgumentException("Input inspection compilations cannot accept output naming.", nameof(capability))
+            : !MetadataInspectionPublicationGate.IsCurrent(
                    snapshot,
                    capability.MetadataPlan,
                    currentAuthoringRevision,
-                   artifacts)
+                   currentArtifacts)
             ? throw new ArgumentException(
                 "Output naming inspection must match the current capability publication, authoring revision, and immutable artifacts.",
                 nameof(snapshot))
@@ -82,30 +90,14 @@ public sealed class AcceptedOutputNamingInspection
     public static AcceptedOutputNamingInspection Accept(ActiveSessionSnapshot session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ResolvedCapability capability = session.HasCurrentInputInspection
-            ? session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) ??
-                throw new InvalidOperationException(
-                    "Output naming requires the exact inspected session capability.")
-            : throw new InvalidOperationException(
-                "Output naming requires one current complete input inspection.");
+        ResolvedCapability capability = session.CurrentInputCapability ??
+            throw new InvalidOperationException("Output naming requires one current complete input inspection.");
         MetadataInspectionSnapshot snapshot = session.MetadataInspection ??
             throw new InvalidOperationException(
                 "Output naming requires the canonical session metadata inspection.");
-        FirmwareArtifactPayload[] artifacts =
-        [
-            .. session.InputSlotStatuses.Select(status =>
-            {
-                ReadOnlyMemory<byte> bytes = status.AcceptedBytes ??
-                    throw new InvalidOperationException(
-                        $"Output naming input '{status.AddressSpaceId}' has no accepted bytes.");
-                return new FirmwareArtifactPayload(status.AddressSpaceId, bytes.Span);
-            }),
-        ];
-        return Accept(
-            capability,
-            snapshot,
-            session.AuthoringRevision.Value,
-            artifacts);
+        return Accept(capability, snapshot, session.AuthoringRevision.Value,
+            session.InputSlotStatuses.Select(static status =>
+                new FirmwareArtifactPayload(status.AddressSpaceId, status.AcceptedByteArray)));
     }
 
     /// <summary>
@@ -121,15 +113,18 @@ public sealed class AcceptedOutputNamingInspection
                 "Output naming requires one exact session capability.");
         CompiledOutputNameRendererKind renderer = capability.CompiledComposition
             .V2Details.OutputNamingRequirement.RendererKind;
-        return renderer is not (
+        bool usesLdc = renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
+            session.InputSlotStatuses.Any(static status => status.AddressSpaceId == CompositionAddressSpaceIds.LdcInput);
+        if (!usesLdc && renderer is not (
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1)
-                ? null
-                : new AcceptedOutputNamingPublication(
-                    Accept(session),
-                    OutputNamingAdmissionIdentity.Capture(
-                        capability,
-                        session.AuthoringRevision.Value));
+            CompiledOutputNameRendererKind.TpFirmwareV1))
+        {
+            return null;
+        }
+
+        AcceptedOutputNamingInspection inspection = Accept(session);
+        return new AcceptedOutputNamingPublication(inspection, new OutputNamingAdmissionIdentity(
+            inspection.RouteId, inspection.CompilationFingerprint, inspection.ResolutionToken, inspection.AuthoringRevision));
     }
 
     /// <summary>Stable exact route of the accepted capability publication.</summary>
@@ -156,20 +151,12 @@ public sealed class AcceptedOutputNamingInspection
     {
         ArgumentNullException.ThrowIfNull(inputSummaries);
         Dictionary<string, InputArtifactSummary> summaries;
+        Dictionary<string, FirmwareArtifactIdentity> identities;
         try
         {
             summaries = inputSummaries.ToDictionary(
                 static summary => summary.AddressSpaceId,
                 StringComparer.Ordinal);
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-
-        Dictionary<string, FirmwareArtifactIdentity> identities;
-        try
-        {
             identities = Snapshot.ArtifactIdentities.ToDictionary(
                 static identity => identity.ArtifactId,
                 StringComparer.Ordinal);
@@ -273,18 +260,6 @@ public sealed class AcceptedOutputNamingInspection
             (summary.ExecutionSnapshot is { } executionSnapshot &&
              identity.LengthBytes == executionSnapshot.AcceptedSize &&
              StringComparer.Ordinal.Equals(identity.Sha256, executionSnapshot.AcceptedSha256));
-    }
-
-    private static void ValidateFingerprint(string value, string parameterName)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        if (value.Length != 64 || value.Any(static character =>
-                character is not (>= '0' and <= '9') and not (>= 'a' and <= 'f')))
-        {
-            throw new ArgumentException(
-                "Compilation fingerprint must be 64 lowercase hexadecimal characters.",
-                parameterName);
-        }
     }
 }
 

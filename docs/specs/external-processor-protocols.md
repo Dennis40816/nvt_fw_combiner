@@ -8,7 +8,7 @@ This document expands the safety contract summarized in `SPEC.md` section 9. Ver
 | --- | --- | --- |
 | Python CRC worker Protocol 1.0 | Implemented prototype | Pure CRC calculation; no file mutation |
 | Staged transform Protocol 2.x | Reserved concept | Host-created staging copy mutation with independent diff |
-| External Combiner runner | Staged adapter for approved Combiner 1.13.0 CtrlRAM postbuild; parity remains profile/golden-gated | Approved legacy `combiner.exe` CRC/header transform |
+| External Combiner runner | Staged adapter for approved Combiner 1.14.0 CtrlRAM postbuild; parity remains profile/golden-gated | Approved legacy `combiner.exe` CRC/header transform |
 
 ## Process and Filesystem Safety
 

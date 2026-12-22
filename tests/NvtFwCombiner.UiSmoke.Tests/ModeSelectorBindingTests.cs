@@ -22,7 +22,7 @@ public sealed class ModeSelectorBindingTests
     [AvaloniaFact]
     public async Task FirstReplaceSelectionRendersRowsWithoutOpeningReport()
     {
-        using var workspace = NvtFwCombiner.TestSupport.TempWorkspace.Create();
+        using var workspace = TestSupport.TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateViewModelAsync();
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51927";
@@ -62,7 +62,7 @@ public sealed class ModeSelectorBindingTests
 
     /// <summary>A real user interaction on the production Merge selector publishes AB Code once.</summary>
     [AvaloniaFact]
-    public async Task ProductionMergeModeSelectorPointerSelectionPublishesAbCodeOnce()
+    public async Task ProductionMergeModeSelectorListsCustomizedAndPublishesAbCodeOnce()
     {
         MainWindowViewModel viewModel = await CreateViewModelAsync();
         viewModel.ShowMergeCommand.Execute(null);
@@ -88,8 +88,7 @@ public sealed class ModeSelectorBindingTests
                 window.GetVisualDescendants().OfType<ComboBox>(),
                 candidate => candidate.IsVisible && ReferenceEquals(candidate.DataContext, viewModel.Merge));
             Assert.Equal(ExperienceIds.StandardMerge, selector.SelectedItem);
-            Assert.DoesNotContain(ExperienceIds.GeneralMerge, selector.Items.Cast<string>());
-            Assert.Contains(ExperienceIds.GeneralMerge, viewModel.Merge.MergeModeChoices);
+            Assert.Equal(["standard-merge", "ab-merge", "customized-merge"], selector.Items.Cast<string>());
             object? originalItemsSource = selector.ItemsSource;
             Assert.NotNull(originalItemsSource);
             int modeActivityCount = viewModel.MessageCenter.ActivityItems.Count(static item =>
@@ -121,9 +120,7 @@ public sealed class ModeSelectorBindingTests
             ComboBox replaceSelector = Assert.Single(
                 window.GetVisualDescendants().OfType<ComboBox>(),
                 candidate => candidate.IsEffectivelyVisible && ReferenceEquals(candidate.DataContext, viewModel.Replace));
-            Assert.DoesNotContain(ExperienceIds.GeneralReplace, replaceSelector.Items.Cast<string>());
-            Assert.Contains(ExperienceIds.CtrlRamReplace, replaceSelector.Items.Cast<string>());
-            Assert.Contains(ExperienceIds.GeneralReplace, viewModel.Replace.ReplaceModeChoices);
+            Assert.Equal(ExperienceIds.CtrlRamReplace, Assert.Single(replaceSelector.Items.Cast<string>()));
         }
         finally
         {
@@ -178,138 +175,13 @@ public sealed class ModeSelectorBindingTests
             nameof(MergePresentationViewModel.Inspection),
             nameof(MergePresentationViewModel.IsAbCodeMergeModeSelected),
             nameof(MergePresentationViewModel.MergeOutputFileName),
-            nameof(MergePresentationViewModel.MergeMemorySummary),
+            nameof(MergePresentationViewModel.ModeEvidence),
             nameof(MergePresentationViewModel.StandardMergeSupportSummary));
         AssertHiddenReplaceContextWasNotPublished(replaceChanges);
+        Assert.NotNull(viewModel.Replace.OutputLayout.Current.Panel);
         Assert.Equal(
             1,
             workflowChanges.Count(change => change == nameof(WorkflowSessionPresentationViewModel.IcChoices)));
-    }
-
-    /// <summary>The first Replace selection remains accepted without replacing its choices mid-event.</summary>
-    [AvaloniaFact]
-    public async Task FirstReplaceModeSelectionAfterPageEntryRemainsSelected()
-    {
-        MainWindowViewModel viewModel = await CreateViewModelAsync();
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        ComboBox selector = BindReplaceModeSelector(viewModel);
-        viewModel.MessageCenter.ToggleDebugActivityCommand.Execute(null);
-        int modeActivityCount = viewModel.MessageCenter.ActivityItems.Count(static item =>
-            item.Title == "Mode selected");
-        object? originalItemsSource = selector.ItemsSource;
-        Assert.NotNull(originalItemsSource);
-        var mergeChanges = new List<string>();
-        var replaceChanges = new List<string>();
-        var workflowChanges = new List<string>();
-        Track(viewModel.Merge, mergeChanges);
-        Track(viewModel.Replace, replaceChanges);
-        Track(viewModel.WorkflowSession, workflowChanges);
-
-        selector.SelectedItem = ExperienceIds.GeneralReplace;
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Same(originalItemsSource, selector.ItemsSource);
-        Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
-        Assert.Equal(ExperienceIds.GeneralReplace, selector.SelectedItem);
-        Assert.Equal(modeActivityCount + 1, viewModel.MessageCenter.ActivityItems.Count(static item =>
-            item.Title == "Mode selected"));
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceModeChoices), replaceChanges);
-        AssertPublishedExactlyOnce(
-            replaceChanges,
-            nameof(ReplacePresentationViewModel.SelectedReplaceMode),
-            nameof(ReplacePresentationViewModel.Inspection),
-            nameof(ReplacePresentationViewModel.IsGeneralReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceOutputFileName),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary),
-            nameof(ReplacePresentationViewModel.SelectedReplaceWorkflowReadiness),
-            nameof(ReplacePresentationViewModel.SelectedReplaceModeEvidenceLabel));
-        AssertHiddenMergeContextWasNotPublished(mergeChanges);
-        Assert.DoesNotContain(nameof(WorkflowSessionPresentationViewModel.IcChoices), workflowChanges);
-
-        viewModel.WorkflowSession.SelectedIc = string.Empty;
-        Dispatcher.UIThread.RunJobs();
-        originalItemsSource = selector.ItemsSource;
-        mergeChanges.Clear();
-        replaceChanges.Clear();
-        workflowChanges.Clear();
-
-        selector.SelectedItem = ExperienceIds.CtrlRamReplace;
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Same(originalItemsSource, selector.ItemsSource);
-        Assert.Equal(ExperienceIds.CtrlRamReplace, viewModel.Replace.SelectedReplaceMode);
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceModeChoices), replaceChanges);
-        AssertPublishedExactlyOnce(
-            replaceChanges,
-            nameof(ReplacePresentationViewModel.SelectedReplaceMode),
-            nameof(ReplacePresentationViewModel.Inspection),
-            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceOutputFileName),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary));
-        AssertHiddenMergeContextWasNotPublished(mergeChanges);
-        Assert.DoesNotContain(nameof(WorkflowSessionPresentationViewModel.IcChoices), workflowChanges);
-    }
-
-    /// <summary>A retained CtrlRAM Base projection is prepared silently before one page publication.</summary>
-    [AvaloniaFact]
-    public async Task CtrlRamModeSelectionWithRetainedBaseInspectionPublishesPageContextOnce()
-    {
-        using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
-        MainWindowViewModel viewModel = await CreateViewModelAsync();
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-        await viewModel.WorkflowSession.SetSlotFileAsync(
-            CompositionSlotIds.ReplaceBase,
-            basePath,
-            TestContext.Current.CancellationToken);
-        await viewModel.Replace.Inspection.ActiveTask.WaitAsync(
-            TimeSpan.FromSeconds(15),
-            TestContext.Current.CancellationToken);
-        Assert.NotNull(viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection);
-        string alternateMode = viewModel.Replace.ReplaceModeChoices.First(mode =>
-            mode != ExperienceIds.CtrlRamReplace);
-        viewModel.Replace.SelectedReplaceMode = alternateMode;
-        var replaceChanges = new List<string>();
-        Track(viewModel.Replace, replaceChanges);
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-
-        AssertPublishedExactlyOnce(
-            replaceChanges,
-            nameof(ReplacePresentationViewModel.SelectedReplaceMode),
-            nameof(ReplacePresentationViewModel.Inspection),
-            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary),
-            nameof(ReplacePresentationViewModel.IsReplaceCoverageGrouped));
-    }
-
-    /// <summary>A selected CtrlRAM Base awaiting inspection does not publish during preparation.</summary>
-    [AvaloniaFact]
-    public async Task CtrlRamModeSelectionWithBaseAwaitingInspectionPublishesPageContextOnce()
-    {
-        MainWindowViewModel viewModel = await CreateViewModelAsync();
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        string alternateMode = viewModel.Replace.ReplaceModeChoices.First(mode =>
-            mode != ExperienceIds.CtrlRamReplace);
-        viewModel.Replace.SelectedReplaceMode = alternateMode;
-        viewModel.Replace.ReplaceBaseSlot.FilePath = "C:\\pending-base.bin";
-        var replaceChanges = new List<string>();
-        Track(viewModel.Replace, replaceChanges);
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-
-        Assert.Null(viewModel.Replace.ReplaceBaseSlot.CurrentInspectionProjection);
-        AssertPublishedExactlyOnce(
-            replaceChanges,
-            nameof(ReplacePresentationViewModel.SelectedReplaceMode),
-            nameof(ReplacePresentationViewModel.Inspection),
-            nameof(ReplacePresentationViewModel.IsCtrlRamReplaceModeSelected),
-            nameof(ReplacePresentationViewModel.ReplaceMemorySummary),
-            nameof(ReplacePresentationViewModel.IsReplaceCoverageGrouped));
     }
 
     /// <summary>Merge and Replace retain independent modes during repeated page activation.</summary>
@@ -326,7 +198,7 @@ public sealed class ModeSelectorBindingTests
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         ComboBox replaceSelector = BindReplaceModeSelector(viewModel);
-        replaceSelector.SelectedItem = ExperienceIds.GeneralReplace;
+        replaceSelector.SelectedItem = ExperienceIds.CtrlRamReplace;
         Dispatcher.UIThread.RunJobs();
 
         for (int transition = 0; transition < 100; transition++)
@@ -339,11 +211,11 @@ public sealed class ModeSelectorBindingTests
             viewModel.ShowReplaceCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(ShellPage.Replace, viewModel.SelectedPage);
-            Assert.Equal(ExperienceIds.GeneralReplace, replaceSelector.SelectedItem);
+            Assert.Equal(ExperienceIds.CtrlRamReplace, replaceSelector.SelectedItem);
         }
 
         Assert.Equal(ExperienceIds.AbMerge, viewModel.Merge.SelectedMergeMode);
-        Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
+        Assert.Equal(ExperienceIds.CtrlRamReplace, viewModel.Replace.SelectedReplaceMode);
     }
 
     private static Task<MainWindowViewModel> CreateViewModelAsync()
@@ -360,7 +232,7 @@ public sealed class ModeSelectorBindingTests
             ItemsControl.ItemsSourceProperty,
             new Binding(nameof(MergePresentationViewModel.MergeModeChoices)));
         _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
+            Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
             new Binding(nameof(MergePresentationViewModel.SelectedMergeMode))
             {
                 Mode = BindingMode.TwoWay,
@@ -376,7 +248,7 @@ public sealed class ModeSelectorBindingTests
             ItemsControl.ItemsSourceProperty,
             new Binding("WorkflowSession.IcChoices"));
         _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
+            Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
             new Binding("WorkflowSession.SelectedIc")
             {
                 Mode = BindingMode.TwoWay,
@@ -392,7 +264,7 @@ public sealed class ModeSelectorBindingTests
             ItemsControl.ItemsSourceProperty,
             new Binding(nameof(ReplacePresentationViewModel.ReplaceModeChoices)));
         _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
+            Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
             new Binding(nameof(ReplacePresentationViewModel.SelectedReplaceMode))
             {
                 Mode = BindingMode.TwoWay,
@@ -454,28 +326,6 @@ public sealed class ModeSelectorBindingTests
             propertyName => Assert.Equal(1, changes.Count(change => change == propertyName)));
     }
 
-    private static void AssertHiddenMergeContextWasNotPublished(IReadOnlyCollection<string> changes)
-    {
-        string[] allowedCommandStateChanges =
-        [
-            nameof(MergePresentationViewModel.CanBuildMerge),
-            nameof(MergePresentationViewModel.PrimaryBuildBlocker),
-            nameof(MergePresentationViewModel.BuildAvailability),
-            nameof(MergePresentationViewModel.MergeReadinessStatus),
-        ];
-
-        // The complete blocker list and its primary projection share one readiness notification.
-        Assert.Equal(changes.Count(name => name == nameof(MergePresentationViewModel.PrimaryBuildBlocker)),
-            changes.Count(name => name == nameof(MergePresentationViewModel.BuildAvailability)));
-        Assert.Empty(changes.Except(allowedCommandStateChanges, StringComparer.Ordinal));
-        Assert.DoesNotContain(nameof(MergePresentationViewModel.MergeModeChoices), changes);
-        Assert.DoesNotContain(nameof(MergePresentationViewModel.SelectedMergeMode), changes);
-        Assert.DoesNotContain(nameof(MergePresentationViewModel.Inspection), changes);
-        Assert.DoesNotContain(nameof(MergePresentationViewModel.IsAbCodeMergeModeSelected), changes);
-        Assert.DoesNotContain(nameof(MergePresentationViewModel.MergeOutputFileName), changes);
-        Assert.DoesNotContain(nameof(MergePresentationViewModel.MergeMemorySummary), changes);
-    }
-
     private static void AssertHiddenReplaceContextWasNotPublished(IReadOnlyCollection<string> changes)
     {
         string[] allowedCommandStateChanges =
@@ -499,8 +349,6 @@ public sealed class ModeSelectorBindingTests
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceModeChoices), changes);
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.SelectedReplaceMode), changes);
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.Inspection), changes);
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.IsGeneralReplaceModeSelected), changes);
         Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceOutputFileName), changes);
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceMemorySummary), changes);
     }
 }

@@ -29,58 +29,51 @@ public sealed record CanonicalCompiledRoute(
     MetadataPlanDefinition MetadataPlan);
 
 /// <summary>Exact compiler contract for one authoring-bound dynamic route.</summary>
-public sealed record CanonicalDynamicRoute(
+public sealed partial record CanonicalDynamicRoute(
     string CapabilityFingerprint,
     CanonicalCapabilityCompilationContract CompilationContract,
-    CapabilityNumberChoice? NumberChoice = null,
     CapabilityTopologyChoice? AbMergeTopologyChoice = null,
     MemoryLayoutContextMap? MemoryLayoutContext = null);
 
+/// <summary>Source operations for one catalog load. Application owns publication, progress and cancellation.</summary>
+public sealed record BuiltInFirmwareCatalogBindings(
+    Func<CanonicalCapabilityPolicySnapshot> LoadPolicy,
+    Func<CapabilityRouteIdentity, bool> IsDynamicRoute,
+    Func<CapabilityRouteIdentity, CanonicalCompiledRoute> ResolveCompiledRoute,
+    Func<Func<CapabilityRouteIdentity, CanonicalDynamicRoute>> CreateDynamicRouteResolver,
+    Func<IReadOnlyList<CanonicalCapabilityDefinition>, IReadOnlyList<CanonicalDynamicCapabilityDefinition>,
+        CanonicalCapabilityDisclosure> LoadDisclosure,
+    Func<IReadOnlyList<MetadataPlanDefinition>> LoadFullImageMetadataPlans,
+    Action<CancellationToken> PreloadDependencies);
+
 /// <summary>Joins one trusted policy snapshot to exact compiler outputs before publication.</summary>
-internal sealed class CanonicalCapabilityCatalogSource(
-    Func<CanonicalCapabilityPolicySnapshot> loadPolicy,
-    Func<CapabilityRouteIdentity, bool> isDynamicRoute,
-    Func<CapabilityRouteIdentity, CanonicalCompiledRoute> resolveCompiledRoute,
-    Func<Func<CapabilityRouteIdentity, CanonicalDynamicRoute>> createDynamicRouteResolver,
-    Func<
-        IReadOnlyList<CanonicalCapabilityDefinition>,
-        IReadOnlyList<CanonicalDynamicCapabilityDefinition>,
-        CanonicalCapabilityDisclosure> loadDisclosure,
-    Func<IReadOnlyList<MetadataPlanDefinition>> loadFullImageMetadataPlans,
-    Action<CancellationToken>? preloadDependencies = null) :
+internal sealed class CanonicalCapabilityCatalogSource(BuiltInFirmwareCatalogBindings bindings) :
     ICanonicalCapabilityCatalogSource
 {
     public CapabilityCatalogLoadResult Load(CancellationToken cancellationToken)
     {
-        return Load(progress: null, cancellationToken);
+        return ((ICanonicalCapabilityCatalogSource)this).Load(progress: null, cancellationToken);
     }
 
     CapabilityCatalogLoadResult ICanonicalCapabilityCatalogSource.Load(
         ChannelWriter<CanonicalCapabilityCatalogLoadUpdate>? progress,
         CancellationToken cancellationToken)
     {
-        return Load(progress, cancellationToken);
-    }
-
-    private CapabilityCatalogLoadResult Load(
-        ChannelWriter<CanonicalCapabilityCatalogLoadUpdate>? progress,
-        CancellationToken cancellationToken)
-    {
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
-            CanonicalCapabilityPolicySnapshot policy = loadPolicy();
+            CanonicalCapabilityPolicySnapshot policy = bindings.LoadPolicy();
             cancellationToken.ThrowIfCancellationRequested();
             int totalRoutes = policy.Routes.Count;
             int completedRoutes = 0;
             _ = progress?.TryWrite(new(0, Result: null));
             // ADR 0075: warms dependencies only; the serial pass below still decides and reports everything.
-            preloadDependencies?.Invoke(cancellationToken);
+            bindings.PreloadDependencies(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             List<CanonicalCapabilityDefinition> definitions = [];
             List<CanonicalDynamicCapabilityDefinition> dynamicDefinitions = [];
             ILookup<bool, CanonicalCapabilityPolicyRoute> classifiedRoutes =
-                policy.Routes.ToLookup(route => isDynamicRoute(route.Identity));
+                policy.Routes.ToLookup(route => bindings.IsDynamicRoute(route.Identity));
             foreach (CanonicalCapabilityPolicyRoute route in classifiedRoutes[false])
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -89,7 +82,7 @@ internal sealed class CanonicalCapabilityCatalogSource(
                 _ = progress?.TryWrite(new((double)++completedRoutes / (totalRoutes + 1), Result: null));
             }
             cancellationToken.ThrowIfCancellationRequested();
-            Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamicRoute = createDynamicRouteResolver();
+            Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamicRoute = bindings.CreateDynamicRouteResolver();
             foreach (CanonicalCapabilityPolicyRoute route in classifiedRoutes[true])
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -98,11 +91,11 @@ internal sealed class CanonicalCapabilityCatalogSource(
                 _ = progress?.TryWrite(new((double)++completedRoutes / (totalRoutes + 1), Result: null));
             }
             cancellationToken.ThrowIfCancellationRequested();
-            CanonicalCapabilityDisclosure disclosure = loadDisclosure(
+            CanonicalCapabilityDisclosure disclosure = bindings.LoadDisclosure(
                 definitions,
                 dynamicDefinitions);
             cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<MetadataPlanDefinition> fullImagePlans = loadFullImageMetadataPlans();
+            IReadOnlyList<MetadataPlanDefinition> fullImagePlans = bindings.LoadFullImageMetadataPlans();
             cancellationToken.ThrowIfCancellationRequested();
             return CapabilityCatalogLoadResult.Success(
                 new CanonicalCapabilityCatalogCandidate(
@@ -120,7 +113,7 @@ internal sealed class CanonicalCapabilityCatalogSource(
         }
     }
 
-    private static CanonicalDynamicCapabilityDefinition MaterializeDynamic(
+    internal static CanonicalDynamicCapabilityDefinition MaterializeDynamic(
         CanonicalCapabilityPolicyRoute policy,
         Func<CapabilityRouteIdentity, CanonicalDynamicRoute> resolveDynamicRoute)
     {
@@ -138,7 +131,6 @@ internal sealed class CanonicalCapabilityCatalogSource(
                 policy.Authoring,
                 policy.Publication,
                 policy.Evidence,
-                route.NumberChoice,
                 route.AbMergeTopologyChoice,
                 route.MemoryLayoutContext);
     }
@@ -146,10 +138,12 @@ internal sealed class CanonicalCapabilityCatalogSource(
     private CanonicalCapabilityDefinition Materialize(
         CanonicalCapabilityPolicyRoute policy)
     {
-        CanonicalCompiledRoute route = resolveCompiledRoute(policy.Identity);
-        CompiledComposition composition = route.Composition
-            .BindCapabilityFingerprint(route.CapabilityFingerprint);
-        string mapId = composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId;
+        CanonicalCompiledRoute route = bindings.ResolveCompiledRoute(policy.Identity);
+        CompiledComposition composition = route.Composition;
+        string mapId = composition.V2Details.Provenance.IcIdentity is null
+            ? composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId
+            : (composition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId ??
+                throw new ArgumentException("A static route requires a physical compilation context.", nameof(policy));
         return !StringComparer.Ordinal.Equals(mapId, policy.Identity.MapVariant)
             ? throw new InvalidDataException(
                 $"Compiler map '{mapId}' does not match route '{policy.Identity.MapVariant}'.")

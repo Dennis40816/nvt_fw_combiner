@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -58,9 +59,18 @@ public sealed class InputArtifactBinding
     /// </summary>
     public FileStamp? AcceptedContentStamp { get; }
 
+    internal CompiledInputArtifactInspectionResult? AcceptedInspection { get; init; }
+
+    internal CompiledComposition? InspectedComposition { get; init; }
+
+    internal CompiledInputArtifactInspectionResult? InspectionFor(CompiledComposition composition)
+    {
+        return ReferenceEquals(InspectedComposition, composition) ? AcceptedInspection : null;
+    }
+
     private static void EnsureReportSafeId(string value)
     {
-        if (value.IndexOfAny(['/', '\\', ':']) >= 0 || value is "." or "..")
+        if (FileNameRules.HasPathSyntax(value))
         {
             throw new ArgumentException("Binding id must be report-safe and must not contain path syntax.", nameof(value));
         }
@@ -68,11 +78,7 @@ public sealed class InputArtifactBinding
 
     private static void EnsureOriginalFileName(string value)
     {
-        if (string.IsNullOrWhiteSpace(value) ||
-            value.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            value is "." or ".." ||
-            value.Any(char.IsControl) ||
-            Path.GetFileName(value) != value)
+        if (string.IsNullOrWhiteSpace(value) || FileNameRules.HasPathOrControlSyntax(value))
         {
             throw new ArgumentException(
                 "Original file name must be a plain filename without path or control syntax.",

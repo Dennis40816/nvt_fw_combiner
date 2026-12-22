@@ -80,10 +80,8 @@ public sealed partial class BootstrapCliBoundaryTests
         string abExecution = sharedExecution;
         AssertContainsAll(sharedExecution,
             "private ValueTask<CompositionRunResult> ExecuteAcceptedCompositionAsync(",
-            "internal async ValueTask<CompositionRunResult> ExecuteCtrlRamReplaceAsync(",
-            "internal async ValueTask<CompositionRunResult> ExecuteGeneralReplaceAsync(",
-            "AcceptedSessionExecutionInputs.CreateGeneralReplaceBindings(");
-        Assert.Equal(2, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings("));
+            "private ValueTask<CompositionRunResult> ExecuteCtrlRamReplaceAsync(");
+        Assert.Equal(1, CountOccurrences(sharedExecution, "AcceptedSessionExecutionInputs.CreateBindings("));
         AssertContainsAll(standardExecution, "ExecuteAcceptedCompositionAsync(");
         AssertContainsAll(abExecution, "ExecuteAcceptedCompositionAsync(");
         AssertDoesNotContainAny(bootstrap, "RunStandardMergeCoreAsync(", "RunAbMergeCoreAsync(",
@@ -91,10 +89,5 @@ public sealed partial class BootstrapCliBoundaryTests
             "new AuthoringRevision(0)");
         string replaceExecution = sharedExecution;
         AssertContainsAll(replaceExecution, "ExecuteAcceptedCompositionAsync(");
-
-        string generalReplaceExecution = sharedExecution;
-        AssertDoesNotContainAny(generalReplaceExecution, "GeneralReplaceEphemeralDraft",
-            "GeneralReplaceWithInitialInspection", "GeneralReplaceRunActionStrategy",
-            "TryPlanGeneralReplacePostbuild", "TryCreateGeneralReplaceMappings");
     }
 }

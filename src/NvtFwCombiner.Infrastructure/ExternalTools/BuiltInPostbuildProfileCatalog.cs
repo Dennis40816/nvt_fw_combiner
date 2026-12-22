@@ -1,22 +1,14 @@
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Composition;
 
 namespace NvtFwCombiner.Infrastructure.ExternalTools;
 
 internal static class BuiltInPostbuildProfileCatalog
 {
-    private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/catalog.json";
-    private const string ExpectedSha256 = "417adb68d222dfe3bd02e9fbaf274b90f68e3fc99a01c6679d3e900a710313fc";
-    private static readonly Lazy<IReadOnlyList<LegacyCombinerPostbuildProfile>> Profiles = new(Load);
-
-    internal static IReadOnlyList<LegacyCombinerPostbuildProfile> All => Profiles.Value;
-
-    private static IReadOnlyList<LegacyCombinerPostbuildProfile> Load()
-    {
-        string path = Path.Combine(AppContext.BaseDirectory, RelativePath.Replace('/', Path.DirectorySeparatorChar));
-        byte[] bytes = File.ReadAllBytes(path);
-        return Load(bytes, ExpectedSha256);
-    }
+    internal static IReadOnlyList<LegacyCombinerPostbuildProfile> All =>
+        IcBuiltInFirmwareSource.Instance.Publication.ReadPostbuildProfiles().Require();
 
     internal static IReadOnlyList<LegacyCombinerPostbuildProfile> Load(
         ReadOnlySpan<byte> bytes,
@@ -73,50 +65,36 @@ internal static class BuiltInPostbuildProfileCatalog
         ];
     }
 
+    /// <summary>Selects a runtime postbuild profile using the shared Common FW interval rule.</summary>
     internal static bool TrySelectProfileForCommonFwVersion(
         string icId,
         string? commonFwVersion,
         out LegacyCombinerPostbuildProfile? postbuildProfile,
-        out string? issue)
+        out string? issue,
+        out bool belowMinimum)
     {
         IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = GetProfiles(icId);
-        if (profiles.Count == 0)
+        CommonFwVersionIntervalSelector.SelectionResult result = CommonFwVersionIntervalSelector.Select(
+            profiles, static profile => profile.EffectiveCommonFwVersion.CanonicalVersion, commonFwVersion,
+            out int index, out CommonFirmwareVersion version);
+        postbuildProfile = index >= 0 ? profiles[index] : null;
+        issue = result switch
         {
-            postbuildProfile = null;
-            issue = $"No legacy Combiner postbuild profile is registered for {icId}.";
-            return false;
-        }
-
-        bool hasVersion = LegacyCombinerCommonFwVersion.TryParse(
-            commonFwVersion,
-            out LegacyCombinerCommonFwVersion version);
-        if (hasVersion && version.CompareTo(LegacyCombinerCommonFwVersion.MinimumSupported) < 0)
-        {
-            postbuildProfile = null;
-            issue = $"{icId} Common FW {version} is below the minimum supported version " +
-                $"{LegacyCombinerCommonFwVersion.MinimumSupported}.";
-            return false;
-        }
-
-        if (profiles.Count == 1)
-        {
-            postbuildProfile = profiles[0];
-            issue = null;
-            return true;
-        }
-
-        if (!hasVersion)
-        {
-            postbuildProfile = null;
-            issue = $"{icId} has multiple runtime postbuild profiles; a valid three-component " +
-                $"base FWConfig Common FW version is required. Intervals: {DescribeIntervals(profiles)}.";
-            return false;
-        }
-
-        postbuildProfile = profiles.Last(profile =>
-            profile.EffectiveCommonFwVersion.CompareTo(version) <= 0);
-        issue = null;
-        return true;
+            CommonFwVersionIntervalSelector.SelectionResult.Selected => null,
+            CommonFwVersionIntervalSelector.SelectionResult.NoEntries =>
+                $"No legacy Combiner postbuild profile is registered for {icId}.",
+            CommonFwVersionIntervalSelector.SelectionResult.BelowMinimum =>
+                $"{icId} Common FW {version} is below the minimum supported version " +
+                $"{LegacyCombinerCommonFwVersion.MinimumSupported}.",
+            CommonFwVersionIntervalSelector.SelectionResult.VersionRequired =>
+                $"{icId} has multiple runtime postbuild profiles; a valid three-component " +
+                $"base FWConfig Common FW version is required. Intervals: {DescribeIntervals(profiles)}.",
+            CommonFwVersionIntervalSelector.SelectionResult.NoMatchingInterval =>
+                $"No legacy Combiner postbuild profile for {icId} applies to Common FW {version}.",
+            _ => throw new InvalidOperationException("Unsupported interval selection result."),
+        };
+        belowMinimum = result == CommonFwVersionIntervalSelector.SelectionResult.BelowMinimum;
+        return result == CommonFwVersionIntervalSelector.SelectionResult.Selected;
     }
 
     private static string DescribeIntervals(IReadOnlyList<LegacyCombinerPostbuildProfile> profiles)
@@ -190,7 +168,13 @@ internal static class BuiltInPostbuildProfileCatalog
                 "unavailable" => LegacyCombinerFirmwareConfigWriteRoute.Unavailable,
                 _ => throw Invalid("firmwareConfigWriteRoute"),
             },
-            diffDlmPolicy);
+            diffDlmPolicy,
+            source.TopologySource switch
+            {
+                null or "request" => TopologySelectionSource.Requested,
+                "base-fwconfig" => TopologySelectionSource.Derived,
+                _ => throw Invalid("topologySource"),
+            });
     }
 
     private static LegacyCombinerDiffDlmPolicy CreateDiffDlmPolicy(
@@ -394,7 +378,8 @@ internal static class BuiltInPostbuildProfileCatalog
         string FirmwareConfigWriteRoute,
         string? Availability,
         string Evidence,
-        string? DiffDlmPolicyId);
+        string? DiffDlmPolicyId,
+        string? TopologySource);
 
     private sealed record CommandDocument(
         string CommandId,

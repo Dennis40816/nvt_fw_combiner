@@ -80,14 +80,62 @@ public static class CompositionRunReportJson
         TypeInfoResolver = JsonTypeInfoResolver.Combine(
             AbMergeFormatReportJsonContext.Default,
             SourceEnvelopeRunReportJsonContext.Default,
-            new DefaultJsonTypeInfoResolver()),
+            CapabilityRunReportJsonContext.Default,
+            UserScriptRunReportJsonContext.Default,
+            new DefaultJsonTypeInfoResolver
+            {
+                Modifiers = { OmitAbsentIssueDetails },
+            }),
     };
+
+    private static void OmitAbsentIssueDetails(JsonTypeInfo typeInfo)
+    {
+        if (typeInfo.Type == typeof(NvtFwCombiner.Domain.Composition.CompositionIssue))
+        {
+            foreach (JsonPropertyInfo property in typeInfo.Properties.Where(static item =>
+                item.Name is nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.ExclusiveMergeOverlap) or
+                    nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.MessageArguments) or
+                    nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.Arguments)))
+            {
+                property.ShouldSerialize = property.Name == nameof(NvtFwCombiner.Domain.Composition.CompositionIssue.Arguments)
+                    ? static (_, value) => value is IReadOnlyList<string> { Count: > 0 }
+                    : static (_, value) => value is not null;
+            }
+        }
+    }
 
     /// <summary>Serializes one typed result using the existing composition-report-v1 projection.</summary>
     public static string Serialize(CompositionRunResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
         return JsonSerializer.Serialize(result.Report, Options);
+    }
+
+    /// <summary>Reads optional generated policy metadata; absence in a legacy report means not recorded.</summary>
+    public static CapabilityRunSummary? ReadCapabilitySummary(JsonElement root)
+    {
+        if (!root.TryGetProperty(nameof(CompositionRunReport.Capability), out JsonElement summary) ||
+            summary.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+        if (summary.ValueKind != JsonValueKind.Object ||
+            !IsString(summary, nameof(CapabilityRunSummary.RouteId)) ||
+            !IsString(summary, nameof(CapabilityRunSummary.CapabilityFingerprint)) ||
+            !IsString(summary, nameof(CapabilityRunSummary.Publication)) ||
+            !IsString(summary, nameof(CapabilityRunSummary.Evidence)))
+        {
+            throw new JsonException("Recorded capability metadata requires its route, fingerprint, publication, and evidence.");
+        }
+        try
+        {
+            return JsonSerializer.Deserialize<CapabilityRunSummary>(summary, Options);
+        }
+        catch (ArgumentException exception)
+        {
+            // Normalize DTO invariants at the JSON boundary so incomplete reports retain Raw/Unknown review.
+            throw new JsonException("Recorded capability metadata is invalid.", exception);
+        }
     }
 
     /// <summary>Serializes one typed plan-only report while explicitly omitting an output artifact.</summary>

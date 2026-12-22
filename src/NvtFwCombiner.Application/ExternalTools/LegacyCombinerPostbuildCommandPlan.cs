@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.ExternalTools;
 
@@ -42,12 +43,12 @@ public sealed class LegacyCombinerPostbuildCommandPlan
     public ExternalProcessorProtocolPlan ProtocolPlan { get; }
 
     /// <summary>
-    /// Resolved dependency on canonical FWConfig <c>Chip_Num</c>. A masked DiffDLM
-    /// policy consumes the value; count-invariant plans only surface zero as a warning.
+    /// Resolved dependency on canonical FWConfig <c>Chip_Num</c>. Derived topology and
+    /// masked DiffDLM consume the value; other plans only surface zero as a warning.
     /// </summary>
     public FirmwareConfigChipCountRequirement ChipCountRequirement =>
-        Branch == LegacyCombinerPostbuildBranch.Cascade &&
-        Profile.DiffDlmPolicy is not null
+        Profile.TopologySource == TopologySelectionSource.Derived ||
+        (Branch == LegacyCombinerPostbuildBranch.Cascade && Profile.DiffDlmPolicy is not null)
             ? FirmwareConfigChipCountRequirement.RequiredPositive
             : FirmwareConfigChipCountRequirement.WarningIfZero;
 

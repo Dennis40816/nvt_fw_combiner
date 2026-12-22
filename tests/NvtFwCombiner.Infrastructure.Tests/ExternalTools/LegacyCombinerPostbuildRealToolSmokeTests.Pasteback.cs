@@ -1,3 +1,4 @@
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -16,6 +17,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task DirectRealToolPureCombinerPastebackMatchesPrePasteFlow(
         string icId,
         string manifestIc,
+        string caseId,
         IcNumberInputMode mode,
         string selectionToken)
     {
@@ -27,17 +29,18 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
         string toolRoot = Path.Combine(repositoryRoot, "external-tools");
         ExternalCombinerToolManifest manifest = LoadManifest(
-            Path.Combine(toolRoot, "legacy-combiner", "1.13.0", "manifest.json"));
+            Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
         string executableSource = Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName);
-        GoldenAssert.AssertHashEqualsGolden(manifest.Sha256, Sha256(executableSource), "SHA-256");
+        Assert.Equal(manifest.Sha256, Sha256(executableSource));
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(icId, out LegacyCombinerPostbuildProfile? profile));
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? map));
         IcNumberSelection selection = new(mode, [selectionToken]);
-        TpFlashMapRegion selectedRegion = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(icId, selection, profile)
+        TpFlashMapRegion selectedRegion = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, profile!.ResolvePlan(selection))
             .OrderBy(region => region.Range.Start)
             .ThenBy(region => region.RegionId, StringComparer.Ordinal)
             .First();
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(FindGoldenExpectedOutput(manifestIc));
+        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] replacementBytes = baseBytes.AsSpan(
                 (int)selectedRegion.Range.Start,
                 (int)selectedRegion.Range.Length)
@@ -45,18 +48,20 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         replacementBytes[0] ^= 0x5A;
         byte[] prePastedBytes = [.. baseBytes];
         replacementBytes.AsSpan().CopyTo(prePastedBytes.AsSpan((int)selectedRegion.Range.Start));
-        Assert.True(baseBytes[(int)selectedRegion.Range.Start] != prePastedBytes[(int)selectedRegion.Range.Start], "Pasted byte unchanged.");
+        Assert.NotEqual(baseBytes[(int)selectedRegion.Range.Start], prePastedBytes[(int)selectedRegion.Range.Start]);
 
         List<ByteRange> allowWholeImage = [new ByteRange(0, baseBytes.LongLength)];
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-direct-combiner-pasteback-equivalence-{Guid.NewGuid():N}");
         try
         {
             var registry = new ExternalCombinerToolRegistry([manifest]);
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+                runtimeDeployment: null);
             byte[] prePastedOutput = await RunPostbuildProcessorAsync(
                 processor,
                 profile!,
@@ -77,8 +82,8 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 [new ExternalProcessorStagedSource(selectedRegion.Range, replacementBytes)],
                 assertChangedRanges: false);
 
-            GoldenAssert.AssertEqualsGolden(prePastedOutput, purePastebackOutput, "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[replacementBytes[0]], [purePastebackOutput[(int)selectedRegion.Range.Start]], "firmware image");
+            Assert.Equal(prePastedOutput, purePastebackOutput);
+            Assert.Equal(replacementBytes[0], purePastebackOutput[(int)selectedRegion.Range.Start]);
         }
         finally
         {

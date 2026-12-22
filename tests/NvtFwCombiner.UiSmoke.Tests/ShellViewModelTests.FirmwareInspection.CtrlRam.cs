@@ -88,22 +88,30 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.CanBuildReplace);
     }
 
-    /// <summary>A readable CtrlRAM base outside every declared map blocks the workflow without throwing.</summary>
-    [Fact]
-    public async Task Nt51950BaseWithTrailingByteDoesNotEscapeTheInspectionTask()
+    /// <summary>
+    /// A readable CtrlRAM base outside every declared map blocks the workflow without throwing.
+    /// Item 26: the Issues row lists the allowed lengths only on a route that accepts no longer
+    /// Base, so NT51929 shows them and NT51950 does not.
+    /// </summary>
+    [Theory]
+    [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", "0x37000 / 0x40000",
+        "Actual:\u00a0225,281\u00a0bytes (0x37001)", "實際：\u2060225,281\u00a0位元組 (0x37001)")]
+    [InlineData("NT51929", "nt51929-fw200-single-auto-prj-594-20260717", "0x40000",
+        "Actual:\u00a0262,145\u00a0bytes (0x40001) · Allowed:\u00a0262,144\u00a0bytes (0x40000)",
+        "實際：\u2060262,145\u00a0位元組 (0x40001) · 允許：\u2060262,144\u00a0位元組 (0x40000)")]
+    public async Task BaseWithTrailingByteDoesNotEscapeTheInspectionTask(
+        string ic, string caseId, string accepted, string englishFacts, string chineseFacts)
     {
-        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase(
-            "ctrlram-replace",
-            "nt51950-fw200-single-auto-prj-676-20260717");
+        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
         JsonElement baseArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
             artifact => artifact.GetProperty("artifactId").GetString() == "tp-input");
         JsonElement nfArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
             artifact => artifact.GetProperty("originalFileName").GetString() == "NF_Ctrlram.bin");
-        byte[] validBase = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(baseArtifact));
+        byte[] validBase = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(baseArtifact));
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-invalid-capacity");
         string invalidBasePath = workspace.Write("tp-with-trailing-byte.bin", [.. validBase, 0x00]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.WorkflowSession.SelectedIc = "NT51950";
+        viewModel.WorkflowSession.SelectedIc = ic;
         viewModel.WorkflowSession.SelectedNumber = "single";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
 
@@ -124,7 +132,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(viewModel.Replace.CanBuildReplace);
         Assert.Equal(WorkflowInspectionAttemptState.Failed, viewModel.Replace.Inspection.State);
         FirmwareSlotViewModel baseSlot = viewModel.Replace.ReplaceBaseSlot;
-        const string diagnostic = "input.address-space.length-mismatch [replace-base]: Base firmware BIN length 0x37001 is unsupported for NT51950 / single CtrlRAM Replace; accepted exact reference lengths are 0x37000 / 0x40000.";
+        string diagnostic = $"Base firmware BIN length 0x{validBase.Length + 1:X} is unsupported for {ic} / single DP/CtrlRAM Replace; accepted exact reference lengths are {accepted}.";
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, baseSlot.InputInspectionSeverity);
         Assert.Equal(diagnostic, baseSlot.InputInspectionStatus);
         Assert.True(baseSlot.BlocksBuild);
@@ -133,17 +141,25 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("Error", baseSlot.SemanticStateLabel);
         Assert.Contains(diagnostic, baseSlot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.Equal(baseSlot.IssueCard!.AutomationText, baseSlot.SemanticStateAutomationText);
+        // Item 26: the Issues row names the actual length in both languages.
+        foreach ((string language, string facts) in new[] { ("English", englishFacts), ("Traditional Chinese", chineseFacts) })
+        {
+            viewModel.SelectedLanguage = language;
+            IssueListItem row = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues,
+                item => item.DetailLines[0] == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
+            Assert.Contains(facts, row.DetailLines[1], StringComparison.Ordinal);
+        }
     }
 
     /// <summary>A valid target-family base alone reports discovery without fabricating terminal verification.</summary>
     [Theory]
-    [MemberData(nameof(ValidBaseOnlyIsInspectedBeforeReplacementSelectionCases))]
-
+    [InlineData("nt51950-fw200-single-auto-prj-676-20260717", "NT51950")]
+    [InlineData("nt51951-fw200-single-auto-prj-695-20260718", "NT51951")]
     public async Task ValidBaseOnlyIsInspectedBeforeReplacementSelection(
-        GoldenCaseId caseId,
+        string caseId,
         string icId)
     {
-        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId.Value);
+        JsonElement fixtureCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
         JsonElement baseArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
             artifact => artifact.GetProperty("artifactId").GetString() == "tp-input");
         MainWindowViewModel viewModel = PresentationTestHost.CreateProductViewModel();
@@ -188,7 +204,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-inspection-identity");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string replacementPath = workspace.Write("changing-ctrlram.bin", new byte[0x1660]);
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
         {
@@ -237,11 +253,4 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(replacement.BlocksBuild);
         Assert.False(viewModel.Replace.CanBuildReplace);
     }
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string> ValidBaseOnlyIsInspectedBeforeReplacementSelectionCases() => new()
-    {
-        { new GoldenCaseId("nt51950-fw200-single-auto-prj-676-20260717"), "NT51950" },
-        { new GoldenCaseId("nt51951-fw200-single-auto-prj-695-20260718"), "NT51951" },
-    };
 }

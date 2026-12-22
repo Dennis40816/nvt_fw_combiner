@@ -4,12 +4,10 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Compares deterministic automatic-Build counters and parity before and after orchestration optimization.</summary>
-public sealed class CompositionRunExecutionMetricsTests
+public sealed partial class CompositionRunExecutionMetricsTests
 {
     private static readonly DateTimeOffset StartedAtUtc = new(2026, 7, 18, 0, 0, 0, TimeSpan.Zero);
 
@@ -56,8 +54,9 @@ public sealed class CompositionRunExecutionMetricsTests
                 CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden(CreateExpectedReferenceCloneOutput(referenceBytes, replacementBytes),
-            result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(
+            CreateExpectedReferenceCloneOutput(referenceBytes, replacementBytes),
+            result.OutputBytes.ToArray());
         AssertRunParity(baseline, result);
         Assert.Equal(2, baselineClock.RunCount);
         Assert.Equal(4, baselineReader.CallCount);
@@ -170,7 +169,7 @@ public sealed class CompositionRunExecutionMetricsTests
                 CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden(replacementBytes, result.OutputBytes[..ctrlRamLength].ToArray(), "firmware image");
+        Assert.Equal(replacementBytes, result.OutputBytes[..ctrlRamLength].ToArray());
         AssertRunParity(baseline, result);
         Assert.Equal(2, baselineClock.RunCount);
         Assert.Equal(4, baselineReader.CallCount);
@@ -191,19 +190,19 @@ public sealed class CompositionRunExecutionMetricsTests
         CompositionRunService service,
         CompositionRunRequest request)
     {
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
-        return await service.BuildAsync(
-            request,
+        return await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
     }
 
     private static void AssertRunParity(CompositionRunResult baseline, CompositionRunResult optimized)
     {
         Assert.Equal(baseline.Status, optimized.Status);
-        GoldenAssert.AssertEqualsGolden(baseline.OutputBytes.ToArray(), optimized.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(baseline.OutputBytes.ToArray(), optimized.OutputBytes.ToArray());
         Assert.Equal(baseline.Report.Output.Size, optimized.Report.Output.Size);
-        GoldenAssert.AssertHashEqualsGolden(baseline.Report.Output.Sha256, optimized.Report.Output.Sha256, "SHA-256");
+        Assert.Equal(baseline.Report.Output.Sha256, optimized.Report.Output.Sha256);
         Assert.Equal(
             baseline.Report.Mutations.Select(static mutation => (
                 mutation.OperationId,
@@ -413,23 +412,7 @@ public sealed class CompositionRunExecutionMetricsTests
         }
     }
 
-    private sealed class CountingClock : ISystemClock
-    {
-        private int _callCount;
-
-        internal int RunCount
-        {
-            get
-            {
-                Assert.Equal(0, _callCount % 2);
-                return _callCount / 2;
-            }
-        }
-
-        public DateTimeOffset UtcNow => StartedAtUtc.AddSeconds(_callCount++);
-    }
-
-    private sealed class CountingOutputWriter : ICompositionOutputWriter
+    internal sealed class CountingOutputWriter : ICompositionOutputWriter
     {
         internal int CallCount { get; private set; }
 

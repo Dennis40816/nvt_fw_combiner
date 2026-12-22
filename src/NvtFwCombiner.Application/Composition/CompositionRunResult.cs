@@ -21,7 +21,8 @@ public sealed class CompositionRunResult
         ResolvedCapability? resolvedCapability = null,
         IReadOnlyList<CompositionDeliveryArtifact>? deliveryArtifacts = null,
         bool isDeliveryComplete = true,
-        string? deliveryFailureMessage = null)
+        string? deliveryFailureMessage = null,
+        CompositionIssueSnapshotIdentity? issueSnapshotIdentity = null)
     {
         ArgumentNullException.ThrowIfNull(report);
         bool hasInspection = inspectionReferenceBytes is not null;
@@ -33,6 +34,8 @@ public sealed class CompositionRunResult
                 "Replace inspection requires output/reference space ids and before/after bytes together.");
         }
 
+        IssueSnapshot = issueSnapshotIdentity is null ? null :
+            CompositionIssueSnapshotProjector.ProjectSelectedFileIssues(issueSnapshotIdentity, report.Issues);
         Status = status;
         OutputBytes = immutableOutputBytes;
         Report = report;
@@ -70,13 +73,17 @@ public sealed class CompositionRunResult
     public ReadOnlyMemory<byte> OutputBytes { get; }
 
     /// <summary>
-    /// In-memory reference/output bytes when Replace execution produced a complete image, including
-    /// an image later rejected by publication gates, or <see langword="null"/> when unavailable.
+    /// In-memory reference/accepted-payload bytes when Replace execution produced a complete image, including
+    /// an image later rejected by publication gates; optional footer bytes are outside the comparison.
+    /// Returns <see langword="null"/> when unavailable.
     /// </summary>
     public CompositionRunInspectionSnapshot? InspectionSnapshot { get; }
 
     /// <summary>Application summary for UI, CLI, and regression tests; not the canonical v1 report artifact.</summary>
     public CompositionRunReport Report { get; }
+
+    /// <summary>Build-start selected-file warnings bound to the accepted publication and exact run.</summary>
+    public CompositionIssueSnapshot? IssueSnapshot { get; }
 
     /// <summary>Adapter-owned destination id when build committed output.</summary>
     public string? CommittedOutputId { get; }

@@ -3,7 +3,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Nvt.Core" />
     <InternalsVisibleTo Include="NvtFwCombiner.Infrastructure" />
+    <InternalsVisibleTo Include="NvtFwCombiner.VersionManagement.Infrastructure" />
     <InternalsVisibleTo Include="NvtFwCombiner.Infrastructure.Tests" />
   </ItemGroup>
 </Project>

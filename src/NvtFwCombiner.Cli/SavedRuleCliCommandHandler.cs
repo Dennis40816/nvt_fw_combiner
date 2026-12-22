@@ -1,5 +1,6 @@
 using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
 
@@ -19,7 +20,7 @@ internal static partial class SavedRuleCliCommandHandler
         _ = cancellationToken;
         if (args.Length == 0 || args[0] is "--help")
         {
-            await WriteUsageAsync(output).ConfigureAwait(false);
+            await CliApplication.WriteUsageAsync(output, "saved-rule").ConfigureAwait(false);
             return args.Length == 0 ? UsageError : Success;
         }
 
@@ -36,12 +37,38 @@ internal static partial class SavedRuleCliCommandHandler
             return UsageError;
         }
 
-        return await RunV2Async(
-            authoring,
-            action,
-            args[1],
-            output,
-            error).ConfigureAwait(false);
+        SavedRuleInspection inspection = authoring.InspectSavedRule(args[1]);
+        if (inspection.V2 is { } v2)
+        {
+            return await RunV2Async(v2, action, output, error).ConfigureAwait(false);
+        }
+
+        if (inspection.V3 is not { } rule)
+        {
+            await PrintIssuesAsync(inspection.Issues, error).ConfigureAwait(false);
+            return CompositionFailed;
+        }
+
+        GeneralMergeOutputInitializer initializer = rule.Layout.OutputInitializer;
+        await output.WriteLineAsync($"Name: {rule.Name}").ConfigureAwait(false);
+        await output.WriteLineAsync($"IC: {rule.Ic}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Mode: {ExperienceIds.GeneralMerge}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Output size: {AuthoringByteRangeCodec.FormatHex(initializer.Capacity, 5)}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Fill: {AuthoringByteRangeCodec.FormatHex(initializer.FillByte, 2)}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Slots: {string.Join(", ", rule.Slots)}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Copies: {rule.Layout.Mappings.Rows.Count}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Scripts: {rule.Scripts.Length}").ConfigureAwait(false);
+        if (!rule.Scripts.IsEmpty)
+        {
+            await output.WriteLineAsync("Script entries are preserved. NFC does not run them yet.").ConfigureAwait(false);
+        }
+
+        if (action == "mappings")
+        {
+            await PrintMappingsAsync(rule.Layout.Mappings, output).ConfigureAwait(false);
+        }
+
+        return Success;
     }
 
     private static async Task PrintMappingsAsync(
@@ -52,38 +79,17 @@ internal static partial class SavedRuleCliCommandHandler
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
             await output.WriteLineAsync(
-                    $"  {row.MappingId}: {row.Source.Reference} {FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {FormatRange(row.TargetRange)}")
+                    $"  {row.MappingId}: {row.Source.Reference} {AuthoringByteRangeCodec.FormatRange(row.SourceRange)} -> {row.TargetAddressSpaceId} {AuthoringByteRangeCodec.FormatRange(row.TargetRange)}")
                 .ConfigureAwait(false);
         }
 
         await output.WriteLineAsync("CLI mapping fragments:").ConfigureAwait(false);
         foreach (GeneralMappingDraftRow row in draft.Rows)
         {
-            string fragment = row.OperationKind switch
-            {
-                Domain.Composition.ExplicitMappingOperationKind.CopyRange =>
-                    FormatGeneralMergeMapping(row),
-                Domain.Composition.ExplicitMappingOperationKind.ReplaceRange =>
-                    FormatGeneralReplaceMapping(row),
-                _ => throw new InvalidOperationException(
-                    $"Unsupported General mapping operation kind '{row.OperationKind}'."),
-            };
+            string fragment = string.Create(CultureInfo.InvariantCulture,
+                $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
             await output.WriteLineAsync($"  {fragment}").ConfigureAwait(false);
         }
-    }
-
-    private static string FormatGeneralMergeMapping(GeneralMappingDraftRow row)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"--mapping 0x{row.SourceRange.Start:X}+0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
-    }
-
-    private static string FormatGeneralReplaceMapping(GeneralMappingDraftRow row)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"--mapping 0x{row.TargetRange.Start:X}+0x{row.TargetRange.Length:X}=<{row.Source.Reference}>");
     }
 
     private static async Task PrintIssuesAsync(IReadOnlyList<SavedRuleValidationIssue> issues, TextWriter error)
@@ -93,19 +99,5 @@ internal static partial class SavedRuleCliCommandHandler
         {
             await error.WriteLineAsync($"  {issue.Code} at {issue.Path}: {issue.Message}").ConfigureAwait(false);
         }
-    }
-
-    private static string FormatRange(Domain.Composition.ByteRange range)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"0x{range.Start:X}-0x{range.EndExclusive - 1:X} (len 0x{range.Length:X})");
-    }
-
-    private static Task WriteUsageAsync(TextWriter output)
-    {
-        return output.WriteLineAsync(
-            "usage: nvt_fw_combiner saved-rule validate <rule.json>\n" +
-            "       nvt_fw_combiner saved-rule mappings <rule.json>");
     }
 }

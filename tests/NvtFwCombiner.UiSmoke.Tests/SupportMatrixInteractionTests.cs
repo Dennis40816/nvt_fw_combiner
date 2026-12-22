@@ -15,7 +15,7 @@ using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises the actual Settings matrix scroll and keyboard disclosure surfaces.</summary>
-public sealed class SupportMatrixInteractionTests
+public sealed partial class SupportMatrixInteractionTests
 {
     /// <summary>Last row/column and first cell remain reachable without changing workflow state.</summary>
     [AvaloniaTheory]
@@ -37,6 +37,8 @@ public sealed class SupportMatrixInteractionTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            // The diagnostics stage refreshes an open Settings page and rebuilds the matrix cells.
+            await window.StartupWork.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
             var shell = (MainWindowViewModel)window.DataContext!;
             shell.SelectedLanguage = darkChinese ? "Traditional Chinese" : "English";
             shell.SelectedTheme = darkChinese ? "Dark" : "Light";
@@ -46,12 +48,19 @@ public sealed class SupportMatrixInteractionTests
             shell.Settings.SelectSectionCommand.Execute(SettingsSection.SupportMatrix);
             Render();
             Border surface = Assert.Single(window.GetVisualDescendants().OfType<Border>(), b => b.Name == "SettingsSurface");
+            Assert.False(shell.Settings.SupportMatrix.ShowDeveloperDetails);
+            ToggleSwitch developerToggle = Assert.Single(surface.GetVisualDescendants().OfType<ToggleSwitch>(), control => control.Name == "SupportMatrixDeveloperToggle");
+            ToggleDeveloperDetails(window, developerToggle);
+            Assert.True(shell.Settings.SupportMatrix.ShowDeveloperDetails);
             RadioButton[] navigationItems = [.. surface.GetVisualDescendants().OfType<RadioButton>().Where(b => b.Classes.Contains("settingsNavItem"))];
-            // Config is the fifth approved Settings navigation entry.
-            Assert.Equal(5, navigationItems.Length);
-            foreach (RadioButton item in navigationItems)
+            // The catalog-less host has six declared parents but only five visible destinations.
+            Assert.Equal(6, navigationItems.Length);
+            Assert.Equal([SettingsSection.Overview, SettingsSection.Preferences, SettingsSection.EventBufferFormat,
+                SettingsSection.Version, SettingsSection.SupportMatrix],
+                navigationItems.Where(item => item.IsEffectivelyVisible).Select(item => Assert.IsType<SettingsSection>(item.CommandParameter)));
+            foreach (RadioButton item in navigationItems.Where(item => item.IsEffectivelyVisible))
             {
-                Grid content = Assert.IsType<Grid>(item.Content);
+                Grid content = Assert.Single(item.GetVisualDescendants().OfType<Grid>(), grid => grid.ColumnDefinitions.Count == 3);
                 TextBlock label = Assert.Single(content.Children.OfType<TextBlock>());
                 Assert.Equal(global::Avalonia.Layout.HorizontalAlignment.Left, label.HorizontalAlignment);
                 Assert.InRange(Math.Abs(Bounds(label, window).Left - Bounds(content, window).Left - 40), 0, 0.5);
@@ -95,6 +104,8 @@ public sealed class SupportMatrixInteractionTests
             Expander details = Assert.Single(surface.GetVisualDescendants().OfType<Expander>(), e => e.Name == "SupportMatrixCatalogDetails");
             Assert.False(details.IsExpanded);
             Capture(window, $"{width}-{height}-{(darkChinese ? "dark-zh" : "light-en")}-layout");
+            bool lastRowInitiallyOutsideViewport =
+                Bounds(last, window).Bottom > Bounds(vertical, window).Bottom + 0.5;
             foreach (Border cell in new[] { last, first })
             {
                 cell.BringIntoView();
@@ -144,7 +155,8 @@ public sealed class SupportMatrixInteractionTests
                     Assert.Equal(width < 1000, horizontal.Offset.X > 0.5);
                     Assert.InRange(Math.Abs(Bounds(icHeaders[^1], window).Left - fixedIcLeft), 0, 0.5);
                     Assert.InRange(Math.Abs(Bounds(icHeaders[^1], window).Top - cellBounds.Top), 0, 0.5);
-                    if (vertical.Extent.Height > vertical.Viewport.Height)
+                    // Trailing content may overflow while the last row already fits.
+                    if (lastRowInitiallyOutsideViewport)
                     {
                         Assert.True(vertical.Offset.Y > 0);
                     }
@@ -241,7 +253,8 @@ public sealed class SupportMatrixInteractionTests
         return new Rect(Assert.IsType<Point>(control.TranslatePoint(default, window)), control.Bounds.Size);
     }
 
-    private static void Render()
+    /// <summary>Pumps dispatcher jobs before the headless render tick.</summary>
+    internal static void Render()
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

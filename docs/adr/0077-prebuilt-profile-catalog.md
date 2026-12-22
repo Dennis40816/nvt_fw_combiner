@@ -1,6 +1,6 @@
 # ADR 0077: Pre-built profile catalog from build-time bundle admission
 
-- Status: Accepted (owner decision 46, 2026-09-26), after the independent
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted (owner decision 46, 2026-09-26), after the independent
   design review by `codex/gpt-6-astra` (ACCEPT-WITH-CHANGES at `377783ec7`,
   rebuilt as `ba6d0128f` with the same tree), after the owner's decisions of
   the same day (see "Owner decisions") and after the re-review
@@ -27,6 +27,10 @@
 - Amends: ADR 0049 and ADR 0075 as listed in decision 8; each received the
   reciprocal `Amended by` link on acceptance (2026-09-26, decision 46)
 - Supersedes: None
+
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
 
 ## Context
 

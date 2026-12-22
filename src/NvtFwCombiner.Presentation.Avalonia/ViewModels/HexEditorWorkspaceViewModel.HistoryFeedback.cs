@@ -1,48 +1,39 @@
+using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.HexEditor;
+using NvtFwCombiner.Presentation.Avalonia.HexViewport;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class HexEditorWorkspaceViewModel
 {
-    /// <summary>Visible current-data addresses changed by the latest Undo or Redo operation.</summary>
     public IReadOnlyList<long> HistoryFeedbackAddresses { get; private set; } = [];
 
     public int HistoryFeedbackVersion { get; private set; }
 
-    private Dictionary<long, VisibleByteFingerprint> CaptureVisibleByteFingerprints()
+    private bool CanUndo => _state.UndoCount > 0;
+    private bool CanRedo => _state.RedoCount > 0;
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo()
     {
-        return ViewportSnapshot.Rows
-            .SelectMany(row => row.Cells)
-            .ToDictionary(
-                cell => cell.Address,
-                cell => new VisibleByteFingerprint(
-                    cell.PrimaryValue,
-                    cell.ComparisonValue,
-                    cell.IsDataChanged,
-                    cell.IsStructuralChanged));
+        ApplyOperation(_editor.Undo(), ViewportSnapshot.SelectedAddress, updateHistoryFeedback: true);
     }
 
-    private void PublishHistoryFeedback(IReadOnlyDictionary<long, VisibleByteFingerprint> before)
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo()
     {
-        IReadOnlyDictionary<long, VisibleByteFingerprint> after = CaptureVisibleByteFingerprints();
-        HistoryFeedbackAddresses = [
-            .. after
-                .Where(pair => !before.TryGetValue(pair.Key, out VisibleByteFingerprint previous) || previous != pair.Value)
-                .Select(pair => pair.Key),
-        ];
+        ApplyOperation(_editor.Redo(), ViewportSnapshot.SelectedAddress, updateHistoryFeedback: true);
+    }
+
+    private void UpdateHistoryFeedback(IReadOnlyList<RawBinaryEditorViewportRow> rows)
+    {
+        HistoryFeedbackAddresses = [.. rows.SelectMany(row => row.Bytes)
+            .Where(cell => !ViewportSnapshot.TryGetVisibleCell(cell.Address, out HexViewportCell previous) ||
+                previous.PrimaryValue != cell.CurrentValue || previous.ComparisonValue != cell.OriginalValueAtAddress ||
+                previous.IsDataChanged != cell.IsDataChanged || previous.IsStructuralChanged != cell.IsStructuralChanged)
+            .Select(cell => cell.Address)];
         OnPropertyChanged(nameof(HistoryFeedbackAddresses));
         HistoryFeedbackVersion++;
         OnPropertyChanged(nameof(HistoryFeedbackVersion));
-        RefreshViewportSnapshot();
     }
-
-    private void ResetHistoryFeedback()
-    {
-        HistoryFeedbackAddresses = [];
-        OnPropertyChanged(nameof(HistoryFeedbackAddresses));
-    }
-
-    private readonly record struct VisibleByteFingerprint(
-        byte Value,
-        byte? Original,
-        bool IsDataChanged,
-        bool IsStructuralChanged);
 }

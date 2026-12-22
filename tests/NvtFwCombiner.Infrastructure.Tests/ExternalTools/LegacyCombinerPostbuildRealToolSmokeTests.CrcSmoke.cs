@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
@@ -30,12 +31,12 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
         try
         {
-            byte[] goldenBytes = GoldenFileIo.ReadAllBytes(FindGoldenExpectedOutput("51927"));
+            byte[] goldenBytes = File.ReadAllBytes(FindGoldenExpectedOutput("51927", "nt51927-gen-flash"));
             ExternalCombinerToolManifest manifest = LoadManifest(
-                Path.Combine(toolRoot, "legacy-combiner", "1.13.0", "manifest.json"));
-            GoldenAssert.AssertHashEqualsGolden(manifest.Sha256, Sha256(Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName)), "SHA-256"
-
-);
+                Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
+            Assert.Equal(
+                manifest.Sha256,
+                Sha256(Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName)));
 
             var crcOnlyCommand = new LegacyCombinerPostbuildCommand(
                 "nt51927-real-tool-crc-smoke",
@@ -46,11 +47,11 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             var smokeProfile = new LegacyCombinerPostbuildProfile(
                 "nfc.nt51927.real-tool-crc-smoke-v1",
                 "NT51927",
-                "legacy-combiner-1.13.0",
+                "legacy-combiner-1.14.0",
                 "nt51927_fw.bin",
                 [crcOnlyCommand],
                 [crcOnlyCommand],
-                "Windows smoke test for the committed Combiner 1.13.0 binding.");
+                "Windows smoke test for the committed Combiner 1.14.0 binding.");
             var registry = new ExternalCombinerToolRegistry([manifest]);
             ExternalRuntimeDeployment? deployment = null;
             if (useSelectedRuntime)
@@ -64,16 +65,17 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                     new LocalFileStore(),
                     Path.Combine(executionRoot, "toolchain"));
             }
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
                 new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
                 deployment);
             var request = new ExternalProcessorRequest(
                 "real-tool-nt51927-crc-smoke",
                 smokeProfile.ProcessorId,
-                "legacy-combiner-1.13.0",
+                "legacy-combiner-1.14.0",
                 goldenBytes,
                 [],
                 new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -82,9 +84,9 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
             ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-            Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+            Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
             Assert.Empty(result.ChangedRanges);
-            GoldenAssert.AssertEqualsGolden(goldenBytes, result.OutputBytes.ToArray(), "firmware image");
+            Assert.Equal(goldenBytes, result.OutputBytes.ToArray());
         }
         finally
         {

@@ -14,7 +14,10 @@ public sealed partial class XamlControlStyleContractTests
         string inspection = ReadPresentationFile(
             "ViewModels/WorkflowSessionPresentationViewModel.FirmwareInspection.cs");
 
-        Assert.Contains("!FirmwareInspectionProjection.SupportsFacts(slot, inspection)", localization, StringComparison.Ordinal);
+        Assert.Contains(
+            "if (slot.CurrentInspectionProjection is { } inspection && FirmwareInspectionProjection.SupportsFacts(slot, inspection))",
+            localization,
+            StringComparison.Ordinal);
         Assert.Contains(
             "if ((inspection.AbMergeFacts is not null || item.PublishFacts) && FirmwareInspectionProjection.SupportsFacts(slot, inspection))",
             inspection,
@@ -30,39 +33,40 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.Contains("Styles/FirmwareSlotExperienceStyles.axaml", app, StringComparison.Ordinal);
         Assert.Contains(
-            "xmlns:behaviors=\"using:NvtFwCombiner.Presentation.Avalonia.Behaviors\"",
+            "xmlns:focus=\"using:Nvt.Core.Avalonia.Focus\"",
             slotCard,
             StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding IsRequirementLabelVisible}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.IsRequirementLabelVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes=\"slotStateAction\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding HasSemanticState}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsChecked=\"{Binding IsSemanticStateDetailExpanded}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Focusable=\"True\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("behaviors:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.HasSemanticState, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding Display.Slot.IsSemanticStateDetailExpanded, ElementName=Root, Mode=TwoWay}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Focusable=\"{Binding !Display.IsSource, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("focus:FocusToolTipBehavior.IsEnabled=\"True\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("<views:IssueDetailsCard DataContext=\"{Binding IssueCard}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains(
-            "AutomationProperties.Name=\"{Binding SemanticStateAutomationText}\"",
+            "AutomationProperties.Name=\"{Binding Display.SemanticStateAutomationText, ElementName=Root}\"",
             slotCard,
             StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SemanticStateLabel}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding SemanticStateAutomationText}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes.pendingInput=\"{Binding IsSemanticStatePendingInput}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled=\"{Binding CanSelectFile}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("DragDrop.AllowDrop=\"{Binding CanSelectFile}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display.SemanticStateLabel, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display.Slot.SemanticStateText, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Classes.pendingInput=\"{Binding Display.IsSemanticStatePendingInput, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled=\"{Binding Display.CanSelectFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("DragDrop.AllowDrop=\"{Binding Display.CanSelectFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string browse = ExtractStyle(buttonStyles, "Button.browseAction");
         string browsePresenter = ExtractStyle(
             buttonStyles,
             "Button.browseAction /template/ ContentPresenter#PART_ContentPresenter");
-        Assert.Contains("Property=\"MinWidth\" Value=\"88\"", browse, StringComparison.Ordinal);
-        Assert.Contains("Property=\"MaxHeight\" Value=\"36\"", browse, StringComparison.Ordinal);
+        Assert.Contains("Property=\"MinWidth\" Value=\"32\"", browse, StringComparison.Ordinal);
+        Assert.Contains("Property=\"MaxHeight\" Value=\"32\"", browse, StringComparison.Ordinal);
         Assert.Contains("Property=\"HorizontalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("Property=\"VerticalContentAlignment\" Value=\"Center\"", browse, StringComparison.Ordinal);
         Assert.Contains("VerticalAlignment=\"Center\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction action browseAction\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction browseAction\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Property=\"Background\" Value=\"Transparent\"", browse, StringComparison.Ordinal);
         Assert.Contains("CornerRadius=\"{DynamicResource NfcCompactCornerRadius}\"", buttonStyles, StringComparison.Ordinal);
         Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
+            "CornerRadius\" Value=\"{DynamicResource NfcCompactCornerRadius}",
             browsePresenter,
             StringComparison.Ordinal);
         Assert.DoesNotContain("UsesSharedSlotPresentation", slotCard, StringComparison.Ordinal);
@@ -185,19 +189,18 @@ public sealed partial class XamlControlStyleContractTests
     [Fact]
     public void FirmwareSlotCopyUsesCanonicalLdcTerminology()
     {
-        string localized = ReadPresentationFile("ViewModels/ShellTextResources.Localized.cs");
+        string localized = ReadPresentationFile("Resources/ShellText.resx") +
+            ReadPresentationFile("Resources/ShellText.zh-Hant.resx");
         string dynamicText = ReadPresentationFile("ViewModels/ShellTextResources.DynamicText.cs");
 
-        Assert.DoesNotContain("optional LD\"", localized, StringComparison.Ordinal);
-        Assert.DoesNotContain("選用 LD\"", localized, StringComparison.Ordinal);
-        Assert.DoesNotContain("optional LD payload", dynamicText, StringComparison.Ordinal);
-        Assert.DoesNotContain("選用 LD payload", dynamicText, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"(?:optional|選用) LD\b", localized);
         Assert.DoesNotContain("separate DP and LD payloads", localized, StringComparison.Ordinal);
         Assert.DoesNotContain("DP 與 LD payload", localized, StringComparison.Ordinal);
-        Assert.Contains("optional LDC", localized, StringComparison.Ordinal);
-        Assert.Contains("選用 LDC", localized, StringComparison.Ordinal);
-        Assert.Contains("CompositionAddressSpaceIds.LdcReplacement => (", dynamicText, StringComparison.Ordinal);
-        Assert.Contains("\"LDC 取代 BIN 檔案\"", dynamicText, StringComparison.Ordinal);
+        Assert.Contains("Optional LDC input", ShellTextResources.For(ShellLanguage.English).MergeLdcSlotDescription, StringComparison.Ordinal);
+        var text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        Assert.Contains("可選擇 LDC 輸入", text.MergeLdcSlotDescription, StringComparison.Ordinal);
+        Assert.Equal("LDC 取代 BIN 檔案", text.GetReplaceInputText(CompositionAddressSpaceIds.LdcReplacement,
+            ReplaceInputRole.Dp, ReplaceRegionGroup.Other, "LDC", "Declared detail", null).Title);
         Assert.DoesNotContain("InputSelectionNextActionKind.LoadPrerequisite", dynamicText, StringComparison.Ordinal);
         Assert.Contains("InputSelectionNextActionKind.LoadArtifactFirst", dynamicText, StringComparison.Ordinal);
     }
@@ -229,11 +232,8 @@ public sealed partial class XamlControlStyleContractTests
         string[] localizedGuidance =
         [
             text.GetReplaceMemorySummary(ExperienceIds.CtrlRamReplace),
-            text.GetReplaceMemorySummary(ExperienceIds.GeneralReplace),
-            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: true),
-            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: false),
-            text.GetReplaceReadinessStatus(ExperienceIds.GeneralReplace, canRun: true),
-            text.GetReplaceReadinessStatus(ExperienceIds.GeneralReplace, canRun: false),
+            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: true, icId: "NT51927"),
+            text.GetReplaceReadinessStatus(ExperienceIds.CtrlRamReplace, canRun: false, icId: "NT51927"),
             text.GetMergeMemorySummary(
                 ExperienceIds.StandardMerge,
                 isStandardMergeSupported: true,
@@ -316,7 +316,7 @@ public sealed partial class XamlControlStyleContractTests
             "Blocked. Reference length rejects this child.");
 
         Assert.Equal(FirmwareSlotSemanticState.Error, slot.SemanticState);
-        Assert.Equal("Blocked", slot.SemanticStateLabel);
+        Assert.Equal("Error", slot.SemanticStateLabel);
         Assert.Equal("Reference length rejects this child.", slot.SemanticStateDetail);
         Assert.Contains("Reference length rejects this child.", slot.SemanticStateAutomationText, StringComparison.Ordinal);
         Assert.Equal(slot.IssueCard!.AutomationText, slot.SemanticStateAutomationText);

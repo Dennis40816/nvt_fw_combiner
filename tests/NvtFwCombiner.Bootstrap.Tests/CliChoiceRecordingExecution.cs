@@ -1,6 +1,6 @@
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-internal sealed class CliChoiceRecordingExecution(ICompositionExecution inner) : ICompositionExecution
+internal sealed class CliChoiceRecordingExecution(ICompositionExecution inner, Action? beforeExecute = null) : ICompositionExecution
 {
     internal List<AcceptedCompositionExecutionRequest> Requests { get; } = [];
 
@@ -8,6 +8,7 @@ internal sealed class CliChoiceRecordingExecution(ICompositionExecution inner) :
         CompositionRunProgressFeed progress, CancellationToken cancellationToken)
     {
         Requests.Add(request);
+        beforeExecute?.Invoke();
         return await inner.ExecuteAsync(request, progress, cancellationToken);
     }
 }

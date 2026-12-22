@@ -1,4 +1,7 @@
-using NvtFwCombiner.Application.VersionManagement;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
+using Nvt.Core.Launcher.Repository;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -34,11 +37,11 @@ public sealed class FileSystemUpdateSourceRegistry : IUpdateSourceRegistry
 
         try
         {
-            if (!ManagedPathSafety.TryNormalizeExactAbsolutePath(_locator, out string path))
+            if (!RepositoryPathSafety.TryNormalizeExactAbsolutePath(_locator, out string path))
             {
                 return Failure(UpdateSourceRegistryLoadIssue.UnsafeLocator);
             }
-            if (ManagedPathSafety.HasReparseComponent(path))
+            if (RepositoryPathSafety.HasReparseComponent(path))
             {
                 return Failure(UpdateSourceRegistryLoadIssue.UnsafeLocator);
             }

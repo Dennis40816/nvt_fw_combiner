@@ -35,36 +35,22 @@ public sealed class LocalStateGuardTests
         _ = Assert.Throws<InvalidOperationException>(JsonVersionManagerStateStore.GetDefaultPath);
     }
 
-    /// <summary>The public CLI resolves local state only to compose a host, and then it fails closed.</summary>
-    [Fact]
-    public async Task PublicCliFailsClosedWhenItWouldComposeOverTheCurrentUserFolder()
+    /// <summary>The public CLI refuses default local-state resolution in test processes.</summary>
+    [Theory]
+    [InlineData("profiles")]
+    [InlineData("version-self-test", "--registry", "http://unsafe.example/registry.json")]
+    public async Task PublicCliFailsClosedWhenItWouldComposeOverTheCurrentUserFolder(params string[] arguments)
     {
-        using var output = new StringWriter();
-        using var error = new StringWriter();
+        using StringWriter output = new StringWriter();
+        using StringWriter error = new StringWriter();
 
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => CliApplication.RunAsync(
-            ["profiles"],
+            arguments,
             output,
             error,
             TestContext.Current.CancellationToken));
-        Assert.True(string.Equals(string.Empty, output.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output.ToString()));
-        Assert.True(string.Equals(string.Empty, error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
-    }
-
-    /// <summary>The public version self-test has no test path override and refuses default state resolution.</summary>
-    [Fact]
-    public async Task PublicCliVersionSelfTestFailsClosedOnDefaultVersionManagerState()
-    {
-        using var output = new StringWriter();
-        using var error = new StringWriter();
-
-        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => CliApplication.RunAsync(
-            ["version-self-test", "--registry", "http://unsafe.example/registry.json"],
-            output,
-            error,
-            TestContext.Current.CancellationToken));
-        Assert.True(string.Equals(string.Empty, output.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output.ToString()));
-        Assert.True(string.Equals(string.Empty, error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        Assert.Equal(string.Empty, output.ToString());
+        Assert.Equal(string.Empty, error.ToString());
     }
 
     /// <summary>The composed directory owns the toolchain runtime file that the production host reads.</summary>

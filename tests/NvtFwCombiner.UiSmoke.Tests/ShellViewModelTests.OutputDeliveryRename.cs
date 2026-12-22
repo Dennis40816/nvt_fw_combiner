@@ -31,7 +31,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         viewModel.OutputDelivery.SetBundleEnabled(true);
         viewModel.OutputDelivery.SetParentDirectory(destination.Root);
@@ -52,7 +52,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
         using TempWorkspace destination = TempWorkspace.Create();
-        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926"));
+        MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, golden.CaseByIc("51926", "nt51926-gen-flash"));
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         Assert.Equal(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), viewModel.OutputDelivery.ParentDirectory);
         viewModel.OutputDelivery.SetParentDirectory(destination.Root);
@@ -73,7 +73,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task BundlePrimaryOverrideMatchesAutomaticBytesAndReport()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using TempWorkspace destination = TempWorkspace.Create();
         MainWindowViewModel viewModel = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
@@ -93,12 +93,12 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         string customPath = Path.Combine(destination.Root, "custom", "customer.bin");
         Assert.True(File.Exists(customPath));
-        GoldenAssert.AssertEqualsGolden(automaticBytes, GoldenFileIo.ReadAllBytes(customPath), "firmware image");
+        Assert.Equal(automaticBytes, File.ReadAllBytes(customPath));
         Assert.False(File.Exists(Path.Combine(destination.Root, "custom", automaticName)));
         foreach (CompositionOutputBundleSourceSummary source in viewModel.OutputDelivery.Sources)
         {
             byte[] bytes = File.ReadAllBytes(Path.Combine(destination.Root, "custom", source.OriginalFileName));
-            GoldenAssert.AssertHashEqualsGolden(source.Sha256, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), "SHA-256", ignoreCase: true);
+            Assert.Equal(source.Sha256, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), ignoreCase: true);
         }
         using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
         JsonElement naming = report.RootElement.GetProperty("OutputNaming");
@@ -120,7 +120,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task BundlePrimaryNameRemainsEditableAndIndependent(bool chinese)
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(() => CreateReadyStandardMergeAsync(golden, goldenCase));
         if (chinese)
         {

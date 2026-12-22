@@ -13,7 +13,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Compact fact values are constrained by their own four-column cell.</summary>
+    /// <summary>Compact fact values are constrained by their own fact cell.</summary>
     [AvaloniaTheory]
     [InlineData(684)]
     [InlineData(760)]
@@ -69,7 +69,7 @@ public sealed partial class XamlControlStyleContractTests
     /// <summary>Compact cards stack facts below identity beside the full-height action column.</summary>
     [AvaloniaTheory]
     [InlineData(480)]
-    [InlineData(684)]
+    [InlineData(599)]
     public void FirmwareSlotCompactLayoutUsesTwoFactColumns(double width)
     {
         var slot = new FirmwareSlotViewModel(

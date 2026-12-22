@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 from scripts import sync_derived as sync
 
+from scripts.testdata_paths import repository_path
+
 
 class ClaudeProjectionTests(unittest.TestCase):
     def setUp(self):
@@ -370,16 +372,58 @@ class ReleaseVersionHeadersTests(unittest.TestCase):
         ):
             self.assertEqual(0, self.run_cli("--write"))
 
+    def test_development_versions_update_both_headers_and_can_return_to_stable(self):
+        for version in (b"1.3.0-g.0", b"1.3.0-g.12"):
+            with self.subTest(version=version):
+                for path, raw in self.original.items():
+                    self.write(path, raw)
+                self.write("VERSION", version + b"\n")
+                self.assertEqual(1, self.run_cli())
+                self.assertEqual(0, self.run_cli("--write"))
+                for path, raw in self.original.items():
+                    expected = (
+                        version + b"\n"
+                        if path == "VERSION"
+                        else raw.replace(b"`1.1.2`", b"`" + version + b"`", 1)
+                    )
+                    self.assertEqual(expected, (self.root / path).read_bytes())
+                self.assertEqual(0, self.run_cli())
+
+                self.write("VERSION", b"1.3.0\n")
+                self.assertEqual(0, self.run_cli("--write"))
+                for path, raw in self.original.items():
+                    expected = (
+                        b"1.3.0\n"
+                        if path == "VERSION"
+                        else raw.replace(b"`1.1.2`", b"`1.3.0`", 1)
+                    )
+                    self.assertEqual(expected, (self.root / path).read_bytes())
+                self.assertEqual(0, self.run_cli())
+
     def test_invalid_versions_and_headers_fail_before_any_write(self):
+        invalid_versions = (
+            b"1.01.3",
+            b"v1.1.3",
+            b"bad",
+            b"1.3.0-g.01",
+            b"1.3.0-dev.0",
+            b"1.3.0-rc.1",
+            b"1.3.0.0",
+            b"1.3.0+build",
+        )
         for path, raw in self.original.items():
             replacements = (
-                (b"1.01.3\n", b"v1.1.3\n", b"1.1.3-rc.1\n", b"bad\n")
+                tuple(version + b"\n" for version in invalid_versions)
                 if path == "VERSION"
                 else (
                     b"# Missing header\n",
                     raw + raw,
                     raw.replace(b"`1.1.2`", b"`bad`", 1),
                     raw.replace(b"`1.1.2`", b"1.1.2", 1),
+                )
+                + tuple(
+                    raw.replace(b"`1.1.2`", b"`" + version + b"`", 1)
+                    for version in invalid_versions
                 )
             )
             for invalid in replacements:
@@ -470,15 +514,15 @@ class ReviewedSourcePinsTests(unittest.TestCase):
         )
         root = Path(__file__).resolve().parents[2]
         self.before = {
-            relative: (root / relative).read_bytes()
+            relative: repository_path(relative, root).read_bytes()
             for relative in self.provider.inputs
         }
         self.allowlist = "testdata/golden/release-canonical-v1.json"
-        self.before[self.allowlist] = (root / self.allowlist).read_bytes()
+        self.before[self.allowlist] = repository_path(self.allowlist, root).read_bytes()
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        environment = patch.dict(os.environ, {"CI": "", "GITHUB_ACTIONS": ""})
+        environment = patch.dict(os.environ, {"CI": "", "GITHUB_ACTIONS": "", "NFC_TESTDATA_ROOT": str(self.root / "testdata")})
         environment.start()
         self.addCleanup(environment.stop)
 
@@ -498,13 +542,12 @@ class ReviewedSourcePinsTests(unittest.TestCase):
             self.provider.plan(self.before),
         )
 
-    def test_three_source_changes_update_all_four_consumers_without_other_rewrites(
+    def test_two_source_changes_update_all_four_consumers_without_other_rewrites(
         self,
     ):
         changed = dict(self.before)
         sources = (
             "docs/contracts/canonical-capability-policy-v1.json",
-            "profiles/built-in/package-trust-index.json",
             self.allowlist,
         )
         for source in sources:
@@ -534,8 +577,7 @@ class ReviewedSourcePinsTests(unittest.TestCase):
         self.assertEqual(
             (
                 "docs/contracts/canonical-capability-policy-v1.json",
-                "profiles/built-in/package-trust-index.json",
-                self.allowlist,
+                    self.allowlist,
                 *self.provider.outputs,
             ),
             self.provider.inputs,

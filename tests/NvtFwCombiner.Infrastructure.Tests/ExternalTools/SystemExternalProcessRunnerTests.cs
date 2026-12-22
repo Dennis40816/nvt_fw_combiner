@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Pipes;
-using NvtFwCombiner.Infrastructure.ExternalTools;
+using Nvt.Core.Processes;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
@@ -19,7 +19,7 @@ public sealed class SystemExternalProcessRunnerTests
             ["first", "second value"],
             TimeSpan.FromSeconds(5));
 
-        ProcessStartInfo actual = SystemExternalProcessRunner.CreateProcessStartInfo(request);
+        ProcessStartInfo actual = CoreProcessHooks.CreateProcessStartInfo(request);
 
         Assert.False(actual.UseShellExecute);
         Assert.True(actual.CreateNoWindow);
@@ -43,8 +43,8 @@ public sealed class SystemExternalProcessRunnerTests
             return;
         }
 
-        var capacity = new ExternalProcessCapacity(1);
-        var runner = new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with { Capacity = capacity });
+        CoreProcessHooks.CapacityProbe capacity = new(1);
+        SystemExternalProcessRunner runner = new CoreProcessHooks() { Capacity = capacity }.Create();
         string missingExecutable = Path.Combine(Environment.CurrentDirectory, $"nfc-missing-tool-{Guid.NewGuid():N}.exe");
         var failingStartInfo = new ExternalProcessStartInfo(
             missingExecutable, Environment.CurrentDirectory, [], TimeSpan.FromSeconds(5));
@@ -199,14 +199,14 @@ public sealed class SystemExternalProcessRunnerTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.False(result.TimedOut);
-        Assert.Equal(BoundedProcessOutputReader.MaximumCapturedCharacters, result.StandardOutput.Length);
-        Assert.Equal(BoundedProcessOutputReader.MaximumCapturedCharacters, result.StandardError.Length);
-        Assert.True(GoldenDiagnostics.StartsWith(new string('A', 256), result.StandardOutput, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
-        Assert.True(GoldenDiagnostics.StartsWith(new string('B', 256), result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
-        Assert.True(GoldenDiagnostics.Contains(BoundedProcessOutputReader.TruncationMarker, result.StandardOutput, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains(BoundedProcessOutputReader.TruncationMarker, result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.EndsWith("OUT-END", result.StandardOutput, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
-        Assert.True(GoldenDiagnostics.EndsWith("ERR-END", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
+        Assert.Equal(CoreProcessHooks.MaximumCapturedCharacters, result.StandardOutput.Length);
+        Assert.Equal(CoreProcessHooks.MaximumCapturedCharacters, result.StandardError.Length);
+        Assert.StartsWith(new string('A', 256), result.StandardOutput, StringComparison.Ordinal);
+        Assert.StartsWith(new string('B', 256), result.StandardError, StringComparison.Ordinal);
+        Assert.Contains(CoreProcessHooks.TruncationMarker, result.StandardOutput, StringComparison.Ordinal);
+        Assert.Contains(CoreProcessHooks.TruncationMarker, result.StandardError, StringComparison.Ordinal);
+        Assert.EndsWith("OUT-END", result.StandardOutput, StringComparison.Ordinal);
+        Assert.EndsWith("ERR-END", result.StandardError, StringComparison.Ordinal);
     }
 
     /// <summary>Timeout waits for killed-stream drainage and retains bounded partial diagnostics.</summary>
@@ -242,10 +242,10 @@ public sealed class SystemExternalProcessRunnerTests
 
         Assert.Equal(-1, result.ExitCode);
         Assert.True(result.TimedOut);
-        Assert.Equal(BoundedProcessOutputReader.MaximumCapturedCharacters, result.StandardOutput.Length);
-        Assert.Equal(BoundedProcessOutputReader.MaximumCapturedCharacters, result.StandardError.Length);
-        Assert.True(GoldenDiagnostics.EndsWith("OUT-PARTIAL-END", result.StandardOutput, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
-        Assert.True(GoldenDiagnostics.EndsWith("ERR-PARTIAL-END", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
+        Assert.Equal(CoreProcessHooks.MaximumCapturedCharacters, result.StandardOutput.Length);
+        Assert.Equal(CoreProcessHooks.MaximumCapturedCharacters, result.StandardError.Length);
+        Assert.EndsWith("OUT-PARTIAL-END", result.StandardOutput, StringComparison.Ordinal);
+        Assert.EndsWith("ERR-PARTIAL-END", result.StandardError, StringComparison.Ordinal);
     }
 
     private static ExternalProcessStartInfo CreateStartInfo(string root, string scriptPath, TimeSpan timeout)
@@ -320,7 +320,9 @@ public sealed class SystemExternalProcessRunnerTests
             }
 
             ExternalProcessResult result = await run;
-            Assert.Fail("External process result did not meet the expected outcome.");
+            Assert.Fail(
+                "The test process exited before publishing readiness: " +
+                $"exit={result.ExitCode}, timedOut={result.TimedOut}, stderr={result.StandardError}");
         }
 
         await connection;

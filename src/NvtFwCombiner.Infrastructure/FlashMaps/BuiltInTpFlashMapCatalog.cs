@@ -1,72 +1,64 @@
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.FlashMaps;
 
-/// <summary>Hash-pinned TP flash-map facts normalized from TP Overview and owner-approved base shapes.</summary>
+/// <summary>Embedded TP flash-map facts normalized from TP Overview and owner-approved base shapes.</summary>
 internal static partial class BuiltInTpFlashMapCatalog
 {
-    private static readonly Dictionary<string, TpFlashMapProfile> ProfilesByIc = LoadProfiles()
-        .ToDictionary(profile => profile.IcId, StringComparer.Ordinal);
+    internal static Catalog ShippedCatalog { get; } =
+        IcDocument.Value(Project(IcBuiltInFirmwareSource.Instance));
+
+    /// <summary>
+    /// Declares that an IC has no map from a Common FW version on, so no earlier slot may be used there.
+    /// </summary>
+    internal sealed record PendingTpFlashMap(string IcId, LegacyCombinerCommonFwVersion FromCommonFwVersion, string Reason);
 
     /// <summary>Supported IC ids in stable order.</summary>
-    internal static IReadOnlyList<string> IcIds { get; } =
-    [
-        .. ProfilesByIc.Keys.Order(StringComparer.Ordinal),
-    ];
+    internal static IReadOnlyList<string> IcIds { get; } = ShippedCatalog.IcIds;
 
-    /// <summary>Returns true when the catalog has a flash-map profile for <paramref name="icId"/>.</summary>
+    /// <summary>Returns true only when the IC has exactly one map entry and needs no version selection.</summary>
     internal static bool TryFind(string icId, out TpFlashMapProfile? profile)
     {
-        return ProfilesByIc.TryGetValue(icId, out profile);
+        return ShippedCatalog.TryFind(icId, out profile);
     }
 
-    /// <summary>Gets TP Overview regions adjusted to the selected postbuild category.</summary>
-    internal static IReadOnlyList<TpFlashMapRegion> GetRegions(
-        string icId,
+    /// <summary>Gets visible regions of an entry the shared selector already chose; nothing when no entry was chosen.</summary>
+    internal static IReadOnlyList<TpFlashMapRegion> GetRegionsOf(
+        TpFlashMapProfile? profile,
         IcNumberSelection? selection,
         LegacyCombinerPostbuildProfile? postbuildProfile,
         TpFlashMapRegionKind? kind = null)
     {
-        if (!ProfilesByIc.TryGetValue(icId, out TpFlashMapProfile? profile))
+        if (profile is null)
         {
             return [];
         }
-
         int? count = TryGetNumericCount(selection);
-        bool isSingle = IsSingle(selection, count);
-        return [
-            .. ApplyPostbuildRangeOverrides(
-                    profile.Regions
-                        .Where(region => kind is null || region.Kind == kind)
-                        .Where(region => IsVisible(region.Visibility, isSingle, count)),
-                    postbuildProfile,
-                    selection)
-        ];
+        return VisibleRegions(profile, kind, IsSingle(selection, count), count,
+            profile.UseDeclaredRegionRanges ? null : postbuildProfile?.ResolvePlan(selection));
     }
 
-    /// <summary>Gets TP Overview regions adjusted by one exact topology-resolved postbuild plan.</summary>
-    internal static IReadOnlyList<TpFlashMapRegion> GetRegionsForPlan(
-        string icId,
-        LegacyCombinerPostbuildCommandPlan postbuildPlan,
-        TpFlashMapRegionKind? kind = null)
+    /// <summary>Gets visible regions for the selected entry and exact postbuild plan.</summary>
+    internal static TpFlashMapRegion[] GetRegionsForPlan(
+        TpFlashMapProfile profile, LegacyCombinerPostbuildCommandPlan postbuildPlan, TpFlashMapRegionKind? kind = null)
     {
+        ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(postbuildPlan);
-        if (!ProfilesByIc.TryGetValue(icId, out TpFlashMapProfile? profile))
-        {
-            return [];
-        }
-
         int count = postbuildPlan.TopologyCount;
-        bool isSingle = count == 1;
-        return [
-            .. ApplyPostbuildRangeOverrides(
-                profile.Regions
-                    .Where(region => kind is null || region.Kind == kind)
-                    .Where(region => IsVisible(region.Visibility, isSingle, count)),
-                postbuildPlan)
-        ];
+        return VisibleRegions(profile, kind, count == 1, count, postbuildPlan);
+    }
+
+    private static TpFlashMapRegion[] VisibleRegions(TpFlashMapProfile profile, TpFlashMapRegionKind? kind,
+        bool isSingle, int? count, LegacyCombinerPostbuildCommandPlan? plan)
+    {
+        IEnumerable<TpFlashMapRegion> visible = profile.Regions
+            .Where(region => kind is null || region.Kind == kind)
+            .Where(region => IsVisible(region.Visibility, isSingle, count));
+        return profile.UseDeclaredRegionRanges || plan is null ? [.. visible] : ApplyPostbuildRangeOverrides(visible, plan);
     }
 
     private static bool IsVisible(TpFlashMapRegionVisibility visibility, bool isSingle, int? count)
@@ -74,6 +66,7 @@ internal static partial class BuiltInTpFlashMapCatalog
         return visibility switch
         {
             TpFlashMapRegionVisibility.Always => true,
+            TpFlashMapRegionVisibility.SingleChipOnly => isSingle,
             TpFlashMapRegionVisibility.MultiChipOnly => !isSingle,
             TpFlashMapRegionVisibility.TwoChipAndAbove => !isSingle && (count is null || count >= 2),
             TpFlashMapRegionVisibility.ThreeChipAndAbove => !isSingle && (count is null || count >= 3),

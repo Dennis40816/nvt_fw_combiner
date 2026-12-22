@@ -14,101 +14,36 @@ public interface IStandardMergeCompilationPort
         out IReadOnlyList<CompositionIssue> issues);
 }
 
-/// <summary>Read-only Standard source-envelope metadata lookup; never grants execution authority.</summary>
+/// <summary>Read-only Standard declared-layout and source-envelope metadata lookup; never grants execution authority.</summary>
 public interface IStandardMergeMetadataPlanQuery
 {
-    /// <summary>Returns null only when the IC has no Standard source-envelope declaration.</summary>
+    /// <summary>Returns null when the IC has neither a map-selection prerequisite nor a Standard source envelope.</summary>
     MetadataPlanResolutionResult? ResolveSourceEnvelopeMetadataPlan(string icId, long dpInputLength);
 }
 
 internal sealed partial class CanonicalCapabilityCompilerAdapter : IStandardMergeMetadataPlanQuery
 {
-    MetadataPlanResolutionResult? IStandardMergeMetadataPlanQuery.ResolveSourceEnvelopeMetadataPlan(
-        string icId,
-        long dpInputLength)
-    {
-        return ResolveSourceEnvelopeMetadataPlan(icId, dpInputLength);
-    }
-
     bool IStandardMergeCompilationPort.TryCompileStandardMerge(
         string icId,
         long? dpInputLength,
         [NotNullWhen(true)] out CompiledComposition? composition,
         out IReadOnlyList<CompositionIssue> issues)
     {
-        return TryCompileStandardMerge(
-            icId,
-            dpInputLength,
-            out composition,
-            out issues);
+        return TryCompileStandardMerge(icId, dpInputLength, null, out composition, out _, out issues);
     }
 
     internal bool TryCompileStandardMerge(
         string icId,
         long? dpInputLength,
+        IReadOnlyCollection<string>? selectedInputSlotIds,
         [NotNullWhen(true)] out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
+        [NotNullWhen(true)] out ResolvedCapability? resolvedCapability,
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        composition = null;
-        issues = [];
-        return TryGetBuiltInV2StandardMergeCompilation(icId, dpInputLength, out composition, out issues) &&
-            composition is not null;
-    }
-
-    internal bool TryCompileStandardMerge(
-        string icId,
-        long? dpInputLength,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        composition = null;
-        resolvedCapability = null;
-        issues = [];
         return TryGetBuiltInV2StandardMergeCompilation(
-                icId, dpInputLength, out composition, out resolvedCapability, out issues) &&
+                icId, dpInputLength, selectedInputSlotIds, out composition, out resolvedCapability, out issues, outputFillByte) &&
             composition is not null && resolvedCapability is not null;
-    }
-
-    internal bool TryCompileStandardMerge(
-        string icId,
-        long? dpInputLength,
-        IReadOnlyCollection<string> selectedInputSlotIds,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        return TryCompileStandardMerge(
-            icId,
-            dpInputLength,
-            selectedInputSlotIds,
-            out composition,
-            out _,
-            out issues);
-    }
-
-    internal bool TryCompileStandardMerge(
-        string icId,
-        long? dpInputLength,
-        IReadOnlyCollection<string> selectedInputSlotIds,
-        [NotNullWhen(true)] out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        ArgumentNullException.ThrowIfNull(selectedInputSlotIds);
-        composition = null;
-        resolvedCapability = null;
-        issues = [];
-        return TryGetBuiltInV2StandardMergeCompilation(
-                icId,
-                dpInputLength,
-                selectedInputSlotIds,
-                out composition,
-                out resolvedCapability,
-                out issues) &&
-            composition is not null;
     }
 
     internal bool TryCompileStandardMerge(
@@ -116,17 +51,14 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter : IStandardMerg
         ReadOnlyMemory<byte> capturedDp,
         IReadOnlyCollection<string> selectedInputSlotIds,
         [NotNullWhen(true)] out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        [NotNullWhen(true)] out ResolvedCapability? resolvedCapability,
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentNullException.ThrowIfNull(selectedInputSlotIds);
-        composition = null;
-        resolvedCapability = null;
-        issues = [];
         return TryGetBuiltInV2StandardMergeCompilation(
                 icId, capturedDp, selectedInputSlotIds,
-                out composition, out resolvedCapability, out issues) &&
+                out composition, out resolvedCapability, out issues, outputFillByte) &&
             composition is not null && resolvedCapability is not null;
     }
 }

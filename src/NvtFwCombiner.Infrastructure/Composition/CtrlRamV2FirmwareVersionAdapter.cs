@@ -1,5 +1,5 @@
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
 

@@ -14,9 +14,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     private readonly ISystemDiagnosticsExporter _exporter;
     private readonly Action<bool> _diagnosticsChanged;
     private readonly Func<CancellationToken, Task>? _externalEnvironmentChanged;
-    private readonly Lock _environmentPublicationGate = new();
+    private readonly ExternalEnvironmentPublication _environmentPublication = new();
     private Task? _activeRefresh;
-    private Task<ExternalProcessorEnvironmentLoadResult>? _latestEnvironmentPublication;
     private bool _activeRefreshReloadsCatalog;
 
     internal MessageCenterViewModel(
@@ -51,6 +50,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ToggleDebugActivityCommand = new RelayCommand(() => IsDebugActivityExpanded = !IsDebugActivityExpanded);
         RefreshCommand = new AsyncRelayCommand(
             RefreshExplicitAsync);
+        NotifyActivityChanged();
     }
 
     public ShellTextResources Text => _textProvider();
@@ -81,20 +81,25 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool IsRunReportsSelected => !IsSystemInformationSelected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasNoActivityItems))]
     [NotifyPropertyChangedFor(nameof(IsImportantActivitySelected))]
     [NotifyPropertyChangedFor(nameof(IsWarningActivitySelected))]
+    [NotifyPropertyChangedFor(nameof(IsExportStatusVisible))]
     [NotifyPropertyChangedFor(nameof(IsErrorActivitySelected))]
     public partial SystemActivityFilter SelectedActivityFilter { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasActivityItems))]
-    [NotifyPropertyChangedFor(nameof(HasNoActivityItems))]
     [NotifyPropertyChangedFor(nameof(DebugActivityActionLabel))]
     public partial bool IsDebugActivityExpanded { get; private set; }
+
+    partial void OnSelectedActivityFilterChanged(SystemActivityFilter value)
+    {
+        NotifyActivityChanged();
+    }
+
+    partial void OnIsDebugActivityExpandedChanged(bool value)
+    {
+        NotifyActivityChanged();
+    }
 
     public bool IsImportantActivitySelected => SelectedActivityFilter == SystemActivityFilter.Important;
 
@@ -106,29 +111,11 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ? Text.HideDebugActivityLabel
         : Text.ShowDebugActivityLabel;
 
-    public string SessionActivitySummary => Text.FormatSessionActivitySummary(_systemInformation.Activity.Count);
+    public string SessionActivitySummary => IsDebugActivityExpanded
+        ? Text.FormatSessionActivitySummary(_systemInformation.Activity.Count)
+        : string.Empty;
 
-    public IReadOnlyList<MessageCenterActivityItem> ActivityItems =>
-    [
-        .. _systemInformation.Activity
-            .Where(activity => IsDebugActivityExpanded ||
-                activity.Importance == SystemActivityImportance.Important)
-            .Where(activity => SelectedActivityFilter switch
-            {
-                SystemActivityFilter.Important => true,
-                SystemActivityFilter.Warnings => activity.Severity == SystemActivitySeverity.Warning,
-                SystemActivityFilter.Errors => activity.Severity == SystemActivitySeverity.Error,
-                _ => throw new ArgumentOutOfRangeException(),
-            })
-            .OrderByDescending(static activity => activity.Sequence)
-            .Select(activity => new MessageCenterActivityItem(
-                activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-                Text.GetSystemActivityTitle(activity),
-                Text.GetSystemActivityDetail(activity),
-                Text.GetSystemActivityCategory(activity.Category),
-                Text.GetSystemActivityStatus(activity.Severity),
-                activity.Severity)),
-    ];
+    public IReadOnlyList<MessageCenterActivityItem> ActivityItems { get; private set; } = [];
 
     public bool HasActivityItems => ActivityItems.Count > 0;
 
@@ -141,15 +128,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool HasNoActiveDiagnostics => !HasActiveDiagnostics;
 
     /// <summary>Localized diagnostic projections; stable codes remain Application-owned.</summary>
-    public IReadOnlyList<MessageCenterDiagnosticItem> ActiveDiagnostics =>
-    [
-        .. Current.ActiveDiagnostics.Select(diagnostic => new MessageCenterDiagnosticItem(
-            diagnostic.Code,
-            Text.GetSystemDiagnosticCategory(diagnostic.Category),
-            diagnostic.Severity,
-            Text.GetSystemDiagnosticMessage(diagnostic),
-            Text.GetSystemDiagnosticAction(diagnostic))),
-    ];
+    public IReadOnlyList<MessageCenterDiagnosticItem> ActiveDiagnostics { get; private set; } = [];
 
     public ActionableSystemDiagnostic? GlobalBuildBlocker => Current.ActiveDiagnostics
         .FirstOrDefault(static diagnostic =>
@@ -158,15 +137,15 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public bool IsGlobalBuildBlocked => IsRefreshInProgress || GlobalBuildBlocker is not null;
 
     public string GlobalBuildBlockerText => IsRefreshInProgress
-        ? Text.RefreshingDiagnosticsLabel
+        ? Text.Get("BuildPausedDuringRefresh")
         : GlobalBuildBlocker is { } blocker
-            ? $"{Text.GetSystemDiagnosticMessage(blocker)} {Text.GetSystemDiagnosticAction(blocker)}"
+            ? $"{(Text.FindSystemDiagnosticMessage(blocker, forBuildStatus: true) ?? blocker.Message)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
 
     /// <summary>Compact canonical catalog state and identity.</summary>
     public string CatalogSummary => Current.CatalogVersion is null
         ? Text.GetCatalogStateLabel(Current.CatalogState)
-        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} · {Current.CatalogVersion}";
+        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} 繚 {Current.CatalogVersion}";
 
     /// <summary>Compact external-tool publication state, work inventory, and generation.</summary>
     public string ExternalEnvironmentSummary =>
@@ -198,7 +177,10 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     public partial string ExportStatus { get; private set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsExportStatusVisible))]
     public partial bool HasExportFailure { get; private set; }
+
+    public bool IsExportStatusVisible => !HasExportFailure || SelectedActivityFilter == SystemActivityFilter.Warnings;
 
     public IRelayCommand OpenCommand { get; }
 
@@ -231,7 +213,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(progress);
         TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> publication =
-            BeginEnvironmentPublication();
+            _environmentPublication.Begin();
         try
         {
             ExternalProcessorEnvironmentLoadResult result =
@@ -252,7 +234,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                 case ExternalProcessorEnvironmentLoadOutcome.Failed:
                     await RefreshAsync(reloadCatalog: false, cancellationToken);
                     _ = publication.TrySetResult(result);
-                    throw new InvalidOperationException(EnvironmentError(result));
+                    throw new InvalidOperationException(ExternalEnvironmentPublication.Project(result).ErrorMessage);
                 case ExternalProcessorEnvironmentLoadOutcome.Unknown:
                 default:
                     throw new InvalidOperationException(
@@ -275,7 +257,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ReloadExternalEnvironmentAfterConfigurationAsync(CancellationToken cancellationToken)
     {
         TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> publication =
-            BeginEnvironmentPublication();
+            _environmentPublication.Begin();
         try
         {
             PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
@@ -284,11 +266,11 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
             (bool succeeded, string errorMessage) resolution = result.Outcome ==
                 ExternalProcessorEnvironmentLoadOutcome.Superseded
-                    ? await AwaitSupersedingEnvironmentPublicationAsync(
+                    ? await _environmentPublication.AwaitSupersedingAsync(
                         publication.Task,
                         result.RequestGeneration,
                         cancellationToken)
-                    : ProjectEnvironmentResult(result);
+                    : ExternalEnvironmentPublication.Project(result);
             await RefreshDiagnosticsAfterEnvironmentPublicationAsync(cancellationToken);
             _ = publication.TrySetResult(result);
             return resolution;
@@ -348,6 +330,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     internal void ApplyLanguageChanged()
     {
+        NotifyActivityChanged();
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(ActiveDiagnostics));
         OnPropertyChanged(nameof(CatalogSummary));
@@ -356,14 +339,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(SystemStatusAnnouncement));
         OnPropertyChanged(nameof(GlobalBuildBlockerText));
         OnPropertyChanged(nameof(RefreshActionLabel));
-        OnPropertyChanged(nameof(ActivityItems));
-        OnPropertyChanged(nameof(SessionActivitySummary));
         OnPropertyChanged(nameof(DebugActivityActionLabel));
-        HasExportFailure = false;
-        if (!string.IsNullOrEmpty(ExportStatus))
-        {
-            ExportStatus = string.Empty;
-        }
+        ExportStatus = HasExportFailure ? Text.DiagnosticsExportFailedLabel : string.Empty;
     }
 
     internal void NotifyReportHistoryChanged()
@@ -373,6 +350,48 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     internal void NotifyActivityChanged()
     {
+        ActiveDiagnostics =
+        [
+            .. Current.ActiveDiagnostics.Select(diagnostic => new MessageCenterDiagnosticItem(
+                diagnostic.Code, Text.GetSystemDiagnosticCategory(diagnostic.Category),
+                diagnostic.Severity,
+                Text.GetSystemDiagnosticMessage(diagnostic),
+                ShellTextResources.GetSystemDiagnosticAction(diagnostic))),
+        ];
+        ActivityItems =
+        [
+            .. Current.ActiveDiagnostics
+                .Where(_ => SelectedActivityFilter != SystemActivityFilter.Errors)
+                .Select(diagnostic => new MessageCenterActivityItem(
+                    Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    Text.GetSystemDiagnosticMessage(diagnostic),
+                    ShellTextResources.GetSystemDiagnosticAction(diagnostic),
+                    IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
+                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning,
+                    $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}")),
+            .. _systemInformation.Activity
+                .Where(activity => IsDebugActivityExpanded ||
+                    (activity.Importance == SystemActivityImportance.Important &&
+                    (activity.Code != SystemActivityCodes.DiagnosticActivated ||
+                        !Current.ActiveDiagnostics.Any(diagnostic =>
+                            StringComparer.Ordinal.Equals(diagnostic.Code, activity.SubjectId)))))
+                .Where(activity => SelectedActivityFilter switch
+                {
+                    SystemActivityFilter.Important => true,
+                    SystemActivityFilter.Warnings => activity.Severity == SystemActivitySeverity.Warning,
+                    SystemActivityFilter.Errors => activity.Severity == SystemActivitySeverity.Error,
+                    _ => throw new ArgumentOutOfRangeException(),
+                })
+                .OrderByDescending(static activity => activity.Sequence)
+                .Select(activity => new MessageCenterActivityItem(
+                    activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    Text.GetSystemActivityTitle(activity, IsDebugActivityExpanded),
+                    IsDebugActivityExpanded && activity.Diagnostic is null ? Text.GetSystemActivityDetail(activity) : string.Empty,
+                    IsDebugActivityExpanded ? Text.GetSystemActivityCategory(activity.Category) : string.Empty,
+                    Text.GetSystemActivityStatus(activity.Severity), activity.Severity,
+                    activity.Diagnostic is { } diagnostic
+                        ? $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}" : string.Empty)),
+        ];
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasNoActivityItems)));
@@ -384,11 +403,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ExportContextGeneration = checked(ExportContextGeneration + 1);
         HasExportFailure = false;
         ExportStatus = string.Empty;
-        _systemInformation.RecordActivity(new SystemActivityDraft(
-            SystemActivityCodes.MessageCenterOpened,
-            SystemActivityImportance.Debug,
-            SystemActivityCategory.Navigation,
-            SystemActivitySeverity.Information));
         NotifyActivityChanged();
         IsOpen = true;
     }
@@ -418,7 +432,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         if (_activeRefresh is { IsCompleted: false } active)
         {
             return reloadCatalog && !_activeRefreshReloadsCatalog
-                ? RefreshAfterActiveAsync(active, cancellationToken)
+                ? RefreshAfterActiveAsync(active, reloadCatalog: true, cancellationToken)
                 : active.WaitAsync(cancellationToken);
         }
 
@@ -439,7 +453,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => IsRefreshInProgress = true);
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         TaskCompletionSource<ExternalProcessorEnvironmentLoadResult> publication =
-            BeginEnvironmentPublication();
+            _environmentPublication.Begin();
         try
         {
             ExternalProcessorEnvironmentLoadResult result =
@@ -467,86 +481,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             PresentationObserver.Invoke(() => IsRefreshInProgress = false);
             PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         }
-    }
-
-    private TaskCompletionSource<ExternalProcessorEnvironmentLoadResult>
-        BeginEnvironmentPublication()
-    {
-        var publication = new TaskCompletionSource<ExternalProcessorEnvironmentLoadResult>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        lock (_environmentPublicationGate)
-        {
-            _latestEnvironmentPublication = publication.Task;
-        }
-        return publication;
-    }
-
-    private async Task<(bool Succeeded, string ErrorMessage)>
-        AwaitSupersedingEnvironmentPublicationAsync(
-            Task<ExternalProcessorEnvironmentLoadResult> ownPublication,
-            long ownRequestGeneration,
-            CancellationToken cancellationToken)
-    {
-        Task<ExternalProcessorEnvironmentLoadResult> observed = ownPublication;
-        while (true)
-        {
-            Task<ExternalProcessorEnvironmentLoadResult>? latest;
-            lock (_environmentPublicationGate)
-            {
-                latest = _latestEnvironmentPublication;
-            }
-            if (latest is null || ReferenceEquals(latest, observed))
-            {
-                return (false, "External environment reload was superseded without a newer publication.");
-            }
-
-            ExternalProcessorEnvironmentLoadResult result;
-            try
-            {
-                result = await latest.WaitAsync(cancellationToken);
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                return (false, "The newer external environment reload was canceled before publication.");
-            }
-            observed = latest;
-            if (result.RequestGeneration <= ownRequestGeneration)
-            {
-                return (false, "External environment reload did not publish a newer request.");
-            }
-
-            lock (_environmentPublicationGate)
-            {
-                if (!ReferenceEquals(_latestEnvironmentPublication, latest))
-                {
-                    continue;
-                }
-            }
-            return ProjectEnvironmentResult(result);
-        }
-    }
-
-    private static (bool Succeeded, string ErrorMessage) ProjectEnvironmentResult(
-        ExternalProcessorEnvironmentLoadResult result)
-    {
-        return result.Outcome switch
-        {
-            ExternalProcessorEnvironmentLoadOutcome.Succeeded => (true, string.Empty),
-            ExternalProcessorEnvironmentLoadOutcome.Failed => (false, EnvironmentError(result)),
-            ExternalProcessorEnvironmentLoadOutcome.Superseded =>
-                (false, "External environment reload was superseded without a settled publication."),
-            ExternalProcessorEnvironmentLoadOutcome.Unknown =>
-                (false, "External environment loading returned an invalid terminal result."),
-            _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, null),
-        };
-    }
-
-    private static string EnvironmentError(ExternalProcessorEnvironmentLoadResult result)
-    {
-        string error = string.Join(" ", result.Issues.Select(static issue => issue.Message));
-        return string.IsNullOrWhiteSpace(error)
-            ? "External environment reload failed without a diagnostic issue."
-            : error;
     }
 
     private async Task RefreshCoreAsync(bool reloadCatalog, CancellationToken cancellationToken)
@@ -584,7 +518,10 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         }
     }
 
-    private async Task RefreshAfterActiveAsync(Task active, CancellationToken cancellationToken)
+    private async Task RefreshAfterActiveAsync(
+        Task active,
+        bool reloadCatalog,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -596,9 +533,9 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         }
         catch (Exception)
         {
-            // The explicit operator refresh still owns a fresh full attempt.
+            // The caller still needs a fresh attempt even if the active refresh failed.
         }
-        await RefreshAsync(reloadCatalog: true, cancellationToken);
+        await RefreshAsync(reloadCatalog, cancellationToken);
     }
 
     private async Task RefreshDiagnosticsAfterEnvironmentPublicationAsync(
@@ -606,18 +543,8 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
     {
         if (_activeRefresh is { IsCompleted: false } active)
         {
-            try
-            {
-                await active.WaitAsync(cancellationToken);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception)
-            {
-                // The post-publication refresh still owns a fresh diagnostics attempt.
-            }
+            await RefreshAfterActiveAsync(active, reloadCatalog: false, cancellationToken);
+            return;
         }
 
         await RefreshAsync(reloadCatalog: false, cancellationToken);
@@ -640,6 +567,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     private void NotifySystemStateChanged()
     {
+        PresentationObserver.Invoke(NotifyActivityChanged);
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Current)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ActiveBadgeCount)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActiveDiagnostics)));
@@ -652,9 +580,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MessageCenterAccessibleName)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SystemStatusAnnouncement)));
-        PresentationObserver.Invoke(NotifyActivityChanged);
     }
-
 }
 
 internal enum SystemActivityFilter
@@ -670,7 +596,8 @@ internal sealed record MessageCenterActivityItem(
     string Detail,
     string Category,
     string Status,
-    SystemActivitySeverity Severity)
+    SystemActivitySeverity Severity,
+    string ToolTip)
 {
     public bool IsInformation => Severity == SystemActivitySeverity.Information;
 
@@ -680,7 +607,7 @@ internal sealed record MessageCenterActivityItem(
 
     public bool IsError => Severity == SystemActivitySeverity.Error;
 
-    public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}.";
+    public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}. {ToolTip}";
 }
 
 internal sealed record MessageCenterDiagnosticItem(

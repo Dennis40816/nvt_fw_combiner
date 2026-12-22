@@ -1,7 +1,12 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -63,6 +68,113 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Equal(0x100000, envelope.GetProperty("ActualOutputLength").GetInt64());
     }
 
+    /// <summary>One OSD capture feeds three logical inspections and the complete processor-backed Preview.</summary>
+    [Fact(
+        Skip = "Requires the packaged Windows legacy Combiner processor.",
+        SkipUnless = nameof(IsWindows))]
+    public async Task AcceptedInspectionReusePreservesInputFindings()
+    {
+        JsonElement golden = ReadGoldenCase("nt51950-ab-osd-d03t02-20260924");
+        Dictionary<string, byte[]> originals = ReadInputs(golden);
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-ab-osd-accepted-inspection");
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
+        string tpPath = workspace.Write("shared-tp.bin", originals[CompositionAddressSpaceIds.TpAInput]);
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = workspace.Write("dp-ab.bin", originals[CompositionAddressSpaceIds.DpAbInput]),
+            [CompositionAddressSpaceIds.TpAInput] = tpPath,
+            [CompositionAddressSpaceIds.TpBInput] = tpPath,
+        };
+        AuthoringSessionState session = new(ExperienceIds.AbMerge);
+        CompiledAuthoringSelectionSnapshot selection = host.AbMergeAuthoring.GetAuthoringSnapshot(
+            "NT51950", "single", [], new Dictionary<string, FileStamp>(StringComparer.Ordinal), new AuthoringRevision(1));
+        Assert.True(session.Activate(selection.Catalog).Succeeded);
+        AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
+        Assert.True(started.Succeeded, started.Issue?.Message);
+        Dictionary<string, int> reads = new(StringComparer.Ordinal);
+        BuiltInFirmwareInspection reader = FirmwareInspectionSnapshotTests.CreateCountingInspection(
+            host, workspace, reads, out ISelectedFileContentInspector inspector);
+        CancellationToken token = TestContext.Current.CancellationToken;
+        FirmwareInspectionBatchResult batch = await reader.InspectFirmwareBatchAsync(
+            "NT51950", [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
+                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single",
+                AuthoringRevision: started.Snapshot!.AuthoringRevision.Value))], token);
+        Assert.True(batch.IsContentStable);
+        Dictionary<string, AuthoringInputSlotStatus> inspected = batch.InspectionsById.ToDictionary(
+            static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal);
+        AuthoringSessionTransitionResult adopted = host.AbMergeAuthoring.AdoptInspectedBatch(session,
+            batch.InspectionsById[CompositionAddressSpaceIds.DpAbInput].InputSlotCatalog!, started.Leases, inspected);
+        Assert.True(adopted.Succeeded, adopted.Issue?.Message);
+        ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(adopted.Snapshot);
+        ResolvedCapability capability = Assert.IsType<ResolvedCapability>(
+            accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
+        CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
+            await host.AbMergeAuthoring.GetActionReadinessAsync(accepted, token));
+        AcceptedAbRun run = new(host.Catalog, (AbMergeAuthoringExperience)host.AbMergeAuthoring, accepted, readiness);
+        CountingDestinations destinations = new(onPrepare: null);
+        CompositionExecutionExperience execution = CreateAbExecution(run, destinations, () =>
+        {
+            ExternalProcessorEnvironmentLease lease = host.ExternalEnvironment.AcquireCurrent();
+            return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
+        }, host.ExternalEnvironment.IsCurrent, contentInspector: inspector);
+        CompositionRunResult result = await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(accepted, build: false, actionReadiness: readiness),
+            new CompositionRunProgressFeed(), token);
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(ReadExpected(golden), result.OutputBytes.ToArray());
+        Assert.Equal("71de58a5f9a2ca2cb0d51789794af64586435b09e4ca61d176b6cd41b4990136", result.OutputSha256);
+        CompositionRunReport report = result.Report;
+        SourceEnvelopeRunSummary envelope = Assert.IsType<SourceEnvelopeRunSummary>(report.SourceEnvelope);
+        Assert.Equal(0x80000, envelope.LayoutTemplateCapacity);
+        Assert.Equal(0x100000, envelope.ActualOutputLength);
+        CompositionIssue warning = Assert.Single(report.Issues);
+        Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", warning.Code);
+        Assert.Equal(CompositionIssueSeverity.Warning, warning.Severity);
+        Assert.Equal(CompositionAddressSpaceIds.DpAbInput, warning.OperationId);
+        CompiledInputArtifactInspectionFinding finding = Assert.Single(
+            accepted.InputSlotStatuses.SelectMany(static slot => slot.InspectionFindings));
+        Assert.Equal(new CompiledInputArtifactFindingIdentity(CompositionAddressSpaceIds.DpAbInput,
+            CompositionAddressSpaceIds.DpAbInput, warning.Code, null, warning.OperationId), finding.Identity);
+        Assert.Equal(warning.Severity, finding.Severity);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength, finding.NextAction);
+        Assert.Null(finding.DiagnosticEvidence);
+        Assert.DoesNotContain(report.Validations, static validation => validation.Stage == CompiledValidationStage.InputLoad);
+        Assert.Equal([CompositionAddressSpaceIds.DpAbInput, CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput],
+            report.Inputs.Select(static input => input.AddressSpaceId));
+        Assert.Equal(report.Inputs[1].Sha256, report.Inputs[2].Sha256);
+        Assert.Equal(2, reads.Count);
+        Assert.Equal(1, reads[paths[CompositionAddressSpaceIds.DpAbInput]]);
+        Assert.Equal(1, reads[tpPath]);
+        Assert.Same(capability, result.ResolvedCapability);
+        Assert.Equal(3, destinations.Bindings.Count);
+        Dictionary<string, byte[]> unchanged = ReadInputs(golden);
+        foreach (InputArtifactSummary input in report.Inputs)
+        {
+            string id = input.AddressSpaceId;
+            AuthoringInputSlotStatus status = Assert.Single(accepted.InputSlotStatuses, slot => slot.AddressSpaceId == id);
+            InputArtifactBinding binding = Assert.Single(destinations.Bindings, candidate => candidate.AddressSpaceId == id);
+            CompiledInputArtifactInspectionResult inspection = Assert.IsType<CompiledInputArtifactInspectionResult>(status.Inspection);
+            Assert.Equal(originals[id], unchanged[id]);
+            Assert.Equal(originals[id], File.ReadAllBytes(paths[id]));
+            Assert.Equal(id, inspection.AddressSpaceId);
+            Assert.Equal(id, input.ArtifactId);
+            Assert.Equal(paths[id], binding.ArtifactId);
+            Assert.Equal(FileStamp.FromBytes(originals[id]), status.FileStamp);
+            Assert.Equal(status.FileStamp, binding.AcceptedContentStamp);
+            Assert.Equal(inspected[id].InspectionFindings, status.InspectionFindings);
+            Assert.Equal(status.InspectionFindings, inspection.Findings);
+            Assert.Equal(inspection.ActualLength, input.Size);
+            Assert.Equal(inspection.ActualSha256, input.Sha256);
+            InputArtifactExecutionSnapshotSummary snapshot = Assert.IsType<InputArtifactExecutionSnapshotSummary>(input.ExecutionSnapshot);
+            Assert.Equal(inspection.AcceptedSnapshotRange, snapshot.AcceptedRange);
+            Assert.Equal(inspection.AcceptedSnapshotSha256, snapshot.AcceptedSha256);
+            Assert.Equal(inspection.IgnoredTrailingRange, snapshot.IgnoredTrailingRange);
+            Assert.Same(inspected[id].Inspection, inspection);
+            Assert.Same(inspection, binding.AcceptedInspection);
+        }
+    }
+
     private static async Task<(byte[] Output, string ReportJson)> RunNt51950CanonicalPublicHostAsync(
         string caseId, string workspacePrefix)
     {
@@ -74,11 +186,11 @@ public sealed partial class AbMergeGoldenRegressionTests
             artifact.GetProperty("artifactId").GetString() == CompositionAddressSpaceIds.TpAInput));
         string tpBPath = CanonicalGoldenTestData.ArtifactPath(artifacts.Single(static artifact =>
             artifact.GetProperty("artifactId").GetString() == CompositionAddressSpaceIds.TpBInput));
-        Assert.True(StringComparer.Ordinal.Equals(tpAPath, tpBPath), "Expected one shared TP artifact path.");
-        byte[] originalDp = GoldenFileIo.ReadAllBytes(dpPath);
-        byte[] originalTp = GoldenFileIo.ReadAllBytes(tpAPath);
+        Assert.Equal(tpAPath, tpBPath);
+        byte[] originalDp = File.ReadAllBytes(dpPath);
+        byte[] originalTp = File.ReadAllBytes(tpAPath);
         using var workspace = TempWorkspace.Create(workspacePrefix);
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         string selectedDpPath = workspace.Write("dp-ab.bin", originalDp);
         string selectedTpPath = workspace.Write("shared-tp.bin", originalTp);
         string outputPath = workspace.PathFor("nt51950-ab-output.bin");
@@ -99,22 +211,23 @@ public sealed partial class AbMergeGoldenRegressionTests
                 selectedTpPath,
                 "--output",
                 outputPath,
+                "--loose-files",
                 "--report",
                 reportPath,
             ],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
-        Assert.True(GoldenDiagnostics.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
+        Assert.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal);
+        byte[] output = File.ReadAllBytes(outputPath);
         byte[] expected = ReadExpected(goldenCase);
-        GoldenAssert.AssertEqualsGolden(expected, output, GoldenDiagnostics.Label(caseId));
-        GoldenAssert.AssertHashEqualsGolden(Hash(expected), Hash(output), "SHA-256");
-        GoldenAssert.AssertEqualsGolden(originalDp, GoldenFileIo.ReadAllBytes(selectedDpPath), GoldenDiagnostics.Label(caseId));
-        GoldenAssert.AssertEqualsGolden(originalTp, GoldenFileIo.ReadAllBytes(selectedTpPath), GoldenDiagnostics.Label(caseId));
-        GoldenAssert.AssertEqualsGolden(originalDp, GoldenFileIo.ReadAllBytes(dpPath), GoldenDiagnostics.Label(caseId));
-        GoldenAssert.AssertEqualsGolden(originalTp, GoldenFileIo.ReadAllBytes(tpAPath), GoldenDiagnostics.Label(caseId));
-        string reportJson = await GoldenFileIo.ReadAllTextAsync(
+        Assert.Equal(expected, output);
+        Assert.Equal(Hash(expected), Hash(output));
+        Assert.Equal(originalDp, File.ReadAllBytes(selectedDpPath));
+        Assert.Equal(originalTp, File.ReadAllBytes(selectedTpPath));
+        Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
+        Assert.Equal(originalTp, File.ReadAllBytes(tpAPath));
+        string reportJson = await File.ReadAllTextAsync(
             reportPath, TestContext.Current.CancellationToken);
         return (output, reportJson);
     }
@@ -151,7 +264,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         byte[] originalDp = [.. dp];
         byte[] originalTp = [.. sharedTp];
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-public-same-tp");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         using var referenceWorkspace = TempWorkspace.Create("nfc-nt51951-ab-public-same-tp-reference");
         string dpPath = workspace.Write("dp-ab.bin", dp);
         string sharedTpPath = workspace.Write("shared-tp.bin", sharedTp);
@@ -166,7 +279,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             TestContext.Current.CancellationToken);
         if (!validPrimary)
         {
-            GoldenAssert.AssertHashEqualsGolden("b84b63f30c964fad9818b612b77167bd9615cc31d6f72c1eab49f1b1579c8f32", Hash(expected), "SHA-256");
+            Assert.Equal("b84b63f30c964fad9818b612b77167bd9615cc31d6f72c1eab49f1b1579c8f32", Hash(expected));
         }
 
         CliRunResult result = await CliTestHarness.RunAbAsync(host,
@@ -182,6 +295,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                 sharedTpPath,
                 "--output",
                 outputPath,
+                "--loose-files",
                 "--report",
                 reportPath,
             ],
@@ -190,22 +304,22 @@ public sealed partial class AbMergeGoldenRegressionTests
         if (!validPrimary)
         {
             Assert.Equal(1, result.ExitCode);
-            Assert.True(GoldenDiagnostics.Contains("AB_FORMAT_PRIMARY_INVALID", result.Error + result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            Assert.Contains("AB_FORMAT_PRIMARY_INVALID", result.Error + result.Output, StringComparison.Ordinal);
             Assert.False(File.Exists(outputPath));
             Assert.False(File.Exists(reportPath));
-            GoldenAssert.AssertEqualsGolden(originalDp, GoldenFileIo.ReadAllBytes(dpPath), "firmware image");
-            GoldenAssert.AssertEqualsGolden(originalTp, GoldenFileIo.ReadAllBytes(sharedTpPath), "firmware image");
+            Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
+            Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
             return;
         }
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
-        Assert.True(GoldenDiagnostics.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertEqualsGolden(expected, output, "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(Hash(expected), Hash(output), "SHA-256");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
+        Assert.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal);
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(expected, output);
+        Assert.Equal(Hash(expected), Hash(output));
         AssertPostbuildMpeg2Crc(output, bTpCodeStart: 0x8A000);
-        GoldenAssert.AssertEqualsGolden(originalDp, GoldenFileIo.ReadAllBytes(dpPath), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalTp, GoldenFileIo.ReadAllBytes(sharedTpPath), "firmware image");
-        using var report = JsonDocument.Parse(await GoldenFileIo.ReadAllTextAsync(
+        Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
+        Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
         AssertPublicSameTpBuildReport(
@@ -236,15 +350,15 @@ public sealed partial class AbMergeGoldenRegressionTests
                 CompositionAddressSpaceIds.TpBInput,
             ],
             inputs.Select(static input => input.GetProperty("AddressSpaceId").GetString()));
-        GoldenAssert.AssertHashEqualsGolden(inputs.Single(static input => input.GetProperty("AddressSpaceId").GetString() ==
-                CompositionAddressSpaceIds.TpAInput).GetProperty("Sha256").GetString(), inputs.Single(static input => input.GetProperty("AddressSpaceId").GetString() ==
-                CompositionAddressSpaceIds.TpBInput).GetProperty("Sha256").GetString(), "SHA-256"
-
-);
+        Assert.Equal(
+            inputs.Single(static input => input.GetProperty("AddressSpaceId").GetString() ==
+                CompositionAddressSpaceIds.TpAInput).GetProperty("Sha256").GetString(),
+            inputs.Single(static input => input.GetProperty("AddressSpaceId").GetString() ==
+                CompositionAddressSpaceIds.TpBInput).GetProperty("Sha256").GetString());
         JsonElement processor = Assert.Single(
             report.GetProperty("Operations").EnumerateArray(),
             operation => operation.GetProperty("ProcessorId").GetString() == expectedProcessorId);
-        Assert.Equal("legacy-combiner-1.13.0", processor.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", processor.GetProperty("ToolBindingId").GetString());
         Assert.Equal(
             [
                 new ByteRange(expectedBCodeStart + 0x100, sizeof(uint)),
@@ -283,9 +397,9 @@ public sealed partial class AbMergeGoldenRegressionTests
         string tpBPath = workspace.Write("TPB/input.bin", tpB);
         string outputPath = workspace.PathFor("python-reference-output.bin");
         string referenceSourceRoot = RepositoryPaths.FromRepositoryRoot("refcode", "ab_code_combiner");
-        byte[] sourceManifestBytes = GoldenFileIo.ReadAllBytes(Path.Combine(referenceSourceRoot, "SOURCE_MANIFEST.json"));
-        GoldenAssert.AssertHashEqualsGolden(ReferenceManifestSha256, Hash(sourceManifestBytes), "SHA-256");
-        using JsonDocument sourceManifest = JsonDocument.Parse(sourceManifestBytes);
+        byte[] sourceManifestBytes = File.ReadAllBytes(Path.Combine(referenceSourceRoot, "SOURCE_MANIFEST.json"));
+        Assert.Equal(ReferenceManifestSha256, Hash(sourceManifestBytes));
+        using var sourceManifest = JsonDocument.Parse(sourceManifestBytes);
         string referenceRoot = workspace.PathFor("reference-src");
         foreach (string sourceName in new[] { "combine.py", "ic_config.py" })
         {
@@ -294,8 +408,8 @@ public sealed partial class AbMergeGoldenRegressionTests
                 .Single(entry => StringComparer.Ordinal.Equals(
                     entry.GetProperty("path").GetString(),
                     sourceName));
-            byte[] sourceBytes = GoldenFileIo.ReadAllBytes(Path.Combine(referenceSourceRoot, sourceName));
-            GoldenAssert.AssertHashEqualsGolden(sourceEntry.GetProperty("sha256").GetString(), Hash(sourceBytes), "SHA-256");
+            byte[] sourceBytes = File.ReadAllBytes(Path.Combine(referenceSourceRoot, sourceName));
+            Assert.Equal(sourceEntry.GetProperty("sha256").GetString(), Hash(sourceBytes));
             _ = workspace.Write(Path.Combine("reference-src", sourceName), sourceBytes);
         }
 
@@ -357,9 +471,10 @@ public sealed partial class AbMergeGoldenRegressionTests
         string error = await standardError;
         Assert.True(
             process.ExitCode == 0,
-            $"Python AB reference failed for NT{icId}. Exit={process.ExitCode}; " +
-            $"stdout {GoldenDiagnostics.TextSummary(output)}; stderr {GoldenDiagnostics.TextSummary(error)}.");
-        Assert.True(File.Exists(outputPath), "Golden assertion condition was not satisfied.");
-        return GoldenFileIo.ReadAllBytes(outputPath);
+            $"Python AB reference failed for NT{icId}. Exit={process.ExitCode}{Environment.NewLine}" +
+            $"stdout:{Environment.NewLine}{output}{Environment.NewLine}" +
+            $"stderr:{Environment.NewLine}{error}");
+        Assert.True(File.Exists(outputPath), $"Python AB reference did not produce {outputPath}.");
+        return File.ReadAllBytes(outputPath);
     }
 }

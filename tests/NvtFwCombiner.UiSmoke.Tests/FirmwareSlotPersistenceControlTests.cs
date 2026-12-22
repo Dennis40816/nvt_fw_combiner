@@ -39,7 +39,7 @@ public sealed class FirmwareSlotPersistenceControlTests
         }
         else
         {
-            JsonElement paths = standard.CaseByIc("51951").GetProperty("inputs");
+            JsonElement paths = standard.CaseByIc("51951", "51951-dp-512k").GetProperty("inputs");
             inputs = [(CompositionSlotIds.MergeDp, standard.ManifestPath(paths.GetProperty("dp-input"))),
                 (CompositionSlotIds.MergeTp, standard.ManifestPath(paths.GetProperty("tp-input")))];
         }
@@ -116,7 +116,7 @@ public sealed class FirmwareSlotPersistenceControlTests
             Assert.True(shell.Replace.IsCtrlRamReplaceModeSelected);
             FirmwareSlotCard[] cards = [.. window.GetVisualDescendants().OfType<FirmwareSlotCard>()
                 .Where(card => card.IsEffectivelyVisible)];
-            Assert.Equal(shell.Replace.ReplaceSlots.Count, cards.Length);
+            Assert.Equal(shell.Replace.ReplaceSlots.Count + shell.Replace.ReplaceLayoutSlots.Count, cards.Length);
             Assert.NotEmpty(cards);
             Assert.All(cards, card => AssertInputColumn(card, window));
         }

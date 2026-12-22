@@ -108,6 +108,7 @@ public sealed partial class RunReportsListTests
             Assert.True(shell.MessageCenter.IsOpen);
             Assert.False(shell.Reports.IsReportModalOpen);
             Assert.True(row.IsFocused);
+            Assert.DoesNotContain(":focus-visible", row.Classes);
             Button trash = window.GetVisualDescendants().OfType<Button>().Single(button =>
                 button.IsEffectivelyVisible && ReferenceEquals(button.DataContext, entry) && button.Classes.Contains("danger"));
             _ = trash.Focus(NavigationMethod.Tab);
@@ -118,6 +119,7 @@ public sealed partial class RunReportsListTests
             shell.Reports.CancelReportHistoryDeletionCommand.Execute(null);
             Render();
             Assert.True(trash.IsFocused);
+            Assert.Contains(":focus-visible", trash.Classes);
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
             window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
             shell.Reports.ConfirmReportHistoryDeletionCommand.Execute(null);
@@ -128,7 +130,8 @@ public sealed partial class RunReportsListTests
         finally { await CloseAndFlushAsync(window); }
     }
 
-    private static void Render()
+    /// <summary>Pumps dispatcher jobs before and after the headless render tick.</summary>
+    internal static void Render()
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
@@ -158,10 +161,10 @@ public sealed partial class RunReportsListTests
             RunReportsTable table = window.GetVisualDescendants().OfType<RunReportsTable>().Single();
             ScrollViewer scroll = table.FindControl<ScrollViewer>("ReportListScroll")!;
             Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
-            TextBlock footer = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == shell.Text.RunReportsSelectHint);
-            Point footerEnd = footer.TranslatePoint(new Point(footer.Bounds.Width, footer.Bounds.Height), window)!.Value;
-            Assert.InRange(footerEnd.X, 0, 980);
-            Assert.InRange(footerEnd.Y, 0, 640);
+            Assert.Equal(shell.Text.RunReportsSelectHint, ToolTip.GetTip(table));
+            Point tableEnd = table.TranslatePoint(new Point(table.Bounds.Width, table.Bounds.Height), window)!.Value;
+            Assert.InRange(tableEnd.X, 0, 980);
+            Assert.InRange(tableEnd.Y, 0, 640);
             scroll.Offset = new Vector(0, 148);
             Render();
             ReportHistoryEntryViewModel entry = shell.Reports.RunReportEntries[3];
@@ -179,6 +182,7 @@ public sealed partial class RunReportsListTests
             Render();
             Assert.Equal(before, scroll.Offset);
             Assert.True(row.IsFocused);
+            Assert.Contains(":focus-visible", row.Classes);
             Button trash = table.GetVisualDescendants().OfType<Button>().Single(button =>
                 button.Classes.Contains("danger") && ReferenceEquals(button.DataContext, entry));
             _ = trash.Focus(NavigationMethod.Tab);

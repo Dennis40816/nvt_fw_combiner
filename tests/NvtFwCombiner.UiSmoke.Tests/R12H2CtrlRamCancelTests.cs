@@ -3,6 +3,7 @@ using System.Reflection;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -109,7 +110,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         PrepareStandardReady(viewModel, workspace);
         string sourcePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
         FirmwareConfigMetadataSnapshot source = Assert.IsType<FirmwareConfigMetadataSnapshot>(
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", sourcePath));
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", sourcePath));
         CtrlRamAuthoringDraftState? previousDraft = viewModel.Replace.CurrentCtrlRamDraft;
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
@@ -155,10 +156,10 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             executed.AcceptedSession.DraftState);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot output = Assert.IsType<FirmwareConfigMetadataSnapshot>(
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", outputPath));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edit ? 0x33 : source.FirmwareVersion))], [output.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edit ? 0x44 : source.FirmwareSubVersion))], [output.FirmwareSubVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edit ? 0xCC : source.FirmwareVersionBar))], [output.FirmwareVersionBar], "firmware image");
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", outputPath));
+        Assert.Equal(edit ? 0x33 : source.FirmwareVersion, output.FirmwareVersion);
+        Assert.Equal(edit ? 0x44 : source.FirmwareSubVersion, output.FirmwareSubVersion);
+        Assert.Equal(edit ? 0xCC : source.FirmwareVersionBar, output.FirmwareVersionBar);
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
 
@@ -241,9 +242,9 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.Equal(reference.Length, actual.Length);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference.AsSpan(0x40000, 0x40000), out FirmwareConfigMetadata before));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(0x40000, 0x40000), out FirmwareConfigMetadata after));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edit ? 0x33 : before.FirmwareVersion))], [after.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edit ? 0x44 : before.FirmwareSubVersion))], [after.FirmwareSubVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edit ? 0xCC : before.FirmwareVersionBar))], [after.FirmwareVersionBar], "firmware image");
+        Assert.Equal(edit ? 0x33 : before.FirmwareVersion, after.FirmwareVersion);
+        Assert.Equal(edit ? 0x44 : before.FirmwareSubVersion, after.FirmwareSubVersion);
+        Assert.Equal(edit ? 0xCC : before.FirmwareVersionBar, after.FirmwareVersionBar);
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
 
@@ -266,7 +267,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         PrepareStandardReady(viewModel, workspace);
         string sourceBasePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
         FirmwareConfigMetadataSnapshot source = Assert.IsType<FirmwareConfigMetadataSnapshot>(
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", sourceBasePath));
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", sourceBasePath));
         CtrlRamAuthoringDraftState? previousDraft = viewModel.Replace.CurrentCtrlRamDraft;
         Assert.NotEqual(0x2A, source.FirmwareVersion);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
@@ -311,10 +312,10 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         }
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot output = Assert.IsType<FirmwareConfigMetadataSnapshot>(
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", outputPath));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(visibleChange == "keep" ? source.FirmwareVersion : 0x33))], [output.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(visibleChange == "keep" ? source.FirmwareSubVersion : 0x44))], [output.FirmwareSubVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(visibleChange == "keep" ? source.FirmwareVersionBar : 0xCC))], [output.FirmwareVersionBar], "firmware image");
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", outputPath));
+        Assert.Equal(visibleChange == "keep" ? source.FirmwareVersion : 0x33, output.FirmwareVersion);
+        Assert.Equal(visibleChange == "keep" ? source.FirmwareSubVersion : 0x44, output.FirmwareSubVersion);
+        Assert.Equal(visibleChange == "keep" ? source.FirmwareVersionBar : 0xCC, output.FirmwareVersionBar);
         TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
             $"R56 Standard {visibleChange}, bundle={bundle}: source {source.FirmwareVersion:X2}/{source.FirmwareSubVersion:X2}; output {output.FirmwareVersion:X2}/{output.FirmwareSubVersion:X2}"));
         Assert.False(viewModel.OutputDelivery.IsOpen);
@@ -397,9 +398,9 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference.AsSpan(0, 0x40000), out FirmwareConfigMetadata beforeA));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(0, 0x40000), out FirmwareConfigMetadata afterA));
         Assert.Equal(beforeA, afterA);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(visibleChange == "keep" ? before.FirmwareVersion : 0x33))], [after.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(visibleChange == "keep" ? before.FirmwareSubVersion : 0x44))], [after.FirmwareSubVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(visibleChange == "keep" ? before.FirmwareVersionBar : 0xCC))], [after.FirmwareVersionBar], "firmware image");
+        Assert.Equal(visibleChange == "keep" ? before.FirmwareVersion : 0x33, after.FirmwareVersion);
+        Assert.Equal(visibleChange == "keep" ? before.FirmwareSubVersion : 0x44, after.FirmwareSubVersion);
+        Assert.Equal(visibleChange == "keep" ? before.FirmwareVersionBar : 0xCC, after.FirmwareVersionBar);
         TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
             $"R56 AB B-bank {visibleChange}, bundle={bundle}: source {before.FirmwareVersion:X2}/{before.FirmwareSubVersion:X2}; output {after.FirmwareVersion:X2}/{after.FirmwareSubVersion:X2}"));
         Assert.False(viewModel.OutputDelivery.IsOpen);
@@ -428,7 +429,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
     private static void PrepareStandardReady(MainWindowViewModel viewModel, TempWorkspace workspace)
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.WorkflowSession.SelectedNumber = "cascade";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
@@ -459,6 +460,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             current.StandardMergeAuthoring,
             current.AbMergeAuthoring,
             current.GeneralAuthoring,
+            current.SavedRuleAuthoring,
             authoring,
             current.FirmwareInspection,
             naming,
@@ -553,14 +555,29 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         }
     }
 
-    private sealed class R12H2NamingGate(ICompositionOutputNaming inner) : ICompositionOutputNaming
+    internal sealed class R12H2NamingGate(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
-        private TaskCompletionSource? _armed;
+        /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
+        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+            ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+            CompositionIssueSnapshot issues, CancellationToken cancellationToken)
+        {
+            return inner.PrepareBundleProposalAsync(acceptedSession, outputPreparation, issues, cancellationToken);
+        }
+
+        /// <summary>Forwards snapshot-aware freshness without changing the existing test gate.</summary>
+        public ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+            CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken)
+        {
+            return inner.IsProposalCurrentAsync(proposal, currentIssues, cancellationToken);
+        }
+
+        private TaskCompletionSource<ActiveSessionSnapshot>? _armed;
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal Task Arm()
+        internal Task<ActiveSessionSnapshot> Arm()
         {
-            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var started = new TaskCompletionSource<ActiveSessionSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
             Volatile.Write(ref _armed, started);
             return started.Task;
         }
@@ -577,7 +594,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         {
             if (Interlocked.Exchange(ref _armed, null) is { } started)
             {
-                _ = started.TrySetResult();
+                _ = started.TrySetResult(acceptedSession);
                 await _release.Task.WaitAsync(cancellationToken);
             }
 

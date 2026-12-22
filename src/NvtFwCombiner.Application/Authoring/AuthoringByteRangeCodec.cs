@@ -28,6 +28,32 @@ public sealed record AuthoringRangeTextIssue(
 /// </summary>
 public static class AuthoringByteRangeCodec
 {
+    /// <summary>Parses exactly two hexadecimal digits without trimming; invalid input returns false and zero.</summary>
+    public static bool TryParseHexByte(string? text, out byte value)
+    {
+        value = 0;
+        return text is { Length: 2 } &&
+            byte.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out value);
+    }
+
+    /// <summary>Formats a range with an inclusive end address and hexadecimal length.</summary>
+    public static string FormatRange(ByteRange range)
+    {
+        return FormatRange(range.Start, range.EndExclusive, range.Length);
+    }
+
+    /// <summary>Formats separately reported coordinates without deriving or validating their relationship.</summary>
+    public static string FormatRange(long start, long endExclusive, long length)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"0x{start:X}-0x{endExclusive - 1:X} (len 0x{length:X})");
+    }
+
+    /// <summary>Formats a half-open range with invariant hexadecimal addresses.</summary>
+    public static string FormatHalfOpenRange(ByteRange range)
+    {
+        return FormattableString.Invariant($"[0x{range.Start:X}, 0x{range.EndExclusive:X})");
+    }
+
     /// <summary>Parses one editable Start + Length pair into a checked half-open range.</summary>
     public static bool TryParseStartAndLength(
         string? startText,
@@ -85,9 +111,11 @@ public static class AuthoringByteRangeCodec
     }
 
     /// <summary>Formats one accepted non-negative value as invariant hexadecimal text.</summary>
-    public static string FormatHex(long value)
+    /// <param name="value">The value to format.</param>
+    /// <param name="minimumDigits">Zero padding, for columns of addresses.</param>
+    public static string FormatHex(long value, int minimumDigits = 1)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(value);
-        return string.Create(CultureInfo.InvariantCulture, $"0x{value:X}");
+        return "0x" + value.ToString("X" + minimumDigits.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 }

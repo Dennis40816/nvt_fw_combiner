@@ -14,7 +14,7 @@ public sealed class CliReportAtomicWriteTests
 {
     private const int DiskFullHResult = unchecked((int)0x80070070);
     private const string StagingFileName = ".nfc-report-test.tmp";
-    private const string ReportJson = "{\"Status\":\"Succeeded\",\"Note\":\"übersetzt\"}";
+    private const string ReportJson = /*lang=json,strict*/ "{\"Status\":\"Succeeded\",\"Note\":\"übersetzt\"}";
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly byte[] EarlierReport = Utf8WithoutBom.GetBytes(
         $"{{\"Status\":\"Earlier\",\"Padding\":\"{new string('x', 4096)}\"}}");
@@ -41,9 +41,10 @@ public sealed class CliReportAtomicWriteTests
             output,
             TestContext.Current.CancellationToken);
 
-        GoldenAssert.AssertEqualsGolden(Utf8WithoutBom.GetBytes(ReportJson),
-            await GoldenFileIo.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken), "firmware image");
-        Assert.True(string.Equals($"Report: {reportPath}{Environment.NewLine}", output.ToString(), StringComparison.Ordinal), "Captured CLI output did not match the expected report marker.");
+        Assert.Equal(
+            Utf8WithoutBom.GetBytes(ReportJson),
+            await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken));
+        Assert.Equal($"Report: {reportPath}{Environment.NewLine}", output.ToString());
         Assert.Equal([reportPath], Directory.GetFiles(reportDirectory));
     }
 
@@ -161,7 +162,7 @@ public sealed class CliReportAtomicWriteTests
                     TestContext.Current.CancellationToken));
         }
 
-        Assert.True(failure is IOException or UnauthorizedAccessException, GoldenDiagnostics.TextSummary(failure.ToString()));
+        Assert.True(failure is IOException or UnauthorizedAccessException, failure.ToString());
         Assert.Equal(Utf8WithoutBom.GetByteCount(ReportJson), writtenLength);
         AssertEarlierReportKept(reportPath, output, writtenPath);
     }
@@ -219,7 +220,7 @@ public sealed class CliReportAtomicWriteTests
 
         Assert.False(contentWritten);
         Assert.Empty(Directory.GetFileSystemEntries(reportDirectory));
-        Assert.True(string.IsNullOrEmpty(output.ToString()), "Expected empty captured CLI output.");
+        Assert.Empty(output.ToString());
     }
 
     /// <summary>
@@ -249,13 +250,13 @@ public sealed class CliReportAtomicWriteTests
                 },
                 TestContext.Current.CancellationToken));
 
-        Assert.False(contentWritten, GoldenDiagnostics.TextSummary(failure.ToString()));
-        GoldenAssert.AssertEqualsGolden(foreignBytes, await GoldenFileIo.ReadAllBytesAsync(foreignPath, TestContext.Current.CancellationToken), "firmware image");
-        GoldenAssert.AssertEqualsGolden(EarlierReport, await GoldenFileIo.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.False(contentWritten, failure.ToString());
+        Assert.Equal(foreignBytes, await File.ReadAllBytesAsync(foreignPath, TestContext.Current.CancellationToken));
+        Assert.Equal(EarlierReport, await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken));
         Assert.Equal(
             [foreignPath, reportPath],
             Directory.GetFiles(Path.GetDirectoryName(reportPath)!).Order(StringComparer.Ordinal));
-        Assert.True(string.IsNullOrEmpty(output.ToString()), "Expected empty captured CLI output.");
+        Assert.Empty(output.ToString());
     }
 
     /// <summary>A committed Build replaces an earlier report with its complete run report and leaves no staging file.</summary>
@@ -269,18 +270,21 @@ public sealed class CliReportAtomicWriteTests
             CreateGeneralMergeBuildArguments(workspace, reportPath),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, GoldenDiagnostics.TextSummary(result.Error + Environment.NewLine + result.Output));
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         byte[] committed = await File.ReadAllBytesAsync(
             workspace.PathFor("committed.bin"),
             TestContext.Current.CancellationToken);
         byte[] reportBytes = await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)'{'], [reportBytes[0]], "firmware image");
-        using JsonDocument report = JsonDocument.Parse(reportBytes);
-        GoldenAssert.AssertHashEqualsGolden(Convert.ToHexStringLower(SHA256.HashData(committed)), report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString(), "SHA-256"
-
-);
-        Assert.True(GoldenDiagnostics.Contains($"Report: {reportPath}", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.False(GoldenDiagnostics.Contains(CliCompositionRunSupport.CommittedReportFailedIssueCode, result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
+        Assert.Equal((byte)'{', reportBytes[0]);
+        using var report = JsonDocument.Parse(reportBytes);
+        Assert.Equal(
+            Convert.ToHexStringLower(SHA256.HashData(committed)),
+            report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString());
+        Assert.Contains($"Report: {reportPath}", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            CliCompositionRunSupport.CommittedReportFailedIssueCode,
+            result.Error,
+            StringComparison.Ordinal);
         Assert.Equal([reportPath], Directory.GetFiles(Path.GetDirectoryName(reportPath)!));
     }
 
@@ -303,7 +307,7 @@ public sealed class CliReportAtomicWriteTests
             cancellation.Token);
 
         Assert.True(cancellation.IsCancellationRequested);
-        Assert.True(exitCode == 0, GoldenDiagnostics.TextSummary(error + Environment.NewLine + output));
+        Assert.True(exitCode == 0, error + Environment.NewLine + output);
         AssertCommittedReportFailed(output.ToString(), error.ToString(), reportPath);
         AssertEarlierReportKept(reportPath);
     }
@@ -333,7 +337,7 @@ public sealed class CliReportAtomicWriteTests
             File.SetAttributes(reportPath, FileAttributes.Normal);
         }
 
-        Assert.True(result.ExitCode == 0, GoldenDiagnostics.TextSummary(result.Error + Environment.NewLine + result.Output));
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         AssertCommittedReportFailed(result.Output, result.Error, reportPath);
         AssertEarlierReportKept(reportPath);
     }
@@ -348,7 +352,7 @@ public sealed class CliReportAtomicWriteTests
     {
         return
         [
-            "general-merge", "build", "--profile", "NT51950", "--size", "0x4",
+            "customized-merge", "build", "--profile", "NT51950", "--size", "0x4",
             "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
             "--output", workspace.PathFor("committed.bin"),
             "--report", reportPath,
@@ -371,12 +375,12 @@ public sealed class CliReportAtomicWriteTests
         StringWriter? output = null,
         string? writtenPath = null)
     {
-        GoldenAssert.AssertEqualsGolden(EarlierReport, GoldenFileIo.ReadAllBytes(reportPath), "firmware image");
+        Assert.Equal(EarlierReport, File.ReadAllBytes(reportPath));
         string reportDirectory = Path.GetDirectoryName(reportPath)!;
         Assert.Equal([reportPath], Directory.GetFiles(reportDirectory));
         if (output is not null)
         {
-            Assert.True(string.IsNullOrEmpty(output.ToString()), "Expected empty captured CLI output.");
+            Assert.Empty(output.ToString());
         }
 
         if (writtenPath is not null)

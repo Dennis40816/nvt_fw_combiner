@@ -123,7 +123,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task HiddenStandardMergeSelectionIsClearedBeforeLeavingMergeAsync()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -177,7 +177,6 @@ public sealed partial class ShellNavigationSystemTests
             slot.SlotId == "replace-ctrlram-normal").HasFile);
         Assert.True(viewModel.Replace.Inspection.State is WorkflowInspectionAttemptState.Succeeded);
 
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
         viewModel.ShowHomeCommand.Execute(null);
 
         Assert.True(viewModel.Navigation.IsNavigationClearConfirmationOpen);
@@ -190,11 +189,11 @@ public sealed partial class ShellNavigationSystemTests
         Assert.False(viewModel.Replace.CanBuildReplace);
     }
 
-    /// <summary>Settings bypasses navigation clearing and preserves General Merge files and mapping context.</summary>
+    /// <summary>Settings bypasses navigation clearing and preserves Customized Merge files and mapping context.</summary>
     [Fact]
     public void SettingsModalPreservesGeneralMergeFilesAndAuthoringContext()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-navigation-clear-general-merge");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-navigation-clear-customized-merge");
         string inputPath = workspace.Write("input.bin", [0x20, 0x21]);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.WorkflowSession.SelectedIc = "NT51926";

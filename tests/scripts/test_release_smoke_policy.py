@@ -10,10 +10,12 @@ from pathlib import Path
 
 import pytest
 
+from scripts.testdata_paths import repository_path, resolve_testdata_root
+
 
 ROOT = Path(__file__).resolve().parents[2]
 PWSH = shutil.which("pwsh")
-COMBINER_DIRECTORY = Path("external-tools/legacy-combiner/1.13.0")
+COMBINER_DIRECTORY = Path("external-tools/legacy-combiner/1.14.0")
 RUNTIME_PATH = COMBINER_DIRECTORY / "vcruntime140.dll"
 GOLDEN_PATH = Path(
     "testdata/golden/canonical/NT51927/standard-merge/gen-flash/"
@@ -160,31 +162,35 @@ def test_prebuilt_pack_corresponds_to_packaged_json(tmp_path: Path, mutation: st
         assert "Prebuilt catalog" in output, output
 
 
-@pytest.mark.parametrize("mutation", ["valid", "missing", "damaged", "oversized"])
-def test_packager_requires_regenerated_pack_bytes(tmp_path: Path, mutation: str) -> None:
-    _, pack, _, _ = catalog_fixture(tmp_path)
-    regenerated = tmp_path / "regenerated.pack"
-    regenerated.write_bytes(pack.read_bytes())
-    if mutation == "missing":
-        pack.unlink()
-    elif mutation == "damaged":
-        pack.write_bytes(pack.read_bytes()[:-1] + b"X")
-    elif mutation == "oversized":
-        pack.write_bytes(pack.read_bytes() + b"x" * 4_194_304)
-    root_arg = str(tmp_path).replace("'", "''")
-    generated_arg = str(regenerated).replace("'", "''")
+@pytest.mark.parametrize("loose_profile", [False, True])
+def test_embedded_catalog_inventory_excludes_loose_profiles(loose_profile: bool) -> None:
+    entries = [{"path": "NvtFwCombiner.exe", "role": "application"}]
+    if loose_profile:
+        entries.append({"path": "profiles/built-in/catalog.json", "role": "builtInProfile"})
     result = run_release_functions(
-        "package.ps1",
-        ("Assert-MatchingPrebuiltCatalog",),
-        f"Assert-MatchingPrebuiltCatalog -PublishedRoot '{root_arg}' "
-        f"-RegeneratedPack '{generated_arg}'",
+        "smoke-release.ps1",
+        ("Get-ExpectedCatalogProbeAdmissionSource",),
+        "$ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion ([version]'1.3.0')\n"
+        f"$manifest = ConvertFrom-Json '{json.dumps({'files': entries})}'\n"
+        "$start = $ast.Extent.Text.IndexOf('$DeclaredBuiltInProfileEntries =')\n"
+        "$end = $ast.Extent.Text.IndexOf('$RequiresCanonicalGoldenReference =', $start)\n"
+        ". ([scriptblock]::Create($ast.Extent.Text.Substring($start, $end - $start)))",
     )
-    output = result.stdout + result.stderr
-    if mutation == "valid":
-        assert result.returncode == 0, output
-    else:
-        assert result.returncode != 0
-        assert "Prebuilt catalog" in output, output
+    assert (result.returncode == 0) == (not loose_profile), result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("version", "expected"),
+    [("1.1.13", "prebuilt"), ("1.2.1", "prebuilt"), ("1.2.2", "prebuilt"), ("1.3.0", "embedded-ic"), ("1.4.0", "embedded-ic")],
+)
+def test_catalog_probe_expects_the_admission_source_of_the_release_version(version: str, expected: str) -> None:
+    result = run_release_functions(
+        "smoke-release.ps1",
+        ("Get-ExpectedCatalogProbeAdmissionSource",),
+        f"Get-ExpectedCatalogProbeAdmissionSource -ProductVersion ([version]'{version}')",
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip() == expected
 
 
 @pytest.mark.parametrize("mutation", ["valid", "missing", "wrong-role", "extra", "oversized"])
@@ -309,7 +315,7 @@ def test_packaged_combiner_executes_certified_crc_command_without_mutation() -> 
             shutil.copy2(ROOT / COMBINER_DIRECTORY / name, tool_directory)
         golden = package / GOLDEN_PACKAGE_PATH
         golden.parent.mkdir(parents=True)
-        shutil.copy2(ROOT / GOLDEN_PATH, golden)
+        shutil.copy2(repository_path(GOLDEN_PATH.as_posix(), ROOT), golden)
         package_arg = str(package).replace("'", "''")
         scratch_arg = str(scratch / "scratch").replace("'", "''")
         result = run_release_functions(
@@ -319,10 +325,10 @@ def test_packaged_combiner_executes_certified_crc_command_without_mutation() -> 
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert "Bundled Combiner CRC smoke passed" in result.stdout
-        assert golden.read_bytes() == (ROOT / GOLDEN_PATH).read_bytes()
+        assert golden.read_bytes() == (repository_path(GOLDEN_PATH.as_posix(), ROOT)).read_bytes()
 
 
-CURRENT_ALLOWLIST_SHA256 = "8cf5e2c610f7012ea53db83da7f8a41aa3191b81774ae3689165ad1ceb28e718"
+CURRENT_ALLOWLIST_SHA256 = "dd02900f816d447e100879dcfa824d9ea6422b96eaea64bf08b7fc05dfdc8b1b"
 LEGACY_ALLOWLIST_SHA256 = "4496e7a6379e05877f0f372e5ec056938f6b279b2508400f96b52bb213219a87"
 
 
@@ -359,7 +365,7 @@ def test_canonical_golden_shape_follows_the_package_version(
         assert "allowlist identity" in result.stderr + result.stdout
     elif accepted == "current":
         assert result.returncode == 0, result.stdout + result.stderr
-        assert result.stdout.strip().endswith("False 215 1 173"), result.stdout
+        assert result.stdout.strip().endswith("False 209 7 167"), result.stdout
     else:
         assert result.returncode == 0, result.stdout + result.stderr
         assert result.stdout.strip().endswith("True 216 0 174"), result.stdout
@@ -372,7 +378,7 @@ def test_smoke_pins_match_the_packager_and_the_published_legacy_allowlist() -> N
     assert f"$ApprovedCanonicalGoldenAllowlistSha256 = '{CURRENT_ALLOWLIST_SHA256}'" in smoke
     assert f"$LegacyCanonicalGoldenAllowlistSha256 = '{LEGACY_ALLOWLIST_SHA256}'" in smoke
     assert f"$ApprovedCanonicalGoldenReleaseAllowlistSha256 = '{CURRENT_ALLOWLIST_SHA256}'" in package
-    current = (ROOT / "testdata/golden/release-canonical-v1.json").read_bytes()
+    current = (resolve_testdata_root() / "golden/release-canonical-v1.json").read_bytes()
     assert hashlib.sha256(current).hexdigest() == CURRENT_ALLOWLIST_SHA256
 
 
@@ -410,6 +416,7 @@ def test_release_entrypoint_enforces_runtime_before_later_package_gates(
             "NvtFwCombiner.exe",
             "README.txt",
             "LICENSE.txt",
+            "licenses/Nvt.Core/LICENSE",
             "THIRD-PARTY-NOTICES.txt",
             "SHA256SUMS.txt",
             "launcher/NvtFwCombiner.Launcher.exe",

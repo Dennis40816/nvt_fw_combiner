@@ -14,7 +14,7 @@
 
 NFC, NFH and NFU contain the same mechanisms, for example startup tracing, bounded file reads, process
 execution, the launcher, the message center and the shell. The owner decided to move these mechanisms into
-the shared NVT Core repository by 2026-10-18 (decision 322). NFC adopts them in the next 1.2.x patch (superseded 2026-10-07; see the dated update at the end).
+the shared NVT Core repository by 2026-10-18 (decision 322). NFC adopts them in the next 1.2.x patch.
 
 Each move changes who owns code, which way dependencies point and how NFC builds. NFC's adoption pull
 requests need one boundary, one dependency rule and one package contract to follow. This ADR records them.
@@ -66,18 +66,13 @@ wording and pages. Core's package verification checks mechanics. NFC decides whi
   - Only the projects that use Avalonia today may reference `Nvt.Core.Avalonia`: Presentation.Avalonia and
     DistributionLauncher, which reference Avalonia packages, and Desktop, which uses Avalonia through
     Presentation.Avalonia.
-  - The Bootstrap is the trust anchor. LauncherBootstrap references no package, and an architecture test
-    forbids one. A Core package in any project it reaches through project references, for example
-    VersionManagement.Infrastructure or Platform, would still reach the Bootstrap. A Core package therefore
-    enters the Bootstrap's package closure only in the launcher adoption pull request. That pull request names the
-    closure change, and the owner approves it. The owner allows the Bootstrap to change (open point 5).
+  - LauncherBootstrap remains a trust anchor with no direct package references.
+    The owner approved the transitive closure below for this adoption.
 - NFC's Application ports stay. Their Infrastructure adapters delegate to Core. An adoption deletes NFC's
   duplicate implementation, not the port.
-- Today the architecture tests check project references. Two tests also pin direct package references:
-  DistributionLauncher has exactly four Avalonia packages, and LauncherBootstrap has none. A test that allows
-  Core packages per project is a follow-up before the first adoption merges. It checks each project's whole
-  package closure from its lock file, not only its direct references. An adoption that adds a Core package to
-  DistributionLauncher also updates its pinned list.
+- DistributionLauncher keeps its four direct Avalonia references. Architecture checks
+  the full package closure of each host across all lock targets, including RID-specific
+  dependencies. A change to a listed name or resolved version requires explicit review.
 
 ### Package contract
 
@@ -231,13 +226,31 @@ The manifest and the shared script are R3 with `release-owner` and `governance-o
 This pull request adds only the delivery mechanism. The first module adoption pull request adds the pins,
 lock entries, `THIRD_PARTY_NOTICES.md` and the release license copy.
 
-### 2026-10-07: Core adoption on the 1.3.x trunk
+### 2026-12-03: Core 0.9.11 package intake
 
-The owner decided on 2026-10-07, relayed by the Commander session (board decisions 332, 333 and 335):
-- The `1.2.x` line stays Core-free. It carries hotfixes only. The `1.3.0` release branch has no Core.
-- After `1.3.0`, Core adoption pull requests merge into the `1.3.x` trunk together with feature pull requests,
-  in the board's handoff order. Each adoption pull request is small and starts with zero visible change.
-- The first customer release with Core also does license bridge step 2 (decision 327).
+`Nvt.Core` and `Nvt.Core.Avalonia` 0.9.11 are downloaded to the untracked
+`artifacts/core-packages/` source and verified against the SHA-256 values in
+`core-packages.json`. They are not vendored or included in repository source
+archives. Exact central pins and committed lock files record consumption, as
+required by decision 330; the earlier `vendor/nuget` wording is historical.
+Both packages carry the same component `LICENSE`. It has three parts: only the
+files listed in Part 2 are MIT, and Part 1 reserves all rights except the
+permission to integrate and ship the covered files in the three tools. No Core
+style is loaded by this intake.
 
-The [roadmap](../architecture/nfc_roadmap.md#owner-version-line-decision--2026-10-07) holds the version rules, and
-the [`1.3.x` board](../handoff/1.3.x.md) holds the handoff order.
+`scripts/package.ps1` ships the `LICENSE` of the verified `Nvt.Core` package as
+the release file `licenses/Nvt.Core/LICENSE`. The repository holds no copy. The
+release manifest schema admits exactly that path with role `license`. Installed
+1.2.x versions reject it, so they cannot take 1.3.0 through in-app update; the
+owner accepted this on 2026-12-03. There is no transition release or shim.
+Release/SBOM license values do not change.
+
+### 2026-12-13 Launcher package closure
+
+The owner approved one extra dependency for each of Bootstrap, LauncherBootstrap
+and DistributionLauncher relative to 3987a571e. Each gains only Nvt.Core 0.9.13,
+transitively through Platform. No additional runtime package or Nvt.Core.Avalonia
+enters these hosts. The two Bootstrap projects retain the four schema dependencies.
+DistributionLauncher also retains its Avalonia closure. The complete name and version
+lists are pinned in [ProjectDependencyTests](../../tests/NvtFwCombiner.Architecture.Tests/ProjectDependencyTests.Packages.cs)
+and verified against all three committed lock files.

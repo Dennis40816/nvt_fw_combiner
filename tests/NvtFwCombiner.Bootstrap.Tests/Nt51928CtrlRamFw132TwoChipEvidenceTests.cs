@@ -24,35 +24,36 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
             return;
         }
 
-        byte[] reference = GoldenFileIo.ReadAllBytes(BasePath);
-        GoldenAssert.AssertHashEqualsGolden(BaseSha256, Hash(reference), "SHA-256");
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-nt51928-fw132-twochip-v2");
+        byte[] reference = StandardMergeTestSupport.PreviousBlankFill("NT51928", File.ReadAllBytes(BasePath));
+        string referencePath = workspace.Write("reference.bin", reference);
+        Assert.Equal(BaseSha256, Hash(reference));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
         Assert.Equal("1.3.2", metadata.CommonFwVersion);
         Assert.Equal(2, metadata.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(0xF206, metadata.ProjectId, "firmware field");
+        Assert.Equal(0xF206, metadata.ProjectId);
 
         OwnerArtifact[] replacements = ReadReplacementInputs();
         var immutableHashes = replacements
-            .Append(new OwnerArtifact(null, BasePath, reference))
+            .Append(new OwnerArtifact(null, referencePath, reference))
             .ToDictionary(static artifact => artifact.Path, static artifact => Hash(artifact.Bytes), StringComparer.Ordinal);
-        IReadOnlyDictionary<string, string> slots = CreateSlotPaths(replacements, BasePath);
-        using var workspace = TempWorkspace.Create("nfc-nt51928-fw132-twochip-v2");
+        IReadOnlyDictionary<string, string> slots = CreateSlotPaths(replacements, referencePath);
         string v2Path = workspace.PathFor("v2.bin");
         CompositionRunResult v2 = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
             "NT51928", "2", ExperienceIds.CtrlRamReplace, slots, true,
             TestContext.Current.CancellationToken, v2Path);
 
-        Assert.True(v2.Succeeded, $"Composition result: status={v2.Status}, succeeded={v2.Succeeded}.");
-        byte[] v2Bytes = GoldenFileIo.ReadAllBytes(v2Path);
-        GoldenAssert.AssertHashEqualsGolden(OutputSha256, Hash(v2Bytes), "SHA-256");
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x34800).ToArray(), v2Bytes.AsSpan(0x34800).ToArray(), "firmware image");
+        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        byte[] v2Bytes = File.ReadAllBytes(v2Path);
+        Assert.Equal(OutputSha256, Hash(v2Bytes));
+        Assert.Equal(reference.AsSpan(0x34800).ToArray(), v2Bytes.AsSpan(0x34800).ToArray());
 
         using var v2Report = JsonDocument.Parse(CompositionRunReportJson.Serialize(v2));
         AssertReportIdentity(v2Report.RootElement);
         AssertProcessEvidence(v2Report.RootElement);
         Assert.All(
-            replacements.Append(new OwnerArtifact(null, BasePath, reference)),
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            replacements.Append(new OwnerArtifact(null, referencePath, reference)),
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>The partial two-chip route accepts non-authoritative metadata without expanding its plan authority.</summary>
@@ -61,7 +62,7 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
     [InlineData("version")]
     public async Task ProductionRouteAcceptsNonAuthoritativeMetadataVariationsAsync(string mutation)
     {
-        byte[] reference = GoldenFileIo.ReadAllBytes(BasePath);
+        byte[] reference = File.ReadAllBytes(BasePath);
         OwnerArtifact[] replacements = ReadReplacementInputs();
         var immutableHashes = replacements
             .Append(new OwnerArtifact(null, BasePath, reference))
@@ -95,16 +96,16 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(File.Exists(outputPath));
         using (var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result)))
         {
             AssertReportIdentity(report.RootElement);
         }
-        GoldenAssert.AssertHashEqualsGolden(Hash(reference), Hash(GoldenFileIo.ReadAllBytes(referencePath)), "SHA-256");
+        Assert.Equal(Hash(reference), Hash(File.ReadAllBytes(referencePath)));
         Assert.All(
             replacements.Append(new OwnerArtifact(null, BasePath, reference)),
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>Single and three-chip reuse their matching NT51927 TP branches inside the 512 KiB image.</summary>
@@ -117,7 +118,7 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
         string expectedProfileId)
     {
         using var workspace = TempWorkspace.Create("nfc-nt51928-additional-non-nb-plan");
-        byte[] reference = GoldenFileIo.ReadAllBytes(BasePath);
+        byte[] reference = File.ReadAllBytes(BasePath);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference, out FirmwareConfigMetadata metadata));
         reference[checked((int)metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset)] = chipCount;
         string referencePath = workspace.Write("reference.bin", reference);
@@ -145,9 +146,9 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x34800).ToArray(), output.AsSpan(0x34800).ToArray(), "firmware image");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(reference.AsSpan(0x34800).ToArray(), output.AsSpan(0x34800).ToArray());
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal(expectedProfileId, ReadProfileId(report.RootElement));
     }
@@ -165,7 +166,7 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
     {
         JsonElement session = ReadProcessorSession(report);
         Assert.Equal("nfc.nt51928.ctrlram-postbuild-v1", session.GetProperty("ProcessorId").GetString());
-        Assert.Equal("legacy-combiner-1.13.0", session.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", session.GetProperty("ToolBindingId").GetString());
         Assert.Equal("Succeeded", session.GetProperty("Status").GetString());
         Assert.Equal(ExpectedArguments(), ReadArguments(session));
     }
@@ -255,7 +256,7 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
                 .Select(item =>
             {
                 string path = CanonicalGoldenTestData.ArtifactPath(item);
-                byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+                byte[] bytes = File.ReadAllBytes(path);
                 return new OwnerArtifact(item.GetProperty("slotId").GetString(), path, bytes);
             }),
         ];
@@ -286,5 +287,5 @@ public sealed class Nt51928CtrlRamFw132TwoChipEvidenceTests
     private static string BasePath => CanonicalGoldenTestData.ArtifactPath(
         "standard-merge",
         "51928",
-        "expected-output");
+        "expected-output", caseId: "nt51928-gen-flash");
 }

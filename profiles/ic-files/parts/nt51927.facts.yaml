@@ -1,0 +1,40 @@
+# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
+# Shared records. Includes select named records; no override or deep merge.
+loader-version: 2
+schema-version: 1
+part: "nt51927.facts"
+fact-sets:
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-fields-mp-master"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-gap-offset0280"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-mp-slave-r"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-gap-offset28000"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-integrity-nt51917-fw132-twochip-combiner"]
+    rename:
+      nt51917: "nt51927"
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-fields-and-inputs-and-integrity-source"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-inputs-reference-base"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-full-flash-unmapped-tail"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-inputs-reference-base-for-nt51927-ctrlram-fw141-single-full-flash-ctrlram-replace"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-mp-slave-l"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-integrity-nt51917-fw140-threechip-combiner"]
+    rename:
+      nt51917: "nt51927"
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-gap-offset1e3c0"]
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-integrity-nt51917-fw141-single-combiner"]
+    rename:
+      nt51917: "nt51927"
+  -
+    copy-from: ["parts/nt51917.facts.yaml", "shared-regions-and-fields-dpcmi"]

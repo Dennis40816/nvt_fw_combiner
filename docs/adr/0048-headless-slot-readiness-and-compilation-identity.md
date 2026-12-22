@@ -1,6 +1,6 @@
 # ADR 0048: Separate headless slot readiness from inspection health
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-08-02
 - Accepted: 2026-08-02 by the product and architecture owner through the
   owner-approved discussion and GitHub issue #277
@@ -88,6 +88,13 @@ that fixed-workflow Build reopened its run-bound source. The accepted immutable
 session contract in `SPEC.md` and the owner-approved selector architecture
 standard supersede that statement. ADR 0044 remains the distinct authority for
 General Merge/Replace run-bound path reopening and is not changed here.
+
+**Dated clarification (2026-11-29; decisions 203 and 311):** This clarification
+supersedes "it does not reopen a mutable selected path" above for one identity
+check at Build start. Before admission,
+Standard Merge, AB Merge and CtrlRAM Replace Build read each selected path again
+only to check its identity. Execution still uses the accepted bytes. The dated
+clarification in `SPEC.md` defines the check.
 
 ### Terminal health binds ADR 0046 compilation identity
 
@@ -221,6 +228,20 @@ headless state or fingerprint definitions. #208 also owns deletion of the
 temporary DP pilot authoring-revision adapter after all six desktop workflows
 publish through their canonical Application sessions.
 
+### Pending inspection classification amendment (2026-11-29)
+
+The existing readiness owner, `CapabilityActionBlocker.PendingKind`, publishes
+`InspectionRunning` for an `InputPending` blocker whose retained `InputLifecycle`
+is `Checking`; all other input-pending lifecycles retain `RequiredInput`.
+`CapabilityChildReadiness` and the blocker retain this optional typed lifecycle
+from the session slot or inspection status. A Checking session slot remains
+Checking even when an accompanying status has another lifecycle.
+Both pre-compilation and exact-capability producers retain this fact, including
+the Preview/Build resolution performed after runtime refresh. The snapshot
+projector consumes the owner result and keeps readiness precedence over a
+transient reason with the same cause. Messages, next actions, issue codes,
+severity, blocker order and action availability remain unchanged.
+
 ## Alternatives
 
 - Treat a selected file as immediately verified: rejected because file
@@ -262,3 +283,13 @@ publish through their canonical Application sessions.
   ownership, a duplicate inspector, and workflow-specific replacement services.
 - Any accepted-input, firmware-range, byte, or processor-authority difference
   stops the R2 ticket and requires firmware-owner R3 review and evidence.
+
+## Dated clarification (2026-11-30, owner decision 16:27)
+
+General Merge's references above to ADR 0044's reopen/refusal policy are
+superseded by that ADR's dated clarification: Build performs one identity-only
+check per distinct selected path and emits per-row nonblocking changed or
+unavailable warnings while executing accepted bytes. Preview adds no identity
+check. General Replace and all other workflows keep their present behavior.
+See [the report contract](../contracts/composition-report-v1.md#general-merge-selected-file-warnings-130)
+for typed warning fields and transport.

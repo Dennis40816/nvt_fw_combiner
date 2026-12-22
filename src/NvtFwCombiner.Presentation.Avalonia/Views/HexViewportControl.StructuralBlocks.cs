@@ -114,7 +114,7 @@ public sealed partial class HexViewportControl
         }
 
         var blocks = new Dictionary<int, List<HexViewportStructuralVisualSegment>>();
-        double y = 0;
+        double y = ColumnHeaderHeight;
         foreach (HexViewportRow row in snapshot.Rows)
         {
             CollectStructuralVisualSegments(blocks, row, y);

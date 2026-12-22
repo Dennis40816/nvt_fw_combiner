@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using NvtFwCombiner.Application.Authoring;
 
 namespace NvtFwCombiner.Application.HexEditor;
 
@@ -29,9 +30,16 @@ public sealed partial class RawBinaryEditorSession
     private List<byte>? _working;
     private int _differenceCount;
     private bool _hasUnsavedChanges;
+    private static readonly object EmptyHistory = new();
+    private object? _savedPoint;
+
+    /// <summary>Changes on every load or applied edit, including undo and redo.</summary>
+    public long WorkingRevision { get; private set; }
 
     /// <summary>Gets the current memory-only editor state.</summary>
-    public RawBinaryEditorState State => GetState();
+    public RawBinaryEditorState State => new(
+        _working is not null, _original?.LongLength ?? 0, _working?.Count ?? 0,
+        _undo.Count, _redo.Count, _hasUnsavedChanges && !ReferenceEquals(SavePoint, _savedPoint));
 
     /// <summary>Replaces the session with a defensive in-memory copy of a loaded binary document.</summary>
     public RawBinaryEditorState Load(ReadOnlySpan<byte> source)
@@ -46,6 +54,7 @@ public sealed partial class RawBinaryEditorSession
 
         _original = source.ToArray();
         _working = [.. source];
+        WorkingRevision++;
         _originalOffsets = [.. Enumerable.Range(0, source.Length)];
         _undo.Clear();
         _redo.Clear();
@@ -55,7 +64,8 @@ public sealed partial class RawBinaryEditorSession
         _identityChangedRanges = [];
         _differenceCount = 0;
         _hasUnsavedChanges = false;
-        return GetState();
+        _savedPoint = null;
+        return State;
     }
 
     /// <summary>Builds one aligned bounded page from the in-memory work buffer without any source-file read.</summary>
@@ -128,7 +138,7 @@ public sealed partial class RawBinaryEditorSession
                 new string(currentAscii)));
         }
 
-        return new RawBinaryEditorViewport(rows, GetState(), start, length);
+        return new RawBinaryEditorViewport(rows, State, start, length);
     }
 
     /// <summary>Overwrites one exact byte in the in-memory work buffer.</summary>
@@ -136,10 +146,11 @@ public sealed partial class RawBinaryEditorSession
     {
         ArgumentNullException.ThrowIfNull(address);
         ArgumentNullException.ThrowIfNull(value);
-        return TryParseAddress(address, out long offset) &&
-               TryParseSingleByte(value, out byte parsed)
+        return !TryParseAddress(address, out long offset)
+            ? Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidAddress))
+            : AuthoringByteRangeCodec.TryParseHexByte(value.Trim(), out byte parsed)
             ? Overwrite(offset, [parsed])
-            : CreateParseFailure(address, requiresSingleByte: true);
+            : Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidHexByte));
     }
 
     /// <summary>
@@ -171,7 +182,7 @@ public sealed partial class RawBinaryEditorSession
             return Failure(issue!);
         }
 
-        if (!TryParseSingleByte(value, out byte parsed))
+        if (!AuthoringByteRangeCodec.TryParseHexByte(value.Trim(), out byte parsed))
         {
             return Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidHexByte));
         }
@@ -184,19 +195,13 @@ public sealed partial class RawBinaryEditorSession
     /// <summary>Inserts an explicit zero byte immediately before the selected byte.</summary>
     public RawBinaryEditorOperationResult InsertZeroBefore(string address)
     {
-        ArgumentNullException.ThrowIfNull(address);
-        return TryParseAddress(address, out long offset)
-            ? Insert(offset, before: true, count: 1)
-            : Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidAddress));
+        return InsertZeroBytesBefore(address, 1);
     }
 
     /// <summary>Inserts an explicit zero byte immediately after the selected byte.</summary>
     public RawBinaryEditorOperationResult InsertZeroAfter(string address)
     {
-        ArgumentNullException.ThrowIfNull(address);
-        return TryParseAddress(address, out long offset)
-            ? Insert(offset, before: false, count: 1)
-            : Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidAddress));
+        return InsertZeroBytesAfter(address, 1);
     }
 
     /// <summary>Inserts a bounded run of zero bytes immediately before the selected byte.</summary>
@@ -231,7 +236,7 @@ public sealed partial class RawBinaryEditorSession
             return Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidAddress));
         }
 
-        if (parsed < 0 || parsed >= _working!.Count)
+        if (parsed >= _working!.Count)
         {
             return Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.AddressOutOfRange));
         }
@@ -242,9 +247,7 @@ public sealed partial class RawBinaryEditorSession
         var entry = new HistoryEntry(
             new DeleteAction(offset, 1),
             new InsertAction(offset, [removed], [removedOriginalOffset]));
-        Apply(entry.Forward);
-        Track(entry);
-        return Success();
+        return ApplyAndTrack(entry);
     }
 
     /// <summary>Reverts the most recent in-memory operation without touching a file.</summary>
@@ -290,6 +293,15 @@ public sealed partial class RawBinaryEditorSession
         return bytes is not null;
     }
 
+    /// <summary>The current position in the edit history; undo and redo return to the same position object.</summary>
+    public object SavePoint => _undo.TryPeek(out HistoryEntry? top) ? top : EmptyHistory;
+
+    /// <summary>Records that the buffer at <paramref name="savePoint"/> was exported, so it no longer counts as unsaved.</summary>
+    public void MarkSaved(object savePoint)
+    {
+        _savedPoint = savePoint;
+    }
+
     private RawBinaryEditorOperationResult Overwrite(long offset, byte[] values)
     {
         if (!TryRequireDocument(out RawBinaryEditorIssue? issue))
@@ -303,18 +315,16 @@ public sealed partial class RawBinaryEditorSession
         }
 
         int start = checked((int)offset);
-        byte[] previous = [.. _working.GetRange(start, values.Length)];
-        if (previous.AsSpan().SequenceEqual(values))
+        ReadOnlySpan<byte> previous = CollectionsMarshal.AsSpan(_working).Slice(start, values.Length);
+        if (previous.SequenceEqual(values))
         {
             return Success();
         }
 
         var entry = new HistoryEntry(
-            new ReplaceAction(start, [.. values]),
-            new ReplaceAction(start, previous));
-        Apply(entry.Forward);
-        Track(entry);
-        return Success();
+            new ReplaceAction(start, values),
+            new ReplaceAction(start, previous.ToArray()));
+        return ApplyAndTrack(entry);
     }
 
     private RawBinaryEditorOperationResult Insert(long offset, bool before, int count)
@@ -343,9 +353,7 @@ public sealed partial class RawBinaryEditorSession
         var entry = new HistoryEntry(
             new InsertAction(index, insertedBytes, insertedOffsets),
             new DeleteAction(index, count));
-        Apply(entry.Forward);
-        Track(entry);
-        return Success();
+        return ApplyAndTrack(entry);
     }
 
     private void Apply(EditAction action)
@@ -372,6 +380,7 @@ public sealed partial class RawBinaryEditorSession
                 throw new InvalidOperationException("Unknown raw binary editor action.");
         }
 
+        WorkingRevision++;
         if (action is ReplaceAction afterReplace && hasComparableLength)
         {
             _differenceCount += CountDifferences(afterReplace.Start, afterReplace.Bytes.Length) - previousDifferenceCount;
@@ -401,10 +410,12 @@ public sealed partial class RawBinaryEditorSession
         }
     }
 
-    private void Track(HistoryEntry entry)
+    private RawBinaryEditorOperationResult ApplyAndTrack(HistoryEntry entry)
     {
+        Apply(entry.Forward);
         _undo.Push(entry);
         _redo.Clear();
+        return Success();
     }
 
     private int CountDifferences(int start, int length)
@@ -453,41 +464,26 @@ public sealed partial class RawBinaryEditorSession
             return false;
         }
 
-        if (startOffset < 0 || endOffset >= _working!.Count)
+        if (endOffset >= _working!.Count)
         {
             issue = new RawBinaryEditorIssue(RawBinaryEditorIssueCode.AddressOutOfRange);
             return false;
         }
 
-        try
-        {
-            start = checked((int)startOffset);
-            length = checked((int)(endOffset - startOffset + 1));
-            issue = null;
-            return true;
-        }
-        catch (OverflowException)
-        {
-            issue = new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidRange);
-            return false;
-        }
+        start = checked((int)startOffset);
+        length = checked((int)(endOffset - startOffset + 1));
+        return true;
     }
 
-    private static bool TryParseAddress(string value, out long address)
+    /// <summary>Parses a nonnegative hexadecimal byte offset with the editor's lowercase 0x prefix.</summary>
+    public static bool TryParseAddress(string value, out long address)
     {
+        ArgumentNullException.ThrowIfNull(value);
         address = 0;
         string trimmed = value.Trim();
         return trimmed.StartsWith("0x", StringComparison.Ordinal) &&
-               long.TryParse(trimmed[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out address) &&
+               long.TryParse(trimmed.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out address) &&
                address >= 0;
-    }
-
-    private static bool TryParseSingleByte(string value, out byte parsed)
-    {
-        parsed = 0;
-        string trimmed = value.Trim();
-        return trimmed.Length == 2 &&
-               byte.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out parsed);
     }
 
     private static bool TryParseBytes(string value, out byte[]? bytes)
@@ -500,16 +496,7 @@ public sealed partial class RawBinaryEditorSession
         }
 
         bytes = new byte[compact.Length / 2];
-        for (int index = 0; index < bytes.Length; index++)
-        {
-            if (!TryParseSingleByte(compact.AsSpan(index * 2, 2).ToString(), out bytes[index]))
-            {
-                bytes = null;
-                return false;
-            }
-        }
-
-        return true;
+        return Convert.FromHexString(compact, bytes, out _, out _) == System.Buffers.OperationStatus.Done;
     }
 
     private bool TryRequireDocument(out RawBinaryEditorIssue? issue)
@@ -520,39 +507,19 @@ public sealed partial class RawBinaryEditorSession
         return issue is null;
     }
 
-    private RawBinaryEditorState GetState()
-    {
-        return new RawBinaryEditorState(
-            _working is not null,
-            _original?.LongLength ?? 0,
-            _working?.Count ?? 0,
-            _undo.Count,
-            _redo.Count,
-            _hasUnsavedChanges);
-    }
-
     private RawBinaryEditorOperationResult Success()
     {
-        return new RawBinaryEditorOperationResult(GetState());
+        return new RawBinaryEditorOperationResult(State);
     }
 
     private RawBinaryEditorOperationResult Failure(RawBinaryEditorIssue issue)
     {
-        return new RawBinaryEditorOperationResult(GetState(), issue);
-    }
-
-    private RawBinaryEditorOperationResult CreateParseFailure(string address, bool requiresSingleByte)
-    {
-        return !TryParseAddress(address, out _)
-            ? Failure(new RawBinaryEditorIssue(RawBinaryEditorIssueCode.InvalidAddress))
-            : Failure(new RawBinaryEditorIssue(requiresSingleByte
-                ? RawBinaryEditorIssueCode.InvalidHexByte
-                : RawBinaryEditorIssueCode.InvalidHexBytes));
+        return new RawBinaryEditorOperationResult(State, issue);
     }
 
     private RawBinaryEditorViewport CreateViewportFailure(RawBinaryEditorIssue issue)
     {
-        return new RawBinaryEditorViewport([], GetState(), 0, 0, issue);
+        return new RawBinaryEditorViewport([], State, 0, 0, issue);
     }
 
     private static char FormatAscii(byte value)

@@ -39,9 +39,9 @@
                 <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
                   <Path Width="24" Height="24" VerticalAlignment="Top" Data="M11 2L21 20H1Z M11 8V13 M11 17V17.2" Stretch="Uniform"
                       Stroke="{DynamicResource NfcWarningTextBrush}" StrokeThickness="1.8" />
-                  <TextBlock Grid.Column="1" Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Text.ToolchainInvalidHint}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Settings.ToolchainIssueTitle}" TextWrapping="Wrap" />
                 </Grid>
-                <TextBlock Classes="supportingText" AutomationProperties.LiveSetting="Polite" Text="{Binding Settings.ToolchainIssueText}" TextWrapping="Wrap" />
+                <TextBlock Classes="supportingText" AutomationProperties.LiveSetting="Polite" Text="{Binding Settings.ToolchainIssueText}" ToolTip.Tip="{Binding Settings.ToolchainIssueCodes}" TextWrapping="Wrap" />
               </StackPanel>
             </Grid>
           </Border>
@@ -90,7 +90,7 @@
           <TextBlock Classes="supportingText" Text="{Binding Text.ToolchainDiscardDetail}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource NfcSpace8}">
             <Button Classes="semanticAction secondary" Command="{Binding Settings.CancelToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatKeepEditingLabel}" />
-            <Button Classes="semanticAction primary" Command="{Binding Settings.ConfirmToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
+            <Button Classes="semanticAction secondary" Command="{Binding Settings.ConfirmToolchainCloseCommand}" Content="{Binding Text.EventBufferFormatDiscardChangesLabel}" />
           </StackPanel>
         </StackPanel>
       </Border>

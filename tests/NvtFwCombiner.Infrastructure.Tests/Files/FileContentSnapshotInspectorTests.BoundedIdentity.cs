@@ -28,10 +28,30 @@ public sealed partial class FileContentSnapshotInspectorTests
             SelectedFileContentInspectionMode.CaptureBytes);
 
         Assert.Equal(expected, identity.FileStamp);
-        Assert.True(identity.AcceptedBytes is null, "Expected no accepted firmware content.");
+        Assert.Null(identity.AcceptedBytes);
         Assert.Equal(expected, capture.FileStamp);
-        GoldenAssert.AssertEqualsGolden(bytes, capture.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal(bytes, capture.AcceptedBytes!.Value.ToArray());
         Assert.Equal(identity.DisplayNameHint, capture.DisplayNameHint);
+    }
+
+    /// <summary>An identity check accepts an unchanged file that another program holds open for writing.</summary>
+    [Fact]
+    public async Task InspectAsyncIdentityOnlyReadsFileOpenForWriting()
+    {
+        using var workspace = TempWorkspace.Create();
+        byte[] bytes = [1, 2, 3, 4];
+        string path = workspace.Write("open.bin", bytes);
+        var inspector = new FileContentSnapshotInspector([workspace.Root]);
+        await using var writer = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+
+        SelectedFileContentInspection identity = await inspector.InspectAsync(
+            path, bytes.Length, TestContext.Current.CancellationToken,
+            SelectedFileContentInspectionMode.IdentityOnly);
+
+        Assert.Equal(new FileStamp(bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes))), identity.FileStamp);
+        _ = await Assert.ThrowsAsync<IOException>(() => inspector.InspectAsync(
+            path, bytes.Length, TestContext.Current.CancellationToken,
+            SelectedFileContentInspectionMode.CaptureBytes).AsTask());
     }
 
     /// <summary>Partial positive reads continue until the entire admitted content has been hashed.</summary>
@@ -43,10 +63,11 @@ public sealed partial class FileContentSnapshotInspectorTests
         byte[] expectedBytes = new byte[length];
         Array.Fill(expectedBytes, (byte)0xA5);
 
-        byte[] actual = await FileContentSnapshotInspector.HashExactLengthAsync(
-            stream, length, TestContext.Current.CancellationToken);
+        (_, byte[] actual) = await FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
+            stream, length, SelectedFileContentInspectionMode.IdentityOnly,
+            TestContext.Current.CancellationToken);
 
-        GoldenAssert.AssertEqualsGolden(SHA256.HashData(expectedBytes), actual, "firmware image");
+        Assert.Equal(SHA256.HashData(expectedBytes), actual);
         Assert.Equal(length, stream.Position);
         Assert.Equal(length, stream.TotalBytesRead);
         Assert.True(stream.MaximumRequested <= 65536);
@@ -64,7 +85,7 @@ public sealed partial class FileContentSnapshotInspectorTests
             stream, length, SelectedFileContentInspectionMode.IdentityOnly,
             TestContext.Current.CancellationToken);
 
-        Assert.True(acceptedBytes is null, "Expected no accepted firmware content.");
+        Assert.Null(acceptedBytes);
         Assert.Equal(expectedSha256, Convert.ToHexStringLower(actual));
         Assert.Equal(length, stream.Position);
         Assert.Equal(length, stream.TotalBytesRead);
@@ -106,8 +127,8 @@ public sealed partial class FileContentSnapshotInspectorTests
             stream, length, SelectedFileContentInspectionMode.CaptureBytes,
             TestContext.Current.CancellationToken);
 
-        GoldenAssert.AssertEqualsGolden(expectedBytes, acceptedBytes, "firmware image");
-        GoldenAssert.AssertEqualsGolden(SHA256.HashData(expectedBytes), actual, "firmware image");
+        Assert.Equal(expectedBytes, acceptedBytes);
+        Assert.Equal(SHA256.HashData(expectedBytes), actual);
         Assert.Equal(length, stream.TotalBytesRead);
         Assert.Equal(5, stream.ReadCalls);
         Assert.Equal(length, stream.Position);
@@ -154,16 +175,16 @@ public sealed partial class FileContentSnapshotInspectorTests
             stream, length, mode, TestContext.Current.CancellationToken);
 
         Assert.False(stream.CanSeek);
-        GoldenAssert.AssertEqualsGolden(SHA256.HashData(expectedBytes), actual, "firmware image");
+        Assert.Equal(SHA256.HashData(expectedBytes), actual);
         Assert.Equal(length, stream.TotalBytesRead);
         Assert.Equal(2, stream.ReadCalls);
         if (mode == SelectedFileContentInspectionMode.CaptureBytes)
         {
-            GoldenAssert.AssertEqualsGolden(expectedBytes, acceptedBytes, "firmware image");
+            Assert.Equal(expectedBytes, acceptedBytes);
         }
         else
         {
-            Assert.True(acceptedBytes is null, "Expected no accepted firmware content.");
+            Assert.Null(acceptedBytes);
         }
     }
 

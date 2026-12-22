@@ -1,7 +1,13 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
+using static NvtFwCombiner.Cli.CliApplication;
 
 namespace NvtFwCombiner.Cli;
 
@@ -26,17 +32,166 @@ internal static class CliCompositionRunSupport
             : new CliOutputTarget(directory, fileName);
     }
 
-    internal static void EnsureOutputDoesNotAliasInputs(
-        CliOutputTarget outputTarget,
-        IReadOnlyList<InputArtifactBinding> bindings)
+    internal static InputArtifactBinding[] CheckFixedPaths(
+        ActiveSessionSnapshot session, IReadOnlyDictionary<string, string> slotPaths, CliOutputTarget outputTarget,
+        bool looseBuild, string? reportPath)
     {
-        ProtectedPathGuard.EnsureOutputDoesNotAliasInputs(
-            outputTarget.FullPath,
-            bindings,
-            nameof(outputTarget));
+        bool replace = session.WorkflowId == ExperienceIds.CtrlRamReplace;
+        IEnumerable<KeyValuePair<string, string>> paths = replace
+            ? slotPaths.OrderBy(static pair => pair.Key, StringComparer.Ordinal)
+            : slotPaths;
+        InputArtifactBinding[] bindings = [.. paths.Select(static pair => new InputArtifactBinding(
+            pair.Key == CompositionSlotIds.ReplaceBase ? CompositionAddressSpaceIds.ReferenceBase : pair.Key,
+            pair.Key, pair.Value))];
+
+        bool verified = looseBuild && EnsureOutputDoesNotAlias(outputTarget,
+            ProtectedPathGuard.CreateProtectedPaths(bindings, outputPath: null), nameof(outputTarget));
+        EnsureReportDoesNotAliasProtectedPaths(reportPath, bindings, outputTarget,
+            session.WorkflowId == ExperienceIds.StandardMerge ? verified : looseBuild);
+        return bindings;
     }
 
-    internal static void EnsureReportDoesNotAliasProtectedPaths(
+    internal static async Task<int> ExecuteAsync(
+        CliCompositionServices services, ActiveSessionSnapshot session,
+        ParsedCliOptions options, bool build, CliOutputTarget target, CompositionOutputBundleIntent? bundle,
+        IReadOnlyList<InputArtifactBinding>? bindings, TextWriter output, TextWriter error,
+        CancellationToken cancellationToken, CapabilityActionReadinessSnapshot? readiness = null,
+        string? additionalPath = null, UserScriptRunPreparationRequest? scripts = null)
+    {
+        bool replace = session.WorkflowId == ExperienceIds.CtrlRamReplace;
+        bool looseBuild = build && bundle is null;
+        bool explicitOutput = options.Values.ContainsKey("--output");
+        // A loose secondary requires a primary path even when both names are automatic.
+        bool automaticPair = additionalPath is not null && !explicitOutput;
+        string? reportPath = options.Values.GetValueOrDefault("--report");
+        var request = new AcceptedCompositionExecutionRequest(session, build,
+            outputPath: looseBuild && (explicitOutput || automaticPair) ? target.FullPath : null,
+            previewOutputFileName: !build && !replace && explicitOutput ? target.FileName : null,
+            additionalDeliveryOutputPath: additionalPath,
+            outputPathUsesAutomaticName: automaticPair,
+            additionalDeliveryOutputPathUsesAutomaticName: additionalPath is not null,
+            automaticOutputDirectory: looseBuild && !explicitOutput && !automaticPair ? target.OutputDirectory : null,
+            reportPath: build && !replace ? reportPath : null,
+            actionReadiness: readiness, outputBundle: bundle,
+            allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision,
+            skippedScripts: scripts?.SkippedScripts)
+        {
+            FooterIntent = ResolveFooterIntent(services, session, options),
+            DisableFooter = options.Values.GetValueOrDefault("--inx-footer") == "off",
+            ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
+                ? static (_, _, _) => ValueTask.FromResult(true) : null,
+        };
+        CompositionRunResult result;
+        try
+        {
+            result = await services.Execution.ExecuteAsync(request, new CompositionRunProgressFeed(), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (CompositionPreRunRefusalException refusal) when (session.WorkflowId != ExperienceIds.AbMerge)
+        {
+            await PrintIssuesAsync(error, refusal.Issues).ConfigureAwait(false);
+            return CompositionFailed;
+        }
+
+        if ((session.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) && string.IsNullOrWhiteSpace(reportPath))
+        {
+            reportPath = null;
+        }
+
+        // Only a committed output must stay visible if the report fails or is cancelled.
+        if (reportPath is not null && result.CommittedOutputId is null)
+        {
+            await WriteRunReportAsync(reportPath).ConfigureAwait(false);
+        }
+
+        await PrintRunResultAsync(request, result, output, error, reportPath is not null).ConfigureAwait(false);
+        if (reportPath is not null && result.CommittedOutputId is not null)
+        {
+            try
+            {
+                await WriteRunReportAsync(reportPath).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (IsReportFailureAfterCommit(exception))
+            {
+                await PrintIssuesAsync(error, [new CompositionIssue(CommittedReportFailedIssueCode,
+                    $"Partial success: the Build output is committed, but the requested report '{reportPath}' was not written: {exception.Message}")])
+                    .ConfigureAwait(false);
+            }
+        }
+        return result.Succeeded && result.IsDeliveryComplete ? Success : CompositionFailed;
+
+        async Task WriteRunReportAsync(string path)
+        {
+            if (replace)
+            {
+                ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!, request.OutputPath, nameof(reportPath));
+            }
+            else if (bindings is not null)
+            {
+                EnsureReportDoesNotAliasProtectedPaths(path, bindings, target with { FileName = result.OutputFileName }, looseBuild);
+            }
+            if (result.CommittedOutputId is { } committedOutputId)
+            {
+                ProtectedPathGuard.EnsureDoesNotAlias(
+                    path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
+            }
+
+            await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static VendorFooterIntent? ResolveFooterIntent(
+        CliCompositionServices services, ActiveSessionSnapshot session, ParsedCliOptions options)
+    {
+        if (!options.Values.TryGetValue("--inx-footer", out string? method) || method == "off")
+        {
+            return null;
+        }
+
+        (IReadOnlyList<VendorChoice> vendors, IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities) =
+            services.ReadVendorOptions(session.SelectedRouteId);
+        foreach (VendorChoice vendor in vendors)
+        {
+            VendorCapability? footer = capabilities[vendor.Id].FirstOrDefault(static capability =>
+                capability.TypeId == VendorFooterOptionIds.TypeId && capability.IsAvailable);
+            if (footer is not null)
+            {
+                return new VendorFooterIntent(vendor.Id, footer.Id, method);
+            }
+        }
+
+        // The shared resolver owns the refusal for a route without a declared footer.
+        return new VendorFooterIntent(string.Empty, string.Empty, method);
+    }
+
+    /// <summary>
+    /// Refuses a primary output that aliases a protected path before the run. A destination whose identity
+    /// cannot be verified, such as a locked file, returns false so report/output comparison can wait for
+    /// Execution: it repeats the same check before any work and returns the typed pre-run refusal.
+    /// </summary>
+    internal static bool EnsureOutputDoesNotAlias(
+        CliOutputTarget outputTarget,
+        IEnumerable<ProtectedPathGuard.ProtectedPath> protectedPaths,
+        string parameterName)
+    {
+        try
+        {
+            ProtectedPathGuard.EnsureDoesNotAlias(
+                outputTarget.FullPath,
+                "Output path",
+                protectedPaths,
+                parameterName);
+            return true;
+        }
+        catch (IOException)
+        {
+            // Execution owns this refusal (output.destination-refused) and checks the destination again.
+            return false;
+        }
+    }
+
+    private static void EnsureReportDoesNotAliasProtectedPaths(
         string? reportPath,
         IReadOnlyList<InputArtifactBinding> bindings,
         CliOutputTarget outputTarget,
@@ -197,85 +352,6 @@ internal static class CliCompositionRunSupport
     }
 
     /// <summary>
-    /// Writes a run's requested report and prints its receipt in an order that cannot hide a committed
-    /// output. Without a committed output the report is written first and a failure propagates as before.
-    /// With one, the receipt is printed first and the report must not resolve to any file the run
-    /// committed; a rejected, failed or cancelled report becomes one partial-success issue and keeps the
-    /// run's exit code, as a failed loose delivery after the primary commit does.
-    /// </summary>
-    internal static async Task WriteReportJsonAsync(
-        CompositionRunResult result,
-        string? reportPath,
-        Action<string>? ensureReportPathAllowed,
-        Func<Task> printRunResultAsync,
-        TextWriter output,
-        TextWriter error,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        ArgumentNullException.ThrowIfNull(printRunResultAsync);
-        ArgumentNullException.ThrowIfNull(output);
-        ArgumentNullException.ThrowIfNull(error);
-        if (result.CommittedOutputId is null)
-        {
-            if (reportPath is not null)
-            {
-                await WriteRunReportAsync(result, reportPath, ensureReportPathAllowed, output, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-
-            await PrintRunReceiptAsync(result, printRunResultAsync, output).ConfigureAwait(false);
-            return;
-        }
-
-        await PrintRunReceiptAsync(result, printRunResultAsync, output).ConfigureAwait(false);
-        if (reportPath is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await WriteRunReportAsync(result, reportPath, ensureReportPathAllowed, output, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (Exception exception) when (IsReportFailureAfterCommit(exception))
-        {
-            await PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        CommittedReportFailedIssueCode,
-                        $"Partial success: the Build output is committed, but the requested report '{reportPath}' was not written: {exception.Message}")])
-                .ConfigureAwait(false);
-        }
-    }
-
-    private static async Task WriteRunReportAsync(
-        CompositionRunResult result,
-        string reportPath,
-        Action<string>? ensureReportPathAllowed,
-        TextWriter output,
-        CancellationToken cancellationToken)
-    {
-        ensureReportPathAllowed?.Invoke(reportPath);
-        if (result.CommittedOutputId is { } committedOutputId)
-        {
-            ProtectedPathGuard.EnsureDoesNotAlias(
-                reportPath,
-                "Report path",
-                CreateCommittedFilePaths(result, committedOutputId),
-                "--report");
-        }
-
-        await WriteReportJsonAsync(
-                reportPath,
-                CompositionRunReportJson.Serialize(result),
-                output,
-                cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>
     /// Every file the run actually committed: the primary output, each artifact of the promoted bundle
     /// (the receipt's bundle list) and each committed additional delivery, loose or bundled.
     /// </summary>
@@ -302,15 +378,6 @@ internal static class CliCompositionRunSupport
         return committedFiles;
     }
 
-    private static async Task PrintRunReceiptAsync(
-        CompositionRunResult result,
-        Func<Task> printRunResultAsync,
-        TextWriter output)
-    {
-        await printRunResultAsync().ConfigureAwait(false);
-        await CliBundleOptions.PrintReceiptAsync(result, output).ConfigureAwait(false);
-    }
-
     private static bool IsReportFailureAfterCommit(Exception exception)
     {
         return exception is IOException or
@@ -324,6 +391,49 @@ internal static class CliCompositionRunSupport
             OperationCanceledException;
     }
 
+    internal static async Task PrintOutputSummaryAsync(
+        CompositionRunResult result,
+        TextWriter output)
+    {
+        await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
+        await output.WriteLineAsync($"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes").ConfigureAwait(false);
+        await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
+        if (result.CommittedOutputId is not null)
+        {
+            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
+        }
+    }
+
+    internal static async Task PrintMutationsAsync(
+        IReadOnlyList<MutationRunSummary> mutations,
+        TextWriter output)
+    {
+        if (mutations.Count == 0)
+        {
+            return;
+        }
+
+        await output.WriteLineAsync("Mutations:").ConfigureAwait(false);
+        foreach (MutationRunSummary mutation in mutations)
+        {
+            await output.WriteLineAsync(
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"  {mutation.OperationId}: {mutation.TargetSpaceId} {AuthoringByteRangeCodec.FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
+                .ConfigureAwait(false);
+        }
+    }
+
+    internal static CompositionIssue? ActionBlocker(
+        CapabilityActionReadinessSnapshot? readiness, bool build, string workflowId, string unavailableMessage)
+    {
+        return readiness is null
+            ? new CompositionIssue(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, unavailableMessage, workflowId)
+            : (build ? readiness.Build : readiness.Preview).PrimaryBlocker is { } blocker
+            ? new CompositionIssue(blocker.Code, blocker.Message, blocker.SubjectId ?? workflowId)
+            : null;
+    }
+
     internal static async Task PrintIssuesAsync(
         TextWriter error,
         IReadOnlyList<CompositionIssue> issues)
@@ -331,25 +441,10 @@ internal static class CliCompositionRunSupport
         await error.WriteLineAsync("Issues:").ConfigureAwait(false);
         foreach (CompositionIssue issue in issues)
         {
-            string operation = issue.OperationId is null ? string.Empty : $" [{issue.OperationId}]";
+            string operation = string.IsNullOrWhiteSpace(issue.OperationId) ? string.Empty : $" [{issue.OperationId}]";
             await error.WriteLineAsync($"  {issue.Code}{operation}: {issue.Message}").ConfigureAwait(false);
         }
     }
-
-    internal static string GetIcNumber(string icId)
-    {
-        return icId.StartsWith("NT", StringComparison.OrdinalIgnoreCase)
-            ? icId[2..]
-            : icId;
-    }
-
-    internal static string FormatRange(ByteRange range)
-    {
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"0x{range.Start:X}-0x{range.EndExclusive - 1:X} (len 0x{range.Length:X})");
-    }
-
 }
 
 internal readonly record struct CliOutputTarget(string OutputDirectory, string FileName)

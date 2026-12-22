@@ -6,33 +6,14 @@ namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class GeneralAuthoringExperience
 {
-    private static GeneralSelectedFileInspection AtRevision(
-        GeneralSelectedFileInspection inspection,
-        AuthoringRevision revision)
-    {
-        return new GeneralSelectedFileInspection(
-            inspection.DefinitionId,
-            revision,
-            inspection.SelectedPathHint,
-            inspection.FileStamp,
-            inspection.DisplayNameHint,
-            inspection.LastWriteTimeUtcHint,
-            inspection.AcceptedBytes);
-    }
-
-    private static GeneralMappingDraftRow[] FileRows(GeneralMappingDraftState draft)
-    {
-        return
-        [
-            .. draft.Rows.Where(static row =>
-                row.Source.Kind == GeneralMappingSourceKind.FileArtifact),
-        ];
-    }
-
     private static GeneralAuthoringSessionPreparation Failed(
-        GeneralSelectedFileInspectionIssue issue)
+        IReadOnlyList<GeneralSelectedFileInspectionIssue> issues)
     {
-        return Failed(issue.Message, issue.DefinitionId, issue.Code);
+        CompositionIssue[] compositionIssues =
+        [
+            .. issues.Select(static issue => new CompositionIssue(issue.Code, issue.Message, issue.DefinitionId)),
+        ];
+        return Failed(compositionIssues);
     }
 
     private static GeneralAuthoringSessionPreparation Failed(
@@ -56,8 +37,6 @@ internal sealed partial class GeneralAuthoringExperience
         string? subject = null,
         string code = CapabilityCatalogIssueCodes.RouteUnavailable)
     {
-        return new GeneralAuthoringSessionPreparation(
-            AcceptedSession: null,
-            [new CompositionIssue(code, message, subject)]);
+        return Failed([new CompositionIssue(code, message, subject)]);
     }
 }

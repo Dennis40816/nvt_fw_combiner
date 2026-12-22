@@ -1,9 +1,7 @@
 using System.Text.Json;
 using NvtFwCombiner.Contracts.Profiles;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.V2;
-
-using NvtFwCombiner.TestSupport;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.ProfileContract.Tests;
 
@@ -86,7 +84,7 @@ public sealed class CompositionProfileV2InputNormalizerTests
         CompiledTruncateCtrlRamInputNormalization truncation = Assert.IsType<CompiledTruncateCtrlRamInputNormalization>(
             Normalize("ctrlram-replacement", Bounded("1", "16"), TruncateCtrlRam()).Normalization);
 
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xFF], [padding.FillByte], "firmware image");
+        Assert.Equal(0xFF, padding.FillByte);
         Assert.Equal("dp-padding-evidence", padding.EvidenceRef);
         Assert.Equal("CTRLRAM_TRUNCATED", truncation.WarningIssueCode);
         Assert.Equal("ctrlram-truncation-evidence", truncation.EvidenceRef);

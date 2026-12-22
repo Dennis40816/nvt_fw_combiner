@@ -28,7 +28,7 @@ public sealed class AbCtrlRamAutoDetectionTests
         {
             // The fixture's owner-declared u8EventBufferFormatVersion is 0x0C bytes into each Backup.
             int byteAddress = checked((int)(bank.Range.Start + bank.FirmwareConfig!.FirmwareConfigBackupStart + 0x0C));
-            GoldenAssert.AssertValueEqualsGolden(bytes[CompositionSlotIds.ReplaceBase][byteAddress], bank.EventBufferFormatVersion, "firmware field");
+            Assert.Equal(bytes[CompositionSlotIds.ReplaceBase][byteAddress], bank.EventBufferFormatVersion);
         }
     }
 
@@ -52,7 +52,7 @@ public sealed class AbCtrlRamAutoDetectionTests
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         AuthoringSessionTransitionResult adopted = BootstrapTestHost.Canonical.CtrlRamAuthoring.AdoptInspectedBatch(
             state, batch.Catalog!, [.. batch.Statuses.Values], facts);
-        Assert.True(adopted.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(adopted.Succeeded, adopted.Issue?.Message);
         ActiveSessionSnapshot accepted = adopted.Snapshot!;
         Assert.Equal(facts.EffectiveDraft, accepted.DraftState);
         Assert.Equal(facts.EffectiveDraft, accepted.ExactCapability!.CtrlRamExecutionPlan!.Draft);
@@ -79,7 +79,7 @@ public sealed class AbCtrlRamAutoDetectionTests
     public void StandardReferenceClearsAbDraft()
     {
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
-        bytes[CompositionSlotIds.ReplaceBase] = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output"));
+        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"));
         FirmwareInspectionStatusBatch batch = Inspect(bytes, sources: true, new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
         Assert.Equal(CtrlRamBaseKind.StandardFlash, batch.CtrlRamBaseInspection!.Kind);
         Assert.Null(batch.CtrlRamBaseInspection.EffectiveDraft);
@@ -139,7 +139,7 @@ public sealed class AbCtrlRamAutoDetectionTests
     public void StandardTpClearsAbDraftWithoutInventingBanks()
     {
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
-        bytes[CompositionSlotIds.ReplaceBase] = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "tp-input"));
+        bytes[CompositionSlotIds.ReplaceBase] = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "tp-input", caseId: "nt51929-gen-flash"));
         FirmwareInspectionStatusBatch batch = Inspect(bytes, false, new AbCtrlRamDraftState());
         Assert.Equal(CtrlRamBaseKind.StandardTp, batch.CtrlRamBaseInspection!.Kind);
         Assert.Null(batch.CtrlRamBaseInspection.EffectiveDraft);
@@ -225,7 +225,7 @@ public sealed class AbCtrlRamAutoDetectionTests
         Assert.Contains(inspection.CtrlRamDisplay!.InputSlots, static slot => slot.SlotId == "replace-ctrlram-nf");
         byte version = inspection.CtrlRamBaseInspection.Banks[0].FirmwareConfig!.FirmwareVersion;
         Array.Clear(bytes[CompositionSlotIds.ReplaceBase]);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[version], [inspection.CtrlRamBaseInspection.Banks[0].FirmwareConfig!.FirmwareVersion], "firmware image");
+        Assert.Equal(version, inspection.CtrlRamBaseInspection.Banks[0].FirmwareConfig!.FirmwareVersion);
     }
 
     /// <summary>A completed old publication cannot restore a current accepted session after reload.</summary>
@@ -270,7 +270,7 @@ public sealed class AbCtrlRamAutoDetectionTests
         ICtrlRamAuthoring owner = BootstrapTestHost.Canonical.CtrlRamAuthoring;
         AuthoringSessionTransitionResult initial = owner.AdoptInspectedBatch(state, first.Catalog!,
             [.. first.Statuses.Values], first.CtrlRamBaseInspection);
-        Assert.True(initial.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(initial.Succeeded, initial.Issue?.Message);
         ActiveSessionSnapshot accepted = initial.Snapshot!;
         FirmwareInspectionStatusBatch current = Inspect(bytes, true, draft, revision: accepted.AuthoringRevision.Value);
         if (!mixDraft)
@@ -294,8 +294,8 @@ public sealed class AbCtrlRamAutoDetectionTests
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         CtrlRamBaseInspection valid = Inspect(bytes, false).CtrlRamBaseInspection!;
         Assert.Empty(valid.Issues);
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51929", null,
-            out CompiledComposition? standard, out _));
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge("NT51929", dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? standard, out _, out _));
         ByteRange dpRange = standard!.V2Details.Provenance.ValidationRequirements.OfType<CompiledUniformInputRangeValidation>()
             .Single(static validation => validation.AddressSpaceId == CompositionAddressSpaceIds.DpInput).Ranges[0];
         foreach (CtrlRamBaseBankInspection bank in valid.Banks)

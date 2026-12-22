@@ -2,8 +2,6 @@ using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Contracts.Configuration;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Application.Tests.Configuration;
 
 /// <summary>Configuration lifetime, recovery and concurrency without firmware execution.</summary>
@@ -29,7 +27,7 @@ public sealed class EventBufferFormatConfigurationSessionTests
         EventBufferFormatConfigurationOperationResult result = await session.SaveAsync([edited], TestContext.Current.CancellationToken);
         Assert.True(result.Succeeded);
         Assert.Same(result.State, session.Current);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA6], (Assert.Single(session.Current.Configuration!.Entries).RecognitionValues).ToArray(), "firmware image");
+        Assert.Equal([0xA6], Assert.Single(session.Current.Configuration!.Entries).RecognitionValues);
         values[0] = 0;
         Assert.Equal(0xA6, session.CreateSavedDraft()![0]!.RecognitionValues![0]);
     }
@@ -61,14 +59,14 @@ public sealed class EventBufferFormatConfigurationSessionTests
         Assert.NotNull(session.Current.Configuration!.Match(Scope, 0x97));
         Assert.Null(session.Current.Configuration.Match(Scope, 0xA6));
         Assert.True(session.Current.UsesBuiltInDefaults);
-        GoldenAssert.AssertHashEqualsGolden(defaultHash, session.Current.SourceSha256, "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(savedHash, session.Current.LastSavedSha256, "SHA-256");
+        Assert.Equal(defaultHash, session.Current.SourceSha256);
+        Assert.Equal(savedHash, session.Current.LastSavedSha256);
         Assert.Equal(1, storage.Writes);
         Assert.Same(captured, session.Current.LastSaved);
         Assert.NotNull(session.CreateSavedDraft());
         using EventBufferFormatConfigurationSession restarted = Create(storage);
         Assert.True((await restarted.ReloadAsync(TestContext.Current.CancellationToken)).Succeeded);
-        GoldenAssert.AssertHashEqualsGolden(defaultHash, restarted.Current.SourceSha256, "SHA-256");
+        Assert.Equal(defaultHash, restarted.Current.SourceSha256);
         Assert.NotNull(restarted.Current.Configuration!.Match(Scope, 0x97));
         Assert.Null(restarted.Current.LastSaved);
         Assert.NotNull(captured.Match(Scope, 0xA6));
@@ -237,7 +235,7 @@ public sealed class EventBufferFormatConfigurationSessionTests
         Assert.True((await session.SaveAsync(session.CreateDefaultsDraft(), cancellation.Token)).Succeeded);
         Assert.True(cancellation.IsCancellationRequested);
         Assert.NotNull(session.Current.Configuration);
-        GoldenAssert.AssertHashEqualsGolden(storage.Stored!.SourceSha256, session.Current.SourceSha256, "SHA-256");
+        Assert.Equal(storage.Stored!.SourceSha256, session.Current.SourceSha256);
     }
 
     /// <summary>Same-source reload advances publication while preserving its original byte hash.</summary>
@@ -249,7 +247,7 @@ public sealed class EventBufferFormatConfigurationSessionTests
         EventBufferFormatConfigurationOperationResult first = await session.ReloadAsync(TestContext.Current.CancellationToken);
         EventBufferFormatConfigurationOperationResult second = await session.ReloadAsync(TestContext.Current.CancellationToken);
         Assert.Equal("actual-source-hash", first.State.SourceSha256);
-        GoldenAssert.AssertHashEqualsGolden(first.State.SourceSha256, second.State.SourceSha256, "SHA-256");
+        Assert.Equal(first.State.SourceSha256, second.State.SourceSha256);
         Assert.Equal(first.State.Generation + 1, second.State.Generation);
         Assert.NotNull(second.State.Configuration!.Match(Scope, 0xA6));
     }

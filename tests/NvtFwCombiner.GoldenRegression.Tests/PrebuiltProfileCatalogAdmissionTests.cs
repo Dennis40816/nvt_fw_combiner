@@ -1,5 +1,4 @@
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Infrastructure.Diagnostics;
 
 namespace NvtFwCombiner.GoldenRegression.Tests;
 
@@ -7,9 +6,9 @@ namespace NvtFwCombiner.GoldenRegression.Tests;
 [Collection(nameof(GoldenHostCatalogReloadSerialGroup))]
 public sealed class PrebuiltProfileCatalogAdmissionTests
 {
-    /// <summary>A successful JSON fallback must not conceal an unused default pack in this host.</summary>
+    /// <summary>Golden runs require the actual host's IC admission without a rejection or fallback.</summary>
     [Fact]
-    public async Task GoldenHostUsesPrebuiltAdmission()
+    public async Task GoldenHostUsesEmbeddedIcAdmission()
     {
         CapabilityCatalogReloadResult? terminal = null;
         await foreach (CanonicalCapabilityCatalogLoadUpdate update in GoldenTestHost.Services.CanonicalCatalogLoader.LoadAsync(TestContext.Current.CancellationToken))
@@ -17,7 +16,7 @@ public sealed class PrebuiltProfileCatalogAdmissionTests
             terminal = update.Result ?? terminal;
         }
         Assert.True(terminal?.Succeeded);
-        Assert.Equal("prebuilt", BuiltInProfileAdmissionStatus.Instance.Current?.SourceToken);
-        Assert.Null(BuiltInProfileAdmissionStatus.Instance.Current?.RejectionCode);
+        Assert.Equal("embedded-ic", GoldenTestHost.Services.FirmwareAdmissionStatus.Current?.SourceToken);
+        Assert.Null(GoldenTestHost.Services.FirmwareAdmissionStatus.Current?.RejectionCode);
     }
 }

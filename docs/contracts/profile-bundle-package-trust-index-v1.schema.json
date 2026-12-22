@@ -52,7 +52,7 @@
     },
     "icId": {
       "type": "string",
-      "pattern": "^NT[0-9]{5}$"
+      "pattern": "^NT[0-9]{5}([A-Z]{2})?$"
     },
     "runtimeRegistration": {
       "type": "object",
@@ -63,8 +63,7 @@
           "enum": [
             "standard-merge",
             "ab-merge",
-            "general-merge",
-            "general-replace",
+            "customized-merge",
             "ctrlram-replace"
           ]
         },
@@ -102,7 +101,7 @@
           "else": { "not": { "required": ["mapVariantSetId"] } }
         },
         {
-          "if": { "properties": { "workflowId": { "const": "general-merge" } } },
+          "if": { "properties": { "workflowId": { "const": "customized-merge" } } },
           "then": { "required": ["familyId"] },
           "else": { "not": { "required": ["familyId"] } }
         },

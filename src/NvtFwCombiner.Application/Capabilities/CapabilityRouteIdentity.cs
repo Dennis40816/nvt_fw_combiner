@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain;
+
 namespace NvtFwCombiner.Application.Capabilities;
 
 /// <summary>
@@ -38,9 +40,8 @@ public sealed record CapabilityRouteIdentity
 
     internal static bool IsSha256(string value)
     {
-        return value.Length == 64 &&
-            value.All(static character =>
-                character is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+        // Reading Length retains the existing null exception before the span conversion.
+        return CanonicalSha256.IsValid(value.AsSpan(0, value.Length));
     }
 
     private string CreateRouteId()

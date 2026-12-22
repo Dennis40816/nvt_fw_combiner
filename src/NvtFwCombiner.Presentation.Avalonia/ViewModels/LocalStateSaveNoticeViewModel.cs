@@ -1,6 +1,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -13,35 +14,31 @@ internal enum LocalStateSaveTarget
 }
 
 /// <summary>
-/// Presentation owner of the persistent status-bar notice for failed local-state saves. A target stays
-/// failed until a later save of that target succeeds; Retry asks each failed target's persistence owner
+/// Presentation owner of the persistent status-bar notice for failed local-state reads and saves. A target stays
+/// failed until a later save of that target succeeds; Retry asks each failed save's persistence owner
 /// to save its latest snapshot again. The notice never blocks other work. The window that owns the
 /// persistence coordinators owns this notice for its lifetime; members run on the UI thread.
 /// </summary>
 internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 {
-    // Win32 HRESULTs the atomic local-file writer surfaces through IOException.
-    private const int ErrorSharingViolation = unchecked((int)0x80070020);
-    private const int ErrorLockViolation = unchecked((int)0x80070021);
-    private const int ErrorHandleDiskFull = unchecked((int)0x80070027);
-    private const int ErrorDiskFull = unchecked((int)0x80070070);
-    // HRESULT_FROM_WIN32(ERROR_REPARSE_POINT_ENCOUNTERED, 4395) from the atomic writer.
-    private const int ErrorReparsePointEncountered = unchecked((int)0x8007112B);
     private static readonly string[] PublishedPropertyNames =
     [
         nameof(IsVisible), nameof(Title), nameof(Detail), nameof(DetailToolTip), nameof(AccessibleStatus),
         nameof(RetryLabel), nameof(IsRetryAvailable),
     ];
     private readonly Func<ShellTextResources> _text;
+    private readonly MessageCenterViewModel? _messageCenter;
     private readonly Dictionary<LocalStateSaveTarget, Func<bool>> _retries = [];
-    private readonly Dictionary<LocalStateSaveTarget, Exception> _failures = [];
+    private readonly Dictionary<LocalStateSaveTarget, (Exception? SaveFailure, string? ReadPath, string? ReadError)> _failures = [];
     private LocalStateSaveTarget _latestFailure;
     private bool _isDetached;
 
-    internal LocalStateSaveNoticeViewModel(Func<ShellTextResources> text)
+    internal LocalStateSaveNoticeViewModel(Func<ShellTextResources> text, MessageCenterViewModel? messageCenter = null)
     {
         ArgumentNullException.ThrowIfNull(text);
         _text = text;
+        _messageCenter = messageCenter;
+        _messageCenter?.PropertyChanged += MessageCenterChanged;
         RetryCommand = new RelayCommand(Retry, () => IsRetryAvailable && !_isDetached);
     }
 
@@ -49,55 +46,25 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 
     public bool IsVisible => _failures.Count > 0;
 
-    public bool IsRetryAvailable => _failures.Values.Any(static failure => !IsRedirected(failure));
+    public bool IsRetryAvailable => IsVisible && _failures[_latestFailure].ReadPath is null && _failures.Values.Any(static failure =>
+        failure.SaveFailure is { } saveFailure && !LocalFileWriteFailure.IsRedirected(saveFailure));
 
-    public string Title => IsVisible ? _text().LocalStateSaveFailedTitle : string.Empty;
+    public string Title => Message.Split('\n', 2)[0];
 
-    /// <summary>
-    /// A sentence whose reason follows the most recent unresolved failure, followed by the diagnostic of every
-    /// unsaved target.
-    /// </summary>
-    public string Detail
-    {
-        get
-        {
-            if (LatestFailure is not { } failure)
-            {
-                return string.Empty;
-            }
+    /// <summary>The facts and next action, without raw diagnostics in either disclosure state.</summary>
+    public string Detail => IsVisible ? Message.Split('\n', 2)[1] : string.Empty;
 
-            ShellTextResources text = _text();
-            string detail = string.Format(
-                CultureInfo.CurrentCulture,
-                text.LocalStateSaveFailedDetailFormat,
-                DescribeReason(text, failure));
-            return $"{detail} {string.Format(CultureInfo.CurrentCulture, text.LocalStateSaveDiagnosticFormat, DetailToolTip)}";
-        }
-    }
+    /// <summary>Each failed state's three-line message, with raw diagnostics appended while debug activity is shown.</summary>
+    public string DetailToolTip => FailureDetails(_messageCenter?.IsDebugActivityExpanded == true);
 
-    /// <summary>Names each unsaved state with the diagnostic its save reported.</summary>
-    public string DetailToolTip
-    {
-        get
-        {
-            ShellTextResources text = _text();
-            return string.Join(
-                Environment.NewLine,
-                _failures.OrderBy(static pair => pair.Key).Select(pair =>
-                    $"{TargetLabel(text, pair.Key)}: {Diagnostic(pair.Value)}"));
-        }
-    }
+    public string AccessibleStatus => Message;
 
-    public string AccessibleStatus => IsVisible
-        ? $"{Title} — {Detail}" + (IsRetryAvailable ? string.Empty : $" {_text().LocalStateSaveRetryUnavailableReason}")
+    private string Message => IsVisible
+        ? DescribeFailure(_text(), _latestFailure, _failures[_latestFailure])
         : string.Empty;
 
-    /// <summary>The icon-only Retry button's tooltip and accessible name.</summary>
+    /// <summary>The Retry button's label, tooltip and accessible name.</summary>
     public string RetryLabel => _text().RetryLabel;
-
-    private Exception? LatestFailure => _failures.TryGetValue(_latestFailure, out Exception? latest)
-        ? latest
-        : _failures.Values.FirstOrDefault();
 
     /// <summary>Connects one target to the persistence owner that re-queues its latest snapshot.</summary>
     internal void Attach(LocalStateSaveTarget target, Func<bool> retry)
@@ -123,14 +90,38 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
             {
                 return;
             }
+            if (target == _latestFailure)
+            {
+                _latestFailure = _failures.Keys.FirstOrDefault();
+            }
         }
         else
         {
-            _failures[target] = failure;
+            _failures[target] = (failure, null, null);
             _latestFailure = target;
         }
 
         Publish();
+    }
+
+    /// <summary>Shows a failed read without offering a save retry; a successful read clears only a read notice.</summary>
+    internal void ObserveRead(LocalStateSaveTarget target, string path, string? readError)
+    {
+        if (_isDetached)
+        {
+            return;
+        }
+
+        if (readError is not null)
+        {
+            _failures[target] = (null, path, readError);
+            _latestFailure = target;
+            Publish();
+        }
+        else if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath, string? ReadError) failure) && failure.ReadPath is not null)
+        {
+            ObserveSave(target, null);
+        }
     }
 
     internal void ApplyLanguageChanged()
@@ -150,6 +141,7 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
         }
 
         _isDetached = true;
+        _messageCenter?.PropertyChanged -= MessageCenterChanged;
         _retries.Clear();
         PresentationObserver.Invoke(RetryCommand.NotifyCanExecuteChanged);
     }
@@ -158,19 +150,30 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
     {
         return failure switch
         {
-            IOException { HResult: ErrorReparsePointEncountered } => text.LocalStateSaveRedirectedReason,
+            _ when LocalFileWriteFailure.IsRedirected(failure) => text.LocalStateSaveRedirectedReason,
             UnauthorizedAccessException => text.LocalStateSaveAccessDeniedReason,
             ReportHistoryPersistenceException { Failure: ReportHistoryPersistenceFailure.EntryTooLargeToPersist } =>
                 text.LocalStateSaveTooLargeReason,
-            IOException { HResult: ErrorDiskFull or ErrorHandleDiskFull } => text.LocalStateSaveStorageFullReason,
-            IOException { HResult: ErrorSharingViolation or ErrorLockViolation } => text.LocalStateSaveFileInUseReason,
+            _ when LocalFileWriteFailure.IsStorageFull(failure) => text.LocalStateSaveStorageFullReason,
+            _ when LocalFileWriteFailure.IsFileInUse(failure) => text.LocalStateSaveFileInUseReason,
             _ => text.LocalStateSaveUnexpectedReason,
         };
     }
 
-    private static bool IsRedirected(Exception failure)
+    private string FailureDetails(bool debug)
     {
-        return failure is IOException { HResult: ErrorReparsePointEncountered };
+        ShellTextResources text = _text();
+        return string.Join(Environment.NewLine, _failures.OrderBy(static pair => pair.Key).Select(pair =>
+            DescribeFailure(text, pair.Key, pair.Value)
+                + (debug ? Environment.NewLine + (pair.Value.SaveFailure is { } failure
+                    ? Diagnostic(failure) : pair.Value.ReadPath + Environment.NewLine + pair.Value.ReadError) : string.Empty)));
+    }
+
+    private static string DescribeFailure(ShellTextResources text, LocalStateSaveTarget target,
+        (Exception? SaveFailure, string? ReadPath, string? ReadError) failure)
+    {
+        return failure.ReadPath is { } path ? text.GetLocalStateReadFailure(target, Path.GetFileName(path))
+            : string.Format(CultureInfo.CurrentCulture, DescribeReason(text, failure.SaveFailure!), TargetLabel(text, target));
     }
 
     private static string TargetLabel(ShellTextResources text, LocalStateSaveTarget target)
@@ -194,12 +197,21 @@ internal sealed class LocalStateSaveNoticeViewModel : ObservableObject
 
         foreach (LocalStateSaveTarget target in _failures.Keys.ToArray())
         {
-            if (_failures.TryGetValue(target, out Exception? failure) && !IsRedirected(failure) &&
+            if (_failures.TryGetValue(target, out (Exception? SaveFailure, string? ReadPath, string? ReadError) failure) && failure.SaveFailure is { } saveFailure &&
+                !LocalFileWriteFailure.IsRedirected(saveFailure) &&
                 _retries.TryGetValue(target, out Func<bool>? retry))
             {
                 // The outcome returns through ObserveSave; the notice stays until a save succeeds.
                 _ = retry();
             }
+        }
+    }
+
+    private void MessageCenterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(MessageCenterViewModel.IsDebugActivityExpanded))
+        {
+            Publish();
         }
     }
 

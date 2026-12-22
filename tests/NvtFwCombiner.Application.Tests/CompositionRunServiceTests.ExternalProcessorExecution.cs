@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -48,12 +49,12 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateExternalProcessorRequest(protocolPlan),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateExternalProcessorRequest(protocolPlan), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 0x7E, 0, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 0x7E, 0, 0], result.OutputBytes.ToArray());
         Assert.Equal(1, processor.CallCount);
         MutationRunSummary mutation = Assert.Single(result.Report.Mutations);
         Assert.Equal(CompositionOperationKind.RunExternalProcessor, mutation.Kind);
@@ -108,17 +109,26 @@ public sealed partial class CompositionRunServiceTests
             processor);
         CompositionRunRequest request = CreateFirmwareConfigBackupValidationRequest();
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
+        IReadOnlyList<OutputDifferenceSummary> fragments = preview.Report.OutputDifferences;
+        Assert.All(fragments, row =>
+        {
+            Assert.Equal(OutputDifferenceClassifications.PostbuildCrcHeader, row.Classification);
+            Assert.NotNull(row.Semantic);
+        });
+        Assert.NotSame(fragments[0].Semantic, fragments[^1].Semantic);
         Assert.Equal(CompositionExecutionStatus.Failed, build.Status);
-        GoldenAssert.AssertEqualsGolden(Array.Empty<byte>(), build.OutputBytes.ToArray(), "empty firmware output");
+        Assert.Empty(build.OutputBytes.ToArray());
         Assert.Null(build.CommittedOutputId);
         Assert.False(writer.WasCalled);
         Assert.Equal(0x1100L, build.Report.Output.Size);
+        Assert.NotNull(build.InspectionSnapshot);
+        Assert.Equal(build.Report.Output.Sha256, build.InspectionSnapshot.OutputSha256);
         Assert.Equal("replace.ctrlram.fw-version-output-mismatch", Assert.Single(build.Report.Issues).Code);
         Assert.Equal(ValidationRunStatus.Failed, Assert.Single(build.Report.Validations).Status);
         OperationRunSummary operation = Assert.Single(build.Report.Operations);
@@ -139,12 +149,12 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateFirmwareConfigBackupValidationRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateFirmwareConfigBackupValidationRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
-        GoldenAssert.AssertEqualsGolden(Array.Empty<byte>(), result.OutputBytes.ToArray(), "empty firmware output");
+        Assert.Empty(result.OutputBytes.ToArray());
         Assert.Equal("replace.ctrlram.fw-version-output-invalid", Assert.Single(result.Report.Issues).Code);
         ValidationRunSummary validation = Assert.Single(result.Report.Validations);
         Assert.Equal(ValidationRunStatus.Failed, validation.Status);
@@ -189,8 +199,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateFirmwareConfigBackupValidationRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateFirmwareConfigBackupValidationRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -206,10 +216,10 @@ public sealed partial class CompositionRunServiceTests
     {
         var processor = new FakeExternalProcessor(request =>
         {
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x20, 0x30, 0x40], request.InputBytes.ToArray(), "firmware image");
+            Assert.Equal([0x10, 0x20, 0x30, 0x40], request.InputBytes.ToArray());
             ExternalProcessorStagedSource stagedSource = Assert.Single(request.StagedSources);
             Assert.Equal(new ByteRange(1, 2), stagedSource.FirmwareRange);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xAA, 0xBB], stagedSource.Bytes.ToArray(), "firmware image");
+            Assert.Equal([0xAA, 0xBB], stagedSource.Bytes.ToArray());
             byte[] output = request.InputBytes.ToArray();
             stagedSource.Bytes.CopyTo(output.AsMemory((int)stagedSource.FirmwareRange.Start));
             return ExternalProcessorResult.Success(output, [stagedSource.FirmwareRange], []);
@@ -224,12 +234,12 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateStagedSourceExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateStagedSourceExternalProcessorRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray());
         Assert.Contains(result.Report.Issues, issue => issue.Code == CompositionIssueCodes.InputAddressSpaceTruncated);
     }
 
@@ -257,12 +267,12 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
             CreateStagedSourceExternalProcessorRequest(
                 stagedSourceSpaceId: "replace-ctrlram-nf-master",
                 writeRangeSections: [
                     new ExternalProcessorWriteRangeSection(PostbuildWriteSectionIds.FlashHeaderCrc, new ByteRange(3, 1)),
-                ]),
+                ]), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
@@ -273,8 +283,8 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(OutputDifferenceClassifications.DeclaredReplacement, replacement.Classification);
         Assert.Equal("NF CtrlRAM (Master)", replacement.SectionLabel);
         Assert.Contains("staged replacement source", replacement.Explanation, StringComparison.Ordinal);
-        Assert.True(StringComparer.Ordinal.Equals("2030", replacement.BeforeHexPreview), "Captured text differs from the expected text.");
-        Assert.True(StringComparer.Ordinal.Equals("aabb", replacement.AfterHexPreview), "Captured text differs from the expected text.");
+        Assert.Equal("2030", replacement.BeforeHexPreview);
+        Assert.Equal("aabb", replacement.AfterHexPreview);
         Assert.Equal(2, replacement.HexPreviewByteCount);
         Assert.True(replacement.IsHexPreviewComplete);
         Assert.Null(replacement.Replay);
@@ -288,12 +298,34 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal(OutputDifferenceClassifications.PostbuildCrcHeader, crcHeader.Classification);
         Assert.Equal("TP flash header / CRC fields", crcHeader.SectionLabel);
         Assert.Contains("approved TP flash header / CRC fields postbuild", crcHeader.Explanation, StringComparison.Ordinal);
-        Assert.True(StringComparer.Ordinal.Equals("40", crcHeader.BeforeHexPreview), "Captured text differs from the expected text.");
-        Assert.True(StringComparer.Ordinal.Equals("7e", crcHeader.AfterHexPreview), "Captured text differs from the expected text.");
+        Assert.Equal("40", crcHeader.BeforeHexPreview);
+        Assert.Equal("7e", crcHeader.AfterHexPreview);
         Assert.Equal(1, crcHeader.HexPreviewByteCount);
         Assert.True(crcHeader.IsHexPreviewComplete);
         Assert.Null(crcHeader.Replay);
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == ReportIssueCodes.UnexpectedOutputDifference);
+    }
+
+    /// <summary>Changes in a preserved prefix and outside any mapping need separate review evidence.</summary>
+    [Fact]
+    public void UnexpectedChangesKeepSeparateSemantics()
+    {
+        byte[] reference = new byte[4];
+        List<OutputDifferenceSummary> rows = CompositionRunService.CreateOutputDifferences(
+            CreateNumericReplaceRequest("2"), new Dictionary<string, byte[]> { ["reference-base"] = reference },
+            reference, new byte[] { 0xAB, 0, 0xAB, 0 });
+
+        Assert.Equal([new ByteRange(0, 1), new ByteRange(2, 1)], rows.Select(row => row.Range));
+        string hash = FileStamp.FromBytes([0xAB]).Sha256;
+        Assert.All(rows, row =>
+        {
+            Assert.Equal("ab", row.AfterHexPreview);
+            Assert.Equal(hash, row.AfterSha256);
+            Assert.Equal(OutputDifferenceClassifications.Unexpected, row.Classification);
+            Assert.False(row.IsAccepted);
+            Assert.Equal("unexpected-range", row.Semantic?.SubjectId);
+        });
+        Assert.NotSame(rows[0].Semantic, rows[1].Semantic);
     }
 
     /// <summary>Explicit Replace mappings remain payload evidence when a final processor has broader write authority.</summary>
@@ -316,12 +348,12 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMappedExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMappedExternalProcessorRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0xAA, 0xBB, 0x7E], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0xAA, 0xBB, 0x7E], result.OutputBytes.ToArray());
         Assert.Collection(
             result.Report.OutputDifferences,
             replacement =>
@@ -350,17 +382,17 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMultiReferenceReplaceRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultiReferenceReplaceRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x99, 0x30, 0x40], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0x99, 0x30, 0x40], result.OutputBytes.ToArray());
         Assert.Equal(["output-image", "scratch"], result.Report.Mutations.Select(item => item.TargetSpaceId));
         OutputDifferenceSummary difference = Assert.Single(result.Report.OutputDifferences);
         Assert.Equal(new ByteRange(1, 1), difference.Range);
-        Assert.True(StringComparer.Ordinal.Equals("20", difference.BeforeHexPreview), "Captured text differs from the expected text.");
-        Assert.True(StringComparer.Ordinal.Equals("99", difference.AfterHexPreview), "Captured text differs from the expected text.");
+        Assert.Equal("20", difference.BeforeHexPreview);
+        Assert.Equal("99", difference.AfterHexPreview);
         Assert.Equal(OutputDifferenceClassifications.DeclaredReplacement, difference.Classification);
         Assert.Equal("fill-output", difference.Evidence);
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == ReportIssueCodes.UnexpectedOutputDifference);
@@ -382,14 +414,14 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult first = await service.PreviewAsync(
-            CreateStagedSourceExternalProcessorRequest(new ByteRange(1, 2)),
+        CompositionRunResult first = await service.PreviewOrBuildAsync(
+            CreateStagedSourceExternalProcessorRequest(new ByteRange(1, 2)), build: false,
             CancellationToken.None);
-        CompositionRunResult second = await service.PreviewAsync(
-            CreateStagedSourceExternalProcessorRequest(new ByteRange(2, 2)),
+        CompositionRunResult second = await service.PreviewOrBuildAsync(
+            CreateStagedSourceExternalProcessorRequest(new ByteRange(2, 2)), build: false,
             CancellationToken.None);
 
-        GoldenAssert.AssertEqualsGolden(first.OutputBytes.ToArray(), second.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(first.OutputBytes.ToArray(), second.OutputBytes.ToArray());
         Assert.NotEqual(first.Report.CompilationFingerprint, second.Report.CompilationFingerprint);
     }
 
@@ -409,19 +441,68 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult first = await service.PreviewAsync(
+        CompositionRunResult first = await service.PreviewOrBuildAsync(
             CreateStagedSourceExternalProcessorRequest(
                 writeRangeSections:
-                [new ExternalProcessorWriteRangeSection("header-a", new ByteRange(0, 2), new ByteRange(0, 2))]),
+                [new ExternalProcessorWriteRangeSection("header-a", new ByteRange(0, 2), new ByteRange(0, 2))]), build: false,
             CancellationToken.None);
-        CompositionRunResult second = await service.PreviewAsync(
+        CompositionRunResult second = await service.PreviewOrBuildAsync(
             CreateStagedSourceExternalProcessorRequest(
                 writeRangeSections:
-                [new ExternalProcessorWriteRangeSection("header-b", new ByteRange(0, 2), new ByteRange(2, 2))]),
+                [new ExternalProcessorWriteRangeSection("header-b", new ByteRange(0, 2), new ByteRange(2, 2))]), build: false,
             CancellationToken.None);
 
-        GoldenAssert.AssertEqualsGolden(first.OutputBytes.ToArray(), second.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(first.OutputBytes.ToArray(), second.OutputBytes.ToArray());
         Assert.NotEqual(first.Report.CompilationFingerprint, second.Report.CompilationFingerprint);
+    }
+
+    /// <summary>A later processor failure preserves completed copy status and skips the following copy.</summary>
+    [Fact]
+    public async Task PreviewReportsCompletedCopyAsSucceededWhenLaterProcessorFails()
+    {
+        CompositionRunRequest original = CreateExternalProcessorRequest();
+        CompositionPlan originalPlan = original.CompiledComposition.Plan;
+        CompositionPlan plan = new(
+            originalPlan.OutputInitialization,
+            originalPlan.AddressSpaces,
+            [
+                CompositionOperation.CopyRange(
+                    "copy-before", 0, "external-input", new ByteRange(0, 1),
+                    "output-image", new ByteRange(0, 1), OverlapPolicy.Reject, "Copy before the processor."),
+                .. originalPlan.OrderedOperations,
+                CompositionOperation.CopyRange(
+                    "copy-after", 20, "external-input", new ByteRange(0, 1),
+                    "output-image", new ByteRange(2, 1), OverlapPolicy.Reject, "Copy after the processor."),
+            ]);
+        CompositionRunRequest request = new(
+            original.RunId,
+            CompiledComposition.CreateV2RuntimeExecutable(plan, original.CompiledComposition.V2Details),
+            original.ArtifactBindings.Values,
+            original.OutputFileName);
+        FakeExternalProcessor processor = new(processorRequest =>
+        {
+            Assert.Equal([0xA5, 0, 0, 0], processorRequest.InputBytes.ToArray());
+            return ExternalProcessorResult.Failed(
+                [new CompositionIssue("external-tool.process.failed", "Synthetic processor failure.", "run-crc")],
+                [new ExternalProcessInvocation("C:\\tools\\Combiner.exe", "C:\\staging\\run-external.run-crc", ["CRC_Enable"])]);
+        });
+        CompositionRunService service = new(
+            new FakeArtifactReader(new Dictionary<string, byte[]>
+            {
+                ["external-input-artifact"] = [0xA5],
+            }),
+            new FakeClock([FirstTimestamp, SecondTimestamp]),
+            null,
+            processor);
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal("external-tool.process.failed", Assert.Single(result.Report.Issues).Code);
+        Assert.Equal(1, processor.CallCount);
+        Assert.Equal(OperationRunStatus.Failed, result.Report.Operations[1].Status);
+        Assert.Equal(OperationRunStatus.Skipped, result.Report.Operations[2].Status);
+        Assert.Equal(OperationRunStatus.Succeeded, result.Report.Operations[0].Status);
     }
 
     /// <summary>Verifies external processor failures are returned as structured run issues.</summary>
@@ -444,8 +525,8 @@ public sealed partial class CompositionRunServiceTests
             null,
             processor);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateExternalProcessorRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateExternalProcessorRequest(), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -454,7 +535,7 @@ public sealed partial class CompositionRunServiceTests
         OperationRunSummary operation = Assert.Single(result.Report.Operations);
         Assert.Equal(OperationRunStatus.Failed, operation.Status);
         _ = Assert.Single(operation.ExecutedCommands);
-        GoldenAssert.AssertEqualsGolden(Array.Empty<byte>(), result.OutputBytes.ToArray(), "empty firmware output");
+        Assert.Empty(result.OutputBytes.ToArray());
     }
 
 }

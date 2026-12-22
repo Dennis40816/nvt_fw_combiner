@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain.Composition;
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Authoring;
@@ -10,25 +11,18 @@ internal sealed partial class FirmwareSlotViewModel
     private ShellTextResources _issueText = ShellTextResources.For(ShellLanguage.English);
     internal AuthoringInputSlotStatus? InputIssueStatus { get; private set; }
     internal MemoryInputAvailabilityIssue InputAvailabilityIssue { get; private set; }
-    internal IReadOnlyList<NvtFwCombiner.Domain.Composition.CompositionIssue> InputAuthoringIssues { get; private set; } = [];
+    internal IReadOnlyList<CompositionIssue> InputAuthoringIssues { get; private set; } = [];
     internal string? InspectedSlotId => InputIssueStatus?.SlotId;
 
     public bool HasIssueCard => IsSemanticStateError || IsSemanticStateWarning;
 
     public IssueCardViewModel? IssueCard => !HasIssueCard ? null
         : !SelectionReadinessOwnsSemanticText && InputIssueStatus is { IsTerminal: true } status
-            ? _issueText.CreateInputIssueCard(status, Title)
+            ? _issueText.CreateInputIssueCard(status, Title, HasFile ? DisplayName : null).CompactWhenUnreadable(status, _issueText.Language)
             : _issueText.CreateIssueCard(Title, SemanticStateDetail, IsSemanticStateError);
 
-    private string _checkingLabel = "Checking";
-    private string _inspectedLabel = "Base inspected";
-    private string _verifiedLabel = "Verified";
-    private string _warningLabel = "Warning";
-    private string _errorLabel = "Error";
-    private string _notApplicableLabel = "Not applicable";
-
     public FirmwareSlotSemanticState SemanticState =>
-        InputInspectionSeverity == FirmwareInputInspectionSeverity.Blocking
+        IsInputInspectionBlocking
             ? FirmwareSlotSemanticState.Error
             : SelectionReadinessState switch
             {
@@ -42,7 +36,7 @@ internal sealed partial class FirmwareSlotViewModel
                     FirmwareInputInspectionSeverity.Blocking => FirmwareSlotSemanticState.Error,
                     FirmwareInputInspectionSeverity.Warning => FirmwareSlotSemanticState.Warning,
                     FirmwareInputInspectionSeverity.Valid => FirmwareSlotSemanticState.Verified,
-                    null when HasFile => FirmwareSlotSemanticState.Checking,
+                    null when HasFile && !IsOptional => FirmwareSlotSemanticState.Checking,
                     null => FirmwareSlotSemanticState.Empty,
                     _ => FirmwareSlotSemanticState.Error,
                 },
@@ -50,22 +44,21 @@ internal sealed partial class FirmwareSlotViewModel
             };
 
     private bool SelectionReadinessOwnsSemanticText =>
-        InputInspectionSeverity != FirmwareInputInspectionSeverity.Blocking &&
+        !IsInputInspectionBlocking &&
         SelectionReadinessState is ResolvedChildReadiness.Blocked or
             ResolvedChildReadiness.NotApplicable or
             ResolvedChildReadiness.PendingInput;
 
     public bool HasSemanticState => SemanticState != FirmwareSlotSemanticState.Empty;
 
-    public bool IsRequirementLabelVisible =>
-        !HasFile && !HasSemanticState;
+    public bool IsRequirementLabelVisible => !HasSemanticState;
 
     public bool IsSemanticStateChecking => SemanticState == FirmwareSlotSemanticState.Checking;
 
     public bool IsSemanticStateInspected => SemanticState == FirmwareSlotSemanticState.Inspected;
 
     public bool IsSemanticStatePendingInput =>
-        SemanticState == FirmwareSlotSemanticState.Checking &&
+        IsSemanticStateChecking &&
         SelectionReadinessState == ResolvedChildReadiness.PendingInput;
 
     public bool IsSemanticStateVerified => SemanticState == FirmwareSlotSemanticState.Verified;
@@ -76,18 +69,19 @@ internal sealed partial class FirmwareSlotViewModel
 
     public bool IsSemanticStateNotApplicable => SemanticState == FirmwareSlotSemanticState.NotApplicable;
 
-    public string SemanticStateLabel => SelectionReadinessOwnsSemanticText
+    /// <summary>An error marker always reads the localized Error label.</summary>
+    public string SemanticStateLabel => SelectionReadinessOwnsSemanticText && !IsSemanticStateError
         ? SelectionReadinessLabel
         : SemanticState switch
         {
             FirmwareSlotSemanticState.Empty => string.Empty,
-            FirmwareSlotSemanticState.Checking => _checkingLabel,
-            FirmwareSlotSemanticState.Inspected => _inspectedLabel,
-            FirmwareSlotSemanticState.Verified => _verifiedLabel,
-            FirmwareSlotSemanticState.Warning => _warningLabel,
-            FirmwareSlotSemanticState.Error => _errorLabel,
-            FirmwareSlotSemanticState.NotApplicable => _notApplicableLabel,
-            _ => _errorLabel,
+            FirmwareSlotSemanticState.Checking => _issueText.FirmwareSlotCheckingLabel,
+            FirmwareSlotSemanticState.Inspected => _issueText.CtrlRamBaseInspectedLabel,
+            FirmwareSlotSemanticState.Verified => _issueText.FirmwareSlotVerifiedLabel,
+            FirmwareSlotSemanticState.Warning => _issueText.FirmwareSlotWarningLabel,
+            FirmwareSlotSemanticState.Error => _issueText.FirmwareSlotErrorLabel,
+            FirmwareSlotSemanticState.NotApplicable => _issueText.FirmwareSlotNotApplicableLabel,
+            _ => _issueText.FirmwareSlotErrorLabel,
         };
 
     public string SemanticStateDetail => SelectionReadinessOwnsSemanticText
@@ -96,20 +90,29 @@ internal sealed partial class FirmwareSlotViewModel
             ? InputInspectionStatus
             : Description;
 
-    public string SemanticStateAutomationText => IssueCard is { } card ? card.AutomationText : SelectionReadinessOwnsSemanticText
+    private string StateDescription => SelectionReadinessOwnsSemanticText
         ? SelectionReadinessAutomationText
         : string.Join(": ", new[] { SemanticStateLabel, SemanticStateDetail }.Where(static value => value.Length > 0));
 
+    public string SemanticStateAutomationText => ListedMessage?.Tooltip ?? IssueCard?.AutomationText ?? StateDescription;
+
+    public string SemanticStateText => IssueCard?.VisibleText ?? StateDescription;
+
+    /// <summary>The output layout panel does not repeat a reason that it can name in a few words.</summary>
+    public string OutputLayoutErrorText => IssueCard is { } card
+        ? card.OutputLayoutText.Length > 0 ? card.OutputLayoutText : card.VisibleText
+        : StateDescription;
+
     public string SemanticStateIconPathData => SemanticState switch
     {
-        FirmwareSlotSemanticState.Checking => "M12 3A9 9 0 1 0 21 12 M12 7V12L15 14",
+        FirmwareSlotSemanticState.Checking => FirmwareSlotFactViewModel.CheckingIconPathData,
         FirmwareSlotSemanticState.Inspected => "M12 8A4 4 0 1 0 12 16A4 4 0 1 0 12 8",
         FirmwareSlotSemanticState.Verified => "M4 12L9 17L20 6",
-        FirmwareSlotSemanticState.Warning => "M12 3L22 20H2L12 3 M12 9V14 M12 17H12.01",
-        FirmwareSlotSemanticState.Error => "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01",
+        FirmwareSlotSemanticState.Warning => FirmwareSlotFactViewModel.WarningIconPathData,
+        FirmwareSlotSemanticState.Error => FirmwareSlotFactViewModel.ErrorIconPathData,
         FirmwareSlotSemanticState.NotApplicable => "M5 12H19",
         FirmwareSlotSemanticState.Empty => string.Empty,
-        _ => "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01",
+        _ => FirmwareSlotFactViewModel.ErrorIconPathData,
     };
 
     [ObservableProperty]
@@ -121,28 +124,25 @@ internal sealed partial class FirmwareSlotViewModel
     [NotifyPropertyChangedFor(nameof(AdditionalFirmwareFactsLabel))]
     public partial bool IsAdditionalFirmwareFactsExpanded { get; set; }
 
-    public string AdditionalFirmwareFactsLabel { get; private set; } = "Details";
+    public string AdditionalFirmwareFactsLabel => _issueText.FirmwareSlotDetailsLabel;
 
-    public bool IsSemanticStateDetailVisible => IsSemanticStateError || IsSemanticStateDetailExpanded;
+    public bool IsSemanticStateDetailVisible => !IsIssueListed && (IsSemanticStateError || IsSemanticStateDetailExpanded);
 
     public void ApplyExperienceText(ShellTextResources text)
     {
         ArgumentNullException.ThrowIfNull(text);
 
         _issueText = text;
-        InputGuidanceFacts = text.GetCtrlRamGuidanceFacts(CtrlRamDescriptionFacts);
+        InputGuidanceFacts = LayoutRegion is { } region
+            ? [new(text.Get("CtrlRamMaxSize"), FormattableString.Invariant($"{region.Range.Length:N0}\u00a0B")),
+               new(text.Get("MemoryTargetAddressLabel"), FormattableString.Invariant($"0x{region.Range.Start:X}")),
+               new(text.Get("RangeLabel"), FormattableString.Invariant($"0x{region.Range.Start:X}\u20130x{region.Range.EndExclusive - 1:X}"))]
+            : text.GetCtrlRamGuidanceFacts(CtrlRamDescriptionFacts);
         InputGuidanceNote = text.GetCtrlRamGuidanceNote(CtrlRamDescriptionFacts);
         OnPropertyChanged(nameof(InputGuidanceFacts));
         OnPropertyChanged(nameof(HasInputGuidanceFacts));
         OnPropertyChanged(nameof(InputGuidanceNote));
         OnPropertyChanged(nameof(HasInputGuidanceNote));
-        _checkingLabel = text.FirmwareSlotCheckingLabel;
-        _inspectedLabel = text.CtrlRamBaseInspectedLabel;
-        _verifiedLabel = text.FirmwareSlotVerifiedLabel;
-        _warningLabel = text.FirmwareSlotWarningLabel;
-        _errorLabel = text.FirmwareSlotErrorLabel;
-        _notApplicableLabel = text.FirmwareSlotNotApplicableLabel;
-        AdditionalFirmwareFactsLabel = text.FirmwareSlotDetailsLabel;
         if (IsBaseDiscoveryInspected)
         {
             InputInspectionStatus = text.CtrlRamBaseInspectedDetail;
@@ -154,11 +154,14 @@ internal sealed partial class FirmwareSlotViewModel
 
     partial void OnFilePathChanged(string? value)
     {
-        InputIssueStatus = null;
-        InputAvailabilityIssue = MemoryInputAvailabilityIssue.None;
-        InputAuthoringIssues = [];
+        ClearInputIssues();
         ClearCurrentInspectionProjection();
         IsSemanticStateDetailExpanded = false;
+        NotifySemanticStateChanged();
+    }
+
+    partial void OnIsOptionalChanged(bool value)
+    {
         NotifySemanticStateChanged();
     }
 
@@ -180,6 +183,7 @@ internal sealed partial class FirmwareSlotViewModel
         OnPropertyChanged(nameof(SemanticStateLabel));
         OnPropertyChanged(nameof(SemanticStateDetail));
         OnPropertyChanged(nameof(SemanticStateAutomationText));
+        OnPropertyChanged(nameof(SemanticStateText));
         OnPropertyChanged(nameof(SemanticStateIconPathData));
     }
 }

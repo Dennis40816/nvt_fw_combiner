@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
@@ -10,6 +11,15 @@ namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class AbMergeAuthoringExperience
 {
+    internal static AuthoringInputSlotStatus RetainAbTpSvn(
+        ResolvedCapability capability, AuthoringInputSlotStatus status)
+    {
+        return !status.BlocksBuild && status.AcceptedBytes is { } capture && TpSvnMetadataProjector.Read(
+                capability.MetadataPlan, status.AddressSpaceId, capture) is { } tpSvn
+            ? status.WithTpSvnObservations([new AuthoringTpSvnObservation(null, tpSvn)])
+            : status;
+    }
+
     private sealed record AbInspectionContext(FirmwareInspectionSnapshotInput[] Selected,
         CompiledAuthoringSelectedInput[] Captured, AuthoringRevision Revision,
         TopologySelection? Topology, AbMergeDpMode DpMode);
@@ -22,7 +32,7 @@ internal sealed partial class AbMergeAuthoringExperience
         AbInspectionContext? context = CaptureAbInspection(icId, inputs, readFirmwareImage);
         if (context is null) { return AbMergeInspectionBatch.Empty; }
         FormatResolution resolution = await ResolveAbFormatAsync(icId, context.Topology, context.Captured,
-            context.DpMode, cancellationToken).ConfigureAwait(false);
+            context.DpMode, cancellationToken, context.Selected[0].ExactCapability?.CompiledComposition.Plan.OutputInitialization.FillByte).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ProjectAbInspection(icId, context, resolution);
     }
@@ -36,7 +46,7 @@ internal sealed partial class AbMergeAuthoringExperience
         if (context is null) { return AbMergeInspectionBatch.Empty; }
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, context.Topology);
         return ProjectAbInspection(icId, context, ResolveCapturedFormat(route, definition, context.Topology,
-            context.Captured, context.DpMode, configuration));
+            context.Captured, context.DpMode, configuration, context.Selected[0].ExactCapability?.CompiledComposition.Plan.OutputInitialization.FillByte));
     }
 
     private AbInspectionContext? CaptureAbInspection(string icId,
@@ -54,7 +64,7 @@ internal sealed partial class AbMergeAuthoringExperience
         if (selected.Any(input => !ReferenceEquals(input.ExactCapability, exact)) ||
             (exact is not null && (exact.Identity.IcId != IcIdentifier.Normalize(icId) ||
                 exact.Identity.WorkflowId != ExperienceIds.AbMerge ||
-                !exact.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement.Matches(topology) ||
+                !((exact.CompiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologyRequirement?.Matches(topology) ?? false) ||
                 _catalog.ResolveCurrentCompilation(exact.CompiledComposition, exact) is null)))
         {
             throw new InvalidOperationException("AB inspection requires coherent current leases for the selected IC and topology.");
@@ -78,8 +88,7 @@ internal sealed partial class AbMergeAuthoringExperience
             {
                 capability = retained;
             }
-            return new CompiledAuthoringWorkflowService(new AbMergeAuthoringResolver(
-                context.Topology, _compiler, context.DpMode, capability))
+            return CreateInspectionService(context.Topology, context.DpMode, capability, resolution)
                 .InspectBatch(icId, context.Revision, context.Captured, capability);
         }
         CompiledAuthoringSelectedInput[] normalized = CompiledAuthoringWorkflowService.NormalizeSelectedInputs(
@@ -97,10 +106,15 @@ internal sealed partial class AbMergeAuthoringExperience
             FileStamp? stamp = input.Bytes is { } bytes ? FileStamp.FromBytes(bytes.Span) : null;
             SelectedFileContentInspection? capture = stamp is { } identity
                 ? new SelectedFileContentInspection(identity, acceptedBytes: input.Bytes) : null;
+            string space = resolution.Definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId;
+            CompiledInputArtifactInspectionFinding[] findings = [.. (resolution.Findings ?? [])
+                .Where(finding => finding.Identity.AddressSpaceId == space)
+                .Select(finding => finding with { Identity = finding.Identity with { SlotId = input.SlotId } })];
+            CompositionIssue sourceIssue = findings.FirstOrDefault()?.Issue ?? primary;
             return AuthoringInputSlotInspectionService.BlockBeforeCompilation(resolution.DiscoveryRoute, context.Revision,
-                input.SlotId, resolution.Definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId,
-                primary.Code, primary.Message, stamp, input.SelectedPathHint, capture,
-                primary.Code == "AB_FORMAT_CONFIGURATION_INVALID" ? ProjectFormatBlocker(primary, resolution.DiscoveryRoute.Identity.RouteId) : null);
+                input.SlotId, space, sourceIssue.Code, sourceIssue.Message, stamp, input.SelectedPathHint, capture,
+                primary.Code == "AB_FORMAT_CONFIGURATION_INVALID" ? ProjectFormatBlocker(primary, resolution.DiscoveryRoute.Identity.RouteId) : null,
+                findings);
         }, StringComparer.Ordinal), resolution.Issues);
     }
 
@@ -118,7 +132,10 @@ internal sealed partial class AbMergeAuthoringExperience
             statuses.Add(input.InspectionId, status);
             facts.Add(input.InspectionId, ProjectAbInputFacts(status, resolution));
         }
-        return new(batch.Catalog, statuses, facts, batch.Issues);
+        return new(batch.Catalog, statuses, facts, batch.Issues)
+        {
+            LdcVersion = LdcVersionMetadataProjector.Read(batch.MetadataInspection),
+        };
     }
 
     private static AbMergeInputFacts ProjectAbInputFacts(AuthoringInputSlotStatus status, FormatResolution resolution)
@@ -127,10 +144,7 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             // TP-SVN-MODEL-1113-01: each accepted TP input's own stamp through the exact compiled plan; the
             // DP AB input declares none. Independent of the Event Buffer format admission.
-            TpSvn = !status.BlocksBuild && resolution.Capability?.MetadataPlan is { } plan &&
-                status.AcceptedBytes is { } accepted
-                    ? TpSvnMetadataProjector.Read(plan, status.AddressSpaceId, accepted)
-                    : null,
+            TpSvn = status.TpSvnObservations.SingleOrDefault()?.Observation,
         };
         return resolution.Capability is null || resolution.Issues.Count != 0 || resolution.Format is not { } format
             ? facts : facts with { EventBufferFormat = ProjectEventBufferFormat(status.AddressSpaceId, format) };

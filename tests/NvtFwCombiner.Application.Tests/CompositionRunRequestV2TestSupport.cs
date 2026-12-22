@@ -128,9 +128,10 @@ internal static class CompositionRunRequestV2TestSupport
         bool useNestedCtrlRamMap = false,
         TopologyRequirement? topologyRequirement = null,
         TopologySelection? requestedTopology = null,
-        bool runtimeExecutable = false)
+        bool runtimeExecutable = false,
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap? resolvedMapOverride = null)
     {
-        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap = CreateResolvedMap(
+        FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap = resolvedMapOverride ?? CreateResolvedMap(
             modeId,
             FirmwareWriteConstraint.ExplicitRange,
             topologyRequirement,
@@ -138,6 +139,7 @@ internal static class CompositionRunRequestV2TestSupport
             rootOwner: rootOwner,
             rootKind: rootKind,
             includeNestedCtrlRamRegion: useNestedCtrlRamMap);
+        long capacity = resolvedMap.ImageMap.CapacityBytes;
         FirmwareRegion rootRegion = resolvedMap.ImageMap.Regions.Single(
             static region => region.RegionId == "root");
         FirmwareRegion[] rootChain =
@@ -180,7 +182,7 @@ internal static class CompositionRunRequestV2TestSupport
             required: true,
             CompiledInputSlotCardinality.ExactlyOne,
             [".bin"],
-            new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
+            new CompiledExactResolvedMapCapacityInputLengthRequirement(capacity),
             new CompiledNoInputNormalization());
         CompiledInputSlotRequirement sourceSlot = CompiledInputSlotTestFactory.Create(
             "source-slot",
@@ -221,12 +223,12 @@ internal static class CompositionRunRequestV2TestSupport
                     new CompiledResolvedPhysicalView(
                         "processor-image",
                         "output-image",
-                        new ByteRange(0, 4),
+                        new ByteRange(0, capacity),
                         rootChain),
                     new CompiledResolvedPhysicalView(
                         "processor-write",
                         "output-image",
-                        new ByteRange(1, 2),
+                        resolvedMapOverride is null ? new ByteRange(1, 2) : processorWriteRange ?? new ByteRange(1, 2),
                         writeChain),
                 ]
                 : []);
@@ -246,7 +248,7 @@ internal static class CompositionRunRequestV2TestSupport
             IcNumberInputMode.SingleSelector);
         AddressSpace[] spaces =
         [
-            new AddressSpace("reference", 4, AddressSpaceMutability.Immutable),
+            new AddressSpace("reference", capacity, AddressSpaceMutability.Immutable),
             new AddressSpace(
                 "source-a",
                 2,
@@ -255,7 +257,7 @@ internal static class CompositionRunRequestV2TestSupport
                     sourceArtifactClass == CompiledInputArtifactClass.CtrlRamReplacement
                         ? InputOversizePolicy.TruncateWithWarning
                         : InputOversizePolicy.Reject),
-            new AddressSpace("output-image", 4, AddressSpaceMutability.Mutable),
+            new AddressSpace("output-image", capacity, AddressSpaceMutability.Mutable),
         ];
         ByteRange effectiveMappingRange =
             processorWriteRange ?? new ByteRange(1, 2);
@@ -279,11 +281,11 @@ internal static class CompositionRunRequestV2TestSupport
                     "run-postbuild",
                     int.MaxValue,
                     "output-image",
-                    new ByteRange(0, 4),
+                    new ByteRange(0, capacity),
                     new ExternalProcessorInvocation(
                         processorId,
                         processorToolBindingId,
-                        [new ByteRange(0, 4)],
+                        [new ByteRange(0, capacity)],
                         [
                             processorWriteRange ?? new ByteRange(1, 2),
                             .. processorAdditionalWriteRanges ?? [],
@@ -291,12 +293,14 @@ internal static class CompositionRunRequestV2TestSupport
                         allowedWriteRangeSections:
                             CreateSyntheticPostbuildWriteSections(
                                 processorWriteRange ?? new ByteRange(1, 2),
-                                processorWriteSectionId)),
+                                processorWriteSectionId,
+                                capacity,
+                                resolvedMapOverride is null ? null : processorWriteRange)),
                     OverlapPolicy.ReplaceExisting,
                     "Run the synthetic postbuild processor."),
             ];
         var plan = new CompositionPlan(
-            ImageInitialization.Reference("output-image", "reference", 4),
+            ImageInitialization.Reference("output-image", "reference", capacity),
             spaces,
             [.. mappingOperations, .. processorOperations]);
         return runtimeExecutable
@@ -306,10 +310,12 @@ internal static class CompositionRunRequestV2TestSupport
         static IReadOnlyList<ExternalProcessorWriteRangeSection>
             CreateSyntheticPostbuildWriteSections(
                 ByteRange allowedWriteRange,
-                string? sectionId)
+                string? sectionId,
+                long capacity,
+                ByteRange? blockRange)
         {
             LegacyCombinerPostbuildCommandPlan plan =
-                CreateSyntheticPostbuildPlan();
+                CreateSyntheticPostbuildPlan(blockRange);
             ByteRange[] stagedTargetRanges =
             [
                 .. LegacyCombinerPostbuildPlanCompiler.GetStagedFileBlocks(plan)
@@ -320,7 +326,7 @@ internal static class CompositionRunRequestV2TestSupport
                 .. LegacyCombinerPostbuildPlanCompiler
                     .GetAllowedWriteRangeSectionsForStagedSources(
                         plan,
-                        4,
+                        capacity,
                         stagedTargetRanges,
                         stagedTargetRanges)
                     .Where(section =>
@@ -336,14 +342,14 @@ internal static class CompositionRunRequestV2TestSupport
     }
 
     internal static LegacyCombinerPostbuildCommandPlan
-        CreateSyntheticPostbuildPlan()
+        CreateSyntheticPostbuildPlan(ByteRange? blockRange = null)
     {
         var block = new LegacyCombinerBlockArgument(
             "synthetic-block",
             LegacyCombinerBlockSourceKind.StagedFile,
             "source.bin",
             0,
-            new ByteRange(1, 2));
+            blockRange ?? new ByteRange(1, 2));
         var command = new LegacyCombinerPostbuildCommand(
             "synthetic-command",
             LegacyCombinerCommandFamily.NormalMode,

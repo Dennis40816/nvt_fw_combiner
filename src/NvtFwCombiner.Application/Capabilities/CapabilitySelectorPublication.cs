@@ -103,6 +103,20 @@ public sealed class CapabilitySelectorPublication
     /// <summary>IC identifiers with an authorable AB Merge route.</summary>
     public IReadOnlyList<string> AbMergeIcIds => _abMergeIcIds;
 
+    /// <summary>Counts ICs admitted by this exact selector publication.</summary>
+    public CapabilityCatalogSummary GetCatalogSummary()
+    {
+        return new CapabilityCatalogSummary(
+            IcIds.Count,
+            CountAuthorableIcs(ExperienceIds.StandardMerge),
+            CountAuthorableIcs(ExperienceIds.CtrlRamReplace));
+    }
+
+    private int CountAuthorableIcs(string workflowId)
+    {
+        return IcIds.Count(icId => IsWorkflowAuthorable(icId, workflowId));
+    }
+
     /// <summary>Gets profile-owned IC-number choices from this publication.</summary>
     public IReadOnlyList<CapabilityNumberChoice> GetNumberSelectionChoices(
         string icId)
@@ -158,7 +172,8 @@ public sealed class CapabilitySelectorPublication
         CapabilityRouteIdentity[] authorableIdentities =
         [
             .. capabilities
-                .Where(static capability => IsAuthorable(capability.Authoring))
+                .Where(static capability =>
+                    IsAuthorable(capability.Authoring) && capability.ExecutionAdmitted)
                 .Select(static capability => capability.Identity)
                 .Concat(dynamicRoutes
                     .Where(static route => IsAuthorable(route.Authoring))
@@ -222,17 +237,6 @@ public sealed class CapabilitySelectorPublication
                 workflowNumberChoices.Add(
                     CreateWorkflowKey(icId, ExperienceIds.CtrlRamReplace),
                     numberChoices[icId]);
-            }
-
-            const string workflowId = ExperienceIds.GeneralReplace;
-            if (workflowsByIc[icId].Contains(workflowId, StringComparer.Ordinal))
-            {
-                workflowNumberChoices.Add(
-                    CreateWorkflowKey(icId, workflowId),
-                    ProjectWorkflowNumberChoices(
-                        dynamicRoutes,
-                        icId,
-                        workflowId));
             }
         }
         Dictionary<string, IReadOnlyList<CapabilityTopologyChoice>> topologyChoices =
@@ -300,27 +304,6 @@ public sealed class CapabilitySelectorPublication
                 static pair => pair.Key,
                 static pair => Array.AsReadOnly(pair.Value.ToArray()),
                 StringComparer.Ordinal));
-    }
-
-    private static ReadOnlyCollection<CapabilityNumberChoice> ProjectWorkflowNumberChoices(
-        IReadOnlyList<ResolvedCapabilityRoute> dynamicRoutes,
-        string icId,
-        string workflowId)
-    {
-        CapabilityNumberChoice[] choices =
-        [
-            .. dynamicRoutes
-                .Where(route =>
-                    StringComparer.Ordinal.Equals(route.Identity.IcId, icId) &&
-                    StringComparer.Ordinal.Equals(route.Identity.WorkflowId, workflowId) &&
-                    IsAuthorable(route.Authoring))
-                .Select(static route => route.NumberChoice)
-                .Where(static choice => choice is not null)
-                .Select(static choice => choice!)
-                .DistinctBy(static choice => choice.Token, StringComparer.Ordinal)
-                .OrderBy(static choice => choice.Token, StringComparer.Ordinal),
-        ];
-        return Array.AsReadOnly(choices);
     }
 
     private static string CreateWorkflowKey(string icId, string workflowId)

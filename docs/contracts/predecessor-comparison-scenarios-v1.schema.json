@@ -91,9 +91,9 @@
         "inputs"
       ],
       "properties": {
-        "scenarioId": { "type": "string", "pattern": "^NT[0-9]{5}:(standard-merge|ab-merge|ctrlram-replace):[a-z0-9-]+:[a-z0-9-]+:[a-z0-9][a-z0-9-]*$" },
+        "scenarioId": { "type": "string", "pattern": "^NT[0-9]{5}([A-Z]{2})?:(standard-merge|ab-merge|ctrlram-replace):[a-z0-9-]+:[a-z0-9-]+:[a-z0-9][a-z0-9-]*$" },
         "origin": { "type": "string", "minLength": 1 },
-        "icId": { "type": "string", "pattern": "^NT[0-9]{5}$" },
+        "icId": { "type": "string", "pattern": "^NT[0-9]{5}([A-Z]{2})?$" },
         "workflowId": { "enum": ["ab-merge", "ctrlram-replace", "standard-merge"] },
         "icCountVariant": { "type": "string", "pattern": "^[a-z0-9-]+$" },
         "mapVariant": { "type": "string", "pattern": "^[a-z0-9-]+$" },
@@ -108,7 +108,7 @@
           "additionalProperties": false,
           "required": ["profile", "selectionOption", "selectionToken"],
           "properties": {
-            "profile": { "type": "string", "pattern": "^NT[0-9]{5}$" },
+            "profile": { "type": "string", "pattern": "^NT[0-9]{5}([A-Z]{2})?$" },
             "selectionOption": { "enum": ["--ab-topology", "--ic-num", null] },
             "selectionToken": { "type": ["string", "null"], "pattern": "^[a-z0-9_]+$" }
           }

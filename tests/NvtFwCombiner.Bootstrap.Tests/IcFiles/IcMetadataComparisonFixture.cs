@@ -1,0 +1,110 @@
+// Copyright (c) 2026 Dennis Liu. All rights reserved.
+
+using NvtFwCombiner.Domain.Composition;
+using System.Text.Json;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
+using ResolvedFirmwareImageMap = NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+// Reuse IcRuleRouteComparisonFixture's source loader; extend only the xUnit
+// lifetime of its immutable snapshots, without a second loader or normalizer.
+/// <summary>Shares one immutable source snapshot across the layout comparison cases.</summary>
+public sealed partial class IcMetadataComparisonFixture
+{
+
+    internal IcRuleCatalog Catalog { get; } = IcRuleRouteComparisonFixture.LoadCatalog();
+
+    internal IcMetadataProjection Project(string file, string layoutId)
+    {
+        return IcMetadataProjector.Project(Catalog.Ics[file].Layouts[layoutId]);
+    }
+
+    internal static byte[] ReadArtifact(JsonElement artifact, string caseId)
+    {
+        using FileStream stream = File.OpenRead(CanonicalGoldenTestData.ArtifactPath(artifact, caseId));
+        using MemoryStream memory = new();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+    internal static ResolvedMetadataPlan ConsumerPlan(FirmwareImageMap sourceMap, string memberId,
+        IEnumerable<FirmwareMetadataStructure> structures, TopologySelection? topology = null,
+        IEnumerable<IcMetadataBindingProjection>? references = null)
+    {
+        // Compare every retained legacy structure. The inventory pins the exact added LDC declaration;
+        // Nt51951LdcVersionTests exercises its selected-byte behavior independently.
+        FirmwareMetadataStructure[] selected = [.. structures.Where(structure =>
+            !IcMetadataComparisonInventory.HasLdcVersionDifference(sourceMap.MapId) || structure.StructureId != "ldc-version")
+            .Select(structure =>
+            ApplyFixedEndFlagAmendment(sourceMap, structure))];
+        if (selected.Length == 0)
+        {
+            return MetadataPlanDefinition.Empty.Resolve(new ResolutionToken("metadata-consumer-comparison"));
+        }
+
+        FirmwareMetadataSet set = new("consumer-comparison", selected, ["consumer-comparison"]);
+        // This shell fixes the map under comparison. It does not test map selection,
+        // Common FW slot selection, support, source identity, or execution admission.
+        // Locators, field applicability, assertions and prerequisite resolution stay intact.
+        FirmwareMapApplicability applicability = new(sourceMap.Applicability.MemberIds,
+            sourceMap.Applicability.ModeIds, sourceMap.Applicability.TopologyRequirement, sourceMap.CapacityBytes);
+        FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect(sourceMap.MapId, sourceMap.AddressSpaceId,
+            applicability, sourceMap.CoveragePolicy, sourceMap.RegionSets, [set], sourceMap.EvidenceRefs);
+        FirmwareFamilyResolutionDefinition family = new("metadata-consumer-comparison", "1.0.0", new string('e', 64), [map], [set]);
+        FirmwareMapResolutionInputs inputs = new(memberId, applicability.ModeIds[0], map.CapacityBytes, topology, []);
+        FirmwareMapResolutionResult resolution = family.ResolveMapWithinForProfile(inputs,
+            new HashSet<string>(StringComparer.Ordinal) { map.MapId }, new HashSet<string>(StringComparer.Ordinal));
+        ResolvedFirmwareImageMap resolved = Assert.IsType<ResolvedFirmwareImageMap>(resolution.ResolvedMap);
+        FirmwareMapFactBinding<FirmwareMetadataSet> binding = Assert.Single(map.MetadataSetBindings,
+            candidate => candidate.EffectiveKey.MemberId == memberId);
+        IcMetadataBindingProjection[] bindings = references is null ? [] : [.. references];
+        MetadataPlanEntry[] entries = [.. selected.Select(structure => new MetadataPlanEntry(structure.StructureId,
+            structure.ArtifactBindingId, structure.ArtifactBindingId, family, resolved, binding, structure,
+            Targets(structure, bindings), [MetadataReferencePurpose.Inspection, MetadataReferencePurpose.Formatting], []))];
+        return new MetadataPlanDefinition(entries).Resolve(new ResolutionToken("metadata-consumer-comparison"));
+    }
+
+    // The byte decoder remains independently retained JSON. Only the owner-approved read declaration is amended;
+    // EveryMappedLayoutHasExactDifferencesAndTypedBlockers separately pins every old/new locator difference.
+    internal static FirmwareMetadataStructure ApplyFixedEndFlagAmendment(
+        FirmwareImageMap map, FirmwareMetadataStructure structure)
+    {
+        long? end = map.Applicability.MemberIds[0] switch
+        {
+            "NT51917" or "NT51927" or "NT51928" => 0x35000,
+            "NT51923" or "NT51926" => 0x3C000,
+            _ => null,
+        };
+        if (end is null || structure.Locator is not FirmwareMarkerRelativeLocator { MarkerBytes.Hex: "004e5654" } marker)
+        {
+            return structure;
+        }
+        FirmwareAddressedRange declared = new("flash", new ByteRange(end.Value - 4, 4));
+        FirmwareAddressedRange[] permitted = [new FirmwareAddressedRange("flash", new ByteRange(0, end.Value)), declared];
+        Assert.Contains(marker.SearchRange, permitted);
+        return new FirmwareMetadataStructure(structure.StructureId, structure.ArtifactBindingId, structure.Definition,
+            new FirmwareMarkerRelativeLocator(declared, marker.MarkerBytes.Bytes, marker.Selection,
+                marker.ResultOffset, marker.AllowedResultRegionId));
+    }
+
+    internal static FirmwareMetadataReferenceTarget[] Targets(FirmwareMetadataStructure structure,
+        IReadOnlyList<IcMetadataBindingProjection> bindings)
+    {
+        List<FirmwareMetadataReferenceTarget> targets = [.. structure.Fields.Select(static field =>
+            new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Field, field.FieldId))];
+        if (structure.Definition.TypedDefinition is FirmwareTpFlashHeaderDefinition header)
+        {
+            targets.AddRange(header.Spans.Select(static span => new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Span, span.SpanId)));
+            targets.AddRange(header.FieldSeries.Select(static series => new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Series, series.SeriesId)));
+            targets.AddRange(header.FieldGroups.Select(static group => new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Group, group.GroupId)));
+        }
+
+        targets.AddRange(bindings.Where(binding => binding.StructureId == structure.StructureId).SelectMany(static binding => binding.Targets));
+        return [.. targets.Distinct()];
+    }
+}

@@ -21,6 +21,7 @@ import unittest
 from typing import Any
 
 from scripts import predecessor_validation as validation
+from scripts.check_ic_files import load_documents
 from tests.scripts.v0916_parity_test_support import ROOT
 
 CONTRACTS = ROOT / "docs" / "contracts"
@@ -29,7 +30,7 @@ PLAN_PATH = CONTRACTS / "v0916-parity-certification-v1.json"
 COMPARISON_PATH = "docs/handoff/1.1.12/parity/v0916-local-comparison.json"
 EXPLANATIONS_PATH = "docs/handoff/1.1.12/parity/explanations.json"
 BOARD_PATH = ROOT / "docs" / "handoff" / "1.1.12.md"
-FAMILY_PATH = "profiles/built-in/nt51950-ctrlram-replace-candidate/families/nt51950-ctrlram-replace.json"
+FAMILY_PATH = "profiles/ic-files/ic/nt51950.yaml"
 TP_WORK_ROUTE = "route-7-nt51950-15-ctrlram-replace-4-2-ic-36-nt51950-ctrlram-fw1x-cascade-tp-work"
 FULL_FLASH_ROUTE = "route-7-nt51950-15-ctrlram-replace-4-2-ic-39-nt51950-ctrlram-fw1x-cascade-full-flash"
 DIFF_RECORD_START = 0x33200
@@ -73,7 +74,9 @@ class V0916Parity1xAmendmentTests(unittest.TestCase):
         comparison = load_json(ROOT / COMPARISON_PATH)
         cls.recorded = {row["routeId"]: row for row in comparison["routes"]}
         cls.explanations = load_json(ROOT / EXPLANATIONS_PATH)
-        family = load_json(ROOT / FAMILY_PATH)
+        document = load_documents(ROOT / "profiles/ic-files")["ic/nt51950.yaml"]
+        family = next(json.loads(row["document-json"]) for row in document["metadata-families"]
+                      if json.loads(row["document-json"])["familyId"] == "nt51950-ctrlram-replace")
         cls.regions = {
             region["regionId"]: region
             for region_set in family["regionSets"]
@@ -318,9 +321,12 @@ class V0916Parity1xAmendmentTests(unittest.TestCase):
         )
         self.assertEqual(
             {
-                "status": "pending-executor-record",
-                "boardDecisions": ["1.1.12 board decision 63", "1.1.12 board decision 79"],
-                "contract": None,
+                "status": "in-effect",
+                "boardDecisions": ["1.1.12 board decision 63", "1.1.12 board decision 79",
+                                   "1.2.x board decision 275", "1.2.x board decision 277"],
+                "contract": {"path": "docs/contracts/v0916-baseline-executor-v2.json",
+                             "size": len((CONTRACTS / "v0916-baseline-executor-v2.json").read_bytes()),
+                             "sha256": hashlib.sha256((CONTRACTS / "v0916-baseline-executor-v2.json").read_bytes()).hexdigest()},
             },
             self.amendment["baselineExecutor"],
         )

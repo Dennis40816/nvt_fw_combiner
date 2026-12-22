@@ -1,4 +1,5 @@
 using System.Text;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Infrastructure.Files;
@@ -108,7 +109,7 @@ public sealed class LocalFileStore : ILocalFileStore
     {
         string fullPath = Path.GetFullPath(path);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        using IAtomicFileWriteScope writeScope = AtomicFileWriteScope.Open(fullPath);
+        using AtomicFileWriteScope writeScope = AtomicFileWriteScope.Open(fullPath);
         await writeScope.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
     }
 
@@ -146,8 +147,9 @@ public sealed class LocalFileStore : ILocalFileStore
         {
             _ = Directory.CreateDirectory(parent);
         }
-        using IAtomicFileWriteScope writeScope = AtomicFileWriteScope.Open(fullPath);
-        await writeScope.WriteAsync(bytes, options.Mode, cancellationToken).ConfigureAwait(false);
+        using AtomicFileWriteScope writeScope = AtomicFileWriteScope.Open(fullPath);
+        await writeScope.WriteAsync(bytes, overwrite: options.Mode == LocalFileWriteMode.ReplaceExisting,
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -157,9 +159,7 @@ public sealed class LocalFileStore : ILocalFileStore
         string fullPath = Path.GetFullPath(path);
         string parent = Path.GetDirectoryName(fullPath)!;
         bool parentExists = Directory.Exists(parent);
-        bool exactParent = parentExists && (OperatingSystem.IsWindows()
-            ? WindowsAtomicFileWriteScope.HasExactDirectoryPath(parent)
-            : UnixAtomicFileWriteScope.HasExactDirectoryPath(parent));
+        bool exactParent = parentExists && AtomicFileWriteScope.HasExactDirectoryPath(parent);
         return ValueTask.FromResult(new LocalFileDestinationInfo(
             parentExists,
             Directory.Exists(fullPath),

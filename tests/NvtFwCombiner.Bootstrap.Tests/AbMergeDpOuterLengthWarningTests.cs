@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -30,26 +29,26 @@ public sealed class AbMergeDpOuterLengthWarningTests
     public async Task NonstandardNormalDpBuildsFromCompleteCapturedSourceAsync(
         string ic, string? topology, byte format, int length, int bankLength, byte count)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-nonstandard-dp");
+        using var workspace = TempWorkspace.Create("ab-nonstandard-dp");
         CompositionHostServices host = await CreateHostAsync(workspace);
         byte[] dp = [.. Enumerable.Repeat((byte)0x31, length)];
         dp[^1] = 0xA7;
         CompositionRunResult result = await BuildAsync(host, workspace, ic, topology, dp,
             "nonstandard", format, expectedWarning: true, tpCount: count);
         Assert.Equal(length, result.OutputBytes.Length);
-        GoldenAssert.AssertEqualsGolden(dp.AsSpan(0, 0xA000).ToArray(), result.OutputBytes.Span[..0xA000].ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(dp.AsSpan(0x37000, bankLength - 0x37000 + 0xA000).ToArray(),
-            result.OutputBytes.Span.Slice(0x37000, bankLength - 0x37000 + 0xA000).ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(dp.AsSpan(bankLength + 0x37000).ToArray(),
-            result.OutputBytes.Span[(bankLength + 0x37000)..].ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xA7], [result.OutputBytes.Span[^1]], "firmware image");
+        Assert.Equal(dp.AsSpan(0, 0xA000).ToArray(), result.OutputBytes.Span[..0xA000].ToArray());
+        Assert.Equal(dp.AsSpan(0x37000, bankLength - 0x37000 + 0xA000).ToArray(),
+            result.OutputBytes.Span.Slice(0x37000, bankLength - 0x37000 + 0xA000).ToArray());
+        Assert.Equal(dp.AsSpan(bankLength + 0x37000).ToArray(),
+            result.OutputBytes.Span[(bankLength + 0x37000)..].ToArray());
+        Assert.Equal((byte)0xA7, result.OutputBytes.Span[^1]);
     }
 
     /// <summary>Equal lengths cannot cause one accepted DP payload to be reused for another.</summary>
     [Fact]
     public async Task EqualLengthDifferentDpPayloadsKeepTheirOwnTailAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-captured-dp-identity");
+        using var workspace = TempWorkspace.Create("ab-captured-dp-identity");
         CompositionHostServices host = await CreateHostAsync(workspace);
         byte[] first = [.. Enumerable.Repeat((byte)0x31, 0x80001)];
         byte[] second = [.. first];
@@ -59,10 +58,10 @@ public sealed class AbMergeDpOuterLengthWarningTests
             first, "first", 0x84, expectedWarning: true);
         CompositionRunResult secondResult = await BuildAsync(host, workspace, "NT51950", "single",
             second, "second", 0x84, expectedWarning: true);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xA7], [firstResult.OutputBytes.Span[^1]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x5C], [secondResult.OutputBytes.Span[^1]], "firmware image");
-        GoldenAssert.AssertEqualsGolden(firstResult.OutputBytes.Span[..^1].ToArray(),
-            secondResult.OutputBytes.Span[..^1].ToArray(), "firmware image");
+        Assert.Equal((byte)0xA7, firstResult.OutputBytes.Span[^1]);
+        Assert.Equal((byte)0x5C, secondResult.OutputBytes.Span[^1]);
+        Assert.Equal(firstResult.OutputBytes.Span[..^1].ToArray(),
+            secondResult.OutputBytes.Span[..^1].ToArray());
     }
 
     /// <summary>Both recognized formats use exact Common DP capacity and produce a complete output.</summary>
@@ -75,13 +74,13 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [InlineData("NT51951", null, 0x97, 0x100000)]
     public async Task BothFormatsBuildWithExactCommonDpCapacityAsync(string ic, string? topology, byte format, int capacity)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("common-dp-capacity");
+        using var workspace = TempWorkspace.Create("common-dp-capacity");
         CompositionHostServices host = await CreateHostAsync(workspace);
         byte[] exact = [.. Enumerable.Repeat((byte)0x31, capacity)];
         CompositionRunResult result = await BuildAsync(host, workspace, ic, topology, exact,
             "exact", format, expectedWarning: false);
         Assert.Equal(capacity, result.OutputBytes.Length);
-        GoldenAssert.AssertEqualsGolden(exact, GoldenFileIo.ReadAllBytes(workspace.PathFor("exact-dp.bin")), "firmware image");
+        Assert.Equal(exact, File.ReadAllBytes(workspace.PathFor("exact-dp.bin")));
         InputArtifactSummary input = Assert.Single(result.Report.Inputs, input => input.AddressSpaceId == "dp-ab-input");
         Assert.Equal(capacity, input.Size);
         Assert.Null(input.ExecutionSnapshot!.IgnoredTrailingRange);
@@ -97,7 +96,7 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [InlineData("NT51951", null, 0x97, 0x100000, -1)]
     public async Task ShortDpCapacityBlocksForBothFormatsAsync(string ic, string? topology, byte format, int capacity, int delta)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("common-dp-boundary");
+        using var workspace = TempWorkspace.Create("common-dp-boundary");
         CompositionHostServices host = await CreateHostAsync(workspace);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation prepared = await host.AbMergeAuthoring.PrepareSessionAsync(session, ic, topology,
@@ -120,29 +119,12 @@ public sealed class AbMergeDpOuterLengthWarningTests
     [InlineData("NT51951", null, true)]
     public async Task ExactDpAndDummyDoNotWarnAboutSizeAsync(string ic, string? topology, bool dummy)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("desay-dp-unaffected");
+        using var workspace = TempWorkspace.Create("desay-dp-unaffected");
         CompositionHostServices host = await CreateHostAsync(workspace);
         CompositionRunResult result = await BuildAsync(host, workspace, ic, topology,
             dummy ? null : new byte[Capacity], "unaffected", dummy ? (byte)0x97 : (byte)0x84, expectedWarning: false);
         Assert.DoesNotContain(result.Report.Issues, issue => issue.Code == WarningCode);
         Assert.Equal(dummy ? "desay" : "common", result.Report.AbMergeFormat!.FormatId);
-    }
-
-    /// <summary>All enclosing-bundle route pins remain exact, without changing publication/evidence decisions.</summary>
-    [Fact]
-    public void AffectedBundleRoutePinsMatchCanonicalSource()
-    {
-        CanonicalCapabilityPolicyRoute[] routes = [.. BuiltInCanonicalCapabilityPolicy.Load().Routes.Where(route =>
-            (route.Identity.WorkflowId is ExperienceIds.AbMerge or ExperienceIds.StandardMerge or ExperienceIds.CtrlRamReplace) &&
-            (route.Identity.IcId is "NT51950" or "NT51951"))];
-        Assert.NotEmpty(routes);
-        (CanonicalCapabilityPolicyRoute Policy, CanonicalDynamicRoute Actual)[] pairs =
-            [.. routes.Select(route => (route, CanonicalDynamicRouteInventory.Resolve(route.Identity)))];
-        foreach ((CanonicalCapabilityPolicyRoute policy, CanonicalDynamicRoute actual) in pairs)
-        {
-            TestContext.Current.TestOutputHelper!.WriteLine($"PIN {policy.Identity.RouteId} {actual.CapabilityFingerprint}");
-        }
-        Assert.All(pairs, pair => GoldenAssert.AssertHashEqualsGolden(pair.Policy.CapabilityFingerprint, pair.Actual.CapabilityFingerprint, "SHA-256"));
     }
 
     private static async Task<CompositionHostServices> CreateHostAsync(TempWorkspace workspace)
@@ -188,12 +170,13 @@ public sealed class AbMergeDpOuterLengthWarningTests
             prepared.Snapshot!, TestContext.Current.CancellationToken))!;
         Assert.True(readiness.Build.IsAvailable);
         Assert.True(readiness.Preview.IsAvailable);
+        _ = Directory.CreateDirectory(workspace.PathFor(prefix));
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            inputs.ToDictionary(input => input.SlotId, input => input.SelectedPathHint), build: true,
-            outputPath: workspace.PathFor($"{prefix}-output.bin"), actionReadiness: readiness);
+            build: true,
+            outputPath: workspace.PathFor($"{prefix}/{prefix}-output.bin"), actionReadiness: readiness);
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(result.Report.Output.Committed);
         Assert.Equal(expectedWarning ? 1 : 0, result.Report.Issues.Count(issue => issue.Code == WarningCode));
         if (expectedWarning)

@@ -9,6 +9,13 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+try:
+    from scripts.testdata_paths import resolve_testdata_root
+except ModuleNotFoundError as error:
+    if error.name != "scripts":
+        raise
+    from testdata_paths import resolve_testdata_root
+
 
 CANONICAL_ROOT = PurePosixPath("testdata/golden/canonical")
 DIAGNOSTICS_ROOT = "testdata/diagnostics/golden-evidence"
@@ -62,7 +69,7 @@ ROLE_DIRECTORIES = {
     "input": "inputs",
     "provenance": "provenance",
 }
-IC_PATTERN = re.compile(r"NT519[0-9]{2}\Z")
+IC_PATTERN = re.compile(r"NT519[0-9]{2}(?:[A-Z]{2})?\Z")
 SLUG_PATTERN = re.compile(r"[a-z0-9][a-z0-9.-]*\Z")
 TOPOLOGY_PATTERN = re.compile(r"(?:single|cascade-[1-9][0-9]*|topology-unscoped)\Z")
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}\Z")
@@ -137,10 +144,7 @@ def _load_object(
         return None
     try:
         value = json.loads(payload.decode("utf-8"))
-    except UnicodeDecodeError as error:
-        errors.append(f"Cannot decode UTF-8 of canonical JSON file at offset {error.start}.")
-        return None
-    except json.JSONDecodeError as error:
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
         errors.append(f"invalid JSON in {label} {path}: {error}")
         return None
     if not isinstance(value, dict):
@@ -222,7 +226,7 @@ def _validate_test_evidence_refs(
         try:
             source = payload.decode("utf-8")
         except UnicodeDecodeError as error:
-            errors.append(f"Cannot decode UTF-8 of test evidence reference at offset {error.start}.")
+            errors.append(f"cannot decode {reference_label}: {error}")
             continue
         if symbol not in source:
             errors.append(
@@ -297,7 +301,7 @@ def _validate_synthetic_hash_binding(
     try:
         source = payload.decode("utf-8")
     except UnicodeDecodeError as error:
-        errors.append(f"Cannot decode UTF-8 of synthetic hash binding reference at offset {error.start}.")
+        errors.append(f"cannot decode {label}.testReference: {error}")
         return
     if expected_sha256 not in source:
         errors.append(
@@ -1220,8 +1224,141 @@ def _validate_intake_source(
     return True
 
 
-def validate_canonical_golden(repository_root: Path, errors: list[str]) -> None:
-    """Validate canonical case manifests, payload hashes, aliases, and closed inventory."""
+def validate_synthetic_evidence_separation(
+    repository_root: Path, errors: list[str]
+) -> None:
+    """Keep declared synthetic samples and runners outside all Golden evidence."""
+    roots = {repository_root / "testdata", resolve_testdata_root(repository_root)}
+    excluded = {".git", ".agents", ".claude", ".codex"}
+    for data_root in sorted(roots):
+        documents: list[tuple[Path, dict[str, Any]]] = []
+        samples: list[tuple[Path, dict[str, Any]]] = []
+        synthetic_tests: set[str] = set()
+        named_oracles: set[str] = set()
+        for directory, children, filenames in os.walk(data_root):
+            children[:] = [name for name in children if name not in excluded]
+            for filename in sorted(filenames):
+                path = Path(directory) / filename
+                if path.suffix.lower() == ".md":
+                    continue
+                relative = path.relative_to(data_root)
+                document = (
+                    _load_object(path, data_root, "test-data manifest", errors)
+                    if path.suffix.lower() == ".json" else {}
+                )
+                if document is None:
+                    continue
+                documents.append((relative, document))
+                if (
+                    any("synthetic" in part.lower() for part in relative.parts)
+                    or any(
+                        "synthetic" in str(document.get(field, "")).lower()
+                        for field in (
+                            "classification", "payloadClass", "sourceClassification",
+                            "kind", "caseId", "fixtureId",
+                        )
+                    )
+                ):
+                    samples.append((relative, document))
+                evidence_rows = document.get("routeEvidence")
+                for evidence in evidence_rows if isinstance(evidence_rows, list) else []:
+                    if (
+                        not isinstance(evidence, dict)
+                        or evidence.get("kind") != "synthetic-oracle"
+                    ):
+                        continue
+                    reference = evidence.get("testReference", "")
+                    oracle = evidence.get("oracleReference", "")
+                    if not isinstance(reference, str) or not isinstance(oracle, str):
+                        continue  # The closed route-evidence validator reports malformed fields.
+                    synthetic_tests.add(reference)
+                    test_path, _, symbol = reference.partition("#")
+                    named_test = "synthetic" in (PurePosixPath(test_path).name + symbol).lower()
+                    if named_test:
+                        named_oracles.add(oracle.partition("#")[0])
+                    if (
+                        not named_test
+                        and "synthetic" not in PurePosixPath(oracle.partition("#")[0]).name.lower()
+                    ):
+                        errors.append(
+                            f"{data_root / relative}: oracle needs a synthetic name "
+                            f"in its file or test case: {oracle}"
+                        )
+                    for location in (oracle, test_path):
+                        if PurePosixPath(location.partition("#")[0]).parts[:2] == (
+                            "testdata", "golden",
+                        ):
+                            errors.append(
+                                f"{data_root / relative}: synthetic sample under Golden: {location}"
+                            )
+
+        for relative, document in samples:
+            if relative.parts[0] == "golden":
+                errors.append(f"synthetic sample under Golden: {data_root / relative}")
+            if "synthetic" in relative.name.lower():
+                continue
+            if f"testdata/{relative.as_posix()}" in named_oracles:
+                continue
+            cases = document.get("cases", [document])
+            if not isinstance(cases, list) or not cases:
+                cases = [document]
+            for index, case in enumerate(cases):
+                name = (
+                    case.get("caseId", case.get("fixtureId", ""))
+                    if isinstance(case, dict) else ""
+                )
+                if "synthetic" not in str(name).lower():
+                    errors.append(
+                        f"{data_root / relative}: cases[{index}] needs a synthetic name "
+                        "in its file or caseId"
+                    )
+
+        for relative, document in documents:
+            if relative.parts[0] != "golden":
+                continue
+            cases = document.get("cases")
+            evidence_rows = document.get("routeEvidence")
+            records = [document, *(cases if isinstance(cases, list) else [])]
+            # Route classification metadata is not a Golden sample or count.
+            if isinstance(evidence_rows, list):
+                records.extend(
+                    row for row in evidence_rows if isinstance(row, dict)
+                    and row.get("kind") != "synthetic-oracle"
+                )
+            for record in records:
+                if not isinstance(record, dict):
+                    continue
+                if any(
+                    "synthetic" in str(record.get(field, "")).lower()
+                    for field in ("kind", "caseId", "classification", "sourceClassification")
+                ):
+                    errors.append(
+                        f"{data_root / relative}: synthetic result cannot count as Golden"
+                    )
+                disposition = record.get("testDisposition", {})
+                references = disposition.get("evidenceRefs") if isinstance(disposition, dict) else []
+                references = references if isinstance(references, list) else []
+                if "testReference" in record:
+                    references = [*references, record["testReference"]]
+                for reference in references:
+                    if isinstance(reference, str) and (
+                        reference in synthetic_tests or "synthetic" in reference.lower()
+                    ):
+                        errors.append(
+                            f"{data_root / relative}: synthetic result cannot count as Golden: {reference}"
+                        )
+
+
+def validate_canonical_golden(
+    repository_root: Path, errors: list[str], *, pinned_snapshot: bool = False
+) -> None:
+    """Validate canonical case manifests, payload hashes, aliases, and closed inventory.
+
+    A pinned Git snapshot keeps the rules of its own commit. The synthetic sample
+    rule applies only to the repository copy and its configured mirror.
+    """
+    if not pinned_snapshot:
+        validate_synthetic_evidence_separation(repository_root, errors)
     for legacy_root in LEGACY_GOLDEN_ROOTS:
         if (repository_root / Path(legacy_root)).exists():
             errors.append(
@@ -1505,10 +1642,7 @@ def validate_canonical_release_allowlist(
     allowlist_path = repository_root / Path(CANONICAL_RELEASE_ALLOWLIST)
     try:
         allowlist = json.loads(allowlist_path.read_text(encoding="utf-8"))
-    except UnicodeDecodeError as error:
-        errors.append(f"Cannot decode UTF-8 of release allowlist at offset {error.start}.")
-        return
-    except (OSError, json.JSONDecodeError) as error:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         errors.append(f"cannot read canonical release allowlist: {error}")
         return
     if not isinstance(allowlist, dict):
@@ -1756,14 +1890,16 @@ def validate_canonical_release_allowlist(
                     errors.append(
                         f"{artifact_label}.{field} differs from canonical case {case_id}"
                     )
-            # Both sides declare the same storage. Only the certified case keeps an unchanged canonical manifest
-            # that says nothing, while the allowlist marks the artifact private.
-            certified_implicit = (
-                artifact_id in CERTIFIED_IMPLICIT_PRIVATE_ARTIFACTS.get(case_id, frozenset())
+            # Keep canonical identity while excluding certified private provenance and empty markers from release.
+            release_only_private = (
+                (
+                    artifact_id in CERTIFIED_IMPLICIT_PRIVATE_ARTIFACTS.get(case_id, frozenset())
+                    or (canonical_artifact.get("role") == "provenance" and canonical_artifact.get("size") == 0)
+                )
                 and "storage" not in canonical_artifact
                 and release_artifact.get("storage") == "private-reference"
             )
-            if release_artifact.get("storage") != canonical_artifact.get("storage") and not certified_implicit:
+            if release_artifact.get("storage") != canonical_artifact.get("storage") and not release_only_private:
                 errors.append(f"{artifact_label}.storage differs from canonical case {case_id}")
             artifact_declaration_count += 1
             artifact_path = release_artifact.get("path")

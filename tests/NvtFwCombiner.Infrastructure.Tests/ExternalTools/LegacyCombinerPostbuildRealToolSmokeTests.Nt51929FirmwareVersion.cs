@@ -1,3 +1,4 @@
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -25,16 +26,16 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
         string toolRoot = Path.Combine(repositoryRoot, "external-tools");
         ExternalCombinerToolManifest manifest = LoadManifest(
-            Path.Combine(toolRoot, "legacy-combiner", "1.13.0", "manifest.json"));
+            Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
         string executableSource = Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName);
-        GoldenAssert.AssertHashEqualsGolden(manifest.Sha256, Sha256(executableSource), "SHA-256");
+        Assert.Equal(manifest.Sha256, Sha256(executableSource));
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(icId, out LegacyCombinerPostbuildProfile? profile));
         Assert.Equal(
             LegacyCombinerFirmwareConfigWriteRoute.PrimaryToCanonicalBackup,
             profile!.FirmwareConfigWriteRoute);
         Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? flashMap));
 
-        byte[] ownerGolden = GoldenFileIo.ReadAllBytes(FindGoldenExpectedOutput("51929"));
+        byte[] ownerGolden = File.ReadAllBytes(FindGoldenExpectedOutput("51929", "nt51929-gen-flash"));
         byte[] stagedFirmware = [.. ownerGolden];
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(stagedFirmware, out FirmwareConfigMetadata backup));
         Assert.True(FirmwareConfigMetadataReader.TryReadAtAbsoluteAddress(
@@ -59,11 +60,13 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         try
         {
             var registry = new ExternalCombinerToolRegistry([manifest]);
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+                runtimeDeployment: null);
             byte[] output = await RunPostbuildProcessorAsync(
                 processor,
                 profile,
@@ -75,10 +78,10 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 assertChangedRanges: false);
 
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(output, out FirmwareConfigMetadata updatedBackup));
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmwareVersion], [updatedBackup.FirmwareVersion], "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[unchecked((byte)~firmwareVersion)], [updatedBackup.FirmwareVersionBar], "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmwareSubVersion], [updatedBackup.FirmwareSubVersion], "firmware image");
-            GoldenAssert.AssertEqualsGolden(ownerGolden, GoldenFileIo.ReadAllBytes(FindGoldenExpectedOutput("51929")), "firmware image");
+            Assert.Equal(firmwareVersion, updatedBackup.FirmwareVersion);
+            Assert.Equal(unchecked((byte)~firmwareVersion), updatedBackup.FirmwareVersionBar);
+            Assert.Equal(firmwareSubVersion, updatedBackup.FirmwareSubVersion);
+            Assert.Equal(ownerGolden, File.ReadAllBytes(FindGoldenExpectedOutput("51929", "nt51929-gen-flash")));
         }
         finally
         {

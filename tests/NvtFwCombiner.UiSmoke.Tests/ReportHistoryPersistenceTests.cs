@@ -1,4 +1,5 @@
 using System.Text;
+using Nvt.Core.Persistence;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
@@ -201,7 +202,7 @@ public sealed class ReportHistoryPersistenceTests
         ReportHistorySnapshot loaded = Assert.Single(ReportHistoryTestStore.Load(historyPath));
         long allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
 
-        Assert.True(StringComparer.Ordinal.Equals(reportJson, loaded.ReportJson), "Captured text differs from the expected text.");
+        Assert.Equal(reportJson, loaded.ReportJson);
         Assert.InRange(allocatedBytes, 0, reportCharacterCount * 3L);
     }
 
@@ -282,7 +283,7 @@ public sealed class ReportHistoryPersistenceTests
             _ => Task.FromResult(persisted),
             TestContext.Current.CancellationToken)).Outcome);
         ReportHistoryEntryViewModel restored = Assert.Single(restoredViewModel.Reports.ReportHistoryEntries);
-        Assert.True(StringComparer.Ordinal.Equals(reportJson, restored.ReportJson), "Captured text differs from the expected text.");
+        Assert.Equal(reportJson, restored.ReportJson);
         Assert.Equal(
             Assert.Single(expectedViewModel.Reports.ExportReportHistory()).Metadata,
             Assert.Single(restoredViewModel.Reports.ExportReportHistory()).Metadata);

@@ -33,6 +33,7 @@
   },
   "cases": [
     {
+      "caseId": "synthetic-nt51950-256k",
       "icId": "NT51950",
       "capacityBytes": 262144,
       "baseSalt": 17,
@@ -40,6 +41,7 @@
       "expectedSha256": "5093a639fea086e859781b29ddad7a29613d02e88a3c6d50bc9192612daaa1cb"
     },
     {
+      "caseId": "synthetic-nt51950-512k",
       "icId": "NT51950",
       "capacityBytes": 524288,
       "baseSalt": 18,
@@ -47,6 +49,7 @@
       "expectedSha256": "e90e1a1cbd0af91383aaf4b9eb7397a6bc1be9fdc04438322a600f8fd655941a"
     },
     {
+      "caseId": "synthetic-nt51950-1024k",
       "icId": "NT51950",
       "capacityBytes": 1048576,
       "baseSalt": 19,
@@ -54,6 +57,7 @@
       "expectedSha256": "378804ff71b9e59a99d7790caab1c889888f9d944ef9f54dfd6cf18ce10ff2e2"
     },
     {
+      "caseId": "synthetic-nt51951-256k",
       "icId": "NT51951",
       "capacityBytes": 262144,
       "baseSalt": 33,
@@ -61,6 +65,7 @@
       "expectedSha256": "c9ba97ef782cec37bc242d1686dce713995ac17d42b11fea10a30fdd9c32a232"
     },
     {
+      "caseId": "synthetic-nt51951-512k",
       "icId": "NT51951",
       "capacityBytes": 524288,
       "baseSalt": 34,
@@ -68,6 +73,7 @@
       "expectedSha256": "3db20990e379d0741fd719839375ba8be289e65ff145459c5b14e5673e7f7ee7"
     },
     {
+      "caseId": "synthetic-nt51951-1024k",
       "icId": "NT51951",
       "capacityBytes": 1048576,
       "baseSalt": 35,
@@ -75,7 +81,7 @@
       "expectedSha256": "7ff5bc0e87f493cc8bb83e9e54e56e958bf0ccac4e90728da9e11ee3c6343f73"
     },
     {
-      "caseId": "customer-padding-from-range-start",
+      "caseId": "synthetic-customer-padding-from-range-start",
       "icId": "NT51950",
       "capacityBytes": 262144,
       "replacementLengthBytes": 225280,
@@ -84,7 +90,7 @@
       "expectedSha256": "ceec21f2f1f061046f2866736a42e3e85c087ce75d55c8bd8e7282e0df5397e7"
     },
     {
-      "caseId": "customer-padding-after-first-byte",
+      "caseId": "synthetic-customer-padding-after-first-byte",
       "icId": "NT51951",
       "capacityBytes": 524288,
       "replacementLengthBytes": 225281,

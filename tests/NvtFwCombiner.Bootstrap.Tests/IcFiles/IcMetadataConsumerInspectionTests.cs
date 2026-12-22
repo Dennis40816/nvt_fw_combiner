@@ -1,0 +1,28 @@
+// Copyright (c) 2026 MSP/FW3. All rights reserved.
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Executes production metadata consumers on both sources without publishing IC routes.</summary>
+public sealed partial class IcMetadataConsumerInspectionTests(IcMetadataComparisonFixture fixture, ITestOutputHelper output)
+    : IClassFixture<IcMetadataComparisonFixture>
+{
+    /// <summary>Retains all 109 explicit comparison pairs, including every reference-base pair.</summary>
+    public static TheoryData<string, string, string, string, int> LayoutCases()
+    {
+        return IcMetadataProjectionComparisonTests.LayoutCases();
+    }
+
+    /// <summary>Every row has executable metadata, with only independent integrity diagnostics remaining.</summary>
+    [Fact]
+    public void InventoryHasExactly109CompleteConsumerRows()
+    {
+        (string File, string Layout, string Family, string Map, int Pins)[] rows = IcMetadataComparisonInventory.Rows();
+
+        Assert.Equal(109, rows.Length);
+        Assert.Equal(106, rows.Select(static row => (row.File, row.Layout)).Distinct().Count());
+        Assert.Equal(109, rows.Count(row => fixture.Project(row.File, row.Layout).Errors.All(
+            static error => error.Subject == "integrity.header-crc")));
+        Assert.Equal(20, rows.Count(static row => row.Pins is 7 or 10 or 13 or 14 or 16));
+    }
+
+}

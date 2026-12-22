@@ -4,11 +4,18 @@ using Avalonia;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Automation.Peers;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Nvt.Core.Avalonia.Focus;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -39,6 +46,78 @@ public sealed partial class XamlControlStyleContractTests
     private static readonly Regex RawCommonSpacingPattern = RawCommonSpacingRegex();
 
     private static readonly Regex RawCommonFontSizePattern = RawCommonFontSizeRegex();
+
+    /// <summary>Literal hexadecimal glyphs reach production text, editable presenters and separate top-level roots.</summary>
+    [AvaloniaFact]
+    public async Task HexFontFeaturesReachMainWindowToolTipAndEditableText()
+    {
+        using var workspace = TempWorkspace.Create("hex-font-features");
+        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled,
+            services, ShellPreferenceSnapshot.Default);
+        window.Show();
+        try
+        {
+            await ReportControlTestHost.AwaitHistoryReadyAsync(window);
+            MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            shell.BeginGeneralMergeFromHomeCommand.Execute(null);
+            shell.WorkflowSession.WorkflowContextSetup.SelectedIc = "NT51929";
+            shell.WorkflowSession.ConfirmWorkflowContextCommand.Execute(null);
+            shell.Merge.GeneralMergeOutputLength = "0x100";
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            FontFeatureCollection expected = FontFeatureCollection.Parse("-calt,-liga");
+            TextBlock label = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Classes.Contains("fieldLabel") &&
+                    text.Text == shell.Text.OutputLengthLabel);
+            Assert.Equal(expected, label.FontFeatures);
+
+            TextBox editor = Assert.Single(window.GetVisualDescendants().OfType<TextBox>(),
+                text => text.IsEffectivelyVisible &&
+                    Avalonia.Automation.AutomationProperties.GetName(text) == shell.Text.OutputLengthLabel);
+            Assert.False(editor.IsReadOnly);
+            Assert.Equal("0x100", editor.Text);
+            Assert.Equal(expected, editor.FontFeatures);
+            TextPresenter presenter = Assert.Single(editor.GetVisualDescendants().OfType<TextPresenter>());
+            Assert.Equal(expected, presenter.FontFeatures);
+
+            // Headless hosts popups in the window overlay, so a PopupRoot cannot be created here.
+            // A second top level, unrelated to the main window, proves the application style
+            // reaches separate roots. PopupRoot is such a top level on the desktop.
+            var separateText = new TextBlock { Text = "0x100" };
+            var separateRoot = new Window { Content = separateText };
+            separateRoot.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(expected, TextElement.GetFontFeatures(separateRoot));
+                Assert.Equal(expected, separateText.FontFeatures);
+            }
+            finally
+            {
+                separateRoot.Close();
+            }
+        }
+        finally
+        {
+            await ReportControlTestHost.CloseAndFlushAsync(window);
+        }
+    }
+
+    /// <summary>Setup is a separate application, so it declares the same hexadecimal glyph style.</summary>
+    [Theory]
+    [InlineData("NvtFwCombiner.Presentation.Avalonia")]
+    [InlineData("NvtFwCombiner.DistributionLauncher")]
+    public void EveryDesktopApplicationTurnsOffHexadecimalLigatures(string project)
+    {
+        var application = XDocument.Load(RepositoryPaths.FromRepositoryRoot("src", project, "App.axaml"));
+        XElement style = Assert.Single(application.Descendants(),
+            element => element.Name.LocalName == "Style" && (string?)element.Attribute("Selector") == ":is(TopLevel)");
+        XElement setter = Assert.Single(style.Elements(),
+            element => (string?)element.Attribute("Property") == "TextElement.FontFeatures");
+        Assert.Equal("-calt,-liga", (string?)setter.Attribute("Value"));
+    }
 
     /// <summary>Keeps every technical hexadecimal field on one canonical display format.</summary>
     [AvaloniaFact]
@@ -92,30 +171,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ScrollViewer.VerticalScrollBarVisibility\" Value=\"Auto\"", controlStyles, StringComparison.Ordinal);
     }
 
-    /// <summary>Ensures General mapping rows use shared surface roles instead of repeating visual setters.</summary>
-    [Fact]
-    public void GeneralMappingRowsUseSharedSurfaceTokens()
-    {
-        string styles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
-        string mappingRow = ReadPresentationFile("Views/GeneralMappingRow.axaml");
-        string sharedTemplates = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
-
-        _ = ExtractStyle(styles, "Border.fileDropZone");
-        Assert.Contains("Classes=\"subtleSurface\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"fileDropZone\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"fileRevealAction\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Placement=\"BottomEdgeAlignedLeft\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.VerticalOffset=\"8\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.BetweenShowDelay=\"-1\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Tip=\"{Binding DisplayDetail}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding FilePath}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding SelectBinTooltip, ElementName=Root}\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("AutomationProperties.Name=\"{Binding RemoveMappingTooltip, ElementName=Root}\"", mappingRow, StringComparison.Ordinal);
-        Assert.DoesNotContain("Background=\"#F8FAFC\"", mappingRow, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"surface\"", sharedTemplates, StringComparison.Ordinal);
-    }
-
     /// <summary>Ensures application resources expose the shared control style library to all views.</summary>
     [Fact]
     public void SharedControlStyleLibraryIsIncludedByTheApplication()
@@ -126,26 +181,27 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("Styles/MainWindowControlStyles.axaml", application, StringComparison.Ordinal);
         Assert.DoesNotContain("Styles/MessageCenterStyles.axaml", application, StringComparison.Ordinal);
         Assert.Contains("Styles/MessageCenterStyles.axaml", ReadPresentationFile("Views/MessageCenterModal.axaml"), StringComparison.Ordinal);
-        Assert.Contains("Styles/SettingsVersionStyles.axaml", application, StringComparison.Ordinal);
+        Assert.DoesNotContain("Styles/SettingsVersionStyles.axaml", application, StringComparison.Ordinal);
+        Assert.Contains("Styles/SettingsVersionStyles.axaml", ReadPresentationFile("Views/SettingsModal.axaml"), StringComparison.Ordinal);
         Assert.Contains("<Label", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes=\"compactBadge slotBadge firmwareSlotRequirement availableInput\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding IsGuidanceVisible}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.IsGuidanceVisible, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Placement=\"BottomEdgeAlignedLeft\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.VerticalOffset=\"8\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("ToolTip.BetweenShowDelay=\"-1\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("ToolTip.Tip=\"{Binding DisplayDetail}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("ToolTip.Tip=\"{Binding Display.DisplayDetail, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Classes=\"fileRevealAction\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Command=\"{ReflectionBinding $parent[Window].DataContext.RevealFileCommand}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding DisplayNameWithSelectionContext}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
         XElement filename = Assert.Single(XDocument.Parse(slotCard).Descendants(),
             element => element.Name.LocalName == "TextBlock" &&
-                (string?)element.Attribute("Text") == "{Binding DisplayNameWithSelectionContext}");
+                (string?)element.Attribute("Text") == "{Binding Display.DisplayNameWithSelectionContext, ElementName=Root}");
         Assert.Equal("Wrap", (string?)filename.Attribute("TextWrapping"));
         Assert.Null(filename.Attribute("TextTrimming"));
-        Assert.Equal("{Binding DisplayDetail}", (string?)filename.Parent!.Attributes()
+        Assert.Equal("{Binding Display.DisplayDetail, ElementName=Root}", (string?)filename.Parent!.Attributes()
             .Single(attribute => attribute.Name.LocalName == "ToolTip.Tip").Value);
-        Assert.Contains("IsVisible=\"{Binding HasFile}\"", slotCard, StringComparison.Ordinal);
-        Assert.Contains("CommandParameter=\"{Binding FilePath}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding Display.HasFile, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Contains("CommandParameter=\"{Binding Display.FilePath, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
     }
 
     /// <summary>The full-path hover card stays offset from the filename and leaves its routed click intact.</summary>
@@ -154,12 +210,8 @@ public sealed partial class XamlControlStyleContractTests
     {
         const string selectedPath = @"C:\firmware\selected source.bin";
         Assert.Contains(
-            "ToolTip.Tip=\"{Binding DisplayDetail}\"",
+            "ToolTip.Tip=\"{Binding Display.DisplayDetail, ElementName=Root}\"",
             ReadPresentationFile("Views/FirmwareSlotCard.axaml"),
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "ToolTip.Tip=\"{Binding DisplayDetail}\"",
-            ReadPresentationFile("Views/GeneralMappingRow.axaml"),
             StringComparison.Ordinal);
         (Control View, object Context)[] cases =
         [
@@ -170,8 +222,8 @@ public sealed partial class XamlControlStyleContractTests
                     FilePath = selectedPath,
                 }),
             (
-                new GeneralMappingRow(),
-                new GeneralMergeMappingViewModel("source-1", 1)
+                new FirmwareSlotCard(),
+                new GeneralMergeMappingViewModel("source-1", 1, ShellTextResources.For(ShellLanguage.English))
                 {
                     FilePath = selectedPath,
                 }),
@@ -342,7 +394,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("IsVisible=\"{Binding HasCtrlRamOptions}\"", modal, StringComparison.Ordinal);
         Assert.Contains("SelectCtrlRamFirmwareVersionPreserveCommand", modal, StringComparison.Ordinal);
         Assert.Contains("SelectCtrlRamFirmwareVersionEditCommand", modal, StringComparison.Ordinal);
-        // Standard has one preserve/edit pair; the AB editor template has its own pair.
+        // Standard has one preserve/edit pair; the AB editor template has its own pair. Fill byte uses the inline pen edit.
         Assert.Equal(4, modal.Split("Classes=\"segment versionChoice\"", StringSplitOptions.None).Length - 1);
         Assert.Contains("Command=\"{Binding PreserveCommand}\"", modal, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding EditCommand}\"", modal, StringComparison.Ordinal);
@@ -457,7 +509,7 @@ public sealed partial class XamlControlStyleContractTests
                 element.Name.LocalName == "RadioButton" &&
                 ((string?)element.Attribute("Classes"))?.Split(' ').Contains("settingsNavItem") == true),
         ];
-        Assert.Equal(5, settingsNavigationItems.Length);
+        Assert.Equal(6, settingsNavigationItems.Length);
         Assert.All(
             settingsNavigationItems,
             static item => Assert.Equal("SettingsSections", (string?)item.Attribute("GroupName")));
@@ -466,6 +518,7 @@ public sealed partial class XamlControlStyleContractTests
                 "{Binding Settings.IsOverviewSelected, Mode=OneWay}",
                 "{Binding Settings.IsPreferencesSelected, Mode=OneWay}",
                 "{Binding Settings.IsConfigSelected, Mode=OneWay}",
+                "{Binding Settings.IsScriptSectionSelected, Mode=OneWay}",
                 "{Binding Settings.IsVersionSelected, Mode=OneWay}",
                 "{Binding Settings.IsSupportMatrixOpen, Mode=OneWay}",
             ],
@@ -531,7 +584,8 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
-    private static string ReadPresentationFile(string relativePath)
+    /// <summary>Reads a presentation source file relative to the repository root.</summary>
+    internal static string ReadPresentationFile(string relativePath)
     {
         return File.ReadAllText(
             RepositoryPaths.FromRepositoryRoot("src", "NvtFwCombiner.Presentation.Avalonia", relativePath));

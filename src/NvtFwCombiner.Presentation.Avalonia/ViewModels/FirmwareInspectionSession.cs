@@ -8,6 +8,54 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static class FirmwareInspectionProjection
 {
+    internal static bool IsInputInspectionOnly(ActiveSessionSnapshot? session)
+    {
+        return session?.ExactCapability?.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly;
+    }
+
+    internal static WorkflowInspectionOperationResult ResolveAdoptedBatchResult(
+        FirmwareInspectionBatchRequest request,
+        FirmwareInspectionBatchResult result,
+        Func<string, FirmwareSlotViewModel?> findSlot)
+    {
+        bool sourceFailed = result.FileStamps.Values.Any(static stamp => stamp is null);
+        AuthoringInputSlotStatus? blocked = request.Context.IsCtrlRamReplace
+            ? result.InspectionsById.Values
+                .Select(static inspection => inspection.InputSlotStatus)
+                .FirstOrDefault(static status => status?.BlocksBuild == true)
+            : null;
+        if (!sourceFailed && blocked is null)
+        {
+            return new(true);
+        }
+
+        bool shownOnInputs = request.Items
+            .Where(item => sourceFailed
+                ? result.FileStamps.GetValueOrDefault(item.Path) is null
+                : result.InspectionsById[item.SlotId].InputSlotStatus?.BlocksBuild == true)
+            .All(item => findSlot(item.SlotId)?.IsSemanticStateError == true);
+        return new(false, sourceFailed ? "input.artifact.read-failed" : blocked!.InspectionIssueCode,
+            ShownOnInputs: shownOnInputs);
+    }
+
+    internal static bool RequiresLayoutWithdrawal(FirmwareSlotViewModel? slot)
+    {
+        return slot is { IsInputUnread: true } || slot?.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode ==
+            InputArtifactInspectionIssueCodes.SourceUnreadable;
+    }
+
+    internal static Func<bool> CreateWithdrawalCheck(
+        FirmwareInspectionItemRequest[] rejected,
+        Func<string, FirmwareSlotViewModel?> findSlot,
+        Func<AuthoringRevision> inputRevision)
+    {
+        // Rebuilt slots lose the typed status, so an unreadable path stays withdrawn until the inputs change.
+        HashSet<string> typed = [.. rejected.Where(item => findSlot(item.SlotId) is { IsInputUnread: false }).Select(static item => item.SlotId)];
+        AuthoringRevision withdrawnAt = inputRevision();
+        return () => rejected.Any(item => findSlot(item.SlotId) is { } slot && slot.FilePath == item.Path &&
+            (slot.IsInputUnread || (typed.Contains(item.SlotId) && inputRevision() == withdrawnAt)));
+    }
+
     internal static bool SupportsFacts(FirmwareSlotViewModel slot, FirmwareInspectionSnapshot? inspection = null)
     {
         return (slot.SlotKind is FirmwareSlotKind.Base or FirmwareSlotKind.Dp or FirmwareSlotKind.Tp) && inspection?.InputSlotStatus is not { BlocksBuild: true, FileStamp: null };
@@ -63,6 +111,11 @@ internal static class FirmwareInspectionProjection
         ShellTextResources text)
     {
         return !SupportsFacts(slot, inspection) ? []
+            : slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
+                ? inspection.LdcVersion is { } ldcVersion
+                    ? [new FirmwareSlotFactViewModel(text.LdcVersionLabel,
+                        FormattableString.Invariant($"{ldcVersion:X2}"), priority: FirmwareSlotFactPriority.Primary)]
+                    : []
             : slot.SlotKind == FirmwareSlotKind.Base
                 ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
             : inspection.AbMergeFacts is not null
@@ -111,14 +164,9 @@ internal static class FirmwareInspectionProjection
         if (slotKind == FirmwareSlotKind.Tp)
         {
             facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false));
-            if (abInput.EventBufferFormat is { } format)
+            if (inspection.AbEventBufferDisplay is { } format)
             {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, text,
-                    fallbackDisplayName: format.DisplayName));
-            }
-            else if (inspection.AbCommonEventBufferFormatVersion is { } commonRaw)
-            {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(commonRaw, text));
+                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text));
             }
             if (abInput.TpSvn is { } tpSvn)
             {
@@ -183,12 +231,34 @@ internal static class FirmwareInspectionProjection
             ApplyConfigurationPrerequisite(slot, status, text);
             return;
         }
+        if (slot.SlotId is not (CompositionAddressSpaceIds.DpAbInput or
+            CompositionAddressSpaceIds.TpAInput or CompositionAddressSpaceIds.TpBInput) ||
+            !issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
+        {
+            slot.SetInputInspection(FirmwareInputInspectionSeverity.Blocking,
+                string.Join(Environment.NewLine, issues.Select(issue => IssueLine(issue, text.Language))),
+                authoringIssues: issues);
+            return;
+        }
+        // The producer's per-input findings already assign pair diagnostics to their TP sources.
+        CompositionIssue[] applicable = [.. issues.Where(issue => issue.OperationId == slot.SlotId ||
+            slot.CurrentInspectionProjection?.InputSlotStatus?.InspectionFindings.Any(finding =>
+                finding.Issue is { } source && source.Code == issue.Code && source.OperationId == issue.OperationId) == true)];
+        if (applicable.Length == 0)
+        {
+            slot.ClearInputInspection();
+            return;
+        }
         slot.SetInputInspection(
             FirmwareInputInspectionSeverity.Blocking,
-            string.Join(Environment.NewLine, issues.Select(static issue =>
-                issue.OperationId is { } operationId
-                    ? $"{issue.Code} [{operationId}]: {issue.Message}"
-                    : $"{issue.Code}: {issue.Message}")), authoringIssues: issues);
+            string.Join(Environment.NewLine, applicable.Select(issue => AbMergeIssueText.Sentence(issue.Code, text.Language))),
+            authoringIssues: applicable);
+    }
+
+    private static string IssueLine(CompositionIssue issue, ShellLanguage language)
+    {
+        return (AuthoringIssueText.FindPublished(language, issue) ?? AuthoringIssueText.Find(language, issue.Code)) is { } localized ? localized
+            : issue.Message;
     }
 
     private static void ApplyConfigurationPrerequisite(FirmwareSlotViewModel slot, AuthoringInputSlotStatus status, ShellTextResources text)
@@ -197,6 +267,12 @@ internal static class FirmwareInspectionProjection
         slot.SetSelectionReadiness(status.Readiness, text.EventBufferFormatTitle, text.EventBufferFormatInvalidLabel,
             text.GetInputSelectionReadinessAutomationText(text.EventBufferFormatTitle, text.EventBufferFormatInvalidLabel), status.CanSelect);
         slot.ClearInputInspection();
+    }
+
+    internal static void ApplyStaleInputInspection(FirmwareSlotViewModel slot, ShellTextResources text)
+    {
+        slot.SetInputInspection(FirmwareInputInspectionSeverity.Blocking,
+            text.FirmwareInspectionStaleFileStatus, availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
     }
 
     internal static bool ApplyStaleInputInspection(
@@ -221,9 +297,7 @@ internal static class FirmwareInspectionProjection
                 continue;
             }
 
-            slot.SetInputInspection(
-                FirmwareInputInspectionSeverity.Blocking,
-                text.FirmwareInspectionStaleFileStatus, availabilityIssue: MemoryInputAvailabilityIssue.ContentChanged);
+            ApplyStaleInputInspection(slot, text);
             applied = true;
         }
 
@@ -248,7 +322,6 @@ internal readonly record struct WorkflowInspectionContext(
     internal bool IsAbMerge => IsMerge && Mode == ExperienceIds.AbMerge;
     internal bool IsGeneralMerge => IsMerge && Mode == ExperienceIds.GeneralMerge;
     internal bool IsCtrlRamReplace => IsReplace && Mode == ExperienceIds.CtrlRamReplace;
-    internal bool IsGeneralReplace => IsReplace && Mode == ExperienceIds.GeneralReplace;
 }
 
 internal readonly record struct FirmwareInspectionBatchRequest(

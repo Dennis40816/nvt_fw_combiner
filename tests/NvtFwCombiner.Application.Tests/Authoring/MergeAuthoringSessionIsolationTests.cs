@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Application.Tests.Authoring.AuthoringSessionTestHelpers;
 
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
@@ -191,7 +192,7 @@ public sealed class MergeAuthoringSessionIsolationTests
         ActiveSessionSnapshot zero = SetDraft(
             merge,
             new GeneralMergeDraftState(
-                new GeneralMergeOutputInitializer(0x10),
+                new GeneralMergeOutputInitializer(0x10, 0x00),
                 mappings));
         AuthoringPublicationLease lease = merge.CapturePublicationLease(
             AuthoringDerivedResultKind.Preview);
@@ -465,7 +466,28 @@ public sealed class MergeAuthoringSessionIsolationTests
                 type.IsAssignableFrom(property.PropertyType)));
     }
 
-    private static string? SelectedPath(
+    private sealed record TestDraftState(string Value)
+        : AuthoringDraftState(AuthoringDraftKind.GeneralMerge)
+    {
+        internal override AuthoringDraftState CreateImmutableSnapshot()
+        {
+            return this;
+        }
+    }
+
+    private sealed record MutableTestDraftState(IReadOnlyList<string> Rows)
+        : AuthoringDraftState(AuthoringDraftKind.GeneralMerge)
+    {
+        internal override AuthoringDraftState CreateImmutableSnapshot()
+        {
+            return new TestDraftState(string.Join("|", Rows));
+        }
+    }
+}
+
+internal static class AuthoringSessionTestHelpers
+{
+    internal static string? SelectedPath(
         AuthoringSessionState session,
         string slotDefinitionId)
     {
@@ -474,16 +496,16 @@ public sealed class MergeAuthoringSessionIsolationTests
             slot => slot.DefinitionId == slotDefinitionId).SelectedPath;
     }
 
-    private static ActiveSessionSnapshot SetDraft(
+    internal static ActiveSessionSnapshot SetDraft(
         AuthoringSessionState session,
         AuthoringDraftState draft)
     {
         AuthoringSessionTransitionResult result = session.SetDraft(draft);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, result.Issue?.Message);
         return result.Snapshot!;
     }
 
-    private static AuthoringCapabilityCatalogSnapshot Catalog(
+    internal static AuthoringCapabilityCatalogSnapshot Catalog(
         string workflowId,
         string token,
         params AuthoringCapabilityRoute[] routes)
@@ -494,7 +516,7 @@ public sealed class MergeAuthoringSessionIsolationTests
             routes);
     }
 
-    private static AuthoringCapabilityRoute Route(
+    internal static AuthoringCapabilityRoute Route(
         string icId,
         string workflowId,
         string icCount,
@@ -514,21 +536,21 @@ public sealed class MergeAuthoringSessionIsolationTests
                 new AuthoringSlotDefinitionReference(definitionId)));
     }
 
-    private static FileStamp Stamp(long length, int revision)
+    internal static FileStamp Stamp(long length, int revision)
     {
         return new FileStamp(length, $"{revision:x64}");
     }
 
-    private static ActiveSessionSnapshot Activate(
+    internal static ActiveSessionSnapshot Activate(
         AuthoringSessionState session,
         AuthoringCapabilityCatalogSnapshot catalog)
     {
         AuthoringSessionTransitionResult result = session.Activate(catalog);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, result.Issue?.Message);
         return result.Snapshot!;
     }
 
-    private static ActiveSessionSnapshot Select(
+    internal static ActiveSessionSnapshot Select(
         AuthoringSessionState session,
         string icId,
         string icCount)
@@ -536,11 +558,11 @@ public sealed class MergeAuthoringSessionIsolationTests
         AuthoringSessionTransitionResult result = session.Select(
             icId,
             icCount);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, result.Issue?.Message);
         return result.Snapshot!;
     }
 
-    private static ActiveSessionSnapshot SetFile(
+    internal static ActiveSessionSnapshot SetFile(
         AuthoringSessionState session,
         string slotDefinitionId,
         string path,
@@ -550,25 +572,7 @@ public sealed class MergeAuthoringSessionIsolationTests
             slotDefinitionId,
             path,
             stamp);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, result.Issue?.Message);
         return result.Snapshot!;
-    }
-
-    private sealed record TestDraftState(string Value)
-        : AuthoringDraftState(AuthoringDraftKind.GeneralMerge)
-    {
-        internal override AuthoringDraftState CreateImmutableSnapshot()
-        {
-            return this;
-        }
-    }
-
-    private sealed record MutableTestDraftState(IReadOnlyList<string> Rows)
-        : AuthoringDraftState(AuthoringDraftKind.GeneralMerge)
-    {
-        internal override AuthoringDraftState CreateImmutableSnapshot()
-        {
-            return new TestDraftState(string.Join("|", Rows));
-        }
     }
 }

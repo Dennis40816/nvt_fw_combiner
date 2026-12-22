@@ -15,8 +15,8 @@ internal static class CapabilityPublicationCoherence
     {
         ArgumentNullException.ThrowIfNull(capability);
         return capability.CompiledComposition.V2Details.Provenance.Context is
-            MapBoundV2CompilationContext mapContext
-                ? mapContext.ResolvedMap.TopologySelection
+            IPhysicalCompilationContext mapContext
+                ? mapContext.TopologySelection
                 : throw new InvalidOperationException(
                     "Accepted AB Merge execution requires one map-bound compiled capability.");
     }
@@ -25,148 +25,47 @@ internal static class CapabilityPublicationCoherence
         CompiledComposition composition)
     {
         ArgumentNullException.ThrowIfNull(composition);
-        return composition.IsV2BankReplaceCandidate ||
+        return composition.Eligibility != CompiledCompositionEligibility.InputInspectionOnly &&
+               (composition.IsV2BankReplaceCandidate ||
                composition.Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable ||
                (composition.Eligibility ==
                    CompiledCompositionEligibility.V2PlanCompiled &&
                composition.V2Details.Provenance.Promotion.Stage ==
                    CompiledProfilePromotionStage.ExecutableCandidate &&
-               ((composition.V2Details.Provenance.Context is
-                     LogicalOutputV2CompilationContext or
-                     RuntimeReferenceReplaceV2CompilationContext) ||
-                composition.IsV2AbFunctionOpenCandidate));
+               (composition.V2Details.Provenance.Context is LogicalOutputV2CompilationContext ||
+                (composition.V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.RuntimeReferenceReplace &&
+                    composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null }) ||
+                composition.IsV2AbFunctionOpenCandidate ||
+                composition.IsV2StandardMergeOpenCandidate)));
     }
 
-    internal static void ValidateDefinition(
-        CapabilityRouteIdentity identity,
-        string capabilityFingerprint,
-        CompiledComposition compiledComposition,
-        CanonicalCapabilityCompilationContract compilationContract,
+    internal static void ValidateDecisions(
+        CapabilityRouteIdentity identity, string capabilityFingerprint,
         PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring,
         PinnedCapabilityDecision<CapabilityPublicationStatus> publication,
-        PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence,
-        MetadataPlanDefinition metadataPlan)
+        PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence)
     {
-        ArgumentNullException.ThrowIfNull(metadataPlan);
-        ValidateCore(
-            identity,
-            capabilityFingerprint,
-            compiledComposition,
-            compilationContract,
-            authoring,
-            publication,
-            evidence,
-            metadataPlan,
-            runtimeReferenceProof: null);
+        ValidateDecision(identity, capabilityFingerprint, authoring, "authoring decision");
+        ValidateDecision(identity, capabilityFingerprint, publication, "publication decision");
+        ValidateDecision(identity, capabilityFingerprint, evidence, "evidence decision");
     }
 
-    internal static void ValidateResolved(ResolvedCapability capability)
-    {
-        ArgumentNullException.ThrowIfNull(capability);
-        ValidateResolved(
-            capability.Identity,
-            capability.CapabilityFingerprint,
-            capability.CompiledComposition,
-            capability.CompilationContract,
-            capability.Authoring,
-            capability.Publication,
-            capability.Evidence,
-            capability.MetadataPlan,
-            capability.ResolutionToken,
-            capability.RuntimeReferenceProof,
-            capability.MemoryLayoutContext);
-    }
-
-    internal static void ValidateResolved(
+    internal static void ValidateCompilation(
         CapabilityRouteIdentity identity,
-        string capabilityFingerprint,
         CompiledComposition compiledComposition,
         CanonicalCapabilityCompilationContract compilationContract,
-        PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring,
-        PinnedCapabilityDecision<CapabilityPublicationStatus> publication,
-        PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence,
-        ResolvedMetadataPlan metadataPlan,
-        ResolutionToken resolutionToken,
-        RuntimeReferenceCompilationProof? runtimeReferenceProof = null,
-        MemoryLayout.MemoryLayoutContextMap? memoryLayoutContext = null)
-    {
-        ArgumentNullException.ThrowIfNull(metadataPlan);
-        resolutionToken.EnsureValid(nameof(resolutionToken));
-        metadataPlan.ResolutionToken.EnsureValid(nameof(metadataPlan));
-        if (metadataPlan.ResolutionToken != resolutionToken)
-        {
-            throw new ArgumentException(
-                "Resolved capability and metadata plan must use the same publication token.",
-                nameof(resolutionToken));
-        }
-
-        ValidateCore(
-            identity,
-            capabilityFingerprint,
-            compiledComposition,
-            compilationContract,
-            authoring,
-            publication,
-            evidence,
-            metadataPlan.Definition,
-            runtimeReferenceProof,
-            memoryLayoutContext);
-    }
-
-    private static void ValidateCore(
-        CapabilityRouteIdentity identity,
-        string capabilityFingerprint,
-        CompiledComposition compiledComposition,
-        CanonicalCapabilityCompilationContract compilationContract,
-        PinnedCapabilityDecision<CapabilityAuthoringAvailability> authoring,
         PinnedCapabilityDecision<CapabilityPublicationStatus> publication,
         PinnedCapabilityDecision<CapabilityEvidenceStatus> evidence,
         MetadataPlanDefinition metadataPlan,
-        RuntimeReferenceCompilationProof? runtimeReferenceProof,
+        RuntimeReferenceCompilationProof? runtimeReferenceProof = null,
         MemoryLayout.MemoryLayoutContextMap? memoryLayoutContext = null)
     {
-        ArgumentNullException.ThrowIfNull(identity);
-        ArgumentNullException.ThrowIfNull(compiledComposition);
-        ArgumentNullException.ThrowIfNull(compilationContract);
-        ArgumentNullException.ThrowIfNull(authoring);
-        ArgumentNullException.ThrowIfNull(publication);
-        ArgumentNullException.ThrowIfNull(evidence);
-        ArgumentNullException.ThrowIfNull(metadataPlan);
-        compilationContract.ValidateCompilation(
-            identity,
-            compiledComposition,
-            metadataPlan,
-            runtimeReferenceProof,
-            memoryLayoutContext);
-        if (compiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext &&
+        compilationContract.ValidateCompilation(identity, compiledComposition, metadataPlan, runtimeReferenceProof, memoryLayoutContext);
+        if (compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null } &&
             (publication.Value != CapabilityPublicationStatus.Candidate || evidence.Value != CapabilityEvidenceStatus.ContractOnly))
         {
             throw new ArgumentException("AB Replace candidate cannot inherit a parent profile's publication or Golden status.");
         }
-        if (!StringComparer.Ordinal.Equals(
-                capabilityFingerprint,
-                compiledComposition.CapabilityFingerprint))
-        {
-            throw new ArgumentException(
-                "Canonical compiled compositions must reference their reviewed capability fingerprint.",
-                nameof(compiledComposition));
-        }
-
-        ValidateDecision(
-            identity,
-            capabilityFingerprint,
-            authoring,
-            "authoring decision");
-        ValidateDecision(
-            identity,
-            capabilityFingerprint,
-            publication,
-            "publication decision");
-        ValidateDecision(
-            identity,
-            capabilityFingerprint,
-            evidence,
-            "evidence decision");
         ValidateOutputNamingMetadata(compiledComposition.V2Details, metadataPlan.Entries);
     }
 
@@ -177,6 +76,7 @@ internal static class CapabilityPublicationCoherence
         string label)
         where TValue : struct, Enum
     {
+        ArgumentNullException.ThrowIfNull(decision);
         if (!StringComparer.Ordinal.Equals(decision.RouteId, identity.RouteId) ||
             !StringComparer.Ordinal.Equals(
                 decision.CapabilityFingerprint,
@@ -197,8 +97,8 @@ internal static class CapabilityPublicationCoherence
             return;
         }
 
-        MapBoundV2CompilationContext mapContext =
-            details.Provenance.Context as MapBoundV2CompilationContext ??
+        IPhysicalCompilationContext mapContext =
+            details.Provenance.Context as IPhysicalCompilationContext ??
             throw new ArgumentException(
                 "Typed metadata-backed output naming requires a compiled resolved map.",
                 nameof(details));
@@ -234,7 +134,7 @@ internal static class CapabilityPublicationCoherence
                 !StringComparer.Ordinal.Equals(
                     entry.SlotId,
                     inputBinding.SlotId) ||
-                !ReferenceEquals(entry.ResolvedMap, mapContext.ResolvedMap))
+                !entry.MatchesCompilationContext(mapContext))
             {
                 throw new ArgumentException(
                     $"Capability metadata plan does not retain the exact compiled output-naming binding '{requirement.MetadataBindingId}'.",

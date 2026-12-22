@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
 
@@ -21,6 +22,21 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         _ = Assert.Throws<ArgumentException>(() => new CompositionOutputBundleIntent(baseline.Admission,
             workspace.Root, "bundle", kind, additionalOutputFileNameOverride: "custom-a.bin"));
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+    }
+
+    /// <summary>Adding the footer mark keeps the names the user chose.</summary>
+    [Fact]
+    public void FooterMarkKeepsChosenNames()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionOutputBundleIntent baseline = CreateIntent(workspace.Root, "bundle", "output.bin", [], "a.bin");
+        var chosen = new CompositionOutputBundleIntent(baseline.Admission, workspace.Root, "bundle", "test-delivery",
+            "custom.bin", "custom-a.bin");
+
+        CompositionOutputBundleIntent marked = chosen.WithVendorFooter(new VendorFooterDefinition(0, "checksum32", "INX"));
+
+        Assert.Equal("custom_INX.bin", marked.OutputFileName);
+        Assert.Equal("custom-a_INX.bin", marked.AdditionalDelivery!.FileName);
     }
 
     /// <summary>Platform preflight validates the effective additional name, not merely its valid automatic suggestion.</summary>
@@ -166,23 +182,66 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         byte[][] expected = [[0xA9], [0xA8], [1], [2]];
         for (int index = 0; index < expected.Length; index++)
         {
-            GoldenAssert.AssertEqualsGolden(expected[index],
-            await GoldenFileIo.ReadAllBytesAsync(
+            Assert.Equal(expected[index], await File.ReadAllBytesAsync(
                 Path.Combine(receipt.Bundle.ResolvedDirectory, receipt.Bundle.Artifacts[index].DeliveredFileName),
-                TestContext.Current.CancellationToken), "firmware image");
+                TestContext.Current.CancellationToken));
         }
+    }
+
+    /// <summary>The locked TPFW occupies its name before source copies, including during preview.</summary>
+    [Fact]
+    public async Task PreviewReservesIntermediateBeforeAllocatingSourcesAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionOutputBundleIntent intent = CreateIntent(workspace.Root, "bundle", "output.bin",
+            ["TPFW.bin"], "output.bin", intermediate: "tpfw.bin");
+        FileSystemCompositionOutputBundleDestinationValidator validator = new();
+        CompositionOutputBundleDestinationValidation preview = validator.Validate(intent);
+        Assert.True(preview.IsValid);
+        CompositionOutputBundleIntent alias = CreateIntent(workspace.Root, "bundle", "output.bin",
+            ["TPFW.bin"], "output.bin", Path.Combine(workspace.Root, "bundle", "TPFW (2).bin"), "tpfw.bin");
+        Assert.Equal(CompositionOutputBundleValidationIssueCodes.ProtectedAlias, Assert.Single(validator.Validate(alias).Issues).Code);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+
+        CompositionOutputCommitReceipt receipt = await CreateWriter(intent).CommitBundleAsync("output.bin",
+            new byte[] { 3 }, [new("additional-delivery", "test-delivery", "output.bin", new byte[] { 2 }),
+                new("intermediate", "ab-dummy-dp", "tpfw.bin", new byte[] { 4 })], TestContext.Current.CancellationToken);
+        CompositionOutputBundleCommitReceipt bundle = Assert.IsType<CompositionOutputBundleCommitReceipt>(receipt.Bundle);
+        Assert.Equal(preview.ResolvedDirectoryPreview, bundle.ResolvedDirectory);
+        Assert.Equal(["output.bin", "output (2).bin", "tpfw.bin", "TPFW (2).bin"],
+            bundle.Artifacts.Select(static artifact => artifact.DeliveredFileName));
+        Assert.Equal([4], await File.ReadAllBytesAsync(Path.Combine(bundle.ResolvedDirectory, "tpfw.bin"), TestContext.Current.CancellationToken));
+        Assert.Equal([1], await File.ReadAllBytesAsync(Path.Combine(bundle.ResolvedDirectory, "TPFW (2).bin"), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Neither an edited primary nor an optional delivery can rename the required intermediate.</summary>
+    [Theory]
+    [InlineData("TPFW.bin", "a.bin")]
+    [InlineData("output.bin", "TPFW.bin")]
+    public void PreviewAndWriterRefuseLockedIntermediateCollision(string output, string additional)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionOutputBundleIntent intent = CreateIntent(workspace.Root, "bundle", output, [], additional, intermediate: "tpfw.bin");
+        CompositionOutputBundleDestinationValidation preview = new FileSystemCompositionOutputBundleDestinationValidator().Validate(intent);
+        Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(preview.Issues).Code);
+        CompositionPreRunRefusalException refusal = Assert.Throws<CompositionPreRunRefusalException>(() => CreateWriter(intent));
+        CompositionIssue issue = Assert.Single(refusal.Issues);
+        Assert.Equal("ab-merge.intermediate.destination-refused", issue.Code);
+        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
     }
 
     private static AtomicBundleCompositionOutputWriter CreateWriter(CompositionOutputBundleIntent intent)
     {
-        var delivery = new CompositionExecutionBundleDelivery(intent);
+        CompositionOutputBundleCommitArtifact? intermediate = intent.TpFirmwareFileName is { } name
+            ? new("intermediate", "ab-dummy-dp", name, new byte[] { 4 }) : null;
         return Assert.IsType<AtomicBundleCompositionOutputWriter>(new ProtectedCompositionDestinationProvider().Prepare(
             new CompositionExecutionDestinationRequest(true, intent.ParentDirectory, intent.OutputFileName, false,
-                [], [], null, delivery)).OutputWriter);
+                [], [], null, intent, intermediate)).OutputWriter);
     }
 
     private static CompositionOutputBundleIntent CreateIntent(string parent, string folder, string output,
-        string[] sources, string? additional = null, string? acceptedIdentity = null)
+        string[] sources, string? additional = null, string? acceptedIdentity = null, string? intermediate = null)
     {
         var host = new IsolatedBootstrapTestHost();
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
@@ -195,7 +254,8 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         CompositionAdditionalDeliveryPlan[] additionalPlans = additional is null ? [] :
             [new CompositionAdditionalDeliveryPlan("test-profile", "test-delivery", new ByteRange(0, 1), additional)];
         var preparation = new CompositionOutputPreparation(new CompositionOutputNamePreview(output, null, []),
-            additionalPlans);
+            additionalPlans)
+        { TpFirmwareFileName = intermediate };
         var admission = new CompositionOutputBundleAdmission(session, preparation,
             [.. sources.Select((name, index) => new CompositionExecutionBundleSource($"source-{index}", $"slot-{index}",
                 acceptedIdentity ?? Path.Combine(parent, $"accepted-{index}.bin"), FileStamp.FromBytes([(byte)(index + 1)]), name,

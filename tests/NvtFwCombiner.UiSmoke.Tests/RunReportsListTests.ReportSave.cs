@@ -11,14 +11,20 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises report save delivery and failure preservation.</summary>
 public sealed partial class RunReportsListTests
 {
     /// <summary>A local picker result must use the existing atomic file adapter.</summary>
-    [AvaloniaFact]
-    public async Task LocalReportSaveUsesAtomicFileStoreWithoutOpeningProviderWriteStream()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LocalReportSaveUsesAtomicFileStoreWithoutOpeningProviderWriteStream(
+        bool chinese)
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-report-atomic-success");
-        var reports = new ReportPresentationViewModel(() => ShellTextResources.For(ShellLanguage.English), static () => { });
+        ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        var reports = new ReportPresentationViewModel(
+            () => ShellTextResources.For(language), static () => { });
         string json = ReportJsonSamples.Succeeded(runId: "atomic-local");
         reports.LoadReportJson(json, "source.json");
         reports.LocalFiles = new LocalFileStore();
@@ -38,7 +44,10 @@ public sealed partial class RunReportsListTests
         await new ReportModal { DataContext = reports }.SaveReportAsync(picker);
 
         Assert.Equal(json, await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
-        Assert.Equal(reports.Text.FormatReportSavedToast("atomic-local-report.json"), reports.ReportToastText);
+        Assert.Equal(reports.Text.FormatReportSavedToast("atomic-local-report.json"),
+            reports.ReportToastText);
+        Assert.Equal(chinese ? "報告已儲存：atomic-local-report.json"
+            : "Report saved: atomic-local-report.json", reports.ReportToastText);
     }
 
     /// <summary>A failed local precommit keeps the original report file and never publishes success.</summary>
@@ -67,7 +76,7 @@ public sealed partial class RunReportsListTests
         await new ReportModal { DataContext = reports }.SaveReportAsync(picker);
 
         Assert.Equal("original", await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
-        Assert.Contains("Report save failed", reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(reports.Text.Format("ReportSaveFailedDestinationToast", "existing.json"), reports.ReportToastText);
         Assert.DoesNotContain("Report saved", reports.ReportToastText, StringComparison.Ordinal);
     }
 
@@ -92,13 +101,14 @@ public sealed partial class RunReportsListTests
         await modal.SaveReportAsync(picker);
 
         Assert.Equal(json, reports.LoadedReportJson);
-        Assert.Contains("Report save failed", reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(failure == "picker" ? reports.Text.Get("ReportSaveFailedToast")
+            : reports.Text.Format("ReportSaveFailedDestinationToast", "saved.json"), reports.ReportToastText);
         Assert.DoesNotContain("Report saved", reports.ReportToastText, StringComparison.Ordinal);
-        Assert.Contains(failure == "open" ? "denied" : failure.Replace('-', ' '), reports.ReportToastText, StringComparison.Ordinal);
+        Assert.DoesNotContain(failure == "open" ? "denied" : failure.Replace('-', ' '), reports.ReportToastText, StringComparison.Ordinal);
 
         await modal.SaveReportAsync(CreateSaveProvider("none", reports));
         Assert.Equal(reports.Text.FormatReportSavedToast("saved.json", bestEffortProviderWrite: true), reports.ReportToastText);
-        Assert.Contains("Atomic replacement is not guaranteed", reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(reports.Text.Format("ReportSavedWithCleanupWarning", "saved.json"), reports.ReportToastText);
         Assert.Equal(json, reports.LoadedReportJson);
     }
 
@@ -135,7 +145,7 @@ public sealed partial class RunReportsListTests
         ((ReportStorageProxy)picker).Call = (_, _) => { pickerCount++; return selected.Task; };
         reports.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(reports.ReportToastText) && reports.ReportToastText.StartsWith("Report saved", StringComparison.Ordinal))
+            if (args.PropertyName == nameof(reports.ReportToastText) && reports.ReportToastText == reports.Text.Format("ReportSavedWithCleanupWarning", "saved.json"))
             {
                 successObservations.Add((fileDisposed, !stream.CanWrite));
             }
@@ -172,7 +182,7 @@ public sealed partial class RunReportsListTests
         Assert.Equal(previousToast, reports.ReportToastText);
         Assert.Equal(json, reports.LoadedReportJson);
         await modal.SaveReportAsync(CreateSaveProvider("open", reports));
-        Assert.Contains("Report 儲存失敗", reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(reports.Text.Format("ReportSaveFailedDestinationToast", "saved.json"), reports.ReportToastText);
     }
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The simulated picker transfers file ownership to the actual save operation under test.")]

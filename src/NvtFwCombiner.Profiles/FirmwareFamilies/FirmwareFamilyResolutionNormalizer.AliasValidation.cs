@@ -11,11 +11,10 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         IReadOnlyList<AliasDeclaration> aliases,
         Dictionary<string, FirmwareImageMap> mapsById,
         Dictionary<string, IReadOnlyDictionary<string, FirmwareMetadataStructure>> structuresByMap,
-        Dictionary<string, FirmwareMapApplicability> mapApplicabilities,
         Dictionary<FirmwareMapFactKey, FirmwareFactApplicability> aliasApplicabilities)
     {
-        var direct = new Dictionary<FirmwareMapFactKey,
-            (FirmwareCapabilityFact Value, FirmwareFactApplicability Applicability)>();
+        Dictionary<FirmwareMapFactKey, FirmwareCapabilityFact> direct = [];
+        Dictionary<FirmwareMapFactKey, FirmwareFactApplicability> applications = [];
         for (int index = 0; index < documents.Count; index++)
         {
             FirmwareCapabilityFactDocument document = documents[index];
@@ -31,15 +30,14 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                     $"Member '{document.MemberId}' is not selected by image map '{document.MapId}'.");
             }
 
+            IReadOnlyDictionary<string, FirmwareMetadataStructure> structures = structuresByMap[document.MapId];
             FirmwareFactApplicability applicability = NormalizeFactApplicability(
-                document.Applicability,
-                structuresByMap[document.MapId],
-                $"{path}.applicability");
-            ValidateCapabilityApplicability(
-                applicability,
-                FirmwareFactApplicability.FromMap(mapApplicabilities[document.MapId]),
-                structuresByMap[document.MapId],
-                $"{path}.applicability");
+                document.Applicability, structures, $"{path}.applicability");
+            if (!FirmwareFactApplicabilityRelations.IsSatisfiable(applicability, structures))
+            {
+                throw Error($"{path}.applicability", "Capability applicability is unsatisfiable.");
+            }
+            ValidateCapabilityContainment(applicability, map, structures, $"{path}.applicability");
             FirmwareCapabilityState state = document.State switch
             {
                 "confirmed-present" => FirmwareCapabilityState.ConfirmedPresent,
@@ -53,55 +51,41 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                 state,
                 document.Reason,
                 document.EvidenceRefs);
-            var key = new FirmwareMapFactKey(
+            FirmwareMapFactKey key = new(
                 document.MemberId,
                 document.MapId,
                 FirmwareFactKind.Capability,
                 document.CapabilityFactId);
-            if (!direct.TryAdd(key, (Value: value, Applicability: applicability)))
+            if (!direct.TryAdd(key, value))
             {
                 throw Error(path, $"Duplicate direct capability fact '{DescribeKey(key)}'.");
             }
+            applications.Add(key, applicability);
         }
 
-        AliasDeclaration[] capabilityAliases =
-        [
-            .. aliases.Where(static alias => alias.TargetKey.FactKind == FirmwareFactKind.Capability),
-        ];
-        var values = direct.ToDictionary(
-            static pair => pair.Key,
-            static pair => pair.Value.Value);
-        FirmwareMapFactKey[] expected =
-        [
-            .. direct.Keys.Concat(capabilityAliases.Select(static alias => alias.TargetKey)),
-        ];
+        Dictionary<FirmwareMapFactKey, AliasDeclaration> capabilityAliases = aliases
+            .Where(static alias => alias.TargetKey.FactKind == FirmwareFactKind.Capability)
+            .ToDictionary(static alias => alias.TargetKey);
         Dictionary<FirmwareMapFactKey, ResolvedFact<FirmwareCapabilityFact>> resolved =
-            new FactAliasResolver<FirmwareCapabilityFact>(values, capabilityAliases).ResolveAll(expected);
+            ResolveFacts(direct, capabilityAliases, direct.Keys.Concat(capabilityAliases.Keys));
 
-        var applications = direct.ToDictionary(
-            static pair => pair.Key,
-            static pair => pair.Value.Applicability);
-        foreach (AliasDeclaration alias in capabilityAliases)
+        foreach (AliasDeclaration alias in capabilityAliases.Values)
         {
             applications.Add(alias.TargetKey, aliasApplicabilities[alias.TargetKey]);
         }
 
-        foreach (AliasDeclaration alias in capabilityAliases)
+        foreach (AliasDeclaration alias in capabilityAliases.Values)
         {
             FirmwareFactApplicability aliasApplicability = applications[alias.TargetKey];
-            FirmwareFactApplicability sourceApplicability = applications.TryGetValue(
-                alias.SourceKey,
-                out FirmwareFactApplicability? source)
-                ? source
-                : throw Error($"{alias.Path}.sourceCapabilityFactId", "Alias source capability fact is unresolved.");
+            FirmwareFactApplicability sourceApplicability = applications[alias.SourceKey];
             ValidateSharedPredicateStructures(
                 alias,
                 aliasApplicability,
                 sourceApplicability,
                 structuresByMap);
-            ValidateCapabilityApplicability(
+            ValidateCapabilityContainment(
                 aliasApplicability,
-                FirmwareFactApplicability.FromMap(mapApplicabilities[alias.TargetKey.MapId]),
+                mapsById[alias.TargetKey.MapId],
                 structuresByMap[alias.TargetKey.MapId],
                 $"{alias.Path}.applicability");
             if (!FirmwareFactApplicabilityRelations.IsContainedBy(
@@ -126,18 +110,14 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         return bindings;
     }
 
-    private static void ValidateCapabilityApplicability(
+    private static void ValidateCapabilityContainment(
         FirmwareFactApplicability applicability,
-        FirmwareFactApplicability mapApplicability,
+        FirmwareImageMap map,
         IReadOnlyDictionary<string, FirmwareMetadataStructure> structures,
         string path)
     {
-        if (!FirmwareFactApplicabilityRelations.IsSatisfiable(applicability, structures))
-        {
-            throw Error(path, "Capability applicability is unsatisfiable.");
-        }
-
-        if (!FirmwareFactApplicabilityRelations.IsContainedBy(applicability, mapApplicability, structures))
+        if (!FirmwareFactApplicabilityRelations.IsContainedBy(
+                applicability, FirmwareFactApplicability.FromMap(map.Applicability), structures))
         {
             throw Error(path, "Capability applicability is not contained by its image map.");
         }
@@ -203,13 +183,12 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         IReadOnlyDictionary<string, MapInput> mapsById,
         IReadOnlyDictionary<FirmwareMapFactKey, ResolvedFact<FirmwareMetadataSet>> metadata)
     {
-        var aliasesByTarget = aliases.ToDictionary(static alias => alias.TargetKey);
         var dependencies = aliases.ToDictionary(
             static alias => alias.TargetKey,
             static _ => new List<FirmwareMapFactKey>());
         foreach (AliasDeclaration alias in aliases)
         {
-            if (aliasesByTarget.ContainsKey(alias.SourceKey))
+            if (dependencies.ContainsKey(alias.SourceKey))
             {
                 dependencies[alias.TargetKey].Add(alias.SourceKey);
             }
@@ -223,7 +202,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                     predicate.MetadataStructureId,
                     mapsById,
                     metadata);
-                if (aliasesByTarget.ContainsKey(metadataKey))
+                if (dependencies.ContainsKey(metadataKey))
                 {
                     dependencies[alias.TargetKey].Add(metadataKey);
                 }
@@ -245,24 +224,11 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         IReadOnlyDictionary<string, MapInput> mapsById,
         IReadOnlyDictionary<FirmwareMapFactKey, ResolvedFact<FirmwareMetadataSet>> metadata)
     {
-        MapInput map = mapsById[mapId];
-        FirmwareMapFactKey[] matches =
-        [
-            .. map.Document.MetadataSetIds
-                .Select(factId => new FirmwareMapFactKey(memberId, mapId, FirmwareFactKind.MetadataSet, factId))
-                .Where(key => metadata[key].Value.Structures.Any(structure =>
-                    StringComparer.Ordinal.Equals(structure.StructureId, structureId))),
-        ];
-        return matches.Length switch
-        {
-            1 => matches[0],
-            0 => throw Error(
-                "factAliases",
-                $"Metadata structure '{structureId}' is not selected by map '{mapId}' for member '{memberId}'."),
-            _ => throw Error(
-                "factAliases",
-                $"Metadata structure '{structureId}' is ambiguously selected by map '{mapId}' for member '{memberId}'."),
-        };
+        // MaterializeStructuresByMap guarantees uniqueness and NormalizePredicate resolved this structure.
+        return mapsById[mapId].Document.MetadataSetIds
+            .Select(factId => new FirmwareMapFactKey(memberId, mapId, FirmwareFactKind.MetadataSet, factId))
+            .First(key => metadata[key].Value.Structures.Any(structure =>
+                StringComparer.Ordinal.Equals(structure.StructureId, structureId)));
     }
 
     private static void EnsureAllRegionSetsAreBound(

@@ -12,8 +12,9 @@ public sealed class ConfidentialReferenceTestDataTests
     [Fact]
     public void PrivateHeldCanonicalProvenanceRetainsPublicIntegrityIdentity()
     {
-        (_, JsonElement artifact) = ConfidentialReferenceTestData.FindPrivateHeldArtifact();
-        using JsonDocument manifest = ConfidentialReferenceTestData.OpenPublicManifest();
+        (_, JsonElement artifact) = PrivateHeldArtifact();
+        using var manifest = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(
+            "docs", "references", "confidential-references.json")));
         JsonElement entry = manifest.RootElement.GetProperty("entries").EnumerateArray().Single(
             static item => item.GetProperty("id").GetString() == "golden-provenance-nt51951-ctrlram-fw2.0.0");
 
@@ -30,11 +31,11 @@ public sealed class ConfidentialReferenceTestDataTests
             Assert.Skip("confidential golden not executed");
         }
 
-        (string caseId, JsonElement artifact) = ConfidentialReferenceTestData.FindPrivateHeldArtifact();
+        (string caseId, JsonElement artifact) = PrivateHeldArtifact();
         string path = CanonicalGoldenTestData.ArtifactPath(artifact, caseId);
         Assert.Equal(artifact.GetProperty("size").GetInt64(), new FileInfo(path).Length);
         Assert.Equal(artifact.GetProperty("sha256").GetString(),
-            Convert.ToHexStringLower(SHA256.HashData(GoldenFileIo.ReadAllBytes(path))));
+            Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))));
     }
 
     /// <summary>Private storage cannot remove an input or expected output from execution.</summary>
@@ -91,116 +92,29 @@ public sealed class ConfidentialReferenceTestDataTests
             ConfidentialReferenceTestData.ReadVerifiedBytes(digest, workspace.Root));
     }
 
-    /// <summary>A held reference is selected by its SHA-256 file name and returns verified bytes.</summary>
-    [Fact]
-    public void HeldDirectoryReturnsVerifiedBytes()
+    private static (string CaseId, JsonElement Artifact) PrivateHeldArtifact()
     {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-match");
-        byte[] expected = Encoding.UTF8.GetBytes("synthetic held reference");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(expected));
-        _ = workspace.Write($"docs/references/ci-held/{digest}", expected);
+        using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(
+            CanonicalGoldenTestData.Root, "manifest.json")));
+        foreach (JsonElement entry in inventory.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.PathFromRelative(
+                CanonicalGoldenTestData.Root, entry.GetProperty("manifestPath").GetString()!)));
+            if (!document.RootElement.TryGetProperty("artifacts", out JsonElement artifacts) ||
+                !artifacts.EnumerateArray().Any(artifact => CanonicalGoldenTestData.IsPrivateReference(
+                    artifact, document.RootElement.GetProperty("caseId").GetString())))
+            {
+                continue;
+            }
 
-        Assert.Equal(expected, ConfidentialReferenceTestData.ReadVerifiedHeldBytes(
-            digest.ToUpperInvariant(), Path.Combine(workspace.Root, "docs", "references", "ci-held")));
-    }
+            JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
+                document.RootElement.GetProperty("workflow").GetString()!,
+                document.RootElement.GetProperty("caseId").GetString()!);
+            string caseId = document.RootElement.GetProperty("caseId").GetString()!;
+            return (caseId, goldenCase.GetProperty("artifacts").EnumerateArray()
+                .Single(artifact => CanonicalGoldenTestData.IsPrivateReference(artifact, caseId)).Clone());
+        }
 
-    /// <summary>Changed held bytes fail the digest check, even when the file name matches.</summary>
-    [Fact]
-    public void HeldDirectoryRejectsDriftedBytes()
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-drift");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("synthetic held reference")));
-        _ = workspace.Write($"docs/references/ci-held/{digest}", Encoding.UTF8.GetBytes("drifted"));
-
-        _ = Assert.Throws<InvalidDataException>(() => ConfidentialReferenceTestData.ReadVerifiedHeldBytes(
-            digest, Path.Combine(workspace.Root, "docs", "references", "ci-held")));
-    }
-
-    /// <summary>A held file name that is not a SHA-256 cannot select a path.</summary>
-    [Theory]
-    [InlineData("../outside")]
-    [InlineData("not-a-digest")]
-    [InlineData("")]
-    public void HeldDirectoryRejectsNonDigestNames(string name)
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-name");
-
-        _ = Assert.ThrowsAny<ArgumentException>(() => ConfidentialReferenceTestData.ReadVerifiedHeldBytes(
-            name, Path.Combine(workspace.Root, "docs", "references", "ci-held")));
-    }
-
-    /// <summary>A missing held file is an error, not an empty result.</summary>
-    [Fact]
-    public void HeldDirectoryMissingFileThrows()
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-missing");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("absent")));
-        _ = workspace.Write("docs/references/ci-held/placeholder", Encoding.UTF8.GetBytes("other"));
-
-        _ = Assert.ThrowsAny<IOException>(() => ConfidentialReferenceTestData.ReadVerifiedHeldBytes(
-            digest, Path.Combine(workspace.Root, "docs", "references", "ci-held")));
-    }
-
-    /// <summary>The held directory is read first, so a drifted private inventory is never reached.</summary>
-    [Fact]
-    public void HeldReferenceWinsOverPrivateInventory()
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-first");
-        byte[] expected = Encoding.UTF8.GetBytes("synthetic reference");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(expected));
-        _ = workspace.Write($"docs/references/ci-held/{digest}", expected);
-        _ = workspace.Write("nfc/references/synthetic/reference.dat", Encoding.UTF8.GetBytes("drifted"));
-        _ = workspace.Write("nfc/references/SHA256SUMS",
-            Encoding.UTF8.GetBytes($"{digest}  synthetic/reference.dat\n"));
-
-        Assert.Equal(expected, ConfidentialReferenceTestData.ReadVerifiedBytesFromSources(
-            digest, Path.Combine(workspace.Root, "docs", "references", "ci-held"), workspace.Root));
-    }
-
-    /// <summary>A reference absent from the held directory is read from the private inventory.</summary>
-    [Fact]
-    public void HeldMissFallsBackToPrivateInventory()
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-miss");
-        byte[] expected = Encoding.UTF8.GetBytes("synthetic reference");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(expected));
-        _ = workspace.Write("docs/references/ci-held/placeholder", Encoding.UTF8.GetBytes("other"));
-        _ = workspace.Write("nfc/references/synthetic/reference.dat", expected);
-        _ = workspace.Write("nfc/references/SHA256SUMS",
-            Encoding.UTF8.GetBytes($"{digest}  synthetic/reference.dat\n"));
-
-        Assert.Equal(expected, ConfidentialReferenceTestData.ReadVerifiedBytesFromSources(
-            digest, Path.Combine(workspace.Root, "docs", "references", "ci-held"), workspace.Root));
-    }
-
-    /// <summary>A drifted held file fails closed and does not fall back to the private inventory.</summary>
-    [Fact]
-    public void DriftedHeldReferenceDoesNotFallBackToPrivateInventory()
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-drift-no-fallback");
-        byte[] expected = Encoding.UTF8.GetBytes("synthetic reference");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(expected));
-        _ = workspace.Write($"docs/references/ci-held/{digest}", Encoding.UTF8.GetBytes("drifted"));
-        _ = workspace.Write("nfc/references/synthetic/reference.dat", expected);
-        _ = workspace.Write("nfc/references/SHA256SUMS",
-            Encoding.UTF8.GetBytes($"{digest}  synthetic/reference.dat\n"));
-
-        _ = Assert.Throws<InvalidDataException>(() => ConfidentialReferenceTestData.ReadVerifiedBytesFromSources(
-            digest, Path.Combine(workspace.Root, "docs", "references", "ci-held"), workspace.Root));
-    }
-
-    /// <summary>A held miss with no private root, or a blank one, is a configuration error.</summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void HeldMissWithoutPrivateRootThrows(string? privateRoot)
-    {
-        using var workspace = TempWorkspace.Create("confidential-reference-held-miss-no-root");
-        string digest = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes("absent")));
-        _ = workspace.Write("docs/references/ci-held/placeholder", Encoding.UTF8.GetBytes("other"));
-
-        _ = Assert.Throws<InvalidOperationException>(() => ConfidentialReferenceTestData.ReadVerifiedBytesFromSources(
-            digest, Path.Combine(workspace.Root, "docs", "references", "ci-held"), privateRoot));
+        throw new InvalidDataException("Private-held canonical provenance was not declared.");
     }
 }

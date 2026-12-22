@@ -25,6 +25,10 @@ metadata projection, or readiness owner. Historical migration sections below
 remain evidence for #176/#194 and do not authorize a terminal compatibility
 path.
 
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
+
 ## Context
 
 The `0.10.x` architecture requires each artifact or part to declare a metadata

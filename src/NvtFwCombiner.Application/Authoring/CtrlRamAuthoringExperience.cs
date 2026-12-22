@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
@@ -126,7 +127,7 @@ internal sealed partial class CtrlRamAuthoringExperience :
             CtrlRamBaseInspection inspection = _artifactClassification.ResolveCtrlRamBase(
                 icId, null, reference, firmwareVersionEdit, _adapter);
             baseInspection = inspection;
-            if (inspection.Issues.Count != 0)
+            if (inspection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
             {
                 acceptedSession = null;
                 issues = inspection.Issues;
@@ -144,6 +145,13 @@ internal sealed partial class CtrlRamAuthoringExperience :
         {
             acceptedSession = null;
             issues = compilation.Issues;
+            return false;
+        }
+        if (!resolved.ExecutionAdmitted)
+        {
+            acceptedSession = null;
+            issues = [new CompositionIssue(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted,
+                "CtrlRAM session preparation requires an executable compilation.")];
             return false;
         }
 
@@ -200,27 +208,8 @@ internal sealed partial class CtrlRamAuthoringExperience :
             issues = [new(AuthoringSessionIssueCodes.StaleInspection, "The catalog changed between Base classification and compilation.")];
             return false;
         }
-        AuthoringSessionTransitionResult activated = session.Activate(catalog);
-        if (!activated.Succeeded)
-        {
-            acceptedSession = activated.Snapshot;
-            issues = [new CompositionIssue(
-                activated.Issue!.Code,
-                activated.Issue.Message,
-                activated.Issue.Subject)];
-            return false;
-        }
-
-        AuthoringSessionTransitionResult drafted = session.SetDraft(firmwareVersionEdit);
-        if (!drafted.Succeeded)
-        {
-            acceptedSession = null;
-            issues = [new CompositionIssue(drafted.Issue!.Code, drafted.Issue.Message)];
-            return false;
-        }
-
         AuthoringSlotInspectionBatchStartResult started =
-            session.BeginSlotFileInspections(pathsByDefinition);
+            session.BeginCtrlRamInspections(catalog, firmwareVersionEdit, pathsByDefinition);
         if (!started.Succeeded)
         {
             acceptedSession = started.Snapshot;
@@ -236,13 +225,16 @@ internal sealed partial class CtrlRamAuthoringExperience :
                 resolved,
                 started.Snapshot!.AuthoringRevision,
                 sourcesByAddressSpace,
-                pathsByAddressSpace);
+                pathsByAddressSpace, selectedSlotIds: null, pair: null, baseInspection);
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
                 catalog,
                 started.Leases,
                 statuses.Values.ToDictionary(
                     static status => status.SlotId,
+                    status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                        baseInspection is not null && status.Inspection is not null
+                        ? RetainCtrlRamTpSvn(status, baseInspection) : status,
                     StringComparer.Ordinal));
         acceptedSession = completed.Snapshot;
         issues =

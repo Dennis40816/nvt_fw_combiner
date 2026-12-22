@@ -7,6 +7,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 /// <summary>Owns shared workflow-context and selected-firmware prompt presentation.</summary>
 internal sealed partial class WorkflowSessionPresentationViewModel : ObservableObject
 {
+    internal SelectedFileChangePresentation SelectedFileChanges { get; }
+
     private readonly PresentationCompositionServices _compositionServices;
     private readonly Action<WorkflowContextSelection> _applyWorkflowContext;
     private readonly MergePresentationViewModel _merge;
@@ -49,8 +51,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
         AcceptFirmwareIcMismatchCommand = new RelayCommand(AcceptFirmwareIcMismatch);
         DismissFirmwareIcMismatchCommand = new RelayCommand(DismissFirmwareIcMismatch);
         AcceptFirmwareNumberMismatchCommand = new RelayCommand(AcceptFirmwareNumberMismatch);
-        DismissFirmwareNumberMismatchCommand = new RelayCommand(DismissFirmwareNumberMismatch);
-        ClearSlotFileCommand = new AsyncRelayCommand<string>(ClearSlotFileFromCommandAsync);
+        DismissFirmwareNumberMismatchCommand = new RelayCommand(InvalidateFirmwareNumberMismatch);
+        SelectedFileChanges = new SelectedFileChangePresentation(this, InspectionSlots, textProvider, showToast);
+        ClearSlotFileCommand = new AsyncRelayCommand<string>(slotId =>
+            string.IsNullOrWhiteSpace(slotId) ? Task.CompletedTask : ClearSlotFileAsync(slotId));
     }
 
     public ShellTextResources Text => _textProvider();
@@ -61,7 +65,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
 
     internal bool IsRefreshingFirmwareInspectionContext { get; set; }
 
-    private WorkflowInspectionContext? ActiveInspectionContext =>
+    internal WorkflowInspectionContext? ActiveInspectionContext =>
         _stateBindings.SelectedPage() switch
         {
             ShellPage.Merge => InspectionContext(WorkflowInspectionOwner.Merge),
@@ -77,8 +81,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
             : _replace.SelectedReplaceMode);
     }
 
-    private FirmwareSlotViewModel MergeDpSlot => _merge.MergeDpSlot;
-
     private FirmwareSlotViewModel MergeTpSlot => _merge.MergeTpSlot;
 
     private FirmwareSlotViewModel ReplaceBaseSlot => _replace.ReplaceBaseSlot;
@@ -89,56 +91,34 @@ internal sealed partial class WorkflowSessionPresentationViewModel : ObservableO
 
     private IEnumerable<FirmwareSlotViewModel> AbMergeSlots => _merge.AbMergeSlots;
 
-    private IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId =>
+    internal IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId =>
         _merge.AbMergeAddressSpaceBySlotId;
 
     internal void ApplyLanguageChanged()
     {
         DeviceContextRefreshSummary = Text.DeviceContextStatus;
-        RelocalizeFirmwareFacts();
-        RelocalizeInputInspection();
+        RelocalizeInspections();
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Text)));
+        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(FirmwareMismatchNotice)));
         PresentationObserver.Invoke(PublishFullWorkflowContext);
     }
 
-    private void RelocalizeFirmwareFacts()
+    private void RelocalizeInspections()
     {
-        foreach (FirmwareSlotViewModel slot in _merge.MergeSlots
-                     .Concat(_merge.AbMergeSlots)
-                     .Concat(_replace.ReplaceSlots)
-                     .Append(_replace.ReplaceBaseSlot)
-                     .Distinct())
+        foreach (FirmwareSlotViewModel slot in MergeSlots.Concat(AbMergeSlots).Concat(ReplaceSlots).Append(ReplaceBaseSlot).Distinct())
         {
-            if (slot.CurrentInspectionProjection is not { } inspection ||
-                !FirmwareInspectionProjection.SupportsFacts(slot, inspection))
+            if (slot.CurrentInspectionProjection is { } inspection && FirmwareInspectionProjection.SupportsFacts(slot, inspection))
             {
-                continue;
+                slot.RelocalizeFirmwareFacts(FirmwareInspectionProjection.GetFirmwareFacts(slot, inspection, Text));
             }
 
-            slot.RelocalizeFirmwareFacts(FirmwareInspectionProjection.GetFirmwareFacts(slot, inspection, Text));
-        }
-    }
-
-    private void RelocalizeInputInspection()
-    {
-        foreach (FirmwareSlotViewModel slot in _merge.MergeSlots
-                     .Concat(_merge.AbMergeSlots)
-                     .Concat(_replace.ReplaceSlots)
-                     .Concat([_replace.ReplaceBaseSlot])
-                     .Distinct())
-        {
-            if (slot.CurrentInspectionProjection is not { } projected)
-            {
-                continue;
-            }
-
-            if (projected.AuthoringCompilationIssues.Count > 0)
-            {
-                FirmwareInspectionProjection.ApplyAuthoringIssues(slot, projected.AuthoringCompilationIssues, Text);
-            }
-            else if (projected.InputSlotStatus is { } status)
+            if (slot.InputIssueStatus is { } status)
             {
                 FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
+            }
+            else if (slot.InputAuthoringIssues.Count > 0)
+            {
+                FirmwareInspectionProjection.ApplyAuthoringIssues(slot, slot.InputAuthoringIssues, Text);
             }
         }
     }

@@ -16,24 +16,24 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
         _compositionServices = compositionServices ??
             throw new ArgumentNullException(nameof(compositionServices));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
+        Issues = new MergeIssuePresentationViewModel(this);
         _firmwareInspection = _compositionServices.FirmwareInspection;
-        InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode, GeneralReplaceMode);
+        InspectionLifecycles = new(NotifyCommandStateChanged, string.Empty, CtrlRamReplaceMode);
         ShowReplaceSelectionCommand = new RelayCommand(ShowReplaceSelection);
         CloseReplaceSelectionCommand = new RelayCommand(CloseReplaceSelection);
-        AddGeneralReplaceMappingCommand = new RelayCommand(AddGeneralReplaceMapping);
-        PreviewReplaceCommand = new AsyncRelayCommand(
-            PreviewReplaceAsync,
-            CanRunReplace);
+        PreviewReplaceCommand = new AsyncRelayCommand(PreviewReplaceAsync, CanRunReplace);
         BuildReplaceCommand = new AsyncRelayCommand(
             RequestBuildFromCommandAsync,
             () => CanBuildReplace);
-        SelectCtrlRamFirmwareVersionPreserveCommand = new RelayCommand(SelectCtrlRamFirmwareVersionPreserve);
-        SelectCtrlRamFirmwareVersionEditCommand = new RelayCommand(SelectCtrlRamFirmwareVersionEdit);
+        SelectCtrlRamFirmwareVersionPreserveCommand = new RelayCommand(() => SelectCtrlRamFirmwareVersion(edit: false));
+        SelectCtrlRamFirmwareVersionEditCommand = new RelayCommand(() => SelectCtrlRamFirmwareVersion(edit: true));
         CloseCtrlRamFirmwareVersionCommand = new RelayCommand(CloseCtrlRamFirmwareVersionModal);
     }
 
     /// <summary>Gets the current localized text used by Replace-only presentation.</summary>
     public ShellTextResources Text => _stateBindings.Text();
+
+    public MergeIssuePresentationViewModel Issues { get; }
 
     public IRelayCommand ShowReplaceSelectionCommand { get; }
 
@@ -42,18 +42,13 @@ internal sealed partial class ReplacePresentationViewModel : ObservableObject
     internal void ApplyLanguageChanged()
     {
         ApplyFirmwareSlotText();
+        StandardVersionEditor?.ApplyText(Text);
         foreach (FirmwareSlotGroupViewModel group in ReplaceSlotGroups)
         {
             group.ApplyText(Text);
         }
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));
         ResetReplaceInputSelectionReadiness();
-        foreach (GeneralReplaceMappingViewModel mapping in GeneralReplaceMappings)
-        {
-            mapping.SetFileSelectionAvailability(
-                mapping.CanSelectFile,
-                Text.FirmwareSlotPendingFactDetail);
-        }
         RelocalizeReplaceMemoryMapState();
         OnPropertyChanged(nameof(Text));
         PublishFullContext();

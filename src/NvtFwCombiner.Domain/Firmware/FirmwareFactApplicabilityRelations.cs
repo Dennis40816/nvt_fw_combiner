@@ -223,18 +223,15 @@ internal static class FirmwareFactApplicabilityRelations
 
         internal static bool IsContainedBy(FieldConstraint? candidate, FieldConstraint container)
         {
-            ArgumentNullException.ThrowIfNull(container);
-            return container.IsSatisfiable &&
-                (candidate is null
-                    ? container.IsTautology
-                    : candidate.IsSatisfiable &&
-                        candidate.DomainCardinality == container.DomainCardinality &&
-                        (candidate._positive is { } candidatePositive
-                            ? candidatePositive
-                                .Where(value => !candidate._excluded.Contains(value))
-                                .All(container.Allows)
-                            : container._positive is null &&
-                                container._excluded.IsSubsetOf(candidate._excluded)));
+            return candidate is null
+                ? container.IsTautology
+                : candidate.DomainCardinality == container.DomainCardinality &&
+                    (candidate._positive is { } candidatePositive
+                        ? candidatePositive
+                            .Where(value => !candidate._excluded.Contains(value))
+                            .All(container.Allows)
+                        : container._positive is null &&
+                            container._excluded.IsSubsetOf(candidate._excluded));
         }
 
         internal static bool Overlaps(FieldConstraint? left, FieldConstraint? right)

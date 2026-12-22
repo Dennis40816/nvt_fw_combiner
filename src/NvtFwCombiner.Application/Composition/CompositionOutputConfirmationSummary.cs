@@ -1,7 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -36,6 +35,9 @@ public sealed record CompositionOutputConfirmationSummary(
     CompositionOutputFormatSummary? Format, IReadOnlyList<CompositionOutputInputSummary> Inputs,
     bool HasGeneratedInputs)
 {
+    /// <summary>The exact authoring issue publication accepted for this confirmation; null means not recorded.</summary>
+    public CompositionIssueSnapshot? IssueSnapshot { get; internal init; }
+
     /// <summary>Physical map captured from compilation; logical-output compositions deliberately have no map.</summary>
     public CompositionOutputFlashMapSummary? FlashMap { get; init; }
 
@@ -49,44 +51,42 @@ public sealed record CompositionOutputConfirmationSummary(
 internal static class CompositionOutputConfirmationProjector
 {
     internal static CompositionOutputConfirmationSummary Create(ActiveSessionSnapshot session,
-        ICompositionArtifactIdentityPolicy identityPolicy, AbMergeFormatSelection? format,
-        CompositionOutputPreparation output)
+        IReadOnlyList<CompositionOutputBundleSourceSummary> logicalSources, bool hasGeneratedInputs,
+        AbMergeFormatSelection? format, CompositionIssueSnapshot? issues)
     {
         ResolvedCapability capability = session.ExactCapability ??
             throw new InvalidOperationException("Confirmation requires an exact accepted capability.");
         CompiledComposition compiled = capability.CompiledComposition;
-        var inputs = new List<CompositionOutputInputSummary>();
-        bool generated = output.OutputName.Issues.Any(static issue => issue.Code == "output-naming.dummy-dp");
-        foreach (CompositionOutputBundleSourceCandidate candidate in CompositionOutputBundleSourcePlanner.CreateCandidates(session))
+        List<CompositionOutputInputSummary> inputs = [];
+        foreach (CompositionOutputBundleSourceSummary candidate in logicalSources)
         {
-            if (VirtualArtifactLocator.IsVirtual(candidate.ArtifactLocator)) { generated |= capability.GeneralExecutionPlan is null; continue; }
             AuthoringInputSlotStatus? status = session.InputSlotStatuses.SingleOrDefault(input =>
                 input.AddressSpaceId == candidate.BindingId);
             IReadOnlyList<long> expected = status?.Inspection?.ExpectedOuterLengths ?? [];
             inputs.Add(new(candidate.BindingId, candidate.SlotId,
-                identityPolicy.Resolve(candidate.ArtifactLocator).OriginalFileName, candidate.FileStamp.AcceptedLength,
+                candidate.OriginalFileName, candidate.Size,
                 Array.AsReadOnly(expected.ToArray()),
                 AbMergeAuthoringExperience.ProjectEventBufferFormat(candidate.BindingId, format),
                 status?.InspectionLifecycle, status?.InspectionIssueCode)
             {
-                Sha256 = candidate.FileStamp.Sha256,
+                Sha256 = candidate.Sha256,
                 Inspection = status?.Inspection,
                 InspectionAdvisories = Array.AsReadOnly(status?.InspectionAdvisories.ToArray() ?? []),
             });
         }
         return new(capability.Identity.IcId, session.WorkflowId,
-            compiled.V2Details.Provenance.Context is MapBoundV2CompilationContext map ? map.ResolvedMap.TopologySelection : null,
+            compiled.V2Details.Provenance.Context is IPhysicalCompilationContext map ? map.TopologySelection : null,
             compiled.Plan.AddressSpaces.Single(space => space.AddressSpaceId == compiled.Plan.OutputSpaceId).Length,
             format is null ? null : new(format.FormatId, format.DisplayName,
                 format.ConfigurationGeneration, format.ConfigurationSourceSha256),
-            Array.AsReadOnly(inputs.ToArray()), generated)
+            Array.AsReadOnly(inputs.ToArray()), hasGeneratedInputs)
         {
-            FlashMap = compiled.V2Details.Provenance.Context is MapBoundV2CompilationContext physical
-                ? new(physical.ResolvedMap.ImageMap.MapId, physical.ResolvedMap.DisplayName) : null,
-            TopologyRequirement = compiled.V2Details.Provenance.Context is MapBoundV2CompilationContext context
-                ? context.ResolvedMap.ImageMap.Applicability.TopologyRequirement : null,
-            IcNumber = capability.CtrlRamExecutionPlan?.IcNumberSelection ??
-                capability.GeneralExecutionPlan?.IcNumberSelection,
+            IssueSnapshot = issues,
+            FlashMap = compiled.V2Details.Provenance.Context is IPhysicalCompilationContext physical
+                ? new(physical.MapId, physical.DisplayName) : null,
+            TopologyRequirement = compiled.V2Details.Provenance.Context is IPhysicalCompilationContext context
+                ? context.TopologyRequirement : null,
+            IcNumber = capability.CtrlRamExecutionPlan?.IcNumberSelection,
         };
     }
 }

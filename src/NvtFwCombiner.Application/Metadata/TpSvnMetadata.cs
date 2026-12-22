@@ -1,3 +1,4 @@
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Metadata;
@@ -119,6 +120,18 @@ public sealed class TpSvnObservation
         : Array.TrueForAll(_raw, static value => value == 0) ? TpSvnAnomaly.NotStamped
         : TpSvnAnomaly.None;
 
+    /// <summary>Stable non-blocking diagnostic identity of the already decoded anomaly.</summary>
+    public string? IssueCode => Anomaly switch
+    {
+        TpSvnAnomaly.None => null,
+        TpSvnAnomaly.UndefinedFlagBits => "metadata.tp-svn.undefined-flag-bits",
+        TpSvnAnomaly.NotStamped => "metadata.tp-svn.not-stamped",
+        _ => throw new InvalidOperationException("Unknown TP SVN anomaly."),
+    };
+
+    /// <summary>Owner-defined TP SVN anomalies have warning severity and never block Build.</summary>
+    public string? Severity => Anomaly == TpSvnAnomaly.None ? null : CompositionIssueSeverity.Warning;
+
     internal bool IsSameStamp(TpSvnObservation other)
     {
         return StringComparer.Ordinal.Equals(StructureId, other.StructureId) &&
@@ -141,7 +154,8 @@ public sealed class TpSvnObservation
 public static class TpSvnMetadataProjector
 {
     /// <summary>Returns the stamp of <paramref name="spaceId"/>, or null when it is undeclared or unreadable.</summary>
-    public static TpSvnObservation? Read(ResolvedMetadataPlan plan, string spaceId, ReadOnlyMemory<byte> image)
+    public static TpSvnObservation? Read(ResolvedMetadataPlan plan, string spaceId, ReadOnlyMemory<byte> image,
+        MetadataInspectionSnapshot? inspection = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentException.ThrowIfNullOrWhiteSpace(spaceId);
@@ -168,20 +182,16 @@ public static class TpSvnMetadataProjector
         }
 
         MetadataPlanEntry entry = entries[0];
-        if (image.Length > entry.ResolvedMap.CapacityBytes ||
+        if (image.Length > entry.ImageMap.CapacityBytes ||
             !StringComparer.Ordinal.Equals(entry.SpaceId, entry.StructureDefinition.ArtifactBindingId))
         {
             return null;
         }
 
-        var inputs = new FirmwareMapResolutionInputs(entry.MemberId, entry.ResolvedMap.ModeId,
-            entry.ResolvedMap.CapacityBytes, requestedTopology: null,
-            [new FirmwareArtifactPayload(entry.SpaceId, image.Span)]);
-        FirmwareResolvedMetadataStructure? resolved = entry.FamilyDefinition.ResolveMetadataStructure(
-            entry.ImageMap.MapId, entry.StructureDefinition.StructureId, inputs).Resolved;
+        FirmwareResolvedMetadataStructure? resolved = plan.ReadSource(entry, image, inspection);
         return resolved is not null &&
-            TryReadBytes(resolved.DecodedStructure, TpSvnMetadataContract.FlagsFieldId, 1, out byte[] flags) &&
-            TryReadBytes(resolved.DecodedStructure, TpSvnMetadataContract.RevisionFieldId, 3, out byte[] revision)
+            resolved.DecodedStructure.TryReadBytes(TpSvnMetadataContract.FlagsFieldId, 1, out ReadOnlySpan<byte> flags) &&
+            resolved.DecodedStructure.TryReadBytes(TpSvnMetadataContract.RevisionFieldId, 3, out ReadOnlySpan<byte> revision)
                 ? new TpSvnObservation(entry.StructureDefinition.StructureId,
                     resolved.LocatorOutcome.ResolvedRange, [.. flags, .. revision])
                 : null;
@@ -189,7 +199,7 @@ public static class TpSvnMetadataProjector
 
     /// <summary>
     /// Returns the stamp only when every candidate plan resolves the same structure, range and bytes
-    /// from the same capture (TP-only consensus); any missing or disagreeing candidate yields null.
+    /// from the same capture (agreement across all declared maps); any missing or disagreeing candidate yields null.
     /// </summary>
     internal static TpSvnObservation? ReadConsensus(
         IReadOnlyList<ResolvedMetadataPlan> plans, string spaceId, ReadOnlyMemory<byte> image)
@@ -208,21 +218,5 @@ public static class TpSvnMetadataProjector
         }
 
         return first;
-    }
-
-    private static bool TryReadBytes(
-        FirmwareDecodedMetadataStructure decoded, string fieldId, int length, out byte[] bytes)
-    {
-        bytes = [];
-        FirmwareDecodedMetadataFact? fact = decoded.Facts.SingleOrDefault(candidate =>
-            StringComparer.Ordinal.Equals(candidate.FieldId, fieldId));
-        if (fact?.Value is not { Kind: FirmwareMetadataValueKind.Bytes, BytesValue: { } value } ||
-            value.Length != length)
-        {
-            return false;
-        }
-
-        bytes = Convert.FromHexString(value.Hex);
-        return true;
     }
 }

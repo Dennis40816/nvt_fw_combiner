@@ -1,6 +1,6 @@
 # ADR 0005: Model Replace personas and General layouts as authoring policies
 
-- Status: Accepted for repository bootstrap
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted for repository bootstrap
 - Date: 2026-06-25
 - Amended: 2026-07-29 for canonical LDC terminology
 - Amended: 2026-09-21 for the owner-approved 1.1.10 DP Replace retirement

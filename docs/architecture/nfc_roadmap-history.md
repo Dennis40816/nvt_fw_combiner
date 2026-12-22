@@ -585,7 +585,7 @@ this is not an exhaustive codebase, security or firmware certification.
 | Health area | Evidence and disposition |
 | --- | --- |
 | Layer boundaries | [Presentation boundary](../../tests/NvtFwCombiner.Architecture.Tests/RepositoryBoundaryTests.PresentationStructure.cs) and [Desktop wiring](../../tests/NvtFwCombiner.Architecture.Tests/RepositoryBoundaryTests.DesktopHostConvergence.cs) already enforce the distinction. No new dependency framework is justified. |
-| UI maintenance | [MemoryCoverageBar](../../src/NvtFwCombiner.Presentation.Avalonia/Views/MemoryCoverageBar.cs) concentrates lifecycle, pointer/keyboard, animation and popup geometry. Preserve its single owner and behavioral coverage; consider extraction only with a concrete independent responsibility, not a cosmetic file split. |
+| UI maintenance | `MemoryCoverageBar` (since removed) concentrates lifecycle, pointer/keyboard, animation and popup geometry. Preserve its single owner and behavioral coverage; consider extraction only with a concrete independent responsibility, not a cosmetic file split. |
 | Test maintenance | Source-text counts in [the soft-lift contracts](../../tests/NvtFwCombiner.UiSmoke.Tests/XamlControlStyleContractTests.MemoryCoverageInteraction.cs) coexist with real control/geometry tests. The counts are a maintenance risk, not proof of missing behavior coverage. Evaluate redundant assertions in the existing `1.1.6` minimality work, preserving unique contracts. |
 | Document drift | `SPEC.md` still labels `1.1.3` release gates pending and DP Replace retirement owner-unallocated, while this roadmap records release/retirement decisions. Reconcile through the existing `1.1.6` document work; do not treat those stale status statements as new authority or change firmware contracts here. |
 
@@ -729,14 +729,14 @@ declaration in one package does not overturn that owner direction.
 | NT51923/26 | Same Standard family container, but no explicit Perfect/shared-fact relationship in that definition; distinct CtrlRAM families. | A common container or similar addresses alone does not prove complete equivalence. Identify the actually shared facts before consolidation. |
 | NT51950/51 | Standard declares the TP overlay as a shared fact; DP-container/map variants and other workflows retain distinct identities. | Reuse the common TP fact, not an inferred whole-map Perfect relationship. Keep the pending Desay variant distinct. |
 
-Decisive evidence: the [normalized 19/29/32 family](../../profiles/built-in/nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json)
-has the Perfect declaration (the audit loaded it through DP Replace; 1.1.10 relocates identical bytes to a neutral provider); the [Standard family](../../profiles/built-in/nt51929-standard-merge/families/nt51929-nt51932.json)
+Decisive evidence: the [normalized 19/29/32 family](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/profiles/built-in/nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json)
+has the Perfect declaration (the audit loaded it through DP Replace; 1.1.10 relocates identical bytes to a neutral provider); the [Standard family](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/profiles/built-in/nt51929-standard-merge/families/nt51929-nt51932.json)
 has the 19-to-29 region-set alias. The Standard NT51919 metadata binding lacks
 the ReportClassification purpose used by the existing CtrlRAM companion path.
 Domain's [relationship validation](../../src/NvtFwCombiner.Domain/Firmware/FirmwareFamilyResolutionDefinition.cs)
 rejects member-specific maps/aliases/capability facts within a declared Perfect
 family, but this does not itself reconcile different family versions across
-workflow packages. The [trust index](../../profiles/built-in/package-trust-index.json)
+workflow packages. The [trust index](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/profiles/built-in/package-trust-index.json)
 explicitly materializes canonical source definitions; such references are
 reuse, not independently maintained copies.
 

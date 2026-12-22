@@ -1,0 +1,41 @@
+// Copyright (c) 2026. All rights reserved.
+
+namespace NvtFwCombiner.Infrastructure.Files;
+
+internal sealed partial class AtomicBundleCompositionOutputWriter
+{
+    private void ValidateArtifactPath(string directory, string fileName,
+        IReadOnlyList<ProtectedPathGuard.ProtectedPath> protectedPaths, string parameterName, bool isIntermediate)
+    {
+        try
+        {
+            string sourcePath = Path.Combine(directory, fileName);
+            AtomicBundlePathRules.EnsureSupportedPathLength(sourcePath, "Bundle source path");
+            IReadOnlyList<ProtectedPathGuard.ProtectedPath> artifactProtectedPaths = isIntermediate
+                ? [.. protectedPaths, .. _additionalProtectedPaths]
+                : protectedPaths;
+            ProtectedPathGuard.EnsureDoesNotAlias(sourcePath, "Bundle source path", artifactProtectedPaths, parameterName);
+        }
+        catch (Exception exception) when (isIntermediate &&
+            (exception is IOException or UnauthorizedAccessException or ArgumentException))
+        {
+            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+                "The mandatory intermediate destination failed protection checks", exception);
+        }
+    }
+
+    private async ValueTask WriteArtifactAsync(string path, string role, ReadOnlyMemory<byte> bytes,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _writeFile(path, bytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (StringComparer.Ordinal.Equals(role, "intermediate") &&
+            (exception is IOException or UnauthorizedAccessException or ArgumentException))
+        {
+            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,
+                "The required output pair could not be published", exception);
+        }
+    }
+}

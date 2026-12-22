@@ -7,9 +7,9 @@ public sealed partial class CompiledCompositionTests
 {
     /// <summary>Verifies every supported Replace IC-number policy is represented without null or unknown states.</summary>
     [Theory]
-    [InlineData(IcNumberInputMode.SingleSelector, "00d8b5220f887fc1dc44044d8616b8f42e56eb320735809a25de64bed8f00df0")]
-    [InlineData(IcNumberInputMode.CascadeSelector, "a987c5ae6c9e4150b5ad2e15c213ee109a94070c6b5602da9ea4fed1ab226b3d")]
-    [InlineData(IcNumberInputMode.NumericSelector, "b2055f1234aadce751122f44033521ef7c2c78379b0515412eaeef82466ceb19")]
+    [InlineData(IcNumberInputMode.SingleSelector, "04b137325e8a390f7d5d8bfc88bb9a3f6fb4b5aacb493edba6246e9c5f903a78")]
+    [InlineData(IcNumberInputMode.CascadeSelector, "13a1ca29348fb58c160bc26830b2bf18262a081016ee472042bc175f1f91fbe4")]
+    [InlineData(IcNumberInputMode.NumericSelector, "caa7f5479911154e375f52b290255f111f9d9e53f9617ef8c1d16025c67abb2f")]
     public void ReplaceAcceptsExplicitIcNumberPolicies(
         IcNumberInputMode inputMode,
         string expectedFingerprint)
@@ -17,7 +17,7 @@ public sealed partial class CompiledCompositionTests
         CompiledComposition composition = CreateReplace(inputMode);
 
         Assert.Equal(inputMode, composition.V2Details.IcNumberInputMode);
-        GoldenAssert.AssertHashEqualsGolden(expectedFingerprint, composition.CompilationFingerprint, "SHA-256");
+        Assert.Equal(expectedFingerprint, composition.CompilationFingerprint);
     }
 
     /// <summary>Verifies compiled default output policy cannot contain path or control syntax.</summary>
@@ -44,7 +44,24 @@ public sealed partial class CompiledCompositionTests
         CompiledComposition first = CreateMerge(reverseDeclarations: false);
         CompiledComposition second = CreateMerge(reverseDeclarations: true);
 
-        GoldenAssert.AssertHashEqualsGolden(first.CompilationFingerprint, second.CompilationFingerprint, "SHA-256");
+        Assert.Equal(first.CompilationFingerprint, second.CompilationFingerprint);
+        Assert.Equal(CompiledComposition.FingerprintRulePlan(first.Plan), CompiledComposition.FingerprintRulePlan(second.Plan));
+    }
+
+    /// <summary>Only compilation identity includes authoring details when execution order is unchanged.</summary>
+    [Fact]
+    public void RulePlanFingerprintSeparatesExecutionFromAuthoringIdentity()
+    {
+        CompiledComposition original = CreateMerge();
+        CompiledComposition renamed = CreateMerge(copyOperationId: "mapped-copy", copySequence: 11,
+            copyReason: "selected input", copyProvenance: OperationProvenance.RuntimeGeneralMapping("mapping"));
+        string fingerprint = CompiledComposition.FingerprintRulePlan(original.Plan);
+
+        Assert.NotEqual(original.CompilationFingerprint, renamed.CompilationFingerprint);
+        Assert.Equal(fingerprint, CompiledComposition.FingerprintRulePlan(renamed.Plan));
+        Assert.NotEqual(fingerprint, CompiledComposition.FingerprintRulePlan(CreateMerge(initializationFillByte: 0xFF).Plan));
+        Assert.NotEqual(CompiledComposition.FingerprintRulePlan(CreateMultiOutput("output-image").Plan),
+            CompiledComposition.FingerprintRulePlan(CreateMultiOutput("scratch").Plan));
     }
 
     /// <summary>Verifies profile identity, output policy, and IC policy are part of compilation identity.</summary>
@@ -58,7 +75,7 @@ public sealed partial class CompiledCompositionTests
             CreateMerge(profileVersion: "1.0.1"),
             CreateMerge(icId: "NT-OTHER"),
             CreateMerge(modeId: "alternate"),
-            CreateMerge(experienceId: "general-merge"),
+            CreateMerge(experienceId: "customized-merge"),
             CreateMerge(defaultOutputFileName: "alternate.bin"),
             CreateReplace(IcNumberInputMode.SingleSelector),
         ];
@@ -96,8 +113,8 @@ public sealed partial class CompiledCompositionTests
             CompiledFirmwareConfigBackupVersionValidation>(Assert.Single(baseline.V2Details.Provenance.ValidationRequirements));
         Assert.Equal(CompiledValidationStage.FinalOutput, requirement.Stage);
         Assert.Equal(CompiledValidationSeverity.Error, requirement.Severity);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x27], [requirement.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x04], [requirement.FirmwareSubVersion], "firmware image");
+        Assert.Equal(0x27, requirement.FirmwareVersion);
+        Assert.Equal(0x04, requirement.FirmwareSubVersion);
         Assert.NotEqual(baseline.CompilationFingerprint, changed.CompilationFingerprint);
     }
 
@@ -230,6 +247,25 @@ public sealed partial class CompiledCompositionTests
         Assert.NotEqual(
             CreatePatchComposition().CompilationFingerprint,
             CreatePatchComposition(overlapPolicy: OverlapPolicy.ReplaceExisting).CompilationFingerprint);
+    }
+
+    /// <summary>A staged target cannot select a directory.</summary>
+    [Fact]
+    public void ProtocolTargetRejectsDirectorySeparator()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            CreateProtocolPlan(targetFileName: "staging/firmware.bin"));
+
+        Assert.Equal(new ArgumentException("External processor staging file names must be plain file names.",
+            "targetFileName").Message, error.Message);
+    }
+
+    /// <summary>Protocol admission preserves an embedded tab in the target name. V0 pins today's result; the owner decides the union in V1.</summary>
+    [Fact]
+    public void ProtocolTargetRetainsEmbeddedTab()
+    {
+        // V0 pins current behavior; owner decides the union in V1.
+        Assert.Equal("firmware\t1.bin", CreateProtocolPlan(targetFileName: "firmware\t1.bin").TargetFileName);
     }
 
     /// <summary>Verifies external processor authority and staged-source provenance affect compilation identity.</summary>
@@ -395,7 +431,7 @@ public sealed partial class CompiledCompositionTests
                 modeId: "replace"),
             plan: plan,
             modeId: "replace",
-            experienceId: "general-replace",
+            experienceId: "ctrlram-replace",
             compositionKind: CompositionKind.Replace,
             icNumberInputMode: inputMode,
             profileId: "replace-profile",
@@ -461,7 +497,7 @@ public sealed partial class CompiledCompositionTests
                 modeId: "patch"),
             plan: plan,
             modeId: "patch",
-            experienceId: "general-merge",
+            experienceId: "customized-merge",
             profileId: "patch-profile",
             profileVersion: "1.0.0");
     }

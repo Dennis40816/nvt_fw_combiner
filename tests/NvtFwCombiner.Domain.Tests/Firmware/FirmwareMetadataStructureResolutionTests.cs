@@ -370,8 +370,8 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
         FirmwareMetadataStructure structureB = Structure(
             Absolute(2, 2, "allowed"),
             structureId: "config-b");
-        FirmwareMetadataSet setA = MetadataSet("metadata-a", structureA);
-        FirmwareMetadataSet setB = MetadataSet("metadata-b", structureB);
+        FirmwareMetadataSet setA = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-a", structureA);
+        FirmwareMetadataSet setB = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-b", structureB);
         FirmwareFamilyResolutionDefinition definition = Definition(
             [
                 Map("map-a", [setA]),
@@ -415,25 +415,18 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
     [Fact]
     public void LocatorOutcomeRequiresCompleteMarkerEvidenceShape()
     {
-        ConstructorInfo constructor = Assert.Single(typeof(FirmwareMetadataLocatorOutcome).GetConstructors(
-            BindingFlags.Instance | BindingFlags.NonPublic));
-        var range = new FirmwareAddressedRange("flash", new ByteRange(0, 1));
+        FirmwareAddressedRange range = new("flash", new ByteRange(0, 1));
 
-        TargetInvocationException countOnly = Assert.Throws<TargetInvocationException>(() =>
-            constructor.Invoke(
-                [FirmwareMetadataLocatorKind.AbsoluteRange, range, 1, null]));
-        TargetInvocationException startOnly = Assert.Throws<TargetInvocationException>(() =>
-            constructor.Invoke(
-                [FirmwareMetadataLocatorKind.AbsoluteRange, range, null, 0L]));
-
-        _ = Assert.IsType<ArgumentException>(countOnly.InnerException);
-        _ = Assert.IsType<ArgumentException>(startOnly.InnerException);
+        _ = Assert.Throws<ArgumentException>(() => new FirmwareMetadataLocatorOutcome(
+            FirmwareMetadataLocatorKind.AbsoluteRange, range, 1, null));
+        _ = Assert.Throws<ArgumentException>(() => new FirmwareMetadataLocatorOutcome(
+            FirmwareMetadataLocatorKind.AbsoluteRange, range, null, 0L));
     }
 
     private static FirmwareFamilyResolutionDefinition Definition(
         params FirmwareMetadataStructure[] structures)
     {
-        FirmwareMetadataSet metadataSet = MetadataSet("metadata", structures);
+        FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", structures);
         return Definition([Map("map", [metadataSet])], [metadataSet]);
     }
 
@@ -492,16 +485,6 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
             kind,
             new ByteRange(start, length),
             FirmwareWriteConstraint.Forbidden);
-    }
-
-    private static FirmwareMetadataSet MetadataSet(
-        string metadataSetId,
-        params FirmwareMetadataStructure[] structures)
-    {
-        return new FirmwareMetadataSet(
-            metadataSetId,
-            structures,
-            ["metadata-evidence"]);
     }
 
     private static FirmwareMetadataStructure Structure(

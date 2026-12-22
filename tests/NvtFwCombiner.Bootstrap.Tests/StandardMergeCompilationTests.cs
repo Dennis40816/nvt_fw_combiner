@@ -12,8 +12,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT51923",
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(succeeded);
@@ -29,15 +29,14 @@ public sealed class StandardMergeCompilationTests
     [InlineData("NT51950", 0x40000)]
     [InlineData("NT51950", 0x80000)]
     [InlineData("NT51950", 0x100000)]
-    [InlineData("NT51951", 0x40000)]
     [InlineData("NT51951", 0x80000)]
     [InlineData("NT51951", 0x100000)]
     public void DpPerspectiveProfileUsesSelectedInputLength(string icId, long dpInputLength)
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength,
-            out CompiledComposition? composition,
+            dpInputLength, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.True(succeeded);
@@ -55,11 +54,11 @@ public sealed class StandardMergeCompilationTests
         Assert.Equal(baseline.IcNumberInputMode, composition.V2Details.IcNumberInputMode);
         Assert.Equal(
             new ByteRange(0x0A000, 0x2D000),
-            composition.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+            composition.V2Details.Provenance.PhysicalContext.Geometry.Regions
                 .Single(static region => region.RegionId == "tp-overlay").Range);
         Assert.Equal(
             new ByteRange(0x37000, 0x1000),
-            composition.V2Details.Provenance.ResolvedMap.ImageMap.Regions
+            composition.V2Details.Provenance.PhysicalContext.Geometry.Regions
                 .Single(static region => region.RegionId == "customer-info").Range);
     }
 
@@ -71,8 +70,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.False(succeeded);
@@ -88,8 +87,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             icId,
-            0x40001,
-            out CompiledComposition? composition,
+            0x40001, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.False(succeeded);
@@ -103,8 +102,8 @@ public sealed class StandardMergeCompilationTests
     {
         bool succeeded = BootstrapTestHost.Canonical.Compiler.TryCompileStandardMerge(
             "NT00000",
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues);
 
         Assert.False(succeeded);
@@ -127,6 +126,12 @@ public sealed class StandardMergeCompilationTests
     {
         foreach (string icId in BootstrapTestHost.Canonical.Projection.GetIcIds())
         {
+            if (icId == "NT51925")
+            {
+                Assert.True(BootstrapTestHost.Services.StandardMergeAuthoring.IsSupported(icId));
+                _ = Assert.Throws<InvalidOperationException>(() => BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputLength(icId));
+                continue;
+            }
             Assert.True(
                 BootstrapTestHost.Services.StandardMergeAuthoring.IsSupported(icId),
                 $"Expected Standard Merge availability for selectable IC '{icId}'.");

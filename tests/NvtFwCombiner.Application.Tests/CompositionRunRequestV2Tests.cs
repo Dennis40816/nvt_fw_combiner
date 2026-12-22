@@ -213,18 +213,18 @@ public sealed partial class CompositionRunRequestV2Tests
         var request = new CompositionRunRequest("v2-run", composition, [CreateBinding()], "caller-output.bin");
 
         AssertBindingSnapshotCannotBeMutated(request);
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         AssertBindingSnapshotCannotBeMutated(request);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, build.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4], preview.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(composition.CompilationFingerprint, preview.Report.CompilationFingerprint, "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(composition.CompilationFingerprint, build.Report.CompilationFingerprint, "SHA-256");
+        Assert.Equal([1, 2, 3, 4], preview.OutputBytes.ToArray());
+        Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
+        Assert.Equal(composition.CompilationFingerprint, preview.Report.CompilationFingerprint);
+        Assert.Equal(composition.CompilationFingerprint, build.Report.CompilationFingerprint);
         Assert.Equal("map", preview.Report.MapId);
         Assert.Equal("map", build.Report.MapId);
         Assert.Equal("input.bin", Assert.Single(preview.Report.Inputs).OriginalFileName);
@@ -253,9 +253,9 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateBinding()],
             "other-output.bin");
 
-        CompositionRunResult preview = await service.PreviewAsync(previewRequest, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            changedOutputRequest,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(previewRequest, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            changedOutputRequest, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -282,9 +282,9 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateBinding("renamed.bin")],
             "v2-output.bin");
 
-        CompositionRunResult preview = await service.PreviewAsync(previewRequest, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            changedNameRequest,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(previewRequest, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            changedNameRequest, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -328,15 +328,15 @@ public sealed partial class CompositionRunRequestV2Tests
             "v2-output.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, build.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA0, 0xB0, 0x00, 0x00], preview.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0xA0, 0xB0, 0x00, 0x00], preview.OutputBytes.ToArray());
+        Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
         Assert.Equal(CompositionOperationKind.ReplaceRange, Assert.Single(preview.Report.Mutations).Kind);
         Assert.True(writer.WasCalled);
     }
@@ -503,7 +503,7 @@ public sealed partial class CompositionRunRequestV2Tests
             experienceId,
             compositionKind,
             provenance,
-            inputContract ?? CreateInputContract(),
+            inputContract ?? CompiledInputSlotTestFactory.CreateInputContract(),
             new CompiledRegionAccessContract([], []),
             output,
             icNumberInputMode);
@@ -525,24 +525,6 @@ public sealed partial class CompositionRunRequestV2Tests
         return runtimeExecutable
             ? CompiledComposition.CreateV2RuntimeExecutable(plan, details)
             : CompiledComposition.CreateV2(plan, details);
-    }
-
-    private static CompiledInputContract CreateInputContract()
-    {
-        return new CompiledInputContract(
-            [CompiledInputSlotTestFactory.Create(
-                "input-slot",
-                "input",
-                CompiledInputArtifactClass.ReferenceImage,
-                required: true,
-                CompiledInputSlotCardinality.ExactlyOne,
-                [".bin"],
-                new CompiledExactResolvedMapCapacityInputLengthRequirement(4),
-                new CompiledNoInputNormalization())],
-            [new CompiledInputSpaceBinding(
-                "input",
-                "input-slot",
-                CompiledInputInstancePolicy.Singleton)]);
     }
 
 }

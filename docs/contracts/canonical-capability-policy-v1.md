@@ -2,11 +2,67 @@
 
 `canonical-capability-policy-v1.json` is the sole publication and evidence policy for exact compiled capability routes. Its normative structure is `canonical-capability-policy-v1.schema.json`.
 
-## Current active admission
+The current policy admits 93 routes across `standard-merge`, `ab-merge`,
+`customized-merge` and `ctrlram-replace`. The retirement in [ADR 0099](../adr/INDEX.md)
+removes one NT51926 route and preserves all remaining decisions.
+
+## NT51925 unverified authoring (owner direction 2026-10-14 01:20; PR4b, 2026-10-28)
+
+Owner decision 334 (2026-10-07) isolated nine NT51925 Standard Merge/CtrlRAM
+Replace routes from the 85-route v1.2.1 catalog. PR4b opens all nine under
+[ADR 0084](../adr/0084-restore-nt51925-standard-merge-and-ctrlram-replace.md).
+Catalog `1.25.0` had 94 routes, all 94 with `Available` authoring and zero
+`Unavailable` authoring decisions. NT51925 participates in both workflow
+selectors; the catalog, Standard Merge and CtrlRAM Replace available-IC
+counts are each 11. Publication and evidence remain independent of authoring.
+
+| NT51925 routes | Authoring | Publication | Evidence | Output name |
+| --- | --- | --- | --- | --- |
+| One Standard Merge map-set route | Available | Candidate | ContractOnly | Application adds `_UNVERIFIED` before `.bin`. |
+| Eight CtrlRAM Replace routes (two FW lines, Single/Cascade, TP-work/full-Flash) | Available | Candidate | ContractOnly | `nt51925-ctrlram-replace_UNVERIFIED.bin`, override forbidden. |
+
+The five profiles remain `executable-candidate` with all three `map`, `golden`
+and `human-review` promotion blockers. Standard uses the existing shared
+`CompiledComposition.IsV2StandardMergeOpenCandidate` execution admission;
+Replace uses the existing runtime-reference candidate admission. Authoring
+and execution require valid inputs and runtime dependencies. This grants no
+support upgrade, Golden certification or release approval. The 94-route
+publication counts were 63 Supported, 20 Candidate, ten Internal and one
+TestOnly; evidence was 26 DirectGolden, seven ApprovedAlias, four
+SyntheticOracle and 57 ContractOnly at that change. The NT51925 change preserved other ICs' route and
+trust identities. No other NT51925 workflow is registered.
+
+### Version-conditioned Standard map set
+
+The one Standard route retains map variant `nt51925-common-fw-256k` and route id
+`route-7-nt51925-14-standard-merge-13-selector-free-22-nt51925-common-fw-256k`.
+Common FW below 2.0.0 uses `nt51925-standard-merge-256k` (the 1.x map, from
+1.0.0); from 2.0.0 it uses `nt51925-standard-merge-fw2-256k`. The TP FWConfig
+version selects the exact map under the shared interval contract in
+[firmware-family-v1](firmware-family-v1.md#common-fw-image-map-intervals).
+Unreadable versions still fail with `profile.v2.compile.common-fw-version-required`.
+Both maps retain identical operations. PR4a read-only classification and
+metadata use agreement across all declared maps; an explicit classification
+map never substitutes for authoring version selection. Declared metadata must
+match the route's allowed map ids, profile id/version and trusted bundle hash;
+load failures return typed unavailable results.
+
+Changing TP content invalidates retained exact selection. CtrlRAM report
+metadata retains the `nt51925-standard-merge-256k` anchor. PR4b supersedes only
+the nine authoring decision ids with the `nt51925-open-authoring-v3` suffix;
+publication and evidence decision identities and values remain unchanged.
+The profile reason correction re-pins NT51925 profile/bundle and dependent
+capability identities; it changes no copy operation or expected output.
+
+Evidence scope and difference bounds are recorded in the
+[support matrix](../architecture/supported-ic-matrix.md). In particular,
+golden coverage: FW version less than or equal to 1.4.1. This is separate from
+the 2.0.0 map boundary and does not promote route evidence or support.
+
+## Historical active admission (catalog 1.17.0)
 
 Schema `1.1` and catalog `1.17.0` retire all 14 DP Replace policy routes.
-The active workflow set is exactly `standard-merge`, `ab-merge`,
-`ctrlram-replace`, `general-merge`, and `general-replace`. The runtime policy
+The runtime policy
 loader rejects old schema `1.0`, `dp-replace`, and unknown workflows even when
 the row identity, three decision bindings, and source hash are self-consistent.
 Generic historical route identities remain valid as traceability values; they
@@ -94,6 +150,25 @@ certify Dummy. Independent map-based complete-output verification and ordinary
 Golden regression are still required before final acceptance. Evidence labels
 must be reviewed against their actual scope, never raised automatically from
 a passing compilation test.
+
+Update 2026-12-02 (AB evidence re-binding). Decision source: the owner's
+question of 2026-12-02 about AB routes shown as unverified, the owner's answer
+that Dummy evidence is not part of the matrix range, and the instruction of
+2026-12-02 to bind the real golden evidence again and keep Dummy evidence in
+its handoff document. Evidence is one decision per
+exact route and has no Dummy DP dimension, so the provisional `ContractOnly`
+state above ends for three routes. The NT51929 fixed route is
+`DirectGolden`. The NT51919 and NT51932 routes are `ApprovedAlias` through
+the NT51929 fact scope. The NT51950 `1 IC` route, the NT51950 Cascade route
+and the NT51951 AB route stay `ContractOnly`. The NT51950 `1 IC` route
+waits for a separate owner decision, because its Golden case is not the case
+of the output baseline recipe and the predecessor ledger holds three cases
+for it. No independent expected output exists for the Cascade route, and the
+current route rejects the historical NT51951 synthetic input. The policy now
+holds 27 DirectGolden, nine ApprovedAlias, four SyntheticOracle and 54
+ContractOnly decisions. No decision value of another
+route, no expected output byte and no publication status changes. Dummy DP
+evidence stays in `docs/ui/v1.1.x-ab-dummy-dp-handoff.md`.
 
 Each route contains three independent decisions:
 

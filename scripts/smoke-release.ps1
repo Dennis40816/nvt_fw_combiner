@@ -16,29 +16,29 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $MaximumPackageBytes = 134217728
-$MaximumApplicationBytes = 80000000
+# Temporary ceiling, owner decision 2026-12-09 14:22; restore value 80000000.
+# Must equal $MaximumApplicationBytes in package.ps1 and may only decrease.
+$MaximumApplicationBytes = 100000000
 $ApprovedExternalToolPackagePaths = @(
     'external-tools/README.md',
     'external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe',
     'external-tools/legacy-combiner/README.md',
-    'external-tools/legacy-combiner/1.13.0/Combiner.exe',
-    'external-tools/legacy-combiner/1.13.0/manifest.json',
-    'external-tools/legacy-combiner/1.13.0/vcruntime140.dll'
+    'external-tools/legacy-combiner/1.14.0/Combiner.exe',
+    'external-tools/legacy-combiner/1.14.0/manifest.json',
+    'external-tools/legacy-combiner/1.14.0/vcruntime140.dll'
 ) | Sort-Object
 
-$ApprovedRuntimeCatalogPackagePaths = @(
-    'profiles/built-in/ctrlram-postbuild-v2/catalog.json',
-    'profiles/built-in/ctrlram-postbuild-v2/flash-map.json'
-) | Sort-Object
+$RuntimeCatalogRoot = 'profiles/built-in/ctrlram-postbuild-v2/'
+$FlashMapPath = $RuntimeCatalogRoot + 'flash-map.json'
 $PackageTrustIndexPackagePath = 'profiles/built-in/package-trust-index.json'
-$ApprovedPackageTrustIndexSha256 = '831a3968740801e14c1f2c6e362dbcef1248d6ba870a1c5d0c41f1124ca2982f'
+$ApprovedPackageTrustIndexSha256 = 'eb0bd1df5517cdac8b84fe4a00bdba56123dab4f5ec82128d36f4cda9a9e5873'
 $ApprovedCanonicalCapabilityPolicyPackageContract = [pscustomobject]@{
     path = 'docs/contracts/canonical-capability-policy-v1.json'
     role = 'capabilityPolicy'
-    sha256 = 'a3ad08440076fb6b8b840ba64a6fbe0ccadb4345530ba1db09ab0b4f0fa671d4'
+    sha256 = '3e1c344750cae1f61f4b4ba1b0f53794ee1445bbfc58daf2502f9b3e49137d12'
 }
 $ApprovedCanonicalGoldenAllowlistPath = Join-Path $PSScriptRoot '../testdata/golden/release-canonical-v1.json'
-$ApprovedCanonicalGoldenAllowlistSha256 = '8cf5e2c610f7012ea53db83da7f8a41aa3191b81774ae3689165ad1ceb28e718'
+$ApprovedCanonicalGoldenAllowlistSha256 = 'dd02900f816d447e100879dcfa824d9ea6422b96eaea64bf08b7fc05dfdc8b1b'
 # Packages published up to 1.2.1 ship the earlier allowlist that still carries the private provenance in the package.
 $LegacyCanonicalGoldenAllowlistSha256 = '4496e7a6379e05877f0f372e5ec056938f6b279b2508400f96b52bb213219a87'
 $ApprovedPublicReferenceManifestPath = Join-Path $PSScriptRoot '../docs/references/confidential-references.json'
@@ -206,6 +206,14 @@ function Get-ReleaseProductVersion {
     return [version]$VersionText
 }
 
+function Get-ExpectedCatalogProbeAdmissionSource {
+    param([Parameter(Mandatory = $true)][version]$ProductVersion)
+
+    # 1.3.0 loads production firmware from the embedded IC files, earlier packages from the prebuilt pack.
+    if ($ProductVersion -ge [version]'1.3.0') { return 'embedded-ic' }
+    return 'prebuilt'
+}
+
 function Assert-PublicReferenceInventory {
     param(
         [Parameter(Mandatory = $true)]$Manifest,
@@ -275,14 +283,14 @@ function Assert-CombinerRuntime {
     param([Parameter(Mandatory = $true)][string]$PackageRoot)
 
     # Independent pins: a self-consistent, substituted release manifest is insufficient.
-    $RuntimePath = Join-Path $PackageRoot 'external-tools/legacy-combiner/1.13.0/vcruntime140.dll'
+    $RuntimePath = Join-Path $PackageRoot 'external-tools/legacy-combiner/1.14.0/vcruntime140.dll'
     if (-not (Test-Path -LiteralPath $RuntimePath -PathType Leaf) -or
         (Get-LowerSha256 $RuntimePath) -ne 'd5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066') {
         throw 'Combiner runtime is missing or does not match the approved SHA-256.'
     }
-    $CombinerPath = Join-Path $PackageRoot 'external-tools/legacy-combiner/1.13.0/Combiner.exe'
+    $CombinerPath = Join-Path $PackageRoot 'external-tools/legacy-combiner/1.14.0/Combiner.exe'
     if (-not (Test-Path -LiteralPath $CombinerPath -PathType Leaf) -or
-        (Get-LowerSha256 $CombinerPath) -ne 'ed6b58289cc780f73d36b831f5424cef44ad93187ba7518d36df6a77ad0c76bf') {
+        (Get-LowerSha256 $CombinerPath) -ne 'b4934e59aa009d217679dc3c8f2a2c515cbb67f5da02b118410551d45d225445') {
         throw 'Bundled Combiner does not match the approved SHA-256.'
     }
 }
@@ -295,7 +303,7 @@ function Invoke-CombinerSmoke {
 
     Assert-CombinerRuntime -PackageRoot $PackageRoot
     $GoldenPath = Join-Path $PackageRoot 'reference/golden/c021/expected/nt51927-expected-output.bin'
-    $GoldenHash = '8e0d362b74ba65dfd8eb2d33a8ae6c1359b99ce2994d64d878bfdb393855cf80'
+    $GoldenHash = '55e8f5ba3dc728954506160d52490f0d446cd4b99357da53fd41e76c3405669d'
     if (-not (Test-Path -LiteralPath $GoldenPath -PathType Leaf) -or
         (Get-LowerSha256 $GoldenPath) -ne $GoldenHash) {
         throw 'Bundled Combiner smoke Golden does not match the approved SHA-256.'
@@ -310,7 +318,7 @@ function Invoke-CombinerSmoke {
     try {
         Copy-Item -LiteralPath $GoldenPath -Destination $TargetPath
         $StartInfo = [Diagnostics.ProcessStartInfo]::new()
-        $StartInfo.FileName = Join-Path $PackageRoot 'external-tools/legacy-combiner/1.13.0/Combiner.exe'
+        $StartInfo.FileName = Join-Path $PackageRoot 'external-tools/legacy-combiner/1.14.0/Combiner.exe'
         $StartInfo.WorkingDirectory = $RunDirectory
         $StartInfo.UseShellExecute = $false
         $StartInfo.CreateNoWindow = $true
@@ -420,9 +428,9 @@ function Get-CanonicalGoldenShape {
         return [pscustomobject]@{
             Sha256 = $ApprovedCanonicalGoldenAllowlistSha256
             Legacy = $false
-            ProjectionFiles = 215
-            PrivateReferences = 1
-            PublicArtifacts = 173
+            ProjectionFiles = 209
+            PrivateReferences = 7
+            PublicArtifacts = 167
         }
     }
     if ($PackagedAllowlistSha256 -ceq $LegacyCanonicalGoldenAllowlistSha256 -and
@@ -884,6 +892,7 @@ try {
             'SHA256SUMS.txt',
             'README.txt',
             'LICENSE.txt',
+            'licenses/Nvt.Core/LICENSE',
             'THIRD-PARTY-NOTICES.txt'
         ) + @([string]$ApprovedCanonicalCapabilityPolicyPackageContract.path)
     )
@@ -940,21 +949,23 @@ try {
     }
     else { $null }
     $RequiresCombinerRuntime = $false
-    $RequiresPrebuiltCatalog = $false
+    $ExpectedAdmissionSource = $null
     $ProductVersion = $null
     if ($null -ne $ManifestVersion -or $manifest.PSObject.Properties.Name -contains 'sourceTag') {
         $ProductVersion = Get-ReleaseProductVersion $manifest
         $RequiresCombinerRuntime = $ProductVersion -ge [version]'1.1.8'
-        $RequiresPrebuiltCatalog = $ProductVersion -ge [version]'1.1.13'
+        if ($ProductVersion -ge [version]'1.1.13') {
+            $ExpectedAdmissionSource = Get-ExpectedCatalogProbeAdmissionSource -ProductVersion $ProductVersion
+        }
         # Every published package (up to 1.2.1) predates the public confidential-reference manifest.
         if ($ProductVersion -ge [version]'1.2.2') {
             Assert-PublicReferenceInventory -Manifest $manifest -ProductVersion $ProductVersion
         }
     }
     if (-not $RequiresCombinerRuntime) {
-        # Published historical packages retain their original closed tool inventory.
+        # Packages before the runtime was required do not carry it.
         $ApprovedExternalToolPackagePaths = @($ApprovedExternalToolPackagePaths |
-            Where-Object { $_ -ne 'external-tools/legacy-combiner/1.13.0/vcruntime140.dll' })
+            Where-Object { $_ -ne 'external-tools/legacy-combiner/1.14.0/vcruntime140.dll' })
     }
     $ManifestProtocolVersion = if ($manifest.PSObject.Properties.Name -contains 'versionManagementProtocolVersion') {
         [int]$manifest.versionManagementProtocolVersion
@@ -1071,102 +1082,109 @@ try {
             $_.role -eq 'builtInProfile'
         }
     )
-    if ($DeclaredBuiltInProfileEntries.Count -eq 0) {
-        throw 'Release manifest has no materialized built-in profile files.'
-    }
-    $InvalidBuiltInProfileEntries = @(
-        $DeclaredBuiltInProfileEntries | Where-Object {
-            -not ([string]$_.path).StartsWith('profiles/built-in/', [StringComparison]::Ordinal) -or
-            $_.role -ne 'builtInProfile'
+    if ($ExpectedAdmissionSource -eq 'embedded-ic') {
+        if ($DeclaredBuiltInProfileEntries.Count -ne 0) {
+            throw 'Embedded IC packages cannot contain loose built-in profiles.'
         }
-    )
-    if ($InvalidBuiltInProfileEntries.Count -ne 0) {
-        throw 'Release manifest built-in profile paths and roles are inconsistent.'
     }
-    if ($RequiresPrebuiltCatalog) {
-        Assert-PrebuiltCatalogManifestEntry -Entries @($manifest.files)
-    }
-    $PackageTrustIndexEntries = @(
-        $DeclaredBuiltInProfileEntries | Where-Object {
-            ([string]$_.path) -eq $PackageTrustIndexPackagePath
+    else {
+        if ($DeclaredBuiltInProfileEntries.Count -eq 0) {
+            throw 'Release manifest has no materialized built-in profile files.'
         }
-    )
-    if ($PackageTrustIndexEntries.Count -ne 1) {
-        throw 'Release manifest must contain exactly one package trust index.'
-    }
-    $PackageTrustIndexPath = Join-Path $packageRoot $PackageTrustIndexPackagePath
-    if ((Get-LowerSha256 -Path $PackageTrustIndexPath) -ne $ApprovedPackageTrustIndexSha256) {
-        throw 'Release package trust index does not match the exact reviewed identity.'
-    }
-    $PackageTrustIndex = Get-Content -LiteralPath $PackageTrustIndexPath -Raw |
-        ConvertFrom-Json -Depth 32
-    if ([string]$PackageTrustIndex.schemaVersion -ne '1.5' -or
-        [string]$PackageTrustIndex.trustAnchorBindingId -ne 'built-in-profile-bundle-v2') {
-        throw 'Release package trust index has an unsupported schema or trust anchor.'
-    }
-    $BuiltInProfileBundleManifests = @(
-        $DeclaredBuiltInProfileEntries | Where-Object {
-            ([string]$_.path) -match '^profiles/built-in/[^/]+/profile-bundle\.json$'
+        $InvalidBuiltInProfileEntries = @(
+            $DeclaredBuiltInProfileEntries | Where-Object {
+                -not ([string]$_.path).StartsWith('profiles/built-in/', [StringComparison]::Ordinal) -or
+                $_.role -ne 'builtInProfile'
+            }
+        )
+        if ($InvalidBuiltInProfileEntries.Count -ne 0) {
+            throw 'Release manifest built-in profile paths and roles are inconsistent.'
         }
-    )
-    if ($BuiltInProfileBundleManifests.Count -eq 0) {
-        throw 'Release manifest has no built-in profile bundle manifest.'
-    }
-    $IndexedManifestPaths = @(
-        @($PackageTrustIndex.bundles) | ForEach-Object {
-            "profiles/built-in/$([string]$_.bundleDirectory)/profile-bundle.json"
-        } | Sort-Object
-    )
-    $DeclaredManifestPaths = @(
-        $BuiltInProfileBundleManifests | ForEach-Object { [string]$_.path } | Sort-Object
-    )
-    if (Compare-Object -ReferenceObject $IndexedManifestPaths -DifferenceObject $DeclaredManifestPaths) {
-        throw 'Release package trust index and bundle manifest inventory differ.'
-    }
-    foreach ($TrustEntry in @($PackageTrustIndex.bundles)) {
-        $BundleDirectory = [string]$TrustEntry.bundleDirectory
-        if ($BundleDirectory -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
-            throw "Release package trust index has an unsafe bundle directory '$BundleDirectory'."
+        if ($ExpectedAdmissionSource -eq 'prebuilt') {
+            Assert-PrebuiltCatalogManifestEntry -Entries @($manifest.files)
         }
-        $BundleRoot = Join-Path $packageRoot "profiles/built-in/$BundleDirectory"
-        $BundleManifestPath = Join-Path $BundleRoot 'profile-bundle.json'
-        $BundleManifest = Get-Content -LiteralPath $BundleManifestPath -Raw | ConvertFrom-Json
-        $BundleEntries = @($BundleManifest.entries)
-        if ($BundleEntries.Count -eq 0 -or
-            [string]$BundleManifest.schemaVersion -ne [string]$TrustEntry.bundleSchemaVersion -or
-            [string]$BundleManifest.bundleVersion -ne [string]$TrustEntry.bundleVersion -or
-            [string]$BundleManifest.contentHash -ne [string]$TrustEntry.contentHash -or
-            [string]$BundleManifest.trustAnchorBindingId -ne [string]$PackageTrustIndex.trustAnchorBindingId -or
-            [string]$BundleManifest.hashAlgorithm -ne 'sha256-rfc8785-entry-array-v1' -or
-            (Get-ProfileBundleEntryArrayHash -Entries $BundleEntries) -ne [string]$BundleManifest.contentHash) {
-            throw "Release built-in profile bundle '$BundleDirectory' differs from its trust-index identity."
+        $PackageTrustIndexEntries = @(
+            $DeclaredBuiltInProfileEntries | Where-Object {
+                ([string]$_.path) -eq $PackageTrustIndexPackagePath
+            }
+        )
+        if ($PackageTrustIndexEntries.Count -ne 1) {
+            throw 'Release manifest must contain exactly one package trust index.'
         }
-        foreach ($BundleEntry in $BundleEntries) {
-            $EntryPath = [string]$BundleEntry.path
-            Assert-SafeProfileBundlePath -RelativePath $EntryPath
-            $EntryFile = Join-Path $BundleRoot $EntryPath.Replace('/', [IO.Path]::DirectorySeparatorChar)
-            if (-not (Test-Path -LiteralPath $EntryFile -PathType Leaf) -or
-                [string]$BundleEntry.contentHash -notmatch '^[0-9a-f]{64}$' -or
-                (Get-LowerSha256 -Path $EntryFile) -ne [string]$BundleEntry.contentHash) {
-                throw "Release built-in profile bundle file hash differs: $BundleDirectory/$EntryPath"
+        $PackageTrustIndexPath = Join-Path $packageRoot $PackageTrustIndexPackagePath
+        if ((Get-LowerSha256 -Path $PackageTrustIndexPath) -ne $ApprovedPackageTrustIndexSha256) {
+            throw 'Release package trust index does not match the exact reviewed identity.'
+        }
+        $PackageTrustIndex = Get-Content -LiteralPath $PackageTrustIndexPath -Raw |
+            ConvertFrom-Json -Depth 32
+        if ([string]$PackageTrustIndex.schemaVersion -ne '1.5' -or
+            [string]$PackageTrustIndex.trustAnchorBindingId -ne 'built-in-profile-bundle-v2') {
+            throw 'Release package trust index has an unsupported schema or trust anchor.'
+        }
+        $BuiltInProfileBundleManifests = @(
+            $DeclaredBuiltInProfileEntries | Where-Object {
+                ([string]$_.path) -match '^profiles/built-in/[^/]+/profile-bundle\.json$'
+            }
+        )
+        if ($BuiltInProfileBundleManifests.Count -eq 0) {
+            throw 'Release manifest has no built-in profile bundle manifest.'
+        }
+        $IndexedManifestPaths = @(
+            @($PackageTrustIndex.bundles) | ForEach-Object {
+                "profiles/built-in/$([string]$_.bundleDirectory)/profile-bundle.json"
+            } | Sort-Object
+        )
+        $DeclaredManifestPaths = @(
+            $BuiltInProfileBundleManifests | ForEach-Object { [string]$_.path } | Sort-Object
+        )
+        if (Compare-Object -ReferenceObject $IndexedManifestPaths -DifferenceObject $DeclaredManifestPaths) {
+            throw 'Release package trust index and bundle manifest inventory differ.'
+        }
+        foreach ($TrustEntry in @($PackageTrustIndex.bundles)) {
+            $BundleDirectory = [string]$TrustEntry.bundleDirectory
+            if ($BundleDirectory -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
+                throw "Release package trust index has an unsafe bundle directory '$BundleDirectory'."
+            }
+            $BundleRoot = Join-Path $packageRoot "profiles/built-in/$BundleDirectory"
+            $BundleManifestPath = Join-Path $BundleRoot 'profile-bundle.json'
+            $BundleManifest = Get-Content -LiteralPath $BundleManifestPath -Raw | ConvertFrom-Json
+            $BundleEntries = @($BundleManifest.entries)
+            if ($BundleEntries.Count -eq 0 -or
+                [string]$BundleManifest.schemaVersion -ne [string]$TrustEntry.bundleSchemaVersion -or
+                [string]$BundleManifest.bundleVersion -ne [string]$TrustEntry.bundleVersion -or
+                [string]$BundleManifest.contentHash -ne [string]$TrustEntry.contentHash -or
+                [string]$BundleManifest.trustAnchorBindingId -ne [string]$PackageTrustIndex.trustAnchorBindingId -or
+                [string]$BundleManifest.hashAlgorithm -ne 'sha256-rfc8785-entry-array-v1' -or
+                (Get-ProfileBundleEntryArrayHash -Entries $BundleEntries) -ne [string]$BundleManifest.contentHash) {
+                throw "Release built-in profile bundle '$BundleDirectory' differs from its trust-index identity."
+            }
+            foreach ($BundleEntry in $BundleEntries) {
+                $EntryPath = [string]$BundleEntry.path
+                Assert-SafeProfileBundlePath -RelativePath $EntryPath
+                $EntryFile = Join-Path $BundleRoot $EntryPath.Replace('/', [IO.Path]::DirectorySeparatorChar)
+                if (-not (Test-Path -LiteralPath $EntryFile -PathType Leaf) -or
+                    [string]$BundleEntry.contentHash -notmatch '^[0-9a-f]{64}$' -or
+                    (Get-LowerSha256 -Path $EntryFile) -ne [string]$BundleEntry.contentHash) {
+                    throw "Release built-in profile bundle file hash differs: $BundleDirectory/$EntryPath"
+                }
             }
         }
-    }
-    if ($RequiresPrebuiltCatalog) {
-        Assert-PackagedPrebuiltCatalog `
-            -PackageRoot $packageRoot `
-            -ApprovedTrustIndexSha256 $ApprovedPackageTrustIndexSha256
-    }
-    $DeclaredRuntimeCatalogPaths = @(
-        $DeclaredBuiltInProfileEntries |
-            Where-Object {
-                ([string]$_.path).StartsWith('profiles/built-in/ctrlram-postbuild-v2/', [StringComparison]::Ordinal)
-            } |
-            ForEach-Object { [string]$_.path } |
-            Sort-Object
-    )
-    if (Compare-Object -ReferenceObject $ApprovedRuntimeCatalogPackagePaths -DifferenceObject $DeclaredRuntimeCatalogPaths) {
-        throw 'Release manifest runtime catalog files differ from the approved allowlist.'
+        if ($ExpectedAdmissionSource -eq 'prebuilt') {
+            Assert-PackagedPrebuiltCatalog `
+                -PackageRoot $packageRoot `
+                -ApprovedTrustIndexSha256 $ApprovedPackageTrustIndexSha256
+        }
+        # Published pre-1.3.0 packages shipped both loose catalogs.
+        $LegacyCatalogPaths = @(($RuntimeCatalogRoot + 'catalog.json'), $FlashMapPath)
+        $DeclaredRuntimeCatalogPaths = @(
+            $DeclaredBuiltInProfileEntries |
+                Where-Object { ([string]$_.path).StartsWith($RuntimeCatalogRoot, [StringComparison]::Ordinal) } |
+                ForEach-Object { [string]$_.path } |
+                Sort-Object
+        )
+        if (Compare-Object -ReferenceObject $LegacyCatalogPaths -DifferenceObject $DeclaredRuntimeCatalogPaths) {
+            throw 'Release manifest runtime catalog files differ from the approved allowlist.'
+        }
     }
     $RequiresCanonicalGoldenReference = -not $IsManualOnlyManifest
     if ($RequiresCanonicalGoldenReference -and
@@ -1214,7 +1232,13 @@ try {
         }
     }
 
-    if ($RequiresPrebuiltCatalog) {
+    . (Join-Path $PSScriptRoot 'ic_receipt_package.ps1')
+    $receiptProvenancePath = Join-Path (Split-Path -Parent $fullPackagePath) ([string]$manifest.provenanceAsset)
+    Assert-PackageIcReceipt -Manifest $manifest `
+        -Provenance (Get-Content -LiteralPath $receiptProvenancePath -Raw | ConvertFrom-Json) `
+        -ApplicationPath $applicationPath -StagingRoot $smokeRoot
+
+    if ($null -ne $ExpectedAdmissionSource) {
         $ProbeOutputPath = Join-Path $smokeRoot 'profile-catalog-probe.stdout'
         $ProbeErrorPath = Join-Path $smokeRoot 'profile-catalog-probe.stderr'
         $ProbeProcess = Start-Process -FilePath $applicationPath `
@@ -1236,10 +1260,10 @@ try {
             }
             $Probe = $ProbeLines[0] | ConvertFrom-Json -ErrorAction Stop
             if ($Probe.schemaVersion -cne 'nfc-profile-catalog-probe-v1' -or
-                $Probe.admissionSource -cne 'prebuilt' -or
+                $Probe.admissionSource -cne $ExpectedAdmissionSource -or
                 $Probe.catalogLoaded -ne $true -or
                 $null -ne $Probe.rejectionCode) {
-                throw 'Prebuilt catalog headless probe did not confirm admission-source=prebuilt.'
+                throw "Prebuilt catalog headless probe did not confirm admission-source=$ExpectedAdmissionSource."
             }
         }
         finally {

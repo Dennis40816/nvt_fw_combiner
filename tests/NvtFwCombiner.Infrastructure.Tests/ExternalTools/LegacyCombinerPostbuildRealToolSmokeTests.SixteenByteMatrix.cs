@@ -1,3 +1,4 @@
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -16,6 +17,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     public async Task DirectRealToolSixteenByteCasesMatchForSingleAndMultipleCtrlRamSelfReplacement(
         string icId,
         string manifestIc,
+        string caseId,
         IcNumberInputMode mode,
         string selectionToken,
         long[] expectedChangedRangeValues)
@@ -34,15 +36,16 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
         string toolRoot = Path.Combine(repositoryRoot, "external-tools");
         ExternalCombinerToolManifest manifest = LoadManifest(
-            Path.Combine(toolRoot, "legacy-combiner", "1.13.0", "manifest.json"));
+            Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
         string executableSource = Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName);
-        GoldenAssert.AssertHashEqualsGolden(manifest.Sha256, Sha256(executableSource), "SHA-256");
+        Assert.Equal(manifest.Sha256, Sha256(executableSource));
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile(icId, out LegacyCombinerPostbuildProfile? profile));
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? map));
         IcNumberSelection selection = new(mode, [selectionToken]);
         TpFlashMapRegion[] mappedRegions =
         [
-            .. BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(icId, selection, profile)
+            .. BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, profile!.ResolvePlan(selection))
                 .OrderBy(region => region.Range.Start)
                 .ThenBy(region => region.RegionId, StringComparer.Ordinal),
         ];
@@ -50,22 +53,24 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             mappedRegions.Length >= 2,
             $"{testName} must expose multiple postbuild-mapped CtrlRAM regions.");
 
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(FindGoldenExpectedOutput(manifestIc));
+        byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] singleRegionBytes = CreateSelfReplacementBytes(baseBytes, [mappedRegions[0]]);
         byte[] multipleRegionBytes = CreateSelfReplacementBytes(baseBytes, mappedRegions);
-        GoldenAssert.AssertEqualsGolden(baseBytes, singleRegionBytes, "firmware image");
-        GoldenAssert.AssertEqualsGolden(baseBytes, multipleRegionBytes, "firmware image");
+        Assert.Equal(baseBytes, singleRegionBytes);
+        Assert.Equal(baseBytes, multipleRegionBytes);
 
         List<ByteRange> expectedChangedRanges = DecodeRanges(expectedChangedRangeValues);
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-direct-combiner-16byte-{Guid.NewGuid():N}");
         try
         {
             var registry = new ExternalCombinerToolRegistry([manifest]);
-            var processor = new LegacyCombinerPostbuildProcessor(
+            var processor = new StagedExternalProcessorHost(
                 registry,
                 toolRoot,
                 stagingRoot,
-                new SystemExternalProcessRunner());
+                new SystemExternalProcessRunner(),
+                new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+                runtimeDeployment: null);
             byte[] singleOutput = await RunPostbuildProcessorAsync(
                 processor,
                 profile!,
@@ -83,7 +88,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 $"{icId}-{selectionToken}-multiple-regions",
                 CancellationToken.None);
 
-            GoldenAssert.AssertEqualsGolden(singleOutput, multipleOutput, "firmware image");
+            Assert.Equal(singleOutput, multipleOutput);
 
             IReadOnlyList<ByteRange> changedRanges = ByteDiff.FindChangedRanges(baseBytes, singleOutput);
             Assert.Equal(expectedChangedRanges, changedRanges);

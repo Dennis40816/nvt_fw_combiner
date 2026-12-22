@@ -1,0 +1,20 @@
+schema-version: 1
+definition: "initial-code-version"
+kind: "structure"
+length: 3
+fields:
+  major:
+    -
+      byte: 1
+      bits: "7:0"
+  minor:
+    -
+      byte: 2
+      bits: "7:4"
+  jira:
+    -
+      byte: 0
+      bits: "7:0"
+    -
+      byte: 2
+      bits: "3:0"

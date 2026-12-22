@@ -6,15 +6,15 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Nvt.Core.Avalonia.Focus;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.RunReportsListTests;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -31,7 +31,7 @@ public sealed class OutputDeliverySourceTooltipTests
     [InlineData(true, true)]
     public async Task PointerUsesOneCompleteSourceDetailsTooltip(bool chineseDark, bool hasWarning)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-source-tooltip-pointer");
+        using var workspace = TempWorkspace.Create("output-source-tooltip-pointer");
         OutputDeliveryConfirmationViewModel vm = await CreateViewModelAsync(workspace, chineseDark);
         var modal = new OutputDeliveryConfirmationModal { DataContext = vm, IsOpen = true };
         modal.FindControl<ItemsControl>("SourceFilesList")!.ItemsSource = vm.InputRows.Select(input =>
@@ -119,7 +119,7 @@ public sealed class OutputDeliverySourceTooltipTests
     [InlineData(true)]
     public async Task KeyboardFocusOpensDetailsWithoutDuplicateOrModalDismissal(bool chineseDark)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-source-tooltip-keyboard");
+        using var workspace = TempWorkspace.Create("output-source-tooltip-keyboard");
         OutputDeliveryConfirmationViewModel vm = await CreateViewModelAsync(workspace, chineseDark);
         var modal = new OutputDeliveryConfirmationModal { DataContext = vm, IsOpen = true };
         var window = new Window
@@ -141,7 +141,7 @@ public sealed class OutputDeliverySourceTooltipTests
                 Assert.True(FocusToolTipBehavior.GetIsEnabled(row));
                 OutputConfirmationInputRow input = Assert.IsType<OutputConfirmationInputRow>(row.DataContext);
                 Assert.Equal(input.FileName, AutomationProperties.GetName(row));
-                GoldenAssert.AssertHashEqualsGolden($"{input.FileName}\n{input.Size}\n{input.Sha256}", AutomationProperties.GetHelpText(row), "SHA-256");
+                Assert.Equal($"{input.FileName}\n{input.Size}\n{input.Sha256}", AutomationProperties.GetHelpText(row));
             });
             Assert.True(modal.FindControl<ToggleButton>("SourcesDisclosureToggle")!.Focus(NavigationMethod.Tab));
             foreach ((Grid row, int index) in rows.Select((row, index) => (row, index)))
@@ -177,7 +177,7 @@ public sealed class OutputDeliverySourceTooltipTests
 
     private static async Task<OutputDeliveryConfirmationViewModel> CreateViewModelAsync(TempWorkspace workspace, bool chineseDark)
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         string first = workspace.Write("source-with-a-long-filename-for-complete-delivery-details.bin", [0xA5, 0x5A]);
         string second = workspace.Write("second-source.bin", [0x12, 0x34, 0x56, 0x78]);
         var mappings = new GeneralMappingDraftState([
@@ -190,7 +190,7 @@ public sealed class OutputDeliverySourceTooltipTests
         GeneralAuthoringSessionPreparation prepared = await host.GeneralAuthoring.PrepareMergeSessionAsync(
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join(Environment.NewLine, prepared.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
             prepared.AcceptedSession!, TestContext.Current.CancellationToken);
         var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming,
@@ -221,12 +221,5 @@ public sealed class OutputDeliverySourceTooltipTests
         window.KeyPress(key, modifiers, physicalKey, null);
         window.KeyRelease(key, modifiers, physicalKey, null);
         Render();
-    }
-
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
     }
 }

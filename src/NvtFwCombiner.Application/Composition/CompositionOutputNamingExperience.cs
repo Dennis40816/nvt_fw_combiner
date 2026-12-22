@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -12,6 +13,8 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
     private readonly ICompositionArtifactIdentityPolicy _artifactIdentityPolicy;
     private readonly ICompositionOutputBundleDestinationValidator _bundleDestinationValidator;
     private readonly ISystemClock _clock;
+    private readonly Func<ActiveSessionSnapshot, IVendorOptionsSession>? _createVendorOptions;
+    private readonly Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> _resolveTpFirmwareName;
     private readonly Func<ActiveSessionSnapshot, CancellationToken,
         ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? _assessFormat;
 
@@ -20,16 +23,20 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         ISystemClock clock,
         ICompositionArtifactIdentityPolicy artifactIdentityPolicy,
         ICompositionOutputBundleDestinationValidator bundleDestinationValidator,
+        Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> resolveTpFirmwareName,
         Func<ActiveSessionSnapshot, CancellationToken,
-            ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? assessFormat = null)
+            ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? assessFormat = null,
+        Func<ActiveSessionSnapshot, IVendorOptionsSession>? createVendorOptions = null)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _resolveTpFirmwareName = resolveTpFirmwareName ?? throw new ArgumentNullException(nameof(resolveTpFirmwareName));
         _artifactIdentityPolicy = artifactIdentityPolicy ??
             throw new ArgumentNullException(nameof(artifactIdentityPolicy));
         _bundleDestinationValidator = bundleDestinationValidator ??
             throw new ArgumentNullException(nameof(bundleDestinationValidator));
         _assessFormat = assessFormat;
+        _createVendorOptions = createVendorOptions;
     }
 
     public CompositionOutputPreparation ResolveAcceptedOutput(
@@ -37,26 +44,22 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
     {
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ResolvedCapability acceptedCapability = acceptedSession.ExactCapability ??
-            throw new InvalidOperationException(
-                "Output naming requires one exact accepted capability.");
-        ResolvedCapability currentCapability = _catalog.ResolveCurrentCompilation(
-                acceptedCapability.CompiledComposition,
-                acceptedCapability) ??
-            throw new InvalidOperationException(
-                "Output naming requires the current accepted capability publication.");
+        ResolvedCapability currentCapability = RequireCurrentCapability(acceptedSession);
         TopologySelection? topology = StringComparer.Ordinal.Equals(
                 acceptedSession.WorkflowId,
                 ExperienceIds.AbMerge)
             ? CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(
                 currentCapability)
             : null;
-        return AcceptedSessionOutputNameResolver.Resolve(
+        DateTimeOffset resolvedAtUtc = _clock.UtcNow;
+        CompositionOutputPreparation preparation = AcceptedSessionOutputNameResolver.Resolve(
             acceptedSession,
             currentCapability,
-            _clock.UtcNow,
+            resolvedAtUtc,
             topology,
-            ctrlRamVersionEdit);
+            ctrlRamVersionEdit,
+            _clock.ToLocalTime(resolvedAtUtc));
+        return preparation with { TpFirmwareFileName = _resolveTpFirmwareName(acceptedSession, preparation) };
     }
 
     public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(
@@ -69,7 +72,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         return CompositionOutputBundleProposer.Create(
             acceptedSession,
             outputPreparation,
-            _artifactIdentityPolicy);
+            _artifactIdentityPolicy, vendorOptions: _createVendorOptions?.Invoke(acceptedSession));
     }
 
     public CompositionOutputBundleDestinationValidation ValidateBundleDestination(
@@ -88,15 +91,53 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         ActiveSessionSnapshot acceptedSession, CancellationToken cancellationToken,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         AbMergeFormatSelection? format = await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+        return CompositionOutputBundleProposer.Create(acceptedSession,
+            ResolveAcceptedOutput(acceptedSession, ctrlRamVersionEdit), _artifactIdentityPolicy, (format, null), _createVendorOptions?.Invoke(acceptedSession));
+    }
+
+    public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
+        CompositionIssueSnapshot issues, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(acceptedSession);
+        ArgumentNullException.ThrowIfNull(outputPreparation);
+        ArgumentNullException.ThrowIfNull(issues);
         cancellationToken.ThrowIfCancellationRequested();
-        CompositionOutputBundleProposal proposal = ResolveAcceptedBundleProposal(acceptedSession, ctrlRamVersionEdit);
-        return new(proposal.FolderName, proposal.OutputPreparation, proposal.ResolvedAtUtc, proposal.Admission)
+        CompositionIssueSnapshotIdentity expected = new(acceptedSession.WorkflowId,
+            acceptedSession.SelectedRouteId, acceptedSession.AuthoringRevision,
+            acceptedSession.ResolutionToken, CompositionIssueStage.Authoring);
+        if (issues.Identity != expected)
         {
-            Confirmation = CompositionOutputConfirmationProjector.Create(acceptedSession, _artifactIdentityPolicy, format, proposal.OutputPreparation),
-            ConfirmationSession = acceptedSession,
-        };
+            throw new ArgumentException("Confirmation issues must match the accepted authoring scope.", nameof(issues));
+        }
+        if (!CompositionIssueSnapshotProjector.MatchesNamingScope(expected, outputPreparation.OutputName))
+        {
+            throw new ArgumentException("The output preparation must match the accepted authoring scope.", nameof(outputPreparation));
+        }
+        HashSet<CompositionIssue> namingIssues = new(outputPreparation.OutputName.Issues, ReferenceEqualityComparer.Instance);
+        IEnumerable<CompositionIssue> published = issues.Occurrences.SelectMany(static occurrence => occurrence.References)
+            .Select(static reference => reference.Detail).OfType<CompositionIssueNamingDetail>()
+            .Select(static detail => detail.Issue);
+        if (!namingIssues.SetEquals(published))
+        {
+            throw new ArgumentException("Confirmation issues must retain this preparation's exact naming issues.", nameof(issues));
+        }
+
+        AbMergeFormatSelection? format = await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+        _ = RequireCurrentCapability(acceptedSession);
+        return CompositionOutputBundleProposer.Create(acceptedSession, outputPreparation, _artifactIdentityPolicy, (format, issues),
+            _createVendorOptions?.Invoke(acceptedSession));
+    }
+
+    public async ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
+        CompositionIssueSnapshot currentIssues, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+        ArgumentNullException.ThrowIfNull(currentIssues);
+        cancellationToken.ThrowIfCancellationRequested();
+        return ReferenceEquals(proposal.Confirmation?.IssueSnapshot, currentIssues) &&
+            await IsProposalCurrentAsync(proposal, cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal, CancellationToken cancellationToken)
@@ -116,13 +157,27 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
             current.ConfigurationSourceSha256 == captured.ConfigurationSourceSha256);
     }
 
+    private ResolvedCapability RequireCurrentCapability(ActiveSessionSnapshot acceptedSession)
+    {
+        ResolvedCapability acceptedCapability = acceptedSession.ExactCapability ??
+            throw new InvalidOperationException(
+                "Output naming requires one exact accepted capability.");
+        return _catalog.ResolveCurrentCompilation(
+                acceptedCapability.CompiledComposition,
+                acceptedCapability) ??
+            throw new InvalidOperationException(
+                "Output naming requires the current accepted capability publication.");
+    }
+
     private async ValueTask<AbMergeFormatSelection?> CaptureFormatAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(session);
         if (session.WorkflowId != ExperienceIds.AbMerge) { return null; }
         if (_assessFormat is null) { throw new InvalidOperationException("AB confirmation requires the canonical format assessor."); }
         (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> issues) =
             await _assessFormat(session, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
         return issues.Count != 0 ? throw new CompositionPreRunRefusalException(issues) : format;
     }
 

@@ -1,4 +1,6 @@
 global using Xunit;
+global using ManagedFirstInstallationExperience = NvtFwCombiner.Infrastructure.VersionManagement.ManagedFirstInstallationExperience;
+global using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
 global using static NvtFwCombiner.Application.Tests.VersionManagement.VersionManagementExperienceTestSupport;
 global using static NvtFwCombiner.Application.Tests.VersionManagement.ManagedFirstInstallationExperienceTestSupport;
 global using static NvtFwCombiner.Application.Tests.MemoryLayout.MemoryLayoutProjectorTestSupport;

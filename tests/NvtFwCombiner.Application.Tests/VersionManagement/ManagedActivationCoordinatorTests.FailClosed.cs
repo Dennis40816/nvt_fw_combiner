@@ -1,4 +1,16 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using ManagedVersionInventoryReadResult = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -209,27 +221,5 @@ public sealed partial class ManagedActivationCoordinatorTests
         {
             throw new NotSupportedException();
         }
-    }
-}
-
-public sealed partial class LauncherBootstrapCoordinatorTests
-{
-    /// <summary>Unconfirmed candidate cleanup preserves the exact journal and starts no fallback.</summary>
-    [Fact]
-    public async Task CandidateTerminationUnconfirmedPreservesJournalWithoutStartingFallback()
-    {
-        var launcherStore = new RecordingLauncherStateStore(
-            LauncherBootstrapState.Create(Root, Launcher100, Launcher100, pending: null, failed: null));
-        var process = new RecordingLauncherProcess(LauncherProcessStartOutcome.TerminationUnconfirmed);
-
-        LauncherBootstrapResult result = await Create(
-            new RecordingAppStateStore(AppState(App101, App100)),
-            launcherStore,
-            new RecordingLauncherRepository(Launcher101, Launcher100),
-            process).RunAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(LauncherBootstrapOutcome.TerminationUnconfirmed, result.Outcome);
-        Assert.Equal([Launcher101], process.Started);
-        Assert.Equal(LauncherActivationPhase.CandidateLaunchRecorded, launcherStore.Current!.Pending!.Phase);
     }
 }

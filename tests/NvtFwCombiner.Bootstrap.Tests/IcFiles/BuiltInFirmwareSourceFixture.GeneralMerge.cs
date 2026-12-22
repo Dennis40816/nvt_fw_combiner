@@ -1,0 +1,27 @@
+// Copyright (c) 2026. All rights reserved.
+
+using NvtFwCombiner.Application.Capabilities;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Reuses each source's real catalog and authoring planner for all draft comparisons.</summary>
+public sealed partial class BuiltInFirmwareSourceFixture
+{
+    private readonly Lazy<BuiltInGeneralAuthoringPlanner> _icGeneral;
+
+    /// <summary>Defers catalog loading until a planner comparison requires it.</summary>
+    public BuiltInFirmwareSourceFixture()
+    {
+        _icGeneral = new(() => CreateGeneralPlanner(Ic));
+    }
+
+    internal BuiltInGeneralAuthoringPlanner IcGeneral => _icGeneral.Value;
+
+    private static BuiltInGeneralAuthoringPlanner CreateGeneralPlanner(IBuiltInFirmwareSource firmwareSource)
+    {
+        CanonicalCapabilityCatalog catalog = new(CompositionHostServices.CreateCanonicalCapabilityCatalogSource(firmwareSource, loadPolicy: null));
+        CanonicalCapabilityCompilerAdapter compiler = new(catalog, firmwareSource.CreateDynamicCompiler().Require());
+        return new BuiltInGeneralAuthoringPlanner(firmwareSource, catalog, compiler,
+            new CanonicalCapabilityExperience(catalog, catalog));
+    }
+}

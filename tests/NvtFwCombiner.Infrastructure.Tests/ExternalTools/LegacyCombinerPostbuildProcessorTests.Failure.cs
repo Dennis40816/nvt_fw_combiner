@@ -1,12 +1,11 @@
 using System.ComponentModel;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
-
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
@@ -30,8 +29,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string script = Path.Combine(workspace.Root, "clean-exit.cmd");
         File.WriteAllText(script, "@echo drain-out\r\n@echo drain-err 1>&2\r\n@exit /b 0\r\n");
         var readQueue = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var capacity = new ExternalProcessCapacity(1);
-        var systemRunner = new SystemExternalProcessRunner(ExternalProcessRunnerSeams.Production with
+        CoreProcessHooks.CapacityProbe capacity = new(1);
+        SystemExternalProcessRunner systemRunner = new CoreProcessHooks()
         {
             Capacity = capacity,
             Drain = async (reader, stop) =>
@@ -39,17 +38,17 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 // The runtime really supplies synchronous Windows pipe handles, rather than overlapped I/O.
                 Assert.False(Assert.IsType<FileStream>(Assert.IsType<StreamReader>(reader).BaseStream).IsAsync);
                 using var delayed = new DelayedAsyncPipeReader(reader, readQueue.Task);
-                return await ExternalProcessRunnerSeams.Production.Drain(delayed, stop).ConfigureAwait(false);
+                return await CoreProcessHooks.DrainPipe(delayed, stop).ConfigureAwait(false);
             },
             Observe = phase =>
             {
-                if (phase == ExternalProcessRunnerPhase.OutputHeldAfterExit)
+                if (phase == "OutputHeldAfterExit")
                 {
                     // Let queued reads run only once the old runner has already latched the refusal.
                     _ = readQueue.TrySetResult();
                 }
             },
-        });
+        }.Create();
         ExternalProcessResult? observed = null;
         FakeProcessRunner runner = new(start => observed = systemRunner.RunAsync(
                 new ExternalProcessStartInfo(
@@ -71,11 +70,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             Assert.NotNull(observed);
             Assert.Equal(0, observed.ExitCode);
             Assert.False(observed.TimedOut);
-            Assert.True(StringComparer.Ordinal.Equals("drain-out\r\n", observed.StandardOutput), "Captured text differs from the expected text.");
-            Assert.True(StringComparer.Ordinal.Equals("drain-err \r\n", observed.StandardError), "Captured text differs from the expected text.");
-            Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+            Assert.Equal("drain-out\r\n", observed.StandardOutput);
+            Assert.Equal("drain-err \r\n", observed.StandardError);
+            Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
             Assert.Equal(ExternalProcessCleanup.Complete, observed.Cleanup);
-            GoldenAssert.AssertEqualsGolden(input, result.OutputBytes.ToArray(), "firmware image");
+            Assert.Equal(input, result.OutputBytes.ToArray());
             Assert.Empty(result.ChangedRanges);
             Assert.Empty(result.Issues);
             Assert.Equal(1, runner.RunCount);
@@ -120,7 +119,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         ExternalProcessorRequest request = new(
             runId, profile.ProcessorId, profile.ToolBindingId, CreateFirmwareImage(), [],
             selection, protocolPlan: CompileProtocolPlan(profile, selection));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256, runner, stagingRoot: stagingRoot);
 
         ExternalProcessorResult result = await processor.TransformAsync(request, TestContext.Current.CancellationToken);
@@ -156,7 +155,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         ExternalProcessorRequest request = new(
             runId, profile.ProcessorId, profile.ToolBindingId, CreateFirmwareImage(), [],
             selectionInput, protocolPlan: CompileProtocolPlan(profile, selectionInput));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256, runner, runtimeDeployment: deployment, stagingRoot: stagingRoot);
 
         ExternalProcessorResult result = await processor.TransformAsync(request, TestContext.Current.CancellationToken);
@@ -191,7 +190,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         Assert.Equal("external-tool.staging.exists", Assert.Single(result.Issues).Code);
         Assert.Equal(0, runner.RunCount);
         Assert.True(File.Exists(sentinel));
-        GoldenAssert.AssertEqualsGolden(expected, await GoldenFileIo.ReadAllBytesAsync(sentinel, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(expected, await File.ReadAllBytesAsync(sentinel, TestContext.Current.CancellationToken));
         Assert.Equal([sentinel], Directory.GetFiles(directory));
     }
 
@@ -220,7 +219,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         ExternalProcessorRequest request = new(
             "run-cleanup", profile.ProcessorId, profile.ToolBindingId, CreateFirmwareImage(), [],
             selection, protocolPlan: CompileProtocolPlan(profile, selection));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         if (outcome == 2)
         {
             _ = await Assert.ThrowsAsync<OperationCanceledException>(
@@ -345,7 +344,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
         LegacyCombinerPostbuildProfile profile = CreateCrcOnlyProfile("nfc.test.missing-plan-v1", "test_fw.bin");
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-missing-plan",
             profile.ProcessorId,
@@ -372,7 +371,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             "nfc.test.unknown-tool-v1",
             "test_fw.bin",
             "missing-tool-binding");
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-unknown-tool",
             profile.ProcessorId,
@@ -399,7 +398,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         _ = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
         LegacyCombinerPostbuildProfile profile = CreateCrcOnlyProfile("nfc.test.sha-mismatch-v1", "test_fw.bin");
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(new string('0', 64), runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(new string('0', 64), runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-sha-mismatch",
             profile.ProcessorId,
@@ -427,11 +426,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         byte[] firmware = [0x10, 0x11, 0x20, 0x21];
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
         LegacyCombinerPostbuildProfile profile = CreateProjectionConflictProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-projection-conflict",
             "nfc.test.projection-conflict-v1",
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -460,11 +459,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateCrcOnlyProfile("nfc.test.unexpected-file-v1", "test_fw.bin");
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-unexpected-file",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -493,11 +492,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateCopyThenRestoreProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-unexpected-file-before-next-command",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -527,11 +526,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateCrcOnlyProfile("nfc.test.unexpected-directory-v1", "test_fw.bin");
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-unexpected-directory",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -569,11 +568,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51950-out-of-range",
             LegacyCombinerPostbuildCatalog.Nt51950.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(0x2D30C, 1)],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -611,7 +610,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         var profile = new LegacyCombinerPostbuildProfile(
             "nfc.test.non-merge-shortened-output-v1",
             "NTTEST",
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             "non_merge_shortened_fw.bin",
             [command],
             [command],
@@ -623,11 +622,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             File.WriteAllBytes(firmwarePath, File.ReadAllBytes(firmwarePath)[..0x20]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-non-merge-shortened",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -671,17 +670,17 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         var profile = new LegacyCombinerPostbuildProfile(
             "nfc.test.later-staging-failure-v1",
             "NTTEST",
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             "test_fw.bin",
             [firstCommand, invalidSecondCommand],
             [firstCommand, invalidSecondCommand],
             "test command evidence preservation");
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(0, false, string.Empty, string.Empty));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-later-staging-failure",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),

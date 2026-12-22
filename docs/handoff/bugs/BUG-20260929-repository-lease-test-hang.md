@@ -56,3 +56,14 @@ Decision 194 in `docs/handoff/1.1.12.md` now owns the whole-start deadline.
 Open: capture a stack or phase trace from a real #488 recurrence before
 assigning its cause. The pre-wait correction passed independent review and protected CI and merged through
 #491 (merge `2f8b31bb6`); it shipped in v1.1.15 and v1.2.0. Only the #488 hang cause stays open.
+
+Possible recurrence (2026-11-30, run `46349007299`, `dotnet / test (core)`, pull request 754 head `fd08b76ab`):
+the hang/crash guard of `verify.py` refused a retry, and five real-process tests failed in `TempWorkspace.Dispose`.
+Four could not delete `version-manager.v1.json.application-lifetime.v1.lock`, because another process used it. One got
+access denied on `NvtFwCombiner.exe`. The tests are
+`FileSystemManagedVersionRepositoryTests.RepositoryLeaseRemainsStableThroughManagedProcessStart`,
+`FileSystemManagedVersionRepositoryTests.RealCrashAfterReadyDoesNotTriggerAutomaticRollback`,
+`FileSystemManagedVersionRepositoryTests.LocalFolderUpgradeLabSurvivesRelocationAndOfflineSwitching` and
+`FileSystemManagedVersionRepositoryTests.RealCandidateProcessFailureRollsBackToVerifiedPriorVersion` with
+`exit-candidate` and `timeout-candidate`. This is consistent with a probe child that still ran at cleanup. That cause
+is not proven. The next head of the same pull request passed the shard (run `46351943873`).

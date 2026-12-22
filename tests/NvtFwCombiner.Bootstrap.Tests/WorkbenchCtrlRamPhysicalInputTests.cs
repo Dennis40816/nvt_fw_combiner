@@ -11,7 +11,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Regression coverage for physical CtrlRAM Postbuild inputs exposed by the workbench.</summary>
 public sealed class WorkbenchCtrlRamPhysicalInputTests
 {
-    private sealed class InspectingProcessor : IExternalProcessor
+    internal sealed class InspectingProcessor : IExternalProcessor
     {
         private readonly Func<ExternalProcessorRequest, ExternalProcessorResult> _transform;
 
@@ -173,7 +173,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
     }
 
     /// <summary>A zero chip count is warning-only when the selected route does not consume IC Count.</summary>
@@ -181,7 +181,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
     public async Task ZeroFirmwareChipCountWarnsWithoutBlockingCountInvariantPlan()
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-zero-chip-count");
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(Nt51927ThreeChipBasePath());
+        byte[] baseBytes = File.ReadAllBytes(Nt51927ThreeChipBasePath());
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(baseBytes, out FirmwareConfigMetadata metadata));
         baseBytes[checked((int)metadata.StructureStart) + FirmwareConfigLayout.ChipNumberOffset] = 0;
         string basePath = workspace.Write("base.bin", baseBytes);
@@ -205,9 +205,9 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(baseBytes, await GoldenFileIo.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement issue = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -226,7 +226,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-short-ctrlram-authority");
         string basePath = Nt51927ThreeChipBasePath();
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(basePath);
+        byte[] baseBytes = File.ReadAllBytes(basePath);
         byte[] nfBytes = [0x10, 0x21, 0x32, 0x43, 0x54, 0x65, 0x76, 0x87];
         string nfPath = workspace.Write("NF_Ctrlram.bin", nfBytes);
         var processor = new InspectingProcessor(request =>
@@ -247,7 +247,7 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
 
         Assert.Null(snapshot);
         Assert.Equal(0, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(baseBytes, await GoldenFileIo.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
         CompositionIssue issue = Assert.Single(issues);
         Assert.Equal(CompositionPlanningIssueCodes.ReplaceCtrlRamIcNumberMismatch, issue.Code);
         Assert.Contains("Selected Number is 1 IC", issue.Message, StringComparison.Ordinal);
@@ -290,8 +290,9 @@ public sealed class WorkbenchCtrlRamPhysicalInputTests
         int firmwareStart,
         int length)
     {
-        GoldenAssert.AssertEqualsGolden(sourceBytes[sourceOffset..(sourceOffset + length)],
-            request.InputBytes.Slice(firmwareStart, length).ToArray(), "firmware image");
+        Assert.Equal(
+            sourceBytes[sourceOffset..(sourceOffset + length)],
+            request.InputBytes.Slice(firmwareStart, length).ToArray());
     }
 
     private static string Nt51927ThreeChipBasePath()

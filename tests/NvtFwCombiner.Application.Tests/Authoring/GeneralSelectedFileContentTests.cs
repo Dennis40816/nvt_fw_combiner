@@ -2,13 +2,37 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
 /// <summary>Verifies content-authoritative General selected-file acceptance.</summary>
 public sealed class GeneralSelectedFileContentTests
 {
+    /// <summary>Retained content distinguishes absence from empty bytes and reuses its memory view.</summary>
+    [Fact]
+    public void GeneralAcceptedBytesDistinguishesMissingEmptyAndPopulatedContent()
+    {
+        byte[] empty = [];
+        byte[] bytes = [0x10, 0x20, 0x30];
+        GeneralSelectedFileInspection missing = new(
+            "mapping-1", new AuthoringRevision(1), "source.bin",
+            FileStamp.FromBytes(empty), acceptedBytes: null);
+        GeneralSelectedFileInspection emptyInspection = new(
+            "mapping-1", new AuthoringRevision(1), "source.bin",
+            FileStamp.FromBytes(empty), acceptedBytes: empty);
+        GeneralSelectedFileInspection populated = new(
+            "mapping-1", new AuthoringRevision(1), "source.bin",
+            FileStamp.FromBytes(bytes), acceptedBytes: bytes);
+
+        ReadOnlyMemory<byte>? missingBytes = missing.AcceptedBytes;
+        ReadOnlyMemory<byte>? emptyBytes = emptyInspection.AcceptedBytes;
+        ReadOnlyMemory<byte>? populatedBytes = populated.AcceptedBytes;
+
+        Assert.Null(missingBytes);
+        Assert.Empty(Assert.IsType<ReadOnlyMemory<byte>>(emptyBytes).ToArray());
+        Assert.Equal(bytes, Assert.IsType<ReadOnlyMemory<byte>>(populatedBytes).ToArray());
+        Assert.Equal(populatedBytes, populated.AcceptedBytes);
+    }
+
     /// <summary>Same-size byte changes produce a distinct accepted identity.</summary>
     [Fact]
     public void FileStampUsesAcceptedLengthAndSha256Only()
@@ -24,6 +48,16 @@ public sealed class GeneralSelectedFileContentTests
         Assert.DoesNotContain(first.Sha256, static character => character is >= 'A' and <= 'F');
     }
 
+    /// <summary>A file stamp requires canonical lowercase text even for a complete hexadecimal digest.</summary>
+    [Fact]
+    public void FileStampRejectsUppercaseDigest()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => new FileStamp(4, new string('A', 64)));
+
+        Assert.Equal(new ArgumentException("File-stamp SHA-256 must contain 64 lowercase hexadecimal characters.",
+            "sha256").Message, error.Message);
+    }
+
     /// <summary>Retained bytes are cloned and must agree with their exact content identity.</summary>
     [Fact]
     public void SelectedFileInspectionRetainsOnlyMatchingImmutableBytes()
@@ -35,7 +69,7 @@ public sealed class GeneralSelectedFileContentTests
 
         bytes[0] = 0xFF;
 
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x20], inspection.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0x20], inspection.AcceptedBytes!.Value.ToArray());
         _ = Assert.Throws<ArgumentException>(() => new SelectedFileContentInspection(
             FileStamp.FromBytes([0x10, 0x20]),
             acceptedBytes: new byte[] { 0x10, 0x21 }));
@@ -49,7 +83,7 @@ public sealed class GeneralSelectedFileContentTests
         var inspection = new SelectedFileContentInspection(stamp, "large.bin");
 
         Assert.Equal(stamp, inspection.FileStamp);
-        Assert.True(inspection.AcceptedBytes is null, "Expected no accepted firmware content.");
+        Assert.Null(inspection.AcceptedBytes);
         Assert.Equal("large.bin", inspection.DisplayNameHint);
     }
 
@@ -70,7 +104,7 @@ public sealed class GeneralSelectedFileContentTests
         Assert.True(result.Succeeded);
         Assert.Equal(SelectedFileContentInspectionMode.CaptureBytes, inspector.LastMode);
         Assert.Equal(stamp, result.Inspection!.FileStamp);
-        GoldenAssert.AssertEqualsGolden(bytes, result.Inspection.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal(bytes, result.Inspection.AcceptedBytes!.Value.ToArray());
     }
 
     /// <summary>Typed content instability is translated by the existing Application failure owner.</summary>
@@ -90,7 +124,7 @@ public sealed class GeneralSelectedFileContentTests
         Assert.Equal(GeneralSelectedFileInspectionIssueCodes.InspectionFailed, result.Issue!.Code);
         Assert.Equal("mapping-1", result.Issue.DefinitionId);
         Assert.Equal(
-            "Selected General file inspection failed (SelectedFileChangedDuringInspectionException).",
+            "Selected Customized Merge file inspection failed (SelectedFileChangedDuringInspectionException).",
             result.Issue.Message);
     }
 
@@ -200,7 +234,7 @@ public sealed class GeneralSelectedFileContentTests
         Assert.Equal(
             new GeneralSelectedFileInspectionIssue(
                 GeneralAuthoringIssueCodes.FileSizeExceeded,
-                $"Selected General file is {observedBytes} bytes, exceeding the capture storage limit {Array.MaxLength}.",
+                $"Selected Customized Merge file is {observedBytes} bytes, exceeding the capture storage limit {Array.MaxLength}.",
                 "mapping-1"),
             result.Issue);
     }
@@ -316,7 +350,7 @@ public sealed class GeneralSelectedFileContentTests
             new ByteRange(targetStart, length),
             OverlapPolicy.Reject,
             alignment: 1,
-            "Copy selected General file.");
+            "Copy selected Customized Merge file.");
     }
 
     private sealed class FakeSelectedFileContentInspector(

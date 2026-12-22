@@ -32,11 +32,12 @@ public sealed partial class CtrlRamExternalGoldenTests
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(viewModel.Replace.CanBuildReplace);
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
-        Assert.True(File.Exists(outputPath), "Golden assertion condition was not satisfied.");
+        Assert.True(File.Exists(outputPath), outputPath);
         Assert.Equal(0x40000, new FileInfo(outputPath).Length);
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.LoadedReport.HasOutputArtifactPath);
@@ -80,9 +81,10 @@ public sealed partial class CtrlRamExternalGoldenTests
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(viewModel.Replace.CanBuildReplace);
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.True(File.Exists(outputPath), "Golden assertion condition was not satisfied.");
+        Assert.True(File.Exists(outputPath), outputPath);
     }
 
     /// <summary>
@@ -141,12 +143,13 @@ public sealed partial class CtrlRamExternalGoldenTests
         Assert.True(viewModel.Replace.CanBuildReplace);
 
         string outputPath = workspace.PathFor("nt51926-selective-vn.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
-        Assert.True(File.Exists(outputPath), "Golden assertion condition was not satisfied.");
-        GoldenAssert.AssertEqualsGolden(GoldenFileIo.ReadAllBytes(expectedPath), GoldenFileIo.ReadAllBytes(outputPath), "firmware image");
+        Assert.True(File.Exists(outputPath), outputPath);
+        Assert.Equal(File.ReadAllBytes(expectedPath), File.ReadAllBytes(outputPath));
     }
 
 }

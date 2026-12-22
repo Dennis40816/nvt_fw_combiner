@@ -36,7 +36,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         FirmwareNvtEndFlag.MarkerBytes.CopyTo(tpWithMarker.AsSpan(UncopiedTpMarker));
         var single = new TopologySelection(1, "1 IC", TopologySelectionSource.Requested, "test");
         using var workspace = TempWorkspace.Create("nfc-nt51950-ab-end-flag");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
 
         EndFlagBuild baseline = await BuildAbAsync(host, workspace, "NT51950", inputs[CompositionAddressSpaceIds.DpAbInput],
             inputs[CompositionAddressSpaceIds.TpAInput], inputs[CompositionAddressSpaceIds.TpBInput], "baseline", single);
@@ -44,9 +44,9 @@ public sealed partial class AbMergeGoldenRegressionTests
             tpWithMarker, tpWithMarker, "markers", single);
 
         byte[] expected = ReadExpected(goldenCase);
-        GoldenAssert.AssertEqualsGolden(expected, baseline.Output, "firmware image");
-        GoldenAssert.AssertEqualsGolden(expected, markers.Output, "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(ExpectedArtifact(goldenCase).GetProperty("sha256").GetString(), Hash(markers.Output), "SHA-256");
+        Assert.Equal(expected, baseline.Output);
+        Assert.Equal(expected, markers.Output);
+        Assert.Equal(ExpectedArtifact(goldenCase).GetProperty("sha256").GetString(), Hash(markers.Output));
         Assert.Equal(AbNamingTokens(baseline.Result), AbNamingTokens(markers.Result));
         AssertOnlyTheEndFlagCounts(markers.Composition, tpWithMarker, inputs[CompositionAddressSpaceIds.TpAInput]);
     }
@@ -66,7 +66,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         FirmwareNvtEndFlag.MarkerBytes.CopyTo(tpWithMarker.AsSpan(UncopiedTpMarker));
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-end-flag");
         using var referenceWorkspace = TempWorkspace.Create("nfc-nt51951-ab-end-flag-reference");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
         byte[] expected = await RunPythonReferenceAsync(
             referenceWorkspace, "51951", dp, tp, tp, TestContext.Current.CancellationToken);
 
@@ -74,8 +74,8 @@ public sealed partial class AbMergeGoldenRegressionTests
         EndFlagBuild markers = await BuildAbAsync(host, workspace, "NT51951", dp, tpWithMarker, tpWithMarker, "markers",
             topology: null);
 
-        GoldenAssert.AssertEqualsGolden(expected, baseline.Output, "firmware image");
-        GoldenAssert.AssertEqualsGolden(expected, markers.Output, "firmware image");
+        Assert.Equal(expected, baseline.Output);
+        Assert.Equal(expected, markers.Output);
         Assert.Equal(AbNamingTokens(baseline.Result), AbNamingTokens(markers.Result));
         AssertOnlyTheEndFlagCounts(markers.Composition, tpWithMarker, tp);
     }
@@ -102,7 +102,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             ? CompositionAddressSpaceIds.TpBInput
             : CompositionAddressSpaceIds.TpAInput;
         using var workspace = TempWorkspace.Create("nfc-ab-end-flag-missing");
-        CompositionHostServices host = await CreateFormatGoldenHostAsync(workspace);
+        CompositionHostServices host = await CompositionTestHost.CreateFormatHostAsync(workspace);
 
         CompiledAuthoringSessionPreparation movedResult = await PrepareAbAsync(host, workspace, icId, dp,
             slot == CompositionAddressSpaceIds.TpAInput ? moved : tp,
@@ -175,7 +175,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         string outputPath = workspace.PathFor($"{name}-output.bin");
         CompositionRunResult result = await AbMergeTestSupport.RunAsync(
             host, icId, paths, build: true, TestContext.Current.CancellationToken, outputPath, topology);
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         return new EndFlagBuild(result, File.ReadAllBytes(outputPath),
             prepared.Snapshot!.ExactCapability!.CompiledComposition);
     }

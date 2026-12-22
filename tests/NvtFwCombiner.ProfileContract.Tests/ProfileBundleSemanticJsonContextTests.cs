@@ -1,6 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Contracts.Firmware;
-using NvtFwCombiner.Profiles.V2;
+using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.ProfileContract.Tests;
 
@@ -15,8 +15,8 @@ public sealed class ProfileBundleSemanticJsonContextTests
             "NvtFwCombiner.Contracts.Firmware.FirmwareFamilyDocument",
             ProfileBundleSemanticJsonContext.Default.FirmwareFamilyDocument.Type.FullName);
         Assert.Equal(
-            "NvtFwCombiner.Contracts.Profiles.CompositionProfileDocument",
-            ProfileBundleSemanticJsonContext.Default.CompositionProfileDocument.Type.FullName);
+            "NvtFwCombiner.Contracts.Profiles.CompositionProfileInputSlotDocument",
+            ProfileBundleSemanticJsonContext.Default.CompositionProfileInputSlotDocument.Type.FullName);
     }
 
     /// <summary>Verifies generated firmware-family metadata accepts a non-leading v1.1 alias discriminator.</summary>

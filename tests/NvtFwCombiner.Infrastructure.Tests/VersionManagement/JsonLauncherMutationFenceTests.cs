@@ -1,6 +1,11 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using LauncherMutationFenceIssue = Nvt.Core.Launcher.Activation.LauncherMutationFenceIssue;
+using LauncherMutationProtection = Nvt.Core.Launcher.Activation.LauncherMutationProtection;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -37,7 +42,7 @@ public sealed class JsonLauncherMutationFenceTests
         Assert.True(result.HasPendingActivation);
         Assert.Equal(ToAdmission(active), result.ActiveOwner);
         Assert.Contains(ToAdmission(candidate), result.PendingOwners);
-        GoldenAssert.AssertEqualsGolden(before, after, "firmware image");
+        Assert.Equal(before, after);
     }
 
     /// <summary>Confirmed LKG retirement rehomes rollback to active under the same journal.</summary>
@@ -86,12 +91,14 @@ public sealed class JsonLauncherMutationFenceTests
     {
         ManagedAppVersion owner = ManagedAppVersion.Parse(version);
         return ManagedLauncherIdentity.Create(
+            CoreExperienceTranslation.Product,
+            CoreExperienceTranslation.PackageLimits.MaximumExecutableBytes,
             owner,
             $"admission-{version}",
             new string('c', 64),
             ManagedAppVersion.Parse("1.0.0"),
             1,
-            ManagedLauncherIdentity.ExecutablePath,
+            CoreExperienceTranslation.LauncherExecutablePath,
             123,
             new string(hash, 64));
     }

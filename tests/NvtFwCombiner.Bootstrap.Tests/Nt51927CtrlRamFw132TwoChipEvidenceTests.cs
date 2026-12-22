@@ -1,11 +1,10 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.CliGoldenByteEvidence;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -58,15 +57,15 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
         }
 
         OwnerCase ownerCase = ReadOwnerCase();
-        GoldenAssert.AssertHashEqualsGolden("11700ec5580f2e07195c7aec3788f929609eef5355d773287d3f88aa1f984dae", Hash(ownerCase.Base.Bytes), "SHA-256"
-
-);
+        Assert.Equal(
+            "11700ec5580f2e07195c7aec3788f929609eef5355d773287d3f88aa1f984dae",
+            Hash(ownerCase.Base.Bytes));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(
             ownerCase.Base.Bytes,
             out FirmwareConfigMetadata metadata));
         Assert.Equal("1.3.2", metadata.CommonFwVersion);
         Assert.Equal(2, metadata.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(0x1615, metadata.ProjectId, "firmware field");
+        Assert.Equal(0x1615, metadata.ProjectId);
 
         var immutableHashes = ownerCase.Artifacts.ToDictionary(
             static artifact => artifact.Path,
@@ -84,15 +83,15 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
             TestContext.Current.CancellationToken,
             v2OutputPath);
 
-        Assert.True(v2.Succeeded, $"Composition result: status={v2.Status}, succeeded={v2.Succeeded}.");
-        byte[] v2Bytes = GoldenFileIo.ReadAllBytes(v2OutputPath);
+        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        byte[] v2Bytes = File.ReadAllBytes(v2OutputPath);
         const string outputSha256 = "6f0bbde7662dc6701cfe0a242d4cc363cd24c7056a52611fbba965c7d7fb5f58";
-        GoldenAssert.AssertHashEqualsGolden(outputSha256, Hash(v2Bytes), "SHA-256");
+        Assert.Equal(outputSha256, Hash(v2Bytes));
         AssertExpectedDerivedCrcOnlyDifference(ownerCase.Base.Bytes, v2Bytes);
 
         using var v2Report = JsonDocument.Parse(CompositionRunReportJson.Serialize(v2));
         AssertReportIdentity(v2Report.RootElement, expectedProfileId, icId);
-        AssertProcessEvidence(v2Report.RootElement, expectedProcessorId, icId);
+        AssertProcessEvidence(v2Report.RootElement, expectedProcessorId, ExpectedArguments(icId));
         JsonElement[] differences = [.. v2Report.RootElement.GetProperty("OutputDifferences").EnumerateArray()];
         Assert.Equal(ExpectedDerivedCrcRanges.Length, differences.Length);
         JsonElement firstSemantic = differences[0].GetProperty("Semantic");
@@ -108,7 +107,7 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
         });
         Assert.All(
             ownerCase.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>NT51917/NT51927 aliases retain the requested two-chip route across non-authoritative metadata.</summary>
@@ -158,7 +157,7 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(File.Exists(outputPath));
         using (var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result)))
         {
@@ -167,10 +166,10 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
                 $"{icId.ToLowerInvariant()}-ctrlram-replace-fw132-twochip",
                 icId);
         }
-        GoldenAssert.AssertHashEqualsGolden(Hash(reference), Hash(GoldenFileIo.ReadAllBytes(referencePath)), "SHA-256");
+        Assert.Equal(Hash(reference), Hash(File.ReadAllBytes(referencePath)));
         Assert.All(
             ownerCase.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     private static void AssertExpectedDerivedCrcOnlyDifference(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
@@ -191,52 +190,6 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
         Assert.All(
             ExpectedDerivedCrcRanges,
             range => Assert.Equal(4, differences.Count(index => index >= range.Start && index < range.EndExclusive)));
-    }
-
-    private static void AssertReportIdentity(JsonElement report, string expectedProfileId, string icId)
-    {
-        Assert.Equal(expectedProfileId, ReadProfileId(report));
-        Assert.Equal(icId, report.GetProperty("IcId").GetString());
-        Assert.Equal("ctrlram-replace", report.GetProperty("ModeId").GetString());
-        Assert.Equal("ctrlram-replace", report.GetProperty("ExperienceId").GetString());
-        Assert.Equal("Replace", report.GetProperty("CompositionKind").GetString());
-    }
-
-    private static void AssertProcessEvidence(
-        JsonElement report,
-        string expectedProcessorId,
-        string icId)
-    {
-        JsonElement session = ReadProcessorSession(report);
-        Assert.Equal(expectedProcessorId, session.GetProperty("ProcessorId").GetString());
-        Assert.Equal("legacy-combiner-1.13.0", session.GetProperty("ToolBindingId").GetString());
-        Assert.Equal("Succeeded", session.GetProperty("Status").GetString());
-        Assert.Equal(ExpectedArguments(icId), ReadArguments(session));
-    }
-
-    private static JsonElement ReadProcessorSession(JsonElement report)
-    {
-        return Assert.Single(
-            report.GetProperty("Operations").EnumerateArray(),
-            operation => StringComparer.Ordinal.Equals(
-                operation.GetProperty("Kind").GetString(),
-                "RunExternalProcessor"));
-    }
-
-    private static string[][] ReadArguments(JsonElement session)
-    {
-        return [
-            .. session.GetProperty("ExecutedCommands").EnumerateArray().Select(command =>
-            {
-                string workingDirectory = command.GetProperty("WorkingDirectory").GetString()!;
-                return command.GetProperty("Arguments").EnumerateArray()
-                    .Select(argument => argument.GetString()!)
-                    .Select(argument => Path.IsPathRooted(argument)
-                        ? Path.GetRelativePath(workingDirectory, argument).Replace('\\', '/')
-                        : argument.Replace('\\', '/'))
-                    .ToArray();
-            }),
-        ];
     }
 
     private static string[][] ExpectedArguments(string icId)
@@ -310,30 +263,15 @@ public sealed class Nt51927CtrlRamFw132TwoChipEvidenceTests
     private static OwnerArtifact ReadArtifact(JsonElement document, string? slotId)
     {
         string path = RepositoryPaths.ManifestPath(GoldenRoot, document);
-        byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+        byte[] bytes = File.ReadAllBytes(path);
         Assert.Equal(document.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(document.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(document.GetProperty("sha256").GetString(), Hash(bytes));
         return new OwnerArtifact(slotId, path, bytes);
-    }
-
-    private static string ReadProfileId(JsonElement report)
-    {
-        return report.GetProperty("ProfileId").GetString()!;
     }
 
     private static string Hash(ReadOnlySpan<byte> bytes)
     {
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-    }
-
-    private sealed class PassThroughProcessor : IExternalProcessor
-    {
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
     }
 
     private sealed record OwnerCase(

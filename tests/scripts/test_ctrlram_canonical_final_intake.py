@@ -10,9 +10,11 @@ from pathlib import Path
 
 from scripts.canonical_golden_validation import validate_canonical_golden
 
+from scripts.testdata_paths import resolve_testdata_root
+
 
 ROOT = Path(__file__).resolve().parents[2]
-CANONICAL_ROOT = ROOT / "testdata/golden/canonical"
+CANONICAL_ROOT = resolve_testdata_root() / "golden/canonical"
 FINAL_CASES = {
     "nt51926-fw200-single-auto-prj-597-20260718": (
         "NT51926",
@@ -122,15 +124,15 @@ class CtrlRamCanonicalFinalIntakeTests(unittest.TestCase):
             return hashlib.sha256(payload).hexdigest()
 
         # Includes the approved OSD AB case and the NT51927 preload slot bindings.
-        # Previously retained artifact identities and hashes are unchanged.
+        # Item 45 re-derived six Standard Merge expected outputs (blank fill 00 to FF).
         self.assertEqual(41, len(cases))
         self.assertEqual(
-            "2112541559b2ff608a183d788657effabac7e5fcdfaba3513d610de34f62124e",
+            "7361861e7944bf679c909fb47deb763dc7cbc317ec185c40f3610e85c085774f",
             normalized_sha256(cases),
         )
         self.assertEqual(181, len(artifact_facts))
         self.assertEqual(
-            "1ef491f1915fca6d46dd92238ffab44f3c1388205584d8d1ad4293bdf87e5309",
+            "9444c6f182e9244762565a0a25b3ff9e502ff1c37554b7dfe22d4c1c99b33da6",
             normalized_sha256(artifact_facts),
         )
 

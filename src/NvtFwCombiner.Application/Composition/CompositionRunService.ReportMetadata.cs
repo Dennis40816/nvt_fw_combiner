@@ -21,8 +21,8 @@ public sealed partial class CompositionRunService
                     authoringRevision: 0,
                     CreateReportMetadataArtifacts(plan, inputBytes),
                     request.CompiledComposition.V2Details.Provenance.Context is
-                        MapBoundV2CompilationContext context
-                            ? context.ResolvedMap.TopologySelection
+                        IPhysicalCompilationContext context
+                            ? context.TopologySelection
                             : null));
     }
 

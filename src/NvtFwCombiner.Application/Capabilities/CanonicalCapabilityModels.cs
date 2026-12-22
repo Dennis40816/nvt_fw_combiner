@@ -32,6 +32,7 @@ public sealed record CanonicalCapabilityDefinition
         ArgumentNullException.ThrowIfNull(evidence);
         MetadataPlanDefinition effectiveMetadataPlan =
             metadataPlan ?? MetadataPlanDefinition.Empty;
+        compilationContract?.ValidateCompilationSource(compiledComposition.V2Details.Provenance);
         CompiledComposition boundComposition = compiledComposition
             .BindCapabilityFingerprint(capabilityFingerprint);
         CanonicalCapabilityCompilationContract effectiveCompilationContract =
@@ -39,15 +40,9 @@ public sealed record CanonicalCapabilityDefinition
             CanonicalCapabilityCompilationContract.FromCompiled(
                 identity,
                 boundComposition);
-        CapabilityPublicationCoherence.ValidateDefinition(
-            identity,
-            capabilityFingerprint,
-            boundComposition,
-            effectiveCompilationContract,
-            authoring,
-            publication,
-            evidence,
-            effectiveMetadataPlan);
+        CapabilityPublicationCoherence.ValidateDecisions(identity, capabilityFingerprint, authoring, publication, evidence);
+        CapabilityPublicationCoherence.ValidateCompilation(identity, boundComposition, effectiveCompilationContract,
+            publication, evidence, effectiveMetadataPlan);
 
         Identity = identity;
         CompiledComposition = boundComposition;
@@ -194,6 +189,42 @@ public readonly record struct ResolutionToken
 /// <summary>Application-owned resolved capability bound to one catalog publication.</summary>
 public sealed record ResolvedCapability
 {
+    // The definition already owns a checked compilation and pinned decisions. Only the publication token is new.
+    internal ResolvedCapability(CanonicalCapabilityDefinition definition, ResolutionToken resolutionToken)
+    {
+        Identity = definition.Identity;
+        CapabilityFingerprint = definition.CapabilityFingerprint;
+        CompiledComposition = definition.CompiledComposition;
+        CompilationContract = definition.CompilationContract;
+        Authoring = definition.Authoring;
+        Publication = definition.Publication;
+        Evidence = definition.Evidence;
+        MetadataPlan = definition.MetadataPlan.Resolve(resolutionToken);
+        ResolutionToken = resolutionToken;
+    }
+
+    internal ResolvedCapability(ResolvedCapabilityRoute route, CompiledComposition composition,
+        MetadataPlanDefinition metadataPlan, RuntimeReferenceCompilationProof? runtimeReferenceProof)
+    {
+        Identity = route.Identity;
+        CapabilityFingerprint = route.CapabilityFingerprint;
+        CompilationContract = route.CompilationContract;
+        Authoring = route.Authoring;
+        Publication = route.Publication;
+        Evidence = route.Evidence;
+        MemoryLayoutContext = route.MemoryLayoutContext;
+        ResolutionToken = route.ResolutionToken;
+
+        // Refuse a foreign source before attempting to bind its capability fingerprint.
+        CompilationContract.ValidateCompilationSource(composition.V2Details.Provenance);
+        CompiledComposition = composition.BindCapabilityFingerprint(CapabilityFingerprint);
+        AbMergeTopologyChoiceProjection.ValidateCompilation(Identity, CompiledComposition);
+        RuntimeReferenceProof = runtimeReferenceProof?.BindCapabilityCompilation(composition, CompiledComposition);
+        CapabilityPublicationCoherence.ValidateCompilation(Identity, CompiledComposition, CompilationContract,
+            Publication, Evidence, metadataPlan, RuntimeReferenceProof, MemoryLayoutContext);
+        MetadataPlan = metadataPlan.Resolve(ResolutionToken);
+    }
+
     /// <summary>Creates one checked capability bound to one exact publication.</summary>
     public ResolvedCapability(
         CapabilityRouteIdentity identity,
@@ -210,6 +241,7 @@ public sealed record ResolvedCapability
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(compiledComposition);
+        compilationContract?.ValidateCompilationSource(compiledComposition.V2Details.Provenance);
         CompiledComposition boundComposition = compiledComposition
             .BindCapabilityFingerprint(capabilityFingerprint);
         CanonicalCapabilityCompilationContract effectiveCompilationContract =
@@ -217,18 +249,20 @@ public sealed record ResolvedCapability
             CanonicalCapabilityCompilationContract.FromCompiled(
                 identity,
                 boundComposition);
-        CapabilityPublicationCoherence.ValidateResolved(
-            identity,
-            capabilityFingerprint,
-            boundComposition,
-            effectiveCompilationContract,
-            authoring,
-            publication,
-            evidence,
-            metadataPlan,
-            resolutionToken,
-            runtimeReferenceProof,
-            memoryLayoutContext);
+        ArgumentNullException.ThrowIfNull(authoring);
+        ArgumentNullException.ThrowIfNull(publication);
+        ArgumentNullException.ThrowIfNull(evidence);
+        ArgumentNullException.ThrowIfNull(metadataPlan);
+        resolutionToken.EnsureValid(nameof(resolutionToken));
+        if (metadataPlan.ResolutionToken != resolutionToken)
+        {
+            throw new ArgumentException(
+                "Resolved capability and metadata plan must use the same publication token.",
+                nameof(resolutionToken));
+        }
+        CapabilityPublicationCoherence.ValidateDecisions(identity, capabilityFingerprint, authoring, publication, evidence);
+        CapabilityPublicationCoherence.ValidateCompilation(identity, boundComposition, effectiveCompilationContract,
+            publication, evidence, metadataPlan.Definition, runtimeReferenceProof, memoryLayoutContext);
         MemoryLayoutContext = memoryLayoutContext;
         Identity = identity;
         CapabilityFingerprint = capabilityFingerprint;
@@ -292,8 +326,7 @@ public sealed record ResolvedCapability
     public ResolvedCapability BindGeneralExecutionPlan(AcceptedGeneralExecutionPlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return StringComparer.Ordinal.Equals(Identity.WorkflowId, ExperienceIds.GeneralMerge) ||
-               StringComparer.Ordinal.Equals(Identity.WorkflowId, ExperienceIds.GeneralReplace)
+        return StringComparer.Ordinal.Equals(Identity.WorkflowId, ExperienceIds.GeneralMerge)
             ? this with { GeneralExecutionPlan = plan }
             : throw new InvalidOperationException(
                 "Only a General workflow capability may retain a General execution plan.");
@@ -327,26 +360,10 @@ public sealed partial record CanonicalCapabilityCatalogSnapshot
         FullImageMetadataPlans = Array.AsReadOnly([.. candidate.FullImageMetadataPlans
             .Select(plan => plan.Resolve(resolutionToken))]);
 
-        var byRouteId = new Dictionary<string, ResolvedCapability>(StringComparer.Ordinal);
-        foreach (CanonicalCapabilityDefinition definition in candidate.Definitions)
-        {
-            var resolved = new ResolvedCapability(
-                definition.Identity,
-                definition.CapabilityFingerprint,
-                definition.CompiledComposition,
-                definition.Authoring,
-                definition.Publication,
-                definition.Evidence,
-                definition.MetadataPlan.Resolve(resolutionToken),
-                resolutionToken,
-                definition.CompilationContract);
-            if (!byRouteId.TryAdd(definition.Identity.RouteId, resolved))
-            {
-                throw new ArgumentException(
-                    $"Duplicate canonical capability route '{definition.Identity.RouteId}'.",
-                    nameof(candidate));
-            }
-        }
+        Dictionary<string, ResolvedCapability> byRouteId = candidate.Definitions.ToDictionary(
+            static definition => definition.Identity.RouteId,
+            definition => new ResolvedCapability(definition, resolutionToken),
+            StringComparer.Ordinal);
 
         _byRouteId = new ReadOnlyDictionary<string, ResolvedCapability>(byRouteId);
         Capabilities = Array.AsReadOnly(

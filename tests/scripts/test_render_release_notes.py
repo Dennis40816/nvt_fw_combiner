@@ -52,9 +52,12 @@ Download the Windows ZIP, SPDX SBOM, provenance, candidate manifest, and outer S
 
 
 class RenderReleaseNotesTests(unittest.TestCase):
-    def test_current_version_release_section_renders(self) -> None:
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    def test_latest_stable_release_section_renders(self) -> None:
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        version = next(
+            match["version"] for match in MODULE.SECTION_HEADING.finditer(changelog)
+            if MODULE.STABLE_VERSION.fullmatch(match["version"])
+        )
 
         notes = MODULE.render_release_notes(changelog, version)
 
@@ -117,6 +120,12 @@ class RenderReleaseNotesTests(unittest.TestCase):
                 )
                 with self.assertRaisesRegex(ValueError, "incomplete release token"):
                     MODULE.render_release_notes(incomplete, "0.9.14")
+
+    def test_rejects_development_identity_with_a_matching_changelog_section(self) -> None:
+        changelog = complete_section().replace("0.9.14", "1.3.0-g.0")
+
+        with self.assertRaisesRegex(ValueError, "stable SemVer"):
+            MODULE.render_release_notes(changelog, "1.3.0-g.0")
 
     def test_rejects_prerelease_and_duplicate_sections(self) -> None:
         changelog = complete_section() + "\n" + complete_section()

@@ -26,10 +26,10 @@ public sealed partial class ReplaceCliCommandTests
         ], TestContext.Current.CancellationToken);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("cli.retired-experience", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True((result.Output).Length == 0, "Captured text has an unexpected length.");
+        Assert.Contains("cli.retired-experience", result.Error, StringComparison.Ordinal);
+        Assert.Empty(result.Output);
         Assert.Equal(before, Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));
-        GoldenAssert.AssertEqualsGolden(outputSentinel, await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken), "firmware image");
-        GoldenAssert.AssertEqualsGolden(reportSentinel, await GoldenFileIo.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(outputSentinel, await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken));
+        Assert.Equal(reportSentinel, await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken));
     }
 }

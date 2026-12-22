@@ -4,8 +4,6 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
 /// <summary>Verifies explicit selected-file inspection/rebind session transitions.</summary>
@@ -93,7 +91,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
                 ["ldc-input"] = @"C:\firmware\ldc.bin",
             });
 
-        Assert.True(started.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(started.Succeeded, started.Issue?.Message);
         Assert.Equal(3, started.Leases.Count);
         Assert.All(started.Leases, lease =>
             Assert.Equal(started.Snapshot!.AuthoringRevision, lease.AuthoringRevision));
@@ -125,7 +123,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
                     3),
             });
 
-        Assert.True(completed.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(completed.Succeeded, completed.Issue?.Message);
         var lifecycles = completed.Snapshot!.Slots.ToDictionary(
             static slot => slot.DefinitionId,
             static slot => slot.Lifecycle,
@@ -366,9 +364,9 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
                 new ResolutionToken("catalog-token"),
                 [secondRoute]));
 
-        Assert.True(changed.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(changed.Succeeded, changed.Issue?.Message);
         Assert.Equal(acceptedRevision.Next(), changed.Snapshot!.AuthoringRevision);
-        GoldenAssert.AssertHashEqualsGolden(secondRoute.CompilationFingerprint, changed.Snapshot.CompilationFingerprint, "SHA-256");
+        Assert.Equal(secondRoute.CompilationFingerprint, changed.Snapshot.CompilationFingerprint);
         Assert.Equal(AuthoringSlotLifecycle.Selected, changed.Snapshot.Slots.Single(
             static slot => slot.DefinitionId == "dp-input").Lifecycle);
         Assert.Equal(AuthoringSlotLifecycle.Empty, changed.Snapshot.Slots.Single(
@@ -498,7 +496,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     [Fact]
     public void InspectionPreservesOtherTypedDraftContracts()
     {
-        var session = new AuthoringSessionState(ExperienceIds.GeneralReplace);
+        AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
         Activate(session);
         var draft = new TestDraftState("draft");
         Assert.True(session.SetDraft(draft).Succeeded);
@@ -575,7 +573,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
                 static status => status.Key,
                 static status => status.Value,
                 StringComparer.Ordinal));
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, result.Issue?.Message);
         return result.Snapshot!;
     }
 
@@ -634,7 +632,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             new string('a', 64),
             new string('1', 64));
         AuthoringSessionTransitionResult activated = session.Activate(catalog);
-        Assert.True(activated.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(activated.Succeeded, activated.Issue?.Message);
         return catalog;
     }
 
@@ -686,7 +684,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
                 session.WorkflowId,
                 new ResolutionToken("general-token"),
                 [route]));
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, result.Issue?.Message);
     }
 
     private static GeneralMergeDraftState Draft(
@@ -711,7 +709,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     }
 
     private sealed record TestDraftState(string Value)
-        : AuthoringDraftState(AuthoringDraftKind.GeneralMapping)
+        : AuthoringDraftState(AuthoringDraftKind.GeneralMerge)
     {
         internal override AuthoringDraftState CreateImmutableSnapshot()
         {

@@ -27,12 +27,10 @@ internal sealed partial class WorkflowContextSetupViewModel : ObservableObject
                 return;
             }
 
-            if (!SetProperty(ref _selectedIc, value))
+            if (SetProperty(ref _selectedIc, value))
             {
-                return;
+                RefreshNumberChoices(SelectedNumber);
             }
-
-            RefreshNumberChoices(SelectedNumber);
         }
     }
 
@@ -45,11 +43,10 @@ internal sealed partial class WorkflowContextSetupViewModel : ObservableObject
 
     public IcNumberChoiceViewModel? SelectedNumberChoice
     {
-        get => NumberChoices.FirstOrDefault(choice =>
-            string.Equals(choice.Token, SelectedNumber, StringComparison.Ordinal));
+        get => WorkflowSelectorProjection.FindNumberChoice(NumberChoices, SelectedNumber);
         set
         {
-            if (value is not null && !string.Equals(SelectedNumber, value.Token, StringComparison.Ordinal))
+            if (value is not null)
             {
                 SelectedNumber = value.Token;
             }
@@ -104,13 +101,8 @@ internal sealed partial class WorkflowContextSetupViewModel : ObservableObject
     {
         NumberChoices = _selectorPublication is null || string.IsNullOrWhiteSpace(SelectedIc)
             ? []
-            : UiCompositionRunner.GetNumberSelectionChoices(
-                _selectorPublication,
-                SelectedIc,
-                _workflowId);
-        SelectedNumber = NumberChoices.FirstOrDefault(choice =>
-            string.Equals(choice.Token, preferredToken, StringComparison.Ordinal))?.Token ??
-            (NumberChoices.Count > 0 ? NumberChoices[0].Token : string.Empty);
+            : UiCompositionRunner.GetNumberSelectionChoices(_selectorPublication, SelectedIc, _workflowId);
+        SelectedNumber = WorkflowSelectorProjection.Number(NumberChoices, preferredToken, preferSingleChip: false);
         OnPropertyChanged(nameof(SelectedNumberChoice));
     }
 }

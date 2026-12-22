@@ -21,8 +21,8 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             WorkflowInspectionOwner.Merge when IsAbMergeContextActive =>
                 GetPublishedWorkflowIcChoices(ExperienceIds.AbMerge),
-            WorkflowInspectionOwner.Merge => GetPublishedPageIcChoices(ShellPage.Merge),
-            WorkflowInspectionOwner.Replace => GetPublishedPageIcChoices(ShellPage.Replace),
+            WorkflowInspectionOwner.Merge => WorkflowSelectorProjection.PageIcChoices(_selectorPublication, ShellPage.Merge),
+            WorkflowInspectionOwner.Replace => WorkflowSelectorProjection.PageIcChoices(_selectorPublication, ShellPage.Replace),
             null => _selectorPublication.IcIds,
             _ => throw new InvalidOperationException("Unknown workflow inspection owner."),
         };
@@ -41,11 +41,10 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     /// <summary>Gets or sets the selected displayed IC-count choice while retaining its planner token.</summary>
     public IcNumberChoiceViewModel? SelectedNumberChoice
     {
-        get => NumberSelectionChoices.FirstOrDefault(choice =>
-            string.Equals(choice.Token, SelectedNumber, StringComparison.Ordinal));
+        get => WorkflowSelectorProjection.FindNumberChoice(NumberSelectionChoices, SelectedNumber);
         set
         {
-            if (value is not null && !string.Equals(SelectedNumber, value.Token, StringComparison.Ordinal))
+            if (value is not null)
             {
                 SelectedNumber = value.Token;
             }
@@ -143,15 +142,13 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         : Text.GetIcDetailRuntimeValue(
             _merge.IsStandardMergeSupported,
             _merge.IsAbMergeSupported,
-            IsPublishedWorkflowAuthorable(SelectedIc, ExperienceIds.CtrlRamReplace),
-            IsPublishedWorkflowAuthorable(SelectedIc, ExperienceIds.GeneralReplace));
+            IsPublishedWorkflowAuthorable(SelectedIc, ExperienceIds.CtrlRamReplace));
 
     /// <summary>Evidence summary shown without badge clusters.</summary>
     public string SelectedIcDetailEvidence => string.IsNullOrWhiteSpace(SelectedIc)
         ? string.Empty
         : Text.GetIcDetailEvidenceValue(
-            _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, ExperienceIds.CtrlRamReplace),
-            _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, ExperienceIds.GeneralReplace));
+            _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, ExperienceIds.CtrlRamReplace));
 
     public string SelectedIcDetailSupport => string.IsNullOrWhiteSpace(SelectedIc)
         ? string.Empty
@@ -161,7 +158,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ? string.Empty
         : string.Join(
             Environment.NewLine,
-            SelectedIc,
+            IcDisplayConverters.GetDisplayName(SelectedIc),
             $"{Text.IcDetailFamilyLabel}: {SelectedIcDetailFamily}",
             $"{Text.IcDetailReuseLabel}: {SelectedIcDetailReuse}",
             $"{Text.IcDetailRuntimeLabel}: {SelectedIcDetailRuntime}",
@@ -193,9 +190,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     internal bool ShouldShowNumberSelectorForSelectedPage()
     {
         return _stateBindings.SelectedPage() == ShellPage.Replace ||
-            (_stateBindings.SelectedPage() == ShellPage.Merge &&
-             _merge.IsAbCodeMergeModeSelected &&
-             _merge.HasAbMergeTopologyChoices);
+            (IsAbMergeContextActive && _merge.HasAbMergeTopologyChoices);
     }
 
     internal void EnsureWorkflowLoaded(
@@ -216,12 +211,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             }
         }
 
-        if (IsWorkflowLoaded)
-        {
-            return;
-        }
-
-        if (!HasWorkflowAuthoringChoices)
+        if (IsWorkflowLoaded || !HasWorkflowAuthoringChoices)
         {
             return;
         }
@@ -233,10 +223,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             if (ActiveWorkflowOwner == WorkflowInspectionOwner.Merge)
             {
                 RefreshGeneralMergeDefaults(GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
-            }
-            if (_replace.GeneralReplaceMappings.Count == 0)
-            {
-                _replace.AddGeneralReplaceMapping();
             }
             if (_merge.GeneralMergeMappings.Count == 0)
             {
@@ -252,59 +238,23 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
     internal void RefreshNumberChoicesForSelectedIc()
     {
-        if (_selectorPublication is null)
+        string icId = ActiveWorkflowOwner is { } owner ? GetWorkflowPageIc(owner) : SelectedIc;
+        IReadOnlyList<IcNumberChoiceViewModel> choices = GetPublishedNumberDisplayChoices(icId);
+        NumberSelectionChoices = choices;
+        string number = WorkflowSelectorProjection.Number(choices, SelectedNumber);
+        if (choices.Count == 0 || number != SelectedNumber)
         {
-            NumberSelectionChoices = [];
-            ReconcilePublishedNumberChoice(string.Empty);
-            OnPropertyChanged(nameof(SelectedNumberChoice));
-            return;
+            SetRetainedNumber(number);
+            StoreWorkflowPageContext(ActiveWorkflowOwner, SelectedIc, SelectedNumber);
         }
-
-        string contextIc = ActiveWorkflowOwner is { } owner
-            ? GetWorkflowPageIc(owner)
-            : SelectedIc;
-        if (string.IsNullOrWhiteSpace(contextIc))
-        {
-            NumberSelectionChoices = [];
-            ReconcilePublishedNumberChoice(string.Empty);
-            OnPropertyChanged(nameof(SelectedNumberChoice));
-            return;
-        }
-
-        IReadOnlyList<IcNumberChoiceViewModel> nextDisplayChoices =
-            GetPublishedNumberDisplayChoices(contextIc);
-        NumberSelectionChoices = nextDisplayChoices;
-        if (nextDisplayChoices.Count == 0)
-        {
-            ReconcilePublishedNumberChoice(ResolvePublishedNumber(
-                contextIc,
-                SelectedNumber,
-                ResolveNumberWorkflowId()));
-            OnPropertyChanged(nameof(SelectedNumberChoice));
-            return;
-        }
-
-        if (!nextDisplayChoices.Any(choice => string.Equals(choice.Token, SelectedNumber, StringComparison.Ordinal)))
-        {
-            ReconcilePublishedNumberChoice(nextDisplayChoices.FirstOrDefault(choice =>
-                string.Equals(choice.Token, IcNumberSelectionTokens.SingleChip, StringComparison.Ordinal))?.Token ??
-                nextDisplayChoices[0].Token);
-        }
-
         OnPropertyChanged(nameof(SelectedNumberChoice));
     }
 
     private IReadOnlyList<IcNumberChoiceViewModel> GetPublishedNumberDisplayChoices(string icId)
     {
-        CapabilitySelectorPublication publication = _selectorPublication ??
-            throw new InvalidOperationException("Canonical selector publication is not ready.");
-        return IsAbMergeContextActive
-            ? [.. publication.GetAbMergeTopologyChoices(icId)
-                .Select(static choice => new IcNumberChoiceViewModel(choice.Token, choice.DisplayLabel))]
-            : UiCompositionRunner.GetNumberSelectionChoices(
-                publication,
-                icId,
-                ResolveNumberWorkflowId());
+        return _selectorPublication is null || string.IsNullOrWhiteSpace(icId)
+            ? []
+            : UiCompositionRunner.GetNumberSelectionChoices(_selectorPublication, icId, ResolveNumberWorkflowId());
     }
 
     internal void RefreshCanonicalCatalogState()
@@ -325,23 +275,15 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         bool workflowWasLoaded = IsWorkflowLoaded;
         if (workflowWasLoaded && ActiveWorkflowOwner is { } validatingOwner)
         {
-            ValidateWorkflowContextRefresh(
-                publication,
-                validatingOwner == WorkflowInspectionOwner.Merge
-                    ? ShellPage.Merge
-                    : ShellPage.Replace);
+            ValidateWorkflowContextRefresh(publication, WorkflowPage(validatingOwner));
         }
         ApplySelectorPublication(publication);
         if (workflowWasLoaded)
         {
-            _merge.InvalidateCanonicalCatalogSessions();
+            _merge.InvalidateAuthoringSessions();
             _replace.InvalidateCanonicalCatalogSessions();
             InvalidateFirmwareInspection(clearBaseProjection: true, clearSlotProjections: true);
             _replace.InvalidateCtrlRamFirmwareVersionContextState();
-        }
-
-        if (workflowWasLoaded)
-        {
             // A fresh token invalidates both page projections even when the
             // retained selector values did not change. The active page is
             // rebuilt below; the hidden page is rebuilt on its next activation.
@@ -355,6 +297,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             {
                 if (ActiveWorkflowOwner == WorkflowInspectionOwner.Merge)
                 {
+                    _merge.RefreshMergeMemoryMapState(refreshAuthoring: false);
                     _merge.PublishFullContext();
                 }
                 else if (ActiveWorkflowOwner == WorkflowInspectionOwner.Replace)
@@ -377,15 +320,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             activeOwner,
             preserveReplaceSlotFiles: activeOwner == WorkflowInspectionOwner.Replace,
             selectorPublication: publication);
-        if (activeOwner == WorkflowInspectionOwner.Merge)
-        {
-            _mergeWorkflowContextNeedsRefresh = false;
-        }
-        else
-        {
-            _replaceWorkflowContextNeedsRefresh = false;
-        }
-
+        SetWorkflowContextNeedsRefresh(WorkflowPage(activeOwner.Value), false);
         RefreshRetainedFirmwareInspections(activeOwner.Value);
     }
 
@@ -418,9 +353,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             _selectedIc = icId;
             OnPropertyChanged(nameof(SelectedIc));
             OnPropertyChanged(nameof(DeviceContextStatus));
-            NumberSelectionChoices = string.IsNullOrWhiteSpace(icId)
-                ? []
-                : GetPublishedNumberDisplayChoices(icId);
+            NumberSelectionChoices = GetPublishedNumberDisplayChoices(icId);
             SelectedNumber = number;
             OnPropertyChanged(nameof(SelectedNumberChoice));
         }
@@ -428,22 +361,6 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             _isActivatingWorkflowPageContext = false;
         }
-    }
-
-    private void ReconcilePublishedNumberChoice(string number)
-    {
-        bool wasActivatingWorkflowPageContext = _isActivatingWorkflowPageContext;
-        _isActivatingWorkflowPageContext = true;
-        try
-        {
-            SelectedNumber = number;
-        }
-        finally
-        {
-            _isActivatingWorkflowPageContext = wasActivatingWorkflowPageContext;
-        }
-
-        StoreWorkflowPageContext(ActiveWorkflowOwner, SelectedIc, SelectedNumber);
     }
 
     private void PublishCurrentCatalogChoices()
@@ -605,16 +522,16 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             RefreshAbMergeInputsAfterTopologyChange();
         }
-        bool refreshCtrlRamInputs = owner is not WorkflowInspectionOwner.Merge &&
-            ActiveInspectionContext is { IsCtrlRamReplace: true } &&
-            ReplaceSlots.Append(ReplaceBaseSlot).Any(static slot => slot.HasFile);
-        if (refreshCtrlRamInputs)
+        if (owner == WorkflowInspectionOwner.Merge)
+        {
+            return;
+        }
+        if (ActiveInspectionContext is { IsCtrlRamReplace: true } context &&
+            InspectionSlots(context).Any(static slot => slot.HasFile))
         {
             _ = RefreshSelectedReplaceFirmwareInspectionsAsync();
         }
-
-        if (owner is not WorkflowInspectionOwner.Merge &&
-            !IsApplyingFirmwareInspectionContext && !refreshCtrlRamInputs)
+        else if (!IsApplyingFirmwareInspectionContext)
         {
             RefreshCtrlRamDisplayFromInspection();
         }

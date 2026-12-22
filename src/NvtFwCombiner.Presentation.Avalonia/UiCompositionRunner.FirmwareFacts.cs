@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.MemoryLayout;
 using System.Globalization;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -18,7 +19,35 @@ internal static partial class UiCompositionRunner
     {
         ArgumentNullException.ThrowIfNull(inspection);
         text ??= ShellTextResources.For(ShellLanguage.English);
+        IReadOnlyList<FirmwareSlotFactViewModel> facts = GetFirmwareSlotFactsBeforeFooter(
+            inspection, includeBaseFacts, text, includeTpVersion);
+        return includeBaseFacts && inspection.CtrlRamBaseInspection is { VendorFooterFields: { } footer, VendorFooter: { } recognized }
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Intent.Algorithm, text)]
+            : facts;
+    }
 
+    // Q304: every declared INX footer field of a Base is shown, as stored.
+    private static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
+    {
+        bool unsupported = footer.State == VendorFooterParseState.NotSupported;
+        return
+        [
+            // An unsupported method shows its stored code only (N-107 board, panel C).
+            new(text.FirmwareFooterMethodLabel,
+                FormattableString.Invariant($"0x{footer.MethodCode:X}") + (unsupported ? "" : $" {algorithm}"),
+                unsupported ? FirmwareSlotFactState.Warning : FirmwareSlotFactState.Ordinary,
+                unsupported ? text.FirmwareSlotWarningLabel : null,
+                unsupported ? text.FirmwareFooterNotSupportedLabel : null),
+            new(text.FirmwareFooterDateLabel, FormattableString.Invariant($"{footer.Date:yyyy-MM-dd}")),
+            new(text.FirmwareFooterTimeLabel, FormattableString.Invariant($"{footer.Time:HH:mm:ss}")),
+            new(text.FirmwareFooterValueLabel, "0x" + new FirmwareMetadataBytes(
+                footer.Fields.Single(static field => field.Name == "Value").RawBytes.Span).Hex.ToUpperInvariant()),
+        ];
+    }
+
+    private static IReadOnlyList<FirmwareSlotFactViewModel> GetFirmwareSlotFactsBeforeFooter(
+        FirmwareInspectionSnapshot inspection, bool includeBaseFacts, ShellTextResources text, bool includeTpVersion)
+    {
         if (includeBaseFacts && inspection.CtrlRamBaseInspection is { Kind: CtrlRamBaseKind.AbFlash } ab)
         {
             return GetAbBaseFacts(ab.Banks, text);
@@ -52,7 +81,7 @@ internal static partial class UiCompositionRunner
         ]);
         if (inspection.StandardEventBufferFormatVersion is byte raw)
         {
-            facts.Add(CreateEventBufferFact(raw, text));
+            facts.Add(CreateEventBufferFact(raw, inspection.StandardEventBufferDisplayName, text));
         }
         if (tpSvnFact is not null)
         {
@@ -67,6 +96,7 @@ internal static partial class UiCompositionRunner
     /// and 40): the information circle whose tooltip shows Flags and Revision, or the existing warning
     /// triangle whose tooltip first states the owner anomaly. The fact keeps ordinary styling.
     /// </summary>
+    // Feature: NfcTpSvnDisplay
     internal static FirmwareSlotFactViewModel CreateTpSvnFact(
         TpSvnObservation tpSvn, ShellTextResources text, string label = "TP SVN")
     {
@@ -93,8 +123,9 @@ internal static partial class UiCompositionRunner
         };
     }
 
+    // Feature: NfcEventBufferNames
     internal static FirmwareSlotFactViewModel CreateEventBufferFact(
-        byte? raw, ShellTextResources text, string? label = null, string? fallbackDisplayName = null)
+        byte? raw, string? displayName, ShellTextResources text, string? label = null)
     {
         label ??= text.EventBufferVersionLabel;
         if (raw is not { } value)
@@ -103,8 +134,7 @@ internal static partial class UiCompositionRunner
                 stateDetail: text.FirmwareFactNotProvidedDetail, priority: FirmwareSlotFactPriority.Primary);
         }
 
-        string name = FirmwareEventBufferFormatDisplayNames.GetDisplayName(value) ??
-            fallbackDisplayName ?? text.FirmwareSlotUnknownValueLabel;
+        string name = displayName ?? text.FirmwareSlotUnknownValueLabel;
         name = name == "Common Event Buffer Format" ? "Common" : name.Replace('_', ' ');
         return new(label, FormattableString.Invariant($"{name} (0x{value:X2})"),
             priority: FirmwareSlotFactPriority.Primary);
@@ -116,7 +146,7 @@ internal static partial class UiCompositionRunner
         List<FirmwareSlotFactViewModel> facts = [];
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string label = bank.BankId == "a-bank" ? "TPA Version" : "TPB Version";
+            string label = $"TP{BankLabel(bank)} Version";
             facts.Add(bank.TpVersion is { IsKnown: true } tp
                 ? new(label, FormattableString.Invariant($"T{tp.Major:X2}-{tp.Minor:X2}"))
                 : Unknown(label));
@@ -129,21 +159,20 @@ internal static partial class UiCompositionRunner
             static (a, b) => a.ChipNumber == b.ChipNumber, FirmwareSlotFactPriority.Details);
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string bankLabel = bank.BankId == "a-bank" ? "A" : "B";
-            facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, text,
-                $"{text.EventBufferVersionLabel} ({bankLabel})"));
+            facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, bank.EventBufferDisplayName, text,
+                $"{text.EventBufferVersionLabel} ({BankLabel(bank)})"));
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
             if (bank.TpSvn is { } tpSvn)
             {
                 // Decision 40: each bank code's stamp, on the row after Event Buffer Version (A)/(B).
-                facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({(bank.BankId == "a-bank" ? "A" : "B")})"));
+                facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({BankLabel(bank)})"));
             }
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string bankLabel = bank.BankId == "a-bank" ? "DPA" : "DPB";
+            string bankLabel = $"DP{BankLabel(bank)}";
             if (bank.DpVersion is { IsKnown: true } dp)
             {
                 facts.Add(new($"{bankLabel} Version", DpVersionMetadata.FormatDisplayValue(
@@ -158,13 +187,17 @@ internal static partial class UiCompositionRunner
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            string bankLabel = bank.BankId == "a-bank" ? "A" : "B";
-            facts.Add(new(text.GetCtrlRamBaseBankRangeLabel(bankLabel),
+            facts.Add(new(text.GetCtrlRamBaseBankRangeLabel(BankLabel(bank)),
                 text.GetCtrlRamBaseReferenceRangeValue(FormattableString.Invariant(
                     $"[0x{bank.Range.Start:X5},0x{bank.Range.EndExclusive:X5})")),
                 priority: FirmwareSlotFactPriority.Details));
         }
         return facts;
+
+        static string BankLabel(CtrlRamBaseBankInspection bank)
+        {
+            return bank.BankId == "a-bank" ? "A" : "B";
+        }
 
         FirmwareSlotFactViewModel Unknown(string label, FirmwareSlotFactPriority priority = FirmwareSlotFactPriority.Primary)
         {
@@ -183,7 +216,7 @@ internal static partial class UiCompositionRunner
             }
             foreach (CtrlRamBaseBankInspection bank in banks)
             {
-                string bankLabel = $"{label} ({(bank.BankId == "a-bank" ? "A" : "B")})";
+                string bankLabel = $"{label} ({BankLabel(bank)})";
                 facts.Add(bank.FirmwareConfig is { } metadata ? new(bankLabel, value(metadata), priority: priority) : Unknown(bankLabel, priority));
             }
         }
@@ -211,9 +244,9 @@ internal static partial class UiCompositionRunner
                     inspection.DpMetadataPrerequisite?.ArtifactBindingId,
                     CompositionAddressSpaceIds.TpInput))
             {
-                (string label, string detail) = text.GetPendingInputText(
-                    MemoryArtifactKind.Tp,
-                    "TP BIN");
+                (string label, string detail) = PrerequisiteReasonText.ForDpVersionField(
+                    text, inspection.DpMetadataPrerequisite.FieldId, "TP BIN") ??
+                    text.GetPendingInputText(MemoryArtifactKind.Tp, "TP BIN");
                 return
                 [
                     new FirmwareSlotFactViewModel(

@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Coordination;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 

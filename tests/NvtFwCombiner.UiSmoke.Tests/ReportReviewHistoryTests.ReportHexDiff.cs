@@ -6,8 +6,6 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.HexViewport;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class ReportReviewHistoryTests
@@ -45,7 +43,7 @@ public sealed partial class ReportReviewHistoryTests
         HexViewportCell currentChangedCell = report.HexDiff.ViewportSnapshot.Rows
             .SelectMany(static row => row.Cells)
             .Single(cell => cell.Address == ReportFixtureTargetStart);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xA5], [currentChangedCell.PrimaryValue], "firmware image");
+        Assert.Equal((byte)0xA5, currentChangedCell.PrimaryValue);
         _ = Assert.NotNull(currentChangedCell.ComparisonValue);
         Assert.True(currentChangedCell.IsDataChanged);
         Assert.Equal(0, report.HexDiff.RangeScrollMaximum);
@@ -61,7 +59,7 @@ public sealed partial class ReportReviewHistoryTests
         HexViewportCell reopenedChangedCell = reopened.HexDiff.ViewportSnapshot.Rows
             .SelectMany(static row => row.Cells)
             .Single(cell => cell.Address == ReportFixtureTargetStart);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[currentChangedCell.PrimaryValue], [reopenedChangedCell.PrimaryValue], "firmware image");
+        Assert.Equal(currentChangedCell.PrimaryValue, reopenedChangedCell.PrimaryValue);
         Assert.Equal(currentChangedCell.ComparisonValue, reopenedChangedCell.ComparisonValue);
         Assert.Equal(currentChangedCell.Decorations, reopenedChangedCell.Decorations);
         Assert.False(reopened.HexDiff.ViewportSnapshot.ShowComparisonRows);
@@ -70,8 +68,8 @@ public sealed partial class ReportReviewHistoryTests
         reopened.HexDiff.ShowOriginalRows = true;
         Assert.True(reopened.HexDiff.ViewportSnapshot.ShowComparisonRows);
         Assert.Contains("original", reopened.HexDiff.SelectedByteAccessibleLabel, StringComparison.Ordinal);
-        Assert.True(GoldenDiagnostics.Contains("\"Replay\"", CompositionRunReportJson.Serialize(result), StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("InspectionSnapshot", CompositionRunReportJson.Serialize(result), StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("\"Replay\"", CompositionRunReportJson.Serialize(result), StringComparison.Ordinal);
+        Assert.DoesNotContain("InspectionSnapshot", CompositionRunReportJson.Serialize(result), StringComparison.Ordinal);
 
         string noDifferenceJson = ReportJsonSamples.Succeeded(
             runId: result.InspectionSnapshot!.RunId,
@@ -111,7 +109,7 @@ public sealed partial class ReportReviewHistoryTests
             "diff-00000",
             "reported-output",
             "evidence-00000",
-            changedSummary: "4 bytes changed",
+            changedSummary: "4 bytes changed",
             reason: "Not accepted by the selected profile; review before release.");
         ReportHexDiffRangeDescriptor reviewDescriptor = new(0, 0, 4, 4, 4, IsAccepted: false);
         ReportHexDiffRangeDescriptor acceptedDescriptor = reviewDescriptor with { IsAccepted = true };
@@ -133,12 +131,12 @@ public sealed partial class ReportReviewHistoryTests
             ShellLanguage.ChineseTraditional);
 
         Assert.Equal("Review required", englishReview.Status);
-        Assert.Equal("Review this range before release.", englishReview.Result);
+        Assert.Equal(ShellTextResources.Neutral.Format("ReportHexDiffReviewRange", englishReview.DisplayRange, englishReview.OutputSpaceId), englishReview.Result);
         Assert.Equal("evidence-00000", englishReview.TraceId);
         Assert.Equal("Expected", englishAccepted.Status);
         Assert.Equal("Accepted by the selected profile.", englishAccepted.Result);
-        Assert.Equal("待審查", chineseReview.Status);
-        Assert.Equal("請在 release 前審查此區段。", chineseReview.Result);
+        Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).Get("ReportHexDiffRangeReview"), chineseReview.Status);
+        Assert.Equal(ShellTextResources.For(ShellLanguage.ChineseTraditional).Format("ReportHexDiffReviewRange", chineseReview.DisplayRange, chineseReview.OutputSpaceId), chineseReview.Result);
         Assert.Contains("Review required", englishReview.AccessibleLabel, StringComparison.Ordinal);
     }
 
@@ -215,7 +213,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.False(report.HexDiff.IsReportedRangeMode);
         ReportHexDiffRangeViewModel range = Assert.IsType<ReportHexDiffRangeViewModel>(report.HexDiff.SelectedRange);
         Assert.False(range.HasReplay);
-        Assert.Contains("does not retain complete replay bytes", range.ReplayCoverage, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ShellTextResources.Neutral.Format("ReportHexDiffMissingReplay", range.DisplayRange, range.OutputSpaceId), range.ReplayCoverage);
         Assert.Contains("unavailable", report.HexDiff.AvailabilityDetail, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(report.HexDiff.ViewportSnapshot.Rows);
     }
@@ -274,6 +272,27 @@ public sealed partial class ReportReviewHistoryTests
         var wrongCount = ReportReviewViewModel.FromJson(countRoot.ToJsonString(), "wrong changed count");
 
         Assert.False(wrongCount.HexDiff.IsAvailable);
+    }
+
+    /// <summary>Showing original rows keeps the selected byte visible and readable by assistive technology.</summary>
+    [Fact]
+    public void ReportHexDiffKeepsSelectionVisibleWhenShowingOriginalRows()
+    {
+        CompositionRunResult result = CreateHistoricalReplaceInspectionResult(changeLength: 0x200);
+        ReportHexDiffViewModel diff = ReportReviewViewModel.FromJson(
+            CompositionRunReportJson.Serialize(result), "persisted long range").HexDiff;
+        Assert.Equal(12, diff.ViewportSnapshot.Rows.Count);
+        long address = diff.ViewportSnapshot.Rows[10].Address;
+        diff.ViewportInteractionCommand.Execute(new HexViewportInteractionIntent(
+            HexViewportInteractionTrigger.Select, address, default));
+        Assert.Equal(address, diff.ViewportSnapshot.SelectedAddress);
+
+        diff.ShowOriginalRows = true;
+
+        Assert.Equal(6, diff.ViewportSnapshot.Rows.Count);
+        Assert.Equal(address, diff.ViewportSnapshot.SelectedAddress);
+        Assert.True(diff.ViewportSnapshot.TryGetVisibleCell(address, out _));
+        Assert.Contains($"0x{address:X6}", diff.SelectedByteAccessibleLabel, StringComparison.Ordinal);
     }
 
     /// <summary>Long persisted ranges scroll inside their replay segment with a bounded physical-row window.</summary>
@@ -373,9 +392,11 @@ public sealed partial class ReportReviewHistoryTests
             ShellLanguage.English,
             TestContext.Current.CancellationToken);
         ReportHexDiffRangeViewModel foreignRange = independentReport.HexDiff.Ranges[9_000];
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            report.HexDiff.SelectedRange = foreignRange);
+        Assert.False(report.HexDiff.SelectRangeCommand.CanExecute(foreignRange));
+        report.HexDiff.SelectRangeCommand.Execute(foreignRange);
         Assert.Same(distantSelection, report.HexDiff.SelectedRange);
+        Assert.True(distantSelection.IsSelected);
+        Assert.False(foreignRange.IsSelected);
 
         string mismatchedJson = ReportJsonSamples.ReplaceWithManyOutputDifferences(
             count: 1,

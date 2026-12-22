@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
@@ -6,31 +7,40 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class MergePresentationViewModel
 {
-    public Task BuildMergeAsync(
-        string outputPath,
-        string? aFlashCodeOutputPath = null,
-        bool outputPathUsesAutomaticName = false,
-        bool aFlashCodeOutputPathUsesAutomaticName = false)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
-        return RunMergeAsync(
-            build: true,
-            outputPath,
-            aFlashCodeOutputPath,
-            outputPathUsesAutomaticName,
-            aFlashCodeOutputPathUsesAutomaticName);
-    }
-
     internal async Task RequestBuildOutputDeliveryAsync()
     {
+        _ = await OpenBuildOutputDeliveryAsync();
+    }
+
+    private async Task<bool> OpenBuildOutputDeliveryAsync(
+        ActiveSessionSnapshot? exactSession = null,
+        long? preparationGeneration = null,
+        UserScriptRunPreparationResult.ConfirmationRequired? carriedScripts = null,
+        OutputFillByteOptionsViewModel? carriedFill = null)
+    {
         CompositionRunContext context = CaptureRunContext(SelectedMergeMode, build: true);
-        ActiveSessionSnapshot session = context.AcceptedSession ?? throw new InvalidOperationException(
+        if (exactSession is not null && !ReferenceEquals(exactSession, context.AcceptedSession))
+        {
+            return false;
+        }
+        ActiveSessionSnapshot session = exactSession ?? context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Merge session.");
-        long preparation = _stateBindings.OutputDelivery.BeginPreparation();
+        long preparation = preparationGeneration ?? _stateBindings.OutputDelivery.BeginPreparation();
         CompositionOutputBundleProposal proposal;
+        UserScriptRunPreparationResult.ConfirmationRequired? scripts = carriedScripts;
         try
         {
-            proposal = await _compositionServices.OutputNaming.PrepareBundleProposalAsync(session, CancellationToken.None);
+            proposal = await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
+            if (context.Mode == GeneralMergeMode && _scriptPreparation is not null && carriedScripts is null)
+            {
+                UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(new(), CancellationToken.None);
+                if (result is UserScriptRunPreparationResult.Refused refused)
+                {
+                    throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.preparation-required",
+                        new ScriptTextResources(Text.Language).Failure(refused.Failure))]);
+                }
+                scripts = result as UserScriptRunPreparationResult.ConfirmationRequired;
+            }
         }
         catch (CompositionPreRunRefusalException exception)
         {
@@ -39,23 +49,22 @@ internal sealed partial class MergePresentationViewModel
                 _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel("Build blocked", exception.Message, "No output", succeeded: false));
                 await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
             }
-            return;
+            return false;
         }
         if (!IsAcceptedMergeSessionCurrent(context) || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
-            return;
+            return false;
         }
-        CompositionAdditionalDeliveryPlan? additional = proposal.OutputPreparation.AdditionalDeliveries
-            .SingleOrDefault(delivery => StringComparer.Ordinal.Equals(
-                delivery.DeliveryKind,
-                CompiledAdditionalDelivery.AbAFlashCodeKind));
+        OutputFillByteOptionsViewModel? fill = context.Mode != GeneralMergeMode ? null : carriedFill ??
+            new OutputFillByteOptionsViewModel(() => Text, GeneralMergeOutputFillByte,
+                _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(context.Ic), _stateBindings.OutputDelivery.RefreshFillByte);
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
             IsReplaceOutput: false,
-            AdditionalDelivery: additional,
+            AdditionalDelivery: proposal.AbAFlashCode?.Delivery,
             () => IsAcceptedMergeSessionCurrent(context),
             CtrlRamOptions: null,
-            PrepareModeSpecificAsync: null,
+            PrepareModeSpecificAsync: fill is null ? null : () => ApplyFillByteAsync(fill, scripts, context),
             Cancel: null,
             decision => RunMergeAsync(
                 build: true,
@@ -63,7 +72,56 @@ internal sealed partial class MergePresentationViewModel
                 decision.AdditionalOutputPath,
                 decision.OutputPathUsesAutomaticName,
                 decision.AdditionalOutputPathUsesAutomaticName,
-                decision.BundleIntent)));
+                decision.BundleIntent,
+                scripts is null ? null : new UserScriptRunPreparationRequest(scripts.Preparation.Revision,
+                    allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
+                    skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
+            scripts?.Confirmation,
+            fill), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
+        return true;
+    }
+
+    /// <summary>
+    /// Applies the Fill byte chosen in Build settings. A changed value starts a new Customized Merge session,
+    /// so the confirmation continues on that session, as CtrlRAM does for its version edit.
+    /// </summary>
+    private async Task<bool> ApplyFillByteAsync(
+        OutputFillByteOptionsViewModel fill, UserScriptRunPreparationResult.ConfirmationRequired? scripts,
+        CompositionRunContext requestContext)
+    {
+        if (fill.Value is not { } value)
+        {
+            return false;
+        }
+        if (!IsAcceptedMergeSessionCurrent(requestContext))
+        {
+            // A change made behind the dialog: leave it to the stale-session check instead of folding it into a new session.
+            return true;
+        }
+        // Compare with the value this session was prepared with, so an unrelated change made behind the
+        // dialog still leaves the stale-session rejection to the normal check.
+        string previous = fill.AppliedValue;
+        if (StringComparer.OrdinalIgnoreCase.Equals(value, previous))
+        {
+            return true;
+        }
+        long preparation = _stateBindings.OutputDelivery.BeginPreparation();
+        GeneralMergeOutputFillByte = value;
+        fill.AppliedValue = value;
+        await InspectionLifecycles[GeneralMergeMode].ActiveTask;
+        CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build: true);
+        if (context.AcceptedSession is { } accepted && _stateBindings.OutputDelivery.IsPreparationCurrent(preparation) &&
+            await OpenBuildOutputDeliveryAsync(accepted, preparation, scripts, fill))
+        {
+            return true;
+        }
+        // Undo this transition, also after Cancel, unless a newer edit already replaced the value.
+        if (StringComparer.OrdinalIgnoreCase.Equals(GeneralMergeOutputFillByte, value))
+        {
+            GeneralMergeOutputFillByte = previous;
+            fill.AppliedValue = previous;
+        }
+        return false;
     }
 
     private bool IsAcceptedMergeSessionCurrent(CompositionRunContext context)
@@ -78,7 +136,8 @@ internal sealed partial class MergePresentationViewModel
         string? aFlashCodeOutputPath = null,
         bool outputPathUsesAutomaticName = false,
         bool aFlashCodeOutputPathUsesAutomaticName = false,
-        CompositionOutputBundleIntent? outputBundle = null)
+        CompositionOutputBundleIntent? outputBundle = null,
+        UserScriptRunPreparationRequest? scripts = null)
     {
         return SelectedMergeMode switch
         {
@@ -98,7 +157,7 @@ internal sealed partial class MergePresentationViewModel
                 build,
                 outputPath,
                 outputPathUsesAutomaticName,
-                outputBundle),
+                outputBundle, scripts),
             _ => Task.CompletedTask,
         };
     }
@@ -114,9 +173,7 @@ internal sealed partial class MergePresentationViewModel
         string number = context.Number;
         ActiveSessionSnapshot? acceptedSession = context.AcceptedSession;
         IReadOnlyDictionary<string, string> slotPaths = CreateStandardMergeSlotPaths();
-        string profileId =
-            _compositionServices.StandardMergeAuthoring.GetProfileId(icId) ??
-            ExperienceIds.StandardMerge;
+        string profileId = _compositionServices.StandardMergeAuthoring.GetProfileId(icId) ?? ExperienceIds.StandardMerge;
         return RunCompositionAsync(
             context,
             build,
@@ -124,11 +181,12 @@ internal sealed partial class MergePresentationViewModel
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession ?? throw new InvalidOperationException(
                         "Standard Merge requires one accepted authoring session."),
-                    slotPaths,
                     build,
-                    outputPath: outputPath,
-                    outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                    outputBundle: outputBundle),
+                    outputPath: outputPath, outputPathUsesAutomaticName: outputPathUsesAutomaticName,
+                    outputBundle: outputBundle)
+                {
+                    FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+                },
                 progress,
                 cancellationToken),
             (action, errorMessage) => Reports.LoadRunErrorReport(
@@ -144,16 +202,17 @@ internal sealed partial class MergePresentationViewModel
         bool build,
         string? outputPath,
         bool outputPathUsesAutomaticName,
-        CompositionOutputBundleIntent? outputBundle = null)
+        CompositionOutputBundleIntent? outputBundle = null,
+        UserScriptRunPreparationRequest? scripts = null)
     {
         CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build);
         string icId = context.Ic;
         string number = context.Number;
         ActiveSessionSnapshot acceptedSession =
             context.AcceptedSession ??
-            throw new InvalidOperationException("General Merge requires one active authoring session.");
+            throw new InvalidOperationException("Customized Merge requires one active authoring session.");
         GeneralMergeDraftState draft = acceptedSession.DraftState as GeneralMergeDraftState ??
-            throw new InvalidOperationException("General Merge requires one admitted typed draft.");
+            throw new InvalidOperationException("Customized Merge requires one admitted typed draft.");
         IReadOnlyDictionary<string, string> slotPaths = CreateGeneralMergeSlotPaths();
         string outputFileName = GeneralMergeAuthoringUseCase.GetDefaultOutputFileName(icId);
         return RunCompositionAsync(
@@ -164,11 +223,17 @@ internal sealed partial class MergePresentationViewModel
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            slotPaths,
                             build,
                             outputPath: outputPath,
                             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                            outputBundle: outputBundle),
+                            outputBundle: outputBundle,
+                            allowedScriptHashes: scripts?.AllowedScriptHashes,
+                            userScriptSettingsRevision: scripts?.ExpectedRevision,
+                            skippedScripts: scripts?.SkippedScripts)
+                        {
+                            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+                            ConfirmScriptOutputLengthAsync = _stateBindings.OutputDelivery.ConfirmScriptOutputLengthAsync,
+                        },
                         progress,
                         cancellationToken)
                     .ConfigureAwait(false);
@@ -213,15 +278,17 @@ internal sealed partial class MergePresentationViewModel
             throw new InvalidOperationException("AB Merge requires one accepted exact profile.");
         CapabilityActionReadinessSnapshot? readiness = await _compositionServices.AbMergeAuthoring
             .GetActionReadinessAsync(session, CancellationToken.None);
-        if (context.IsPublicationCurrent && ReferenceEquals(session, _abMergeSession.CurrentSnapshot))
+        if (!IsAcceptedMergeSessionCurrent(context))
         {
-            _abMergeActionReadiness = readiness;
-            _abMergeReadinessSession = session;
-            RefreshCommandState();
+            return;
         }
-        if (readiness is null || !(build ? readiness.Build : readiness.Preview).IsAvailable)
+        _abMergeActionReadiness = readiness;
+        _abMergeReadinessSession = session;
+        RefreshCommandState();
+        CapabilityActionAvailability? action = build ? readiness?.Build : readiness?.Preview;
+        if (action?.IsAvailable != true)
         {
-            CapabilityActionBlocker? blocker = (build ? readiness?.Build : readiness?.Preview)?.PrimaryBlocker;
+            CapabilityActionBlocker? blocker = action?.PrimaryBlocker;
             _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel(
                 build ? "Build blocked" : "Preview blocked",
                 blocker?.Message ?? "The accepted AB Merge action is unavailable.", "No output", succeeded: false));
@@ -229,14 +296,16 @@ internal sealed partial class MergePresentationViewModel
         }
         var request = new AcceptedCompositionExecutionRequest(
             session,
-            slotPaths,
             build,
             outputPath: outputPath,
             additionalDeliveryOutputPath: aFlashCodeOutputPath,
             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
             additionalDeliveryOutputPathUsesAutomaticName: aFlashCodeOutputPathUsesAutomaticName,
             actionReadiness: readiness,
-            outputBundle: outputBundle);
+            outputBundle: outputBundle)
+        {
+            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+        };
         await RunCompositionAsync(
             context,
             build,

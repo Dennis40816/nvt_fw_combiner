@@ -14,15 +14,9 @@ public sealed partial class HexEditorSaveModal : UserControl
         ModalInitialFocus.Register(this, () => CloseButton);
     }
 
-    private void ConfirmHexEditorSaveButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        UiEventAdapter.Run(this, "HexEditorSaveModal.ConfirmSave", _ => HandleConfirmHexEditorSaveButton_OnClickAsync(sender, e));
-    }
-
-    private async Task HandleConfirmHexEditorSaveButton_OnClickAsync(object? sender, RoutedEventArgs e)
+    private async void ConfirmHexEditorSaveButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not HexEditorWorkspaceViewModel viewModel ||
-            !viewModel.CanSave ||
             TopLevel.GetTopLevel(this) is not { StorageProvider: { } storageProvider })
         {
             return;
@@ -50,7 +44,7 @@ public sealed partial class HexEditorSaveModal : UserControl
             return;
         }
 
-        viewModel.CancelSaveCommand.Execute(null);
+        viewModel.IsSaveConfirmationOpen = false;
         await viewModel.SaveAsAsync(outputPath);
     }
 }

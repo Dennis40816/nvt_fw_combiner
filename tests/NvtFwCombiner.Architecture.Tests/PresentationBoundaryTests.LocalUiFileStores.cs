@@ -7,7 +7,6 @@ public sealed partial class PresentationBoundaryTests
     public void LocalUiFileStoresShareOneBoundedPlatformAdapter()
     {
         string adapter = ReadText("src/NvtFwCombiner.Infrastructure/Files/LocalFileStore.cs");
-        string codec = ReadText("src/NvtFwCombiner.Presentation.Avalonia/LocalJsonDocument.cs");
         string mainWindow = ReadText("src/NvtFwCombiner.Presentation.Avalonia/MainWindow.axaml.cs");
         string startupFactory = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.StartupFactory.cs");
@@ -24,34 +23,43 @@ public sealed partial class PresentationBoundaryTests
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Context.cs");
         string navigation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MainWindowViewModel.Navigation.cs");
-        string persistenceCoordinator = ReadText(
-            "src/NvtFwCombiner.Presentation.Avalonia/LatestSnapshotPersistenceCoordinator.cs");
-        string stores = ReadText("src/NvtFwCombiner.Presentation.Avalonia/ReportHistoryFileStore.cs") +
+        string stores = history +
             ReadText("src/NvtFwCombiner.Presentation.Avalonia/ShellPreferenceFileStore.cs");
 
         AssertContainsAll(bootstrap, "LocalFiles = localFiles ?? new LocalFileStore();",
             "public static ILocalFileStore CreateLocalFileStore()");
         AssertContainsAll(adapter, "FileShare.Read | FileShare.Delete",
-            "AtomicFileWriteScope.Open(fullPath)");
+            "using Nvt.Core.IO;", "using AtomicFileWriteScope writeScope = AtomicFileWriteScope.Open(fullPath)",
+            "writeScope.WriteAsync(bytes, cancellationToken)",
+            "writeScope.WriteAsync(bytes, overwrite: options.Mode == LocalFileWriteMode.ReplaceExisting,");
         AssertContainsAll(reportInput, "MaximumStandaloneReportBytes = 10L * 1024 * 1024");
         AssertDoesNotContainAny(reportInput, "File.ReadAllText", "ReadToEndAsync", "Task.Run");
         AssertContainsAll(history, "MaximumHistoryFileBytes = 64L * 1024 * 1024",
-            "ReportPresentationViewModel.MaximumReportHistoryStorageBytes", "EntryTooLargeToPersist",
+            "ReportPresentationViewModel.TryRetainHistoryBytes", "EntryTooLargeToPersist",
             "OmitDerivableReportHistoryMetadata", "RemoveAt(retained.Count - 1)");
-        AssertContainsAll(historyProjection, "normalized!.Metadata == snapshot.Metadata");
+        AssertContainsAll(historyProjection, "MaximumReportHistoryStorageBytes = 16L * 1024 * 1024",
+            "TryRetainHistoryBytes(ref retainedBytes", "CreateReportHistorySnapshot(report, snapshot.ReportJson).Metadata == snapshot.Metadata");
         AssertContainsAll(stores, "internal const long MaximumPreferencesFileBytes = 64L * 1024;",
             "MaximumPreferencesFileBytes,");
         AssertDoesNotContainAny(stores, "File.", "JsonSerializerOptions");
         AssertDoesNotContainAny(ReadPresentationSources(), "DllImport(", "LibraryImport(");
-        AssertContainsAll(codec, "JsonSerializerOptions", "JsonSerializer.DeserializeAsync");
+        AssertContainsAll(stores, "using static Nvt.Core.Persistence.LocalJsonDocument;",
+            "DeserializeAsync<", "CreateOptions()");
         AssertContainsAll(mainWindow, "_reportHistoryPersistence.Queue", "_shellPreferencePersistence.Queue",
-            "e.Cancel = true");
-        string lifetime = ReadText("src/NvtFwCombiner.Presentation.Avalonia/WindowLifetimeCoordinator.cs");
-        AssertContainsAll(lifetime, "CloseAttempt = RunCloseAttemptAsync();", "setEnabled(false);",
-            "viewModel.RunSession.CancelActiveRun();", "timedOutViewModel.RunSession.RevokeActiveRun();",
-            "currentViewModel()?.RunSession.RevokeActiveRun();");
-        AssertContainsAll(ReadText("src/NvtFwCombiner.Presentation.Avalonia/MainWindow.Lifetime.cs"),
-            "setEnabled: enabled => IsEnabled = enabled");
+            "e.Cancel = true", "IsEnabled = false", "CloseAttempt = RunCloseAttemptAsync();");
+        string lifetime = ReadText(
+            "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.Lifetime.cs");
+        AssertContainsAll(lifetime, "viewModel.RunSession.CancelActiveRun();",
+            "viewModel.RunSession.RevokeActiveRun();", "Task.WhenAll(",
+            "WaitWithinCloseDeadlineAsync(work)", "WaitWithinCloseDeadlineAsync(completion)",
+            "_reportHistoryPersistence.CompleteAsync()",
+            "_shellPreferencePersistence.CompleteAsync()");
+        AssertContainsAll(lifetime, "CloseDeadlineFactory(TimeSpan.FromSeconds(5))",
+            "Task.WhenAny(work, CloseDeadlineFactory");
+        Assert.True(lifetime.IndexOf("_preloadSession.StopAcceptingAndRevoke();", StringComparison.Ordinal) <
+            lifetime.IndexOf("WaitWithinCloseDeadlineAsync(work)", StringComparison.Ordinal));
+        Assert.True(lifetime.IndexOf("WaitWithinCloseDeadlineAsync(work)", StringComparison.Ordinal) <
+            lifetime.IndexOf("_reportHistoryPersistence.CompleteAsync()", StringComparison.Ordinal));
         AssertDoesNotContainAny(mainWindow, "ShellPreferenceFileStore.LoadInto(viewModel)",
             "ReportHistoryFileStore.Save(viewModel)", "ShellPreferenceFileStore.Save(viewModel)");
         AssertContainsAll(startupFactory,
@@ -62,7 +70,8 @@ public sealed partial class PresentationBoundaryTests
         AssertContainsAll(navigation, "_deferredState.EnsureSettings(RefreshSettingsState)");
         AssertContainsAll(context, "WorkflowSession.EnsureWorkflowLoaded()");
         AssertContainsAll(settings, "if (!_isInitializing)");
-        AssertContainsAll(persistenceCoordinator, "Task.Run", "_latestCancellation?.Cancel()",
-            "RecordFailure(exception)");
+        AssertContainsAll(mainWindow, "using Nvt.Core.Persistence;",
+            "LatestSnapshotPersistenceCoordinator<IReadOnlyList<ReportHistorySnapshot>>",
+            "LatestSnapshotPersistenceCoordinator<ShellPreferenceSnapshot>");
     }
 }

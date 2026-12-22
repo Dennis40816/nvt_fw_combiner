@@ -1,4 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using CommunityToolkit.Mvvm.Input;
+using Nvt.Core.Avalonia.ReportList;
+using Nvt.Core.ReportList;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -6,6 +10,46 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Regression coverage for the fixed-size report navigator window.</summary>
 public sealed class ReportWindowedListViewModelTests
 {
+    /// <summary>A page change retains all host-visible state and row identity in either language.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void PageChangeKeepsBilingualWindowState(bool chinese, bool deferred)
+    {
+        object[] source = [new(), new(), new()];
+        var text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var navigator = ReportWindowedListViewModel.Create(source, 2, text.CreateReportListLabels(), !deferred);
+        ReadOnlyObservableCollection<object> items = navigator.Items;
+        IRelayCommand previous = navigator.PreviousPageCommand;
+        IRelayCommand next = navigator.NextPageCommand;
+
+        next.Execute(null);
+
+        Assert.Equal(3, navigator.TotalCount);
+        Assert.Equal(deferred ? 2 : 1, navigator.VisibleCount);
+        Assert.Equal(deferred ? 0 : 1, navigator.PageIndex);
+        Assert.Equal(2, navigator.PageCount);
+        Assert.True(navigator.HasMultiplePages);
+        Assert.Equal(!deferred, navigator.HasPreviousPage);
+        Assert.Equal(deferred, navigator.HasNextPage);
+        Assert.Equal(!deferred, previous.CanExecute(null));
+        Assert.Equal(deferred, next.CanExecute(null));
+        Assert.Equal(chinese ? "上一頁" : "Previous page", navigator.PreviousPageLabel);
+        Assert.Equal(chinese ? "下一頁" : "Next page", navigator.NextPageLabel);
+        Assert.Equal(chinese
+            ? deferred ? "顯示第 1-2 筆，共 3 筆" : "顯示第 3-3 筆，共 3 筆"
+            : deferred ? "Showing 1-2 of 3" : "Showing 3-3 of 3", navigator.PageStatus);
+        Assert.Same(items, navigator.Items);
+        Assert.Same(previous, navigator.PreviousPageCommand);
+        Assert.Same(next, navigator.NextPageCommand);
+        for (int index = 0; index < navigator.VisibleCount; index++)
+        {
+            Assert.Same(source[(navigator.PageIndex * 2) + index], navigator.Items[index]);
+        }
+    }
+
     /// <summary>Page navigation replaces retained rows and never grows beyond the declared window.</summary>
     [Fact]
     public void NavigationReplacesTheCurrentFixedSizeWindow()
@@ -14,7 +58,7 @@ public sealed class ReportWindowedListViewModelTests
         var navigator = ReportWindowedListViewModel.Create(
             source,
             pageSize: 64,
-            ShellLanguage.English);
+            ShellTextResources.For(ShellLanguage.English).CreateReportListLabels());
         var collectionChanges = new List<NotifyCollectionChangedAction>();
         ((INotifyCollectionChanged)navigator.Items).CollectionChanged +=
             (_, args) => collectionChanges.Add(args.Action);
@@ -69,7 +113,7 @@ public sealed class ReportWindowedListViewModelTests
         var navigator = ReportWindowedListViewModel.Create(
             source,
             pageSize: 64,
-            ShellLanguage.English);
+            ShellTextResources.For(ShellLanguage.English).CreateReportListLabels());
 
         Assert.Equal(64, projectedRowCount);
 
@@ -94,7 +138,7 @@ public sealed class ReportWindowedListViewModelTests
         var navigator = ReportWindowedListViewModel.Create(
             ["row"],
             pageSize: 64,
-            ShellLanguage.ChineseTraditional,
+            ShellTextResources.For(ShellLanguage.ChineseTraditional).CreateReportListLabels(),
             loadInitialPage: false);
 
         Assert.Equal("上一頁", navigator.PreviousPageLabel);

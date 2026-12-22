@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Domain.Firmware;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
@@ -12,6 +13,26 @@ namespace NvtFwCombiner.Application.Capabilities;
 /// </summary>
 public interface ICanonicalDynamicCompilationAdapter
 {
+    /// <summary>Resolves the declared finishing step without recompiling the accepted payload.</summary>
+    (VendorFooterDefinition? Footer, CompositionIssue? Issue) ResolveVendorFooter(
+        string routeId, CompiledComposition admitted, VendorFooterIntent intent)
+    {
+        return (null, new CompositionIssue("rule.vendor-footer.host-admission-required",
+            "A vendor footer requires an admitted IC composition."));
+    }
+
+    /// <summary>Returns a canonical fixed-capacity map-selection prerequisite, when declared.</summary>
+    CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
+    {
+        return null;
+    }
+
+    /// <summary>Returns the fixed declared metadata layout for a map-selection prerequisite, when available.</summary>
+    MetadataPlanDefinition? GetDeclaredMapMetadataPlan(string icId, string workflowId)
+    {
+        return null;
+    }
+
     /// <summary>Reads the profile-declared route key for a captured source extent without compiling it.</summary>
     bool TryGetSourceEnvelopeMapVariant(
         string icId,
@@ -64,8 +85,31 @@ public interface ICanonicalDynamicCompilationAdapter
         composition = null;
         metadataPlan = null;
         issues = [new CompositionIssue(
-            "capability.dynamic.captured-compilation-unsupported",
+            CapabilityCatalogIssueCodes.DynamicCapturedCompilationUnsupported,
             "This dynamic compiler does not support captured source artifacts.")];
     }
 
+    /// <summary>Compiles an explicit declared layout for classification; adapters must opt in or fail closed.</summary>
+    void Compile(
+        CapabilityRouteIdentity identity,
+        long? requestedMapCapacity,
+        IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts,
+        IReadOnlyCollection<string>? selectedInputSlotIds,
+        string? explicitMapId,
+        out CompiledComposition? composition,
+        out MetadataPlanDefinition? metadataPlan,
+        out IReadOnlyList<CompositionIssue> issues,
+        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
+    {
+        if (explicitMapId is null && outputFillByte is null)
+        {
+            Compile(identity, requestedMapCapacity, capturedArtifacts, selectedInputSlotIds,
+                out composition, out metadataPlan, out issues, requestedTopology);
+            return;
+        }
+        composition = null;
+        metadataPlan = null;
+        issues = [new CompositionIssue(CapabilityCatalogIssueCodes.DynamicExplicitMapUnsupported,
+            "This dynamic compiler does not support explicit classification maps.")];
+    }
 }

@@ -16,6 +16,8 @@ public enum V2CompilationContextKind
 /// <summary>Exact family and member context used to establish a profile-bundle-v2 artifact.</summary>
 public abstract class V2CompilationContext
 {
+    private readonly string? _familyContentHash;
+
     /// <summary>Creates a checked exact compilation context.</summary>
     protected V2CompilationContext(
         string familyId,
@@ -30,17 +32,48 @@ public abstract class V2CompilationContext
         ModeId = RequiredValue.NotBlank(modeId);
         _ = CanonicalSha256.Require(familyContentHash, nameof(familyContentHash));
 
-        FamilyContentHash = familyContentHash;
+        _familyContentHash = familyContentHash;
     }
 
+    /// <summary>Creates an IC context without inventing a firmware family identity.</summary>
+    private protected V2CompilationContext(IcCompilationIdentity identity, string modeId)
+    {
+        ArgumentNullException.ThrowIfNull(identity);
+        IcIdentity = identity;
+        MemberId = identity.MemberId;
+        ModeId = RequiredValue.NotBlank(modeId);
+    }
+
+    /// <summary>Exact IC closure, or null for a firmware-family-backed context.</summary>
+    public IcCompilationIdentity? IcIdentity { get; }
+
+    /// <summary>Checks a legacy family identity without treating IC H3 as a family hash.</summary>
+    public bool MatchesFamilyContentHash(string contentHash)
+    {
+        return IcIdentity is null && StringComparer.Ordinal.Equals(_familyContentHash, contentHash);
+    }
+
+    /// <summary>Compilation purpose without any source identity claim.</summary>
+    public CompositionContextFacts ContractFacts => new(
+        this switch
+        {
+            IcPhysicalMapCompilationContext ic => ic.ModeId is ExperienceIds.CtrlRamReplace
+                ? V2CompilationContextKind.RuntimeReferenceReplace : V2CompilationContextKind.ResolvedMap,
+            LogicalOutputV2CompilationContext => V2CompilationContextKind.LogicalOutput,
+            RuntimeReferenceReplaceV2CompilationContext or RuntimeReferenceBankReplaceV2CompilationContext =>
+                V2CompilationContextKind.RuntimeReferenceReplace,
+            ResolvedMapV2CompilationContext => V2CompilationContextKind.ResolvedMap,
+            _ => throw new InvalidOperationException("Unknown compilation context."),
+        }, ModeId);
+
     /// <summary>Exact trusted firmware family identifier.</summary>
-    public string FamilyId { get; }
+    public string FamilyId => field ?? throw new InvalidOperationException("IC context has no firmware family identity.");
 
     /// <summary>Exact trusted firmware family version.</summary>
-    public string FamilyVersion { get; }
+    public string FamilyVersion => field ?? throw new InvalidOperationException("IC context has no firmware family version.");
 
     /// <summary>Exact trusted firmware family content hash.</summary>
-    public string FamilyContentHash { get; }
+    public string FamilyContentHash => _familyContentHash ?? throw new InvalidOperationException("IC context has no firmware family hash.");
 
     /// <summary>Effective member selected for this artifact.</summary>
     public string MemberId { get; }
@@ -50,7 +83,7 @@ public abstract class V2CompilationContext
 }
 
 /// <summary>Common context backed by one uniquely resolved canonical firmware image map.</summary>
-public abstract class MapBoundV2CompilationContext : V2CompilationContext
+public abstract partial class MapBoundV2CompilationContext : V2CompilationContext, IPhysicalCompilationContext
 {
     /// <summary>Creates one checked map-bound context with a closed purpose discriminator.</summary>
     protected MapBoundV2CompilationContext(
@@ -102,10 +135,10 @@ public sealed class ResolvedMapV2CompilationContext : MapBoundV2CompilationConte
     }
 
     /// <summary>Actual accepted DP/output extent, separate from the layout template capacity.</summary>
-    public SourceEnvelopeExtent? SourceEnvelope { get; }
+    public override SourceEnvelopeExtent? SourceEnvelope { get; }
 }
 
-/// <summary>Closed actual extent of one immutable DP and its explicitly declared canonical layout template.</summary>
+/// <summary>Captured source and output extents with their explicitly declared canonical layout template.</summary>
 public sealed class SourceEnvelopeExtent
 {
     internal SourceEnvelopeExtent(
@@ -115,7 +148,8 @@ public sealed class SourceEnvelopeExtent
         long layoutTemplateCapacity,
         long actualOutputLength,
         IReadOnlyList<long> expectedOuterLengths,
-        string unexpectedLengthIssueCode)
+        string unexpectedLengthIssueCode,
+        long? actualSourceLength = null)
     {
         SourceSlotId = RequiredValue.NotBlank(sourceSlotId);
         RootRegionId = RequiredValue.NotBlank(rootRegionId);
@@ -124,6 +158,10 @@ public sealed class SourceEnvelopeExtent
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(actualOutputLength);
         LayoutTemplateCapacity = layoutTemplateCapacity;
         ActualOutputLength = actualOutputLength;
+        ActualSourceLength = actualSourceLength ?? actualOutputLength;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(ActualSourceLength, nameof(actualSourceLength));
+        DomainInvariant.Reject(ActualSourceLength > ActualOutputLength,
+            "The captured source cannot extend beyond its output envelope.", nameof(actualSourceLength));
         ExpectedOuterLengths = Array.AsReadOnly(InputLengthPolicyLimits.SnapshotExpectedOuterLengths(
             expectedOuterLengths, nameof(expectedOuterLengths)));
         UnexpectedLengthIssueCode = RequiredValue.NotBlank(unexpectedLengthIssueCode);
@@ -141,7 +179,9 @@ public sealed class SourceEnvelopeExtent
     public string LayoutTemplateMapId { get; }
     /// <summary>Physical template capacity, not actual output capacity.</summary>
     public long LayoutTemplateCapacity { get; }
-    /// <summary>Exact accepted immutable DP length and compiled output length.</summary>
+    /// <summary>Exact captured immutable source length, independent of other selected inputs.</summary>
+    public long ActualSourceLength { get; }
+    /// <summary>Compiled output length, which can include longer selected inputs.</summary>
     public long ActualOutputLength { get; }
     /// <summary>Advisory, non-filtering standard outer lengths.</summary>
     public IReadOnlyList<long> ExpectedOuterLengths { get; }
@@ -183,13 +223,13 @@ public sealed class RuntimeReferenceReplaceV2CompilationContext : MapBoundV2Comp
     }
 
     /// <summary>Whether the trusted profile contract can append one mapping-triggered processor stage.</summary>
-    public bool AllowsConditionalProcessor { get; }
+    public override bool AllowsConditionalProcessor { get; }
 
     /// <summary>Exact profile view identities that grant processor write authority before runtime narrowing.</summary>
-    public IReadOnlyList<string> ProcessorWriteViewIds { get; }
+    public override IReadOnlyList<string> ProcessorWriteViewIds { get; }
 
     /// <summary>Captured reference extent beyond the layout template, when the Base is longer than every map.</summary>
-    public SourceEnvelopeExtent? SourceEnvelope { get; }
+    public override SourceEnvelopeExtent? SourceEnvelope { get; }
 
     /// <summary>
     /// Returns the top-level region at offset zero when the map's top-level regions tile the complete template;
@@ -199,9 +239,15 @@ public sealed class RuntimeReferenceReplaceV2CompilationContext : MapBoundV2Comp
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap)
     {
         ArgumentNullException.ThrowIfNull(resolvedMap);
+        return GetTilingTemplateRootRegionId(resolvedMap.ImageMap.Geometry);
+    }
+
+    internal static string? GetTilingTemplateRootRegionId(FirmwareMapGeometry geometry)
+    {
+        ArgumentNullException.ThrowIfNull(geometry);
         FirmwareRegion[] topLevel =
         [
-            .. resolvedMap.ImageMap.Regions
+            .. geometry.Regions
                 .Where(static region => region.ParentRegionId is null)
                 .OrderBy(static region => region.Range.Start),
         ];
@@ -216,13 +262,18 @@ public sealed class RuntimeReferenceReplaceV2CompilationContext : MapBoundV2Comp
             cursor = region.Range.EndExclusive;
         }
 
-        return topLevel.Length != 0 && cursor == resolvedMap.CapacityBytes ? topLevel[0].RegionId : null;
+        return topLevel.Length != 0 && cursor == geometry.CapacityBytes ? topLevel[0].RegionId : null;
     }
 }
 
 /// <summary>Context for a General Merge logical output that intentionally makes no physical map claim.</summary>
 public sealed class LogicalOutputV2CompilationContext : V2CompilationContext
 {
+    internal LogicalOutputV2CompilationContext(IcCompilationIdentity identity)
+        : base(identity, ExperienceIds.GeneralMerge)
+    {
+    }
+
     internal LogicalOutputV2CompilationContext(
         string familyId,
         string familyVersion,

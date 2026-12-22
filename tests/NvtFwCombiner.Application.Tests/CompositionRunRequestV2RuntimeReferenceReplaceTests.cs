@@ -13,22 +13,6 @@ namespace NvtFwCombiner.Application.Tests;
 [Collection(nameof(CompositionRunRequestV2SerialGroup))]
 public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
 {
-    /// <summary>A typed CtrlRAM Replace choice cannot bind a differently shaped compiler result.</summary>
-    [Fact]
-    public void RuntimeReferenceCompilationRejectsRouteSelectorModeDrift()
-    {
-        CompiledComposition composition = CreateRuntimeReferenceCandidate();
-        var choice = new CapabilityNumberChoice(
-            IcNumberSelectionTokens.Cascade,
-            "Cascade");
-
-        ArgumentException exception = Assert.Throws<ArgumentException>(() =>
-            WorkflowIcNumberChoiceProjection.ValidateCompilation(choice, composition));
-
-        Assert.Equal("composition", exception.ParamName);
-        Assert.Contains("IC-number mode", exception.Message, StringComparison.Ordinal);
-    }
-
     /// <summary>The final run-request boundary rejects a stale selector mode independently of UI reconciliation.</summary>
     [Fact]
     public void RuntimeReferenceCandidateRejectsIncompatibleIcNumberMode()
@@ -320,10 +304,10 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
             "runtime-reference.bin",
             icNumberSelection: new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 0xAA, 0xBB, 3], preview.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 0xAA, 0xBB, 3], preview.OutputBytes.ToArray());
         Assert.False(writer.WasCalled);
         _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
             composition.V2Details.Provenance.Context);
@@ -365,12 +349,12 @@ public sealed partial class CompositionRunRequestV2RuntimeReferenceReplaceTests
     {
         // Historical synthetic fingerprint vector; it does not prepare or execute a retired workflow.
         CompiledComposition candidate = CreateRuntimeReferenceCandidate(
-            modeId: ExperienceIds.GeneralReplace,
-            experienceId: ExperienceIds.GeneralReplace,
+            modeId: "general-replace",
+            experienceId: "general-replace",
             sourceArtifactClass: CompiledInputArtifactClass.Auxiliary);
-        GoldenAssert.AssertHashEqualsGolden("2033ebd60caa4c4c058088533be283b044da14f463b2012ea3a998b3a10dbe3b", candidate.CompilationFingerprint, "SHA-256"
-
-);
+        Assert.Equal(
+            "2033ebd60caa4c4c058088533be283b044da14f463b2012ea3a998b3a10dbe3b",
+            candidate.CompilationFingerprint);
     }
 
     /// <summary>Verifies the conditional processor capability is explicit fingerprint-bound authority.</summary>

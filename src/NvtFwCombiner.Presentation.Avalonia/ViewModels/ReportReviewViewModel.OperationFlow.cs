@@ -11,6 +11,7 @@ internal sealed partial class ReportReviewViewModel
         string status,
         ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         List<ReportOperationFlowNodeViewModel> nodes = [];
         int sequence = 100;
         ReportLineViewModel[] baseInputs = [.. inputs.Where(input =>
@@ -19,10 +20,10 @@ internal sealed partial class ReportReviewViewModel
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
-                T(language, "Load base image", "載入基準映像"),
+                text.Get("ReportFlowLoadBase"),
                 baseInputs[0].Title,
-                T(language, "reference input", "reference 輸入"),
-                T(language, "input", "輸入"),
+                text.Get("ReportFlowReferenceInput"),
+                text.Get("ReportFlowInput"),
                 hasConnector: true));
         }
 
@@ -36,10 +37,10 @@ internal sealed partial class ReportReviewViewModel
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
-                T(language, "Apply replacement BINs", "套用替換 BIN"),
+                text.Get("ReportFlowApplyReplacements"),
                 FormatReplacementFlowDetail(replacementInputs.Length, language),
-                T(language, "listed in Inputs tab", "列於輸入分頁"),
-                T(language, "replace", "替換"),
+                text.Get("ReportFlowInputsHint"),
+                text.Get("ReportFlowReplace"),
                 hasConnector: true));
         }
 
@@ -65,9 +66,9 @@ internal sealed partial class ReportReviewViewModel
             int invocationCount = CountRuntimeInvocations(commandOperations);
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
-                T(language, "Refresh header and CRC", "刷新 header 與 CRC"),
+                text.Get("ReportFlowRefreshHeader"),
                 FormatPostbuildFlowDetail(invocationCount, language),
-                T(language, "command details in Postbuild tab", "command 細節在 Postbuild 分頁"),
+                text.Get("ReportFlowPostbuildHint"),
                 FormatOperationFlowStatus(commandOperations[^1].OperationStatus, language),
                 hasConnector: true));
         }
@@ -76,9 +77,9 @@ internal sealed partial class ReportReviewViewModel
         {
             nodes.Add(new ReportOperationFlowNodeViewModel(
                 NextFlowNumber(ref sequence),
-                T(language, "Write output", "寫出輸出"),
+                text.Get("ReportFlowWriteOutput"),
                 outputFileName,
-                T(language, "final artifact", "最終產物"),
+                text.Get("ReportFlowFinalArtifact"),
                 FormatOperationFlowStatus(status, language)));
         }
 
@@ -109,24 +110,20 @@ internal sealed partial class ReportReviewViewModel
 
     private static string FormatReplacementFlowDetail(int count, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return count == 1
-            ? T(language, "1 replacement BIN selected", "已選擇 1 個 replacement BIN")
-            : T(
-                language,
-                string.Create(CultureInfo.InvariantCulture, $"{count} replacement BINs selected"),
-                string.Create(CultureInfo.InvariantCulture, $"已選擇 {count} 個 replacement BIN"));
+            ? text.Get("ReportFlowOneReplacement")
+            : text.FormatInvariant("ReportFlowReplacements", count);
     }
 
     private static string FormatPostbuildFlowDetail(int count, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return count == 0
-            ? T(language, "Postbuild plan recorded without a runtime invocation", "已記錄 postbuild 計畫，但沒有實際呼叫")
+            ? text.Get("ReportFlowPostbuildPlan")
             : count == 1
-            ? T(language, "1 postbuild command refreshes header/CRC", "1 個 postbuild command 更新 header/CRC")
-            : T(
-                language,
-                string.Create(CultureInfo.InvariantCulture, $"{count} postbuild commands refresh header/CRC"),
-                string.Create(CultureInfo.InvariantCulture, $"{count} 個 postbuild command 更新 header/CRC"));
+            ? text.Get("ReportFlowOnePostbuildCommand")
+            : text.FormatInvariant("ReportFlowPostbuildCommands", count);
     }
 
     private static string ExtractOperationFlowNumber(string title)
@@ -147,16 +144,17 @@ internal sealed partial class ReportReviewViewModel
     {
         return string.Equals(operation.OperationKind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(operation.OperationKind, "run-external-processor", StringComparison.OrdinalIgnoreCase)
-            ? T(language, "Run postbuild refresh", "執行 postbuild refresh")
+            ? ShellTextResources.For(language).Get("ReportFlowPostbuildRefresh")
             : operation.Title;
     }
 
     private static string FormatOperationFlowStatus(string status, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase)
-            ? T(language, "OK", "OK")
+            ? text.Get("ReportFlowOk")
             : string.IsNullOrWhiteSpace(status)
-                ? T(language, "Unknown", "未知")
+                ? text.Get("UnknownLabel")
                 : status;
     }
 }

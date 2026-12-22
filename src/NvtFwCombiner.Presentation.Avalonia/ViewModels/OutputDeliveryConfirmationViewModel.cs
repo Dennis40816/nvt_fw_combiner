@@ -1,3 +1,5 @@
+using System.Globalization;
+using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -18,26 +20,48 @@ internal sealed record OutputDeliveryRequest(
     ReplacePresentationViewModel? CtrlRamOptions,
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
-    Func<OutputDeliveryDecision, Task> ExecuteAsync);
+    Func<OutputDeliveryDecision, Task> ExecuteAsync,
+    UserScriptConfirmations? Scripts = null,
+    OutputFillByteOptionsViewModel? FillByte = null);
+
+internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged) : ObservableObject
+{
+    public UserScriptIdentity Identity { get; } = new(confirmation.Subject, confirmation.Sha256!);
+
+    public bool IsRun
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value)) { selectionChanged(); }
+        }
+    } = true;
+}
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
 internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableObject
 {
     private readonly ICompositionOutputNaming _outputNaming;
     private readonly Func<ShellTextResources> _text;
+    private readonly Func<string, string?>? _issueLocationName;
     private OutputDeliveryRequest? _request;
     private OutputDeliveryRequest? _preparedSuccessorOf;
     private long _preparedSuccessorGeneration;
     private bool _preserveCancelledDeliveryState;
+    private bool _nonAbBundleEnabled;
     private Action? _invalidatePreparation;
     private bool ProposalIsCurrent { get; set; } = true;
 
     internal OutputDeliveryConfirmationViewModel(
         ICompositionOutputNaming outputNaming,
-        Func<ShellTextResources> text)
+        Func<ShellTextResources> text,
+        Func<string, string?>? issueLocationName = null,
+        NvtFwCombiner.Application.UiPorts.IVendorOptionsSession? vendorOptionsSession = null)
     {
         _outputNaming = outputNaming ?? throw new ArgumentNullException(nameof(outputNaming));
         _text = text ?? throw new ArgumentNullException(nameof(text));
+        _issueLocationName = issueLocationName;
+        VendorOptions = new VendorOptionsViewModel(vendorOptionsSession, text, RefreshVendorOptions);
         CancelCommand = new RelayCommand(Cancel);
     }
 
@@ -49,7 +73,12 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public bool AdditionalDeliveryEnabled { get; private set; }
 
-    public bool OffersAdditionalDelivery => _request?.AdditionalDelivery is not null;
+    public bool ShowsAdditionalDelivery => _request?.Proposal.AbAFlashCode is not null;
+
+    public bool OffersAdditionalDelivery => _request?.Proposal.AbAFlashCode?.Delivery is not null;
+
+    public string? AdditionalDeliveryReason => _request?.Proposal.AbAFlashCode?.UnavailableReason is { } reason
+        ? Text.Format("OutputDeliveryAdditionalUnavailable", reason.Arguments[0]) : null;
 
     public bool IsReplaceOutput => _request?.IsReplaceOutput == true;
 
@@ -57,9 +86,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public bool HasCtrlRamOptions => CtrlRamOptions is not null;
 
-    public string AdditionalDeliveryLabel => BundleEnabled
-        ? Text.OutputDeliveryAdditionalInBundleLabel
-        : Text.OutputDeliveryAdditionalLabel;
+    public OutputFillByteOptionsViewModel? FillByteOptions => _request?.FillByte;
+
+    public bool HasFillByteOptions => FillByteOptions is not null;
 
     public string OutputFileName { get; private set; } = string.Empty;
 
@@ -99,13 +128,46 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public string ValidationMessage
     {
         get => field.Length != 0 ? field :
-            _nameEditReverted ? Text.OutputDeliveryNameRestored : string.Empty;
+            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", Text.Get(_revertedName.Field switch
+            {
+                OutputNameField.Primary => "OutputLabel",
+                OutputNameField.Additional => "OutputDeliveryAdditionalLabel",
+                OutputNameField.Folder => "OutputDeliveryFolderNameLabel",
+                _ => "OutputDeliveryFolderNameLabel",
+            }), _revertedName.Entered, _revertedName.Restored) : string.Empty;
         private set;
     } = string.Empty;
 
     public bool IsBundleDestinationValid { get; private set; }
 
-    public bool CanConfirm => ProposalIsCurrent && IsOutputNameValid && (!BundleEnabled || IsBundleDestinationValid);
+    public IReadOnlyList<ScriptRunRow> ScriptRows { get; private set; } = [];
+    public bool HasScripts => ScriptRows.Count != 0;
+    public bool NeedsScriptConsent => ScriptRows.Any(static row => row.IsRun);
+    public string ScriptConsentSummary =>
+        Text.FormatScriptConsentSummary(ScriptRows.Count(static row => row.IsRun), ScriptRows.Count);
+    internal IEnumerable<UserScriptIdentity> SkippedScripts =>
+        ScriptRows.Where(static row => !row.IsRun).Select(static row => row.Identity);
+    internal IEnumerable<string> AllowedScriptHashes =>
+        ScriptRows.Where(static row => row.IsRun).Select(static row => row.Identity.Sha256);
+
+    [ObservableProperty]
+    public partial bool AreScriptDetailsExpanded { get; set; }
+
+    private void ScriptSelectionChanged()
+    {
+        ScriptsConsented = false;
+        OnPropertyChanged(nameof(ScriptConsentSummary));
+        OnPropertyChanged(nameof(NeedsScriptConsent));
+        OnPropertyChanged(nameof(CanConfirm));
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanConfirm))]
+    public partial bool ScriptsConsented { get; set; }
+
+    public bool CanConfirm => IsScriptLengthConfirmation ||
+        ((!NeedsScriptConsent || ScriptsConsented) && ProposalIsCurrent && IsOutputNameValid && (FillByteOptions?.IsValid ?? true) &&
+         (!BundleEnabled || IsBundleDestinationValid));
 
     public IRelayCommand CancelCommand { get; }
 
@@ -133,6 +195,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         _ = BeginPreparation();
         _preparedSuccessorGeneration = PreparationGeneration;
         ProposalIsCurrent = true;
+        bool preserveBundleChoice = preserveDeliveryState || preparedSuccessor;
         preserveDeliveryState |= _preserveCancelledDeliveryState &&
             _request is { } previous && previous.IsReplaceOutput == request.IsReplaceOutput && previous.IsCurrent();
         _preserveCancelledDeliveryState = false;
@@ -145,7 +208,19 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             previousRequest.AdditionalDelivery is { } previousDelivery && request.AdditionalDelivery is { } nextDelivery &&
             previousDelivery.ProfileId == nextDelivery.ProfileId && previousDelivery.DeliveryKind == nextDelivery.DeliveryKind &&
             previousDelivery.SourceRange == nextDelivery.SourceRange && !AdditionalOutputFileNameUsesAutomaticName;
+        // A successor keeps the selection even when every script was skipped and no consent was needed.
+        bool keepConsent = _preparedSuccessorOf?.Scripts is { } before && ReferenceEquals(before, request.Scripts);
         _request = request;
+        if (!keepConsent)
+        {
+            ScriptRows = request.Scripts is { } scripts
+                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged))] : [];
+            ScriptSelectionChanged();
+            OnPropertyChanged(nameof(ScriptRows));
+            OnPropertyChanged(nameof(HasScripts));
+        }
+        AreScriptDetailsExpanded = false;
+        VendorOptions.Open(request.Proposal.VendorOptions);
         AreSourcesExpanded = false;
         IsBundleDestinationEditing = false;
         if (!preserveCustomOutputName)
@@ -154,6 +229,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         }
         if (!preserveAdditionalName) { ResetAdditionalOutputFileName(); }
 
+        if (!preserveBundleChoice)
+        {
+            BundleEnabled = request.Proposal.DefaultBundleEnabled ?? _nonAbBundleEnabled;
+        }
         if (!preserveDeliveryState)
         {
             BundleFolderName = request.Proposal.FolderName;
@@ -171,6 +250,10 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     internal void SetBundleEnabled(bool enabled)
     {
         BundleEnabled = enabled;
+        if (_request?.Proposal.DefaultBundleEnabled is null)
+        {
+            _nonAbBundleEnabled = enabled;
+        }
         if (!enabled)
         {
             IsBundleDestinationEditing = false;
@@ -181,8 +264,13 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(CanEditOutputFileName));
         OnPropertyChanged(nameof(CanEditBundleDestination));
         OnPropertyChanged(nameof(IsBundleDestinationEditing));
-        OnPropertyChanged(nameof(AdditionalDeliveryLabel));
         NotifySummary();
+        OnPropertyChanged(nameof(CanConfirm));
+    }
+
+    internal void RefreshFillByte()
+    {
+        _ = RefreshValidation();
         OnPropertyChanged(nameof(CanConfirm));
     }
 
@@ -242,6 +330,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         _ = RefreshValidation();
         if (!CanConfirm) { return; }
 
+        VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
         await request.ExecuteAsync(new OutputDeliveryDecision(
@@ -254,6 +343,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     internal async Task ConfirmBundleAsync()
     {
+        if (!CanConfirm) { return; }
         if (!await PrepareModeSpecificAsync())
         {
             return;
@@ -266,11 +356,12 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         }
 
         CompositionOutputBundleIntent? intent = RefreshValidation();
-        if (intent is null || !IsBundleDestinationValid)
+        if (intent is null || !IsBundleDestinationValid || !CanConfirm)
         {
             return;
         }
 
+        VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
         await request.ExecuteAsync(new OutputDeliveryDecision(
@@ -283,7 +374,11 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     internal void ApplyLanguageChanged()
     {
+        VendorOptions.Refresh();
         OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(AdditionalDeliveryReason));
+        OnPropertyChanged(nameof(ScriptOutputLengthWarning));
+        OnPropertyChanged(nameof(ScriptConsentSummary));
         OnPropertyChanged(nameof(SourcesSummary));
         NotifySummary();
         _ = RefreshValidation();
@@ -291,9 +386,15 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private void Cancel()
     {
+        if (_scriptLengthConfirmation is { } confirmation)
+        {
+            _ = confirmation.TrySetResult(false);
+            return;
+        }
         _ = BeginPreparation();
         _preparedSuccessorOf = null;
         _preserveCancelledDeliveryState |= IsOpen;
+        VendorOptions.Close(restore: true);
         _request?.Cancel?.Invoke();
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
@@ -341,9 +442,17 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private CompositionOutputBundleIntent? RefreshValidation()
     {
-        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(OutputFileName) ??
-            (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(AdditionalOutputFileName) : null);
+        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(DeliveryOutputFileName) ??
+            (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(DeliveryAdditionalOutputFileName) : null);
         IsOutputNameValid = nameIssue is null;
+        if (FillByteOptions is { IsValid: false })
+        {
+            IsBundleDestinationValid = false;
+            ValidationMessage = Text.Format("OutputFillByteFix", FillByteOptions.CustomText);
+            NotifyValidation();
+            return null;
+        }
+
         if (!ProposalIsCurrent)
         {
             IsBundleDestinationValid = false;
@@ -355,7 +464,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (nameIssue is not null)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = nameIssue.Message;
+            ValidationMessage = DestinationIssueText(nameIssue);
             NotifyValidation();
             return null;
         }
@@ -366,7 +475,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         {
             IsBundleDestinationValid = false;
             ValidationMessage = BundleEnabled
-                ? Text.OutputDeliveryDestinationRequired
+                ? FormatDestinationIssue("OutputDeliveryDestinationRequired")
                 : string.Empty;
             NotifyValidation();
             return null;
@@ -374,22 +483,17 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
         try
         {
-            CompositionOutputBundleIntent intent = _request.Proposal.CreateIntent(
-                ParentDirectory,
-                BundleFolderName,
-                AdditionalDeliveryEnabled
-                    ? _request.AdditionalDelivery?.DeliveryKind
-                    : null,
-                outputFileNameOverride: OutputFileNameUsesAutomaticName ? null : OutputFileName,
-                additionalOutputFileNameOverride: AdditionalDeliveryEnabled && !AdditionalOutputFileNameUsesAutomaticName
-                    ? AdditionalOutputFileName : null);
+            CompositionOutputBundleIntent intent = CreateBundleIntent(
+                BundleFolderName, DeliveryOutputFileName, DeliveryAdditionalOutputFileName);
             ApplyValidation(_outputNaming.ValidateBundleDestination(intent));
             return intent;
         }
         catch (ArgumentException exception)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = exception.Message;
+            ValidationMessage = FormatDestinationIssue(exception.ParamName == "folderName"
+                ? "OutputDeliveryFolderNameInvalid"
+                : "OutputDeliveryDestinationInvalid");
             NotifyValidation();
             return null;
         }
@@ -410,26 +514,57 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         IsBundleDestinationValid = validation.IsValid;
         ValidationMessage = validation.Issues.Count == 0
             ? string.Empty
-            : validation.Issues[0].Message;
+            : DestinationIssueText(validation.Issues[0]);
         NotifyValidation();
     }
+
+    private string DestinationIssueText(CompositionOutputBundleValidationIssue issue)
+    {
+        return FormatDestinationIssue(issue.Code switch
+        {
+            CompositionOutputBundleValidationIssueCodes.NameInvalid => "OutputDeliveryNameInvalid",
+            CompositionOutputBundleValidationIssueCodes.NameReserved => "OutputDeliveryNameReserved",
+            CompositionOutputBundleValidationIssueCodes.PathTooLong => "OutputDeliveryPathTooLong",
+            CompositionOutputBundleValidationIssueCodes.ParentInvalid => "OutputDeliveryParentInvalid",
+            CompositionOutputBundleValidationIssueCodes.ProtectedAlias => "OutputDeliveryProtectedAlias",
+            _ => "OutputDeliveryDestinationInvalid",
+        });
+    }
+
+    private string FormatDestinationIssue(string key)
+    {
+        bool chinese = Text.Language == ShellLanguage.ChineseTraditional;
+        string quotes = chinese ? "「{0}」" : "“{0}”";
+        return Text.Format(key, ParentDirectory, BundleFolderName,
+            string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
+                BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => string.Format(CultureInfo.InvariantCulture, quotes, name))));
+    }
+
+    public string FillByteValidationMessage => Text.Format("OutputFillByteValidation", FillByteOptions?.CustomText);
 
     private void NotifyValidation()
     {
         OnPropertyChanged(nameof(IsBundleDestinationValid));
         OnPropertyChanged(nameof(ValidationMessage));
         OnPropertyChanged(nameof(HasValidationMessage));
+        OnPropertyChanged(nameof(HasFillByteFix));
+        OnPropertyChanged(nameof(FillByteValidationMessage));
+        OnPropertyChanged(nameof(HasBlockingMessage));
         OnPropertyChanged(nameof(CanConfirm));
+        NotifyVendorOptions();
     }
 
     private void NotifyAll()
     {
         OnPropertyChanged(nameof(IsOpen));
         OnPropertyChanged(nameof(OffersAdditionalDelivery));
+        OnPropertyChanged(nameof(ShowsAdditionalDelivery));
+        OnPropertyChanged(nameof(AdditionalDeliveryReason));
         OnPropertyChanged(nameof(IsReplaceOutput));
         OnPropertyChanged(nameof(CtrlRamOptions));
         OnPropertyChanged(nameof(HasCtrlRamOptions));
-        OnPropertyChanged(nameof(AdditionalDeliveryLabel));
+        OnPropertyChanged(nameof(FillByteOptions));
+        OnPropertyChanged(nameof(HasFillByteOptions));
         OnPropertyChanged(nameof(OutputFileName));
         OnPropertyChanged(nameof(CanonicalOutputFileName));
         OnPropertyChanged(nameof(IsOutputFileNameEditing));

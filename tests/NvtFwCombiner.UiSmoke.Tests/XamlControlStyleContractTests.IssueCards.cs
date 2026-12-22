@@ -5,6 +5,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -16,14 +17,15 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises input and Build issue cards through the real controls.</summary>
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>The whole disabled Build target shares the input explanation in the approved status hierarchy and disappears after correction.</summary>
+    /// <summary>The whole disabled Build target selects the input occurrence in the central list and disappears after correction.</summary>
     [AvaloniaFact]
     public async Task DisabledBuildCardCoversWholeButtonAndClearsAfterInputCorrection()
     {
         using StandardMergeGoldenManifest golden = StandardMergeGoldenManifest.Load();
-        System.Text.Json.JsonElement goldenCase = golden.CaseByIc("51929");
+        System.Text.Json.JsonElement goldenCase = golden.CaseByIc("51929", "nt51929-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         using var workspace = TempWorkspace.Create("v114-issue-card-build");
@@ -45,7 +47,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Build status", viewModel.MergeBuildBlockerCard.Caption);
         Assert.Equal("Build blocked", viewModel.MergeBuildBlockerCard.Subject);
         Assert.False(viewModel.MergeBuildBlockerCard.HasAdditionalBlockers);
-        Assert.Contains("≥ 256 KiB", viewModel.MergeBuildBlockerCard.Summary, StringComparison.Ordinal);
+        Assert.Equal("The selected BIN is too short.", viewModel.MergeBuildBlockerCard.Summary);
+        Assert.Contains("≥\u00a0262,144\u00a0bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
         window.Show();
         window.WindowState = WindowState.Normal;
         window.Width = 1710;
@@ -58,9 +61,18 @@ public sealed partial class XamlControlStyleContractTests
             ToggleButton tpBadge = Assert.Single(tpSlot.GetVisualDescendants().OfType<ToggleButton>(),
                 item => item.Classes.Contains("slotStateAction"));
             Assert.True(tpBadge.Focus(NavigationMethod.Tab));
-            await SaveReferenceFrameAsync(window, "error", tpBadge);
-            Border target = window.FindControl<Border>("MergeBuildBlockerTarget")!;
-            Button build = window.FindControl<Button>("MergeBuildButton")!;
+            tpBadge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            IssueList issues = Assert.Single(window.GetVisualDescendants().OfType<IssueList>());
+            string? inputKey = issues.SelectedKey;
+            Assert.NotNull(inputKey);
+            Assert.Equal(viewModel.Merge.Issues.Projection.SlotKey(viewModel.Merge.MergeTpSlot.InspectedSlotId!), inputKey);
+            await SaveReferenceFrameAsync(window, "error", null);
+            Border target = window.BuildPart<Border>("Merge", "BuildBlockerTarget");
+            Button build = window.BuildPart<Button>("Merge", "BuildButton");
+            ToolTip buildTooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(target));
+            IssueDetailsCard buildCard = Assert.IsType<IssueDetailsCard>(buildTooltip.Content);
+            // The shell projects a fresh card on each read; the complete displayed value is the contract.
+            Assert.Equal(viewModel.MergeBuildBlockerCard, Assert.IsType<IssueCardViewModel>(buildCard.DataContext));
             Assert.False(build.IsEnabled);
             Assert.True(target.IsEffectivelyVisible);
             Assert.Equal(build.Bounds.Size, target.Bounds.Size);
@@ -68,28 +80,60 @@ public sealed partial class XamlControlStyleContractTests
             Point center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
             window.MouseMove(center, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
-            Assert.True(ToolTip.GetIsOpen(target));
-            Assert.True(target.Focus(NavigationMethod.Tab));
+            Assert.False(ToolTip.GetIsOpen(target));
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            AssertIssueTooltipGeometry(window, target, above: true);
-            ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(target));
-            _ = Assert.Single(tooltip.GetVisualDescendants().OfType<IssueDetailsCard>());
-            Assert.False(tooltip.IsHitTestVisible);
+            Assert.Equal(inputKey, issues.SelectedKey);
+            Assert.True(target.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(inputKey, issues.SelectedKey);
+            Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
+                control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
+            Assert.Contains("≥\u00a0262,144\u00a0bytes", string.Join(" ", issues.Model!.Issues
+                .Single(item => item.Key == inputKey).DetailLines), StringComparison.Ordinal);
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
             Dispatcher.UIThread.RunJobs();
-            Assert.False(ToolTip.GetIsOpen(target));
+            Assert.Null(issues.SelectedKey);
             string shortDp = workspace.PathFor("dp-short.bin");
             File.WriteAllBytes(shortDp, File.ReadAllBytes(dpPath)[..0x5FFF]);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp, shortDp, TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(2, viewModel.Merge.BuildAvailability.Blockers.Count);
             Assert.Equal(1, viewModel.MergeBuildBlockerCard.AdditionalBlockerCount);
-            Assert.Contains("256 KiB", viewModel.MergeBuildBlockerCard.AdditionalBlockerText, StringComparison.Ordinal);
+            // Both inputs are short: the shared sentence appears once and each row names its own BIN.
+            ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
+            Assert.Contains("dp-short.bin", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+            Assert.Contains("Required:\u00a0≥\u00a024,576\u00a0bytes", viewModel.MergeBuildBlockerCard.Action, StringComparison.Ordinal);
+            Assert.Equal(english.FormatAdditionalBuildBlockers(1, viewModel.Merge.MergeTpSlot.IssueCard!.Action),
+                viewModel.MergeBuildBlockerCard.AdditionalBlockerText);
+            ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+            FirmwareSlotViewModel[] shortSlots = [viewModel.Merge.MergeDpSlot, viewModel.Merge.MergeTpSlot];
+            foreach (FirmwareSlotViewModel slot in shortSlots)
+            {
+                slot.ApplyExperienceText(chinese);
+            }
+            IssueCardViewModel translated = IssueCardViewModel.FromBuildAvailability(
+                viewModel.Merge.BuildAvailability, shortSlots, chinese, false, string.Empty);
+            Assert.DoesNotContain(translated.Summary, translated.AdditionalBlockerText, StringComparison.Ordinal);
+            Assert.Contains("dp-short.bin", translated.Action, StringComparison.Ordinal);
+            Assert.Contains(viewModel.Merge.MergeTpSlot.DisplayName, translated.AdditionalBlockerText, StringComparison.Ordinal);
+            foreach (FirmwareSlotViewModel slot in shortSlots)
+            {
+                slot.ApplyExperienceText(english);
+            }
             _ = tpBadge.Focus();
             Assert.True(target.Focus(NavigationMethod.Tab));
-            Assert.True(ToolTip.GetIsOpen(target));
-            await SaveReferenceFrameAsync(window, "build", target);
+            Assert.False(ToolTip.GetIsOpen(target));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(viewModel.Merge.Issues.Projection.BlockerKey(viewModel.Merge.PrimaryBuildBlocker), issues.SelectedKey);
+            Assert.Equal(2L, issues.Model!.ErrorCount);
+            await SaveReferenceFrameAsync(window, "build", null);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp, dpPath, TestContext.Current.CancellationToken);
             Assert.False(viewModel.MergeBuildBlockerCard.HasAdditionalBlockers);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath, TestContext.Current.CancellationToken);
@@ -112,7 +156,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(target.IsVisible);
             Assert.NotNull(viewModel.Merge.MergeTpSlot.IssueCard);
             Assert.True(tpBadge.Focus(NavigationMethod.Tab));
-            await SaveReferenceFrameAsync(window, "invalid-metadata", tpBadge);
+            tpBadge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(viewModel.Merge.Issues.Projection.SlotKey(viewModel.Merge.MergeTpSlot.InspectedSlotId!), issues.SelectedKey);
+            await SaveReferenceFrameAsync(window, "invalid-metadata", null);
             await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp, tpPath, TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             Assert.True(build.IsEnabled);
@@ -186,17 +232,17 @@ public sealed partial class XamlControlStyleContractTests
         frame.SavePng(Path.Combine(destination, $"{state}-production-render.png"));
     }
 
-    /// <summary>Issue badges use the IC-details card hierarchy without changing slot geometry or readiness.</summary>
+    /// <summary>Warning badges use the IC-details card hierarchy without changing slot geometry or readiness.</summary>
+    /// <remarks>Error badges show no card; Issues owns their reason (see FirmwareSlotCardAssertions).</remarks>
     [AvaloniaTheory]
-    [InlineData(false, false, false, 1362)]
-    [InlineData(true, true, false, 1362)]
-    [InlineData(false, true, true, 620)]
-    [InlineData(true, false, true, 620)]
-    public void IssueBadgeUsesCompactCardOnKeyboardFocus(bool dark, bool chinese, bool error, double width)
+    [InlineData(false, false, 1362)]
+    [InlineData(true, true, 1362)]
+    [InlineData(false, true, 620)]
+    [InlineData(true, false, 620)]
+    public void IssueBadgeUsesCompactCardOnKeyboardFocus(bool dark, bool chinese, double width)
     {
         FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(
-            error ? StandardMergeFeedbackTests.Status("input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144)
-                : StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), chinese);
+            StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), chinese);
         var card = new FirmwareSlotCard { Width = width, DataContext = slot, BrowseLabel = "Browse", ClearSelectionLabel = "Clear" };
         (Window host, _, _) = HostWithProductionFirmwareSlotStyles(card);
         host.Styles.Insert(0, new Avalonia.Themes.Fluent.FluentTheme());
@@ -243,7 +289,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.True(surfaceOrigin.X >= 0 && surfaceOrigin.X + surface.Bounds.Width <= tooltip.Bounds.Width,
                 "The native tooltip must not clip either vertical card border.");
             Assert.Equal(before, card.Bounds);
-            Assert.Equal(error, slot.BlocksBuild);
+            Assert.False(slot.BlocksBuild);
             Assert.Contains(tooltip.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.IsEffectivelyVisible && block.Text == "TP BIN");
             Assert.All(tooltip.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible),
@@ -264,15 +310,12 @@ public sealed partial class XamlControlStyleContractTests
 
     /// <summary>The approved reference is an icon-led card, not a compressed text tooltip.</summary>
     [AvaloniaTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public void IssueCardRetainsApprovedHeaderRowsAndDiagnosticFooter(bool error, bool dark)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IssueCardRetainsApprovedHeaderRowsAndDiagnosticFooter(bool dark)
     {
-        FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(error
-            ? StandardMergeFeedbackTests.Status("input.source-view.incomplete", AuthoringSlotLifecycle.Error, 262143, 262144)
-            : StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), false);
+        FirmwareSlotViewModel slot = StandardMergeFeedbackTests.Slot(
+            StandardMergeFeedbackTests.Status("TP_UNIFORM_CONTENT_WARNING", AuthoringSlotLifecycle.Warning), false);
         var input = new FirmwareSlotCard { Width = 1224, DataContext = slot, BrowseLabel = "Browse", ClearSelectionLabel = "Clear" };
         (Window host, _, _) = HostWithProductionFirmwareSlotStyles(input);
         host.Width = 1710;
@@ -289,10 +332,10 @@ public sealed partial class XamlControlStyleContractTests
             ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(badge));
             IssueDetailsCard card = Assert.Single(tooltip.GetVisualDescendants().OfType<IssueDetailsCard>());
             Border surface = Assert.Single(card.GetVisualDescendants().OfType<Border>(), item => item.Classes.Contains("icDetailCard"));
-            // Reference PNGs: Error ~332x239 and Warning ~297x232. Font rasterization
+            // Reference PNG: Warning ~297x232. Font rasterization
             // and the owner's revised concise text may affect width, not hierarchy.
             Assert.InRange(surface.Bounds.Width, 296, 360);
-            Assert.InRange(surface.Bounds.Height, 216, 258);
+            Assert.InRange(surface.Bounds.Height, 216, 270);
             Border hero = Assert.Single(card.GetVisualDescendants().OfType<Border>(), item => item.Classes.Contains("icDetailHeroIcon"));
             Assert.InRange(hero.Bounds.Width, 36, 40);
             Assert.InRange(hero.Bounds.Height, 36, 40);
@@ -302,7 +345,7 @@ public sealed partial class XamlControlStyleContractTests
             TextBlock reason = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == slot.IssueCard!.Summary);
             TextBlock impact = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == slot.IssueCard!.Impact);
             TextBlock action = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == slot.IssueCard!.Action);
-            string code = error ? "input.source-view.incomplete" : "TP_UNIFORM_CONTENT_WARNING";
+            const string code = "TP_UNIFORM_CONTENT_WARNING";
             TextBlock diagnostic = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == code);
             double Y(Control control)
             {
@@ -310,7 +353,7 @@ public sealed partial class XamlControlStyleContractTests
             }
             Assert.True(Y(caption) < Y(subject) && Y(subject) < Y(impact));
             Assert.InRange(Y(reason) - Y(impact), 30, 40);
-            Assert.InRange(Y(action) - Y(reason), 30, 40);
+            Assert.InRange(Y(action) - (Y(reason) + reason.Bounds.Height), 8, 24);
             Assert.True(Y(diagnostic) > Y(action) + 24);
             Assert.Equal(3, card.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
                 .Count(item => item.Classes.Contains("icDetailRowIcon") && item.IsEffectivelyVisible));

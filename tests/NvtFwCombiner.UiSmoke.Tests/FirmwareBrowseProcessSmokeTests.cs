@@ -6,7 +6,6 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
@@ -18,11 +17,11 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises firmware Browse actions through the real Avalonia event boundary.</summary>
 [Collection(UiAvaloniaRuntimeCollection.Name)]
-public sealed class FirmwareBrowseProcessSmokeTests
+public sealed partial class FirmwareBrowseProcessSmokeTests
 {
     private const string ExpectedDiagnostic =
-        "input.address-space.length-mismatch [replace-base]: Base firmware BIN length " +
-        "0x37001 is unsupported for NT51950 / single CtrlRAM Replace; accepted exact " +
+        "Base firmware BIN length " +
+        "0x37001 is unsupported for NT51950 / single DP/CtrlRAM Replace; accepted exact " +
         "reference lengths are 0x37000 / 0x40000.";
 
     /// <summary>Firmware Browse guides users to BIN without exposing All Files as a bypass.</summary>
@@ -42,7 +41,11 @@ public sealed class FirmwareBrowseProcessSmokeTests
         FilePickerOpenOptions options = Assert.IsType<FilePickerOpenOptions>(
             proxy.OpenOptions);
         Assert.False(options.AllowMultiple);
-        FilePickerFileType choice = Assert.Single(options.FileTypeFilter!);
+        AssertFirmwareBinChoice(Assert.Single(options.FileTypeFilter!));
+    }
+
+    private static void AssertFirmwareBinChoice(FilePickerFileType choice)
+    {
         Assert.Equal("Firmware BIN", choice.Name);
         Assert.Equal(["*.bin"], choice.Patterns);
         Assert.Equal(["application/octet-stream"], choice.MimeTypes);
@@ -100,7 +103,7 @@ public sealed class FirmwareBrowseProcessSmokeTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-picker-cancel");
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         MainWindowViewModel viewModel = await Task.Run(() =>
         {
             MainWindowViewModel prepared = PresentationTestHost.CreateViewModel();
@@ -469,9 +472,10 @@ public sealed class FirmwareBrowseProcessSmokeTests
             return prepared;
         }, TestContext.Current.CancellationToken);
         GeneralMergeMappingViewModel mapping = viewModel.Merge.GeneralMergeMappings[^1];
-        var row = new GeneralMappingRow
+        FirmwareSlotCard row = new()
         {
             DataContext = mapping,
+            BrowseLabel = viewModel.Text.BrowseLabel,
             PickFirmwareFileAsync = async (_, _) =>
             {
                 _ = pickerStarted.TrySetResult();
@@ -492,7 +496,7 @@ public sealed class FirmwareBrowseProcessSmokeTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            RaiseMappingBrowse(row);
+            RaiseBrowse(row);
             await pickerStarted.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             viewModel.WorkflowSession.RemoveGeneralMappingRow(mapping);
             Task acceptedPreparation = viewModel.Merge.Inspection.ActiveTask;
@@ -594,7 +598,7 @@ public sealed class FirmwareBrowseProcessSmokeTests
             "nt51950-fw200-single-auto-prj-676-20260717");
         JsonElement baseArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
             artifact => artifact.GetProperty("artifactId").GetString() == "tp-input");
-        byte[] validBase = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(baseArtifact));
+        byte[] validBase = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(baseArtifact));
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-action-probe");
         string malformedBase = workspace.Write("nt51950-tp-with-trailing-byte.bin", [.. validBase, 0x00]);
         MainWindowViewModel viewModel = await Task.Run(
@@ -659,9 +663,11 @@ public sealed class FirmwareBrowseProcessSmokeTests
         "Performance",
         "CA1852:Seal internal types",
         Justification = "DispatchProxy creates a runtime subclass of this proxy base.")]
-    private class StorageProviderProxy : DispatchProxy
+    internal class StorageProviderProxy : DispatchProxy
     {
         public FilePickerOpenOptions? OpenOptions { get; private set; }
+
+        public List<FilePickerSaveOptions> SaveRequests { get; } = [];
 
         public IReadOnlyList<IStorageFile> FileResults { get; set; } = [];
 
@@ -674,7 +680,8 @@ public sealed class FirmwareBrowseProcessSmokeTests
             {
                 "get_CanOpen" => true,
                 "get_CanPickFolder" => true,
-                "get_CanSave" => false,
+                "get_CanSave" => true,
+                nameof(IStorageProvider.SaveFilePickerAsync) => CaptureSaveOptions(args),
                 nameof(IStorageProvider.OpenFilePickerAsync) => CaptureOpenOptions(args),
                 nameof(IStorageProvider.OpenFolderPickerAsync) => CaptureFolderOptions(args),
                 _ => throw new NotSupportedException(targetMethod.Name),
@@ -685,6 +692,12 @@ public sealed class FirmwareBrowseProcessSmokeTests
         {
             OpenOptions = Assert.IsType<FilePickerOpenOptions>(Assert.Single(args!));
             return Task.FromResult(FileResults);
+        }
+
+        private Task<IStorageFile?> CaptureSaveOptions(object?[]? args)
+        {
+            SaveRequests.Add(Assert.IsType<FilePickerSaveOptions>(Assert.Single(args!)));
+            return Task.FromResult(FileResults.ElementAtOrDefault(SaveRequests.Count - 1));
         }
 
         private Task<IReadOnlyList<IStorageFolder>> CaptureFolderOptions(object?[]? args)
@@ -753,7 +766,7 @@ public sealed class FirmwareBrowseProcessSmokeTests
         };
     }
 
-    private static TStorageItem CreateStorageItem<TStorageItem>(Uri path)
+    internal static TStorageItem CreateStorageItem<TStorageItem>(Uri path)
         where TStorageItem : class, IStorageItem
     {
         TStorageItem item = DispatchProxy.Create<TStorageItem, StorageItemProxy>();
@@ -830,12 +843,6 @@ public sealed class FirmwareBrowseProcessSmokeTests
         browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 
-    private static void RaiseMappingBrowse(GeneralMappingRow row)
-    {
-        Button browse = Assert.Single(
-            row.GetVisualDescendants().OfType<Button>(),
-            static button => button.Classes.Contains("browseAction"));
-        browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-    }
+
 
 }

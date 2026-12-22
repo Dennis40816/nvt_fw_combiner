@@ -3,8 +3,9 @@ using System.Globalization;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -124,7 +125,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         }
     }
 
-    private static string DuplicateApplicationReadyClientHandle(AnonymousPipeServerStream pipe)
+    /// <summary>Duplicates an inheritable pipe client handle for ownership by a capture.</summary>
+    internal static string DuplicateApplicationReadyClientHandle(AnonymousPipeServerStream pipe)
     {
         IntPtr process = GetApplicationReadyCurrentProcess();
         IntPtr source = new(long.Parse(
@@ -142,7 +144,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         {
             throw new Win32Exception(Marshal.GetLastPInvokeError());
         }
-#pragma warning disable CA2000 // Ownership transfers to the ready-signal capture through the raw handle.
+#pragma warning disable CA2000 // Ownership transfers to the capture through the raw handle.
         string value = duplicate.DangerousGetHandle().ToInt64().ToString(CultureInfo.InvariantCulture);
         duplicate.SetHandleAsInvalid();
         duplicate.Dispose();

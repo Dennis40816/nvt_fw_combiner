@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
-using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -26,34 +25,9 @@ internal static class WorkflowNavigationTransaction
         MergePresentationViewModel merge,
         ReplacePresentationViewModel replace)
     {
-        string icId = WorkflowSelectorProjection.ContextIc(publication, previousIc, page);
-        bool modeChanged = page switch
-        {
-            ShellPage.Merge => merge.StageAuthorableModeForCatalogReconciliation(
-                workflowId => !string.IsNullOrWhiteSpace(icId) &&
-                    publication.IsWorkflowAuthorable(icId, workflowId)),
-            ShellPage.Replace => replace.StageAuthorableModeForCatalogReconciliation(
-                workflowId => !string.IsNullOrWhiteSpace(icId) &&
-                    publication.IsWorkflowAuthorable(icId, workflowId)),
-            ShellPage.Home or ShellPage.HexEditor => throw new ArgumentException(
-                "Workflow page expected.",
-                nameof(page)),
-            _ => throw new InvalidOperationException("Unknown shell page."),
-        };
-        string number = WorkflowSelectorProjection.Number(
-            publication,
-            icId,
-            previousNumber,
-            page == ShellPage.Merge
-                ? merge.IsAbCodeMergeModeSelected ? ExperienceIds.AbMerge : null
-                : replace.SelectedReplaceMode);
-        return new(
-            icId,
-            number,
-            !string.Equals(previousIc, icId, StringComparison.Ordinal) ||
-                !string.Equals(previousNumber, number, StringComparison.Ordinal) ||
-                modeChanged,
-            modeChanged);
+        (string icId, _, string number, bool modeChanged) = ResolveCatalogContext(
+            publication, page, previousIc, previousNumber, merge, replace, stageMode: true);
+        return new(icId, number, previousIc != icId || previousNumber != number || modeChanged, modeChanged);
     }
 
     internal static void PrepareContextRefresh(
@@ -64,44 +38,50 @@ internal static class WorkflowNavigationTransaction
         MergePresentationViewModel merge,
         ReplacePresentationViewModel replace)
     {
-        ArgumentNullException.ThrowIfNull(publication);
-        WorkflowInspectionOwner owner = page switch
-        {
-            ShellPage.Merge => WorkflowInspectionOwner.Merge,
-            ShellPage.Replace => WorkflowInspectionOwner.Replace,
-            ShellPage.Home or ShellPage.HexEditor => throw new ArgumentException(
-                "Workflow page expected.",
-                nameof(page)),
-            _ => throw new InvalidOperationException("Unknown shell page."),
-        };
-        string icId = WorkflowSelectorProjection.ContextIc(publication, retainedIc, page);
-        if (string.IsNullOrWhiteSpace(icId))
-        {
-            return;
-        }
-
-        string mode = owner == WorkflowInspectionOwner.Merge
-            ? merge.ResolveAuthorableModeForCatalogReconciliation(
-                workflowId => publication.IsWorkflowAuthorable(icId, workflowId))
-            : replace.ResolveAuthorableModeForCatalogReconciliation(
-                workflowId => publication.IsWorkflowAuthorable(icId, workflowId));
+        (string icId, string mode, string number, _) = ResolveCatalogContext(
+            publication, page, retainedIc, retainedNumber, merge, replace, stageMode: false);
         if (string.IsNullOrWhiteSpace(mode))
         {
             return;
         }
 
-        string number = WorkflowSelectorProjection.Number(
-            publication,
-            icId,
-            retainedNumber,
-            mode);
-        if (owner == WorkflowInspectionOwner.Replace)
+        if (page == ShellPage.Merge)
+        {
+            merge.ValidateContextRefresh(icId, number, mode, publication);
+        }
+        else
         {
             replace.ValidateContextRefresh(icId, number, mode);
-            return;
+        }
+    }
+
+    private static (string IcId, string Mode, string Number, bool ModeChanged) ResolveCatalogContext(
+        CapabilitySelectorPublication publication, ShellPage page, string retainedIc, string retainedNumber,
+        MergePresentationViewModel merge, ReplacePresentationViewModel replace, bool stageMode)
+    {
+        string icId = WorkflowSelectorProjection.ContextIc(publication, retainedIc, page);
+        bool IsAuthorable(string workflowId)
+        {
+            return !string.IsNullOrWhiteSpace(icId) && publication.IsWorkflowAuthorable(icId, workflowId);
         }
 
-        merge.ValidateContextRefresh(icId, number, mode, publication);
+        // Validation previews the same mode without publishing a change to either page.
+        bool changed = false;
+        string mode;
+        if (stageMode)
+        {
+            changed = page == ShellPage.Merge
+                ? merge.StageAuthorableModeForCatalogReconciliation(IsAuthorable)
+                : replace.StageAuthorableModeForCatalogReconciliation(IsAuthorable);
+            mode = page == ShellPage.Merge ? merge.SelectedMergeMode : replace.SelectedReplaceMode;
+        }
+        else
+        {
+            mode = WorkflowSelectorProjection.Mode(page,
+                page == ShellPage.Merge ? merge.SelectedMergeMode : replace.SelectedReplaceMode, IsAuthorable);
+        }
+
+        return (icId, mode, WorkflowSelectorProjection.Number(publication, icId, retainedNumber, mode), changed);
     }
 
     internal static void RecordConfirmedSelection(
@@ -110,25 +90,15 @@ internal static class WorkflowNavigationTransaction
         string previousIc,
         string previousNumber)
     {
-        if (!string.Equals(previousIc, selection.IcId, StringComparison.Ordinal))
+        if (previousIc != selection.IcId)
         {
-            record(new(
-                SystemActivityCodes.IcSelected,
-                SystemActivityImportance.Debug,
-                SystemActivityCategory.Workflow,
-                SystemActivitySeverity.Information,
-                selection.IcId));
+            record(new(SystemActivityCodes.IcSelected, SystemActivityImportance.Debug,
+                SystemActivityCategory.Workflow, SystemActivitySeverity.Information, selection.IcId));
         }
-        if (selection.ShowNumber &&
-            !string.Equals(previousNumber, selection.Number, StringComparison.Ordinal))
+        if (selection.ShowNumber && previousNumber != selection.Number)
         {
-            record(new(
-                SystemActivityCodes.NumberSelected,
-                SystemActivityImportance.Debug,
-                SystemActivityCategory.Workflow,
-                SystemActivitySeverity.Information,
-                selection.Number,
-                selection.IcId));
+            record(new(SystemActivityCodes.NumberSelected, SystemActivityImportance.Debug,
+                SystemActivityCategory.Workflow, SystemActivitySeverity.Information, selection.Number, selection.IcId));
         }
     }
 }
@@ -169,12 +139,8 @@ internal sealed record WorkflowModeNavigationStage(
             : replace.SelectedReplaceMode;
         bool changed = page switch
         {
-            ShellPage.Merge => merge.StageModeForWorkflowNavigation(
-                mode,
-                isAuthorable(icId, mode)),
-            ShellPage.Replace => replace.StageModeForWorkflowNavigation(
-                mode,
-                isAuthorable(icId, mode)),
+            ShellPage.Merge => merge.StageModeForWorkflowNavigation(mode, isAuthorable(icId, mode)),
+            ShellPage.Replace => replace.StageModeForWorkflowNavigation(mode, isAuthorable(icId, mode)),
             ShellPage.Home or ShellPage.HexEditor => throw new ArgumentException(
                 "Workflow mode staging requires Merge or Replace ownership.",
                 nameof(page)),

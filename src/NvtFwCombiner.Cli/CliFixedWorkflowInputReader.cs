@@ -9,62 +9,107 @@ namespace NvtFwCombiner.Cli;
 /// </summary>
 internal static class CliFixedWorkflowInputReader
 {
-    internal static ValueTask<IReadOnlyList<CompiledAuthoringSelectedInput>> ReadAsync(
+    internal static async ValueTask<IReadOnlyList<CompiledAuthoringSelectedInput>> ReadAsync(
         ILocalFileStore localFiles,
-        CompiledComposition composition,
-        IReadOnlyDictionary<string, string> pathsByAddressSpace,
+        CompiledAuthoringSelectionSnapshot selection,
+        IReadOnlyDictionary<string, string> paths,
+        (string SlotId, byte[] Bytes)? prerequisite,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(localFiles);
-        ArgumentNullException.ThrowIfNull(composition);
-        ArgumentNullException.ThrowIfNull(pathsByAddressSpace);
-        return ReadCoreAsync(localFiles, pathsByAddressSpace,
-            addressSpaceId => CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(composition, addressSpaceId),
-            cancellationToken);
-    }
-
-    internal static ValueTask<IReadOnlyList<CompiledAuthoringSelectedInput>> ReadAsync(
-        ILocalFileStore localFiles, IReadOnlyList<CompiledAuthoringInputBinding> declarations,
-        IReadOnlyDictionary<string, string> pathsByAddressSpace, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(localFiles);
-        ArgumentNullException.ThrowIfNull(declarations);
-        ArgumentNullException.ThrowIfNull(pathsByAddressSpace);
-        return pathsByAddressSpace.Keys.Any(space => declarations.Count(binding => binding.AddressSpaceId == space) != 1)
-            ? throw new ArgumentException("Each selected path requires one trusted input declaration.", nameof(pathsByAddressSpace))
-            : ReadCoreAsync(localFiles, pathsByAddressSpace,
-                static _ => CompiledInputArtifactInspectionService.MaximumContentReadBytes, cancellationToken);
-    }
-
-    private static async ValueTask<IReadOnlyList<CompiledAuthoringSelectedInput>> ReadCoreAsync(
-        ILocalFileStore localFiles, IReadOnlyDictionary<string, string> pathsByAddressSpace,
-        Func<string, long> maximumForSpace, CancellationToken cancellationToken)
-    {
-        List<CompiledAuthoringSelectedInput> inputs = [];
-        foreach ((string addressSpaceId, string path) in pathsByAddressSpace)
+        CompiledComposition? composition = selection.Catalog.Routes.Single().ExactCapability?.CompiledComposition;
+        if (composition is null &&
+            paths.Keys.Any(space => selection.InputBindings.Count(binding => binding.AddressSpaceId == space) != 1))
         {
-            long maximumBytes = maximumForSpace(addressSpaceId);
-            byte[] bytes;
+            throw new ArgumentException("Each selected path requires one trusted input declaration.", nameof(paths));
+        }
+
+        IReadOnlyDictionary<string, byte[]> inputs = await ReadSlotsAsync(
+            localFiles, paths, composition, prerequisite, cancellationToken).ConfigureAwait(false);
+        return [.. inputs.Select(pair => new CompiledAuthoringSelectedInput(pair.Key, paths[pair.Key], pair.Value))];
+    }
+
+    internal static async ValueTask<IReadOnlyDictionary<string, byte[]>> ReadSlotsAsync(
+        ILocalFileStore localFiles,
+        IReadOnlyDictionary<string, string> paths,
+        CompiledComposition? composition,
+        (string SlotId, byte[] Bytes)? prerequisite,
+        CancellationToken cancellationToken)
+    {
+        // Keep logical order (discovery input first) while applying the tightest limit to each physical read.
+        Dictionary<string, string> sources = new(StringComparer.Ordinal);
+        Dictionary<string, (string SlotId, long Maximum)> limits = new(StringComparer.Ordinal);
+        foreach ((string slotId, string path) in paths.OrderByDescending(pair => pair.Key == prerequisite?.SlotId))
+        {
+            string source = slotId;
             try
             {
-                bytes = await ReadBytesAsync(
-                        localFiles,
-                        path,
-                        maximumBytes,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                foreach (string candidate in limits.Keys)
+                {
+                    if (paths[candidate] == path ||
+                        await localFiles.RefersToSameFileAsync(paths[candidate], path, cancellationToken).ConfigureAwait(false))
+                    {
+                        source = candidate;
+                        break;
+                    }
+                }
             }
-            catch (LocalFileReadException exception)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                throw new CliFixedWorkflowInputReadException(
-                    addressSpaceId,
-                    path,
-                    exception);
+                throw new CliFixedWorkflowInputReadException(slotId, new LocalFileReadException(exception.Message, exception));
             }
-            inputs.Add(new CompiledAuthoringSelectedInput(addressSpaceId, path, bytes));
+
+            sources.Add(slotId, source);
+            long maximum = composition is null
+                ? CompiledInputArtifactInspectionService.MaximumContentReadBytes
+                : CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(composition, slotId);
+            if (!limits.TryGetValue(source, out (string SlotId, long Maximum) limit) || maximum < limit.Maximum)
+            {
+                limits[source] = (slotId, maximum);
+            }
+        }
+
+        Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal);
+        foreach ((string slotId, string source) in sources)
+        {
+            if (slotId != source)
+            {
+                inputs.Add(slotId, inputs[source]);
+                continue;
+            }
+
+            if (prerequisite is { } captured && slotId == captured.SlotId)
+            {
+                (string limitingSlot, long maximum) = limits[source];
+                if (captured.Bytes.LongLength > maximum)
+                {
+                    throw new CliFixedWorkflowInputReadException(limitingSlot, new LocalFileTooLargeException(
+                        $"File length {captured.Bytes.LongLength} exceeds the {maximum}-byte limit."));
+                }
+                inputs.Add(slotId, captured.Bytes);
+            }
+            else
+            {
+                inputs.Add(slotId, await ReadSlotAsync(localFiles, source, paths[source], cancellationToken, limits[source])
+                    .ConfigureAwait(false));
+            }
         }
 
         return inputs;
+    }
+
+    internal static async ValueTask<byte[]> ReadSlotAsync(
+        ILocalFileStore localFiles, string slotId, string path, CancellationToken cancellationToken,
+        (string SlotId, long Maximum)? limit = null)
+    {
+        (string limitingSlot, long maximumBytes) = limit ?? (slotId, CompiledInputArtifactInspectionService.MaximumContentReadBytes);
+        try
+        {
+            return await ReadBytesAsync(localFiles, path, maximumBytes, cancellationToken).ConfigureAwait(false);
+        }
+        catch (LocalFileReadException exception)
+        {
+            throw new CliFixedWorkflowInputReadException(exception is LocalFileTooLargeException ? limitingSlot : slotId, exception);
+        }
     }
 
     internal static ValueTask<byte[]> ReadBytesAsync(
@@ -77,25 +122,23 @@ internal static class CliFixedWorkflowInputReader
         return localFiles.ReadAsync(
             path,
             maximumBytes,
-            static async (stream, token) =>
-            {
-                byte[] bytes = new byte[checked((int)stream.Length)];
-                await stream.ReadExactlyAsync(bytes, token).ConfigureAwait(false);
-                return bytes;
-            },
+            ILocalFileStore.ReadSnapshotBytesAsync,
             cancellationToken);
     }
 }
 
-internal sealed class CliFixedWorkflowInputReadException(
-    string addressSpaceId,
-    string path,
-    LocalFileReadException innerException)
+internal sealed class CliFixedWorkflowInputReadException(string slotId, LocalFileReadException innerException)
     : IOException(innerException.Message, innerException)
 {
-    internal string AddressSpaceId { get; } = addressSpaceId;
-
-    internal string Path { get; } = path;
-
-    internal bool IsMissing { get; } = innerException is LocalFileNotFoundException;
+    internal CompositionIssue ToIssue(string? standardMergeIc = null)
+    {
+        string message = InnerException is LocalFileNotFoundException ? slotId switch
+        {
+            CompositionSlotIds.ReplaceBase => "Base firmware BIN path does not exist.",
+            CompositionAddressSpaceIds.DpInput when standardMergeIc is not null =>
+                $"Selected DP BIN path does not exist for {standardMergeIc} Standard Merge.",
+            _ => Message,
+        } : Message;
+        return new CompositionIssue(CompositionPlanningIssueCodes.InputArtifactReadFailed, message, slotId);
+    }
 }

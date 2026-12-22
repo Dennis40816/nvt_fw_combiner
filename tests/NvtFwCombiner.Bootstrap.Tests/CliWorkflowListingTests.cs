@@ -1,21 +1,29 @@
 using NvtFwCombiner.Application.Capabilities;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>CLI discovery projects only current public workflow choices without input files.</summary>
 public sealed class CliWorkflowListingTests
 {
-    /// <summary>The committed catalog advertises the three approved CLI workflows in ordinal order.</summary>
+    /// <summary>The committed catalog advertises the four approved CLI workflows in ordinal order.</summary>
     [Fact]
     public async Task ListsOnlyApprovedWorkflowsInStableOrderAsync()
     {
         CliRunResult result = await RunAsync(["list"]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(Enumerable.SequenceEqual<string>(["ab-merge", "ctrlram-replace", "standard-merge"], Lines(result.Output), StringComparer.Ordinal), GoldenDiagnostics.TextSummary(result.Output));
+        Assert.Empty(result.Error);
+        Assert.Equal(["ab-merge", "ctrlram-replace", "customized-merge", "standard-merge"], Lines(result.Output));
+    }
+
+    /// <summary>Customized Merge discovery lists only eligible ICs.</summary>
+    [Fact]
+    public async Task ListsCustomizedMergeForAnAuthorableIcWithoutCount()
+    {
+        CliRunResult result = await RunAsync(["list", "--workflow", "customized-merge", "--profile", "51929"]);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal(["profile=NT51929"], Lines(result.Output));
     }
 
     /// <summary>Standard discovery pins the committed IC inventory and does not invent count selectors.</summary>
@@ -25,11 +33,12 @@ public sealed class CliWorkflowListingTests
         CliRunResult result = await RunAsync(["list", "--workflow", "standard-merge"]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(Enumerable.SequenceEqual<string>(["profile=NT51917", "profile=NT51919", "profile=NT51923", "profile=NT51926", "profile=NT51927",
-                "profile=NT51928", "profile=NT51929", "profile=NT51932", "profile=NT51950", "profile=NT51951"], Lines(result.Output), StringComparer.Ordinal), GoldenDiagnostics.TextSummary(result.Output)
-
-);
+        Assert.Empty(result.Error);
+        Assert.Equal(
+            ["profile=NT51917", "profile=NT51919", "profile=NT51923", "profile=NT51925", "profile=NT51926",
+                "profile=NT51927", "profile=NT51928", "profile=NT51928BT", "profile=NT51929", "profile=NT51932", "profile=NT51950",
+                "profile=NT51951"],
+            Lines(result.Output));
     }
 
     /// <summary>AB discovery exposes the declared topology tokens and accepts the CLI's numeric IC alias.</summary>
@@ -39,8 +48,8 @@ public sealed class CliWorkflowListingTests
         CliRunResult result = await RunAsync(["list", "--workflow", "ab-merge", "--profile", "51950"]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(Enumerable.SequenceEqual<string>(["profile=NT51950 ab-topology=cascade", "profile=NT51950 ab-topology=single"], Lines(result.Output), StringComparer.Ordinal), GoldenDiagnostics.TextSummary(result.Output));
+        Assert.Empty(result.Error);
+        Assert.Equal(["profile=NT51950 ab-topology=cascade", "profile=NT51950 ab-topology=single"], Lines(result.Output));
     }
 
     /// <summary>CtrlRAM discovery renders exactly the Application's declared slot ids for every count.</summary>
@@ -52,7 +61,7 @@ public sealed class CliWorkflowListingTests
         string[] lines = Lines(result.Output);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
+        Assert.Empty(result.Error);
         Assert.NotEmpty(lines);
         var expected = new List<string>();
         CapabilitySelectorPublication selector = host.CompositionCapabilityExperience.GetSelectorPublication();
@@ -86,10 +95,10 @@ public sealed class CliWorkflowListingTests
         string[] lines = Lines(result.Output);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(string.Equals("profile=NT51927 ic-num=2", lines[0], StringComparison.Ordinal), GoldenDiagnostics.TextSummary(lines[0]));
+        Assert.Empty(result.Error);
+        Assert.Equal("profile=NT51927 ic-num=2", lines[0]);
         Assert.True(lines.Length > 1);
-        Assert.All(lines[1..], static line => Assert.True(GoldenDiagnostics.StartsWith("profile=NT51927 ic-num=2 slot=", line, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(line)));
+        Assert.All(lines[1..], static line => Assert.StartsWith("profile=NT51927 ic-num=2 slot=", line, StringComparison.Ordinal));
     }
 
     /// <summary>Invalid filters and shared-parser failures never emit a partial listing or files.</summary>
@@ -109,8 +118,8 @@ public sealed class CliWorkflowListingTests
         CliRunResult result = await RunAsync(["list", .. options]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True((result.Output).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(GoldenDiagnostics.StartsWith("error:", result.Error, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
+        Assert.Empty(result.Output);
+        Assert.StartsWith("error:", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>The public command dispatches discovery without firmware arguments or execution.</summary>
@@ -121,8 +130,8 @@ public sealed class CliWorkflowListingTests
             ["workflows", "list"], TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(Enumerable.SequenceEqual<string>(["ab-merge", "ctrlram-replace", "standard-merge"], Lines(result.Output), StringComparer.Ordinal), GoldenDiagnostics.TextSummary(result.Output));
+        Assert.Empty(result.Error);
+        Assert.Equal(["ab-merge", "ctrlram-replace", "customized-merge", "standard-merge"], Lines(result.Output));
     }
 
     /// <summary>A known IC without an AB route is distinguished from an unknown IC.</summary>
@@ -134,8 +143,8 @@ public sealed class CliWorkflowListingTests
         CliRunResult result = await RunAsync(["list", "--workflow", "ab-merge", "--profile", profile]);
 
         Assert.Equal(expectedExit, result.ExitCode);
-        Assert.True((result.Output).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(GoldenDiagnostics.Contains(message, result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Empty(result.Output);
+        Assert.Contains(message, result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>A well-formed count absent from the declared catalog is a composition refusal, without partial output.</summary>
@@ -150,8 +159,8 @@ public sealed class CliWorkflowListingTests
         CliRunResult result = await RunAsync(["list", "--workflow", workflow, .. selection, "--ic-num", number]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.True((result.Output).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(StringComparer.Ordinal.Equals($"error: unknown {workflow} IC count '{number}'" + Environment.NewLine, result.Error), "Captured text differs from the expected text.");
+        Assert.Empty(result.Output);
+        Assert.Equal($"error: unknown {workflow} IC count '{number}'" + Environment.NewLine, result.Error);
     }
 
     private static async Task<CliRunResult> RunAsync(string[] args)

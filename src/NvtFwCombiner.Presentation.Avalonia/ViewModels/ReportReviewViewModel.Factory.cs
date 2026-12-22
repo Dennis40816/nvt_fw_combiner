@@ -84,6 +84,7 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
+        var text = ShellTextResources.For(language);
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] utf8 = StrictUtf8.GetBytes(json);
@@ -93,10 +94,10 @@ internal sealed partial class ReportReviewViewModel
             root.ValueKind == JsonValueKind.Object;
         try
         {
-            string profileId = GetString(root, nameof(ProfileId));
+            string profileId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ProfileId)));
             string icId = GetString(root, nameof(IcId));
-            string modeId = GetString(root, nameof(ModeId));
-            string experienceId = GetString(root, nameof(ExperienceId));
+            string modeId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ModeId)));
+            string experienceId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ExperienceId)));
             string compositionKind = GetString(root, nameof(CompositionKind));
             string runId = GetString(root, nameof(RunId));
             string startedAt = GetString(root, nameof(StartedAtUtc));
@@ -116,7 +117,7 @@ internal sealed partial class ReportReviewViewModel
                 language,
                 cancellationToken);
             IReadOnlyList<ReportLineViewModel> issues = ParseIssues(root, language, cancellationToken);
-            string status = unknown ? T(language, "Unknown", "未知") : CreateStatus(issues, language);
+            string status = unknown ? text.Get("UnknownLabel") : CreateStatus(issues, language);
             cancellationToken.ThrowIfCancellationRequested();
 
             return new ReportReviewViewModel(
@@ -130,8 +131,8 @@ internal sealed partial class ReportReviewViewModel
                 compositionKind,
                 runId,
                 startedAt,
-                unknown ? T(language, "Incomplete report", "不完整的 Report") : $"{profileId} ({icId})",
-                unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {startedAt}",
+                unknown ? text.Get("ReportIncomplete") : $"{profileId} ({icId})",
+                unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(startedAt)}",
                 status,
                 ParseOutput(root),
                 outputFileName,
@@ -146,7 +147,7 @@ internal sealed partial class ReportReviewViewModel
                 outputDifferences,
                 issues,
                 language,
-                isOutcomeUnknown: unknown);
+                isOutcomeUnknown: unknown, capability: CompositionRunReportJson.ReadCapabilitySummary(root));
         }
         catch (Exception exception) when (unknown && exception is JsonException or InvalidOperationException or FormatException or OverflowException)
         {
@@ -157,9 +158,10 @@ internal sealed partial class ReportReviewViewModel
 
     private static ReportReviewViewModel Unknown(string sourceName, long bytes, ShellLanguage language)
     {
+        var text = ShellTextResources.For(language);
         return new ReportReviewViewModel(false, sourceName, bytes,
             string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-            T(language, "Incomplete report", "不完整的 Report"), sourceName, T(language, "Unknown", "未知"),
+            text.Get("ReportIncomplete"), sourceName, text.Get("UnknownLabel"),
             string.Empty, string.Empty, 0, null, string.Empty, string.Empty, null,
             [], [], [], OutputDifferenceProjection.Empty, [], language, isOutcomeUnknown: true);
     }
@@ -168,24 +170,23 @@ internal sealed partial class ReportReviewViewModel
     public static ReportReviewViewModel Error(
         string sourceName,
         string message,
-        string issueTitle = "Parse error",
-        string status = "Invalid JSON",
+        string issueTitle = "report-json",
+        string? status = null,
         ShellLanguage language = ShellLanguage.English)
     {
+        var text = ShellTextResources.For(language);
         return new ReportReviewViewModel(
-            false,
+            false, sourceName, null,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            text.Get(issueTitle == "report-load" ? "ReportLoadFailedStatus" : "ReportLoadError"),
             sourceName,
-            null,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            string.Empty,
-            "Report could not be loaded",
-            sourceName,
-            status,
+            status ?? "report-json",
             string.Empty,
             string.Empty,
             0,
@@ -197,7 +198,9 @@ internal sealed partial class ReportReviewViewModel
             [],
             [],
             OutputDifferenceProjection.Empty,
-            [new ReportLineViewModel(issueTitle, message, "report-json")],
+            [new ReportLineViewModel(issueTitle, text.Format(issueTitle == "report-load" ? "ReportLoadHint" : "ReportReadHint", sourceName),
+                issueTitle, codeBlock: message, codeBlockLabel: text.Get("ReportOriginalDiagnostic"),
+                issueSummary: text.Get(issueTitle == "report-load" ? "ReportLoadFailedStatus" : "ReportLoadError"))],
             language);
     }
 }

@@ -4,13 +4,13 @@ namespace NvtFwCombiner.Architecture.Tests;
 public sealed partial class RepositoryBoundaryTests
 {
 
-    /// <summary>Verifies production acquisition references never become runtime dependencies.</summary>
+    /// <summary>Verifies architecture tests do not introduce production project references.</summary>
     [Fact]
     public void ArchitectureTestsRemainDependencyFree()
     {
         string project = ReadText("tests/NvtFwCombiner.Architecture.Tests/NvtFwCombiner.Architecture.Tests.csproj");
 
-        EvaluatedProjectGraphTests.AssertArchitectureReferences(System.Xml.Linq.XDocument.Parse(project));
+        Assert.DoesNotContain("ProjectReference", project, StringComparison.Ordinal);
         AssertUiRuntimeControlConstructionIsSerialized();
     }
 

@@ -17,8 +17,8 @@ public sealed partial class CompositionPlanTests
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["reference"] = reference }));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden(new byte[] { 10, 11, 12, 42, 0, 15, 42, 0 }, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(new byte[] { 10, 11, 12, 13, 0, 15, 42, 0 }, reference, "firmware image");
+        Assert.Equal(new byte[] { 10, 11, 12, 42, 0, 15, 42, 0 }, result.OutputBytes.ToArray());
+        Assert.Equal(new byte[] { 10, 11, 12, 13, 0, 15, 42, 0 }, reference);
     }
 
     /// <summary>Explicit replacement cannot claim coverage from an adjacent or absent seed.</summary>
@@ -43,7 +43,7 @@ public sealed partial class CompositionPlanTests
     private static CompositionPlan WorkspaceOverlayPlan(
         CompositionOperationKind kind, ByteRange[] seedRanges, OverlapPolicy overlap, bool crossSpace = false)
     {
-        var field = new ByteRange(3, 2);
+        ByteRange field = new(3, 2);
         CompositionOperation overlay = kind switch
         {
             CompositionOperationKind.ReplaceRange => CompositionOperation.ReplaceRange(
@@ -55,7 +55,8 @@ public sealed partial class CompositionPlanTests
                 new ScalarTransform(ScalarTransformWidth.TwoBytes, ScalarTransformByteOrder.LittleEndian,
                     29, 13, ScalarTransformOverflowPolicy.Reject), overlap, "transform"),
             CompositionOperationKind.CopyRange or CompositionOperationKind.FillRange or
-                CompositionOperationKind.RunExternalProcessor => throw new ArgumentOutOfRangeException(nameof(kind)),
+                CompositionOperationKind.RunExternalProcessor or
+                CompositionOperationKind.ExclusiveMerge or CompositionOperationKind.AppendVendorFooter => throw new ArgumentOutOfRangeException(nameof(kind)),
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
         CompositionOperation[] operations =

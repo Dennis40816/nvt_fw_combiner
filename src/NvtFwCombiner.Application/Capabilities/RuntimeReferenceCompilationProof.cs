@@ -53,12 +53,7 @@ public sealed partial class RuntimeReferenceCompilationProof
     {
         ArgumentNullException.ThrowIfNull(composition);
         ArgumentNullException.ThrowIfNull(plan);
-        RuntimeReferenceReplaceV2CompilationContext context =
-            composition.V2Details.Provenance.Context as
-                RuntimeReferenceReplaceV2CompilationContext ??
-            throw new ArgumentException(
-                "A runtime-reference proof requires an exact runtime-reference compilation.",
-                nameof(composition));
+        IPhysicalCompilationContext context = RequireRuntimeReferenceContext(composition);
         ExternalProcessorInvocation invocation = GetSingleProcessor(composition);
         if (!StringComparer.Ordinal.Equals(
                 composition.V2Details.Provenance.Context.MemberId,
@@ -75,7 +70,7 @@ public sealed partial class RuntimeReferenceCompilationProof
                 nameof(plan));
         }
 
-        if (context.ResolvedMap.TopologySelection is { } topology &&
+        if (context.TopologySelection is { } topology &&
             topology.ChipCount != plan.TopologyCount)
         {
             throw new ArgumentException(
@@ -177,8 +172,7 @@ public sealed partial class RuntimeReferenceCompilationProof
             SelectorToken,
             PlanFingerprint,
             invocation,
-            ((RuntimeReferenceReplaceV2CompilationContext)
-                bound.V2Details.Provenance.Context).ProcessorWriteViewIds);
+            RequireRuntimeReferenceContext(bound).ProcessorWriteViewIds);
     }
 
     internal string SelectorToken { get; }
@@ -189,8 +183,7 @@ public sealed partial class RuntimeReferenceCompilationProof
         CompiledComposition composition,
         ExternalProcessorInvocation invocation)
     {
-        var context = (RuntimeReferenceReplaceV2CompilationContext)
-            composition.V2Details.Provenance.Context;
+        IPhysicalCompilationContext context = RequireRuntimeReferenceContext(composition);
         return _processorWriteViewIds.SequenceEqual(
                 context.ProcessorWriteViewIds) &&
             _allowedWriteRanges.SequenceEqual(invocation.AllowedWriteRanges) &&
@@ -225,11 +218,19 @@ public sealed partial class RuntimeReferenceCompilationProof
                     stagedTargetRanges,
                     stagedTargetRanges),
         ];
+        ByteRange[] plannerAuthorityRanges =
+        [
+            .. GetCompleteMappingWriteRanges(composition)
+                .Concat(GetCompiledPostbuildAuthorityRanges(composition))
+                .Concat(GetFirmwareVersionBackupWriteRanges(composition))
+                .Concat(GetProcessorWriteViewRanges(composition, invocation)),
+        ];
+        // Section eligibility requires one containing range; coverage below may use their union.
         WriteRangeSectionIdentity[] expectedSectionIdentities =
         [
             .. plannerStagedSections
-                .Where(section => invocation.AllowedWriteRanges.Any(range =>
-                    range.Contains(section.Range)))
+                .Where(section => invocation.AllowedWriteRanges.Concat(plannerAuthorityRanges)
+                    .Any(range => range.Contains(section.Range)))
                 .Select(static section => new WriteRangeSectionIdentity(
                     section.SectionId,
                     section.Range,
@@ -247,15 +248,15 @@ public sealed partial class RuntimeReferenceCompilationProof
         [
             .. actualSectionIdentities
                 .Select(static section => section.Range)
-                .Concat(GetCompleteMappingWriteRanges(composition))
-                .Concat(GetCompiledPostbuildAuthorityRanges(composition))
-                .Concat(GetFirmwareVersionBackupWriteRanges(composition))
-                .Concat(GetProcessorWriteViewRanges(composition, invocation))
+                .Concat(plannerAuthorityRanges)
                 .Distinct()
                 .OrderBy(static range => range.Start)
                 .ThenBy(static range => range.Length),
         ];
-        if (!expectedRanges.SequenceEqual(invocation.AllowedWriteRanges) ||
+        ChangedRangePolicy actualAuthority = new(invocation.AllowedWriteRanges);
+        ChangedRangePolicy expectedAuthority = new(expectedRanges);
+        if (!expectedAuthority.Evaluate(invocation.AllowedWriteRanges).IsAllowed ||
+            !actualAuthority.Evaluate(expectedRanges).IsAllowed ||
             !expectedSectionIdentities.SequenceEqual(actualSectionIdentities))
         {
             throw new ArgumentException(
@@ -300,12 +301,15 @@ public sealed partial class RuntimeReferenceCompilationProof
         CompiledComposition composition,
         ExternalProcessorInvocation invocation)
     {
-        var context = (RuntimeReferenceReplaceV2CompilationContext)
-            composition.V2Details.Provenance.Context;
-        var resolvedViews = composition.V2Details.RegionAccessContract.ResolvedViews
+        IPhysicalCompilationContext context = RequireRuntimeReferenceContext(composition);
+        Dictionary<string, CompiledResolvedPhysicalView> resolvedViews = composition.V2Details.RegionAccessContract.ResolvedViews
             .ToDictionary(static view => view.ViewId, StringComparer.Ordinal);
         return context.ProcessorWriteViewIds
-            .Select(viewId => resolvedViews[viewId].Range)
+            .Select(viewId => resolvedViews.TryGetValue(viewId, out CompiledResolvedPhysicalView? view)
+                ? view.Range : composition.V2Details.Provenance.IcIdentity is not null
+                    ? throw new CompilationContextRefusalException("compilation.context.write-view-unknown",
+                        "IC processor write authority requires an exact resolved view.", nameof(composition))
+                    : resolvedViews[viewId].Range)
             .Where(invocation.AllowedWriteRanges.Contains);
     }
 
@@ -326,22 +330,24 @@ public sealed partial class RuntimeReferenceCompilationProof
             patch.TargetRange.Length == 2);
         CompositionOperation subVersion = patches.Single(static patch =>
             patch.TargetRange.Length == 1);
-        var context =
-            (RuntimeReferenceReplaceV2CompilationContext)
-                composition.V2Details.Provenance.Context;
-        FirmwareRegion sourceRegion = context.ResolvedMap.ImageMap.Regions.Single(
-            region =>
-                region.Owner == FirmwareRegionOwner.Tp &&
-                region.Kind == FirmwareRegionKind.FirmwareConfig &&
-                region.Range.Contains(version.TargetRange) &&
-                region.Range.Contains(subVersion.TargetRange));
+        IPhysicalCompilationContext context = RequireRuntimeReferenceContext(composition);
+        Dictionary<string, FirmwareRegion> regions = context.Geometry.Regions.ToDictionary(
+            static region => region.RegionId, StringComparer.Ordinal);
+        if (!CompiledRegionAccessContract.TryResolveGoverningRegionChain(version.TargetRange, regions, out FirmwareRegion[] versionChain) ||
+            !CompiledRegionAccessContract.TryResolveGoverningRegionChain(subVersion.TargetRange, regions, out FirmwareRegion[] subVersionChain) ||
+            versionChain[^1] is not { Owner: FirmwareRegionOwner.Tp, Kind: FirmwareRegionKind.FirmwareConfig } sourceRegion ||
+            !StringComparer.Ordinal.Equals(sourceRegion.RegionId, subVersionChain[^1].RegionId))
+        {
+            throw new CompilationContextRefusalException("compilation.context.firmware-version-region-invalid",
+                "Firmware version fields must belong to one terminal TP firmware-config region.", nameof(composition));
+        }
         long versionOffset = checked(
             version.TargetRange.Start - sourceRegion.Range.Start);
         long subVersionOffset = checked(
             subVersion.TargetRange.Start - sourceRegion.Range.Start);
         return
         [
-            .. context.ResolvedMap.ResolvedMetadataStructures.SelectMany(
+            .. context.ResolvedMetadataStructures.Where(static structure => !structure.LocatorOutcome.UsesNvtEndFlagFallback).SelectMany(
                 structure =>
                 {
                     ByteRange envelope = structure.LocatorOutcome.ResolvedRange.Range;
@@ -382,13 +388,8 @@ public sealed partial class RuntimeReferenceCompilationProof
     private static ExternalProcessorInvocation GetSingleProcessor(
         CompiledComposition composition)
     {
-        if (composition.V2Details.Provenance.Context is not
-                RuntimeReferenceReplaceV2CompilationContext)
-        {
-            throw new ArgumentException(
-                "A runtime-reference proof cannot bind another compiler context.",
-                nameof(composition));
-        }
+        _ = RequireRuntimeReferenceContext(composition,
+            "A runtime-reference proof cannot bind another compiler context.");
 
         CompositionOperation[] processorOperations =
         [

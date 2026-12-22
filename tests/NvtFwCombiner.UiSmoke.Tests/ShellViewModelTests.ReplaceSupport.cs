@@ -48,7 +48,6 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         viewModel.WorkflowSession.SelectedIc = "NT51929";
         viewModel.WorkflowSession.SelectedNumber = "cascade_2to8";
 
-
         viewModel.ShowReplaceCommand.Execute(null);
         string admittedMode = viewModel.Replace.SelectedReplaceMode;
         viewModel.Replace.SelectedReplaceMode = Domain.Composition.ExperienceIds.DpReplace;
@@ -62,68 +61,15 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             viewModel.Replace.ReplaceModeChoices);
     }
 
-    /// <summary>General Replace cannot inherit NT51926 CtrlRAM cascade state.</summary>
+    /// <summary>The CtrlRAM shortcut retains its selected Number.</summary>
     [Fact]
-    public void GeneralReplaceReconcilesToItsCompiledSingleSelectorPolicy()
-    {
-        MainWindowViewModel viewModel = PresentationTestHost.CreateProductViewModel();
-        viewModel.ShowReplaceCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51926";
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-        Assert.Contains(
-            viewModel.WorkflowSession.NumberSelectionChoices,
-            static choice => choice.Token == IcNumberSelectionTokens.Cascade);
-        viewModel.WorkflowSession.SelectedNumber = IcNumberSelectionTokens.Cascade;
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-
-        Assert.Equal(
-            [IcNumberSelectionTokens.SingleChip],
-            viewModel.WorkflowSession.NumberSelectionChoices.Select(static choice => choice.Token));
-        Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
-        Assert.Equal(
-            IcNumberSelectionTokens.SingleChip,
-            viewModel.WorkflowSession.GetWorkflowPageNumber(WorkflowInspectionOwner.Replace));
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-
-        Assert.Contains(
-            viewModel.WorkflowSession.NumberSelectionChoices,
-            static choice => choice.Token == IcNumberSelectionTokens.Cascade);
-        Assert.Equal(IcNumberSelectionTokens.Cascade, viewModel.WorkflowSession.SelectedNumber);
-
-        viewModel.ShowHomeCommand.Execute(null);
-        viewModel.ShowReplaceCommand.Execute(null);
-
-        Assert.Equal(ExperienceIds.CtrlRamReplace, viewModel.Replace.SelectedReplaceMode);
-        Assert.Equal(IcNumberSelectionTokens.Cascade, viewModel.WorkflowSession.SelectedNumber);
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-
-        Assert.Equal(
-            [IcNumberSelectionTokens.SingleChip],
-            viewModel.WorkflowSession.NumberSelectionChoices.Select(static choice => choice.Token));
-        Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
-    }
-
-    /// <summary>Home shortcuts retain each Replace mode's own Number without cross-mode contamination.</summary>
-    [Fact]
-    public void ReplaceHomeShortcutsKeepModeSpecificNumberSelections()
+    public void CtrlRamHomeShortcutKeepsNumberSelection()
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateProductViewModel();
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
         viewModel.WorkflowSession.SelectedNumber = IcNumberSelectionTokens.Cascade;
-        viewModel.ShowHomeCommand.Execute(null);
-
-        viewModel.BeginGeneralReplaceFromHomeCommand.Execute(null);
-        Assert.Equal(
-            IcNumberSelectionTokens.SingleChip,
-            viewModel.WorkflowSession.WorkflowContextSetup.SelectedNumber);
-        viewModel.WorkflowSession.ConfirmWorkflowContextCommand.Execute(null);
-        Assert.Equal(ExperienceIds.GeneralReplace, viewModel.Replace.SelectedReplaceMode);
-        Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
         viewModel.ShowHomeCommand.Execute(null);
 
         viewModel.BeginCtrlRamReplaceFromHomeCommand.Execute(null);
@@ -133,12 +79,6 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         viewModel.WorkflowSession.ConfirmWorkflowContextCommand.Execute(null);
         Assert.Equal(ExperienceIds.CtrlRamReplace, viewModel.Replace.SelectedReplaceMode);
         Assert.Equal(IcNumberSelectionTokens.Cascade, viewModel.WorkflowSession.SelectedNumber);
-        viewModel.ShowHomeCommand.Execute(null);
-
-        viewModel.BeginGeneralReplaceFromHomeCommand.Execute(null);
-        Assert.Equal(
-            IcNumberSelectionTokens.SingleChip,
-            viewModel.WorkflowSession.WorkflowContextSetup.SelectedNumber);
     }
 
     /// <summary>Canonical evidence status does not disable an evidence-gated authoring flow.</summary>
@@ -152,7 +92,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.True(viewModel.Replace.IsSelectedReplaceModeEvidenceGated);
         Assert.True(viewModel.Replace.IsCtrlRamReplaceModeSelected);
         Assert.NotEmpty(viewModel.Replace.ReplaceSlots);
-        Assert.Equal("Evidence open", viewModel.Replace.SelectedReplaceModeEvidenceLabel);
+        Assert.Equal("Unverified", viewModel.Replace.SelectedReplaceModeEvidenceLabel);
         Assert.Contains("does not ban authoring", viewModel.Replace.SelectedReplaceModeEvidenceTooltip, StringComparison.Ordinal);
     }
 

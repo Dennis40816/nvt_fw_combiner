@@ -6,6 +6,14 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static class WorkflowSelectorProjection
 {
+    internal static string Mode(ShellPage page, string selectedMode, Func<string, bool> isAuthorable)
+    {
+        ArgumentNullException.ThrowIfNull(isAuthorable);
+        return !string.IsNullOrWhiteSpace(selectedMode) && isAuthorable(selectedMode)
+            ? selectedMode
+            : WorkflowPageModeCatalog.ForPage(page).FirstOrDefault(isAuthorable) ?? string.Empty;
+    }
+
     internal static ReadOnlyCollection<string> WorkflowIcChoices(
         CapabilitySelectorPublication publication,
         string workflowId)
@@ -36,37 +44,31 @@ internal static class WorkflowSelectorProjection
         string? workflowId)
     {
         ArgumentNullException.ThrowIfNull(publication);
-        if (string.IsNullOrWhiteSpace(icId))
-        {
-            return string.Empty;
-        }
-
-        string? scopedWorkflowId = NumberWorkflowScope(workflowId);
-        IReadOnlyList<string> tokens = StringComparer.Ordinal.Equals(
-                scopedWorkflowId,
-                ExperienceIds.AbMerge)
-            ? [.. publication.GetAbMergeTopologyChoices(icId).Select(static choice => choice.Token)]
-            : [.. (scopedWorkflowId is null
-                    ? publication.GetNumberSelectionChoices(icId)
-                    : publication.GetNumberSelectionChoices(icId, scopedWorkflowId))
-                .Select(static choice => choice.Token)];
-        return tokens.Count == 0
+        return string.IsNullOrWhiteSpace(icId)
             ? string.Empty
-            : tokens.Contains(preferredToken, StringComparer.Ordinal)
-                ? preferredToken
-                : tokens.FirstOrDefault(token => string.Equals(
-                    token,
-                    IcNumberSelectionTokens.SingleChip,
-                    StringComparison.Ordinal)) ?? tokens[0];
+            : Number(UiCompositionRunner.GetNumberSelectionChoices(
+            publication, icId, NumberWorkflowScope(workflowId)), preferredToken);
+    }
+
+    internal static IcNumberChoiceViewModel? FindNumberChoice(
+        IReadOnlyList<IcNumberChoiceViewModel> choices, string token)
+    {
+        return choices.FirstOrDefault(choice => choice.Token == token);
+    }
+
+    internal static string Number(
+        IReadOnlyList<IcNumberChoiceViewModel> choices, string preferredToken, bool preferSingleChip = true)
+    {
+        return FindNumberChoice(choices, preferredToken)?.Token ??
+            (preferSingleChip ? FindNumberChoice(choices, IcNumberSelectionTokens.SingleChip)?.Token : null) ??
+            (choices.Count > 0 ? choices[0].Token : string.Empty);
     }
 
     internal static string? NumberWorkflowScope(string? workflowId)
     {
-        return workflowId is ExperienceIds.AbMerge or
-            ExperienceIds.CtrlRamReplace or
-            ExperienceIds.GeneralReplace
-                ? workflowId
-                : null;
+        return workflowId is ExperienceIds.AbMerge or ExperienceIds.CtrlRamReplace
+            ? workflowId
+            : null;
     }
 
     internal static string ContextIc(
@@ -99,7 +101,6 @@ internal static class WorkflowPageModeCatalog
     private static readonly ReadOnlyCollection<string> s_replace = Array.AsReadOnly(
     [
         ExperienceIds.CtrlRamReplace,
-        ExperienceIds.GeneralReplace,
     ]);
 
     internal static ReadOnlyCollection<string> ForPage(ShellPage page)

@@ -1,0 +1,151 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Infrastructure.IcFiles;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Separates IC physical and naming completeness from runtime publication admission.</summary>
+public sealed class IcRuntimePhysicalContextTests(IcCatalogBaselineFixture fixture) : IClassFixture<IcCatalogBaselineFixture>
+{
+    /// <summary>Customized Merge keeps its exact typed-source refusal while all other naming declarations project.</summary>
+    [Fact]
+    public void GeneralNamingDeclarationsRetainTheirExactSourceKindRefusal()
+    {
+        ImmutableArray<IcFileError> failures = NamingFailures();
+
+        SourceMark mark = Assert.Single(fixture.Catalog.Rules[ExperienceIds.GeneralMerge].Naming["logical-output"].Tokens,
+            static token => token.Id == "ic").Mark;
+        Assert.Equal("rules/customized-merge.yaml", mark.SourcePath);
+        IcFileError expected = new(IcFileErrorCode.MissingFact, mark,
+            "OutputNamingRequirement.TokenRequirements[ic].SourceKind",
+            "legacy Domain token requirements do not match the explicit declaration");
+        Assert.Equal(95, fixture.Policy.Routes.Count);
+        Assert.Equal(Enumerable.Repeat(expected, 10), failures);
+    }
+
+    /// <summary>A receipt that names another layout cannot acquire physical map context.</summary>
+    [Fact]
+    public void PhysicalContextRejectsSelectionIdentityDrift()
+    {
+        IcCatalogRoutePublication publication = fixture.Publications.First(static publication =>
+            publication.Axes.WorkflowId == ExperienceIds.StandardMerge);
+        IcCatalogSelectionDeclaration declaration = publication.Selections[0];
+        CapabilityRouteIdentity identity = RouteIdentity(publication);
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
+        IcCompilationIdentity original = source.Compilation.ReadRuntimeIdentity(identity, declaration).Require();
+        IcCompilationIdentity changed = new(original.ReceiptSha256, original.Tree, original.SourcePath, original.SourceH1,
+            original.BindingId, original.RuleId, original.PlanId, original.NamingId, original.UnitH3, "other-layout", original.MemberId);
+
+        IcFileError error = Assert.IsType<IcFileResult<IcPhysicalMapCompilationContext>.Failure>(
+            IcContractProjector.ProjectPhysicalContext(Select(identity, declaration), changed, identity.MapVariant)).Error;
+
+        Assert.Equal(IcFileErrorCode.MissingFact, error.Code);
+        Assert.Equal("Context.IcIdentity", error.Subject);
+    }
+
+    /// <summary>Retained postbuild profiles are the complete original owner values.</summary>
+    [Fact]
+    public void PostbuildProfilesReuseTheCompleteCatalogValues()
+    {
+        IcBuiltInFirmwareSource source = IcBuiltInFirmwareSource.Instance;
+
+        Assert.All(BuiltInPostbuildProfileCatalog.All, profile =>
+            Assert.Same(profile, source.ReadPostbuildProfile(profile.ProcessorId).Require()));
+    }
+
+    /// <summary>A missing retained postbuild declaration remains a typed refusal.</summary>
+    [Fact]
+    public void MissingPostbuildProfileCannotBecomeAnEmptyProfile()
+    {
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance);
+
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<LegacyCombinerPostbuildProfile>.Refused>(
+            source.ReadPostbuildProfile("undeclared-processor")).Refusal;
+
+        Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind);
+        Assert.Equal("Postbuild[undeclared-processor].UniqueDeclaration", refusal.Fact);
+    }
+
+    /// <summary>A disclosure source refusal cannot publish a partial production catalog.</summary>
+    [Fact]
+    public void MissingDisclosureProductsCannotPublishPartialCatalog()
+    {
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications);
+        BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
+        CanonicalCapabilityCatalogSource catalog = new(bindings with
+        {
+            LoadDisclosure = (_, _) => source.CreateCapabilityDisclosure([], []).Require(),
+        });
+
+        CapabilityCatalogLoadResult result = catalog.Load(CancellationToken.None);
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.Candidate);
+        Assert.Equal(CapabilityCatalogIssueCodes.SourceInvalid, Assert.Single(result.Issues).Code);
+        Assert.Contains("Disclosure.CompleteInventory", Assert.Single(result.Issues).Message, StringComparison.Ordinal);
+        _ = Assert.IsType<BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings>.Available>(source.CreateCatalogBindings());
+    }
+    private ImmutableArray<IcFileError> NamingFailures()
+    {
+        List<IcFileError> failures = [];
+        foreach (IcCatalogRoutePublication publication in fixture.Publications)
+        {
+            foreach (IcCatalogSelectionDeclaration declaration in publication.Selections)
+            {
+                if (IcContractProjector.ProjectNaming(Select(RouteIdentity(publication), declaration)) is
+                    IcFileResult<CompiledOutputNamingRequirement>.Failure failure)
+                {
+                    failures.Add(failure.Error);
+                }
+            }
+        }
+        return [.. failures];
+    }
+
+    private IcRuleSelection Select(CapabilityRouteIdentity identity, IcCatalogSelectionDeclaration declaration)
+    {
+        return Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+            fixture.Catalog, identity.IcId, declaration.BindingId, declaration.Facts)).Value;
+    }
+
+    private static CapabilityRouteIdentity RouteIdentity(IcCatalogRoutePublication publication)
+    {
+        IcCatalogRouteAxes axes = publication.Axes;
+        return new CapabilityRouteIdentity(axes.IcId, axes.WorkflowId, axes.IcCountVariant, axes.MapVariant);
+    }
+    /// <summary>The diagnostic dynamic entry admits 85 publications and refuses the seven static-only routes.</summary>
+    [Fact]
+    public void NonSupportedDiagnosticPolicyPreservesAllDynamicEntryRefusals()
+    {
+        IcBuiltInFirmwareSource source = new(BuiltInIcTreeSource.Instance, fixture.Publications, BootstrapTestSupport.DiagnosticPolicy(fixture.Policy));
+        BuiltInFirmwareCatalogBindings bindings = source.CreateCatalogBindings().Require();
+        List<BuiltInFirmwareSourceRefusal> refused = [];
+        foreach (CanonicalCapabilityPolicyRoute row in fixture.Policy.Routes)
+        {
+            BuiltInFirmwareSourceResult<CanonicalDynamicRoute> result = source.ReadDynamicRoute(row.Identity);
+            if (!bindings.IsDynamicRoute(row.Identity))
+            {
+                BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused>(result).Refusal;
+                Assert.Equivalent(IcRuntimeSourceTests.ExpectedRefusal(row.Identity), refusal, strict: true);
+                refused.Add(refusal);
+            }
+            else
+            {
+                _ = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(result);
+            }
+        }
+        ImmutableArray<BuiltInFirmwareSourceRefusal> refusals = [.. refused];
+
+        Assert.Equal(10, refusals.Length);
+        Assert.Equal(85, fixture.Policy.Routes.Count - refusals.Length);
+        Assert.Equal(10, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.MissingFact));
+        Assert.Equal(0, refusals.Count(static refusal => refusal.Kind == BuiltInFirmwareSourceRefusalKind.CompilationRejected));
+        Assert.DoesNotContain(refusals, static refusal => refusal.CatalogIssue?.Code == IcCatalogIssueCode.UnknownIntegrity);
+    }
+}

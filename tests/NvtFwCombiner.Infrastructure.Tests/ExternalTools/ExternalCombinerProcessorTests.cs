@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
@@ -8,8 +9,6 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 using SharedTempWorkspace = NvtFwCombiner.TestSupport.TempWorkspace;
-
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
@@ -36,7 +35,7 @@ public sealed class ExternalCombinerProcessorTests
         Assert.Equal("external-tool.staging.exists", Assert.Single(result.Issues).Code);
         Assert.Equal(0, runner.RunCount);
         Assert.True(File.Exists(sentinel));
-        GoldenAssert.AssertEqualsGolden(expected, await GoldenFileIo.ReadAllBytesAsync(sentinel, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(expected, await File.ReadAllBytesAsync(sentinel, TestContext.Current.CancellationToken));
         Assert.Equal([sentinel], Directory.GetFiles(directory));
     }
 
@@ -54,13 +53,13 @@ public sealed class ExternalCombinerProcessorTests
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 7, 0, 0]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = Request(allowedWrites: [new ByteRange(1, 1)]);
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
         Assert.True(result.Succeeded);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 7, 0, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 7, 0, 0], result.OutputBytes.ToArray());
         ByteRange range = Assert.Single(result.ChangedRanges);
         Assert.Equal(new ByteRange(1, 1), range);
         ExternalProcessInvocation executedCommand = Assert.Single(result.ExecutedCommands);
@@ -84,7 +83,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("runner should not run"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-unknown",
             "processor-v1",
@@ -107,7 +106,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         _ = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("runner should not run"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(new string('0', 64), runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(new string('0', 64), runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -128,7 +127,7 @@ public sealed class ExternalCombinerProcessorTests
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 0, 8, 0]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(
             Request(allowedWrites: [new ByteRange(1, 1)]),
@@ -150,7 +149,7 @@ public sealed class ExternalCombinerProcessorTests
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 1, 2, 3, 4]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -171,7 +170,7 @@ public sealed class ExternalCombinerProcessorTests
             File.WriteAllText(Path.Combine(startInfo.WorkingDirectory, "debug.tmp"), "unexpected");
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -187,7 +186,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(7, false, string.Empty, "failed"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -204,7 +203,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(-1, true, string.Empty, "timeout"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -242,7 +241,7 @@ public sealed class ExternalCombinerProcessorTests
             readLock = new FileStream(output, FileMode.Open, FileAccess.Read, FileShare.None);
             return new ExternalProcessResult(exitCode, timedOut, string.Empty, string.Empty) { Cleanup = cleanup };
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         try
         {
             ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
@@ -270,7 +269,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new ExternalProcessCleanupCapacityException(8, 8));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -289,7 +288,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new ExternalProcessStartFailedException(new Win32Exception(2)));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), CancellationToken.None);
 
@@ -310,12 +309,12 @@ public sealed class ExternalCombinerProcessorTests
             string bBankPath = Path.Combine(startInfo.WorkingDirectory, "artifact-b-bank.bin");
             Assert.Contains(aBankPath, startInfo.Arguments);
             Assert.Contains(bBankPath, startInfo.Arguments);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA1, 0xA2], GoldenFileIo.ReadAllBytes(aBankPath), "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xB1, 0xB2], GoldenFileIo.ReadAllBytes(bBankPath), "firmware image");
+            Assert.Equal([0xA1, 0xA2], File.ReadAllBytes(aBankPath));
+            Assert.Equal([0xB1, 0xB2], File.ReadAllBytes(bBankPath));
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 7, 0, 0]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             [
@@ -338,7 +337,7 @@ public sealed class ExternalCombinerProcessorTests
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
         Assert.True(result.Succeeded);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 7, 0, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 7, 0, 0], result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies a profile-selected Combiner invocation overrides only the tool package default argv and output mode.</summary>
@@ -374,7 +373,7 @@ public sealed class ExternalCombinerProcessorTests
                 "{staging.outputBin}",
                 "0x40000",
             ]);
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             ["--package-default", "{staging.runDir}"],
@@ -394,7 +393,7 @@ public sealed class ExternalCombinerProcessorTests
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
         Assert.True(result.Succeeded);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 7, 0, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 7, 0, 0], result.OutputBytes.ToArray());
         _ = Assert.Single(result.ExecutedCommands);
     }
 
@@ -410,7 +409,7 @@ public sealed class ExternalCombinerProcessorTests
             "other-tool-binding",
             "input-output-file",
             ["{staging.outputBin}"]);
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             invocationProfiles: [invocation]);
@@ -441,7 +440,7 @@ public sealed class ExternalCombinerProcessorTests
             "legacy-combiner-1.10",
             "two-input-files",
             ["{staging.outputBin}"]);
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             invocationProfiles: [invocation]);
@@ -489,7 +488,7 @@ public sealed class ExternalCombinerProcessorTests
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 7, 0, 0]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             ["--a", "{staging.artifact.a-bank}", "--output", "{staging.outputBin}"]);
@@ -515,7 +514,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("runner should not run"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             ["--a", "{staging.artifact.a-bank}", "--output", "{staging.outputBin}"]);
@@ -542,7 +541,7 @@ public sealed class ExternalCombinerProcessorTests
         using var workspace = TempWorkspace.Create();
         string sha256 = workspace.CreateToolExecutable();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("runner should not run"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             sha256,
             runner,
             ["--input", "{staging.workBin}", "--output", "{staging.outputBin}"]);
@@ -583,7 +582,7 @@ public sealed class ExternalCombinerProcessorTests
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 0, 0, 0]);
             return new ExternalProcessResult(outcome, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         if (outcome == 2)
         {
             _ = await Assert.ThrowsAsync<OperationCanceledException>(
@@ -622,11 +621,11 @@ public sealed class ExternalCombinerProcessorTests
         {
             privateDirectory = Path.GetDirectoryName(startInfo.ExecutablePath);
             Assert.NotEqual(Path.Combine(workspace.ToolRoot, "legacy-combiner", "1.10", "combiner.exe"), startInfo.ExecutablePath);
-            GoldenAssert.AssertEqualsGolden(runtimeBytes, GoldenFileIo.ReadAllBytes(Path.Combine(privateDirectory!, "vcruntime140.dll")), "firmware image");
+            Assert.Equal(runtimeBytes, File.ReadAllBytes(Path.Combine(privateDirectory!, "vcruntime140.dll")));
             File.WriteAllBytes(Path.Combine(startInfo.WorkingDirectory, "output.bin"), [0, 7, 0, 0]);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(executableSha256, runner, runtimeDeployment: deployment);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(executableSha256, runner, runtimeDeployment: deployment);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), TestContext.Current.CancellationToken);
 
@@ -656,7 +655,7 @@ public sealed class ExternalCombinerProcessorTests
             Path.Combine(workspace.Root, "deployments"));
         await File.WriteAllBytesAsync(runtimePath, [0xFF], TestContext.Current.CancellationToken);
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("runner should not run"));
-        ExternalCombinerProcessor processor = workspace.CreateProcessor(executableSha256, runner, runtimeDeployment: deployment);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(executableSha256, runner, runtimeDeployment: deployment);
 
         ExternalProcessorResult result = await processor.TransformAsync(Request(), TestContext.Current.CancellationToken);
 
@@ -673,26 +672,6 @@ public sealed class ExternalCombinerProcessorTests
             "legacy-combiner-1.10",
             new byte[] { 0, 0, 0, 0 },
             allowedWrites ?? [new ByteRange(1, 1)]);
-    }
-
-    private sealed class FakeProcessRunner : IExternalProcessRunner
-    {
-        private readonly Func<ExternalProcessStartInfo, ExternalProcessResult> _run;
-
-        internal FakeProcessRunner(Func<ExternalProcessStartInfo, ExternalProcessResult> run)
-        {
-            _run = run;
-        }
-
-        internal int RunCount { get; private set; }
-
-        public ValueTask<ExternalProcessResult> RunAsync(
-            ExternalProcessStartInfo startInfo,
-            CancellationToken cancellationToken)
-        {
-            RunCount++;
-            return ValueTask.FromResult(_run(startInfo));
-        }
     }
 
     private sealed class TempWorkspace : IDisposable
@@ -725,14 +704,11 @@ public sealed class ExternalCombinerProcessorTests
 
         internal string CreateToolExecutable()
         {
-            string toolDirectory = Path.Combine(ToolRoot, ToolId, ToolVersion);
-            _ = Directory.CreateDirectory(toolDirectory);
-            string executablePath = Path.Combine(toolDirectory, ExecutableName);
-            File.WriteAllBytes(executablePath, [0x4D, 0x5A, 0x00, 0x01]);
-            return Sha256(executablePath);
+            return ExternalToolTestSupport.Sha256(_workspace.Write(
+                Path.Combine("tools", ToolId, ToolVersion, ExecutableName), [0x4D, 0x5A, 0x00, 0x01]));
         }
 
-        internal ExternalCombinerProcessor CreateProcessor(
+        internal StagedExternalProcessorHost CreateProcessor(
             string executableSha256,
             IExternalProcessRunner runner,
             IReadOnlyList<string>? argumentTemplate = null,
@@ -740,12 +716,12 @@ public sealed class ExternalCombinerProcessorTests
             ExternalRuntimeDeployment? runtimeDeployment = null)
         {
             ExternalCombinerToolRegistry registry = new([Manifest(executableSha256, argumentTemplate)]);
-            return new ExternalCombinerProcessor(
+            return new StagedExternalProcessorHost(
                 registry,
                 ToolRoot,
                 StagingRoot,
                 runner,
-                invocationProfiles ?? [],
+                new LegacyCombinerProcessorAdapter(invocationProfiles ?? [], LegacyCombinerInvocationMode.Manifest),
                 runtimeDeployment);
         }
 
@@ -773,12 +749,6 @@ public sealed class ExternalCombinerProcessorTests
                 "staging-directory",
                 5,
                 []);
-        }
-
-        private static string Sha256(string path)
-        {
-            using FileStream stream = File.OpenRead(path);
-            return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
         }
     }
 }

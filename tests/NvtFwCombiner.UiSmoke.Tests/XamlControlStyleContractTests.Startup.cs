@@ -1,4 +1,8 @@
 using System.Xml.Linq;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
+using Avalonia.Headless.XUnit;
+using Nvt.Core.Avalonia.Shell;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -27,11 +31,11 @@ public sealed partial class XamlControlStyleContractTests
             "OutputDeliveryConfirmationModalHost",
             "ReplaceSelectionModalHost",
             "WorkflowContextSetupModalHost",
-            "FirmwareIcMismatchModalHost",
             "NavigationClearConfirmationModalHost",
+            "AbSameTpConflictModalHost",
+            "AbDummyDpConfirmationModalHost",
             "MessageCenterModalHost",
             "ReportModalHost",
-            "BuildCompletedModalHost",
         ];
 
         foreach (string hostName in deferredHosts)
@@ -40,7 +44,7 @@ public sealed partial class XamlControlStyleContractTests
                 shell.Descendants(),
                 element => element.Attribute(x + "Name")?.Value == hostName);
             Assert.Null(host.Attribute("Content"));
-            Assert.Contains($"LoadContent({hostName},", codeBehind, StringComparison.Ordinal);
+            Assert.Contains($"PageHost.EnsureContent({hostName},", codeBehind, StringComparison.Ordinal);
         }
 
         string[] reportResources =
@@ -75,11 +79,11 @@ public sealed partial class XamlControlStyleContractTests
         string warmup = ReadPresentationFile("MainWindow.StartupWarmup.cs");
         string[] warmedHosts =
         [
-            "DeviceContextHost",
-            "ReplacePageHost",
-            "MergePageHost",
-            "SettingsModalHost",
-            "HexEditorPageHost",
+            "(DeviceContextHost, viewModel, \"startup-warmup.device-context\"),",
+            "(ReplacePageHost, viewModel.Replace, \"startup-warmup.replace-view\"),",
+            "(MergePageHost, viewModel.Merge, \"startup-warmup.merge-view\"),",
+            "(SettingsModalHost, viewModel, \"startup-warmup.settings-view\"),",
+            "(HexEditorPageHost, viewModel, \"startup-warmup.hex-editor-view\"),",
         ];
 
         Assert.True(
@@ -109,26 +113,45 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("DispatcherPriority.Background", warmup, StringComparison.Ordinal);
         Assert.Contains("$\"{traceStage}.started\"", warmup, StringComparison.Ordinal);
         Assert.Contains("$\"{traceStage}.ready\"", warmup, StringComparison.Ordinal);
-        Assert.Contains("host.ContentTemplate?.Build(dataContext)", warmup, StringComparison.Ordinal);
-        Assert.Contains("host.Content = content", warmup, StringComparison.Ordinal);
+        Assert.Contains("() => PageHost.MaterializeContent(host, context)", warmup, StringComparison.Ordinal);
         Assert.Contains("WaitForRunIdleAsync(viewModel.RunSession", warmup, StringComparison.Ordinal);
         Assert.Contains("if (runSession.IsRunInProgress)", warmup, StringComparison.Ordinal);
         Assert.Contains("runSession.PropertyChanged += handler", warmup, StringComparison.Ordinal);
-        foreach (string hostName in warmedHosts)
-        {
-            Assert.Contains($"{hostName},", warmup, StringComparison.Ordinal);
-        }
-
-        Assert.Contains("(ReplacePageHost, viewModel.Replace,", warmup, StringComparison.Ordinal);
-        Assert.Contains("(MergePageHost, viewModel.Merge,", warmup, StringComparison.Ordinal);
+        Assert.Equal(warmedHosts, warmup.Split('\n', StringSplitOptions.TrimEntries)
+            .Where(line => line.Contains("\"startup-warmup.", StringComparison.Ordinal)));
 
         Assert.DoesNotContain("ReportModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("ReportToastHost,", warmup, StringComparison.Ordinal);
-        Assert.DoesNotContain("FirmwareIcMismatchModalHost,", warmup, StringComparison.Ordinal);
+        Assert.DoesNotContain("ToastCard", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("NavigationClearConfirmationModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("MessageCenterModalHost,", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("File.", warmup, StringComparison.Ordinal);
         Assert.DoesNotContain("Process.", warmup, StringComparison.Ordinal);
+    }
+
+    /// <summary>Warm-up builds the template with the page context and retains the resulting control.</summary>
+    [AvaloniaFact]
+    public void WarmupMaterializesPageContentOnce()
+    {
+        object context = new();
+        var page = new Border();
+        var host = new ContentControl
+        {
+            ContentTemplate = new FuncDataTemplate<object>((data, _) =>
+            {
+                Assert.Same(context, data);
+                return page;
+            }),
+        };
+
+        PageHost.MaterializeContent(host, context);
+
+        Assert.Same(page, host.Content);
+        Assert.Same(context, page.DataContext);
+        Assert.Null(host.ContentTemplate);
+        PageHost.MaterializeContent(host, new object());
+        Assert.Same(page, host.Content);
+        Assert.Same(context, page.DataContext);
     }
 
     /// <summary>The required shell preload exposes exact stage progress, cancellation, retry, and bounded identity.</summary>
@@ -164,10 +187,10 @@ public sealed partial class XamlControlStyleContractTests
             "Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter");
         string dangerHover = ExtractStyle(
             buttonStyles,
-            "Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter");
+            "Button.danger:pointerover:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter");
         string dangerPressed = ExtractStyle(
             buttonStyles,
-            "Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter");
+            "Button.danger:pressed:not(.textAction) /template/ ContentPresenter#PART_ContentPresenter");
         string navigation = ExtractStyle(windowStyles, "ToggleButton.nav");
         string navigationPresenter = ExtractStyle(
             windowStyles,
@@ -323,7 +346,8 @@ public sealed partial class XamlControlStyleContractTests
                 .SelectMany(document => document.Descendants())
                 .Where(element => ((string?)element.Attribute("Classes") ?? string.Empty)
                     .Contains("danger", StringComparison.Ordinal)),
-            button => Assert.Contains("semanticAction", (string?)button.Attribute("Classes")));
+            button => Assert.Contains(((string)button.Attribute("Classes")!).Split(' '),
+                role => role is "semanticAction" or "textAction"));
         Assert.Contains("FocusAdorner\" Value=\"{x:Null}\"", navigation, StringComparison.Ordinal);
         Assert.Contains("CornerRadius\" Value=\"0\"", navigationPresenter, StringComparison.Ordinal);
         // The ContentPresenter never carries a BorderThickness: giving it one (even bottom-only) makes
@@ -402,14 +426,15 @@ public sealed partial class XamlControlStyleContractTests
         string[] semanticRoles = ["secondary", "danger", "action", "primary", "iconButton"];
         foreach (string role in semanticRoles)
         {
+            string scope = role == "danger" ? ":not(.textAction)" : string.Empty;
             _ = ExtractStyle(
                 buttonStyles,
-                $"Button.{role}:pointerover /template/ ContentPresenter#PART_ContentPresenter");
+                $"Button.{role}:pointerover{scope} /template/ ContentPresenter#PART_ContentPresenter");
             _ = ExtractStyle(
                 buttonStyles,
-                $"Button.{role}:pressed /template/ ContentPresenter#PART_ContentPresenter");
+                $"Button.{role}:pressed{scope} /template/ ContentPresenter#PART_ContentPresenter");
             Assert.Contains(
-                $"Button.{role}:disabled /template/ ContentPresenter#PART_ContentPresenter",
+                $"Button.{role}:disabled{scope} /template/ ContentPresenter#PART_ContentPresenter",
                 buttonStyles,
                 StringComparison.Ordinal);
         }
@@ -420,7 +445,8 @@ public sealed partial class XamlControlStyleContractTests
         {
             string[] classes = ((string?)button.Attribute("Classes") ?? string.Empty)
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (classes.Any(semanticRoles.Contains))
+            // Text actions have their own frameless style and use `danger` only for the text color.
+            if (classes.Any(semanticRoles.Contains) && !classes.Contains("textAction"))
             {
                 Assert.Contains("semanticAction", classes);
             }
@@ -474,12 +500,13 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Stopwatch", lifecycle, StringComparison.Ordinal);
         Assert.Contains(
             typeof(PresentationHostServices).GetConstructors(),
-                constructor => constructor.GetParameters().Length == 10 &&
-                constructor.GetParameters()[^3].ParameterType ==
+                constructor => constructor.GetParameters().Length == 11 &&
+                constructor.GetParameters()[^4].ParameterType ==
                     typeof(Application.ExternalTools.IExternalProcessorEnvironmentLoader) &&
-                constructor.GetParameters()[^2].ParameterType ==
+                constructor.GetParameters()[^3].ParameterType ==
                     typeof(ILocalFileStore) &&
-                constructor.GetParameters()[^1].ParameterType == typeof(string));
+                constructor.GetParameters()[^2].ParameterType == typeof(string) &&
+                constructor.GetParameters()[^1].ParameterType == typeof(Application.UiPorts.IVendorOptionsSession));
     }
 
     /// <summary>The clear confirmation identifies the pending route visually and to assistive technology.</summary>
@@ -526,10 +553,10 @@ public sealed partial class XamlControlStyleContractTests
         string shell = ReadPresentationFile("MainWindow.axaml");
 
         Assert.Equal("Load Report", english.LoadJsonLabel);
-        Assert.Equal("Load a report", english.LoadJsonTooltip);
+        Assert.Equal("Load a saved report file (JSON)", english.LoadJsonTooltip);
         Assert.Equal("載入報告", traditionalChinese.LoadJsonLabel);
-        Assert.Equal("載入報告", traditionalChinese.LoadJsonTooltip);
-        Assert.Equal("Load Report", english.LoadRunReportLabel);
+        Assert.Equal("載入已儲存的報告檔（JSON）", traditionalChinese.LoadJsonTooltip);
+        Assert.Equal("Load report", english.LoadRunReportLabel);
         Assert.Equal("載入報告", traditionalChinese.LoadRunReportLabel);
         Assert.DoesNotContain(XDocument.Parse(shell).Descendants(), element =>
             element.Name.LocalName == "Button" &&

@@ -22,7 +22,7 @@ import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import Any, Iterator, Mapping, NamedTuple, Sequence
+from typing import Any, Iterable, Iterator, Mapping, NamedTuple, Sequence
 from urllib.parse import quote, urlencode
 
 import yaml
@@ -52,6 +52,12 @@ UTC_RE = re.compile(
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
 MAX_SNAPSHOT_FILES = 20_000
 MAX_SNAPSHOT_BYTES = 512 * 1024 * 1024
+# Every compiled operation kind a predecessor report may carry. The skipped-row check
+# (decision 272) and the work-space processor audit (decision 271) both use this one set.
+KNOWN_OPERATION_KINDS = frozenset({
+    "CopyRange", "ExclusiveMerge", "FillRange", "PatchScalar", "ReplaceRange", "RunExternalProcessor",
+    "TransformScalar",
+})
 _validate_canonical_golden = _canonical_validator
 
 
@@ -1787,7 +1793,7 @@ def materialize_and_validate_canonical_input_authority(plan: Mapping[str, Any], 
                 stream.write(payload)
         errors: list[str] = []
         validator_root = Path(_native_path(destination))
-        _validate_canonical_golden(validator_root, errors)
+        _validate_canonical_golden(validator_root, errors, pinned_snapshot=True)
         if errors:
             _fail("PARITY_AUTHORITY_MISMATCH", "; ".join(errors))
         actual = sorted(
@@ -3252,10 +3258,18 @@ def _valid_mutation(mutation: Mapping[str, Any], operations: Sequence[Mapping[st
     operation_range = operation.get("targetRange", {})
     if not (operation_range.get("start", -1) <= start and end <= operation_range.get("endExclusive", -1)):
         return False
+    if operation.get("kind") == "ExclusiveMerge":
+        if "exclusiveMergeWriteRanges" not in operation:
+            _fail("PARITY_PROVENANCE_INVALID", f"missing exclusiveMergeWriteRanges for operation: {operation.get('operationId')}")
+        writes = [(row["start"], row["endExclusive"]) for row in operation["exclusiveMergeWriteRanges"]]
+        bounds = (operation_range.get("start"), operation_range.get("endExclusive"))
+        return _exclusive_merge_mutation_fits((start, end), bounds, writes, changed)
     return True
 
 
-def validate_report_projection_against_compiled_authority(projection: Mapping[str, Any], authority: Mapping[str, Any]) -> None:
+def validate_report_projection_against_compiled_authority(
+    projection: Mapping[str, Any], authority: Mapping[str, Any], *, skipped_rejection: bool = False,
+) -> None:
     operations = projection.get("compiledOperations")
     expected = authority.get("compiledOperations")
     mutations = projection.get("compiledMutations")
@@ -3263,18 +3277,33 @@ def validate_report_projection_against_compiled_authority(projection: Mapping[st
         _fail("PARITY_PROVENANCE_INVALID")
     if projection.get("compilationFingerprint") is not None and projection.get("compilationFingerprint") != authority.get("compilationFingerprint"):
         _fail("PARITY_PROVENANCE_INVALID")
-    if operations != expected or len({row.get("operationId") for row in operations}) != len(operations):
+    # Comparator decision 272: a rejected run performed no operation. The caller
+    # proves the exit, issue, capture and no-write conditions before opting in.
+    comparable = operations
+    if skipped_rejection:
+        if mutations or any(row.get("status") != "skipped" or row.get("executedCommands") != [] for row in operations):
+            _fail("PARITY_PROVENANCE_INVALID")
+        if len(operations) != len(expected) or any(row.get("status") not in ("succeeded", "skipped") for row in expected):
+            _fail("PARITY_PROVENANCE_INVALID")
+        # Status and executed commands describe execution, not compiled write
+        # authority. A skipped Build carries neither successful status nor the
+        # commands its successful Preview ran; all other fields remain exact.
+        comparable = [{**row, "status": prior["status"], "executedCommands": prior["executedCommands"]}
+                      for row, prior in zip(operations, expected)]
+    if comparable != expected or len({row.get("operationId") for row in operations}) != len(operations):
         _fail("PARITY_PROVENANCE_INVALID")
     for operation in operations:
-        if operation.get("status") != "succeeded" or not operation.get("reason"):
+        if operation.get("status") != ("skipped" if skipped_rejection else "succeeded") or not operation.get("reason"):
             _fail("PARITY_PROVENANCE_INVALID")
         processor = operation.get("processor")
         commands = operation.get("executedCommands")
         if processor is None:
             if commands != []:
                 _fail("PARITY_PROVENANCE_INVALID")
-        elif not isinstance(commands, list) or not commands or [row.get("sequence") for row in commands] != list(range(len(commands))):
+        elif not skipped_rejection and (not isinstance(commands, list) or not commands or [row.get("sequence") for row in commands] != list(range(len(commands)))):
             _fail("PARITY_PROVENANCE_INVALID")
+    if skipped_rejection:
+        return
     if len({row.get("operationId") for row in mutations}) != len(mutations) or any(not _valid_mutation(row, operations) for row in mutations):
         _fail("PARITY_PROVENANCE_INVALID")
     if projection.get("compilationFingerprint") is not None:
@@ -3313,11 +3342,32 @@ def build_independent_report_validation(*, route_id: str, capability_fingerprint
     }
 
 
-def _range(value: Mapping[str, Any], *, expected_space: str, capacities: Mapping[str, int]) -> tuple[int, int]:
-    if not isinstance(value, dict) or value.get("addressSpace") != expected_space or expected_space not in capacities:
+def _range(
+    value: Mapping[str, Any], *, expected_space: str, capacities: Mapping[str, int],
+    declared: Mapping[str, Sequence[tuple[int, int]]] | None = None,
+    unexecuted: bool = False,
+) -> tuple[int, int]:
+    """A half-open range inside its address space's capacity.
+
+    `declared` is the 1.x comparator's opt-in for an address space without a measured capacity:
+    the range must lie inside one range the authority declared in that space.
+    `unexecuted` keeps intrinsic format checks but applies no capacity or work-space authority.
+    """
+    work = declared is not None and expected_space not in capacities and expected_space in declared
+    if (not isinstance(value, dict) or value.get("addressSpace") != expected_space
+            or (not unexecuted and expected_space not in capacities and not work)):
         _fail("PARITY_REPORT_RANGE_INVALID")
     start, end = value.get("start"), value.get("endExclusive")
-    if not isinstance(start, int) or isinstance(start, bool) or not isinstance(end, int) or isinstance(end, bool) or start < 0 or end <= start or end > 2**63 - 1 or end > capacities[expected_space]:
+    if not isinstance(start, int) or isinstance(start, bool) or not isinstance(end, int) or isinstance(end, bool) or start < 0 or end <= start or end > 2**63 - 1:
+        _fail("PARITY_REPORT_RANGE_INVALID")
+    if unexecuted:
+        if not isinstance(expected_space, str) or not expected_space:
+            _fail("PARITY_REPORT_RANGE_INVALID")
+        return start, end
+    if work:
+        if not any(_contained((start, end), row) for row in declared[expected_space]):
+            _fail("PARITY_REPORT_RANGE_INVALID")
+    elif end > capacities[expected_space]:
         _fail("PARITY_REPORT_RANGE_INVALID")
     return start, end
 
@@ -3331,37 +3381,159 @@ def _non_overlapping(ranges: Sequence[tuple[int, int]]) -> bool:
     return all(left[1] <= right[0] for left, right in zip(ordered, ordered[1:]))
 
 
-def validate_semantic_report_ranges(projection: Mapping[str, Any], capacities: Mapping[str, int]) -> None:
+def _merged(spans: Iterable[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Ordered union in which touching or overlapping spans are joined."""
+    result: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if result and start <= result[-1][1]:
+            result[-1] = (result[-1][0], max(result[-1][1], end))
+        else:
+            result.append((start, end))
+    return result
+
+
+def _exclusive_merge_mutation_fits(
+    outcome: tuple[int, int], bounds: tuple[int, int], writes: Sequence[tuple[int, int]], changed: int,
+) -> bool:
+    """The engine records an ExclusiveMerge mutation on its outer bounds; only its write ranges change bytes."""
+    return outcome == bounds and changed <= sum(end - start for start, end in writes)
+
+
+def _invalid_declared_overlap(
+    operation: Mapping[str, Any], target: tuple[int, int], earlier: Sequence[tuple[int, int]],
+) -> bool:
+    """Keep target overlap authority; full cover applies only to compiler-validated non-processors."""
+    overlaps = any(target[0] < row[1] and row[0] < target[1] for row in earlier)
+    if operation.get("overlapPolicy") != "ReplaceExisting":
+        return overlaps
+    # RuntimeReferenceReplace validates version-edit PatchScalar and mapping
+    # ReplaceRange before appending RunExternalProcessor and seeding the image
+    # with ImageInitialization.Reference. Preserve the processor's earlier-target
+    # overlap rule; it need not have every allowed write covered by an operation.
+    # GetProfileOverlapError's non-processor full-cover kinds are CopyRange,
+    # ReplaceRange, PatchScalar and TransformScalar; FillRange is refused.
+    if operation.get("kind") == "RunExternalProcessor":
+        return not overlaps
+    return (not overlaps or operation.get("kind") not in {
+        "CopyRange", "ReplaceRange", "PatchScalar", "TransformScalar",
+    } or not any(_contained(target, row) for row in earlier))
+
+
+def validate_semantic_report_ranges(
+    projection: Mapping[str, Any], capacities: Mapping[str, int], *, declared_overlap: bool = False,
+    declared_work_ranges: Mapping[str, Sequence[tuple[int, int]]] | None = None,
+    audited_processor_writes: bool = False,
+    skipped_rejection: bool = False,
+) -> None:
+    """Check every report range; the keyword options are the 1.x comparator's opt-ins.
+
+    By default (the terminal path, unchanged) no two operation targets may intersect. A written
+    report overlays ranges on purpose: an operation whose overlap policy is `ReplaceExisting`
+    writes over an earlier target. With `declared_overlap`, targets are compared inside their own
+    address space, in strictly increasing integer sequence order, and such an operation must
+    overlap an earlier target. CopyRange, ReplaceRange, PatchScalar and TransformScalar also
+    require full cover by one earlier target. RunExternalProcessor requires overlap only;
+    every other kind with ReplaceExisting is refused. Other policies must not overlap targets,
+    even where a processor's allowed writes are disjoint. Allowed writes keep their own audit.
+
+    An ExclusiveMerge target is only the outer bounds of its slots. Its write ranges stand in for
+    the target in every overlap test, and other targets may fill the gaps between them. Its
+    mutation row names the outer bounds and counts no more bytes than its write ranges hold.
+    Each slot's source window is checked in its own address space.
+
+    `declared_work_ranges` names the address spaces without a measured capacity and the ranges
+    the authority declared in each; a range in such a space must lie inside one of them.
+
+    A written mutation row of an external processor is its whole operation target. With
+    `audited_processor_writes` the caller audits the processor's changed ranges against the
+    allowed write ranges itself, and the row is held to its operation target only.
+
+    Decision 272's `skipped_rejection` is opt-in only after the caller proves all five
+    no-write rejection conditions. Unexecuted rows carry no range or overlap authority;
+    their known operation kinds, skipped status, strictly increasing sequences and intrinsic
+    named half-open range format remain checked.
+    """
     try:
         operations = projection["compiledOperations"]
         mutations = projection["compiledMutations"]
         target_ranges: list[tuple[int, int]] = []
+        targets_by_space: dict[str, list[tuple[int, int]]] = {}
         by_id: dict[str, tuple[Mapping[str, Any], tuple[int, int]]] = {}
+        previous_sequence: int | None = None
+        if skipped_rejection and mutations:
+            _fail("PARITY_REPORT_RANGE_INVALID")
         for operation in operations:
-            target = _range(operation["targetRange"], expected_space=operation["targetSpaceId"], capacities=capacities)
-            target_ranges.append(target)
+            if declared_overlap or skipped_rejection:
+                sequence = operation.get("sequence")
+                if type(sequence) is not int or (previous_sequence is not None and sequence <= previous_sequence):
+                    _fail("PARITY_REPORT_RANGE_INVALID")
+                previous_sequence = sequence
+            exclusive_merge = operation.get("kind") == "ExclusiveMerge"
+            if skipped_rejection:
+                if (operation.get("kind") not in KNOWN_OPERATION_KINDS
+                        or operation.get("status") != "skipped" or operation.get("executedCommands") != []):
+                    _fail("PARITY_REPORT_RANGE_INVALID")
+                _range(operation["targetRange"], expected_space=operation["targetSpaceId"],
+                       capacities=capacities, unexecuted=True)
+                source = operation.get("sourceRange")
+                if (source is None) != (operation.get("sourceSpaceId") is None):
+                    _fail("PARITY_REPORT_RANGE_INVALID")
+                if source is not None:
+                    _range(source, expected_space=operation["sourceSpaceId"], capacities=capacities, unexecuted=True)
+                processor = operation.get("processor")
+                if processor:
+                    for field in ("allowedReadRanges", "allowedWriteRanges"):
+                        for row in processor[field]:
+                            _range(row, expected_space=operation["targetSpaceId"], capacities=capacities, unexecuted=True)
+                if exclusive_merge:
+                    for row in operation["exclusiveMergeWriteRanges"]:
+                        _range(row, expected_space=operation["targetSpaceId"], capacities=capacities, unexecuted=True)
+                    for slot in operation["exclusiveMergeSlots"]:
+                        _range(slot["sourceWindow"], expected_space=slot["sourceSpaceId"], capacities=capacities,
+                               unexecuted=True)
+                continue
+            target = _range(operation["targetRange"], expected_space=operation["targetSpaceId"], capacities=capacities, declared=declared_work_ranges)
+            # An ExclusiveMerge target is only outer bounds; its merged slot destinations carry write authority.
+            writes = [target]
+            if exclusive_merge:
+                writes = [_range(row, expected_space=operation["targetSpaceId"], capacities=capacities,
+                                 declared=declared_work_ranges) for row in operation["exclusiveMergeWriteRanges"]]
+                if not writes or not _non_overlapping(writes) or any(not _contained(row, target) for row in writes):
+                    _fail("PARITY_REPORT_RANGE_INVALID")
+                for slot in operation["exclusiveMergeSlots"]:
+                    _range(slot["sourceWindow"], expected_space=slot["sourceSpaceId"], capacities=capacities,
+                           declared=declared_work_ranges)
+            target_ranges.extend(writes)
+            earlier = targets_by_space.setdefault(operation["targetSpaceId"], [])
             source = operation.get("sourceRange")
             if source is not None:
-                source_range = _range(source, expected_space=operation["sourceSpaceId"], capacities=capacities)
+                source_range = _range(source, expected_space=operation["sourceSpaceId"], capacities=capacities, declared=declared_work_ranges)
                 if operation.get("kind") == "CopyRange" and source_range[1] - source_range[0] != target[1] - target[0]:
                     _fail("PARITY_REPORT_RANGE_INVALID")
-            by_id[operation["operationId"]] = (operation, target)
+            by_id[operation["operationId"]] = (operation, target, writes)
             processor = operation.get("processor")
             if processor:
                 for field in ("allowedReadRanges", "allowedWriteRanges"):
-                    admitted = [_range(row, expected_space=operation["targetSpaceId"], capacities=capacities) for row in processor[field]]
+                    admitted = [_range(row, expected_space=operation["targetSpaceId"], capacities=capacities, declared=declared_work_ranges) for row in processor[field]]
                     if not _non_overlapping(admitted) or any(not _contained(row, target) for row in admitted):
                         _fail("PARITY_REPORT_RANGE_INVALID")
-        if not _non_overlapping(target_ranges):
+            if declared_overlap:
+                if any(_invalid_declared_overlap(operation, row, earlier) for row in writes):
+                    _fail("PARITY_REPORT_RANGE_INVALID")
+                earlier.extend(writes)
+        if not declared_overlap and not _non_overlapping(target_ranges):
             _fail("PARITY_REPORT_RANGE_INVALID")
         for mutation in mutations:
-            operation, target = by_id[mutation["operationId"]]
-            outcome = _range(mutation["targetRange"], expected_space=mutation["targetSpaceId"], capacities=capacities)
+            operation, target, writes = by_id[mutation["operationId"]]
+            outcome = _range(mutation["targetRange"], expected_space=mutation["targetSpaceId"], capacities=capacities, declared=declared_work_ranges)
             if mutation["targetSpaceId"] != operation["targetSpaceId"] or not _contained(outcome, target) or mutation["changedByteCount"] > outcome[1] - outcome[0]:
                 _fail("PARITY_REPORT_RANGE_INVALID")
+            if (operation.get("kind") == "ExclusiveMerge"
+                    and not _exclusive_merge_mutation_fits(outcome, target, writes, mutation["changedByteCount"])):
+                _fail("PARITY_REPORT_RANGE_INVALID")
             processor = operation.get("processor")
-            if processor:
-                allowed = [_range(row, expected_space=operation["targetSpaceId"], capacities=capacities) for row in processor["allowedWriteRanges"]]
+            if processor and not audited_processor_writes:
+                allowed = [_range(row, expected_space=operation["targetSpaceId"], capacities=capacities, declared=declared_work_ranges) for row in processor["allowedWriteRanges"]]
                 if not any(_contained(outcome, row) for row in allowed):
                     _fail("PARITY_REPORT_RANGE_INVALID")
     except ParityError:
@@ -3412,14 +3584,154 @@ def _pascal_range(raw: Mapping[str, Any], space: str | None) -> dict[str, Any] |
     return {"addressSpace": space, "start": raw["Start"], "endExclusive": raw["EndExclusive"]}
 
 
-def _normalize_raw_operation(raw: Mapping[str, Any]) -> dict[str, Any]:
+def _written_command(sequence: int, command: Mapping[str, Any]) -> dict[str, Any]:
+    """One executed command in the shape a CLI writes (1.2.x board decision 261).
+
+    The executable lies below a directory named `external-tools` and is identified from that
+    component; every absolute argument lies in the working directory or below it; no path steps
+    back with `..`. An argument that is not an absolute path is a plain token: one that could
+    name a file elsewhere (a path separator, a drive colon, `.` or `..`, a reserved device name,
+    a leading `@` or any `%`) is refused. Arguments must be a list of strings. Whether the
+    executable is a tool the caller staged is the caller's check.
+    """
+    executable = Path(command["ExecutablePath"])
+    working = Path(command["WorkingDirectory"])
+    arguments = command["Arguments"]
+    if not isinstance(arguments, list) or any(not isinstance(value, str) for value in arguments):
+        _fail("PARITY_PROVENANCE_INVALID")
+    argument_paths = [Path(value) for value in arguments if Path(value).is_absolute()]
+    tokens = [value for value in arguments if not Path(value).is_absolute()]
+    # Inspect attached option values as well as bare tokens. These prefixes
+    # carry no file authority and cannot hide a device or parent traversal.
+    option_values = [re.sub(r"^(?:--[^=:]+[=:]|/[^:]+:|-[^-])", "", value, count=1) for value in tokens]
+    parents = executable.parts[:-1]
+    if (not arguments or not executable.is_absolute() or not working.is_absolute() or "external-tools" not in parents
+            or any(".." in path.parts for path in (executable, working, *argument_paths))
+            or any(not path.is_relative_to(working) for path in argument_paths)
+            or any(value in (".", "..") or value.startswith("@") or "%" in value
+                   or any(mark in value for mark in ("/", "\\", ":"))
+                   for value in tokens)
+            or any(".." in re.split(r"[/\\]", value)
+                   or re.fullmatch(r"CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[0-9¹²³]|LPT[0-9¹²³]",
+                                   value.split(".", 1)[0].rstrip(" "), re.IGNORECASE)
+                   for value in option_values)):
+        _fail("PARITY_PROVENANCE_INVALID")
+    index = len(parents) - 1 - parents[::-1].index("external-tools")
+    package_root = Path(*executable.parts[:index])
+    tokens = []
+    for argument in arguments:
+        normalized = argument.replace("\\", "/")
+        normalized = normalized.replace(str(working).replace("\\", "/"), "{staging}")
+        normalized = normalized.replace(str(package_root).replace("\\", "/"), "{package}")
+        tokens.append(normalized)
+    return {
+        "sequence": sequence,
+        "executablePackagePath": PurePosixPath(*executable.parts[index:]).as_posix(),
+        "workingDirectoryKind": "host-created-staging", "argumentCount": len(arguments),
+        "canonicalArgumentsSha256": _sha256(json.dumps(tokens, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
+    }
+
+
+def _exclusive_merge_range(raw: Any, space: str) -> dict[str, Any]:
+    """Read a non-null ByteRange without giving its descriptive envelope authority."""
+    try:
+        result = _pascal_range(raw, space)
+        if type(raw["Length"]) is not int:
+            _fail("PARITY_PROVENANCE_INVALID")
+        _range(result, expected_space=space, capacities={}, unexecuted=True)
+    except (ParityError, KeyError, TypeError):
+        _fail("PARITY_PROVENANCE_INVALID")
+    return result
+
+
+def _exclusive_merge_shape_valid(operation: Mapping[str, Any]) -> bool:
+    """The projected row matches CompositionOperation.ExclusiveMerge.
+
+    At least one slot, unique slot ids, each source window as long as its destination, write
+    ranges equal to the merged slot destinations (`DeclaredWriteRanges`), outer bounds equal to
+    [min, max) of those destinations, and no row-level source: each slot names its own read.
+    """
+    slots = operation["exclusiveMergeSlots"]
+    if not slots or len({slot["slotId"] for slot in slots}) != len(slots):
+        return False
+    lengths = [(slot["sourceWindow"]["endExclusive"] - slot["sourceWindow"]["start"],
+                slot["destinationRange"]["endExclusive"] - slot["destinationRange"]["start"]) for slot in slots]
+    merged = _merged((slot["destinationRange"]["start"], slot["destinationRange"]["endExclusive"]) for slot in slots)
+    target = operation["targetRange"]
+    return (all(source == destination for source, destination in lengths)
+            and [(row["start"], row["endExclusive"]) for row in operation["exclusiveMergeWriteRanges"]] == merged
+            and target is not None and (target["start"], target["endExclusive"]) == (merged[0][0], merged[-1][1])
+            and operation["sourceSpaceId"] is None and operation["sourceRange"] is None)
+
+
+def _exclusive_merge_issue(raw: Any) -> dict[str, Any]:
+    """Keep structured CompositionIssue facts; presentation text remains unconsumed."""
+    def message_arguments(value: Any) -> dict[str, str]:
+        if (not isinstance(value, Mapping)
+                or any(not isinstance(key, str) or not isinstance(item, str) for key, item in value.items())):
+            _fail("PARITY_PROVENANCE_INVALID")
+        return dict(value)
+
+    required = {"Code", "Message", "Severity", "OperationId"}
+    optional = {"ExclusiveMergeOverlap", "MessageArguments", "Arguments"}
+    if (not isinstance(raw, Mapping) or not required <= raw.keys() or raw.keys() - required - optional
+            or any(not isinstance(raw[key], str) for key in ("Code", "Message", "Severity"))
+            or raw["Severity"] not in ("info", "warning", "error")
+            or (raw["OperationId"] is not None and not isinstance(raw["OperationId"], str))):
+        _fail("PARITY_PROVENANCE_INVALID")
+    result = {"code": raw["Code"], "severity": raw["Severity"]}
+    if "Arguments" in raw:
+        if not isinstance(raw["Arguments"], list) or any(not isinstance(item, str) for item in raw["Arguments"]):
+            _fail("PARITY_PROVENANCE_INVALID")
+        result["arguments"] = list(raw["Arguments"])
+    if "MessageArguments" in raw:
+        result["messageArguments"] = message_arguments(raw["MessageArguments"])
+    if "ExclusiveMergeOverlap" in raw:
+        overlap = raw["ExclusiveMergeOverlap"]
+        if (not isinstance(overlap, Mapping)
+                or set(overlap) != {"TargetSpaceId", "Ranges", "TotalRangeCount", "MessageArguments", "IsTruncated"}
+                or not isinstance(overlap["TargetSpaceId"], str) or not overlap["TargetSpaceId"].strip()
+                or not isinstance(overlap["Ranges"], list) or type(overlap["TotalRangeCount"]) is not int
+                or type(overlap["IsTruncated"]) is not bool):
+            _fail("PARITY_PROVENANCE_INVALID")
+        ranges = []
+        for row in overlap["Ranges"]:
+            if (not isinstance(row, Mapping) or set(row) != {"Range", "SlotIds"}
+                    or not isinstance(row["SlotIds"], list)
+                    or any(not isinstance(slot, str) for slot in row["SlotIds"])):
+                _fail("PARITY_PROVENANCE_INVALID")
+            ranges.append({"range": _exclusive_merge_range(row["Range"], overlap["TargetSpaceId"]),
+                           "slotIds": list(row["SlotIds"])})
+        result["exclusiveMergeOverlap"] = {
+            "targetSpaceId": overlap["TargetSpaceId"], "ranges": ranges,
+            "totalRangeCount": overlap["TotalRangeCount"], "isTruncated": overlap["IsTruncated"],
+            "messageArguments": message_arguments(overlap["MessageArguments"]),
+        }
+    return result
+
+
+def _normalize_raw_operation(raw: Mapping[str, Any], *, written_commands: bool = False) -> dict[str, Any]:
+    """Project one raw operation row; `written_commands` is the 1.x comparator's opt-in.
+
+    By default (the terminal path, unchanged) an executable stands directly in `external-tools`,
+    absolute arguments stand directly in the working directory and no command repeats. With
+    `written_commands` each command follows `_written_command`, and a repeated command keeps its
+    place in the sequence. The legacy member set remains valid for every other kind. Only with
+    `written_commands` is an ExclusiveMerge row read: it must carry its slots and destination union,
+    with optional operation issues, in the shape `_exclusive_merge_shape_valid` requires. The terminal
+    path refuses the kind, because its TargetRange is only outer bounds, not write authority.
+    """
     required = {
         "OperationId", "Sequence", "Kind", "Status", "SourceSpaceId", "SourceRange",
         "TargetSpaceId", "TargetRange", "OverlapPolicy", "ProcessorId", "ToolBindingId",
         "ProcessorAllowedReadRanges", "ProcessorAllowedWriteRanges", "ExecutedCommands",
         "Reason", "Provenance",
     }
-    if set(raw) != required:
+    extensions = set(raw) - required
+    exclusive = {"ExclusiveMergeSlots", "ExclusiveMergeWriteRanges"}
+    exclusive_merge = raw.get("Kind") == "ExclusiveMerge"
+    if (not required <= raw.keys() or (exclusive_merge and not written_commands)
+            or extensions not in ((exclusive, exclusive | {"Issues"}) if exclusive_merge else (set(),))):
         _fail("PARITY_PROVENANCE_INVALID")
     target_space = raw["TargetSpaceId"]
     result: dict[str, Any] = {
@@ -3431,18 +3743,47 @@ def _normalize_raw_operation(raw: Mapping[str, Any]) -> dict[str, Any]:
         "reason": raw["Reason"],
         "provenance": {"kind": raw["Provenance"]["Kind"], "sourceId": raw["Provenance"]["SourceId"], "sourceVersion": raw["Provenance"]["SourceVersion"]},
     }
+    if exclusive_merge:
+        if (not isinstance(raw["ExclusiveMergeSlots"], list)
+                or not isinstance(raw["ExclusiveMergeWriteRanges"], list)):
+            _fail("PARITY_PROVENANCE_INVALID")
+        slots = []
+        for slot in raw["ExclusiveMergeSlots"]:
+            if (not isinstance(slot, Mapping)
+                    or set(slot) != {"SlotId", "SourceSpaceId", "SourceWindow", "DestinationRange"}
+                    or any(not isinstance(slot[key], str) or not slot[key].strip()
+                           for key in ("SlotId", "SourceSpaceId"))):
+                _fail("PARITY_PROVENANCE_INVALID")
+            slots.append({"slotId": slot["SlotId"], "sourceSpaceId": slot["SourceSpaceId"],
+                          "sourceWindow": _exclusive_merge_range(slot["SourceWindow"], slot["SourceSpaceId"]),
+                          "destinationRange": _exclusive_merge_range(slot["DestinationRange"], target_space)})
+        result["exclusiveMergeSlots"] = slots
+        result["exclusiveMergeWriteRanges"] = [
+            _exclusive_merge_range(row, target_space) for row in raw["ExclusiveMergeWriteRanges"]]
+        if not _exclusive_merge_shape_valid(result):
+            _fail("PARITY_PROVENANCE_INVALID")
+        if "Issues" in raw:
+            if not isinstance(raw["Issues"], list):
+                _fail("PARITY_PROVENANCE_INVALID")
+            result["issues"] = [_exclusive_merge_issue(issue) for issue in raw["Issues"]]
     commands = raw["ExecutedCommands"]
     if raw["ProcessorId"] is None:
         if raw["ToolBindingId"] is not None or raw["ProcessorAllowedReadRanges"] or raw["ProcessorAllowedWriteRanges"] or commands:
             _fail("PARITY_PROVENANCE_INVALID")
         return result
-    if not isinstance(commands, list) or not commands:
+    # Written comparator reports also describe processors that never ran. Their
+    # empty command list carries no execution authority; decision 272 is checked
+    # by the per-side caller. The terminal normalizer keeps its default refusal.
+    if not isinstance(commands, list) or (not commands and not (written_commands and result["status"] == "skipped")):
         _fail("PARITY_PROVENANCE_INVALID")
     result["processor"] = {
         "processorId": raw["ProcessorId"], "toolBindingId": raw["ToolBindingId"],
         "allowedReadRanges": [_pascal_range(row, target_space) for row in raw["ProcessorAllowedReadRanges"]],
         "allowedWriteRanges": [_pascal_range(row, target_space) for row in raw["ProcessorAllowedWriteRanges"]],
     }
+    if written_commands:
+        result["executedCommands"] = [_written_command(sequence, command) for sequence, command in enumerate(commands)]
+        return result
     seen_commands: set[tuple[str, str, tuple[str, ...]]] = set()
     for sequence, command in enumerate(commands):
         executable = Path(command["ExecutablePath"])
@@ -3492,6 +3833,38 @@ def _canonicalize_raw_utc(value: str) -> str:
     return value
 
 
+class ReportRequestIdentity(NamedTuple):
+    """Request identity shared by CLI report provenance validators."""
+
+    ProfileId: str | None
+    IcId: str
+    ModeId: str
+    ExperienceId: str
+    CompositionKind: str
+
+
+def expected_report_identity(*, profile_id: str | None, ic_id: str, workflow_id: str) -> ReportRequestIdentity:
+    """Use the ADR 0057 workflow's exact report identity tokens.
+
+    `profile_id` is None when the request declares no resolved profile; that field is then not compared.
+    """
+    return ReportRequestIdentity(profile_id, ic_id, workflow_id, workflow_id,
+                                 "Replace" if workflow_id == "ctrlram-replace" else "Merge")
+
+
+def report_identity_mismatches(
+    context: Mapping[str, Any], expected: ReportRequestIdentity, *, declared_only: bool = False,
+) -> list[str]:
+    """Compare the reader's context with the request using exact equality.
+
+    The ADR 0057 terminal path compares every field. The comparator passes `declared_only` because a request
+    may leave the resolved profile undeclared; only then is an undeclared `ProfileId` skipped.
+    """
+    return [field for field, value in zip(expected._fields, expected)
+            if not (declared_only and field == "ProfileId" and value is None)
+            and context.get(field[0].lower() + field[1:]) != value]
+
+
 def _validate_raw_report(raw: Mapping[str, Any], receipt: Mapping[str, Any], *, committed: bool, invocation_field: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     required = {"RunId", "ProfileId", "ProfileVersion", "IcId", "ModeId", "ExperienceId", "CompositionKind", "StartedAtUtc", "CompletedAtUtc", "Inputs", "Operations", "Mutations", "Issues", "Output", "OutputDifferences", "CompilationFingerprint", "Validations", "OutputNaming"}
     scenario, invocation = receipt["scenario"], receipt[invocation_field]
@@ -3505,7 +3878,8 @@ def _validate_raw_report(raw: Mapping[str, Any], receipt: Mapping[str, Any], *, 
     ):
         _fail("PARITY_PROVENANCE_INVALID")
     workflow = scenario["workflowId"]
-    expected_kind = "Replace" if workflow == "ctrlram-replace" else "Merge"
+    expected_identity = expected_report_identity(
+        profile_id=scenario["resolvedProfileId"], ic_id=scenario["icId"], workflow_id=workflow)
     inputs = [{"addressSpaceId": row["AddressSpaceId"], "artifactId": row["ArtifactId"], "size": row["Size"], "sha256": row["Sha256"]} for row in raw["Inputs"]]
     expected_inputs = [{"addressSpaceId": row["slotId"], "artifactId": row["slotId"], "size": row["size"], "sha256": row["sha256"]} for row in receipt["inputs"]]
     context = {
@@ -3516,7 +3890,7 @@ def _validate_raw_report(raw: Mapping[str, Any], receipt: Mapping[str, Any], *, 
         "outputCommitted": raw["Output"]["Committed"], "issueCount": len(raw["Issues"]),
     }
     valid = (
-        raw["ProfileId"] == scenario["resolvedProfileId"]
+        not report_identity_mismatches({**context, "profileId": raw["ProfileId"]}, expected_identity)
         and (
             "MapId" not in raw
             or isinstance(raw["MapId"], str)
@@ -3527,8 +3901,7 @@ def _validate_raw_report(raw: Mapping[str, Any], receipt: Mapping[str, Any], *, 
             )
         )
         and isinstance(raw["ProfileVersion"], str) and bool(raw["ProfileVersion"])
-        and raw["IcId"] == scenario["icId"] and raw["ModeId"] == workflow and raw["ExperienceId"] == workflow
-        and raw["CompositionKind"] == expected_kind and context["startedAtUtc"] == invocation["startedAtUtc"]
+        and context["startedAtUtc"] == invocation["startedAtUtc"]
         and context["completedAtUtc"] == invocation["completedAtUtc"] and inputs == expected_inputs
         and raw["Output"]["Committed"] is committed and not raw["Issues"]
         and raw["CompilationFingerprint"] == scenario["compilationFingerprint"]

@@ -6,9 +6,8 @@ Execution behavior and user role are orthogonal. The engine executes initializat
 | --- | --- | --- | --- | --- |
 | `standard-merge` | Merge | System | Fixed | Profile mappings only |
 | `ab-merge` | Merge | System | Fixed | Profile mappings and declared relocation/integrity stages |
-| `general-merge` | Merge | Advanced | User-defined | One or more inputs and explicit source-to-target mappings |
+| `customized-merge` | Merge | Advanced | User-defined | One or more inputs and explicit source-to-target mappings |
 | `ctrlram-replace` | Replace | CtrlRAM | Constrained | Physical TP CtrlRAM regions and approved all-CtrlRAM groups |
-| `general-replace` | Replace | Advanced | User-defined | One or more inputs and explicit mappings subject to protected ranges |
 
 ## Access vocabulary
 
@@ -54,4 +53,4 @@ Golden readiness is display/audit metadata, orthogonal to access. `Evidence open
 
 ## General mode
 
-General mode is not scripting. It supports an extensible list of input BIN bindings and mapping rows. Every row has an explicit source range, target range, sequence, overlap policy, reason, and validation result. Mappings compile to the same `copy-range`/`replace-range` operations used by fixed profiles.
+General mode is not scripting. It supports an extensible list of input BIN bindings and mapping rows. Every row has an explicit source range, target range, sequence, overlap policy, reason, and validation result. Mappings compile to the same `copy-range` operations used by fixed profiles.

@@ -108,7 +108,7 @@ public sealed partial class XamlControlStyleContractTests
             sharedSurfaceCount += verticalViewports.Length;
         }
 
-        Assert.Equal(11, sharedSurfaceCount);
+        Assert.Equal(15, sharedSurfaceCount);
 
         string styles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
         string surface = ExtractStyle(styles, "ScrollViewer");
@@ -146,7 +146,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("NfcTextMutedBrush", hoverThumbSurface, StringComparison.Ordinal);
 
         foreach (string specializedViewport in
-            new[] { "Views/HexEditorPanel.axaml", "Views/BinInspectorPanel.axaml" })
+            new[] { "Views/HexEditorPanel.axaml", "Views/IssueHexRangeModal.axaml" })
         {
             XDocument document = XDocument.Parse(ReadPresentationFile(specializedViewport));
             XElement[] manualScrollBars =

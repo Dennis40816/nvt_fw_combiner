@@ -1,8 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class HeadlessInputSlotInspectionContractTests
@@ -49,7 +47,18 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(AuthoringSlotLifecycle.Error, blocked.InspectionLifecycle);
         Assert.Equal("firmware-config.chip-count-unreadable", blocked.InspectionIssueCode);
         Assert.True(blocked.BlocksBuild);
-        Assert.Equal(AuthoringSlotLifecycle.Verified, results.Single(static result => result.InspectionId == "dp").Inspection.InputSlotStatus!.InspectionLifecycle);
+        AuthoringInputSlotStatus dpStatus = results.Single(static result => result.InspectionId == "dp").Inspection.InputSlotStatus!;
+        if (ic == "NT51951")
+        {
+            // Q291 removed NT51951's 256 KiB route: this DP length is nonstandard there, a warning that does not block.
+            Assert.Equal(AuthoringSlotLifecycle.Warning, dpStatus.InspectionLifecycle);
+            Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", dpStatus.InspectionIssueCode);
+            Assert.False(dpStatus.BlocksBuild);
+        }
+        else
+        {
+            Assert.Equal(AuthoringSlotLifecycle.Verified, dpStatus.InspectionLifecycle);
+        }
 
         WritePositiveTpBackup(tp, backupStart: 0x36000);
         results = StandardBatch(ic, dp, tp);
@@ -97,7 +106,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(code, status.InspectionIssueCode);
         Assert.False(status.BlocksBuild);
         Assert.Equal(FileStamp.FromBytes(source), status.FileStamp);
-        GoldenAssert.AssertEqualsGolden(source, status.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal(source, status.AcceptedBytes!.Value.ToArray());
         InputDiagnosticEvidence evidence = Assert.IsType<InputDiagnosticEvidence>(status.Inspection!.DiagnosticEvidence);
         Assert.Equal(status.Inspection.AddressSpaceId, evidence.AddressSpaceId);
         ByteRange sourceRange = Assert.IsType<ByteRange>(evidence.SourceRange);

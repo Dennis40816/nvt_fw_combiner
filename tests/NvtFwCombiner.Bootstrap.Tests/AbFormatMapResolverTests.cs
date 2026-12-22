@@ -76,7 +76,6 @@ public sealed class AbFormatMapResolverTests
     [InlineData("NT51950", 1, 1, 1, 0x97, 0xA6, "desay", "Desay", "nt51950-ab-merge-512k")]
     [InlineData("NT51950", 2, 2, 3, 0x97, 0xA6, "desay", "Desay", "nt51950-ab-merge-1024k")]
     [InlineData("NT51951", 0, null, null, 0x84, 0x85, "common", "Common", "nt51951-ab-merge-1024k")]
-    [InlineData("NT51951", 0, null, null, 0x97, 0xA6, "desay", "Desay", "nt51951-ab-merge-1024k")]
     public void DeclaredMapsUseObservedCountsAndCurrentFormat(
         string member, int selectedCount, int? countA, int? countB, byte rawA, byte rawB,
         string format, string displayName, string map)
@@ -151,7 +150,7 @@ public sealed class AbFormatMapResolverTests
 
     private static FirmwareFamilyResolutionDefinition Family()
     {
-        return BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps")!.GetFirmwareFamily();
+        return CompositionHostServices.CreateBuiltInFirmwareSource().LoadConfigurationFamily().Require();
     }
 
     private static EventBufferFormatConfiguration Configuration(

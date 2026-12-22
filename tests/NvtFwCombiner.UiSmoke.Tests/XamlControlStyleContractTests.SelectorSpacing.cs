@@ -18,7 +18,7 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData(900)]
     public void SelectorWrappedTitleAndFilenameKeepReadableGaps(double width)
     {
-        var slot = new FirmwareSlotViewModel("base", "Firmware input with a long title", "Select firmware", FirmwareSlotKind.Base)
+        var slot = new FirmwareSlotViewModel("base", "Firmware input with a very long source title", "Select firmware", FirmwareSlotKind.Base)
         {
             FilePath = @"C:\firmware\" + new string('x', 180) + ".bin",
         };

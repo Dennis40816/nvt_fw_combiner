@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -106,6 +107,8 @@ public sealed partial class CanonicalCapabilityCatalogTests
         Assert.Equal("input-a", Assert.Single(result.SelectionGroupMemberSlotIds));
         _ = Assert.Throws<ArgumentException>(() => new CanonicalAbAuthoringDefinition(source.ProfileId, source.ProfileVersion,
             source.BundleContentHash, source.Family, source.InputBindings, null, null, ["input-a", "input-a"]));
+        _ = Assert.Throws<ArgumentException>(() => new CanonicalAbAuthoringDefinition(source.ProfileId, source.ProfileVersion,
+            source.BundleContentHash, source.Family, source.InputBindings, null, null, ["input-a"], ["input-b"]));
     }
 
     private static (CanonicalCapabilityCatalog Catalog, ResolvedCapabilityRoute Route) AbDeclarationCatalog()

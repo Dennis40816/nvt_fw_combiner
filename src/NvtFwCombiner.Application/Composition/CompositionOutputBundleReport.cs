@@ -2,7 +2,7 @@ using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Application.Composition;
 
-/// <summary>Actual atomically promoted bundle delivery retained by the run report.</summary>
+/// <summary>Actual required artifact delivery retained by the run report.</summary>
 public sealed class CompositionOutputBundleDeliverySummary
 {
     internal CompositionOutputBundleDeliverySummary(
@@ -15,10 +15,10 @@ public sealed class CompositionOutputBundleDeliverySummary
         Artifacts = Array.AsReadOnly([.. artifacts]);
     }
 
-    /// <summary>Actual suffix-resolved directory promoted by the host.</summary>
+    /// <summary>Actual directory containing the completed delivery.</summary>
     public string ResolvedDirectory { get; }
 
-    /// <summary>Actual output and source filenames in canonical delivery order.</summary>
+    /// <summary>Actual output, additional delivery, intermediate and source files in canonical order.</summary>
     public IReadOnlyList<CompositionOutputBundleDeliveredArtifactSummary> Artifacts { get; }
 
     internal static CompositionOutputBundleDeliverySummary FromReceipt(
@@ -39,7 +39,7 @@ public sealed class CompositionOutputBundleDeliverySummary
     }
 }
 
-/// <summary>One actual file delivered inside an atomic output bundle.</summary>
+/// <summary>One actual file in a completed required artifact delivery.</summary>
 public sealed record CompositionOutputBundleDeliveredArtifactSummary(
     string Role,
     string? BindingId,

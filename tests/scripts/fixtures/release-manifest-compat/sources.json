@@ -1,0 +1,16 @@
+[
+  {
+    "tag": "v1.2.0",
+    "commit": "3a73620c81107e5e2fea736e3e21f50259718ba0",
+    "sourcePath": "docs/contracts/release-manifest-v1.schema.json",
+    "fixture": "v1.2.0.schema.json",
+    "sha256": "0e060a1d8e5fcd29bd828b6c9561e56f2a28115e519f614f5eb18d1b15f60020"
+  },
+  {
+    "tag": "v1.2.1",
+    "commit": "0cb57b907f1266e96a9341e4a487483e07449ce4",
+    "sourcePath": "docs/contracts/release-manifest-v1.schema.json",
+    "fixture": "v1.2.1.schema.json",
+    "sha256": "0e060a1d8e5fcd29bd828b6c9561e56f2a28115e519f614f5eb18d1b15f60020"
+  }
+]

@@ -9,14 +9,11 @@ internal static partial class UiCompositionRunner
         IReadOnlyList<CtrlRamRegion> regions)
     {
         ArgumentNullException.ThrowIfNull(regions);
-        return
-        [
-            .. regions.Select(region => new CtrlRamRegionViewModel(
-                region.DisplayName,
-                ToRange(region.Start, region.Length),
-                ToLength(region.Length),
-                region.IsMultiChipOnly)),
-        ];
+        return [.. regions.Select(static region =>
+        {
+            (string Label, string Address, string Length) = FormatMemoryRange(new(region.Start, region.Length));
+            return new CtrlRamRegionViewModel(region.DisplayName, Address, Length, region.IsMultiChipOnly);
+        })];
     }
 
     /// <summary>Projects CtrlRAM input slots from an already-read inspection snapshot.</summary>
@@ -37,8 +34,7 @@ internal static partial class UiCompositionRunner
                 slot.RegionGroup,
                 slot.InputRole,
                 compiledSlotId: slot.CompiledSlotId,
-                ctrlRamDescriptionFacts: slot.CtrlRamDescription)),
+                ctrlRamDescriptionFacts: slot.CtrlRamDescription) { UsesOptionalFrame = true }),
         ];
     }
-
 }

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -16,8 +18,8 @@ public sealed class AbMergeLaunchTests
 {
     private static string Fixture(string name)
     {
-        return RepositoryPaths.FromRepositoryRoot(
-            "testdata/golden/canonical/NT51950/ab-merge/boe-d82t80/topology-unscoped/nt51950-ab-boe-d82t80/inputs/" + name);
+        return RepositoryPaths.FromTestData(
+            "golden/canonical/NT51950/ab-merge/boe-d82t80/topology-unscoped/nt51950-ab-boe-d82t80/inputs/" + name);
     }
 
     private static string Dp => Fixture("NT51950TT_Initial Code_BOE_AS172QD0-B00 2560x1600_BOE only_PD fixed pixelonoff_D82_20260616.bin");
@@ -39,9 +41,9 @@ public sealed class AbMergeLaunchTests
         Assert.Equal(ShellPage.Merge, options.Page);
         Assert.Null(options.CtrlRam);
         AbMergeLaunchRequest request = Assert.IsType<AbMergeLaunchRequest>(options.AbMerge);
-        Assert.True(StringComparer.Ordinal.Equals(inline ? Path.GetFullPath("folder with spaces/dp=1.bin") : Dp, request.DpPath), "AB input path must match the selected input.");
-        Assert.True(StringComparer.Ordinal.Equals(inline ? Path.GetFullPath("a.bin") : Tp, request.TpAPath), "AB input path must match the selected input.");
-        Assert.True(StringComparer.Ordinal.Equals(inline ? Path.GetFullPath("b.bin") : Tp, request.TpBPath), "AB input path must match the selected input.");
+        Assert.Equal(inline ? Path.GetFullPath("folder with spaces/dp=1.bin") : Dp, request.DpPath);
+        Assert.Equal(inline ? Path.GetFullPath("a.bin") : Tp, request.TpAPath);
+        Assert.Equal(inline ? Path.GetFullPath("b.bin") : Tp, request.TpBPath);
     }
 
     /// <summary>Partial or conflicting requests cannot fall back to another input workflow.</summary>
@@ -105,7 +107,7 @@ public sealed class AbMergeLaunchTests
         var execution = new NoRunExecution();
         PresentationCompositionServices original = services.Composition;
         services = new(new(original.Capabilities, original.StandardMergeAuthoring, original.AbMergeAuthoring,
-            original.GeneralAuthoring, original.CtrlRamAuthoring,
+            original.GeneralAuthoring, original.SavedRuleAuthoring, original.CtrlRamAuthoring,
             original.FirmwareInspection, original.OutputNaming, execution), services.FileReveal, services.SupportMatrix,
             services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, isolated.LocalFiles, isolated.LocalStateDirectory);
@@ -122,10 +124,9 @@ public sealed class AbMergeLaunchTests
             Assert.Equal(ExperienceIds.AbMerge, shell.Merge.SelectedMergeMode);
             Assert.False(shell.Merge.UseDummyDpForAbMerge);
             Assert.False(shell.Merge.UseSameTpForAbMerge);
-            Assert.True(new[] { Dp, Tp, Tp }.SequenceEqual(new[] { CompositionAddressSpaceIds.DpAbInput,
+            Assert.Equal([Dp, Tp, Tp], new[] { CompositionAddressSpaceIds.DpAbInput,
                 CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput }
-                .Select(id => shell.Merge.AbMergeSlotsByAddressSpace[id].FilePath), StringComparer.Ordinal),
-                "AB input paths must match the selected inputs.");
+                .Select(id => shell.Merge.AbMergeSlotsByAddressSpace[id].FilePath));
             Assert.All(shell.Merge.AbMergeSlots, slot => Assert.NotNull(slot.CurrentInspectionProjection));
             foreach (string id in new[] { CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput })
             {
@@ -141,25 +142,47 @@ public sealed class AbMergeLaunchTests
         finally { await CloseAndFlushAsync(window); }
     }
 
+    private static AbMergeLaunchRequest Nt51929Request()
+    {
+        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
+        string Input(string id)
+        {
+            return CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(golden, id));
+        }
+        return new AbMergeLaunchRequest("NT51929", "single", Input("dp-ab-input"),
+            Input("tp-a-input"), Input("tp-b-input"));
+    }
+
     /// <summary>AB workflows with no visible IC Number selector still load the selected NT51929 files.</summary>
     [Fact]
     public async Task Nt51929HiddenNumberSelectorDoesNotBlockAbStartup()
     {
         using var workspace = TempWorkspace.Create("ab-launch-nt51929");
         MainWindowViewModel shell = CreateShell(workspace);
-        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
-        string Input(string id)
-        {
-            return CanonicalGoldenTestData.ArtifactPath(
-                golden.GetProperty("artifacts").EnumerateArray().Single(artifact =>
-                    artifact.GetProperty("artifactId").GetString() == id));
-        }
-        var request = new AbMergeLaunchRequest("NT51929", "single", Input("dp-ab-input"),
-            Input("tp-a-input"), Input("tp-b-input"));
-        await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
+        await MainWindow.ApplyAbMergeLaunchAsync(shell, Nt51929Request(), TestContext.Current.CancellationToken);
         Assert.Equal(ExperienceIds.AbMerge, shell.Merge.SelectedMergeMode);
         Assert.Equal("NT51929", shell.WorkflowSession.SelectedIc);
         Assert.All(shell.Merge.AbMergeSlots, slot => Assert.True(slot.HasFile));
+    }
+
+    /// <summary>A fixed AB layout reports terminal DP inspection errors before loading either TP.</summary>
+    [Theory]
+    [InlineData(false, InputArtifactInspectionIssueCodes.SourceUnreadable)]
+    [InlineData(true, CompositionIssueCodes.InputAddressSpaceLengthMismatch)]
+    public async Task Nt51929InvalidDpStopsBeforeTpPair(bool truncated, string expectedCode)
+    {
+        using var workspace = TempWorkspace.Create("ab-launch-nt51929-bad-input");
+        MainWindowViewModel shell = CreateShell(workspace);
+        string path = truncated ? workspace.Write("short.bin", new byte[8]) : workspace.PathFor("missing.bin");
+        AbMergeLaunchRequest request = Nt51929Request() with { DpPath = path };
+        await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
+
+        FirmwareSlotViewModel dp = shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput];
+        Assert.Equal(expectedCode, dp.CurrentInspectionProjection?.InputSlotStatus?.InspectionIssueCode);
+        Assert.True(dp.BlocksBuild);
+        Assert.False(shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpAInput].HasFile);
+        Assert.False(shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpBInput].HasFile);
+        Assert.False(shell.Merge.CanBuildMerge);
     }
 
     /// <summary>Read failure stops immediately; an undersized DP stays blocked after pair admission.</summary>
@@ -173,14 +196,20 @@ public sealed class AbMergeLaunchTests
         string path = truncated ? workspace.Write("short.bin", new byte[8]) : workspace.PathFor("missing.bin");
         AbMergeLaunchRequest request = UiLaunchOptions.Parse(Arguments).AbMerge! with { DpPath = path };
         await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
-        Assert.True(StringComparer.Ordinal.Equals(path, shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput].FilePath), "DP input path must be retained.");
-        Assert.True(shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput].BlocksBuild);
+        FirmwareSlotViewModel dp = shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput];
+        Assert.Equal(path, dp.FilePath);
+        Assert.True(dp.BlocksBuild);
         Assert.Equal(truncated, shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpAInput].HasFile);
         Assert.Equal(truncated, shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpBInput].HasFile);
         if (truncated)
         {
-            Assert.False(shell.Merge.CanBuildMerge);
+            Assert.Equal("profile.v2.plan.invalid-view", dp.CurrentInspectionProjection?.InputSlotStatus?.SelectionReadiness.IssueCode);
         }
+        else
+        {
+            Assert.Equal(MemoryInputAvailabilityIssue.InspectionFailed, dp.InputAvailabilityIssue);
+        }
+        Assert.False(shell.Merge.CanBuildMerge);
         Assert.False(shell.Reports.HasLoadedReport);
     }
 
@@ -205,7 +234,7 @@ public sealed class AbMergeLaunchTests
     {
         using var workspace = TempWorkspace.Create("ab-launch-mismatch");
         MainWindowViewModel shell = CreateShell(workspace);
-        string mismatch = workspace.Write("NT51919_flash.bin", GoldenFileIo.ReadAllBytes(Dp));
+        string mismatch = workspace.Write("NT51919_flash.bin", File.ReadAllBytes(Dp));
         AbMergeLaunchRequest request = UiLaunchOptions.Parse(Arguments).AbMerge! with { DpPath = mismatch };
         await MainWindow.ApplyAbMergeLaunchAsync(shell, request, TestContext.Current.CancellationToken);
         Assert.True(shell.WorkflowSession.IsFirmwareIcMismatchModalOpen);
@@ -251,9 +280,12 @@ public sealed class AbMergeLaunchTests
         return PresentationTestHost.PublishCanonicalCatalog(services, ShellViewModelFactory.Create(services, ShellLanguage.English));
     }
 
-    private sealed class NoRunExecution : ICompositionExecution
+    /// <summary>Records and rejects composition execution during startup.</summary>
+    internal sealed class NoRunExecution : ICompositionExecution
     {
+        /// <summary>Gets the number of attempted execution calls.</summary>
         internal int Calls { get; private set; }
+        /// <summary>Records the attempt and fails because startup must not execute.</summary>
         public ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {

@@ -16,25 +16,21 @@ public sealed partial class App : global::Avalonia.Application
 
     internal static PresentationHostServices? HostServices { get; private set; }
 
-    private static Task<ShellPreferenceSnapshot> _startupPreferences =
-        Task.FromResult(ShellPreferenceSnapshot.Default);
+    private static Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> _startupPreferences =
+        Task.FromResult((ShellPreferenceSnapshot.Default, (string?)null));
 
     /// <summary>Sets the dependency graph, UI startup state, and opt-in trace before framework initialization.</summary>
     internal static void SetStartup(
         PresentationHostServices hostServices,
         UiLaunchOptions startupOptions,
         StartupTraceSession startupTrace,
-        Task<ShellPreferenceSnapshot> startupPreferences)
+        Task<(ShellPreferenceSnapshot Snapshot, string? ReadError)> startupPreferences)
     {
-        ArgumentNullException.ThrowIfNull(hostServices);
-        ArgumentNullException.ThrowIfNull(startupOptions);
-        ArgumentNullException.ThrowIfNull(startupTrace);
-        ArgumentNullException.ThrowIfNull(startupPreferences);
-
-        HostServices = hostServices;
-        StartupOptions = startupOptions;
-        StartupTrace = startupTrace;
-        _startupPreferences = startupPreferences;
+        (HostServices, StartupOptions, StartupTrace, _startupPreferences) = (
+            hostServices ?? throw new ArgumentNullException(nameof(hostServices)),
+            startupOptions ?? throw new ArgumentNullException(nameof(startupOptions)),
+            startupTrace ?? throw new ArgumentNullException(nameof(startupTrace)),
+            startupPreferences ?? throw new ArgumentNullException(nameof(startupPreferences)));
     }
 
     /// <summary>Loads the compiled Avalonia XAML for the application.</summary>
@@ -51,13 +47,13 @@ public sealed partial class App : global::Avalonia.Application
         StartupTrace.Mark("framework-initialization.started");
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            ShellPreferenceSnapshot preferences = _startupPreferences.GetAwaiter().GetResult();
+            (ShellPreferenceSnapshot preferences, string? preferencesReadError) = _startupPreferences.GetAwaiter().GetResult();
             StartupTrace.Mark("shell-preferences.loaded");
             var window = new MainWindow(
                 StartupOptions,
                 StartupTrace,
                 HostServices ?? throw new InvalidOperationException("Presentation host services are not configured."),
-                preferences);
+                preferences, preferencesReadError);
             desktop.MainWindow = window;
             if (StartupOptions.CapturePath is not null)
             {

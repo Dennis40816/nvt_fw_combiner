@@ -116,8 +116,8 @@ public sealed record GeneralAuthoringAdmissionResult
 }
 
 /// <summary>
-/// Canonical Application-owned admission seam shared by General Merge, General Replace, CLI,
-/// Saved Rules, memory projection, and compilation adapters.
+/// Canonical Application-owned admission seam shared by General Merge, CLI,
+/// memory projection, and compilation adapters.
 /// </summary>
 public static class GeneralAuthoringAdmission
 {
@@ -127,8 +127,7 @@ public static class GeneralAuthoringAdmission
         IReadOnlyDictionary<string, long> targetAddressSpaceCapacities,
         IEnumerable<GeneralInputResource> inputResources,
         GeneralResourceLimits technicalLimits,
-        GeneralTrustedParentResourcePolicy trustedParent,
-        GeneralSavedRuleResourcePolicy? savedRule)
+        GeneralTrustedParentResourcePolicy trustedParent)
     {
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(targetAddressSpaceCapacities);
@@ -137,42 +136,14 @@ public static class GeneralAuthoringAdmission
 
         GeneralResourceResolutionResult resolution = GeneralResourceLimitResolver.Resolve(
             technicalLimits,
-            trustedParent,
-            savedRule);
+            trustedParent);
         List<GeneralAuthoringAdmissionIssue> issues = [.. resolution.Issues];
-        SavedRuleExecutionIdentity? exactSavedRule = savedRule?.ExecutionIdentity;
-        string? admittedSavedRuleId = savedRule?.RuleId;
-        if (savedRule is not null &&
-            (exactSavedRule is null ||
-             savedRule.Lifecycle is null ||
-             !SavedRuleLifecycle.IsExecutionAuthorized(
-                 exactSavedRule,
-                 savedRule.Lifecycle)))
-        {
-            issues.Add(CreateIssue(
-                GeneralAuthoringIssueCodes.SavedRuleExecutionNotTrustedPublished,
-                savedRule.RuleId,
-                "Saved Rule execution requires the exact approved and evidenced immutable Trusted Catalog publication; an imported or edited Draft cannot Preview or Build."));
-            exactSavedRule = null;
-            admittedSavedRuleId = null;
-        }
-        else if (exactSavedRule is not null &&
-            exactSavedRule.Parent != trustedParent.ParentIdentity)
-        {
-            issues.Add(CreateIssue(
-                GeneralAuthoringIssueCodes.SavedRuleParentMismatch,
-                exactSavedRule.RuleId,
-                "Saved Rule exact Parent identity does not match the independently resolved Trusted Parent."));
-            exactSavedRule = null;
-            admittedSavedRuleId = null;
-        }
 
         GeneralOccupancySegment[] occupancy =
         [
             .. draft.Rows
                 .Select(static row => new GeneralOccupancySegment(
                     row.MappingId,
-                    row.Source.Kind,
                     row.TargetAddressSpaceId,
                     row.TargetRange))
                 .OrderBy(static segment => segment.TargetAddressSpaceId, StringComparer.Ordinal)
@@ -186,8 +157,6 @@ public static class GeneralAuthoringAdmission
             return CreateResult(
                 draft,
                 trustedParent.ParentId,
-                admittedSavedRuleId,
-                exactSavedRule,
                 null,
                 observedResources,
                 occupancy,
@@ -202,8 +171,6 @@ public static class GeneralAuthoringAdmission
         return CreateResult(
             draft,
             trustedParent.ParentId,
-            admittedSavedRuleId,
-            exactSavedRule,
             effective,
             observedResources,
             occupancy,
@@ -222,7 +189,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(CreateIssue(
                     GeneralAuthoringIssueCodes.InputResourceDuplicate,
                     resource.SlotId,
-                    $"General input resource '{resource.SlotId}' is declared more than once.",
+                    $"Customized Merge input resource '{resource.SlotId}' is declared more than once.",
                     slotId: resource.SlotId));
             }
         }
@@ -242,7 +209,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.MappingCountExceeded,
                 "draft",
-                $"General mapping count {draft.Rows.Count} exceeds the effective maximum {limits.MaximumMappingCount}."));
+                $"Customized Merge mapping count {draft.Rows.Count} exceeds the effective maximum {limits.MaximumMappingCount}."));
         }
 
         long totalWriteBytes = 0;
@@ -267,58 +234,11 @@ public static class GeneralAuthoringAdmission
                 issues.Add(CreateIssue(
                     GeneralAuthoringIssueCodes.TargetOutOfBounds,
                     row.MappingId,
-                    $"General mapping '{row.MappingId}' target {FormatRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
+                    $"Customized Merge mapping '{row.MappingId}' target {AuthoringByteRangeCodec.FormatHalfOpenRange(row.TargetRange)} is outside address space '{row.TargetAddressSpaceId}'.",
                     [row.MappingId]));
             }
 
-            if (row.Source.Kind == GeneralMappingSourceKind.FileArtifact)
-            {
-                ValidateFileResource(row, resources, limits, issues);
-            }
-            else
-            {
-                bool parsed = GeneralInlineSourceCodec.TryMeasure(
-                    row.Source.InlineValue,
-                    out long payloadBytes);
-                long requiredBytes = row.Source.Kind == GeneralMappingSourceKind.HexFill
-                    ? row.TargetRange.Length
-                    : Math.Max(row.TargetRange.Length, payloadBytes);
-                if (!parsed)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineHexInvalid,
-                        row.MappingId,
-                        $"General inline mapping '{row.MappingId}' must contain complete hexadecimal byte pairs.",
-                        [row.MappingId]));
-                }
-                else if (requiredBytes > limits.MaximumSafeMaterializationBytes)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineMaterializationExceeded,
-                        row.MappingId,
-                        $"General inline mapping '{row.MappingId}' requires {requiredBytes} bytes, exceeding the safe materialization maximum {limits.MaximumSafeMaterializationBytes}.",
-                        [row.MappingId]));
-                }
-                else if (row.Source.Kind == GeneralMappingSourceKind.HexOverwrite &&
-                         payloadBytes != row.TargetRange.Length)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineOverwriteLengthMismatch,
-                        row.MappingId,
-                        $"General overwrite '{row.MappingId}' supplies {payloadBytes} byte(s) for a {row.TargetRange.Length}-byte target range.",
-                        [row.MappingId]));
-                }
-                else if (row.Source.Kind == GeneralMappingSourceKind.HexFill &&
-                         payloadBytes != 1)
-                {
-                    issues.Add(CreateIssue(
-                        GeneralAuthoringIssueCodes.InlineFillByteInvalid,
-                        row.MappingId,
-                        $"General fill '{row.MappingId}' must contain exactly one hexadecimal byte.",
-                        [row.MappingId]));
-                }
-
-            }
+            ValidateFileResource(row, resources, limits, issues);
         }
 
         if (totalOverflow)
@@ -326,14 +246,14 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.TotalWriteBytesOverflow,
                 "draft",
-                "General total authored write bytes overflowed the supported address size."));
+                "Customized Merge total authored write bytes overflowed the supported address size."));
         }
         else if (totalWriteBytes > limits.MaximumTotalWriteBytes)
         {
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.TotalWriteBytesExceeded,
                 "draft",
-                $"General authored writes total {totalWriteBytes} bytes, exceeding the effective maximum {limits.MaximumTotalWriteBytes}."));
+                $"Customized Merge authored writes total {totalWriteBytes} bytes, exceeding the effective maximum {limits.MaximumTotalWriteBytes}."));
         }
     }
 
@@ -348,7 +268,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.InputResourceMissing,
                 row.MappingId,
-                $"General file mapping '{row.MappingId}' has no observed input resource.",
+                $"Customized Merge file mapping '{row.MappingId}' has no observed input resource.",
                 [row.MappingId],
                 slotId: row.MappingId));
             return;
@@ -359,7 +279,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.FileSizeExceeded,
                 row.MappingId,
-                $"General input '{row.MappingId}' is {resource.LengthBytes} bytes, exceeding the effective whole-file maximum {limits.MaximumFileBytes}.",
+                $"Customized Merge input '{row.MappingId}' is {resource.LengthBytes} bytes, exceeding the effective whole-file maximum {limits.MaximumFileBytes}.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -369,7 +289,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.SourceOutOfBounds,
                 row.MappingId,
-                $"General mapping '{row.MappingId}' source {FormatRange(row.SourceRange)} exceeds its {resource.LengthBytes}-byte input.",
+                $"Customized Merge mapping '{row.MappingId}' source {AuthoringByteRangeCodec.FormatHalfOpenRange(row.SourceRange)} exceeds its {resource.LengthBytes}-byte input.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -381,7 +301,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.TrustedParentSlotMissing,
                 row.MappingId,
-                $"The exact Trusted Parent does not declare General input slot '{row.MappingId}'.",
+                $"The exact Trusted Parent does not declare Customized Merge input slot '{row.MappingId}'.",
                 [row.MappingId],
                 slotId: row.MappingId));
             return;
@@ -392,7 +312,7 @@ public static class GeneralAuthoringAdmission
             issues.Add(CreateIssue(
                 GeneralAuthoringIssueCodes.SlotLengthRejected,
                 row.MappingId,
-                $"General input '{row.MappingId}' length {resource.LengthBytes} is outside its resolved slot admission.",
+                $"Customized Merge input '{row.MappingId}' length {resource.LengthBytes} is outside its resolved slot admission.",
                 [row.MappingId],
                 slotId: row.MappingId));
         }
@@ -436,7 +356,7 @@ public static class GeneralAuthoringAdmission
                 issues.Add(new GeneralAuthoringAdmissionIssue(
                     GeneralAuthoringIssueCodes.TargetIntersection,
                     $"{GeneralAuthoringIssueCodes.TargetIntersection}:{identity}",
-                    $"General mappings '{ids[0]}' and '{ids[1]}' intersect in '{left.TargetAddressSpaceId}' at {FormatRange(exact)}.",
+                    $"Customized Merge mappings '{ids[0]}' and '{ids[1]}' intersect in '{left.TargetAddressSpaceId}' at {AuthoringByteRangeCodec.FormatHalfOpenRange(exact)}.",
                     ids,
                     exact));
             }
@@ -461,8 +381,6 @@ public static class GeneralAuthoringAdmission
     private static GeneralAuthoringAdmissionResult CreateResult(
         GeneralMappingDraftState draft,
         string trustedParentId,
-        string? savedRuleId,
-        SavedRuleExecutionIdentity? savedRule,
         GeneralResourceLimits? effectiveLimits,
         IEnumerable<GeneralInputResource> inputResources,
         GeneralOccupancySegment[] occupancy,
@@ -478,17 +396,11 @@ public static class GeneralAuthoringAdmission
         return new GeneralAuthoringAdmissionResult(
             draft,
             trustedParentId,
-            savedRuleId,
+            savedRuleId: null,
             effectiveLimits,
             inputResources,
             Array.AsReadOnly(occupancy),
-            Array.AsReadOnly(orderedIssues),
-            savedRule);
-    }
-
-    private static string FormatRange(ByteRange range)
-    {
-        return $"[0x{range.Start:X}, 0x{range.EndExclusive:X})";
+            Array.AsReadOnly(orderedIssues));
     }
 }
 
@@ -496,7 +408,7 @@ public static class GeneralAuthoringAdmission
 /// Path-free immutable General admission provenance carried by reports and
 /// Preview/Build identity.
 /// </summary>
-public sealed record GeneralAuthoringAdmissionSummary
+public sealed partial record GeneralAuthoringAdmissionSummary
 {
     private readonly GeneralOccupancySegment[] _occupancySegments;
     private readonly GeneralAuthoringAdmissionIssue[] _issues;
@@ -510,7 +422,8 @@ public sealed record GeneralAuthoringAdmissionSummary
         IEnumerable<GeneralInputResource> inputResources,
         IEnumerable<GeneralOccupancySegment> occupancySegments,
         IEnumerable<GeneralAuthoringAdmissionIssue> issues,
-        SavedRuleExecutionIdentity? savedRule = null)
+        SavedRuleExecutionIdentity? savedRule = null,
+        SavedRuleParentIdentity? executingParent = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(trustedParentId);
         ArgumentNullException.ThrowIfNull(occupancySegments);
@@ -529,6 +442,7 @@ public sealed record GeneralAuthoringAdmissionSummary
         }
 
         SavedRule = savedRule;
+        ExecutingParent = executingParent;
         EffectiveLimits = effectiveLimits;
         _inputResources = [.. inputResources];
         _occupancySegments = [.. occupancySegments];

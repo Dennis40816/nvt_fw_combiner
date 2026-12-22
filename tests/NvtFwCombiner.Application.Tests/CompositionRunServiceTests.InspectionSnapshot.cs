@@ -21,8 +21,8 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateMultiReferenceReplaceRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultiReferenceReplaceRequest(), build: false,
             CancellationToken.None);
 
         CompositionRunInspectionSnapshot snapshot = Assert.IsType<CompositionRunInspectionSnapshot>(
@@ -30,19 +30,19 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal("run-multi-reference-replace", snapshot.RunId);
         Assert.Equal("output-image", snapshot.OutputSpaceId);
         Assert.Equal("output-reference", snapshot.ReferenceSpaceId);
-        GoldenAssert.AssertHashEqualsGolden(result.Report.Output.Sha256, snapshot.OutputSha256, "SHA-256");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x20, 0x30, 0x40], snapshot.ReferenceBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x99, 0x30, 0x40], snapshot.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(result.OutputBytes.ToArray(), snapshot.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(result.Report.Output.Sha256, snapshot.OutputSha256);
+        Assert.Equal([0x10, 0x20, 0x30, 0x40], snapshot.ReferenceBytes.ToArray());
+        Assert.Equal([0x10, 0x99, 0x30, 0x40], snapshot.OutputBytes.ToArray());
+        Assert.Equal(result.OutputBytes.ToArray(), snapshot.OutputBytes.ToArray());
         Assert.True(MemoryMarshal.TryGetArray(result.OutputBytes, out ArraySegment<byte> resultOutput));
         Assert.True(MemoryMarshal.TryGetArray(snapshot.OutputBytes, out ArraySegment<byte> inspectionOutput));
         Assert.True(MemoryMarshal.TryGetArray(snapshot.ReferenceBytes, out ArraySegment<byte> inspectionReference));
-        Assert.True(ReferenceEquals(resultOutput.Array, inspectionOutput.Array), "Expected firmware buffer ownership.");
-        Assert.True(!ReferenceEquals(selectedReference, inspectionReference.Array), "Expected firmware buffer ownership.");
+        Assert.Same(resultOutput.Array, inspectionOutput.Array);
+        Assert.NotSame(selectedReference, inspectionReference.Array);
 
         selectedReference.AsSpan().Fill(0xFF);
         nonOutputReference.AsSpan().Fill(0xEE);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x20, 0x30, 0x40], snapshot.ReferenceBytes.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0x20, 0x30, 0x40], snapshot.ReferenceBytes.ToArray());
     }
 
     /// <summary>Verifies Merge and Replace executions without an output do not claim complete inspection bytes.</summary>
@@ -50,13 +50,13 @@ public sealed partial class CompositionRunServiceTests
     public async Task InspectionSnapshotIsAbsentWithoutCompletedReplaceExecution()
     {
         CompositionRunService mergeService = CreateService(out _);
-        CompositionRunResult merge = await mergeService.PreviewAsync(CreateRequest(), CancellationToken.None);
+        CompositionRunResult merge = await mergeService.PreviewOrBuildAsync(CreateRequest(), build: false, CancellationToken.None);
 
         var failedReplaceService = new CompositionRunService(
             new FakeArtifactReader([]),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
-        CompositionRunResult failedReplace = await failedReplaceService.PreviewAsync(
-            CreateDpReplaceRequest("51923"),
+        CompositionRunResult failedReplace = await failedReplaceService.PreviewOrBuildAsync(
+            CreateDpReplaceRequest("51923"), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, merge.Status);
@@ -79,18 +79,18 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp]),
             writer);
 
-        CompositionRunResult result = await service.BuildAsync(
-            CreateMultiReferenceReplaceRequest(),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateMultiReferenceReplaceRequest(), build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.True(writer.WasCalled);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x99, 0x30, 0x40], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0x99, 0x30, 0x40], result.OutputBytes.ToArray());
         CompositionRunInspectionSnapshot inspection = Assert.IsType<CompositionRunInspectionSnapshot>(
             result.InspectionSnapshot);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x20, 0x30, 0x40], inspection.ReferenceBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0x99, 0x30, 0x40], inspection.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(result.Report.Output.Sha256, inspection.OutputSha256, "SHA-256");
+        Assert.Equal([0x10, 0x20, 0x30, 0x40], inspection.ReferenceBytes.ToArray());
+        Assert.Equal([0x10, 0x99, 0x30, 0x40], inspection.OutputBytes.ToArray());
+        Assert.Equal(result.Report.Output.Sha256, inspection.OutputSha256);
         Assert.Empty(result.Report.Issues);
     }
 }

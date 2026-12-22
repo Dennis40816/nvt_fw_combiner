@@ -76,6 +76,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             _structuresByMap.Add(map.MapId, Array.AsReadOnly(structures));
         }
 
+        ValidateCommonFirmwareVersionMetadata();
+
         DomainInvariant.Reject(
             _metadataSets.Any(set => !referencedMetadataSetIds.Contains(set.MetadataSetId)),
             "Normalized family resolution definitions cannot contain unreferenced metadata sets.",
@@ -134,11 +136,14 @@ public sealed partial class FirmwareFamilyResolutionDefinition
     /// </summary>
     public FirmwareNvtEndFlagResolution ResolveNvtEndFlag(string mapId)
     {
-        return FirmwareNvtEndFlag.FromStructures(GetStructuresForMap(mapId)) is { } endFlag
-            ? FirmwareNvtEndFlagResolution.Declared(endFlag)
-            : FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Contains(FamilyId)
-                ? FirmwareNvtEndFlagResolution.LegacyCompatibility
-                : FirmwareNvtEndFlagResolution.Unresolved;
+        return _imageMaps.First(map => map.MapId == mapId).NvtEndFlagRule is not null
+            ? FirmwareNvtEndFlagResolution.Unresolved
+            : FirmwareNvtEndFlag.FromStructures(GetStructuresForMap(mapId),
+                _imageMaps.First(map => map.MapId == mapId)) is { } endFlag
+                ? FirmwareNvtEndFlagResolution.Declared(endFlag)
+                : FirmwareNvtEndFlagMigration.LegacyCompatibilityFamilyIds.Contains(FamilyId)
+                    ? FirmwareNvtEndFlagResolution.LegacyCompatibility
+                    : FirmwareNvtEndFlagResolution.Unresolved;
     }
 
     /// <summary>Resolves a structure only through metadata sets selected by the candidate map.</summary>
@@ -170,6 +175,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             StringComparer.Ordinal,
             requireValue: true);
 
+        ValidateCommonFirmwareVersionSlots(snapshot);
         Array.Sort(snapshot, static (left, right) => StringComparer.Ordinal.Compare(left.MapId, right.MapId));
         return snapshot;
     }
@@ -206,8 +212,6 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 binding.DirectSourceKey,
                 nameof(capabilityBindings));
             DomainInvariant.Reject(
-                binding.EffectiveKey.FactKind != FirmwareFactKind.Capability ||
-                binding.DirectSourceKey.FactKind != FirmwareFactKind.Capability ||
                 !effectiveMap.Applicability.MemberIds.Contains(binding.EffectiveKey.MemberId, StringComparer.Ordinal) ||
                 !directSourceMap.Applicability.MemberIds.Contains(binding.DirectSourceKey.MemberId, StringComparer.Ordinal),
                 "Capability bindings must use a member selected by their effective map.", nameof(capabilityBindings));
@@ -368,26 +372,6 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             ValidateLocator(map, structure, structuresById);
         }
         ValidateMetadataDependencyGraph(map, structuresById);
-
-        foreach (FirmwareMetadataPredicate predicate in map.Applicability.MetadataPredicates)
-        {
-            DomainInvariant.Reject(
-                !structuresById.TryGetValue(
-                    predicate.MetadataStructureId,
-                    out FirmwareMetadataStructure? structure),
-                $"Image map '{map.MapId}' predicate references an unselected metadata structure '{predicate.MetadataStructureId}'.",
-                nameof(map));
-
-            FirmwareMetadataField? field = structure.Fields.FirstOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.FieldId, predicate.FieldId)) ?? throw new ArgumentException(
-                    $"Image map '{map.MapId}' predicate references unknown field '{predicate.FieldId}' " +
-                    $"in structure '{structure.StructureId}'.",
-                    nameof(map));
-            DomainInvariant.Reject(
-                predicate.ExpectedValues.Any(value => !field.CanRepresent(value)),
-                $"Image map '{map.MapId}' predicate value is not representable by '{structure.StructureId}.{field.FieldId}'.",
-                nameof(map));
-        }
     }
 
     private static void ValidateLocator(

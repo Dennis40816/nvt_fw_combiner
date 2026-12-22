@@ -67,6 +67,7 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
                 Button cancel = modal.FindControl<Button>("CancelButton")!;
                 Button delete = modal.FindControl<Button>("DeleteButton")!;
                 Assert.Same(cancel, window.FocusManager!.GetFocusedElement());
+                Assert.DoesNotContain(":focus-visible", cancel.Classes);
 
                 bool? ctrlTabHandled = null;
                 void ObserveCtrlTab(object? sender, KeyEventArgs args)
@@ -101,6 +102,7 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
                 Assert.False(shell.Reports.IsHistoryDeleteConfirmationOpen);
                 Assert.True(shell.Reports.IsReportHistoryViewOpen);
                 Assert.Same(trigger, window.FocusManager.GetFocusedElement());
+                Assert.Contains(":focus-visible", trigger.Classes);
                 Assert.Equal(history, shell.Reports.ExportReportHistory());
                 Assert.Equal(report, shell.Reports.LoadedReportJson);
             }
@@ -108,6 +110,67 @@ public sealed class ReportHistoryDeleteConfirmationModalTabTests
         finally
         {
             await CloseAndFlushAsync(window);
+        }
+    }
+
+    /// <summary>Confirmation shows existing date, type and IC instead of internal titles in both languages and themes.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false, "complete")]
+    [InlineData(true, false, "complete")]
+    [InlineData(false, true, "complete")]
+    [InlineData(true, true, "complete")]
+    [InlineData(false, false, "incomplete")]
+    [InlineData(true, false, "incomplete")]
+    [InlineData(false, true, "incomplete")]
+    [InlineData(true, true, "incomplete")]
+    [InlineData(false, false, "error")]
+    [InlineData(true, false, "error")]
+    [InlineData(false, true, "error")]
+    [InlineData(true, true, "error")]
+    public async Task ConfirmationShowsReportFactsBeforeDeletion(bool chinese, bool dark, string kind)
+    {
+        using var workspace = TempWorkspace.Create("history-confirmation-content");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, 980, 640, dark, chinese);
+        ReportPresentationViewModel reports = host.Shell.Reports;
+        if (kind == "error")
+        {
+            reports.LoadReportError("unreadable.json", "The report source is unavailable.");
+        }
+        else
+        {
+            reports.LoadReportJson(kind == "incomplete" ? "{}" :
+                ReportJsonSamples.Succeeded(experienceId: "customized-merge"), "report.json");
+        }
+        host.Shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+        ReportHistoryEntryViewModel entry = reports.ReportHistoryEntries[0];
+        reports.RequestReportHistoryDeletionCommand.Execute(entry);
+        host.Render();
+        host.Capture($"report-delete-{kind}-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+
+        for (int language = 0; language < 3; language++)
+        {
+            bool translatedChinese = language == 1 ? !chinese : chinese;
+            if (language > 0)
+            {
+                host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
+                await (reports.RelocalizationTask ?? Task.CompletedTask);
+                host.Render();
+            }
+            ReportHistoryDeleteConfirmationModal modal = host.Window.GetVisualDescendants()
+                .OfType<ReportHistoryDeleteConfirmationModal>().Single(control => control.IsEffectivelyVisible);
+            string[] visible = [.. modal.GetVisualDescendants().OfType<TextBlock>()
+                .Where(block => block.IsEffectivelyVisible).Select(block => block.Text ?? string.Empty)];
+            // Previously the modal had only sequence and raw title; all of these fact and guidance checks fail.
+            Assert.Contains(translatedChinese ? "請核對此報告的日期、類型與 IC，再移除歷史紀錄。"
+                : "Review this report's date, type, and IC before removing its history entry.", visible);
+            ReportHistoryEntryViewModel current = reports.ReportHistoryEntries[0];
+            Assert.Contains(current.RunDate, visible);
+            Assert.Contains(current.RunType, visible);
+            Assert.Contains(current.Ic, visible);
+            Assert.DoesNotContain(entry.Title, visible);
+            // Preservation: the dialog still enters on Cancel and exposes the same two actions.
+            Assert.True(modal.FindControl<Button>("CancelButton")!.IsFocused);
+            Assert.Equal(translatedChinese ? "刪除" : "Delete", modal.FindControl<Button>("DeleteButton")!.Content);
         }
     }
 

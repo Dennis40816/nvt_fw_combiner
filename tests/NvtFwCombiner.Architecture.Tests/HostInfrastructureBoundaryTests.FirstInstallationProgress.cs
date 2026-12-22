@@ -10,15 +10,9 @@ public sealed partial class HostInfrastructureBoundaryTests
         string contract = ReadText(
             "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedFirstInstallationContracts.cs");
         string setup = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Application/VersionManagement/ManagedInstallationSetup.cs");
-        string installation = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.Installation.cs");
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedFirstInstallationExperience.cs");
         string materializer = ReadText(
             "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedFirstInstallationRootMaterializer.cs");
-        string repository = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/FileSystemManagedVersionRepository.cs");
-        string archive = ReadText(
-            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/BoundedArchiveReader.cs");
         string launcher = ReadText(
             "src/NvtFwCombiner.DistributionLauncher/LauncherWindow.axaml.cs");
         string launcherXaml = ReadText(
@@ -26,30 +20,36 @@ public sealed partial class HostInfrastructureBoundaryTests
 
         AssertContainsAll(
             contract,
-            "public enum ManagedFirstInstallationProgressStage",
-            "public readonly record struct ManagedFirstInstallationProgress",
-            "public int? Percent =>",
+            "using Nvt.Core.Launcher.Setup;",
+            "public interface IManagedFirstInstallationExperience",
             "IProgress<ManagedFirstInstallationProgress>? progress");
         AssertContainsAll(
             setup,
-            "new NonThrowingProgress(progress)",
-            "ManagedFirstInstallationProgressStage.RevalidatingSource",
-            "ManagedFirstInstallationProgressStage.FinalizingInstallation",
-            "ManagedFirstInstallationProgressStage.StartingApplication");
-        AssertContainsAll(
-            installation,
-            "new MeasuredFirstInstallationStageProgress(progress, stage)",
-            "ManagedFirstInstallationProgressStage.ReadingPackage",
-            "ManagedFirstInstallationProgressStage.VerifyingPackage",
-            "ManagedFirstInstallationProgressStage.InstallingPackage",
-            "ManagedFirstInstallationProgressStage.VerifyingInstallation",
-            "percent <= _lastPercent");
-        AssertContainsAll(repository, "progress?.Invoke(0, stream.Length)", "progress?.Invoke(completed, stream.Length)");
-        Assert.Contains("bytesTransferred?.Invoke(read)", archive, StringComparison.Ordinal);
+            "S.ManagedFirstInstallationExperience _experience",
+            "_experience.PrepareAsync(",
+            "_experience.InstallAndLaunchAsync(",
+            "return _experience.InstallAndLaunchAsync(plan, progress, cancellationToken)");
         AssertContainsAll(
             materializer,
-            "ManagedFirstInstallationProgressStage.FinalizingInstallation",
-            "var seedStore = new JsonVersionManagerStateStore(");
+            "_materializer.MaterializeAsync(",
+            "payload, candidate, seed, progress, cancellationToken)",
+            "CoreExperienceDependencies.CreateSeedStore");
+        string dependencies = ReadText(
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.cs");
+        AssertContainsAll(dependencies, "new JsonVersionManagerStateStore(path, allowUnboundSeedTemplate: true)");
+        AssertDoesNotContainAny(ReadProductionSources(),
+            "enum FreshInstallationCandidateIssue", "record FreshInstallationCandidateIdentity",
+            "record FreshInstallationCandidate", "record FreshInstallationCandidateResult",
+            "interface IFreshInstallationCandidateSource", "enum ManagedFirstInstallationMaterializationIssue",
+            "enum ManagedFirstInstallationTransactionIssue", "interface IManagedPromotedFirstInstallation",
+            "record ManagedFirstInstallationMaterializationResult", "enum ManagedFirstInstallationProgressStage",
+            "record struct ManagedFirstInstallationProgress", "interface IManagedFirstInstallationRootMaterializer",
+            "enum ManagedFirstInstallationOutcome", "class ManagedFirstInstallationPlan",
+            "record ManagedFirstInstallationPlanResult", "enum ManagedFirstInstallationLaunchStage",
+            "enum ManagedFirstInstallationLaunchIssue", "record ManagedFirstInstallationLaunchFailure",
+            "record ManagedFirstInstallationResult");
+        Assert.False(File.Exists(Path.Combine(Root.FullName,
+            "src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/CoreExperienceDependencies.FirstInstallation.cs")));
         AssertContainsAll(
             launcher,
             "new Progress<ManagedFirstInstallationProgress>(PresentOperationProgressSafely)",
@@ -63,6 +63,5 @@ public sealed partial class HostInfrastructureBoundaryTests
             "x:Name=\"OperationProgressText\"",
             "AutomationProperties.LiveSetting=\"Polite\"",
             "x:Name=\"OperationProgressBar\"");
-        Assert.Equal(1, CountOccurrences(installation, "actualPackageHash = await HashAsync("));
     }
 }

@@ -17,9 +17,8 @@ internal sealed partial class MergePresentationViewModel
     private readonly Dictionary<string, FirmwareSlotViewModel> _abMergeSlotsByAddressSpace = new(StringComparer.Ordinal);
     private readonly AuthoringSessionState _standardMergeSession = new(ExperienceIds.StandardMerge);
     private readonly AuthoringSessionState _abMergeSession = new(ExperienceIds.AbMerge);
-    private readonly AuthoringSessionState _generalMergeSession = new(ExperienceIds.GeneralMerge);
+    private AuthoringSessionState _generalMergeSession = new(ExperienceIds.GeneralMerge);
     private readonly ObservableCollection<string> _mergeModeChoices = [];
-    private readonly ObservableCollection<string> _visibleMergeModeChoices = [];
     private string? _abMergeTopologyChoicesIcId;
     private readonly MergeStateBindings _stateBindings;
     internal FirmwareSlotViewModel MergeDpSlot { get; } = new(
@@ -41,22 +40,7 @@ internal sealed partial class MergePresentationViewModel
         FirmwareSlotKind.Dp,
         isOptional: true,
         addressSpaceId: CompositionAddressSpaceIds.LdcInput);
-    internal IEnumerable<FirmwareSlotViewModel> StandardMergeSlots
-    {
-        get
-        {
-            yield return MergeDpSlot;
-            yield return MergeTpSlot;
-            yield return MergeLdcSlot;
-        }
-    }
-
-    internal bool IsStandardMergeSlot(FirmwareSlotViewModel slot)
-    {
-        return ReferenceEquals(slot, MergeDpSlot) ||
-            ReferenceEquals(slot, MergeTpSlot) ||
-            ReferenceEquals(slot, MergeLdcSlot);
-    }
+    internal IReadOnlyList<FirmwareSlotViewModel> StandardMergeSlots => field ??= [MergeDpSlot, MergeTpSlot, MergeLdcSlot];
 
     private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
     {
@@ -79,15 +63,35 @@ internal sealed partial class MergePresentationViewModel
         return state;
     }
 
-    internal CompositionRunContext CaptureRunContext(string mode, bool build = false)
+    public CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
+        HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedMergeMode)
+            ? _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
+                (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot?.SelectedRouteId)
+            : null;
+
+    public WorkflowEvidenceBadge ModeEvidence => WorkflowEvidenceBadge.From(SelectedMergeWorkflowReadiness, Text);
+    public bool IsSelectedMergeUnverified => VerificationText.IsUnverified(SelectedMergeWorkflowReadiness);
+    public string OutputVerificationNotice => VerificationText.OutputNotice(Text, SelectedMergeWorkflowReadiness);
+
+    internal ActiveSessionSnapshot? CurrentIssueSession =>
+        GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot is { } snapshot &&
+        HasSelectedIc && snapshot.SelectedIc == SelectedIc
+            ? snapshot : null;
+
+    private AuthoringSessionState? GetAuthoringSession(string mode)
     {
-        AuthoringSessionState? session = mode switch
+        return mode switch
         {
             NormalMergeMode => _standardMergeSession,
             AbCodeMergeMode => _abMergeSession,
             GeneralMergeMode => _generalMergeSession,
             _ => null,
         };
+    }
+
+    internal CompositionRunContext CaptureRunContext(string mode, bool build = false)
+    {
+        AuthoringSessionState? session = GetAuthoringSession(mode);
         ActiveSessionSnapshot? snapshot = session?.CurrentSnapshot;
         return new CompositionRunContext(
             GetRunState(mode), mode, SelectedIc, SelectedNumber,
@@ -97,32 +101,22 @@ internal sealed partial class MergePresentationViewModel
                 build ? AuthoringDerivedResultKind.Build : AuthoringDerivedResultKind.Preview));
     }
 
-    private int _generalMergeMappingCounter;
     private string _selectedMergeMode = NormalMergeMode;
     private bool _isApplyingGeneralMergeInitializer;
     private string? _catalogReconciliationPreviousMode;
 
     public IReadOnlyList<string> MergeModeChoices => _mergeModeChoices;
 
-    public IReadOnlyList<string> VisibleMergeModeChoices => _visibleMergeModeChoices;
-
     public PlanningCardText MergePreview => Text.MergePreview;
 
-    public ObservableCollection<FirmwareSlotViewModel> MergeSlots { get; } = [];
+    private readonly ResettableObservableCollection<FirmwareSlotViewModel> _mergeSlots = [];
+    public ObservableCollection<FirmwareSlotViewModel> MergeSlots => _mergeSlots;
 
-    public ObservableCollection<CapabilityTopologyChoice> AbMergeTopologyChoices { get; } = [];
+    public ResettableObservableCollection<CapabilityTopologyChoice> AbMergeTopologyChoices { get; } = [];
 
-    public ObservableCollection<MemoryMapRowViewModel> MergeMemoryRows { get; } = [];
-
-    public ResettableObservableCollection<MemoryCoverageSegmentViewModel> MergeCoverageSegments { get; } = [];
-
-    public ObservableCollection<MemoryCoverageSegmentViewModel> MergeCoverageRows { get; } = [];
+    public OutputLayoutPresentationViewModel OutputLayout { get; } = new();
 
     public ObservableCollection<GeneralMergeMappingViewModel> GeneralMergeMappings { get; } = [];
-
-    public string MergeMemoryRangeLabel { get; private set; } = string.Empty;
-    public string MergeStartAddress => MemoryCoverageBarProjection.OuterAddresses(MergeCoverageSegments).Start;
-    public string MergeEndAddress => MemoryCoverageBarProjection.OuterAddresses(MergeCoverageSegments).End;
 
     public string SelectedMergeMode
     {
@@ -131,13 +125,11 @@ internal sealed partial class MergePresentationViewModel
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MergeMemoryRangeLabel))]
     [NotifyPropertyChangedFor(nameof(MergeReadinessStatus))]
     [NotifyPropertyChangedFor(nameof(CanBuildMerge))]
     public partial string GeneralMergeOutputLength { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MergeMemoryRangeLabel))]
     [NotifyPropertyChangedFor(nameof(MergeReadinessStatus))]
     [NotifyPropertyChangedFor(nameof(CanBuildMerge))]
     public partial string GeneralMergeOutputFillByte { get; set; } = string.Empty;
@@ -172,6 +164,9 @@ internal sealed partial class MergePresentationViewModel
         _ => StandardMergeOutputFileName,
     };
 
+    /// <summary>Only a nonempty name with every naming token resolved is shown.</summary>
+    public bool HasResolvedMergeOutputFileName => !string.IsNullOrEmpty(MergeOutputFileName) && !MergeOutputFileName.Contains('{');
+
     private string ResolveAcceptedOutputFileName(
         ActiveSessionSnapshot? session,
         string fallback)
@@ -181,11 +176,6 @@ internal sealed partial class MergePresentationViewModel
             : session?.ExactCapability?.CompiledComposition.V2Details
                 .OutputNamingRequirement.FileNameTemplate ?? fallback;
     }
-
-    public string MergeMemorySummary => Text.GetMergeMemorySummary(
-        SelectedMergeMode,
-        IsStandardMergeSupported,
-        GeneralMergeMappings.Any(mapping => mapping.HasFile));
 
     public string StandardMergeSupportSummary => Text.GetStandardMergeSupportSummary(
         SelectedIc,
@@ -219,34 +209,24 @@ internal sealed partial class MergePresentationViewModel
                 IsAbMergeSupported,
                 MergeSlots.Count(static slot => slot.HasFile),
                 MergeSlots.Count,
-                MergeSlots.Count(static slot => slot.IsInputInspectionBlocking),
+                MergeIssuePresentationViewModel.CountInputErrors(
+                    MergeSlots, Issues.Projection.Model).Errors,
                 MergeSlots.Count(static slot => slot.IsInputInspectionWarning),
                 _abMergeBindingsByAddressSpace.ContainsKey(CompositionAddressSpaceIds.DpAbInput))
+            : !IsGeneralMergeModeSelected && Issues.Projection.Model is { ErrorCount: > 0 } issues
+                ? Text.FormatBlockedByInputIssues(issues.ErrorCount)
             : Text.GetMergeReadinessStatus(
-                SelectedMergeMode,
-                SelectedIc,
-                GetRequiredStandardMergeSlotLabels(),
-                IsStandardMergeSupported,
-                GeneralMergeMappings.Count(mapping => mapping.HasFile));
+                SelectedMergeMode, SelectedIc, GetRequiredStandardMergeSlotLabels(),
+                IsStandardMergeSupported, GeneralMergeMappings.Count(mapping => mapping.HasFile));
 
     public bool CanBuildMerge => CanRunMerge();
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
-    public CapabilityActionAvailability BuildAvailability => SelectedMergeMode switch
-    {
-        GeneralMergeMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _generalMergeSession.CurrentSnapshot,
-            GeneralMergeMode,
-            _generalMergeActionReadiness),
-        AbCodeMergeMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _abMergeSession.CurrentSnapshot,
-            AbCodeMergeMode,
-            _abMergeActionReadiness),
-        _ => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _standardMergeSession.CurrentSnapshot,
-            NormalMergeMode),
-    };
+    public CapabilityActionAvailability BuildAvailability => CapabilityActionReadinessResolver.ResolveBuildAvailability(
+        (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot,
+        IsGeneralMergeModeSelected ? GeneralMergeMode : IsAbCodeMergeModeSelected ? AbCodeMergeMode : NormalMergeMode,
+        IsGeneralMergeModeSelected ? _generalMergeActionReadiness : IsAbCodeMergeModeSelected ? _abMergeActionReadiness : null);
 
     public IRelayCommand AddGeneralMergeMappingCommand { get; }
 
@@ -277,7 +257,7 @@ internal sealed partial class MergePresentationViewModel
         CompositionRunWork run,
         Action<string, string> loadErrorReport)
     {
-        return _stateBindings.RunCompositionAsync(context, build, run, loadErrorReport);
+        return Issues.RunCompositionAsync(_stateBindings.RunCompositionAsync, context, build, run, loadErrorReport);
     }
 
     internal void SelectMergeMode(string mode)
@@ -288,7 +268,7 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        InspectionLifecycles[_selectedMergeMode].Invalidate();
+        InvalidateAuthoringSessions(_selectedMergeMode, inspectionOnly: true);
         _selectedMergeMode = mode;
         _stateBindings.PublishAcceptedModeContext();
         _stateBindings.RefreshNumberChoices();
@@ -306,7 +286,7 @@ internal sealed partial class MergePresentationViewModel
             _ = _stateBindings.RefreshSelectedFirmwareInspections();
         }
 
-        PrepareMergeMemoryMapState();
+        RefreshMergeMemoryMapState();
         PublishAcceptedModeContext();
         RefreshCommandState();
     }
@@ -314,8 +294,7 @@ internal sealed partial class MergePresentationViewModel
     internal bool StageAuthorableModeForCatalogReconciliation(
         Func<string, bool> isAuthorable)
     {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        string nextMode = ResolveAuthorableModeForCatalogReconciliation(isAuthorable);
+        string nextMode = WorkflowSelectorProjection.Mode(ShellPage.Merge, _selectedMergeMode, isAuthorable);
         if (string.Equals(_selectedMergeMode, nextMode, StringComparison.Ordinal))
         {
             return false;
@@ -324,17 +303,6 @@ internal sealed partial class MergePresentationViewModel
         _catalogReconciliationPreviousMode = _selectedMergeMode;
         _selectedMergeMode = nextMode;
         return true;
-    }
-
-    internal string ResolveAuthorableModeForCatalogReconciliation(
-        Func<string, bool> isAuthorable)
-    {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        return !string.IsNullOrWhiteSpace(_selectedMergeMode) &&
-            isAuthorable(_selectedMergeMode)
-            ? _selectedMergeMode
-            : WorkflowPageModeCatalog.ForPage(ShellPage.Merge)
-                .FirstOrDefault(isAuthorable) ?? string.Empty;
     }
 
     internal bool StageModeForWorkflowNavigation(string mode, bool isAuthorable)
@@ -360,7 +328,7 @@ internal sealed partial class MergePresentationViewModel
     {
         if (!string.IsNullOrWhiteSpace(previousMode))
         {
-            InspectionLifecycles[previousMode].Invalidate();
+            InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
         }
         PublishCatalogReconciledMergeMode();
     }
@@ -372,8 +340,12 @@ internal sealed partial class MergePresentationViewModel
 
     internal void RefreshContextState()
     {
+        if (_ruleIc is not null && _ruleIc != SelectedIc)
+        {
+            SetCurrentRule(null, null);
+        }
         RefreshMergeSlotRequirements();
-        PrepareMergeMemoryMapState();
+        RefreshMergeMemoryMapState();
         PublishFullContext();
     }
 
@@ -399,7 +371,7 @@ internal sealed partial class MergePresentationViewModel
         {
             if (previousMode.Length > 0)
             {
-                InspectionLifecycles[previousMode].Invalidate();
+                InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
             }
             _catalogReconciliationPreviousMode = null;
         }
@@ -414,14 +386,17 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(IsNormalMergeModeSelected));
         OnPropertyChanged(nameof(IsGeneralMergeModeSelected));
         OnPropertyChanged(nameof(IsAbCodeMergeModeSelected));
+        OnPropertyChanged(nameof(IsSelectedMergeUnverified));
+        OnPropertyChanged(nameof(OutputVerificationNotice));
+        OnPropertyChanged(nameof(ModeEvidence));
         OnPropertyChanged(nameof(StandardMergeSupportSummary));
         OnPropertyChanged(nameof(MergePreview));
         OnPropertyChanged(nameof(StandardMergeOutputFileName));
         OnPropertyChanged(nameof(GeneralMergeOutputFileName));
         OnPropertyChanged(nameof(MergeOutputFileName));
+        OnPropertyChanged(nameof(HasResolvedMergeOutputFileName));
         OnPropertyChanged(nameof(AbMergeOutputFileName));
         OnPropertyChanged(nameof(MergeReadinessStatus));
-        PublishMergeMemoryContext();
         OnPropertyChanged(nameof(CanBuildMerge));
     }
 
@@ -432,16 +407,13 @@ internal sealed partial class MergePresentationViewModel
                 _stateBindings.IsWorkflowAuthorable(SelectedIc, mode))]
             : [];
         ReconcileChoices(_mergeModeChoices, desired);
-        ReconcileChoices(
-            _visibleMergeModeChoices,
-            WorkflowModeDisplayConverters.GetVisibleChoices(desired));
     }
 
     private static void ReconcileChoices(
         ObservableCollection<string> choices,
-        IReadOnlyList<string> desired)
+        string[] desired)
     {
-        for (int index = 0; index < desired.Count; index++)
+        for (int index = 0; index < desired.Length; index++)
         {
             if (index < choices.Count &&
                 string.Equals(choices[index], desired[index], StringComparison.Ordinal))
@@ -460,7 +432,7 @@ internal sealed partial class MergePresentationViewModel
             }
         }
 
-        while (choices.Count > desired.Count)
+        while (choices.Count > desired.Length)
         {
             choices.RemoveAt(choices.Count - 1);
         }
@@ -474,6 +446,7 @@ internal sealed partial class MergePresentationViewModel
 
     internal void NotifyCommandStateChanged()
     {
+        NotifyRuleState();
         NotifyAbDummyDpCommandStateChanged();
         OnPropertyChanged(nameof(CanBuildMerge));
         OnPropertyChanged(nameof(PrimaryBuildBlocker));
@@ -486,6 +459,7 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(StandardMergeOutputFileName));
         OnPropertyChanged(nameof(GeneralMergeOutputFileName));
         OnPropertyChanged(nameof(MergeOutputFileName));
+        OnPropertyChanged(nameof(HasResolvedMergeOutputFileName));
     }
 
     private void ApplyGeneralMergeOutputInitializer(

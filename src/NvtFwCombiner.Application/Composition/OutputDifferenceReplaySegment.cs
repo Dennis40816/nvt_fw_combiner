@@ -1,5 +1,5 @@
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
-using System.Security.Cryptography;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -43,8 +43,8 @@ public sealed class OutputDifferenceReplaySegment
         Range = range;
         _beforeBytes = beforeBytes.ToArray();
         _afterBytes = afterBytes.ToArray();
-        BeforeSha256 = Hash(_beforeBytes);
-        AfterSha256 = Hash(_afterBytes);
+        BeforeSha256 = CanonicalSha256.Compute(_beforeBytes);
+        AfterSha256 = CanonicalSha256.Compute(_afterBytes);
     }
 
     /// <summary>Output-space range covered by both byte planes.</summary>
@@ -62,21 +62,6 @@ public sealed class OutputDifferenceReplaySegment
     /// <summary>SHA-256 of the complete persisted output plane.</summary>
     public string AfterSha256 { get; }
 
-    /// <summary>Checks the changed-byte count and evidence hashes for one complete changed range.</summary>
-    public bool MatchesDifferenceEvidence(
-        long differenceStart,
-        long differenceLength,
-        long changedByteCount,
-        string beforeSha256,
-        string afterSha256)
-    {
-        return MatchesDifferenceEvidence(
-            new ByteRange(differenceStart, differenceLength),
-            changedByteCount,
-            beforeSha256,
-            afterSha256);
-    }
-
     /// <summary>Checks that the complete changed range still matches its report evidence hashes.</summary>
     public bool MatchesDifferenceEvidence(
         ByteRange differenceRange,
@@ -93,11 +78,11 @@ public sealed class OutputDifferenceReplaySegment
         int offset = checked((int)(differenceRange.Start - Range.Start));
         int length = checked((int)differenceRange.Length);
         return string.Equals(
-                Hash(_beforeBytes.AsSpan(offset, length)),
+                CanonicalSha256.Compute(_beforeBytes.AsSpan(offset, length)),
                 beforeSha256,
                 StringComparison.OrdinalIgnoreCase) &&
             string.Equals(
-                Hash(_afterBytes.AsSpan(offset, length)),
+                CanonicalSha256.Compute(_afterBytes.AsSpan(offset, length)),
                 afterSha256,
                 StringComparison.OrdinalIgnoreCase);
     }
@@ -130,26 +115,6 @@ public sealed class OutputDifferenceReplaySegment
 
         return observedChangedByteCount == changedByteCount &&
             MatchesDifferenceEvidence(differenceRange, beforeSha256, afterSha256);
-    }
-
-    /// <summary>
-    /// Checks that persisted replay uses the unique aligned context envelope and does not retain the complete artifact.
-    /// </summary>
-    public bool MatchesPersistableAlignedContext(
-        long artifactLength,
-        long differenceStart,
-        long differenceLength)
-    {
-        try
-        {
-            return MatchesPersistableAlignedContext(
-                artifactLength,
-                new ByteRange(differenceStart, differenceLength));
-        }
-        catch (Exception exception) when (exception is ArgumentException or OverflowException)
-        {
-            return false;
-        }
     }
 
     /// <summary>
@@ -257,10 +222,5 @@ public sealed class OutputDifferenceReplaySegment
             artifactLength,
             checked(alignedEnd + (BytesPerRow * ContextRowCount)));
         return ByteRange.FromStartEndExclusive(replayStart, replayEnd);
-    }
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     }
 }

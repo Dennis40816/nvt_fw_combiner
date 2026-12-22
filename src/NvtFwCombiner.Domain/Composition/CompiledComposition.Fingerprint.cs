@@ -13,19 +13,6 @@ public sealed partial class CompiledComposition
         "nfc.compiled-composition.profile-v2.v7";
     private const string V2CompilerModelVersion = "1.0";
 
-    private static string CalculateCompilationFingerprint(CompiledComposition composition)
-    {
-        V2CompiledCompositionDetails details = composition.V2Details;
-        return details.Provenance.Context switch
-        {
-            RuntimeReferenceReplaceV2CompilationContext runtimeReference => CalculateMapBoundV2CompilationFingerprint(composition, runtimeReference),
-            RuntimeReferenceBankReplaceV2CompilationContext bankReference => CalculateMapBoundV2CompilationFingerprint(composition, bankReference),
-            ResolvedMapV2CompilationContext resolvedMap => CalculateMapBoundV2CompilationFingerprint(composition, resolvedMap),
-            LogicalOutputV2CompilationContext logical => CalculateLogicalOutputV2CompilationFingerprint(composition, logical),
-            _ => throw new InvalidOperationException("Unknown profile-bundle-v2 compilation context."),
-        };
-    }
-
     private static string CalculateMapBoundV2CompilationFingerprint(
         CompiledComposition composition,
         MapBoundV2CompilationContext context)
@@ -71,6 +58,10 @@ public sealed partial class CompiledComposition
             AppendField(builder, "source-envelope.source-slot-id", envelope.SourceSlotId);
             AppendField(builder, "source-envelope.root-region-id", envelope.RootRegionId);
             AppendInteger(builder, "source-envelope.actual-length", envelope.ActualOutputLength);
+            if (envelope.ActualSourceLength != envelope.ActualOutputLength)
+            {
+                AppendInteger(builder, "source-envelope.source-length", envelope.ActualSourceLength);
+            }
         }
 
         return CompleteV2Fingerprint(
@@ -84,12 +75,12 @@ public sealed partial class CompiledComposition
         StringBuilder builder,
         CompiledComposition composition)
     {
-        AppendField(builder, "authority.kind", "profile-bundle-v2");
+        V2CompiledCompositionDetails details = composition.V2Details;
+        AppendField(builder, "authority.kind", details.Provenance.IcIdentity is null ? "profile-bundle-v2" : "embedded-ic-tree-v1");
         AppendField(
             builder,
             "authority.model-version",
             V2CompilerModelVersion);
-        V2CompiledCompositionDetails details = composition.V2Details;
         AppendField(builder, "profile.id", details.ProfileId);
         AppendField(builder, "profile.version", details.ProfileVersion);
         AppendField(builder, "profile.ic", details.Provenance.Context.MemberId);
@@ -115,12 +106,7 @@ public sealed partial class CompiledComposition
     {
         AppendIcNumberInputMode(builder, composition.V2Details.IcNumberInputMode);
         AppendEnum(builder, "eligibility", composition.Eligibility);
-        AppendField(builder, "bundle.id", provenance.Bundle.BundleId);
-        AppendField(builder, "bundle.version", provenance.Bundle.BundleVersion);
-        AppendField(builder, "bundle.content-hash", provenance.Bundle.ContentHash);
-        AppendField(builder, "bundle.trust-anchor-binding-id", provenance.Bundle.TrustAnchorBindingId);
-        AppendField(builder, "profile-entry.id", provenance.ProfileEntry.EntryId);
-        AppendField(builder, "profile-entry.content-hash", provenance.ProfileEntry.ContentHash);
+        AppendCompilationSourceIdentity(builder, provenance);
     }
 
     private static void AppendV2CompilationAdmission(
@@ -149,6 +135,7 @@ public sealed partial class CompiledComposition
     {
         V2CompilationProvenance provenance = details.Provenance;
         CompiledOutputNamingRequirement output = details.OutputNamingRequirement;
+        AppendIcCompilationIdentity(builder, provenance.IcIdentity);
         if (includeDefinitionProvenance)
         {
             AppendEnum(builder, "promotion.stage", provenance.Promotion.Stage);
@@ -226,15 +213,17 @@ public sealed partial class CompiledComposition
 
     private static void AppendPlan(StringBuilder builder, CompositionPlan plan)
     {
-        AppendField(builder, "plan.output-space", plan.OutputSpaceId);
+        AppendPlanSpaces(builder, plan);
+        AppendList(builder, "plan.operation", plan.OrderedOperations, AppendOperation);
+    }
 
-        ImageInitialization[] initializations = [.. plan.Initializations.OrderBy(item => item.TargetSpaceId, StringComparer.Ordinal)];
-        AppendList(builder, "plan.initializer", initializations, AppendInitialization);
+    private static void AppendPlanSpaces(StringBuilder builder, CompositionPlan plan)
+    {
+        AppendField(builder, "plan.output-space", plan.OutputSpaceId);
+        AppendList(builder, "plan.initializer", plan.Initializations, AppendInitialization);
 
         AddressSpace[] addressSpaces = [.. plan.AddressSpaces.OrderBy(item => item.AddressSpaceId, StringComparer.Ordinal)];
         AppendList(builder, "plan.address-space", addressSpaces, AppendAddressSpace);
-
-        AppendList(builder, "plan.operation", plan.OrderedOperations, AppendOperation);
     }
 
     private static void AppendInitialization(
@@ -286,10 +275,13 @@ public sealed partial class CompiledComposition
     private static void AppendOperationExecutionSemantics(
         StringBuilder builder,
         CompositionOperation operation,
-        string prefix)
+        string prefix, bool includeIdentity = true)
     {
-        AppendField(builder, $"{prefix}.id", operation.OperationId);
-        AppendInteger(builder, $"{prefix}.sequence", operation.Sequence);
+        if (includeIdentity)
+        {
+            AppendField(builder, $"{prefix}.id", operation.OperationId);
+            AppendInteger(builder, $"{prefix}.sequence", operation.Sequence);
+        }
         AppendEnum(builder, $"{prefix}.kind", operation.Kind);
         AppendField(builder, $"{prefix}.source-space", operation.SourceSpaceId ?? string.Empty);
         AppendRange(builder, $"{prefix}.source-range", operation.SourceRange);
@@ -302,6 +294,12 @@ public sealed partial class CompiledComposition
             operation.FillByte?.ToString(CultureInfo.InvariantCulture) ?? string.Empty);
         AppendField(builder, $"{prefix}.patch-bytes", Convert.ToHexString(operation.PatchBytes.Span).ToLowerInvariant());
         AppendScalarTransform(builder, prefix, operation.ScalarTransform);
+        AppendExclusiveMerge(builder, prefix, operation);
+        if (operation.VendorFooterMethod is { } footer)
+        {
+            AppendInteger(builder, $"{prefix}.vendor-footer.method", footer.Code);
+            AppendField(builder, $"{prefix}.vendor-footer.algorithm", footer.Algorithm);
+        }
     }
 
     private static void AppendScalarTransform(

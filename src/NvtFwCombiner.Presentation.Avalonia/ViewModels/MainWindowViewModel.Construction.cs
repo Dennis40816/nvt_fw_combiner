@@ -10,13 +10,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class MainWindowViewModel
 {
     private const string CtrlRamReplaceMode = ExperienceIds.CtrlRamReplace;
-    private const string GeneralReplaceMode = ExperienceIds.GeneralReplace;
     private const string NormalMergeMode = ExperienceIds.StandardMerge;
     private const string AbCodeMergeMode = ExperienceIds.AbMerge;
     private const string GeneralMergeMode = ExperienceIds.GeneralMerge;
     private readonly PresentationCompositionServices _compositionServices;
     private readonly DeferredShellState _deferredState = new();
-    private readonly IFileRevealService _fileRevealService;
     private readonly IRawBinaryEditorFileSessionFactory _rawBinaryEditorFileSessions;
     private readonly ISystemInformationService _systemInformationService;
     private readonly bool _isInitializing = true;
@@ -50,7 +48,6 @@ internal sealed partial class MainWindowViewModel
         ArgumentNullException.ThrowIfNull(hostServices);
         ArgumentNullException.ThrowIfNull(firmwareInspection);
         _compositionServices = hostServices.Composition.WithFirmwareInspection(firmwareInspection);
-        _fileRevealService = fileRevealService ?? hostServices.FileReveal;
         _rawBinaryEditorFileSessions = hostServices.RawBinaryEditorFileSessions;
         _systemInformationService = systemInformationService ?? hostServices.SystemInformation;
         ShellVersion = shellVersion;
@@ -61,18 +58,19 @@ internal sealed partial class MainWindowViewModel
             () => Text,
             hostServices.VersionManagement,
             hostServices.EventBufferFormatConfigurationSessionFactory,
-            hostServices.ToolchainRuntimeConfigurationSessionFactory)
+            hostServices.ToolchainRuntimeConfigurationSessionFactory,
+            hostServices)
         {
             ToolchainAppliedAsync = ReloadRuntimeEnvironmentAndRefreshReadinessAsync,
         };
         Settings.EventBufferFormatCloseAccepted += Settings_EventBufferFormatCloseAccepted;
         OutputDelivery = new OutputDeliveryConfirmationViewModel(
-            _compositionServices.OutputNaming,
-            () => Text);
+            _compositionServices.OutputNaming, () => Text,
+            id => Merge!.Issues.LocationName(id), hostServices.VendorOptionsSession);
         OutputDelivery.PropertyChanged += OutputDelivery_OnPropertyChanged;
-        Merge = new MergePresentationViewModel(
-            _compositionServices,
-            () => Text,
+        BuildResult = new BuildResultViewModel(fileRevealService ?? hostServices.FileReveal, NotifyFileRevealFailed);
+        BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
+        Merge = new MergePresentationViewModel(_compositionServices, () => Text,
             new MergeStateBindings(
                 () => WorkflowSession!.GetWorkflowPageIc(WorkflowInspectionOwner.Merge),
                 () => WorkflowSession!.GetWorkflowPageNumber(WorkflowInspectionOwner.Merge),
@@ -96,10 +94,9 @@ internal sealed partial class MainWindowViewModel
                 (enabled, cancellationToken) => WorkflowSession!.SetAbDummyDpModeAsync(enabled, cancellationToken),
                 ResetRunResultForContextChange,
                 () => RefreshCommandState(),
-                OutputDelivery));
+                OutputDelivery), hostServices.LocalFiles, hostServices.UserScriptRunPreparation);
         Merge.PropertyChanged += Merge_OnPropertyChanged;
-        Replace = new ReplacePresentationViewModel(
-            _compositionServices,
+        Replace = new ReplacePresentationViewModel(_compositionServices,
             new ReplaceStateBindings(
                 () => Text,
                 () => WorkflowSession!.GetWorkflowPageIc(WorkflowInspectionOwner.Replace),
@@ -109,11 +106,9 @@ internal sealed partial class MainWindowViewModel
                 IsCompositionRunInProgress,
                 IsGlobalBuildBlocked,
                 IsWorkflowLoaded,
-                static slot => slot.InspectedFileLength,
-                GetSelectedReplaceBaseInspection,
+                () => Replace!.ReplaceBaseSlot.CurrentInspectionProjection,
                  () => Reports!,
                  RunCompositionAsync,
-                 ShowDiagnosticPreviewAsync,
                  ShowActionReadiness,
                  () => WorkflowSession!.ApplyAcceptedReplaceModeContext(),
                 () => WorkflowSession!.RefreshSelectedReplaceFirmwareInspectionsAsync(),
@@ -121,6 +116,10 @@ internal sealed partial class MainWindowViewModel
                 () => RefreshCommandState(refreshReplaceReadiness: false),
                 OutputDelivery));
         Replace.PropertyChanged += Replace_OnPropertyChanged;
+        foreach (MergeIssueProjection projection in new[] { Merge.Issues.Projection, Replace.Issues.Projection })
+        {
+            projection.PropertyChanged += (_, _) => NotifyCompositionActionRailVisibilityChanged();
+        }
         SelectedLanguage = language == ShellLanguage.ChineseTraditional ? "Traditional Chinese" : "English";
         Reports = new ReportPresentationViewModel(() => Text, Replace.CloseSelectionForRun);
         Reports.PropertyChanged += Reports_OnPropertyChanged;
@@ -143,17 +142,16 @@ internal sealed partial class MainWindowViewModel
                 GetDisplayedDeviceContextRefreshSummary,
                 ResetRunResultForContextChange,
                 () => RefreshCommandState(),
+                () => RefreshCommandState(),
                 NotifyRunContextChanged));
         WorkflowSession.PropertyChanged += WorkflowSession_OnPropertyChanged;
         Settings.ReapplyEventBufferFormatAsync = Merge.ReapplyAbMergeConfigurationAsync;
-        BuildResult = new BuildResultViewModel(_fileRevealService, () => Text.BuildCompletedOpenFolderError);
-        BuildResult.PropertyChanged += BuildResult_OnPropertyChanged;
         RunSession = new CompositionRunPresentationViewModel(
             language,
             new CompositionRunStateBindings(
                 () => Text,
-                GetWorkflowSelectedIc,
-                GetWorkflowSelectedNumber,
+                () => WorkflowSession.SelectedIc,
+                () => WorkflowSession.SelectedNumber,
                 GetDisplayedRunOwner,
                 () => Merge.RunStates.Concat(Replace.RunStates),
                 () => WorkflowSession.DeviceContextRefreshSummary,
@@ -162,7 +160,8 @@ internal sealed partial class MainWindowViewModel
                 TryShowBuildCompleted,
                 BuildResult.RetainLatestCommittedOutput,
                 () => RefreshCommandState(),
-                NotifyShellRunStateChanged));
+                NotifyShellRunStateChanged,
+                () => WorkflowSession.SelectedFileChanges));
         RunSession.PropertyChanged += RunSession_OnPropertyChanged;
         MessageCenter = new MessageCenterViewModel(
             () => Text,
@@ -182,9 +181,9 @@ internal sealed partial class MainWindowViewModel
         OpenSettingsCommand = new RelayCommand(OpenSettings);
         CloseSettingsCommand = new RelayCommand(CloseSettings);
         ShowHexEditorCommand = new RelayCommand(ShowHexEditor);
-        RequestHexEditorSaveCommand = new RelayCommand(RequestHexEditorSave, CanRequestHexEditorSave);
-        RequestHexEditorUndoCommand = new RelayCommand(RequestHexEditorUndo, CanRequestHexEditorUndo);
-        RequestHexEditorRedoCommand = new RelayCommand(RequestHexEditorRedo, CanRequestHexEditorRedo);
+        RequestHexEditorSaveCommand = CreateHexEditorShortcut(editor => editor.RequestSaveCommand);
+        RequestHexEditorUndoCommand = CreateHexEditorShortcut(editor => editor.UndoCommand);
+        RequestHexEditorRedoCommand = CreateHexEditorShortcut(editor => editor.RedoCommand);
         Navigation = new ShellNavigationViewModel(new ShellNavigationBindings(
             () => SelectedPage, () => Text, HasPageSelectedFiles,
             WorkflowSession.InvalidateFirmwareNumberMismatch, WorkflowSession.ClearSelectedInputs,
@@ -198,8 +197,6 @@ internal sealed partial class MainWindowViewModel
             [.. WorkflowPageModeCatalog.ForPage(ShellPage.Replace)]);
         BeginCtrlRamReplaceFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Replace, CtrlRamReplaceMode, showNumber: true), CtrlRamReplaceMode);
-        BeginGeneralReplaceFromHomeCommand = CreateCatalogCommand(
-            () => WorkflowSession.BeginWorkflowContext(ShellPage.Replace, GeneralReplaceMode, showNumber: true), GeneralReplaceMode);
         BeginNormalMergeFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Merge, NormalMergeMode, showNumber: false), NormalMergeMode);
         BeginAbMergeFromHomeCommand = CreateCatalogCommand(
@@ -207,7 +204,7 @@ internal sealed partial class MainWindowViewModel
             AbCodeMergeMode);
         BeginGeneralMergeFromHomeCommand = CreateCatalogCommand(
             () => WorkflowSession.BeginWorkflowContext(ShellPage.Merge, GeneralMergeMode, showNumber: false), GeneralMergeMode);
-        RevealFileCommand = new RelayCommand<string>(RevealFile);
+        RevealFileCommand = new RelayCommand<string>(BuildResult.RevealFile);
         PropertyChanged += MainWindowViewModel_OnPropertyChanged;
         _isInitializing = false;
     }

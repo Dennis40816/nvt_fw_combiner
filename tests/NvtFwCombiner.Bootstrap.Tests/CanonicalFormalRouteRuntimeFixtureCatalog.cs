@@ -21,6 +21,11 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         return
         [
             .. BuiltInCanonicalCapabilityPolicy.Load().Routes
+                // NT51925 has no independent owner runtime fixtures yet; its nine candidate
+                // declarations are covered separately by Nt51925RestorationProfileTests.
+                .Where(static route => route.Identity.IcId != "NT51925")
+                // ICs without V2 data are candidates without runtime fixtures; their own tests cover them.
+                .Where(static route => !IcsWithoutV2.Ids.Contains(route.Identity.IcId))
                 .Where(static route => route.Identity.WorkflowId is
                     ExperienceIds.StandardMerge or
                     ExperienceIds.AbMerge or
@@ -117,17 +122,20 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         string? variant,
         string caseSuffix)
     {
+        string sourceCaseId = StandardSourceCaseId(sourceIc);
         string dpSource = CanonicalGoldenTestData.ArtifactPath(
             ExperienceIds.StandardMerge,
             sourceIc,
             CompositionAddressSpaceIds.DpInput,
-            variant);
+            variant,
+            caseId: sourceCaseId);
         string tpSource = CanonicalGoldenTestData.ArtifactPath(
             ExperienceIds.StandardMerge,
             sourceIc,
             CompositionAddressSpaceIds.TpInput,
-            variant);
-        byte[] dp = ResizeCanonicalInput(GoldenFileIo.ReadAllBytes(dpSource), capacity, 0x31);
+            variant,
+            caseId: sourceCaseId);
+        byte[] dp = ResizeCanonicalInput(File.ReadAllBytes(dpSource), capacity, 0x31);
         string dpPath = dp.Length == new FileInfo(dpSource).Length
             ? dpSource
             : workspace.Write($"inputs/{fixture.Policy.Identity.IcId}-{caseSuffix}-dp.bin", dp);
@@ -144,10 +152,10 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
                     ExperienceIds.StandardMerge,
                     sourceIc,
                     CompositionAddressSpaceIds.LdcInput,
-                variant));
+                    variant,
+                    caseId: sourceCaseId));
         }
         string sourceIcId = $"NT{sourceIc}";
-        string sourceCaseId = StandardSourceCaseId(sourceIc);
         CanonicalFormalRuntimeWitnessKind canonicalKind =
             StringComparer.Ordinal.Equals(sourceIcId, fixture.Policy.Identity.IcId)
                 ? CanonicalFormalRuntimeWitnessKind.DirectCanonicalInput
@@ -444,7 +452,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
             bankRoute ? null : chipCount);
     }
 
-    private static CanonicalFormalRuntimeSource ReadCtrlRamCanonicalBase(
+    internal static CanonicalFormalRuntimeSource ReadCtrlRamCanonicalBase(
         CapabilityRouteIdentity identity, int chipCount)
     {
         string map = identity.MapVariant;
@@ -476,10 +484,10 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         if (ic == "NT51928")
         {
             return new CanonicalFormalRuntimeSource(
-                GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+                File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.StandardMerge,
                     "51928",
-                    "expected-output")),
+                    "expected-output", caseId: "nt51928-gen-flash")),
                 ExperienceIds.StandardMerge,
                 "NT51928",
                 "nt51928-gen-flash");
@@ -488,10 +496,10 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         {
             // NT51919 is an approved NT51929-family alias; never borrow NT51932 bytes here.
             return new CanonicalFormalRuntimeSource(
-                GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+                File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.StandardMerge,
                     "51929",
-                    "expected-output")),
+                    "expected-output", caseId: "nt51929-gen-flash")),
                 ExperienceIds.StandardMerge,
                 "NT51929",
                 "nt51929-gen-flash");
@@ -536,10 +544,10 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         {
             // Keep this contract witness on the declared IC even when another family happens to admit it.
             return new CanonicalFormalRuntimeSource(
-                GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+                File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.StandardMerge,
                     "51932",
-                    "expected-output")),
+                    "expected-output", caseId: "nt51932-gen-flash")),
                 ExperienceIds.StandardMerge,
                 "NT51932",
                 "nt51932-gen-flash");
@@ -571,7 +579,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         if (identity.IcId is "NT51919" or "NT51929" or "NT51932")
         {
             byte[] bytes = chipCount == 1
-                ? GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+                ? File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     ExperienceIds.AbMerge, "NT51929", "expected-output", "t05-d06"))
                 : AbCtrlRamReferencePlanTests.CascadeReference();
             if (chipCount > 1)
@@ -597,7 +605,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         {
             JsonElement golden = CanonicalGoldenTestData.LoadDirectCase(
                 ExperienceIds.AbMerge, "nt51950-ab-boe-d82t80");
-            return new(GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+            return new(File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                     CanonicalGoldenTestData.Artifact(golden, "expected-output"))),
                 ExperienceIds.AbMerge, "NT51950", "nt51950-ab-boe-d82t80");
         }
@@ -631,7 +639,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         JsonElement goldenCase = directEvidence
             ? CanonicalGoldenTestData.LoadDirectEvidenceCase(ExperienceIds.CtrlRamReplace, caseId)
             : CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.CtrlRamReplace, caseId);
-        return GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+        return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
             CanonicalGoldenTestData.Artifact(goldenCase, artifactId)));
     }
 
@@ -645,7 +653,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
             .Where(static artifact => artifact.GetProperty("role").GetString() == "input")
             .ToDictionary(
                 static artifact => artifact.GetProperty("artifactId").GetString()!,
-                static artifact => GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact)),
+                static artifact => File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact)),
                 StringComparer.Ordinal);
     }
 
@@ -698,7 +706,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         return resized;
     }
 
-    private static byte[] CreatePattern(int length, byte salt)
+    internal static byte[] CreatePattern(int length, byte salt)
     {
         byte[] bytes = new byte[length];
         for (int index = 0; index < bytes.Length; index++)
@@ -736,7 +744,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         bytes[checked((int)metadata.StructureStart + FirmwareConfigLayout.ChipNumberOffset)] = chipCount;
     }
 
-    private static void PlaceFirmwareConfigBackupForTopology(
+    internal static void PlaceFirmwareConfigBackupForTopology(
         byte[] bytes,
         CapabilityRouteIdentity identity,
         byte chipCount)
@@ -811,7 +819,7 @@ internal static class CanonicalFormalRouteRuntimeFixtureCatalog
         return new InvalidOperationException($"No runtime fixture recipe exists for '{identity.RouteId}'.");
     }
 
-    private sealed record CanonicalFormalRuntimeSource(
+    internal sealed record CanonicalFormalRuntimeSource(
         byte[] Bytes,
         string SourceWorkflowId,
         string SourceIcId,

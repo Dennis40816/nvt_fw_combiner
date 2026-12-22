@@ -1,3 +1,5 @@
+using CoreReportPagedListViewModel = Nvt.Core.Avalonia.ReportList.ReportPagedListViewModel;
+
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
@@ -23,6 +25,8 @@ internal sealed partial class ReportReviewViewModel
     public string Title { get; }
 
     public string Subtitle { get; }
+
+    internal string RawStatus { get; }
 
     public string Status { get; }
 
@@ -76,7 +80,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportOperationFlowNodeViewModel> OperationFlow { get; }
 
     /// <summary>Bounded operation-flow nodes rendered by the Operations tab.</summary>
-    public ReportPagedListViewModel OperationFlowPage { get; }
+    public CoreReportPagedListViewModel OperationFlowPage { get; }
 
     public bool HasOperationFlow => OperationFlow.Count > 0;
 
@@ -87,7 +91,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportPostbuildInvocationViewModel> PostbuildInvocations { get; }
 
     /// <summary>Bounded postbuild invocation rows rendered by the Postbuild tab.</summary>
-    public ReportPagedListViewModel PostbuildInvocationPage { get; }
+    public CoreReportPagedListViewModel PostbuildInvocationPage { get; }
 
     public int PostbuildInvocationCount => PostbuildInvocations.Count;
 
@@ -98,7 +102,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportLineViewModel> StepOperations { get; }
 
     /// <summary>Bounded operation-detail rows rendered by the Operations tab.</summary>
-    public ReportPagedListViewModel StepOperationPage { get; }
+    public CoreReportPagedListViewModel StepOperationPage { get; }
 
     public int StepOperationCount => StepOperations.Count;
 
@@ -108,7 +112,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportLineViewModel> Mutations { get; }
 
     /// <summary>Bounded mutation rows rendered by the Changes tab.</summary>
-    public ReportPagedListViewModel MutationPage { get; }
+    public CoreReportPagedListViewModel MutationPage { get; }
 
     /// <summary>Number of mutation rows.</summary>
     public int MutationCount => Mutations.Count;
@@ -126,7 +130,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportDifferenceGroupViewModel> OutputDifferenceGroups { get; }
 
     /// <summary>Bounded output-difference section groups rendered by the Changes tab.</summary>
-    public ReportPagedListViewModel OutputDifferenceGroupPage { get; }
+    public CoreReportPagedListViewModel OutputDifferenceGroupPage { get; }
 
     public bool HasOutputDifferences => _outputDifferenceProjection.Count > 0;
 
@@ -139,7 +143,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportDifferenceSummaryRowViewModel> OutputDifferenceSummaryRows { get; }
 
     /// <summary>Bounded primary difference-summary rows rendered by the modal.</summary>
-    public ReportPagedListViewModel OutputDifferenceSummaryPage { get; }
+    public CoreReportPagedListViewModel OutputDifferenceSummaryPage { get; }
 
     public string ByteDifferenceTitle { get; }
 
@@ -150,7 +154,7 @@ internal sealed partial class ReportReviewViewModel
     public IReadOnlyList<ReportLineViewModel> Issues { get; }
 
     /// <summary>Bounded issue rows rendered by the Issues tab.</summary>
-    public ReportPagedListViewModel IssuePage { get; }
+    public CoreReportPagedListViewModel IssuePage { get; }
 
     public int IssueCount => Issues.Count;
 

@@ -6,6 +6,34 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class SavedRuleCliCommandTests
 {
+    /// <summary>Both inspection commands refuse retired IC YAML without producing a draft.</summary>
+    [Theory]
+    [InlineData("validate")]
+    [InlineData("mappings")]
+    public async Task SavedRuleInspectionRefusesRetiredIcYaml(string action)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string rule = workspace.PathFor("rule.yaml");
+        await File.WriteAllTextAsync(rule, """
+            # Saved IC rule
+            schema-version: 1
+            rule: "user-demo"
+            ic: "DEMO-IC"
+            layout: "flash"
+            inputs: []
+            pre: []
+            steps: []
+            post: []
+            """, TestContext.Current.CancellationToken);
+
+        CliRunResult result = await RunCliAsync(["saved-rule", action, rule]);
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal);
+        Assert.Contains("IC YAML Saved Rules are retired", result.Error, StringComparison.Ordinal);
+        Assert.Empty(result.Output);
+    }
+
     /// <summary>Saved Rule v1 is retained only as historical evidence and cannot enter inspection.</summary>
     [Theory]
     [InlineData("validate")]
@@ -22,12 +50,12 @@ public sealed partial class SavedRuleCliCommandTests
         CliRunResult result = await RunCliAsync(["saved-rule", action, rule]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains(
+        Assert.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal);
+        Assert.Contains(
             "Saved Rule v1 is retired; migrate the document to Saved Rule v2",
             result.Error,
-            StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("Rule:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("Rule:", result.Output, StringComparison.Ordinal);
     }
 
     /// <summary>An unknown future schema is rejected without being mislabeled as v1.</summary>
@@ -36,18 +64,18 @@ public sealed partial class SavedRuleCliCommandTests
     {
         using var workspace = TempWorkspace.Create();
         JsonObject json = ValidGeneralMergeV2RuleObject();
-        json["schemaVersion"] = "3.0";
+        json["schemaVersion"] = "4.0";
         string rule = await WriteRuleAsync(workspace, json);
 
         CliRunResult result = await RunCliAsync(["saved-rule", "validate", rule]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("schemaVersion must be '2.0'", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("v1 is retired", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains(SchemaVersionUnsupported, result.Error, StringComparison.Ordinal);
+        Assert.Contains("needs a newer NFC", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("v1 is retired", result.Error, StringComparison.Ordinal);
     }
 
-    /// <summary>V2-only inspection preserves actionable storage and JSON failure categories.</summary>
+    /// <summary>Inspection preserves actionable storage and JSON failure categories.</summary>
     [Theory]
     [InlineData("missing", FileNotFound)]
     [InlineData("invalid-json", JsonInvalid)]
@@ -68,7 +96,7 @@ public sealed partial class SavedRuleCliCommandTests
         CliRunResult result = await RunCliAsync(["saved-rule", "validate", rule]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains(expectedCode, result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("Rule:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains(expectedCode, result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Rule:", result.Output, StringComparison.Ordinal);
     }
 }

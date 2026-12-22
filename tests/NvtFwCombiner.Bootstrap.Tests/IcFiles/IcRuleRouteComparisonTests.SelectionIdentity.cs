@@ -1,0 +1,86 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Protects consumer keys and exact declaration selection across independent bank publications.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group04
+    {
+        /// <summary>Every published row has a distinct key before any consumer fixture is constructed.</summary>
+        [Fact]
+        public void EveryPublishedSelectionHasDistinctConsumerKey()
+        {
+            string[] keys = [.. IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections.Select(selection =>
+                IcRuleRouteComparisonFixture.SelectionKey(route, selection)))];
+
+            Assert.Equal(keys.Length, keys.Distinct(StringComparer.Ordinal).Count());
+        }
+
+        /// <summary>All original rows retain their complete identity with the declared LDC discriminator.</summary>
+        [Fact]
+        public void OriginalSelectionConsumerKeysRemainUnchanged()
+        {
+            (IcRuleInventoryRoute Route, IcRuleInventorySelection Selection)[] original =
+                [.. IcRuleRouteComparisonFixture.LoadRoutes().SelectMany(route => route.Selections
+                    .Where(static selection => !selection.Facts.TryGetValue("setting.banks", out IcFactValue? banks) || banks.Text == "both")
+                    .Where(selection => !IcRuleRouteComparisonFixture.SelectionKey(route, selection).Contains("|without=", StringComparison.Ordinal))
+                    .Where(selection => route.IcId != "NT51951" || !selection.Facts.ContainsKey("ldc-input"))
+                    .Select(selection => (route, selection)))];
+
+            Assert.Equal(97, original.Length);
+            Assert.All(original, static item => Assert.Equal(
+                $"{item.Route.RouteId}|{item.Selection.Binding}|{item.Selection.Layout}|{item.Selection.Plan}" +
+                    (item.Selection.Facts.ContainsKey("ldc-input") ? "|with=ldc-input" : string.Empty),
+                IcRuleRouteComparisonFixture.SelectionKey(item.Route, item.Selection)));
+        }
+
+        /// <summary>Only the new B-only row extends the original both-bank key.</summary>
+        [Fact]
+        public void BOnlySelectionExtendsTheOriginalBothBankKey()
+        {
+            IcRuleInventoryRoute[] routes = [.. IcRuleRouteComparisonFixture.LoadRoutes().Where(static route =>
+                route.Selections.Any(static selection => selection.Facts.TryGetValue("setting.banks", out IcFactValue? banks) && banks.Text == "b"))];
+
+            Assert.Equal(4, routes.Length);
+            Assert.All(routes, static route =>
+            {
+                IcRuleInventorySelection both = Assert.Single(route.Selections, static selection => selection.Facts["setting.banks"].Text == "both");
+                IcRuleInventorySelection b = Assert.Single(route.Selections, static selection => selection.Facts["setting.banks"].Text == "b");
+                Assert.Equal(IcRuleRouteComparisonFixture.SelectionKey(route, both) + "|setting.banks=b",
+                    IcRuleRouteComparisonFixture.SelectionKey(route, b));
+            });
+        }
+
+        /// <summary>A different identity or an absent/different bank fact cannot match the declared selection.</summary>
+        [Theory]
+        [InlineData("binding")]
+        [InlineData("layout")]
+        [InlineData("plan")]
+        [InlineData("bank")]
+        [InlineData("missing-bank")]
+        public void DeclarationSelectionRejectsDifferentIdentityOrFacts(string changed)
+        {
+            ArgumentNullException.ThrowIfNull(changed);
+            IcCatalogSelectionDeclaration declaration = Comparison.Products.Catalog.PublishedRoutes.SelectMany(static route => route.Publication.Selections)
+                .First(static selection => selection.Facts.TryGetValue("setting.banks", out IcFactValue? banks) && banks.Text == "both");
+            ImmutableDictionary<string, IcFactValue> facts = changed == "bank"
+                ? declaration.Facts.SetItem("setting.banks", IcFactValue.String("b"))
+                : changed == "missing-bank" ? declaration.Facts.Remove("setting.banks") : declaration.Facts;
+
+            bool matches = IcRuleRouteComparisonFixture.MatchesSelection(declaration,
+                changed == "binding" ? "different" : declaration.BindingId,
+                changed == "layout" ? "different" : declaration.LayoutId,
+                changed == "plan" ? "different" : declaration.PlanId, facts);
+
+            Assert.True(IcRuleRouteComparisonFixture.MatchesSelection(declaration,
+                declaration.BindingId, declaration.LayoutId, declaration.PlanId, declaration.Facts));
+            Assert.False(matches);
+        }
+
+    }
+}

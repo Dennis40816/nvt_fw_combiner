@@ -7,11 +7,12 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises Merge workflow selection, readiness and input state.</summary>
 public sealed partial class MergeWorkflowTests
 {
-    /// <summary>The unavailable AB readiness hint directs the user to declared routes without duplicating catalog facts.</summary>
+    /// <summary>The approved unavailable AB hint retains the selected IC and directs workflow selection.</summary>
     [Fact]
-    public void AbMergeUnavailableReadinessDirectsToDeclaredRoutes()
+    public void AbMergeUnavailableReadinessDirectsToWorkflowSelection()
     {
         MainWindowViewModel english = PresentationTestHost.CreateViewModel();
         MainWindowViewModel traditionalChinese = PresentationTestHost.CreateViewModel(ShellLanguage.ChineseTraditional);
@@ -19,8 +20,8 @@ public sealed partial class MergeWorkflowTests
         string englishHint = english.Text.GetAbMergeReadinessStatus("NT51917", false, 0, 0, 0, 0);
         string traditionalChineseHint = traditionalChinese.Text.GetAbMergeReadinessStatus("NT51917", false, 0, 0, 0, 0);
 
-        Assert.Contains("declared AB Code route", englishHint, StringComparison.Ordinal);
-        Assert.Contains("已宣告的 AB Code 路徑", traditionalChineseHint, StringComparison.Ordinal);
+        Assert.Equal("AB Code is unavailable for this IC; select another IC or workflow." + Environment.NewLine + "NT51917", englishHint);
+        Assert.Equal("此 IC 無法使用 AB Code，請選擇其他 IC 或工作流程。" + Environment.NewLine + "NT51917", traditionalChineseHint);
     }
 
     /// <summary>Verifies Normal Merge hides IC Number while preserving row layout space.</summary>
@@ -47,6 +48,46 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.WorkflowSession.IsNumberSelectorVisible);
         Assert.False(viewModel.WorkflowSession.IsNumberSelectorPlaceholderVisible);
         Assert.Equal("NT51950 / single: refresh profile, slots, validation", viewModel.WorkflowSession.DeviceContextStatus);
+    }
+
+    /// <summary>NT51925 opens Standard authoring while missing inputs and candidate evidence remain visible.</summary>
+    [Theory]
+    [InlineData("English")]
+    [InlineData("ChineseTraditional")]
+    public void Nt51925StandardMergeSelectionOpensUnverifiedCandidate(string language)
+    {
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(Enum.Parse<ShellLanguage>(language));
+        viewModel.ShowMergeCommand.Execute(null);
+
+        viewModel.WorkflowSession.SelectedIc = "NT51925";
+
+        Assert.Equal("NT51925", viewModel.WorkflowSession.SelectedIc);
+        Assert.Equal(ExperienceIds.StandardMerge, viewModel.Merge.SelectedMergeMode);
+        Assert.Contains("NT51925", viewModel.WorkflowSession.IcChoices);
+        Assert.Equal("NT51925",
+            viewModel.WorkflowSession.GetWorkflowPageIc(WorkflowInspectionOwner.Merge));
+        Assert.False(viewModel.Merge.CanBuildMerge);
+        Assert.False(viewModel.Merge.BuildMergeCommand.CanExecute(null));
+        Assert.Contains(TestProjection.GetStandardMergeProfileSummaries(),
+            static profile => profile.IcId == "NT51925");
+        Assert.False(viewModel.WorkflowSession.IsNumberSelectorVisible);
+        Assert.True(viewModel.WorkflowSession.IsNumberSelectorPlaceholderVisible);
+        Assert.True(TestProjection.GetSelectorPublication().IsWorkflowAuthorable(
+            "NT51925", ExperienceIds.StandardMerge));
+        Assert.True(TestProjection.GetSelectorPublication().IsWorkflowAuthorable(
+            "NT51925", ExperienceIds.CtrlRamReplace));
+        viewModel.OpenSettingsCommand.Execute(null);
+        viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.SupportMatrix);
+        SupportMatrixIcRowViewModel candidate = Assert.Single(
+            viewModel.Settings.SupportMatrix.IcRows, static row => row.IcId == "NT51925");
+        Assert.Equal(SupportMatrixCellStatus.ContractOnly,
+            candidate.Cells.Single(static cell => cell.WorkflowLabel == "Standard Merge").Status);
+        SupportMatrixRowViewModel standard = Assert.Single(
+            viewModel.Settings.SupportMatrix.Rows,
+            static row => row.IcId == "NT51925" && row.WorkflowId == ExperienceIds.StandardMerge);
+        Assert.Equal(CapabilityEvidenceStatus.ContractOnly, standard.EvidenceStatus);
+        // Profile promotion blockers stay in the profile; the matrix lists only route blockers.
+        Assert.False(standard.HasBlocker);
     }
 
     /// <summary>Every admitted Standard Merge profile keeps IC Number out of its authoring context.</summary>
@@ -130,12 +171,12 @@ public sealed partial class MergeWorkflowTests
             ["single", "cascade"],
             viewModel.WorkflowSession.NumberSelectionChoices.Select(static choice => choice.Token));
         Assert.Equal("single", viewModel.WorkflowSession.SelectedNumber);
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.MergeMemoryRows).RangeLabel);
+        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
 
         viewModel.WorkflowSession.SelectedNumber = "cascade";
 
         Assert.Equal("cascade", viewModel.WorkflowSession.SelectedNumber);
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.MergeMemoryRows).RangeLabel);
+        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
 
         viewModel.WorkflowSession.SelectedIc = "NT51951";
         Assert.True(viewModel.Merge.IsAbMergeSupported);
@@ -150,12 +191,15 @@ public sealed partial class MergeWorkflowTests
                 CompositionAddressSpaceIds.DpAbInput,
                 CompositionAddressSpaceIds.TpAInput,
                 CompositionAddressSpaceIds.TpBInput,
+                CompositionAddressSpaceIds.LdcInput,
             ],
             viewModel.Merge.MergeSlots.Select(static slot => slot.SlotId));
 
         viewModel.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
 
-        Assert.Equal(TestProjection.GetIcIds(), viewModel.WorkflowSession.IcChoices);
+        // NT51925 participates in Standard and CtrlRAM selectors as an unverified candidate.
+        Assert.Equal(TestProjection.GetIcIds(),
+            viewModel.WorkflowSession.IcChoices);
     }
 
     /// <summary>A nonstandard DP_AB size extends output coverage while processor effects remain on TPB.</summary>
@@ -176,27 +220,28 @@ public sealed partial class MergeWorkflowTests
             dpPath,
             TestContext.Current.CancellationToken);
 
-        Assert.Equal("0x00000-0x8FFFF (len 0x90000)", viewModel.Merge.MergeMemoryRangeLabel);
-        Assert.Contains(viewModel.Merge.MergeMemoryRows, row => row.AfterSource == "DP AB");
-        Assert.Contains(viewModel.Merge.MergeMemoryRows, row => row.AfterSource == "TPA");
-        Assert.Contains(viewModel.Merge.MergeMemoryRows, row => row.AfterSource == "TPB");
-        Assert.Contains(viewModel.Merge.MergeMemoryRows, row =>
+        Assert.Equal("0x00000-0x8FFFF (len 0x90000)", viewModel.Merge.OutputLayout.Current.RangeLabel);
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "DP AB");
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "TPA");
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row => row.AfterSource == "TPB");
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, row =>
             row.AfterSource == "TPB" && row.ActionLabel == "Transform + Overlay");
         IReadOnlyList<string> sourceLabels =
         [
-            .. viewModel.Merge.MergeCoverageSegments
+            .. viewModel.Merge.OutputLayout.Current.CoverageSegments
                 .Select(static segment => segment.SourceLabel)
                 .Distinct(StringComparer.Ordinal),
         ];
         Assert.Contains("DP AB", sourceLabels);
         Assert.Contains("TPA", sourceLabels);
         Assert.Contains("TPB", sourceLabels);
-        Assert.DoesNotContain(viewModel.Merge.MergeMemoryRows, static row =>
+        Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.Rows, static row =>
             row.RangeLabel.Contains("Staging", StringComparison.OrdinalIgnoreCase));
         FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(static slot =>
             slot.SlotId == CompositionAddressSpaceIds.DpAbInput);
         Assert.False(dpSlot.BlocksBuild);
-        Assert.Contains("DP_NONSTANDARD_SIZE_WARNING", dpSlot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain("DP_NONSTANDARD_SIZE_WARNING", dpSlot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", dpSlot.IssueCard!.DiagnosticCode);
     }
 
     /// <summary>After primary discovery, each published format/topology projects its actual compiled capacity.</summary>
@@ -218,13 +263,13 @@ public sealed partial class MergeWorkflowTests
         {
             viewModel.WorkflowSession.SelectedNumber = count == 1 ? "single" : "cascade";
         }
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.MergeMemoryRows).RangeLabel);
+        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
         await viewModel.WorkflowSession.SetSlotFileAsync("dp-ab-input", workspace.Write("dp.bin", new byte[dpLength]), TestContext.Current.CancellationToken);
-        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.MergeMemoryRows).RangeLabel);
+        Assert.Equal(viewModel.Text.NotAvailableLabel, Assert.Single(viewModel.Merge.OutputLayout.Current.Rows).RangeLabel);
         await LoadFormatMemoryTpPairAsync(viewModel, workspace, format, count);
-        Assert.Equal(range, viewModel.Merge.MergeMemoryRangeLabel);
-        Assert.Contains(viewModel.Merge.MergeMemoryRows, static row => row.AfterSource == "TPA");
-        Assert.Contains(viewModel.Merge.MergeMemoryRows, static row => row.AfterSource == "TPB");
+        Assert.Equal(range, viewModel.Merge.OutputLayout.Current.RangeLabel);
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPA");
+        Assert.Contains(viewModel.Merge.OutputLayout.Current.Rows, static row => row.AfterSource == "TPB");
     }
 
     private static async Task LoadFormatMemoryTpPairAsync(MainWindowViewModel viewModel, TempWorkspace workspace,
@@ -307,6 +352,10 @@ public sealed partial class MergeWorkflowTests
             suggestedOutputName);
         Assert.DoesNotContain("D06-05", suggestedOutputName, StringComparison.Ordinal);
         Assert.True(viewModel.OutputDelivery.OffersAdditionalDelivery);
+        string automaticOutputPath = workspace.PathFor(suggestedOutputName);
+        string automaticAFlashCodeOutputPath = workspace.PathFor(
+            viewModel.OutputDelivery.AdditionalSuggestedFileName);
+        viewModel.OutputDelivery.CancelCommand.Execute(null);
 
         WriteUiAbCmi(dp, 0, major: 0x0A, minor: 0x01, jira: 0x123);
         await File.WriteAllBytesAsync(dpPath, dp, TestContext.Current.CancellationToken);
@@ -314,14 +363,13 @@ public sealed partial class MergeWorkflowTests
             CompositionAddressSpaceIds.DpAbInput,
             dpPath,
             TestContext.Current.CancellationToken);
-        string automaticOutputPath = workspace.PathFor(suggestedOutputName);
-        string automaticAFlashCodeOutputPath = workspace.PathFor(
-            viewModel.OutputDelivery.AdditionalSuggestedFileName);
-        await viewModel.Merge.BuildMergeAsync(
-            automaticOutputPath,
-            automaticAFlashCodeOutputPath,
-            outputPathUsesAutomaticName: true,
-            aFlashCodeOutputPathUsesAutomaticName: true);
+        // Confirm with the names suggested before the DP change: execution must replace stale automatic names.
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        viewModel.OutputDelivery.SetBundleEnabled(false);
+        viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(
+            automaticOutputPath, automaticAFlashCodeOutputPath, true, true);
+        Assert.False(viewModel.OutputDelivery.IsOpen, viewModel.OutputDelivery.ValidationMessage);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.NotEqual(automaticOutputPath, viewModel.RunSession.LastRunResult.Output);
@@ -375,7 +423,8 @@ public sealed partial class MergeWorkflowTests
             static slot => slot.SlotId == CompositionAddressSpaceIds.DpAbInput);
         Assert.Equal(FirmwareInputInspectionSeverity.Blocking, dpSlot.InputInspectionSeverity);
         Assert.True(dpSlot.BlocksBuild);
-        Assert.StartsWith("Error:", dpSlot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.NotEmpty(dpSlot.InputInspectionStatus);
+        Assert.DoesNotContain(dpSlot.InputIssueStatus!.InspectionIssueCode!, dpSlot.InputInspectionStatus, StringComparison.Ordinal);
 
         byte[] tpWithTail = CreateUiAbTpImage(
             0x81, 0x00, commonFwMajor: 1, commonFwMinor: 4,
@@ -393,7 +442,7 @@ public sealed partial class MergeWorkflowTests
         Assert.False(viewModel.Merge.CanBuildMerge);
     }
 
-    /// <summary>Verifies General Merge uses its own mapping editor state and hides IC Number context.</summary>
+    /// <summary>Verifies Customized Merge uses its own mapping editor state and hides IC Number context.</summary>
     [Fact]
     public void GeneralMergeUsesEditableMappingsAndOwnOutputLength()
     {
@@ -409,9 +458,9 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.WorkflowSession.IsNumberSelectorPlaceholderVisible);
         Assert.Equal("NT51950: refresh profile, slots, validation", viewModel.WorkflowSession.DeviceContextStatus);
         Assert.Equal("0x100000", viewModel.Merge.GeneralMergeOutputLength);
-        Assert.Equal("0x00", viewModel.Merge.GeneralMergeOutputFillByte);
-        Assert.Equal("Waiting for source mapping", viewModel.Merge.MergeMemoryRangeLabel);
-        MemoryMapRowViewModel pendingMapping = Assert.Single(viewModel.Merge.MergeMemoryRows);
+        Assert.Equal("0xFF", viewModel.Merge.GeneralMergeOutputFillByte);
+        Assert.Equal("Waiting for source mapping", viewModel.Merge.OutputLayout.Current.RangeLabel);
+        MemoryMapRowViewModel pendingMapping = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows);
         Assert.Equal("Waiting for source mapping", pendingMapping.AfterSource);
         Assert.Contains("source BIN", pendingMapping.Detail, StringComparison.Ordinal);
         Assert.Equal("Merge", viewModel.Merge.MergePreview.Title);
@@ -420,11 +469,11 @@ public sealed partial class MergeWorkflowTests
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Contains(nameof(viewModel.Merge.MergePreview), localizedProperties);
         Assert.Equal("合併", viewModel.Merge.MergePreview.Title);
-        pendingMapping = Assert.Single(viewModel.Merge.MergeMemoryRows);
+        pendingMapping = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows);
         Assert.Equal("等待來源對應", pendingMapping.AfterSource);
         Assert.Contains("來源 BIN", pendingMapping.Detail, StringComparison.Ordinal);
-        Assert.Equal("等待來源對應", Assert.Single(viewModel.Merge.MergeCoverageSegments).SourceLabel);
-        Assert.Equal("nt51950-general-merge.bin", viewModel.Merge.MergeOutputFileName);
+        Assert.Equal("等待來源對應", Assert.Single(viewModel.Merge.OutputLayout.Current.CoverageSegments).SourceLabel);
+        Assert.Equal("nt51950-customized-merge.bin", viewModel.Merge.MergeOutputFileName);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
 
         viewModel.Merge.AddGeneralMergeMappingCommand.Execute(null);
@@ -434,12 +483,12 @@ public sealed partial class MergeWorkflowTests
         GeneralMergeMappingViewModel mapping = Assert.Single(viewModel.Merge.GeneralMergeMappings);
         Assert.Equal(1, mapping.Index);
         Assert.Equal("No source BIN selected", mapping.DisplayName);
-        Assert.Contains("保留值", viewModel.Merge.MergeMemorySummary, StringComparison.Ordinal);
+        Assert.Contains("保留值", viewModel.Merge.OutputLayout.Current.Panel!.SummaryText, StringComparison.Ordinal);
         viewModel.SelectedLanguage = "English";
         Assert.Equal("Merge", viewModel.Merge.MergePreview.Title);
     }
 
-    /// <summary>Verifies the Home General Merge shortcut opens Merge in General mode.</summary>
+    /// <summary>Verifies the Home Customized Merge shortcut opens Merge in General mode.</summary>
     [Fact]
     public void GeneralMergeShortcutOpensGeneralMergeMode()
     {
@@ -481,9 +530,9 @@ public sealed partial class MergeWorkflowTests
         viewModel.WorkflowSession.SelectedIc = "NT51926";
 
         MemoryMapRowViewModel copyRow = Assert.Single(
-            viewModel.Merge.MergeMemoryRows,
+            viewModel.Merge.OutputLayout.Current.Rows,
             row => row.RangeLabel == "0x00000-0x3BFFF (len 0x3C000)" && row.ActionLabel == "Copy");
-        Assert.Equal("Initialization: 0x00 -> TP BIN", copyRow.FlowLabel);
+        Assert.Equal("Initialization: 0xFF -> TP BIN", copyRow.FlowLabel);
         Assert.Contains("Sequence 100", copyRow.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("Reason:", copyRow.Detail, StringComparison.Ordinal);
     }
@@ -491,10 +540,11 @@ public sealed partial class MergeWorkflowTests
     /// <summary>Verifies representative Standard Merge workflow shapes through the Merge ViewModel command path.</summary>
     [Theory]
     [MemberData(nameof(StandardMergeUiGoldenCases))]
-    public async Task BuildMergeFromViewModelMatchesRepresentativeGolden(string ic)
+    public async Task BuildMergeFromViewModelMatchesRepresentativeGolden(string ic, string caseId)
     {
+        ArgumentNullException.ThrowIfNull(ic);
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc(ic);
+        JsonElement goldenCase = golden.CaseByIc(ic, caseId);
         using var workspace = TempWorkspace.Create($"nvt-fw-combiner-ui-{ic}");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
@@ -512,7 +562,8 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Merge.CanBuildMerge);
 
         string outputPath = workspace.PathFor("selected-output.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         string expectedPath = golden.ExpectedOutputPath(goldenCase);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
@@ -522,23 +573,23 @@ public sealed partial class MergeWorkflowTests
             viewModel.Reports.LoadedReport.OutputSha256[..Math.Min(12, viewModel.Reports.LoadedReport.OutputSha256.Length)],
             viewModel.RunSession.LastRunResult.Detail,
             StringComparison.Ordinal);
-        Assert.True(File.Exists(outputPath), "Golden assertion condition was not satisfied.");
-        GoldenAssert.AssertEqualsGolden(GoldenFileIo.ReadAllBytes(expectedPath), GoldenFileIo.ReadAllBytes(outputPath), "firmware image");
+        Assert.True(File.Exists(outputPath), outputPath);
+        Assert.Equal(File.ReadAllBytes(expectedPath), File.ReadAllBytes(outputPath));
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.LoadedReport.HasOutputArtifactPath);
         Assert.Equal(outputPath, viewModel.Reports.LoadedReport.OutputArtifactPath);
-        Assert.Equal($"{viewModel.Reports.LoadedReport.OutputSize} bytes", viewModel.Reports.LoadedReport.OutputSizeLabel);
+        Assert.Equal(viewModel.Text.FormatInvariant("ReportOutputBytes", viewModel.Reports.LoadedReport.OutputSize), viewModel.Reports.LoadedReport.OutputSizeLabel);
         Assert.Equal("Committed output", viewModel.Reports.LoadedReport.OutputCommitmentLabel);
         Assert.True(viewModel.Reports.HasReportToast);
         Assert.Equal(1, viewModel.Reports.ReportToastOpacity);
-        Assert.Equal("Build report generated", viewModel.Reports.ReportToastText);
+        Assert.Equal(Path.GetFileName(outputPath), viewModel.Reports.ReportToastText);
     }
 
-    /// <summary>Verifies General Merge UI runs explicit mapping rows through Preview and Build.</summary>
+    /// <summary>Verifies Customized Merge UI runs explicit mapping rows through Preview and Build.</summary>
     [Fact]
     public async Task GeneralMergePreviewAndBuildUseExplicitMappingRows()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-general-merge");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-customized-merge");
         // The view model applies a preparation on the thread that started it. Without a UI thread a
         // thread-pool continuation can swallow a concurrent mapping edit
         // (BUG-20261001-general-merge-stale-preparation-overwrites-session).
@@ -575,7 +626,7 @@ public sealed partial class MergeWorkflowTests
             viewModel.Merge.GeneralMergeOutputFillByte = "0xA5";
             await viewModel.Merge.Inspection.ActiveTask;
             Assert.Contains(
-                viewModel.Merge.MergeMemoryRows,
+                viewModel.Merge.OutputLayout.Current.Rows,
                 row => row.Detail.Contains("0xA5", StringComparison.Ordinal));
             Assert.Equal(acceptedStamp, mapping.AcceptedFileStamp);
             mapping.TargetStartAddress = "0x5";
@@ -590,12 +641,13 @@ public sealed partial class MergeWorkflowTests
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.True(viewModel.Merge.CanBuildMerge);
             Assert.True(viewModel.Merge.IsGeneralMergeModeSelected);
-            string outputPath = workspace.PathFor("general-merge.bin");
+            string outputPath = workspace.PathFor("customized-merge.bin");
             await File.WriteAllBytesAsync(
                 source,
                 [0x10, 0x11, 0x99, 0x13, 0x14],
                 TestContext.Current.CancellationToken);
-            await viewModel.Merge.BuildMergeAsync(outputPath);
+            await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+            await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(
                 [0xA5, 0xA5, 0xA5, 0xA5, 0x11, 0x12, 0x13, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5, 0xA5],
@@ -608,7 +660,8 @@ public sealed partial class MergeWorkflowTests
             Assert.Equal(
                 FileStamp.FromBytes([0x10, 0x11, 0x99, 0x13, 0x14]),
                 mapping.AcceptedFileStamp);
-            await viewModel.Merge.BuildMergeAsync(outputPath);
+            await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+            await viewModel.ConfirmLooseBuildAsync(outputPath);
             Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
             Assert.Equal(
@@ -616,8 +669,8 @@ public sealed partial class MergeWorkflowTests
                 File.ReadAllBytes(outputPath));
             using var document = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
             JsonElement root = document.RootElement;
-            Assert.Equal("nt51950-general-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
-            Assert.Equal("general-merge", root.GetProperty("ExperienceId").GetString());
+            Assert.Equal("nt51950-customized-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
+            Assert.Equal("customized-merge", root.GetProperty("ExperienceId").GetString());
             JsonElement initialization = root.GetProperty("ImageInitialization");
             Assert.Equal(0x10, initialization.GetProperty("Capacity").GetInt64());
             Assert.Equal(0xA5, initialization.GetProperty("FillByte").GetInt32());
@@ -632,7 +685,7 @@ public sealed partial class MergeWorkflowTests
     public async Task BuildStandardMergeValidatesCurrentInputsWithoutManualPreview()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-merge-gate");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
@@ -656,7 +709,7 @@ public sealed partial class MergeWorkflowTests
         Assert.False(viewModel.Merge.CanBuildMerge);
         Assert.Equal(FirmwareSlotSemanticState.Error, viewModel.Merge.MergeTpSlot.SemanticState);
 
-        JsonElement newIcCase = golden.CaseByIc("51927");
+        JsonElement newIcCase = golden.CaseByIc("51927", "nt51927-gen-flash");
         foreach (JsonProperty input in newIcCase.GetProperty("inputs").EnumerateObject())
         {
             await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -669,7 +722,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(viewModel.Merge.CanBuildMerge);
 
         string oversizedTpPath = workspace.PathFor("tp-input-oversized.bin");
-        byte[] tpBytes = GoldenFileIo.ReadAllBytes(golden.ManifestPath(
+        byte[] tpBytes = File.ReadAllBytes(golden.ManifestPath(
             newIcCase.GetProperty("inputs").GetProperty("tp-input")));
         Assert.True(tpBytes.Length <= 0x40000);
         byte[] oversizedTp = new byte[0x40001];
@@ -678,22 +731,23 @@ public sealed partial class MergeWorkflowTests
         viewModel.SetSlotFile(StandardMergeGoldenManifest.SlotIdForAddressSpace("tp-input"), oversizedTpPath);
 
         string outputPath = workspace.PathFor("source-view-standard-merge.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal("Build succeeded", viewModel.RunSession.LastRunResult.Title);
-        Assert.True(File.Exists(outputPath), "Golden assertion condition was not satisfied.");
+        Assert.True(File.Exists(outputPath), outputPath);
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.False(viewModel.Reports.LoadedReport.HasPrimaryIssue);
     }
 
     /// <summary>Gets one normal DP/TP, LD-input, and DP Perspective Standard Merge golden case.</summary>
-    public static TheoryData<string> StandardMergeUiGoldenCases()
+    public static TheoryData<string, string> StandardMergeUiGoldenCases()
     {
-        TheoryData<string> cases = [];
-        cases.Add("51926");
-        cases.Add("51928");
-        cases.Add("51950");
+        TheoryData<string, string> cases = [];
+        cases.Add("51926", "nt51926-gen-flash");
+        cases.Add("51928", "nt51928-gen-flash");
+        cases.Add("51950", "51950-dp-256k");
         return cases;
     }
 

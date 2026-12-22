@@ -57,39 +57,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(retainedNumber, viewModel.WorkflowSession.SelectedNumber);
     }
 
-    /// <summary>The production binding contract commits and displays the newly selected catalog item.</summary>
-    [AvaloniaFact]
-    public async Task LiveIcSelectorBindingCommitsAndDisplaysNewIc()
-    {
-        MainWindowViewModel viewModel = await Task.Run(
-            () => PresentationTestHost.CreateViewModel(),
-            TestContext.Current.CancellationToken);
-        viewModel.ShowMergeCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51929";
-        var selector = new ComboBox
-        {
-            DataContext = viewModel,
-        };
-        _ = selector.Bind(
-            ItemsControl.ItemsSourceProperty,
-            new Binding("WorkflowSession.IcChoices"));
-        _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
-            new Binding("WorkflowSession.SelectedIc") { Mode = BindingMode.TwoWay });
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal("NT51929", selector.SelectedItem);
-
-        selector.SelectedItem = "NT51932";
-        Dispatcher.UIThread.RunJobs();
-
-        Assert.Equal("NT51932", viewModel.WorkflowSession.SelectedIc);
-        Assert.Equal("NT51932", viewModel.WorkflowSession.GetWorkflowPageIc(
-            WorkflowInspectionOwner.Merge));
-        Assert.Equal("NT51932", selector.SelectedItem);
-        Assert.Contains("NT51932", viewModel.WorkflowSession.DeviceContextStatus, StringComparison.Ordinal);
-    }
-
     /// <summary>An AB-filtered live selector cannot write null while Replace restores its own IC.</summary>
     [AvaloniaFact]
     public async Task LiveAbIcSelectorCanRestoreAnIndependentReplaceContext()
@@ -110,7 +77,7 @@ public sealed partial class ShellNavigationSystemTests
             ItemsControl.ItemsSourceProperty,
             new Binding("WorkflowSession.IcChoices"));
         _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
+            Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
             new Binding("WorkflowSession.SelectedIc") { Mode = BindingMode.TwoWay });
         Dispatcher.UIThread.RunJobs();
 
@@ -183,7 +150,7 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Equal(ExperienceIds.StandardMerge, initialSelector.SelectedItem);
             object? originalItemsSource = initialSelector.ItemsSource;
             Assert.NotNull(originalItemsSource);
-            Assert.Same(viewModel.Merge.VisibleMergeModeChoices, originalItemsSource);
+            Assert.Same(viewModel.Merge.MergeModeChoices, originalItemsSource);
             System.Collections.Specialized.INotifyCollectionChanged modeProjection =
                 Assert.IsType<System.Collections.Specialized.INotifyCollectionChanged>(
                     viewModel.Merge.MergeModeChoices,
@@ -308,7 +275,7 @@ public sealed partial class ShellNavigationSystemTests
             ComboBox selector = GetVisibleMergeModeSelector(window, viewModel);
             object? originalItemsSource = selector.ItemsSource;
             Assert.NotNull(originalItemsSource);
-            Assert.Same(viewModel.Merge.VisibleMergeModeChoices, originalItemsSource);
+            Assert.Same(viewModel.Merge.MergeModeChoices, originalItemsSource);
             Assert.Equal(ExperienceIds.AbMerge, selector.SelectedItem);
             Assert.Equal(ExperienceIds.AbMerge, viewModel.Merge.SelectedMergeMode);
             Assert.Equal("NT51950", viewModel.WorkflowSession.SelectedIc);
@@ -394,7 +361,7 @@ public sealed partial class ShellNavigationSystemTests
             ItemsControl.ItemsSourceProperty,
             new Binding("WorkflowSession.IcChoices"));
         _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
+            Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
             new Binding("WorkflowSession.SelectedIc") { Mode = BindingMode.TwoWay });
         Dispatcher.UIThread.RunJobs();
 

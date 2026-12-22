@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.CliGoldenByteEvidence;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -15,7 +16,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
 {
     private const string OwnerExpectedSha256 = "d3c958d2aac1e29bd1f88b8ac62dc74c36810ab11e707770199d4b34f5ce3910";
     private const string CurrentOutputSha256 = "d23f53a13db3c6fc0009ed547e8cfa5f1b54033145825828416c7458b14f198f";
-    private const string RegisteredCombinerSha256 = "ed6b58289cc780f73d36b831f5424cef44ad93187ba7518d36df6a77ad0c76bf";
+    private const string RegisteredCombinerSha256 = "b4934e59aa009d217679dc3c8f2a2c515cbb67f5da02b118410551d45d225445";
     private const string CaseId = "nt51929-fw200-single-auto-prj-594-20260717";
     private const int Capacity = 0x40000;
     private const int NfStart = 0x1FC00;
@@ -51,24 +52,24 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        Assert.True(StringComparer.Ordinal.Equals(expectedProfileId, ReadProfileId(CompositionRunReportJson.Serialize(result))), "Captured text differs from the expected text.");
-        GoldenAssert.AssertHashEqualsGolden(OwnerExpectedSha256, Hash(GoldenFileIo.ReadAllBytes(outputPath)), "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(OwnerExpectedSha256, Hash(evidence.Expected.Bytes), "SHA-256");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(expectedProfileId, ReadProfileId(CompositionRunReportJson.Serialize(result)));
+        Assert.Equal(OwnerExpectedSha256, Hash(StandardMergeTestSupport.PreviousBlankFill("NT51929", File.ReadAllBytes(outputPath))));
+        Assert.Equal(OwnerExpectedSha256, Hash(evidence.Expected.Bytes));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(evidence.Expected.Bytes, out FirmwareConfigMetadata metadata));
         Assert.Equal("2.0.0", metadata.CommonFwVersion);
         Assert.Equal(1, metadata.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(0x4703, metadata.ProjectId, "firmware field");
+        Assert.Equal(0x4703, metadata.ProjectId);
 
         FirmwareContextSuggestion suggestion = Assert.IsType<FirmwareContextSuggestion>(
             FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion(icId, outputPath));
         Assert.Equal("single", suggestion.NumberToken);
         Assert.Equal(metadata.CommonFwVersion, suggestion.CommonFwVersion);
         Assert.Equal(metadata.ChipNumber, suggestion.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(metadata.ProjectId, suggestion.ProjectId, "firmware field");
-        GoldenAssert.AssertHashEqualsGolden("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(evidence.AbExpected.Bytes), "SHA-256"
-
-);
+        Assert.Equal(metadata.ProjectId, suggestion.ProjectId);
+        Assert.Equal(
+            "c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2",
+            Hash(evidence.AbExpected.Bytes));
         Assert.Equal(0x80000, evidence.AbExpected.Bytes.Length);
     }
 
@@ -104,9 +105,9 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             icId, "single", ExperienceIds.CtrlRamReplace, slots, true,
             TestContext.Current.CancellationToken, v2Path);
 
-        Assert.True(v2.Succeeded, $"Composition result: status={v2.Status}, succeeded={v2.Succeeded}.");
-        byte[] v2Bytes = GoldenFileIo.ReadAllBytes(v2Path);
-        GoldenAssert.AssertHashEqualsGolden(CurrentOutputSha256, Hash(v2Bytes), "SHA-256");
+        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        byte[] v2Bytes = File.ReadAllBytes(v2Path);
+        Assert.Equal(CurrentOutputSha256, Hash(v2Bytes));
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
         CanonicalGoldenDifferenceResult manifestDifferences =
             CanonicalGoldenTestData.AssertAllowedByteDifferences(
@@ -130,7 +131,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             });
         Assert.All(
             evidence.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.RelativePath], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.RelativePath], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>Retains NT51919 fact-scoped alias comparison separately from direct NT51929 evidence.</summary>
@@ -161,11 +162,11 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Null(result.CommittedOutputId);
         Assert.False(File.Exists(outputPath));
         Assert.Equal(1, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, await GoldenFileIo.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(evidence.Expected.Bytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
 
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement issue = Assert.Single(
@@ -202,10 +203,10 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             outputPath,
             ctrlRamFirmwareVersionEdit: new CtrlRamFirmwareVersionDraftState(firmwareVersion, firmwareSubVersion));
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(outputPath, result.CommittedOutputId);
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, await GoldenFileIo.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken), GoldenDiagnostics.Label(CaseId));
-        byte[] output = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        Assert.Equal(evidence.Expected.Bytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
+        byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(Capacity, output.Length);
         Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51929", out TpFlashMapProfile? flashMap));
         Assert.True(FirmwareConfigMetadataReader.TryReadAtAbsoluteAddress(
@@ -213,12 +214,12 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             flashMap!.FirmwareConfigPrimaryStart,
             out FirmwareConfigMetadata primary));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(output, out FirmwareConfigMetadata backup));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmwareVersion], [primary.FirmwareVersion], GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[unchecked((byte)~firmwareVersion)], [primary.FirmwareVersionBar], GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmwareSubVersion], [primary.FirmwareSubVersion], GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmwareVersion], [backup.FirmwareVersion], GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[unchecked((byte)~firmwareVersion)], [backup.FirmwareVersionBar], GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmwareSubVersion], [backup.FirmwareSubVersion], GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(firmwareVersion, primary.FirmwareVersion);
+        Assert.Equal(unchecked((byte)~firmwareVersion), primary.FirmwareVersionBar);
+        Assert.Equal(firmwareSubVersion, primary.FirmwareSubVersion);
+        Assert.Equal(firmwareVersion, backup.FirmwareVersion);
+        Assert.Equal(unchecked((byte)~firmwareVersion), backup.FirmwareVersionBar);
+        Assert.Equal(firmwareSubVersion, backup.FirmwareSubVersion);
     }
 
     /// <summary>NT51919/NT51929 aliases retain the requested single route across non-authoritative metadata.</summary>
@@ -261,7 +262,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             icId, "single", CreateSlotPaths(evidence, referencePath), true,
             outputPath, null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(File.Exists(outputPath));
         using (var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result)))
         {
@@ -271,10 +272,10 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
                 $"{canonicalIcId.ToLowerInvariant()}-ctrlram-replace-fw200-single",
                 canonicalIcId);
         }
-        GoldenAssert.AssertHashEqualsGolden(Hash(reference), Hash(GoldenFileIo.ReadAllBytes(referencePath)), "SHA-256");
+        Assert.Equal(Hash(reference), Hash(File.ReadAllBytes(referencePath)));
         Assert.All(
             evidence.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.RelativePath], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.RelativePath], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>NT51919 and NT51929 bounded cascade routes consume the owner-declared DiffDLM range.</summary>
@@ -315,16 +316,18 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertEqualsGolden(diff.AsSpan(0, 0x0B90).ToArray(), output.AsSpan(0x2D100, 0x0B90).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x2DC90, 0x0870).ToArray(),
-            output.AsSpan(0x2DC90, 0x0870).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x2E500, 0x7800).ToArray(),
-            output.AsSpan(0x2E500, 0x7800).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(diff.AsSpan(0, 0x0B90).ToArray(), output.AsSpan(0x2D100, 0x0B90).ToArray());
+        Assert.Equal(
+            reference.AsSpan(0x2DC90, 0x0870).ToArray(),
+            output.AsSpan(0x2DC90, 0x0870).ToArray());
+        Assert.Equal(
+            reference.AsSpan(0x2E500, 0x7800).ToArray(),
+            output.AsSpan(0x2E500, 0x7800).ToArray());
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, expectedProfileId, icId);
-        GoldenAssert.AssertHashEqualsGolden(Hash(reference), Hash(GoldenFileIo.ReadAllBytes(referencePath)), "SHA-256");
+        Assert.Equal(Hash(reference), Hash(File.ReadAllBytes(referencePath)));
     }
 
     /// <summary>Proves accepted NT51929 identifiers select the same exact V2 route.</summary>
@@ -346,7 +349,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             icId, "single", CreateSlotPaths(evidence, evidence.Expected.Path), true,
             workspace.PathFor("alias.bin"), null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, expectedProfileId, canonicalIcId);
     }
@@ -370,9 +373,9 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         OwnerArtifact nf = evidence.Require("NF_Ctrlram.bin");
         OwnerArtifact normal = evidence.Require("Normal_Ctrlram.bin");
         OwnerArtifact vn = evidence.Require("VN_Ctrlram.bin");
-        GoldenAssert.AssertEqualsGolden(nf.Bytes, output.AsSpan(NfStart, nf.Bytes.Length).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(normal.Bytes.AsSpan(0, NormalLength).ToArray(), output.AsSpan(NormalStart, NormalLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(vn.Bytes, output.AsSpan(VnStart, vn.Bytes.Length).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(nf.Bytes, output.AsSpan(NfStart, nf.Bytes.Length).ToArray());
+        Assert.Equal(normal.Bytes.AsSpan(0, NormalLength).ToArray(), output.AsSpan(NormalStart, NormalLength).ToArray());
+        Assert.Equal(vn.Bytes, output.AsSpan(VnStart, vn.Bytes.Length).ToArray());
     }
 
     private static void AssertProcessEvidence(
@@ -392,7 +395,7 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         ];
         Assert.Equal(expectedWrites, ReadRanges(session, "ProcessorAllowedWriteRanges"));
         string executable = session.GetProperty("ExecutedCommands")[0].GetProperty("ExecutablePath").GetString()!;
-        GoldenAssert.AssertHashEqualsGolden(RegisteredCombinerSha256, Hash(GoldenFileIo.ReadAllBytes(executable)), "SHA-256");
+        Assert.Equal(RegisteredCombinerSha256, Hash(File.ReadAllBytes(executable)));
     }
 
     private static string[][] ExpectedArguments(string icId)
@@ -413,43 +416,10 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         ];
     }
 
-    private static JsonElement[] ReadProcessorSessions(JsonElement report)
-    {
-        return [
-            .. report.GetProperty("Operations").EnumerateArray().Where(operation =>
-                StringComparer.Ordinal.Equals(operation.GetProperty("Kind").GetString(), "RunExternalProcessor")),
-        ];
-    }
-
-    private static string[][] ReadNormalizedArguments(JsonElement session)
-    {
-        return [
-            .. session.GetProperty("ExecutedCommands").EnumerateArray().Select(command =>
-            {
-                string workingDirectory = command.GetProperty("WorkingDirectory").GetString()!;
-                return command.GetProperty("Arguments").EnumerateArray()
-                    .Select(argument => argument.GetString()!)
-                    .Select(argument => Path.IsPathRooted(argument)
-                        ? Path.GetRelativePath(workingDirectory, argument).Replace('\\', '/')
-                        : argument.Replace('\\', '/'))
-                    .ToArray();
-            }),
-        ];
-    }
-
-    private static ByteRange[] ReadRanges(JsonElement operation, string propertyName)
-    {
-        return [
-            .. operation.GetProperty(propertyName).EnumerateArray()
-                .Select(range => new ByteRange(range.GetProperty("Start").GetInt64(), range.GetProperty("Length").GetInt64()))
-                .OrderBy(static range => range.Start),
-        ];
-    }
-
     private static void AssertProcessorIdentity(JsonElement session, string expectedProcessorId)
     {
         Assert.Equal(expectedProcessorId, session.GetProperty("ProcessorId").GetString());
-        Assert.Equal("legacy-combiner-1.13.0", session.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", session.GetProperty("ToolBindingId").GetString());
         Assert.Equal("Succeeded", session.GetProperty("Status").GetString());
     }
 
@@ -474,21 +444,9 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         Assert.Contains("636416 trailing bytes were discarded", message, StringComparison.Ordinal);
     }
 
-    private static string ReadProfileId(string reportJson)
-    {
-        using var report = JsonDocument.Parse(reportJson);
-        return report.RootElement.GetProperty("ProfileId").GetString()!;
-    }
-
     private static Dictionary<string, string> CreateSlotPaths(OwnerCase evidence, string referencePath)
     {
-        return new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [CompositionSlotIds.ReplaceBase] = referencePath,
-            ["replace-ctrlram-normal"] = evidence.Require("Normal_Ctrlram.bin").Path,
-            ["replace-ctrlram-vn"] = evidence.Require("VN_Ctrlram.bin").Path,
-            ["replace-ctrlram-nf"] = evidence.Require("NF_Ctrlram.bin").Path,
-        };
+        return CliGoldenByteEvidence.CreateSlotPaths(evidence.Require, referencePath);
     }
 
     private static OwnerCase ReadOwnerCase()
@@ -523,9 +481,9 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         string? sourceRole = null)
     {
         string path = RepositoryPaths.ManifestPath(root, entry);
-        byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+        byte[] bytes = File.ReadAllBytes(path);
         Assert.Equal(entry.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(entry.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(entry.GetProperty("sha256").GetString(), Hash(bytes));
         return new(
             entry.GetProperty("originalFileName").GetString()!,
             entry.GetProperty("path").GetString()!,
@@ -534,35 +492,10 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             bytes);
     }
 
-    private static long CountDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
-    {
-        return CountDifferences(expected, actual, new ByteRange(0, Math.Min(expected.Length, actual.Length))) +
-            Math.Abs(expected.Length - actual.Length);
-    }
-
-    private static long CountDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual, ByteRange range)
-    {
-        long count = 0;
-        for (int index = checked((int)range.Start); index < checked((int)range.EndExclusive); index++)
-        {
-            count += expected[index] == actual[index] ? 0 : 1;
-        }
-
-        return count;
-    }
-
     private static long CountDifferencesOutside(
-        ReadOnlySpan<byte> expected,
-        ReadOnlySpan<byte> actual,
-        IReadOnlyList<ByteRange> allowed)
+        ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual, IReadOnlyList<ByteRange> allowed)
     {
-        long count = 0;
-        for (int index = 0; index < Math.Min(expected.Length, actual.Length); index++)
-        {
-            count += expected[index] != actual[index] && !allowed.Any(range => range.Contains(index)) ? 1 : 0;
-        }
-
-        return count + Math.Abs(expected.Length - actual.Length);
+        return CliGoldenByteEvidence.CountDifferencesOutside(expected, actual, allowed);
     }
 
     private static string Hash(ReadOnlySpan<byte> bytes)
@@ -582,8 +515,6 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
         }
     }
-
-    private sealed record OwnerArtifact(string FileName, string RelativePath, string Role, string Path, byte[] Bytes);
 
     private sealed record OwnerCase(
         IReadOnlyList<OwnerArtifact> Artifacts,

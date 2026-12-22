@@ -22,7 +22,7 @@ public sealed partial class FileContentSnapshotInspectorTests
             CancellationToken.None);
 
         Assert.Equal(FileStamp.FromBytes([1, 2, 3, 4]), result.FileStamp);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4], result.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal([1, 2, 3, 4], result.AcceptedBytes!.Value.ToArray());
         Assert.Equal("input.bin", result.DisplayNameHint);
         Assert.Null(result.LastWriteTimeUtcHint);
     }
@@ -62,13 +62,15 @@ public sealed partial class FileContentSnapshotInspectorTests
         }
         var inspector = new FileContentSnapshotInspector([workspace.Root]);
 
+        // The length check runs synchronously before the first read. Count allocations on that thread only.
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Task<SelectedFileContentInspection> read = inspector.InspectAsync(
+            path, maximumBytes: 100_000_000, TestContext.Current.CancellationToken).AsTask();
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         SelectedFileSizeLimitExceededException exception =
-            await Assert.ThrowsAsync<SelectedFileSizeLimitExceededException>(() =>
-                inspector.InspectAsync(
-                    path,
-                    maximumBytes: 100_000_000,
-                    TestContext.Current.CancellationToken).AsTask());
+            await Assert.ThrowsAsync<SelectedFileSizeLimitExceededException>(() => read);
 
+        Assert.True(allocated < exception.ObservedBytes);
         Assert.Equal(100_000_001, exception.ObservedBytes);
         Assert.Equal(100_000_000, exception.MaximumBytes);
     }
@@ -80,9 +82,10 @@ public sealed partial class FileContentSnapshotInspectorTests
         await using var stream = new MemoryStream([1, 2, 3, 4, 5, 6, 7, 8]);
 
         _ = await Assert.ThrowsAsync<SelectedFileChangedDuringInspectionException>(() =>
-            FileContentSnapshotInspector.HashExactLengthAsync(
+            FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
                 stream,
                 observedLength: 4,
+                SelectedFileContentInspectionMode.IdentityOnly,
                 TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(5, stream.Position);
@@ -95,9 +98,10 @@ public sealed partial class FileContentSnapshotInspectorTests
         await using var stream = new MemoryStream([1, 2, 3]);
 
         _ = await Assert.ThrowsAsync<SelectedFileChangedDuringInspectionException>(() =>
-            FileContentSnapshotInspector.HashExactLengthAsync(
+            FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
                 stream,
                 observedLength: 4,
+                SelectedFileContentInspectionMode.IdentityOnly,
                 TestContext.Current.CancellationToken).AsTask());
     }
 
@@ -110,9 +114,10 @@ public sealed partial class FileContentSnapshotInspectorTests
         await using var stream = new MemoryStream([1, 2, 3, 4]);
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            FileContentSnapshotInspector.HashExactLengthAsync(
+            FileContentSnapshotInspector.ReadAndHashExactLengthAsync(
                 stream,
                 observedLength: 4,
+                SelectedFileContentInspectionMode.IdentityOnly,
                 cancellation.Token).AsTask());
     }
 
@@ -146,13 +151,13 @@ public sealed partial class FileContentSnapshotInspectorTests
         Assert.Equal(FileStamp.FromBytes([1, 2, 9, 4]), second.FileStamp);
         if (mode == SelectedFileContentInspectionMode.CaptureBytes)
         {
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4], first.AcceptedBytes!.Value.ToArray(), "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 9, 4], second.AcceptedBytes!.Value.ToArray(), "firmware image");
+            Assert.Equal([1, 2, 3, 4], first.AcceptedBytes!.Value.ToArray());
+            Assert.Equal([1, 2, 9, 4], second.AcceptedBytes!.Value.ToArray());
         }
         else
         {
-            Assert.True(first.AcceptedBytes is null, "Expected no accepted firmware content.");
-            Assert.True(second.AcceptedBytes is null, "Expected no accepted firmware content.");
+            Assert.Null(first.AcceptedBytes);
+            Assert.Null(second.AcceptedBytes);
         }
     }
 

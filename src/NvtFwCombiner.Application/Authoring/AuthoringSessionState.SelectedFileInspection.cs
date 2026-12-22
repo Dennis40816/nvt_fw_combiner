@@ -1,6 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
-using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -27,6 +26,26 @@ public sealed partial class AuthoringSessionState
             started.Snapshot,
             started.Leases.SingleOrDefault(),
             started.Issue);
+    }
+
+    internal AuthoringSlotInspectionBatchStartResult BeginCtrlRamInspections(
+        AuthoringCapabilityCatalogSnapshot catalog,
+        CtrlRamAuthoringDraftState? draft,
+        IReadOnlyDictionary<string, string> paths)
+    {
+        lock (_transitionLock)
+        {
+            AuthoringSessionTransitionResult activated = Activate(catalog);
+            if (!activated.Succeeded)
+            {
+                return new(activated.Snapshot, [], activated.Issue);
+            }
+
+            AuthoringSessionTransitionResult drafted = SetDraft(draft);
+            return drafted.Succeeded
+                ? BeginSlotFileInspections(paths)
+                : new(null, [], drafted.Issue);
+        }
     }
 
     /// <summary>
@@ -65,24 +84,18 @@ public sealed partial class AuthoringSessionState
                 .. selections.OrderBy(static selection => selection.Key, StringComparer.Ordinal),
             ];
             AuthoringSlotState[] slots = [.. _current.Slots];
-            foreach ((string definitionId, _) in orderedSelections)
+            AuthoringDraftState? pendingDraft = _current.DraftState;
+            foreach ((string definitionId, string selectedPath) in orderedSelections)
             {
-                if (!slots.Any(slot => StringComparer.Ordinal.Equals(
-                        slot.DefinitionId,
-                        definitionId)))
+                int index = Array.FindIndex(slots, slot => slot.DefinitionId == definitionId);
+                if (index < 0)
                 {
                     return InspectionBatchFailure(
                         AuthoringSessionIssueCodes.SlotUnavailable,
                         "The selected slot is not part of the active resolved route.",
                         definitionId);
                 }
-            }
 
-            AuthoringDraftState? pendingDraft = _current.DraftState;
-            foreach ((string definitionId, string selectedPath) in orderedSelections)
-            {
-                int index = Array.FindIndex(slots, slot =>
-                    StringComparer.Ordinal.Equals(slot.DefinitionId, definitionId));
                 slots[index] = new AuthoringSlotState(
                     definitionId,
                     selectedPath,
@@ -152,19 +165,7 @@ public sealed partial class AuthoringSessionState
         lock (_transitionLock)
         {
             AuthoringSlotInspectionLease[] captured = [.. leases];
-            var capturedDefinitions = captured
-                .Select(static lease => lease.DefinitionId)
-                .ToHashSet(StringComparer.Ordinal);
-            HashSet<string> checkingDefinitions = _current?.Slots
-                .Where(static slot => slot.Lifecycle == AuthoringSlotLifecycle.Checking)
-                .Select(static slot => slot.DefinitionId)
-                .ToHashSet(StringComparer.Ordinal) ?? [];
-            if (_current is null ||
-                captured.Length == 0 ||
-                captured.Length != statuses.Count ||
-                capturedDefinitions.Count != captured.Length ||
-                !capturedDefinitions.SetEquals(checkingDefinitions) ||
-                !capturedDefinitions.SetEquals(statuses.Keys))
+            if (_current is null || !CoversCheckingSlots(_current, captured, statuses.Count))
             {
                 return Failure(
                     AuthoringSessionIssueCodes.StaleInspection,
@@ -270,16 +271,13 @@ public sealed partial class AuthoringSessionState
             [
                 .. statuses.Values.OrderBy(static status => status.SlotId, StringComparer.Ordinal),
             ];
-            Dictionary<string, AuthoringInputSlotStatus> statusesBySlot = orderedStatuses.ToDictionary(
-                static status => status.SlotId,
-                StringComparer.Ordinal);
             AuthoringSlotState[] slots =
             [
                 .. route.SlotDefinitions.Select(definition =>
                 {
                     AuthoringSlotState? current = _current.Slots.SingleOrDefault(slot =>
                         StringComparer.Ordinal.Equals(slot.DefinitionId, definition.DefinitionId));
-                    if (!statusesBySlot.TryGetValue(
+                    if (!statuses.TryGetValue(
                             definition.DefinitionId,
                             out AuthoringInputSlotStatus? status))
                     {
@@ -310,21 +308,14 @@ public sealed partial class AuthoringSessionState
                             : null);
                 }),
             ];
-            AuthoringDerivedPublication[] publications = route.CompilationFingerprint is not null &&
-                orderedStatuses.All(static status => status.IsTerminal)
+            AuthoringDerivedPublication[] publications = route.CompilationFingerprint is not null
                     ? [new AuthoringDerivedPublication(
                         AuthoringDerivedResultKind.Inspection,
                         resultReference,
                         route.CompilationFingerprint)]
                     : [];
             FirmwareArtifactPayload[] acceptedArtifacts =
-            [
-                .. orderedStatuses
-                    .Where(static status => status.AcceptedBytes is { Length: > 0 })
-                    .Select(static status => new FirmwareArtifactPayload(
-                        status.AddressSpaceId,
-                        status.AcceptedBytes!.Value.Span)),
-            ];
+                CompiledAuthoringWorkflowService.AcceptedArtifacts(orderedStatuses);
             metadataInspection ??= route.ExactCapability is null ||
                 route.CompilationFingerprint is null
                     ? null
@@ -427,16 +418,7 @@ public sealed partial class AuthoringSessionState
                 lease.SelectedPath,
                 inspection.FileStamp);
             GeneralMappingDraftState? generalMappings = GetGeneralMappings(_current.DraftState);
-            bool isGeneralMappingSlot = generalMappings?.Rows.Any(row =>
-                StringComparer.Ordinal.Equals(row.MappingId, lease.DefinitionId)) == true;
-            bool isGeneralReferenceSlot = _current.ExactCapability?.CompiledComposition.Plan
-                    .OutputInitialization is { Kind: ImageInitializationKind.Reference } initialization &&
-                StringComparer.Ordinal.Equals(
-                    initialization.ReferenceSpaceId,
-                    lease.DefinitionId);
-            if (generalMappings is not null &&
-                acceptedDraft is null &&
-                (isGeneralMappingSlot || !isGeneralReferenceSlot))
+            if (generalMappings is not null && acceptedDraft is null)
             {
                 return Failure(
                     AuthoringSessionIssueCodes.StaleInspection,
@@ -524,6 +506,15 @@ public sealed partial class AuthoringSessionState
             _current,
             [],
             new AuthoringSessionIssue(code, message, subject));
+    }
+
+    private static bool CoversCheckingSlots(
+        ActiveSessionSnapshot current, AuthoringSlotInspectionLease[] leases, int statusCount)
+    {
+        HashSet<string> ids = leases.Select(static lease => lease.DefinitionId).ToHashSet(StringComparer.Ordinal);
+        return leases.Length > 0 && leases.Length == statusCount && ids.Count == leases.Length &&
+            ids.SetEquals(current.Slots.Where(static slot => slot.Lifecycle == AuthoringSlotLifecycle.Checking)
+                .Select(static slot => slot.DefinitionId));
     }
 
     private bool InspectionLeaseMatches(
@@ -621,19 +612,17 @@ public sealed partial class AuthoringSessionState
     {
         return draftState switch
         {
-            GeneralMappingDraftState mappings => mappings,
             GeneralMergeDraftState merge => merge.Mappings,
             _ => null,
         };
     }
 
-    private static AuthoringDraftState ReplaceGeneralMappings(
+    private static GeneralMergeDraftState ReplaceGeneralMappings(
         AuthoringDraftState draftState,
         GeneralMappingDraftState mappings)
     {
         return draftState switch
         {
-            GeneralMappingDraftState => mappings,
             GeneralMergeDraftState merge =>
                 new GeneralMergeDraftState(
                     merge.OutputInitializer,
@@ -651,7 +640,6 @@ public sealed partial class AuthoringSessionState
     {
         GeneralMappingDraftRow? selected = draft.Rows.SingleOrDefault(row =>
             StringComparer.Ordinal.Equals(row.MappingId, definitionId) &&
-            row.Source.Kind == GeneralMappingSourceKind.FileArtifact &&
             StringComparer.Ordinal.Equals(row.Source.Reference, selectedPath));
         return selected is null
             ? null
@@ -659,8 +647,7 @@ public sealed partial class AuthoringSessionState
                 draft.Rows.Select(row =>
                     ReferenceEquals(row, selected)
                         ? replace(row)
-                        : row),
-                draft.SavedRuleResourcePolicy);
+                        : row));
     }
 
     private static GeneralMappingDraftState? ReplaceGeneralDraftRowByDefinition(
@@ -669,15 +656,13 @@ public sealed partial class AuthoringSessionState
         Func<GeneralMappingDraftRow, GeneralMappingDraftRow> replace)
     {
         GeneralMappingDraftRow? selected = draft.Rows.SingleOrDefault(row =>
-            StringComparer.Ordinal.Equals(row.MappingId, definitionId) &&
-            row.Source.Kind == GeneralMappingSourceKind.FileArtifact);
+            StringComparer.Ordinal.Equals(row.MappingId, definitionId));
         return selected is null
             ? null
             : new GeneralMappingDraftState(
                 draft.Rows.Select(row =>
                     ReferenceEquals(row, selected)
                         ? replace(row)
-                        : row),
-                draft.SavedRuleResourcePolicy);
+                        : row));
     }
 }

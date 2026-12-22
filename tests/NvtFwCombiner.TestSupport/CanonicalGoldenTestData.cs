@@ -54,31 +54,50 @@ public sealed record CanonicalGoldenDifferenceResult(
 /// <summary>Projects direct cases from the closed canonical golden inventory for test execution.</summary>
 public static class CanonicalGoldenTestData
 {
+    /// <summary>The NT51929 vendor footer case. It lives only in the nvt-testdata mirror, under its case-local inventory.</summary>
+    public const string Nt51929FooterCaseId = "nt51929-standard-merge-footer-20261001";
+
+    /// <summary>
+    /// Gets the declared private-only direct cases. Inventory enumeration leaves them out;
+    /// their own tests load them explicitly by case id.
+    /// </summary>
+    public static IReadOnlyList<string> PrivateOnlyCaseIds { get; } = Array.AsReadOnly<string>([Nt51929FooterCaseId]);
+
     /// <summary>Gets the canonical inventory root.</summary>
-    public static string Root => RepositoryPaths.FromRepositoryRoot("testdata", "golden", "canonical");
+    public static string Root => RepositoryPaths.FromTestData("golden", "canonical");
 
     /// <summary>
     /// Loads direct cases for one workflow into the established test-only case shape.
+    /// Without explicit case ids, every inventory case is enumerated except the declared private-only cases.
     /// Alias manifests are evidence records and never masquerade as executable direct goldens.
     /// </summary>
-    public static JsonDocument LoadDirectWorkflowManifest(string workflow)
+    public static JsonDocument LoadDirectWorkflowManifest(string workflow, IReadOnlyCollection<string>? caseIds = null)
     {
-        return LoadDirectWorkflowManifest(workflow, Root);
+        return LoadDirectWorkflowManifest(workflow, Root, caseIds);
     }
 
     /// <summary>Loads direct cases from an explicit canonical root for focused contract tests.</summary>
-    public static JsonDocument LoadDirectWorkflowManifest(string workflow, string root)
+    public static JsonDocument LoadDirectWorkflowManifest(
+        string workflow, string root, IReadOnlyCollection<string>? caseIds = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workflow);
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
-        using var inventory = JsonDocument.Parse(GoldenFileIo.ReadAllText(Path.Combine(root, "manifest.json")));
+        using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "manifest.json")));
         var cases = new JsonArray();
         foreach (JsonElement entry in inventory.RootElement.GetProperty("cases").EnumerateArray())
         {
+            string? caseId = entry.GetProperty("caseId").GetString();
+            if (caseIds is null
+                ? PrivateOnlyCaseIds.Contains(caseId, StringComparer.Ordinal)
+                : !caseIds.Contains(caseId, StringComparer.Ordinal))
+            {
+                continue;
+            }
+
             string manifestPath = entry.GetProperty("manifestPath").GetString()!;
             using var document = JsonDocument.Parse(
-                GoldenFileIo.ReadAllText(RepositoryPaths.PathFromRelative(root, manifestPath)));
+                File.ReadAllText(RepositoryPaths.PathFromRelative(root, manifestPath)));
             JsonElement goldenCase = document.RootElement;
             if (!goldenCase.GetProperty("directGolden").GetBoolean() ||
                 !StringComparer.Ordinal.Equals(goldenCase.GetProperty("workflow").GetString(), workflow))
@@ -92,6 +111,25 @@ public static class CanonicalGoldenTestData
         }
 
         return JsonDocument.Parse(new JsonObject { ["cases"] = cases }.ToJsonString());
+    }
+
+    /// <summary>Selects a projected case by both IC and explicit case id, never by enumeration order.</summary>
+    public static JsonElement SelectCase(JsonElement cases, string ic, string? caseId = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ic);
+        if (string.IsNullOrWhiteSpace(caseId))
+        {
+            throw new InvalidDataException($"Canonical IC '{ic}' requires a case id.");
+        }
+
+        string normalizedIc = ic.StartsWith("NT", StringComparison.Ordinal) ? ic[2..] : ic;
+        JsonElement[] matches = [.. cases.EnumerateArray().Where(item =>
+            StringComparer.Ordinal.Equals(item.GetProperty("ic").GetString(), normalizedIc) &&
+            StringComparer.Ordinal.Equals(item.GetProperty("caseId").GetString(), caseId))];
+        return matches.Length == 1
+            ? matches[0].Clone()
+            : throw new InvalidDataException(
+                $"Canonical IC '{ic}' case '{caseId}' requires exactly one match, found {matches.Length}.");
     }
 
     /// <summary>Loads one raw direct canonical case after validating all physical artifacts.</summary>
@@ -141,7 +179,7 @@ public static class CanonicalGoldenTestData
         ArgumentException.ThrowIfNullOrWhiteSpace(caseId);
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
-        using var inventory = JsonDocument.Parse(GoldenFileIo.ReadAllText(Path.Combine(root, "manifest.json")));
+        using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "manifest.json")));
         foreach (JsonElement entry in inventory.RootElement.GetProperty("cases").EnumerateArray())
         {
             if (!StringComparer.Ordinal.Equals(entry.GetProperty("caseId").GetString(), caseId))
@@ -151,7 +189,7 @@ public static class CanonicalGoldenTestData
 
             string manifestPath = entry.GetProperty("manifestPath").GetString()!;
             using var document = JsonDocument.Parse(
-                GoldenFileIo.ReadAllText(RepositoryPaths.PathFromRelative(root, manifestPath)));
+                File.ReadAllText(RepositoryPaths.PathFromRelative(root, manifestPath)));
             JsonElement goldenCase = document.RootElement;
             bool isDirectEvidence =
                 goldenCase.TryGetProperty("directEvidence", out JsonElement evidence) &&
@@ -160,7 +198,7 @@ public static class CanonicalGoldenTestData
                 !StringComparer.Ordinal.Equals(goldenCase.GetProperty("workflow").GetString(), workflow))
             {
                 throw new InvalidDataException(
-                    $"Canonical case '{GoldenDiagnostics.Label(caseId)}' is not direct {workflow} " +
+                    $"Canonical case '{caseId}' is not direct {workflow} " +
                     (directEvidence ? "input evidence." : "golden evidence."));
             }
 
@@ -176,7 +214,7 @@ public static class CanonicalGoldenTestData
             return goldenCase.Clone();
         }
 
-        throw new InvalidDataException($"Canonical {workflow} case '{GoldenDiagnostics.Label(caseId)}' was not found.");
+        throw new InvalidDataException($"Canonical {workflow} case '{caseId}' was not found.");
     }
 
     /// <summary>Loads fact-scoped aliases for one workflow and resolves each direct source IC.</summary>
@@ -191,14 +229,14 @@ public static class CanonicalGoldenTestData
         ArgumentException.ThrowIfNullOrWhiteSpace(workflow);
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
-        using var inventory = JsonDocument.Parse(GoldenFileIo.ReadAllText(Path.Combine(root, "manifest.json")));
+        using var inventory = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "manifest.json")));
         var directCases = new Dictionary<string, string>(StringComparer.Ordinal);
         var aliases = new List<(string CaseId, string Ic, string SourceCaseId)>();
         foreach (JsonElement entry in inventory.RootElement.GetProperty("cases").EnumerateArray())
         {
             string manifestPath = entry.GetProperty("manifestPath").GetString()!;
             using var document = JsonDocument.Parse(
-                GoldenFileIo.ReadAllText(RepositoryPaths.PathFromRelative(root, manifestPath)));
+                File.ReadAllText(RepositoryPaths.PathFromRelative(root, manifestPath)));
             JsonElement goldenCase = document.RootElement;
             if (!StringComparer.Ordinal.Equals(goldenCase.GetProperty("workflow").GetString(), workflow))
             {
@@ -220,7 +258,7 @@ public static class CanonicalGoldenTestData
                 if (disposition.Kind != CanonicalGoldenTestDispositionKind.FactScopedAlias)
                 {
                     throw new InvalidDataException(
-                        $"Canonical alias '{GoldenDiagnostics.Label(caseId)}' must use the fact-scoped-alias disposition.");
+                        $"Canonical alias '{caseId}' must use the fact-scoped-alias disposition.");
                 }
 
                 aliases.Add((caseId, ic, goldenCase.GetProperty("alias").GetProperty("sourceCaseId").GetString()!));
@@ -236,7 +274,7 @@ public static class CanonicalGoldenTestData
                 directCases.TryGetValue(alias.SourceCaseId, out string? sourceIc)
                     ? sourceIc
                     : throw new InvalidDataException(
-                        $"Canonical alias '{GoldenDiagnostics.Label(alias.CaseId)}' has no direct source '{GoldenDiagnostics.Label(alias.SourceCaseId)}'."))),
+                        $"Canonical alias '{alias.CaseId}' has no direct source '{alias.SourceCaseId}'."))),
         ];
     }
 
@@ -308,7 +346,7 @@ public static class CanonicalGoldenTestData
         return disposition.Kind == expectedKind
             ? disposition
             : throw new InvalidDataException(
-                $"Canonical case '{GoldenDiagnostics.Label(goldenCase.GetProperty("caseId").GetString() ?? string.Empty)}' uses " +
+                $"Canonical case '{goldenCase.GetProperty("caseId").GetString()}' uses " +
                 $"'{disposition.Kind}' but '{expectedKind}' is required by this runner.");
     }
 
@@ -333,7 +371,7 @@ public static class CanonicalGoldenTestData
         if (expected.Length != declaredSize || actual.Length != declaredSize)
         {
             throw new InvalidDataException(
-                $"Canonical case '{GoldenDiagnostics.Label(goldenCase.GetProperty("caseId").GetString() ?? string.Empty)}' output length " +
+                $"Canonical case '{goldenCase.GetProperty("caseId").GetString()}' output length " +
                 $"must match the declared expected artifact size {declaredSize}.");
         }
 
@@ -359,7 +397,7 @@ public static class CanonicalGoldenTestData
             if (containingRange < 0)
             {
                 throw new InvalidDataException(
-                    $"Canonical case '{GoldenDiagnostics.Label(goldenCase.GetProperty("caseId").GetString() ?? string.Empty)}' has an " +
+                    $"Canonical case '{goldenCase.GetProperty("caseId").GetString()}' has an " +
                     $"unapproved output difference at 0x{index:X}.");
             }
 
@@ -370,24 +408,34 @@ public static class CanonicalGoldenTestData
         return new CanonicalGoldenDifferenceResult(differenceCount, differenceCountByRange);
     }
 
-    /// <summary>Finds a direct canonical artifact path by workflow, IC, artifact id, and optional variant.</summary>
+    /// <summary>Finds a direct artifact by workflow, IC and artifact id. Standard Merge requires a case id.</summary>
     public static string ArtifactPath(
         string workflow,
         string ic,
         string artifactId,
-        string? variantOrVersion = null)
+        string? variantOrVersion = null,
+        string? caseId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ic);
         ArgumentException.ThrowIfNullOrWhiteSpace(artifactId);
 
-        using JsonDocument manifest = LoadDirectWorkflowManifest(workflow);
+        using JsonDocument manifest = LoadDirectWorkflowManifest(workflow,
+            caseIds: workflow == "standard-merge" ? [caseId ?? string.Empty] : null);
         string normalizedIc = ic.StartsWith("NT", StringComparison.Ordinal) ? ic[2..] : ic;
-        JsonElement goldenCase = manifest.RootElement.GetProperty("cases")
+        JsonElement goldenCase = workflow == "standard-merge"
+            ? SelectCase(manifest.RootElement.GetProperty("cases"), ic, caseId)
+            : manifest.RootElement.GetProperty("cases")
             .EnumerateArray()
             .Single(item =>
                 StringComparer.Ordinal.Equals(item.GetProperty("ic").GetString(), normalizedIc) &&
                 (variantOrVersion is null ||
                     StringComparer.Ordinal.Equals(item.GetProperty("variant").GetString(), variantOrVersion)));
+        if (workflow == "standard-merge" && variantOrVersion is not null &&
+            !StringComparer.Ordinal.Equals(goldenCase.GetProperty("variant").GetString(), variantOrVersion))
+        {
+            throw new InvalidDataException($"Canonical IC '{ic}' case '{caseId}' does not match variant '{variantOrVersion}'.");
+        }
+
         JsonElement artifact = artifactId == "expected-output"
             ? goldenCase.GetProperty("expectedOutput")
             : goldenCase.GetProperty("inputs").GetProperty(artifactId);
@@ -478,15 +526,16 @@ public static class CanonicalGoldenTestData
         }
 
         string path = RepositoryPaths.ManifestPath(root, artifact);
-        using FileStream stream = GoldenFileIo.OpenRead(path);
-        if (stream.Length != artifact.GetProperty("size").GetInt64())
+        var file = new FileInfo(path);
+        if (file.Length != artifact.GetProperty("size").GetInt64())
         {
-            throw new InvalidDataException($"Canonical artifact size drift: {GoldenDiagnostics.Label(artifact.GetProperty("path").GetString() ?? string.Empty)}.");
+            throw new InvalidDataException($"Canonical artifact size drift: {artifact.GetProperty("path").GetString()}.");
         }
 
+        using FileStream stream = File.OpenRead(path);
         string actualHash = Convert.ToHexStringLower(SHA256.HashData(stream));
         return !StringComparer.Ordinal.Equals(actualHash, artifact.GetProperty("sha256").GetString())
-            ? throw new InvalidDataException($"Canonical artifact SHA-256 drift: {GoldenDiagnostics.Label(artifact.GetProperty("path").GetString() ?? string.Empty)}.")
+            ? throw new InvalidDataException($"Canonical artifact SHA-256 drift: {artifact.GetProperty("path").GetString()}.")
             : path;
     }
 
@@ -506,7 +555,7 @@ public static class CanonicalGoldenTestData
             {
                 if (expected is not null)
                 {
-                    throw new InvalidDataException($"Canonical case '{GoldenDiagnostics.Label(goldenCase.GetProperty("caseId").GetString() ?? string.Empty)}' has multiple expected artifacts.");
+                    throw new InvalidDataException($"Canonical case '{goldenCase.GetProperty("caseId").GetString()}' has multiple expected artifacts.");
                 }
 
                 expected = projection;
@@ -521,7 +570,7 @@ public static class CanonicalGoldenTestData
             ["variant"] = goldenCase.GetProperty("variantOrVersion").GetString(),
             ["inputs"] = inputs,
             ["expectedOutput"] = expected ?? throw new InvalidDataException(
-                $"Canonical case '{GoldenDiagnostics.Label(goldenCase.GetProperty("caseId").GetString() ?? string.Empty)}' has no expected artifact."),
+                $"Canonical case '{goldenCase.GetProperty("caseId").GetString()}' has no expected artifact."),
         };
     }
 
@@ -538,7 +587,7 @@ public static class CanonicalGoldenTestData
 
     // Mirrors CERTIFIED_IMPLICIT_PRIVATE_ARTIFACTS in scripts/canonical_golden_validation.py. A test checks that both
     // lists stay equal. Every other artifact must declare its private storage.
-    private static readonly Dictionary<string, string> _certifiedImplicitPrivateArtifacts =
+    private static readonly Dictionary<string, string> CertifiedImplicitPrivateArtifacts =
         new(StringComparer.Ordinal)
         {
             ["nt51951-fw200-cascade2-auto-prj-599-20260731"] = "postbuild-script-reference",
@@ -550,27 +599,20 @@ public static class CanonicalGoldenTestData
         return IsPrivateReference(artifact, null);
     }
 
-    /// <summary>Lists the artifacts of a case that a checkout can read, without its private references.</summary>
-    public static IEnumerable<JsonElement> ReadableArtifacts(JsonElement goldenCase, string caseId)
-    {
-        return goldenCase.GetProperty("artifacts").EnumerateArray()
-            .Where(artifact => !IsPrivateReference(artifact, caseId));
-    }
-
     /// <summary>Identifies private provenance from its disposition, or for a certified case from the inventory.</summary>
     public static bool IsPrivateReference(JsonElement artifact, string? caseId)
     {
         if (!artifact.TryGetProperty("storage", out JsonElement storage))
         {
             if (!artifact.TryGetProperty("role", out JsonElement role) || role.GetString() != "provenance" ||
-                caseId is null || !_certifiedImplicitPrivateArtifacts.TryGetValue(caseId, out string? certifiedId) ||
+                caseId is null || !CertifiedImplicitPrivateArtifacts.TryGetValue(caseId, out string? certifiedId) ||
                 !artifact.TryGetProperty("artifactId", out JsonElement artifactId) ||
                 !StringComparer.Ordinal.Equals(artifactId.GetString(), certifiedId))
             {
                 return false;
             }
 
-            using var inventory = JsonDocument.Parse(GoldenFileIo.ReadAllText(RepositoryPaths.FromRepositoryRoot(
+            using var inventory = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(
                 "docs", "references", "confidential-references.json")));
             return inventory.RootElement.GetProperty("entries").EnumerateArray().Any(entry =>
                 StringComparer.Ordinal.Equals(

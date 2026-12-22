@@ -186,14 +186,23 @@ jobs:
         if: ${{ steps.request.outputs.eligible == 'true' && inputs.dry_run }}
         shell: pwsh
         run: '"Dry run: no release-floor eligibility or promotion authority." >> $env:GITHUB_STEP_SUMMARY'
+      - name: Checkout pinned nvt-testdata
+        if: ${{ steps.request.outputs.eligible == 'true' }}
+        uses: ./.github/actions/checkout-testdata
+        with:
+          deploy-key: ${{ secrets.TESTDATA_DEPLOY_KEY }}
       - name: Verify release source
         if: ${{ steps.request.outputs.eligible == 'true' }}
         shell: pwsh
         env:
           NFC_SOURCE_VERSION: ${{ steps.identity.outputs.version }}
         run: |
-          python ./scripts/verify.py --release-golden
+          python ./scripts/verify.py --release-golden --require-private-golden
           if ($LASTEXITCODE -ne 0) { throw 'Release source verification failed.' }
+      - name: Remove pinned nvt-testdata before packaging
+        if: ${{ steps.request.outputs.eligible == 'true' }}
+        shell: pwsh
+        run: Remove-Item -LiteralPath ./nvt-testdata -Recurse -Force
       - name: Build closed-allowlist release package
         if: ${{ steps.request.outputs.eligible == 'true' }}
         shell: pwsh

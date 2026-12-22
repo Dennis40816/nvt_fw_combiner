@@ -1,4 +1,3 @@
-using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -7,11 +6,24 @@ namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Observed Backup counts and existing topology diagnostics, without retained input bytes.</summary>
 internal sealed class AbMergeTopologyAdmissionResult(
-    byte? tpAChipCount, byte? tpBChipCount, IEnumerable<CompositionIssue> issues)
+    TpInputInspection? tpA, TpInputInspection? tpB, IEnumerable<CompositionIssue> issues,
+    IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
 {
-    internal byte? TpAChipCount { get; } = tpAChipCount;
-    internal byte? TpBChipCount { get; } = tpBChipCount;
+    internal byte? TpAChipCount => tpA?.ChipCount;
+    internal byte? TpBChipCount => tpB?.ChipCount;
+
+    internal TpInputInspection? ForInput(string addressSpaceId)
+    {
+        return addressSpaceId switch
+        {
+            CompositionAddressSpaceIds.TpAInput => tpA,
+            CompositionAddressSpaceIds.TpBInput => tpB,
+            _ => null,
+        };
+    }
+
     internal IReadOnlyList<CompositionIssue> Issues { get; } = Array.AsReadOnly(issues.ToArray());
+    internal IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; } = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. findings ?? []]);
     internal bool Succeeded => Issues.Count == 0;
 }
 
@@ -21,13 +33,23 @@ internal static class AbMergeTopologyAdmission
     internal static AbMergeTopologyAdmissionResult Assess(
         ReadOnlySpan<byte> tpA, ReadOnlySpan<byte> tpB, TopologySelection? selected, FirmwareNvtEndFlagResolution declaredEndFlag)
     {
-        // NVT-END-FLAG-1113-01: each TP input is read at the NVT end flag the AB layout declares for it, if any.
-        var issues = new List<CompositionIssue>();
-        CompositionIssue? issueA = FirmwareConfigChipCountDiagnostics.AssessPositive(tpA, declaredEndFlag, CompositionAddressSpaceIds.TpAInput, out byte? countA);
-        CompositionIssue? issueB = FirmwareConfigChipCountDiagnostics.AssessPositive(tpB, declaredEndFlag, CompositionAddressSpaceIds.TpBInput, out byte? countB);
+        return AssessAcceptedPair(
+            CompiledInputArtifactInspectionService.InspectTp(tpA, declaredEndFlag, CompositionAddressSpaceIds.TpAInput),
+            CompiledInputArtifactInspectionService.InspectTp(tpB, declaredEndFlag, CompositionAddressSpaceIds.TpBInput),
+            selected);
+    }
+
+    internal static AbMergeTopologyAdmissionResult AssessAcceptedPair(
+        TpInputInspection tpA, TpInputInspection tpB, TopologySelection? selected)
+    {
+        List<CompositionIssue> issues = [];
+        byte? countA = tpA.ChipCount;
+        byte? countB = tpB.ChipCount;
+        CompositionIssue? issueA = tpA.Issue;
+        CompositionIssue? issueB = tpB.Issue;
         if (issueA is not null) { issues.Add(issueA); }
         if (issueB is not null) { issues.Add(issueB); }
-        if (issues.Count != 0) { return new(countA, countB, issues); }
+        if (issues.Count != 0) { return WithFindings(); }
 
         bool tpASingle = countA!.Value == 1;
         if (countA!.Value != countB!.Value)
@@ -45,25 +67,46 @@ internal static class AbMergeTopologyAdmission
                 "ab-topology"));
         }
 
-        return new(countA!.Value, countB!.Value, issues);
+        return WithFindings();
+
+        AbMergeTopologyAdmissionResult WithFindings()
+        {
+            List<CompiledInputArtifactInspectionFinding> findings = [];
+            foreach (CompositionIssue issue in issues)
+            {
+                if (issue.OperationId != CompositionAddressSpaceIds.TpBInput || issue.Code == "AB_TP_TOPOLOGY_MISMATCH")
+                {
+                    AddFinding(issue, CompositionAddressSpaceIds.TpAInput, tpA.Evidence);
+                }
+                if (issue.OperationId != CompositionAddressSpaceIds.TpAInput)
+                {
+                    AddFinding(issue, CompositionAddressSpaceIds.TpBInput, tpB.Evidence);
+                }
+            }
+            return new(tpA, tpB, issues, findings);
+
+            void AddFinding(CompositionIssue issue, string space, InputDiagnosticEvidence? evidence)
+            {
+                findings.Add(CompiledInputArtifactInspectionFinding.FromIssue(issue, space, space, evidence));
+            }
+        }
     }
 
     internal static AbMergeTopologyAdmissionResult? AssessAcceptedPair(
         CompiledComposition composition, ReadOnlyMemory<byte> tpA, ReadOnlyMemory<byte> tpB, TopologySelection? selected)
     {
-        return TryGetAcceptedTpSourceView(composition, tpA, CompositionAddressSpaceIds.TpAInput, out ReadOnlySpan<byte> a) &&
-            TryGetAcceptedTpSourceView(composition, tpB, CompositionAddressSpaceIds.TpBInput, out ReadOnlySpan<byte> b)
-            ? Assess(a, b, selected, CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition)) : null;
+        return CompiledInputArtifactInspectionService.AcceptedPrefixLength(composition, CompositionAddressSpaceIds.TpAInput, tpA.Length) is { } a &&
+            CompiledInputArtifactInspectionService.AcceptedPrefixLength(composition, CompositionAddressSpaceIds.TpBInput, tpB.Length) is { } b
+            ? Assess(tpA.Span[..a], tpB.Span[..b], selected, CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition))
+            : null;
     }
 
     internal static AbMergeTopologyAdmissionResult AssessCommonAcceptedPair(
         IReadOnlyList<CompiledComposition> candidates, ReadOnlyMemory<byte> tpA, ReadOnlyMemory<byte> tpB,
         TopologySelection? selected)
     {
-        ByteRange? acceptedA = null;
-        ByteRange? acceptedB = null;
-        long? requiredA = null;
-        long? requiredB = null;
+        int? acceptedA = null;
+        int? acceptedB = null;
         if (candidates.Count == 0) { return InvalidGeometry(); }
         // F-1: candidates that disagree resolve to Unresolved, so the counts are unreadable (existing issue codes).
         FirmwareNvtEndFlagResolution commonEndFlag = FirmwareNvtEndFlagResolution.Common(
@@ -76,47 +119,22 @@ internal static class AbMergeTopologyAdmission
             {
                 return InvalidGeometry();
             }
-            CompiledInputArtifactInspectionResult a = CompiledInputArtifactInspectionService.Inspect(candidate, CompositionAddressSpaceIds.TpAInput, tpA);
-            CompiledInputArtifactInspectionResult b = CompiledInputArtifactInspectionService.Inspect(candidate, CompositionAddressSpaceIds.TpBInput, tpB);
-            if ((a.BlocksBuild && a.AdmissionIssue is null) || (b.BlocksBuild && b.AdmissionIssue is null) || a.AcceptedSnapshotRange is not { Start: 0 } aRange ||
-                b.AcceptedSnapshotRange is not { Start: 0 } bRange ||
-                (acceptedA is not null && (acceptedA != aRange || requiredA != a.RequiredEndExclusive)) ||
-                (acceptedB is not null && (acceptedB != bRange || requiredB != b.RequiredEndExclusive)))
+            int? a = CompiledInputArtifactInspectionService.AcceptedPrefixLength(candidate, CompositionAddressSpaceIds.TpAInput, tpA.Length);
+            int? b = CompiledInputArtifactInspectionService.AcceptedPrefixLength(candidate, CompositionAddressSpaceIds.TpBInput, tpB.Length);
+            if (a is null || b is null || (acceptedA is not null && acceptedA != a) || (acceptedB is not null && acceptedB != b))
             {
                 return InvalidGeometry();
             }
-            if (a.AdmissionIssue is not null || b.AdmissionIssue is not null)
-            {
-                return Assess(tpA.Span[..checked((int)aRange.Length)], tpB.Span[..checked((int)bRange.Length)], selected,
-                    commonEndFlag);
-            }
-            acceptedA = aRange;
-            acceptedB = bRange;
-            requiredA = a.RequiredEndExclusive;
-            requiredB = b.RequiredEndExclusive;
+            acceptedA = a;
+            acceptedB = b;
         }
-        return Assess(tpA.Span[..checked((int)acceptedA!.Value.Length)], tpB.Span[..checked((int)acceptedB!.Value.Length)], selected,
-            commonEndFlag);
+        return Assess(tpA.Span[..acceptedA!.Value], tpB.Span[..acceptedB!.Value], selected, commonEndFlag);
     }
 
     private static AbMergeTopologyAdmissionResult InvalidGeometry()
     {
         return new(null, null, [new CompositionIssue("AB_TP_SOURCE_GEOMETRY_INVALID",
             "TP inputs must satisfy one common accepted source range across all current AB format candidates.")]);
-    }
-
-    private static bool TryGetAcceptedTpSourceView(
-        CompiledComposition composition, ReadOnlyMemory<byte> bytes, string addressSpaceId, out ReadOnlySpan<byte> prefix)
-    {
-        prefix = default;
-        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(
-            composition, addressSpaceId, bytes);
-        if (inspection.AcceptedSnapshotRange is not { Start: 0 } accepted || accepted.Length > int.MaxValue)
-        {
-            return false;
-        }
-        prefix = bytes.Span[..checked((int)accepted.Length)];
-        return true;
     }
 
     private static string FormatTopology(byte chipCount)

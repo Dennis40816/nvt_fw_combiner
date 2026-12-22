@@ -1,3 +1,4 @@
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -5,7 +6,10 @@ namespace NvtFwCombiner.Presentation.Avalonia;
 
 public sealed partial class MainWindow
 {
-    private void BuildMergeButton_OnClick(object? sender, RoutedEventArgs e) { UiEventAdapter.Run(this, "MainWindow.BuildMerge", _ => OpenBuildSettingsAsync(sender, OpenMergeBuildSettingsAsync)); }
+    private async void BuildMergeButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        await OpenBuildSettingsAsync(sender, OpenMergeBuildSettingsAsync);
+    }
 
     internal static async Task<bool> OpenMergeBuildSettingsAsync(MainWindowViewModel viewModel)
     {
@@ -19,18 +23,17 @@ public sealed partial class MainWindow
         return true;
     }
 
-    private void BuildReplaceButton_OnClick(object? sender, RoutedEventArgs e)
+    private async void BuildReplaceButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        UiEventAdapter.Run(this, "MainWindow.BuildReplace", _ => OpenBuildSettingsAsync(sender, static viewModel => OpenReplaceBuildSettingsAsync(viewModel.Replace)));
+        await OpenBuildSettingsAsync(sender, static viewModel => OpenReplaceBuildSettingsAsync(viewModel.Replace));
     }
 
-    internal async Task OpenBuildSettingsAsync(
+    private async Task OpenBuildSettingsAsync(
         object? sender, Func<MainWindowViewModel, Task<bool>> openSettings)
     {
-        if (DataContext is MainWindowViewModel viewModel && await openSettings(viewModel))
-        {
-            CaptureOutputDeliveryReturnFocus(viewModel, sender);
-        }
+        if (DataContext is not MainWindowViewModel viewModel) { return; }
+        NavigationMethod returnMethod = Views.ModalInitialFocus.ReturnMethod(sender as IInputElement);
+        if (await openSettings(viewModel)) { CaptureOutputDeliveryReturnFocus(viewModel, sender, returnMethod); }
     }
 
     internal static async Task<bool> OpenReplaceBuildSettingsAsync(ReplacePresentationViewModel viewModel)

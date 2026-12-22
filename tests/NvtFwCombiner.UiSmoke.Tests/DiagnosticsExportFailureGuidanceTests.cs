@@ -11,6 +11,7 @@ using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -20,10 +21,10 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 {
     /// <summary>Localized export failure guidance stays fully visible at the minimum window size.</summary>
     [AvaloniaTheory]
-    [InlineData(false, "Diagnostics could not be exported. Try again or choose another location.", false)]
-    [InlineData(true, "無法匯出診斷。請重試或改選儲存位置。", false)]
-    [InlineData(false, "Diagnostics could not be exported. Try again or choose another location.", true)]
-    [InlineData(true, "無法匯出診斷。請重試或改選儲存位置。", true)]
+    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.", false)]
+    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。", false)]
+    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.", true)]
+    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。", true)]
     public async Task ExportFailureStatusProvidesVisibleGuidanceAtMinimumWindowSize(
         bool traditionalChinese,
         string expectedStatus,
@@ -53,6 +54,7 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         Assert.Equal(SystemActivityImportance.Important, failure.Importance);
         Assert.Equal(SystemActivityCategory.Diagnostics, failure.Category);
         Assert.Equal(SystemActivitySeverity.Error, failure.Severity);
+        viewModel.ShowWarningActivityCommand.Execute(null);
         if (revisedWording)
         {
             expectedStatus = traditionalChinese
@@ -93,10 +95,11 @@ public sealed class DiagnosticsExportFailureGuidanceTests
             Grid activity = Assert.IsType<Grid>(modal.FindControl<Control>("SystemActivityRoot"));
             Assert.True(activity.IsVisible);
             TextBlock status = Assert.Single(activity.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == expectedStatus);
-            Assert.Contains("exportFailureStatus", status.Classes);
+                block => block.Text == expectedStatus && block.Classes.Contains("exportFailureStatus"));
             TextBlock notice = Assert.Single(activity.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == text.SessionActivityNotice);
+                block => block.Text == text.SystemActivityTitle);
+            Assert.Equal(text.SystemActivitySubtitle, ToolTip.GetTip(notice));
+            ScrollViewer timeline = modal.FindControl<ScrollViewer>("SystemActivityTimelineViewport")!;
             Button refresh = Assert.Single(activity.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, viewModel.RefreshCommand));
             Assert.InRange(status.TextLayout.WidthIncludingTrailingWhitespace, 1, status.Bounds.Width + 0.5);
@@ -105,18 +108,13 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 
             var statusBounds = new Rect(
                 Assert.IsType<Point>(status.TranslatePoint(default, activity)), status.Bounds.Size);
-            foreach (Control neighbor in new Control[] { notice, refresh })
+            foreach (Control neighbor in new Control[] { timeline, refresh })
             {
                 var neighborBounds = new Rect(
                     Assert.IsType<Point>(neighbor.TranslatePoint(default, activity)), neighbor.Bounds.Size);
                 Assert.False(statusBounds.Intersects(neighborBounds),
                     $"{expectedStatus}: status {statusBounds} intersects {neighbor.GetType().Name} {neighborBounds}.");
             }
-            var noticeTextBounds = new Rect(
-                Assert.IsType<Point>(notice.TranslatePoint(default, activity)),
-                new Size(notice.TextLayout.WidthIncludingTrailingWhitespace, notice.TextLayout.Height));
-            Assert.False(statusBounds.Intersects(noticeTextBounds),
-                $"{expectedStatus}: status {statusBounds} intersects notice text {noticeTextBounds}.");
             foreach (Control container in status.GetVisualAncestors().OfType<Control>())
             {
                 var bounds = new Rect(
@@ -139,8 +137,9 @@ public sealed class DiagnosticsExportFailureGuidanceTests
             _ = Assert.Single(status.TextLayout.TextLines);
             viewModel.ReportExportFailure();
             viewModel.ApplyLanguageChanged();
-            Assert.False(viewModel.HasExportFailure);
-            Assert.Equal(string.Empty, viewModel.ExportStatus);
+            // Previously a language refresh dismissed the failure even when the filter hid its activity row.
+            Assert.True(viewModel.HasExportFailure);
+            Assert.Equal(text.DiagnosticsExportFailedLabel, viewModel.ExportStatus);
             viewModel.ReportExportFailure();
             await viewModel.RefreshCommand.ExecuteAsync(null);
             Assert.False(viewModel.HasExportFailure);
@@ -155,6 +154,53 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         {
             window.Close();
         }
+    }
+
+    /// <summary>One failure remains visible once across filters and language changes, with captures before assertions.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ExportFailureAppearsOnceInBothLanguagesAndThemes(bool chinese, bool dark)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("export-failure-message");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(
+            workspace, 980, 640, dark, chinese);
+        MessageCenterViewModel center = host.Shell.MessageCenter;
+        center.OpenCommand.Execute(null);
+        host.Render();
+        MessageCenterModal modal = host.Window.GetVisualDescendants().OfType<MessageCenterModal>().Single();
+        await modal.ExportWithPickerAsync(_ => Task.FromException<string?>(new IOException("export picker unavailable")));
+        host.Render();
+        host.Capture($"message-center-export-failed-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
+
+        string expected = chinese ? "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。"
+            : "System activity could not be exported.\nSelect Export and choose another local folder.";
+        // Before deduplication both the activity row and footer match this visible text.
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+        // Preservation: the existing activity row retains the failure, and the action matches its wording.
+        _ = Assert.Single(center.ActivityItems, item => item.Title == expected && item.IsError);
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible &&
+            Equals(button.Content, chinese ? "匯出" : "Export"));
+        center.ShowWarningActivityCommand.Execute(null);
+        host.Render();
+        // Preservation: a filter hiding the error must still leave one immediate footer message.
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
+        for (int change = 0; change < 2; change++)
+        {
+            bool translatedChinese = change == 0 ? !chinese : chinese;
+            host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
+            host.Render();
+            string translated = translatedChinese ? "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。"
+                : "System activity could not be exported.\nSelect Export and choose another local folder.";
+            // Previously changing language cleared the footer, leaving no failure in the Warnings filter.
+            _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == translated);
+        }
+        center.ShowErrorActivityCommand.Execute(null);
+        host.Render();
+        // Before deduplication this also finds two messages in the Errors filter.
+        _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
     }
 
     private sealed class FailingDiagnosticsExporter : ISystemDiagnosticsExporter

@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
@@ -12,7 +13,8 @@ namespace NvtFwCombiner.Presentation.Avalonia.Views;
 /// <summary>Reusable firmware input slot card with browse and drag/drop file selection.</summary>
 public sealed partial class FirmwareSlotCard : UserControl
 {
-    private const double CompactLayoutBreakpoint = 820;
+    // Owner 2026-12-09: at most three facts per row; narrower cards wrap to two, then one.
+    private const double ThreeColumnMinimumWidth = 600;
 
     /// <summary>Formats the shared visible, assistive, and picker-title Browse phrase.</summary>
     public const string BrowseActionFormat = "{0} — {1}";
@@ -67,6 +69,15 @@ public sealed partial class FirmwareSlotCard : UserControl
     public FirmwareSlotCard()
     {
         InitializeComponent();
+        AddHandler(PointerPressedEvent, (_, _) => SelectLayoutInput());
+        AddHandler(GotFocusEvent, (_, _) => SelectLayoutInput());
+    }
+
+    private void SelectLayoutInput()
+    {
+        if (!Display.HasFile || Display.SelectionId is not { } slot) { return; }
+        TopLevel.GetTopLevel(this)?.GetVisualDescendants().OfType<OutputLayoutPanel>()
+            .FirstOrDefault(panel => panel.IsEffectivelyVisible)?.SelectInput(slot);
     }
 
     /// <inheritdoc />
@@ -79,8 +90,7 @@ public sealed partial class FirmwareSlotCard : UserControl
     private void ApplyResponsiveLayout(double width)
     {
         int columns = width is > 0 and < 480 ? 1
-            : width is > 0 and < CompactLayoutBreakpoint ? 2
-            : width < CompactLayoutBreakpoint / 3 * 4 ? 3 : 4;
+            : width is > 0 and < ThreeColumnMinimumWidth ? 2 : 3;
         if (FactColumnCount == columns)
         {
             return;
@@ -96,16 +106,12 @@ public sealed partial class FirmwareSlotCard : UserControl
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(browseLabel);
         ArgumentException.ThrowIfNullOrWhiteSpace(slotTitle);
-        return string.Format(
-            CultureInfo.CurrentCulture,
-            BrowseActionCompositeFormat,
-            browseLabel,
-            slotTitle);
+        return string.Format(CultureInfo.CurrentCulture, BrowseActionCompositeFormat, browseLabel, slotTitle);
     }
 
     private void SlotDragOver_OnDragOver(object? sender, DragEventArgs e)
     {
-        if (sender is Control { DataContext: FirmwareSlotViewModel { CanSelectFile: false } })
+        if (!Display.CanSelectFile)
         {
             DropZoneDragState.SetActive(sender, isActive: false);
             e.DragEffects = DragDropEffects.None;
@@ -121,75 +127,28 @@ public sealed partial class FirmwareSlotCard : UserControl
         DropZoneDragState.SetActive(sender, isActive: false);
     }
 
-    private void SlotDrop_OnDrop(object? sender, DragEventArgs e)
-    {
-        UiEventAdapter.Run(this, "FirmwareSlotCard.SlotDrop", _ => HandleSlotDrop_OnDropAsync(sender, e));
-    }
-
-    private async Task HandleSlotDrop_OnDropAsync(object? sender, DragEventArgs e)
+    private async void SlotDrop_OnDrop(object? sender, DragEventArgs e)
     {
         DropZoneDragState.SetActive(sender, isActive: false);
 
-        if (sender is not Control
-            {
-                Tag: string slotId,
-                DataContext: FirmwareSlotViewModel { CanSelectFile: true },
-            } ||
+        if (!Display.CanSelectFile || Display.SelectionId is not { } slotId ||
             ShellViewModel is not MainWindowViewModel viewModel)
         {
             return;
         }
 
-        SingleLocalFileDropSelection selection = DropZoneDragState.GetSingleLocalFile(e);
-        e.Handled = true;
-        if (!selection.IsAccepted)
+        if (DropZoneDragState.GetSingleLocalFile(e, viewModel) is { } path)
         {
-            viewModel.Reports.SetShellToast(
-                viewModel.Text.FileDropRejectedTitle,
-                viewModel.Text.FileDropRejectedDetail);
-            return;
+            await viewModel.WorkflowSession.SetSlotFileAsync(slotId, path);
         }
-
-        await viewModel.WorkflowSession.SetSlotFileAsync(slotId, selection.Path!);
     }
 
-    private void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
+    private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        UiEventAdapter.Run(this, "FirmwareSlotCard.Browse", _ => HandleBrowseButton_OnClickAsync(sender, e));
-    }
-
-    private async Task HandleBrowseButton_OnClickAsync(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not Control
-            {
-                Tag: string slotId,
-                DataContext: FirmwareSlotViewModel { CanSelectFile: true } slot,
-            } ||
-            ShellViewModel is not MainWindowViewModel viewModel)
+        if (Display.CanSelectFile && Display.SelectionId is { } slotId)
         {
-            return;
-        }
-
-        var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null)
-        {
-            return;
-        }
-
-        WorkflowPickerSelectionLease? selection =
-            viewModel.WorkflowSession.BeginFirmwarePickerSelection(slotId, slot);
-        if (selection is null)
-        {
-            return;
-        }
-
-        string? path = await PickFirmwareFileAsync(
-            topLevel.StorageProvider,
-            FormatBrowseActionLabel(BrowseLabel, slot.Title));
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            await viewModel.WorkflowSession.SetSlotFileFromPickerAsync(selection, path);
+            await FirmwareFilePickerDialogs.BrowseSlotAsync(
+                this, slotId, () => FormatBrowseActionLabel(BrowseLabel, Display.Title), PickFirmwareFileAsync);
         }
     }
-
 }

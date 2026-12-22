@@ -1,42 +1,32 @@
-using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
 
 internal static partial class MergeCliCommandHandler
 {
-    private static async Task PrintResultAsync(
-        CompositionRunResult result,
-        string icId,
-        TextWriter output,
-        TextWriter error,
-        bool reportWritten)
+    internal static async Task PrintResultAsync(CompositionRunResult result, TextWriter error, bool reportWritten)
     {
-        await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Profile: {result.ProfileId} ({icId})").ConfigureAwait(false);
-        await output.WriteLineAsync("Experience: general-merge").ConfigureAwait(false);
-        await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes").ConfigureAwait(false);
-        await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
-
-        if (result.CommittedOutputId is not null)
-        {
-            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
-        }
-
         if (result.Succeeded)
         {
+            CompositionIssue[] warnings = [.. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Warning)];
+            if (warnings.Length > 0)
+            {
+                await PrintReportIssuesAsync(warnings, error).ConfigureAwait(false);
+            }
             return;
         }
 
         if (reportWritten)
         {
-            await error.WriteLineAsync("General Merge failed; inspect the JSON report for issues.").ConfigureAwait(false);
+            if (result.Report.Issues.FirstOrDefault(static issue => issue.Code == "composition.script.output-length-changed") is { } lengthChange)
+            {
+                await PrintReportIssuesAsync([lengthChange], error).ConfigureAwait(false);
+            }
+            await error.WriteLineAsync("Customized Merge failed; inspect the JSON report for issues.").ConfigureAwait(false);
             return;
         }
 
-        await error.WriteLineAsync("General Merge failed; no JSON report was written. Issues:").ConfigureAwait(false);
-        await PrintReportIssuesAsync(result.Report.Issues, error).ConfigureAwait(false);
+        await PrintFailureAsync(result.Report.Issues, error).ConfigureAwait(false);
     }
 
     private static async Task PrintReportIssuesAsync(
@@ -54,18 +44,19 @@ internal static partial class MergeCliCommandHandler
             string source = string.IsNullOrWhiteSpace(issue.OperationId)
                 ? ExperienceIds.GeneralMerge
                 : issue.OperationId;
-            await error.WriteLineAsync($"  - {issue.Code} [{source}]: {issue.Message}").ConfigureAwait(false);
+            string hint = issue.Code == "composition.script.output-length-changed"
+                ? $" Use {AllowScriptLengthChangeOption} to confirm a length change for this invocation." : string.Empty;
+            await error.WriteLineAsync($"  - {issue.Code} [{source}]: {issue.Message}{hint}").ConfigureAwait(false);
         }
     }
 
-    private static async Task PrintPreparationIssuesAsync(
+    private static async Task PrintFailureAsync(
         IReadOnlyList<CompositionIssue> issues,
         TextWriter error)
     {
         await error.WriteLineAsync(
-            "General Merge failed; no JSON report was written. Issues:")
+            "Customized Merge failed; no JSON report was written. Issues:")
             .ConfigureAwait(false);
         await PrintReportIssuesAsync(issues, error).ConfigureAwait(false);
     }
-
 }

@@ -1,5 +1,6 @@
 using System.Formats.Asn1;
 using System.Security.Cryptography;
+using System.Text.Json;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -43,6 +44,54 @@ public sealed class RuntimeTrustProbeTests
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
     }
 
+    /// <summary>An uppercase digest matching the file reaches the Windows signature check.</summary>
+    [Fact]
+    public void UppercasePinReachesSignatureVerification()
+    {
+        if (!OperatingSystem.IsWindows()) { return; }
+
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] bytes = [0x4D, 0x5A, 0x01];
+        string path = workspace.Write("candidate.dll", bytes);
+        string hash = Convert.ToHexString(SHA256.HashData(bytes));
+
+        Assert.Equal("runtime.trust.signature-invalid", WindowsRuntimeTrustProbe.Verify(path, hash));
+    }
+
+    /// <summary>The process accepts uppercase hex and echoes its original spelling in the response.</summary>
+    [Fact]
+    public void ProbeCommandAcceptsUppercasePin()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        using var output = new StringWriter();
+        string hash = new('B', 64);
+
+        Assert.True(RuntimeTrustProbeProcess.TryHandle(
+            [RuntimeTrustProbeProcess.Command, workspace.PathFor("missing.dll"), hash, "13718b19-3122-4899-84e3-e889032840ef"],
+            output, out int exitCode));
+
+        Assert.Equal(0, exitCode);
+        using JsonDocument response = JsonDocument.Parse(output.ToString());
+        Assert.Equal(hash, response.RootElement.GetProperty("Sha256").GetString());
+        Assert.Equal(OperatingSystem.IsWindows() ? "runtime.trust.file-unavailable" : "runtime.trust.platform-unsupported",
+            response.RootElement.GetProperty("IssueCode").GetString());
+    }
+
+    /// <summary>A malformed pin alone makes the command invalid and produces no trust response.</summary>
+    [Fact]
+    public void ProbeCommandRejectsNonHexPin()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        using var output = new StringWriter();
+
+        Assert.True(RuntimeTrustProbeProcess.TryHandle(
+            [RuntimeTrustProbeProcess.Command, workspace.PathFor("candidate.dll"), new string('a', 63) + "g",
+                "13718b19-3122-4899-84e3-e889032840ef"], output, out int exitCode));
+
+        Assert.Equal(2, exitCode);
+        Assert.Equal(string.Empty, output.ToString());
+    }
+
     /// <summary>Exact hashes cannot make unsigned or malformed bytes trusted, and changed bytes reject before trust.</summary>
     [Theory]
     [InlineData(false)]
@@ -60,7 +109,7 @@ public sealed class RuntimeTrustProbeTests
         string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
         Assert.Equal("runtime.trust.signature-invalid", WindowsRuntimeTrustProbe.Verify(path, hash));
         Assert.Equal("runtime.trust.hash-mismatch", WindowsRuntimeTrustProbe.Verify(path, new('a', 64)));
-        GoldenAssert.AssertEqualsGolden(bytes, GoldenFileIo.ReadAllBytes(path), "firmware image");
+        Assert.Equal(bytes, File.ReadAllBytes(path));
     }
 
     /// <summary>A pre-existing write handle prevents verification from acquiring stable custody.</summary>
@@ -96,7 +145,7 @@ public sealed class RuntimeTrustProbeTests
             return;
         }
 
-        string bundled = RepositoryPaths.FromRepositoryRoot("external-tools", "legacy-combiner", "1.13.0", "vcruntime140.dll");
+        string bundled = RepositoryPaths.FromRepositoryRoot("external-tools", "legacy-combiner", "1.14.0", "vcruntime140.dll");
         string system = Path.Combine(Environment.SystemDirectory, "vcruntime140.dll");
         foreach (string path in new[] { bundled, system }.Distinct(StringComparer.OrdinalIgnoreCase))
         {

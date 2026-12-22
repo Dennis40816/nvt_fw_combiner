@@ -1,8 +1,9 @@
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -32,10 +33,10 @@ public sealed class FileSystemUpdateCatalogSourceTests
 
         Assert.True(result.IsSuccess);
         Assert.Equal(1, result.ContentIdentity!.SchemaVersion);
-        GoldenAssert.AssertHashEqualsGolden(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(expectedBytes))
-                .ToLowerInvariant(), result.ContentIdentity.Sha256, "SHA-256"
-
-);
+        Assert.Equal(
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(expectedBytes))
+                .ToLowerInvariant(),
+            result.ContentIdentity.Sha256);
     }
 
     /// <summary>A direct source prefers strict v2 while exact-path loading dispatches by schema.</summary>
@@ -149,23 +150,19 @@ public sealed class FileSystemUpdateCatalogSourceTests
     [Theory]
     [MemberData(nameof(InvalidStrictV2Documents))]
     public async Task StrictV2PolicyShapeFailsClosedWithoutV1Fallback(
-        GoldenCaseId caseId,
+        string caseId,
         string v2Document)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(caseId.Value);
+        ArgumentException.ThrowIfNullOrWhiteSpace(caseId);
         ArgumentNullException.ThrowIfNull(v2Document);
         using var workspace = TempWorkspace.Create();
         string root = workspace.PathFor("source");
         _ = Directory.CreateDirectory(root);
         await WriteCatalogAsync(root);
-        TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
-        await using (FileStream stream = new(
+        await File.WriteAllTextAsync(
             Path.Combine(root, FileSystemUpdateCatalogSource.CatalogV2FileName),
-            FileMode.Create, FileAccess.Write, FileShare.Read, 4096, FileOptions.Asynchronous))
-        {
-            await stream.WriteAsync(System.Text.Encoding.UTF8.GetBytes(v2Document),
-                TestContext.Current.CancellationToken);
-        }
+            v2Document,
+            TestContext.Current.CancellationToken);
 
         UpdateCatalogLoadResult result = await new FileSystemUpdateCatalogSource().LoadAsync(
             root,
@@ -495,7 +492,7 @@ public sealed class FileSystemUpdateCatalogSourceTests
     }
 
     /// <summary>Malformed v2 documents exercising required, typed, closed policy shape.</summary>
-    public static TheoryData<GoldenCaseId, string> InvalidStrictV2Documents
+    public static TheoryData<string, string> InvalidStrictV2Documents
     {
         get
         {
@@ -503,12 +500,16 @@ public sealed class FileSystemUpdateCatalogSourceTests
                 """
                 {"schemaVersion":2,"product":"NVT FW Combiner","runtimeIdentifier":"win-x64","versions":[{"version":"1.0.8","publishedAt":"2026-09-01T00:00:00Z","packagePath":"packages/NvtFwCombiner-v1.0.8-win-x64.zip","packageSize":42,"packageSha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","releaseManifestSha256":"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789","releaseNotes":"Release 1.0.8"
                 """;
-            TheoryData<GoldenCaseId, string> data = [];
-            data.Add(new GoldenCaseId("missing-policy"), prefix + "}]}");
-            data.Add(new GoldenCaseId("null-policy"), prefix + ",\"notificationPolicy\":null}]}");
-            data.Add(new GoldenCaseId("numeric-policy"), prefix + ",\"notificationPolicy\":2}]}");
-            data.Add(new GoldenCaseId("unexpected-field"), prefix + ",\"notificationPolicy\":\"notify\",\"unexpected\":true}]}");
-            data.Add(new GoldenCaseId("duplicate-policy"), prefix + ",\"notificationPolicy\":\"manual-only\",\"notificationPolicy\":\"notify\"}]}");
+            TheoryData<string, string> data = [];
+            data.Add("missing-policy", prefix + "}]}");
+            data.Add("null-policy", prefix + ",\"notificationPolicy\":null}]}");
+            data.Add("numeric-policy", prefix + ",\"notificationPolicy\":2}]}");
+            data.Add(
+                "unexpected-field",
+                prefix + ",\"notificationPolicy\":\"notify\",\"unexpected\":true}]}");
+            data.Add(
+                "duplicate-policy",
+                prefix + ",\"notificationPolicy\":\"manual-only\",\"notificationPolicy\":\"notify\"}]}");
             return data;
         }
     }

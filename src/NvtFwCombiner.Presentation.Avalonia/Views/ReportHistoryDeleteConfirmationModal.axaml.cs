@@ -14,6 +14,7 @@ public sealed partial class ReportHistoryDeleteConfirmationModal : UserControl
     private ReportHistoryEntryViewModel? _returnEntry;
     private bool _returnClearAll;
     private Control? _returnFocus;
+    private NavigationMethod _returnMethod;
     private Control? _report;
 
     /// <summary>Initializes the accessible confirmation overlay.</summary>
@@ -50,6 +51,7 @@ public sealed partial class ReportHistoryDeleteConfirmationModal : UserControl
              ReferenceEquals(button.Command, viewModel.RequestReportHistoryDeletionCommand)))
         {
             _returnFocus = button;
+            _returnMethod = ModalInitialFocus.ReturnMethod(button);
         }
     }
 
@@ -57,14 +59,18 @@ public sealed partial class ReportHistoryDeleteConfirmationModal : UserControl
     {
         if (IsVisible && DataContext is ReportPresentationViewModel { IsHistoryDeleteConfirmationOpen: true } viewModel)
         {
-            _returnFocus ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+            if (_returnFocus is null)
+            {
+                _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as Control;
+                _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
+            }
             _returnEntry = viewModel.PendingHistoryDeletion;
             _returnClearAll = viewModel.IsClearAllHistoryDeletionPending;
             Dispatcher.UIThread.Post(() =>
             {
                 if (IsEffectivelyVisible)
                 {
-                    _ = CancelButton.Focus(NavigationMethod.Tab);
+                    _ = CancelButton.Focus();
                 }
             }, DispatcherPriority.Input);
         }
@@ -87,6 +93,7 @@ public sealed partial class ReportHistoryDeleteConfirmationModal : UserControl
             ReportHistoryEntryViewModel? entry = _returnEntry;
             bool clearAll = _returnClearAll;
             Control? returnFocus = _returnFocus;
+            NavigationMethod returnMethod = _returnMethod;
             _returnEntry = null;
             _returnClearAll = false;
             _returnFocus = null;
@@ -98,7 +105,7 @@ public sealed partial class ReportHistoryDeleteConfirmationModal : UserControl
                 }
                 if (returnFocus is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } &&
                     ReferenceEquals(TopLevel.GetTopLevel(returnFocus), TopLevel.GetTopLevel(this)) &&
-                    returnFocus.Focus(NavigationMethod.Tab))
+                    returnFocus.Focus(returnMethod))
                 {
                     return;
                 }
@@ -110,7 +117,7 @@ public sealed partial class ReportHistoryDeleteConfirmationModal : UserControl
                     button.IsEffectivelyVisible && button.IsEnabled && button.Classes.Contains("reportListRow"));
                 trash ??= report.GetVisualDescendants().OfType<Button>().FirstOrDefault(button =>
                     button.IsEffectivelyVisible && button.IsEnabled && button.Name == "LoadRunReportButton");
-                _ = (trash as Control ?? report).Focus(NavigationMethod.Tab);
+                _ = (trash as Control ?? report).Focus(returnMethod);
             }, DispatcherPriority.Input);
         }
     }

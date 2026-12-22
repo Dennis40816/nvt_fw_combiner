@@ -1,44 +1,45 @@
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Application.UserScripts;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
 /// <summary>One immutable desktop dependency graph created at the executable boundary.</summary>
 public sealed class PresentationHostServices
 {
-    /// <summary>Creates the legacy host graph when managed version services are not available.</summary>
+    /// <summary>Creates the desktop services shared by managed and unmanaged hosts.</summary>
     public PresentationHostServices(
-        PresentationCompositionServices composition,
-        IFileRevealService fileReveal,
-        ICanonicalSupportMatrixQuery supportMatrix,
-        ISystemInformationService systemInformation,
-        ISystemDiagnosticsExporter systemDiagnosticsExporter,
-        IRawBinaryEditorFileSessionFactory rawBinaryEditorFileSessions,
-        ICanonicalCapabilityCatalogLoader canonicalCatalogLoader,
-        IExternalProcessorEnvironmentLoader externalEnvironmentLoader,
-        ILocalFileStore localFiles,
-        string localStateDirectory)
-        : this(
-            composition,
-            fileReveal,
-            supportMatrix,
-            systemInformation,
-            systemDiagnosticsExporter,
-            rawBinaryEditorFileSessions,
-            canonicalCatalogLoader,
-            externalEnvironmentLoader,
-            localFiles,
-            localStateDirectory,
-            versionManagement: null,
-            managedApplicationStartup: null,
-            stableLauncherHandoff: null,
-            eventBufferFormatConfigurationSessionFactory: null)
+        PresentationCompositionServices composition, IFileRevealService fileReveal,
+        ICanonicalSupportMatrixQuery supportMatrix, ISystemInformationService systemInformation,
+        ISystemDiagnosticsExporter systemDiagnosticsExporter, IRawBinaryEditorFileSessionFactory rawBinaryEditorFileSessions,
+        ICanonicalCapabilityCatalogLoader canonicalCatalogLoader, IExternalProcessorEnvironmentLoader externalEnvironmentLoader,
+        ILocalFileStore localFiles, string localStateDirectory,
+        IVendorOptionsSession? vendorOptionsSession = null)
     {
+        Composition = composition ?? throw new ArgumentNullException(nameof(composition));
+        FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
+        SupportMatrix = supportMatrix ?? throw new ArgumentNullException(nameof(supportMatrix));
+        SystemInformation = systemInformation ?? throw new ArgumentNullException(nameof(systemInformation));
+        SystemDiagnosticsExporter = systemDiagnosticsExporter ??
+            throw new ArgumentNullException(nameof(systemDiagnosticsExporter));
+        RawBinaryEditorFileSessions = rawBinaryEditorFileSessions ??
+            throw new ArgumentNullException(nameof(rawBinaryEditorFileSessions));
+        CanonicalCatalogLoader = canonicalCatalogLoader ??
+            throw new ArgumentNullException(nameof(canonicalCatalogLoader));
+        ExternalEnvironmentLoader = externalEnvironmentLoader ??
+            throw new ArgumentNullException(nameof(externalEnvironmentLoader));
+        LocalFiles = localFiles ?? throw new ArgumentNullException(nameof(localFiles));
+        ArgumentException.ThrowIfNullOrWhiteSpace(localStateDirectory);
+        LocalStateDirectory = localStateDirectory;
+        VendorOptionsSession = vendorOptionsSession;
     }
 
     /// <summary>Creates the immutable Application and platform services consumed by Presentation.</summary>
@@ -57,31 +58,28 @@ public sealed class PresentationHostServices
         IManagedApplicationStartupCoordinator? managedApplicationStartup,
         IStableLauncherHandoff? stableLauncherHandoff,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
-        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null)
+        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
+        IUserScriptCatalog? userScriptCatalog = null,
+        IUserScriptInterpreterSettingsRepository? userScriptInterpreterSettings = null,
+        IUserScriptRunPreparation? userScriptRunPreparation = null,
+        IVendorOptionsSession? vendorOptionsSession = null)
+        : this(composition, fileReveal, supportMatrix, systemInformation, systemDiagnosticsExporter,
+            rawBinaryEditorFileSessions, canonicalCatalogLoader, externalEnvironmentLoader,
+            localFiles, localStateDirectory, vendorOptionsSession)
     {
-        Composition = composition ?? throw new ArgumentNullException(nameof(composition));
-        FileReveal = fileReveal ?? throw new ArgumentNullException(nameof(fileReveal));
-        SupportMatrix = supportMatrix ?? throw new ArgumentNullException(nameof(supportMatrix));
-        SystemInformation = systemInformation ?? throw new ArgumentNullException(nameof(systemInformation));
-        SystemDiagnosticsExporter = systemDiagnosticsExporter ??
-            throw new ArgumentNullException(nameof(systemDiagnosticsExporter));
-        RawBinaryEditorFileSessions = rawBinaryEditorFileSessions ??
-            throw new ArgumentNullException(nameof(rawBinaryEditorFileSessions));
-        CanonicalCatalogLoader = canonicalCatalogLoader ??
-            throw new ArgumentNullException(nameof(canonicalCatalogLoader));
-        ExternalEnvironmentLoader = externalEnvironmentLoader ??
-            throw new ArgumentNullException(nameof(externalEnvironmentLoader));
-        LocalFiles = localFiles ?? throw new ArgumentNullException(nameof(localFiles));
-        ArgumentException.ThrowIfNullOrWhiteSpace(localStateDirectory);
-        LocalStateDirectory = localStateDirectory;
         VersionManagement = versionManagement;
         ManagedApplicationStartup = managedApplicationStartup;
         StableLauncherHandoff = stableLauncherHandoff;
         EventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         ToolchainRuntimeConfigurationSessionFactory = toolchainRuntimeConfigurationSessionFactory;
+        UserScriptRunPreparation = userScriptRunPreparation;
+        UserScriptCatalog = userScriptCatalog;
+        UserScriptInterpreterSettings = userScriptInterpreterSettings;
     }
 
     internal PresentationCompositionServices Composition { get; }
+
+    internal IVendorOptionsSession? VendorOptionsSession { get; }
 
     internal IFileRevealService FileReveal { get; }
 
@@ -111,4 +109,8 @@ public sealed class PresentationHostServices
     /// <summary>Creates the host-scoped configuration session only when its Settings surface is opened.</summary>
     internal Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? EventBufferFormatConfigurationSessionFactory { get; }
     internal Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? ToolchainRuntimeConfigurationSessionFactory { get; }
+
+    internal IUserScriptRunPreparation? UserScriptRunPreparation { get; }
+    internal IUserScriptCatalog? UserScriptCatalog { get; }
+    internal IUserScriptInterpreterSettingsRepository? UserScriptInterpreterSettings { get; }
 }

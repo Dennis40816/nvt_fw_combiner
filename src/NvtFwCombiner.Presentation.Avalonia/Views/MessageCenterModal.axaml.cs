@@ -34,53 +34,31 @@ public sealed partial class MessageCenterModal : UserControl
     public MessageCenterModal()
     {
         InitializeComponent();
-        AttachedToVisualTree += MessageCenterModal_OnAttachedToVisualTree;
-        PropertyChanged += MessageCenterModal_OnPropertyChanged;
-    }
-
-    private void MessageCenterModal_OnAttachedToVisualTree(
-        object? sender,
-        VisualTreeAttachmentEventArgs e)
-    {
-        FocusInitialControl();
-    }
-
-    private void MessageCenterModal_OnPropertyChanged(
-        object? sender,
-        AvaloniaPropertyChangedEventArgs e)
-    {
-        if (e.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
+        AttachedToVisualTree += (_, _) => FocusCloseButton();
+        PropertyChanged += (_, e) =>
         {
-            FocusInitialControl();
-        }
+            if (e.Property == IsVisibleProperty && IsVisible && VisualRoot is not null)
+            {
+                FocusCloseButton();
+            }
+        };
     }
 
-    private void FocusInitialControl()
+    private void FocusCloseButton()
     {
-        Dispatcher.UIThread.Post(
-            () => _ = CloseButton.Focus(),
-            DispatcherPriority.Input);
+        Dispatcher.UIThread.Post(() => _ = CloseButton.Focus(), DispatcherPriority.Input);
     }
 
     private void MessageCenterModal_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || DataContext is not MessageCenterViewModel viewModel)
+        if (e.Key == Key.Escape && DataContext is MessageCenterViewModel viewModel)
         {
-            return;
+            viewModel.CloseCommand.Execute(null);
+            e.Handled = true;
         }
-
-        viewModel.CloseCommand.Execute(null);
-        e.Handled = true;
     }
 
-    private void ExportDiagnosticsButton_OnClick(
-        object? sender,
-        RoutedEventArgs e)
-    {
-        UiEventAdapter.Run(this, "MessageCenterModal.ExportDiagnostics", _ => HandleExportDiagnosticsButton_OnClickAsync(sender, e));
-    }
-
-    private async Task HandleExportDiagnosticsButton_OnClickAsync(
+    private async void ExportDiagnosticsButton_OnClick(
         object? sender,
         RoutedEventArgs e)
     {
@@ -89,17 +67,18 @@ public sealed partial class MessageCenterModal : UserControl
             return;
         }
 
-        await ExportWithPickerAsync(async () =>
+        await ExportWithPickerAsync(async text =>
         {
             using IStorageFile? file = await FirmwareFilePickerDialogs.PickDiagnosticsSaveFileAsync(
                 storageProvider,
-                "nvt-fw-combiner-diagnostics.json");
+                "nvt-fw-combiner-diagnostics.json",
+                text);
             return file is null ? null : file.TryGetLocalPath() ??
                 throw new IOException("Diagnostics export requires a local destination.");
         });
     }
 
-    internal async Task ExportWithPickerAsync(Func<Task<string?>> pickPathAsync)
+    internal async Task ExportWithPickerAsync(Func<ShellTextResources, Task<string?>> pickPathAsync)
     {
         ArgumentNullException.ThrowIfNull(pickPathAsync);
         if (DataContext is not MessageCenterViewModel viewModel || !viewModel.IsOpen)
@@ -111,7 +90,7 @@ public sealed partial class MessageCenterModal : UserControl
         string? path;
         try
         {
-            path = await pickPathAsync();
+            path = await pickPathAsync(viewModel.Text);
         }
         catch (OperationCanceledException)
         {

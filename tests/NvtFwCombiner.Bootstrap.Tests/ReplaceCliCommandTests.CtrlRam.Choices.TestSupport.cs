@@ -39,10 +39,10 @@ public sealed partial class ReplaceCliCommandTests
         var execution = new CliChoiceRecordingExecution(host.CompositionExecution);
         var services = new CliCompositionServices(capabilities, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, authoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, execution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution, host.ReadVendorOptions);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles, "ctrlram-replace",
+        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles,
             arguments, output, error, TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedAvailabilityQueries, availabilityQueries);
@@ -59,14 +59,14 @@ public sealed partial class ReplaceCliCommandTests
         var execution = new CliChoiceRecordingExecution(host.CompositionExecution);
         var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, authoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, execution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, execution, host.ReadVendorOptions);
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         byte[] reference = bytes["replace-base"];
         string referencePath = workspace.Write("base.bin", ab ? reference : reference[..0x40000]);
         string sourcePath = workspace.Write("nf.bin", bytes["replace-ctrlram-nf"]);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles, "ctrlram-replace",
+        int exit = await ReplaceCliCommandHandler.RunAsync(services, host.LocalFiles,
             [action, "--profile", "NT51929", "--ic-num", "single", "--base", referencePath,
                 "--ctrlram", $"replace-ctrlram-nf={sourcePath}", .. options,
                 "--output", workspace.PathFor("output.bin"), "--report", workspace.PathFor("report.json")],

@@ -1,0 +1,495 @@
+# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
+# Plans are complete named rule declarations; IC variants return layout names only.
+schema-version: 1
+ic-refs: ["NT51951"]
+rule: "ab-merge.nt51951"
+naming:
+  -
+    template: "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
+    locked: false
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "dp-a"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "dp-b"
+        fact: "unspecified"
+        missing:
+          text: "Dxxxx"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        source-kind: "unspecified"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+    id: "nt51951-ab-merge"
+    rule-id: null
+    artifact-type: "unspecified"
+    invalid-characters: "reject"
+  -
+    template: "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"
+    locked: true
+    tokens:
+      -
+        id: "date"
+        fact: "run-date-local"
+        missing: "reject"
+      -
+        id: "ic"
+        fact: "compiled-ic"
+        missing: "reject"
+      -
+        id: "tp-a"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+      -
+        id: "tp-b"
+        fact: "unspecified"
+        missing:
+          text: "Txxxx"
+    id: "ab-tp-firmware"
+    rule-id: "tp-firmware-v1"
+    artifact-type: "tp-firmware"
+    invalid-characters: "reject"
+plans:
+  -
+    id: "ab-merge-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+    kind: "ab-merge"
+    uses-inputs: ["dp-ab-input", "tp-a-input", "tp-b-input", "ldc-input"]
+    initial:
+      kind: "blank"
+      length:
+        extent: "output"
+      input: "dp-ab-input"
+      root: "ab-image"
+      size-without-source:
+        extent: "output"
+    settings: []
+    user-mappings: []
+    option-defaults: []
+    pre:
+      -
+        kind: "initialize"
+        to: "ab-combiner-work"
+        initial:
+          kind: "blank"
+          fill: "0x0"
+          length:
+            extent: "ab-combiner-work-length"
+      -
+        kind: "initialize"
+        to: "tp-b-work"
+        initial:
+          kind: "clone"
+          input: "tp-b-input"
+          length:
+            extent: "tp-b-work-length"
+    steps:
+      -
+        kind: "copy"
+        id: "copy-dp-ab-image"
+        when:
+          fact: "dp-ab-input"
+          kind: "present"
+        overlap: "reject"
+        from:
+          space: "dp-ab-input"
+          region: "ab-image"
+        to:
+          space: "output-image"
+          region: "ab-image"
+      -
+        kind: "copy"
+        id: "overlay-tpa-into-output"
+        overlap: "replace-existing"
+        from:
+          space: "tp-a-input"
+          region: "slice-steps-overlay-tpa-into-output-from-tp-a-input"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tpa-into-output-to-output-image"
+      -
+        kind: "transform"
+        id: "relocate-tpb-diff-for-b-bank"
+        overlap: "reject"
+        from:
+          space: "tp-b-work"
+          region: "slice-steps-relocate-tpb-diff-for-b-bank-from-tp-b-work"
+        to:
+          space: "tp-b-work"
+          region: "slice-steps-relocate-tpb-diff-for-b-bank-to-tp-b-work"
+        addend: 524288
+        encoding: "u32le"
+        addend-source:
+          kind: "region-instance-delta"
+          source-region-instance: "a-tp-placement"
+          target-region-instance: "b-tp-placement"
+      -
+        kind: "copy"
+        id: "overlay-tpb-into-output"
+        overlap: "replace-existing"
+        from:
+          space: "tp-b-work"
+          region: "slice-steps-overlay-tpb-into-output-from-tp-b-work"
+        to:
+          space: "output-image"
+          region: "slice-steps-overlay-tpb-into-output-to-output-image"
+      -
+        kind: "copy"
+        id: "copy-ldc-1ic-lsgn"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 1
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-1ic-lsgn"
+        to:
+          space: "output-image"
+          region: "ldc-1ic-lsgn"
+      -
+        kind: "copy"
+        id: "copy-ldc-1ic-main"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 1
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-1ic-main"
+        to:
+          space: "output-image"
+          region: "ldc-1ic-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-2ic-main"
+        when:
+          -
+            fact: "ldc-input"
+            kind: "present"
+          -
+            fact: "tp-ic-count"
+            kind: "equals"
+            equals: 2
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-2ic-main"
+        to:
+          space: "output-image"
+          region: "ldc-2ic-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-bk-main"
+        when:
+          fact: "ldc-input"
+          kind: "present"
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-bk-main"
+        to:
+          space: "output-image"
+          region: "ldc-bk-main"
+      -
+        kind: "copy"
+        id: "copy-ldc-bk-lsgn"
+        when:
+          fact: "ldc-input"
+          kind: "present"
+        overlap: "replace-existing"
+        from:
+          space: "ldc-input"
+          region: "ldc-bk-lsgn"
+        to:
+          space: "output-image"
+          region: "ldc-bk-lsgn"
+      -
+        kind: "copy"
+        id: "copy-a-bank-to-combiner-work"
+        overlap: "reject"
+        from:
+          space: "output-image"
+          region: "slice-steps-copy-a-bank-to-combiner-work-from-output-image"
+        to:
+          space: "ab-combiner-work"
+          region: "slice-steps-copy-a-bank-to-combiner-work-to-ab-combiner-work"
+      -
+        kind: "copy"
+        id: "copy-b-bank-to-combiner-work"
+        overlap: "reject"
+        from:
+          space: "output-image"
+          region: "slice-steps-copy-b-bank-to-combiner-work-from-output-image"
+        to:
+          space: "ab-combiner-work"
+          region: "slice-steps-copy-b-bank-to-combiner-work-to-ab-combiner-work"
+      -
+        kind: "integrity"
+        id: "run-nt51951-ab-combiner"
+        run: "nt51951-ab-combiner-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+      -
+        kind: "copy"
+        id: "import-postbuild-b-ilm"
+        overlap: "replace-existing"
+        from:
+          space: "ab-combiner-work"
+          region: "slice-steps-import-postbuild-b-ilm-from-ab-combiner-work"
+        to:
+          space: "output-image"
+          region: "slice-steps-import-postbuild-b-ilm-to-output-image"
+      -
+        kind: "copy"
+        id: "import-postbuild-b-dlm"
+        overlap: "replace-existing"
+        from:
+          space: "ab-combiner-work"
+          region: "slice-steps-import-postbuild-b-dlm-from-ab-combiner-work"
+        to:
+          space: "output-image"
+          region: "slice-steps-import-postbuild-b-dlm-to-output-image"
+      -
+        kind: "copy"
+        id: "import-postbuild-b-crc"
+        overlap: "replace-existing"
+        from:
+          space: "ab-combiner-work"
+          region: "slice-steps-import-postbuild-b-crc-from-ab-combiner-work"
+        to:
+          space: "output-image"
+          region: "slice-steps-import-postbuild-b-crc-to-output-image"
+    post: []
+    require-addend-source: true
+contracts:
+  -
+    id: "nt51951-ab-merge"
+    inputs:
+      -
+        slot-id: "dp-ab-input"
+        role: "dp-ab"
+        artifact-class: "dp-firmware"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-a-input"
+        role: "tp-a"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-b-input"
+        role: "tp-b"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-ab-input"
+        input: "dp-ab-input"
+        policy: "singleton"
+      -
+        space: "tp-a-input"
+        input: "tp-a-input"
+        policy: "singleton"
+      -
+        space: "tp-b-input"
+        input: "tp-b-input"
+        policy: "singleton"
+    groups:
+      -
+        id: "dp-selection"
+        inputs: ["dp-ab-input"]
+        min: 0
+        max: 1
+        applicable: ["dp-ab-input"]
+    access:
+      -
+        region: "ab-image"
+        access: "explicit-range"
+        reason: "Seed the exact one-mebibyte DP AB container before TP overlays."
+      -
+        region: "a-bank"
+        access: "explicit-range"
+        reason: "Read the completed output A bank into the private Combiner transport image."
+      -
+        region: "b-bank"
+        access: "explicit-range"
+        reason: "Read the completed output B bank into the private Combiner transport image."
+      -
+        region: "a-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact immutable TPA native section at the declared A placement."
+      -
+        region: "b-tp-code"
+        access: "explicit-range"
+        reason: "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
+    views:
+      -
+        id: "dp-ab-source"
+        space: "dp-ab-input"
+        region: "ab-image"
+      -
+        id: "dp-ab-output"
+        space: "output-image"
+        region: "ab-image"
+      -
+        id: "a-tp-code-output"
+        space: "output-image"
+        region: "a-tp-code"
+      -
+        id: "b-tp-code-output"
+        space: "output-image"
+        region: "b-tp-code"
+      -
+        id: "a-bank-output"
+        space: "output-image"
+        region: "a-bank"
+      -
+        id: "b-bank-output"
+        space: "output-image"
+        region: "b-bank"
+      -
+        id: "b-header-ilm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x100"
+        length: "0x4"
+      -
+        id: "b-header-dlm-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x110"
+        length: "0x4"
+      -
+        id: "b-header-crc-output"
+        space: "output-image"
+        region: "b-tp-code"
+        offset: "0x130"
+        length: "0x4"
+  -
+    id: "nt51951-ab-merge-with-ldc"
+    inputs:
+      -
+        slot-id: "dp-ab-input"
+        role: "dp-ab"
+        artifact-class: "dp-firmware"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-a-input"
+        role: "tp-a"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "tp-b-input"
+        role: "tp-b"
+        artifact-class: "tp-firmware"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "ldc-input"
+        role: "ldc"
+        artifact-class: "auxiliary"
+        required: false
+        cardinality: "zero-or-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "source-view-coverage"
+          normalization:
+            kind: "none"
+    bindings:
+      -
+        space: "dp-ab-input"
+        input: "dp-ab-input"
+        policy: "singleton"
+      -
+        space: "tp-a-input"
+        input: "tp-a-input"
+        policy: "singleton"
+      -
+        space: "tp-b-input"
+        input: "tp-b-input"
+        policy: "singleton"
+      -
+        space: "ldc-input"
+        input: "ldc-input"
+        policy: "singleton"
+    groups:
+      -
+        id: "dp-selection"
+        inputs: ["dp-ab-input"]
+        min: 0
+        max: 1
+        applicable: ["dp-ab-input"]
+      -
+        id: "ldc-selection"
+        inputs: ["ldc-input"]
+        min: 0
+        max: 1
+        applicable: ["ldc-input"]
+    extends: "nt51951-ab-merge"

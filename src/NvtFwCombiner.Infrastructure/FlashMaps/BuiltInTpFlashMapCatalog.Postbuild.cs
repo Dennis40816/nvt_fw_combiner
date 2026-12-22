@@ -6,81 +6,59 @@ namespace NvtFwCombiner.Infrastructure.FlashMaps;
 
 internal static partial class BuiltInTpFlashMapCatalog
 {
-    /// <summary>Gets visible CtrlRAM regions that are consumed by a selected postbuild command plan.</summary>
-    internal static IReadOnlyList<TpFlashMapRegion> GetPostbuildMappedCtrlRamRegions(
-        string icId,
-        IcNumberSelection? selection,
-        LegacyCombinerPostbuildProfile? postbuildProfile)
-    {
-        return postbuildProfile is null
-            ? []
-            : GetPostbuildMappedCtrlRamRegions(
-                icId,
-                postbuildProfile.ResolvePlan(selection));
-    }
-
-    /// <summary>Gets mapped CtrlRAM regions from one exact topology-resolved postbuild plan.</summary>
-    internal static IReadOnlyList<TpFlashMapRegion> GetPostbuildMappedCtrlRamRegions(
-        string icId,
+    /// <summary>Gets mapped CtrlRAM regions of an entry the shared selector already chose.</summary>
+    internal static IReadOnlyList<TpFlashMapRegion> GetPostbuildMappedCtrlRamRegionsOf(
+        TpFlashMapProfile profile,
         LegacyCombinerPostbuildCommandPlan plan)
     {
+        ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(plan);
-        IReadOnlyList<LegacyCombinerBlockArgument> blocks =
-            GetSelectableStagedFileBlocks(plan);
-        return [
-            .. GetRegionsForPlan(icId, plan, TpFlashMapRegionKind.CtrlRam)
-                .Where(region => blocks.Any(block => IsMappedBlock(region, block)))
-        ];
+        return MappedRegions(profile, plan, GetSelectableStagedFileBlocks(plan));
     }
 
-    /// <summary>
-    /// Gets physical CtrlRAM source files separately from the logical destination regions they feed.
-    /// </summary>
-    internal static IReadOnlyList<TpCtrlRamPostbuildSource> GetPostbuildCtrlRamSources(
-        string icId,
+    private static TpFlashMapRegion[] MappedRegions(TpFlashMapProfile profile,
+        LegacyCombinerPostbuildCommandPlan plan, IReadOnlyList<LegacyCombinerBlockArgument> blocks)
+    {
+        return [.. GetRegionsForPlan(profile, plan, TpFlashMapRegionKind.CtrlRam)
+            .Where(region => blocks.Any(block => IsMappedBlock(region, block, profile.UseDeclaredRegionRanges)))];
+    }
+
+    /// <summary>Gets selectable CtrlRAM sources of a chosen entry for the topology of a profile and selection.</summary>
+    internal static IReadOnlyList<TpCtrlRamPostbuildSource> GetPostbuildCtrlRamSourcesOf(
+        TpFlashMapProfile? flashMapProfile,
         IcNumberSelection? selection,
         LegacyCombinerPostbuildProfile? postbuildProfile)
     {
-        return ProfilesByIc.TryGetValue(icId, out TpFlashMapProfile? flashMapProfile) &&
-               postbuildProfile is not null
-            ? GetPostbuildCtrlRamSources(
-                icId,
-                flashMapProfile,
-                postbuildProfile.ResolvePlan(selection))
-            : [];
+        return flashMapProfile is null || postbuildProfile is null
+            ? []
+            : GetPostbuildCtrlRamSourcesOf(flashMapProfile, postbuildProfile.ResolvePlan(selection));
     }
 
-    /// <summary>Gets selectable CtrlRAM sources from one exact topology-resolved postbuild plan.</summary>
-    internal static IReadOnlyList<TpCtrlRamPostbuildSource> GetPostbuildCtrlRamSources(
-        string icId,
-        LegacyCombinerPostbuildCommandPlan plan)
+    /// <summary>Gets selectable CtrlRAM sources from the chosen map and command plan.</summary>
+    internal static IReadOnlyList<TpCtrlRamPostbuildSource> GetPostbuildCtrlRamSourcesOf(
+        TpFlashMapProfile? flashMapProfile, LegacyCombinerPostbuildCommandPlan plan)
     {
-        return ProfilesByIc.TryGetValue(icId, out TpFlashMapProfile? flashMapProfile)
-            ? GetPostbuildCtrlRamSources(icId, flashMapProfile, plan)
-            : [];
-    }
-
-    private static IReadOnlyList<TpCtrlRamPostbuildSource> GetPostbuildCtrlRamSources(
-        string icId,
-        TpFlashMapProfile flashMapProfile,
-        LegacyCombinerPostbuildCommandPlan plan)
-    {
-        TpFlashMapRegion[] regions =
-        [
-            .. GetPostbuildMappedCtrlRamRegions(icId, plan),
-        ];
+        if (flashMapProfile is null)
+        {
+            return [];
+        }
+        ArgumentNullException.ThrowIfNull(plan);
+        IReadOnlyList<LegacyCombinerBlockArgument> staged = GetSelectableStagedFileBlocks(plan);
+        TpFlashMapRegion[] regions = MappedRegions(flashMapProfile, plan, staged);
         return
         [
-            .. GetSelectableStagedFileBlocks(plan)
+            .. staged
             .Where(block => block.SourceKind == LegacyCombinerBlockSourceKind.StagedFile)
             .GroupBy(block => block.SourceFileName, StringComparer.Ordinal)
+            .Where(group => !flashMapProfile.UseDeclaredRegionRanges ||
+                group.All(block => regions.Any(region => IsMappedBlock(region, block, requireExactRange: true))))
             .OrderBy(group => group.Min(block => block.FirmwareRange.Start))
             .Select(group =>
             {
                 LegacyCombinerBlockArgument[] blocks = [.. group];
                 TpFlashMapRegion[] sourceRegions = [.. regions.Where(region =>
                     string.Equals(region.PostbuildFileName, group.Key, StringComparison.Ordinal) &&
-                    blocks.Any(block => region.Range.Overlaps(block.FirmwareRange)))];
+                    blocks.Any(block => IsMappedBlock(region, block, flashMapProfile.UseDeclaredRegionRanges)))];
                 string[] physicalRegionIds = [.. flashMapProfile.Regions
                     .Where(region =>
                     region.Kind == TpFlashMapRegionKind.CtrlRam &&
@@ -136,27 +114,11 @@ internal static partial class BuiltInTpFlashMapCatalog
 
     private static TpFlashMapRegion[] ApplyPostbuildRangeOverrides(
         IEnumerable<TpFlashMapRegion> regions,
-        LegacyCombinerPostbuildProfile? postbuildProfile,
-        IcNumberSelection? selection)
-    {
-        TpFlashMapRegion[] visibleRegions = [.. regions];
-        if (postbuildProfile is null)
-        {
-            return visibleRegions;
-        }
-
-        LegacyCombinerPostbuildCommandPlan plan = postbuildProfile.ResolvePlan(selection);
-        return ApplyPostbuildRangeOverrides(visibleRegions, plan);
-    }
-
-    private static TpFlashMapRegion[] ApplyPostbuildRangeOverrides(
-        IEnumerable<TpFlashMapRegion> regions,
         LegacyCombinerPostbuildCommandPlan plan)
     {
-        TpFlashMapRegion[] visibleRegions = [.. regions];
         IReadOnlyList<LegacyCombinerBlockArgument> blocks = [.. plan.Commands.SelectMany(command => command.Blocks)];
         return [
-            .. visibleRegions.Select(region => TryResolvePostbuildRange(region, blocks, out ByteRange range)
+            .. regions.Select(region => TryResolvePostbuildRange(region, blocks, out ByteRange range)
                 ? new TpFlashMapRegion(
                     region.RegionId,
                     region.DisplayName,
@@ -198,9 +160,9 @@ internal static partial class BuiltInTpFlashMapCatalog
             block.BlockId.Contains("fw-config", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static bool IsMappedBlock(TpFlashMapRegion region, LegacyCombinerBlockArgument block)
+    private static bool IsMappedBlock(TpFlashMapRegion region, LegacyCombinerBlockArgument block, bool requireExactRange = false)
     {
         return string.Equals(region.PostbuildFileName, block.SourceFileName, StringComparison.Ordinal) &&
-            region.Range.Overlaps(block.FirmwareRange);
+            (requireExactRange ? region.Range.Equals(block.FirmwareRange) : region.Range.Overlaps(block.FirmwareRange));
     }
 }

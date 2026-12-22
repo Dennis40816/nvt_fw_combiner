@@ -2,6 +2,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises report loading, review and history projections.</summary>
 public sealed partial class ReportReviewHistoryTests
 {
     /// <summary>Verifies reports stay behind an explicit action until opened.</summary>
@@ -27,7 +28,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal(json, viewModel.Reports.LoadedReportJson);
         Assert.True(viewModel.Reports.HasReportHistory);
         Assert.Equal(1, viewModel.Reports.ReportHistoryCount);
-        Assert.Equal("1 report in history", viewModel.Reports.ReportHistorySummary);
+        Assert.Equal("1 report(s)", viewModel.Reports.RunReportSummary);
         Assert.True(viewModel.Reports.CanOpenReportHistory);
         Assert.True(viewModel.Reports.ShowReportHistoryCommand.CanExecute(null));
         Assert.True(viewModel.Reports.ClearReportHistoryCommand.CanExecute(null));
@@ -37,6 +38,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("#1", historyEntry.SequenceLabel);
         Assert.Equal("nt51927-standard-merge-gen-flash (NT51927)", historyEntry.Title);
         Assert.Equal("Merge / standard-merge / NT51927", historyEntry.Context);
+        Assert.Equal($"Merge / standard-merge / ui-smoke / {historyEntry.RunDate}", viewModel.Reports.LoadedReport.Subtitle);
         Assert.Equal("abcdef", historyEntry.OutputHash);
         Assert.Equal("No external command", historyEntry.CommandSummary);
         Assert.Equal("No issue", historyEntry.IssueSummary);
@@ -130,18 +132,18 @@ public sealed partial class ReportReviewHistoryTests
         Assert.True(viewModel.Reports.HasLoadedReport);
         Assert.True(viewModel.Reports.CanOpenReport);
         Assert.Equal(string.Empty, viewModel.Reports.LoadedReportJson);
-        Assert.Equal("Load failed", viewModel.Reports.ReportActionStatus);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), viewModel.Reports.ReportActionStatus);
         Assert.True(viewModel.Reports.HasReportHistory);
         ReportHistoryEntryViewModel historyEntry = Assert.Single(viewModel.Reports.ReportHistoryEntries);
-        Assert.Equal("Report could not be loaded", historyEntry.Title);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), historyEntry.Title);
         Assert.Equal("No output hash", historyEntry.OutputHash);
         Assert.True(viewModel.Reports.HasReportToast);
-        Assert.Equal("Report issue: Startup report", viewModel.Reports.ReportToastText);
+        Assert.Equal(viewModel.Text.Format("ReportIssueToast", "Startup report"), viewModel.Reports.ReportToastText);
         Assert.True(viewModel.Reports.LoadedReport.HasPrimaryIssue);
-        Assert.Equal("Report load failed", viewModel.Reports.LoadedReport.OutcomeTitle);
-        Assert.Equal("Start with this issue", viewModel.Reports.LoadedReport.NextStepTitle);
-        Assert.Equal("Load error", viewModel.Reports.LoadedReport.PrimaryIssue.Title);
-        Assert.Contains("missing preview-report.json", viewModel.Reports.LoadedReport.PrimaryIssue.Detail, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), viewModel.Reports.LoadedReport.OutcomeTitle);
+        Assert.Equal(viewModel.Text.Get("ReportLoadFailedStatus"), viewModel.Reports.LoadedReport.NextStepTitle);
+        Assert.Equal("report-load", viewModel.Reports.LoadedReport.PrimaryIssue.Title);
+        Assert.Contains("missing preview-report.json", viewModel.Reports.LoadedReport.PrimaryIssue.CodeBlock, StringComparison.Ordinal);
         viewModel.Reports.ShowReportCommand.Execute(null);
 
         Assert.True(viewModel.Reports.IsReportModalOpen);

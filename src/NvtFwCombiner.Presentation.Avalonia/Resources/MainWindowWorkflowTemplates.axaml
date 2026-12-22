@@ -2,6 +2,8 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:authoring="clr-namespace:NvtFwCombiner.Application.Authoring;assembly=NvtFwCombiner.Application"
+    xmlns:converters="clr-namespace:Avalonia.Data.Converters;assembly=Avalonia.Base"
+    xmlns:behaviors="using:NvtFwCombiner.Presentation.Avalonia.Behaviors"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
@@ -45,11 +47,8 @@
           <TextBlock Classes="sectionTitle" Text="{Binding Text.InputFilesTitle}" />
           <TextBlock Classes="mutedText" Text="{Binding SelectedReplaceModeDescription}" TextWrapping="Wrap" />
         </StackPanel>
-        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlots}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotCardTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlots}"
+                      ItemTemplate="{StaticResource FirmwareSlotCardTemplate}" />
       </StackPanel>
     </Border>
 
@@ -62,332 +61,100 @@
           <TextBlock Classes="mutedText" Text="{Binding Text.CtrlRamInputFilesDetail}" TextWrapping="Wrap" />
         </StackPanel>
 
-
         <ContentControl
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Stretch"
             Content="{Binding ReplaceBaseSlot}"
             ContentTemplate="{StaticResource FirmwareSlotCardTemplate}" />
 
-        <ItemsControl Classes="spaciousList firmwareSlotGroups" HorizontalAlignment="Stretch" ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlotGroups}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotGroupTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <ItemsControl x:Name="ReplaceLayoutSlotsHost" HorizontalAlignment="Stretch" IsEnabled="False"
+                      ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceLayoutSlots}"
+                      ItemTemplate="{StaticResource FirmwareSlotCardTemplate}" ToolTip.Tip="{Binding Text.ReplaceLayoutSlotUnavailable}" ToolTip.ShowOnDisabled="True" />
+        <TextBlock Classes="fieldLabel" Text="{Binding Text.ReplaceCtrlRamGroupTitle}" Margin="0,8,0,12" />
+
+        <ItemsControl Classes="spaciousList firmwareSlotGroups" HorizontalAlignment="Stretch"
+                      ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding ReplaceSlotGroups}"
+                      ItemTemplate="{StaticResource FirmwareSlotGroupTemplate}" />
       </StackPanel>
     </Border>
-
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsGeneralReplaceModeSelected}">
-      <StackPanel Spacing="{DynamicResource NfcSpace16}">
-        <Grid ColumnDefinitions="*" ColumnSpacing="{DynamicResource NfcSpace16}">
-          <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-            <TextBlock Classes="sectionTitle" Text="{Binding Text.GeneralReplaceMappingTitle}" />
-            <TextBlock Classes="mutedText" Text="{Binding SelectedReplaceModeDescription}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Grid>
-
-        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="{DynamicResource NfcSpace8}">
-          <Border Classes="subtleSurface" Padding="10">
-            <StackPanel Spacing="{DynamicResource NfcSpace2}">
-              <TextBlock Classes="compactTitle" Text="{Binding Text.GeneralReplaceRuleBaseTitle}" />
-              <TextBlock Classes="captionText" Text="{Binding Text.GeneralReplaceRuleBaseDetail}" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="1" Classes="subtleSurface" Padding="10">
-            <StackPanel Spacing="{DynamicResource NfcSpace2}">
-              <TextBlock Classes="compactTitle" Text="{Binding Text.GeneralReplaceRuleBoundsTitle}" />
-              <TextBlock Classes="captionText" Text="{Binding Text.GeneralReplaceRuleBoundsDetail}" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-          <Border Grid.Column="2" Classes="subtleSurface" Padding="10">
-            <StackPanel Spacing="{DynamicResource NfcSpace2}">
-              <TextBlock Classes="compactTitle" Text="{Binding Text.GeneralReplaceRuleLengthTitle}" />
-              <TextBlock Classes="captionText" Text="{Binding Text.GeneralReplaceRuleLengthDetail}" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-        </Grid>
-
-        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcWorkflowGroupSpacing}" RowSpacing="{DynamicResource NfcSpace8}">
-          <TextBlock Classes="panelTitle" Text="{Binding Text.GeneralReplaceRuleBaseTitle}" />
-          <TextBlock Grid.Column="1" Classes="panelTitle" Text="{Binding Text.ValidationTitle}" />
-          <ContentControl
-              Grid.Row="1"
-              Content="{Binding ReplaceBaseSlot}"
-              ContentTemplate="{StaticResource FirmwareSlotCardTemplate}" />
-          <Border
-              Classes="subtleSurface"
-              Grid.Row="1"
-              Grid.Column="1"
-              MinHeight="112"
-              Padding="12">
-            <StackPanel Spacing="{DynamicResource NfcSpace4}">
-              <TextBlock Classes="readinessText"
-                         AutomationProperties.LiveSetting="Polite"
-                         Text="{Binding ReplaceReadinessStatus}"
-                         TextWrapping="Wrap" />
-              <TextBlock Classes="captionText" Text="{Binding Text.GeneralReplaceValidationDetail}" TextWrapping="Wrap" />
-            </StackPanel>
-          </Border>
-        </Grid>
-
-        <StackPanel Spacing="{DynamicResource NfcSpace12}">
-          <StackPanel Spacing="10">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-              <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-                <TextBlock Classes="sectionTitle" Text="{Binding Text.ExplicitMappingsTitle}" />
-                <TextBlock Classes="mutedText" Text="{Binding Text.GeneralReplaceMappingsDetail}" TextWrapping="Wrap" />
-              </StackPanel>
-              <Button
-                  Grid.Column="1"
-                  Classes="semanticAction action"
-                  VerticalAlignment="Bottom"
-                  Command="{Binding AddGeneralReplaceMappingCommand}"
-                  Content="{Binding Text.AddRangeLabel}" />
-            </Grid>
-            <Grid ColumnDefinitions="34,112,128,128,*,82,40" ColumnSpacing="{DynamicResource NfcSpace8}">
-              <TextBlock Grid.Column="0" Classes="tableHeader" Text="#" />
-              <TextBlock Grid.Column="1" Classes="tableHeader" Text="{Binding Text.GeneralSourceKindLabel}" />
-              <TextBlock Grid.Column="2" Classes="tableHeader" Text="{Binding Text.StartLabel}" />
-              <TextBlock Grid.Column="3" Classes="tableHeader" Text="{Binding Text.LengthLabel}" />
-              <TextBlock Grid.Column="4" Classes="tableHeader" Text="{Binding Text.GeneralSourceValueLabel}" />
-            </Grid>
-            <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding GeneralReplaceMappings}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:GeneralReplaceMappingViewModel">
-                  <views:GeneralMappingRow
-                      BrowseLabel="{ReflectionBinding $parent[Window].DataContext.Text.BrowseLabel}"
-                      RemoveMappingTooltip="{ReflectionBinding $parent[Window].DataContext.Text.RemoveRangeTooltip}"
-                      SelectBinTooltip="{ReflectionBinding $parent[Window].DataContext.Text.SelectReplacementBinTooltip}" />
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-
-        </StackPanel>
-      </StackPanel>
-    </Border>
-
   </StackPanel>
 </DataTemplate>
 
 <DataTemplate x:Key="MergeModeContentTemplate" DataType="vm:MergePresentationViewModel">
   <StackPanel Spacing="{DynamicResource NfcSpace16}">
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsNormalMergeModeSelected}">
+    <Border Classes="panelSurface roomyPanel">
+      <Border.IsVisible>
+        <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+          <Binding Path="IsNormalMergeModeSelected" />
+          <Binding Path="IsAbCodeMergeModeSelected" />
+        </MultiBinding>
+      </Border.IsVisible>
       <StackPanel Spacing="{DynamicResource NfcWorkflowGroupSpacing}">
-        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
+        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}" IsVisible="{Binding IsNormalMergeModeSelected}">
           <TextBlock Classes="sectionTitle" Text="{Binding Text.InputFilesTitle}" />
           <TextBlock Classes="mutedText" Text="{Binding StandardMergeSupportSummary}" TextWrapping="Wrap" />
         </StackPanel>
-        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding MergeSlots}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotCardTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <StackPanel Spacing="{DynamicResource NfcWorkflowGroupSpacing}" IsVisible="{Binding IsAbCodeMergeModeSelected}">
+          <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
+            <TextBlock Classes="sectionTitle" Text="{Binding Text.AbCodeMergeTitle}" />
+            <TextBlock Classes="mutedText" Text="{Binding Text.AbCodeMergeDetail}" TextWrapping="Wrap" />
+          </StackPanel>
+          <WrapPanel Orientation="Horizontal" ItemSpacing="24" LineSpacing="{DynamicResource NfcSpace8}">
+            <CheckBox
+              AutomationProperties.Name="{Binding Text.AbSameTpOptionLabel}"
+              Command="{Binding ToggleAbSameTpCommand}"
+              Content="{Binding Text.AbSameTpOptionLabel}"
+              IsChecked="{Binding UseSameTpForAbMerge, Mode=OneWay}" />
+            <CheckBox x:Name="AbDummyDpCheckBox"
+              AutomationProperties.Name="{Binding Text.AbDummyDpOptionLabel}"
+              Command="{Binding ToggleAbDummyDpCommand}"
+              Content="{Binding Text.AbDummyDpOptionLabel}"
+              IsChecked="{Binding UseDummyDpForAbMerge, Mode=OneWay}" />
+          </WrapPanel>
+          <ContentControl x:Name="AbDummyDpDisplay"
+              Content="{Binding DummyDpDisplaySlot}" ContentTemplate="{StaticResource FirmwareSlotCardTemplate}"
+              IsEnabled="False" IsVisible="{Binding UseDummyDpForAbMerge}" />
+        </StackPanel>
+        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}"
+                      ItemsSource="{Binding MergeSlots}" ItemTemplate="{StaticResource FirmwareSlotCardTemplate}" />
+        <Border Classes="subtleSurface" Padding="10,8" IsVisible="{Binding IsAbCodeMergeModeSelected}">
+          <TextBlock AutomationProperties.LiveSetting="Polite" Classes="readinessText"
+                     Text="{Binding MergeReadinessStatus}" TextWrapping="Wrap" />
+        </Border>
       </StackPanel>
     </Border>
 
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsGeneralMergeModeSelected}">
-      <StackPanel Spacing="{DynamicResource NfcSpace16}">
-        <Grid ColumnDefinitions="*,180,120" ColumnSpacing="{DynamicResource NfcWorkflowGroupSpacing}">
+    <StackPanel IsVisible="{Binding IsGeneralMergeModeSelected}" Spacing="{DynamicResource NfcSpace16}">
+      <Border Classes="panelSurface roomyPanel">
+        <StackPanel Spacing="{DynamicResource NfcSpace16}">
           <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
             <TextBlock Classes="sectionTitle" Text="{Binding Text.GeneralMergeMappingTitle}" />
             <TextBlock Classes="mutedText" Text="{Binding Text.GeneralMergeMappingDetail}" TextWrapping="Wrap" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputLengthLabel}" />
-            <TextBox
-                Classes="technicalCenteredInput addressInput"
-                AutomationProperties.Name="{Binding Text.OutputLengthLabel}"
-                Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
-                PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
-          </StackPanel>
-          <StackPanel Grid.Column="2" Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputFillByteLabel}" />
-            <TextBox
-                Classes="technicalCenteredInput addressInput"
-                AutomationProperties.Name="{Binding Text.OutputFillByteLabel}"
-                Text="{Binding GeneralMergeOutputFillByte, Mode=TwoWay}"
-                PlaceholderText="{Binding Text.OutputFillBytePlaceholder}" />
-          </StackPanel>
-        </Grid>
-
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-            <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-              <TextBlock Classes="sectionTitle" Text="{Binding Text.ExplicitMappingsTitle}" />
-              <TextBlock Classes="mutedText" Text="{Binding Text.GeneralMergeMappingsDetail}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="{DynamicResource NfcWorkflowGroupSpacing}">
+            <StackPanel Grid.Column="0" Spacing="{DynamicResource NfcSpace4}">
+              <TextBlock Classes="fieldLabel" Text="{Binding Text.OutputLengthLabel}" />
+              <TextBox
+                  Classes="technicalCenteredInput addressInput mergeHexInput"
+                  AutomationProperties.Name="{Binding Text.OutputLengthLabel}"
+                  Text="{Binding GeneralMergeOutputLength, Mode=TwoWay}"
+                  PlaceholderText="{Binding Text.OutputLengthPlaceholder}" />
             </StackPanel>
-            <Button
-                Grid.Column="1"
-                Classes="semanticAction action"
-                VerticalAlignment="Bottom"
-                Command="{Binding AddGeneralMergeMappingCommand}"
-                Content="{Binding Text.AddMappingLabel}" />
           </Grid>
-
-          <Grid Margin="7,0,7,0" ColumnDefinitions="34,118,118,108,*,82,40" ColumnSpacing="{DynamicResource NfcSpace8}">
-            <TextBlock Grid.Column="0" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="#" />
-            <TextBlock Grid.Column="1" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.SourceStartLabel}" />
-            <TextBlock Grid.Column="2" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.TargetStartLabel}" />
-            <TextBlock Grid.Column="3" Classes="tableHeader" HorizontalAlignment="Center" TextAlignment="Center" Text="{Binding Text.LengthLabel}" />
-            <TextBlock Grid.Column="4" Classes="tableHeader" Margin="10,0,0,0" HorizontalAlignment="Left" Text="{Binding Text.SourceBinLabel}" />
-          </Grid>
-          <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding GeneralMergeMappings}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:GeneralMergeMappingViewModel">
-                <views:GeneralMappingRow
-                    BrowseLabel="{ReflectionBinding $parent[Window].DataContext.Text.BrowseLabel}"
-                    RemoveMappingTooltip="{ReflectionBinding $parent[Window].DataContext.Text.RemoveMappingTooltip}"
-                    SelectBinTooltip="{ReflectionBinding $parent[Window].DataContext.Text.SelectSourceBinTooltip}" />
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <Border Classes="subtleSurface" Padding="10,8">
-          <TextBlock Classes="readinessText"
-                     AutomationProperties.LiveSetting="Polite"
-                     Text="{Binding MergeReadinessStatus}"
-                     TextWrapping="Wrap" />
-        </Border>
-      </StackPanel>
-    </Border>
-
-    <Border
-        Classes="panelSurface roomyPanel"
-        IsVisible="{Binding IsAbCodeMergeModeSelected}">
-      <StackPanel Spacing="{DynamicResource NfcWorkflowGroupSpacing}">
-        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-          <TextBlock Classes="sectionTitle" Text="{Binding Text.AbCodeMergeTitle}" />
-          <TextBlock Classes="mutedText" Text="{Binding Text.AbCodeMergeDetail}" TextWrapping="Wrap" />
-        </StackPanel>
-        <WrapPanel Orientation="Horizontal" ItemSpacing="24" LineSpacing="{DynamicResource NfcSpace8}">
-          <CheckBox
-            AutomationProperties.Name="{Binding Text.AbSameTpOptionLabel}"
-            Command="{Binding ToggleAbSameTpCommand}"
-            Content="{Binding Text.AbSameTpOptionLabel}"
-            IsChecked="{Binding UseSameTpForAbMerge, Mode=OneWay}" />
-          <CheckBox x:Name="AbDummyDpCheckBox"
-            AutomationProperties.Name="{Binding Text.AbDummyDpOptionLabel}"
-            Command="{Binding ToggleAbDummyDpCommand}"
-            Content="{Binding Text.AbDummyDpOptionLabel}"
-            IsChecked="{Binding UseDummyDpForAbMerge, Mode=OneWay}" />
-        </WrapPanel>
-        <ContentControl x:Name="AbDummyDpDisplay"
-            Content="{Binding DummyDpDisplaySlot}" ContentTemplate="{StaticResource FirmwareSlotCardTemplate}"
-            IsEnabled="False" IsVisible="{Binding UseDummyDpForAbMerge}" />
-        <ItemsControl ItemContainerTheme="{StaticResource StretchContentPresenterTheme}" ItemsSource="{Binding MergeSlots}">
-          <ItemsControl.ItemTemplate>
-            <StaticResource ResourceKey="FirmwareSlotCardTemplate" />
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Border Classes="subtleSurface" Padding="10,8">
-          <TextBlock
-              AutomationProperties.LiveSetting="Polite"
-              Classes="readinessText"
-              Text="{Binding MergeReadinessStatus}"
-              TextWrapping="Wrap" />
-        </Border>
-      </StackPanel>
-    </Border>
-  </StackPanel>
-</DataTemplate>
-
-<DataTemplate x:Key="ReplaceOutputLayoutPanelTemplate" DataType="vm:ReplacePresentationViewModel">
-  <Border Classes="panelSurface memoryInfoPanel">
-    <views:SpaciousPanel>
-      <Grid>
-      <StackPanel IsVisible="{Binding HasMemoryLayoutDisplayError}" Spacing="{DynamicResource NfcSpace16}">
-        <TextBlock Classes="sectionTitle" Text="{Binding Text.OutputLayoutTitle}" />
-        <Border x:Name="ReplaceMemoryDisplayWarning" Classes="warningSurface" Padding="12"
-            AutomationProperties.LiveSetting="Polite" AutomationProperties.Name="{Binding Text.MemoryLayoutUnavailableTitle}">
-          <StackPanel Spacing="6">
-            <TextBlock Classes="bodyEmphasisText" Foreground="{DynamicResource NfcWarningTextBrush}"
-                Text="{Binding Text.MemoryLayoutUnavailableTitle}" TextWrapping="Wrap" />
-            <TextBlock Classes="supportingText" Foreground="{DynamicResource NfcWarningTextBrush}"
-                Text="{Binding Text.MemoryLayoutUnavailableDetail}" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
-      <StackPanel IsVisible="{Binding !HasMemoryLayoutDisplayError}" Spacing="{DynamicResource NfcSpace16}">
-      <StackPanel Spacing="{DynamicResource NfcSpace8}">
-        <StackPanel Spacing="{DynamicResource NfcFieldSpacing}">
-          <TextBlock Classes="sectionTitle" Text="{Binding Text.OutputLayoutTitle}" />
-          <TextBlock Classes="mutedText memoryInfoDescription" IsVisible="{Binding !HasCtrlRamFocusLayout}" Text="{Binding ReplaceMemorySummary}" TextWrapping="Wrap" />
-        </StackPanel>
-        <Border Classes="compactSubtleSurface memoryInfoAddress" IsVisible="{Binding !HasCtrlRamFocusLayout}" Padding="8,4">
-          <TextBlock Classes="monoText detailText memoryInfoAddressText" Text="{Binding ReplaceMemoryRangeLabel}" TextWrapping="Wrap" />
-        </Border>
-      </StackPanel>
-
-      <Grid x:Name="CtrlRamBankViewHeading" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}"
-            IsVisible="{Binding HasCtrlRamBankView}">
-        <TextBlock x:Name="CtrlRamBankViewSubtitle" Classes="bodyEmphasisText" VerticalAlignment="Center"
-                   Text="{Binding CtrlRamBankViewSubtitle}" TextWrapping="Wrap" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <TextBlock Text="A" VerticalAlignment="Center" />
-          <ToggleButton x:Name="CtrlRamBankViewSwitch" Classes="bankViewSwitch"
-                        AutomationProperties.Name="{Binding Text.CtrlRamViewBankLabel}"
-                        ToolTip.Tip="{Binding Text.CtrlRamViewBankLabel}"
-                        IsChecked="{Binding IsViewingCtrlRamBankB, Mode=TwoWay}" />
-          <TextBlock Text="B" VerticalAlignment="Center" />
-        </StackPanel>
-      </Grid>
-
-      <StackPanel
-          x:Name="ReplaceCoverageStateLegend"
-          HorizontalAlignment="Right"
-          IsVisible="{Binding ShowsGenericCoverageStateLegend}"
-          Orientation="Horizontal"
-          Spacing="14">
-        <StackPanel
-            IsVisible="{Binding HasObservedMemoryChanges}"
-            Orientation="Horizontal"
-            Spacing="5">
-          <Border
-              Classes="memoryCoverageMarker changed"
-              Width="18"
-              Height="10"
-              VerticalAlignment="Center"
-              Background="{DynamicResource NfcAccentBrush}"
-              CornerRadius="2" />
-          <TextBlock Classes="microInfoText" Text="{Binding Text.OutputLayoutChangedStateLabel}" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="5">
-          <Border
-              Classes="memoryCoverageMarker"
-              Width="18"
-              Height="10"
-              VerticalAlignment="Center"
-              Background="{DynamicResource NfcBorderMutedBrush}"
-              CornerRadius="2">
-            <Border Background="{StaticResource KeptDiagonalStripeBrush}" CornerRadius="2" />
+          <Border Classes="firmwareSlotFact error" Padding="8,6"
+              IsVisible="{Binding Issues.HasGeneralMergeInitializerIssue}"
+              AutomationProperties.LiveSetting="Assertive">
+            <TextBlock Text="{Binding Issues.GeneralMergeInitializerIssueMessage}" TextWrapping="Wrap" />
           </Border>
-          <TextBlock Classes="microInfoText" Text="{Binding Text.OutputLayoutKeptStateLabel}" />
         </StackPanel>
-      </StackPanel>
-
-      <StackPanel IsVisible="{Binding HasCtrlRamFocusLayout}" Spacing="24">
-        <StackPanel x:Name="CtrlRamFlashOverview" Spacing="{DynamicResource NfcSpace12}">
-          <views:MemoryCoverageBar ItemsSource="{Binding CtrlRamOverview}" FocusPositions="{Binding CtrlRamPositions}"
-              Heading="{Binding Text.MemoryFlashOverviewLabel}" CapacityLabel="{Binding CtrlRamCapacityLabel}"
-              StartAddress="{Binding CtrlRamStartAddress}" EndAddress="{Binding CtrlRamEndAddress}"
-              Labels="{Binding Text}" ShowLabels="True" ShowLegend="True" ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
-        </StackPanel>
-        <TextBlock Classes="captionText" FontSize="{DynamicResource NfcFontSize11}" Text="{Binding CtrlRamSharedInputHint}" TextWrapping="Wrap" />
-      </StackPanel>
-
-      <views:MemoryCoverageBar IsVisible="{Binding !HasCtrlRamFocusLayout}" ItemsSource="{Binding ReplaceCoverageSegments}" StartAddress="{Binding ReplaceStartAddress}" EndAddress="{Binding ReplaceEndAddress}" Labels="{Binding Text}" ShowLabels="True" ShowLegend="True" ReducedMotion="{ReflectionBinding $parent[Window].DataContext.IsReducedMotionEnabled}" />
-      </StackPanel>
-      </Grid>
-    </views:SpaciousPanel>
-  </Border>
+      </Border>
+      <views:GeneralMergeSources Labels="{Binding Text}" />
+      <Border Classes="subtleSurface" Padding="10,8" IsVisible="{Binding !CanBuildMerge}">
+        <TextBlock Classes="readinessText" AutomationProperties.LiveSetting="Polite"
+            Text="{Binding MergeReadinessStatus}" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
+  </StackPanel>
 </DataTemplate>
 
 </ResourceDictionary>

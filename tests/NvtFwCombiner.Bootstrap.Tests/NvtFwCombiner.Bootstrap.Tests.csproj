@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="CanonicalCapabilityPolicy.v2-baseline.json"
+                      LogicalName="CanonicalCapabilityPolicy.v2-baseline.json" />
     <ProjectReference Include="..\NvtFwCombiner.CatalogProbe\NvtFwCombiner.CatalogProbe.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Bootstrap\NvtFwCombiner.Bootstrap.csproj" />
     <ProjectReference Include="..\..\src\NvtFwCombiner.Cli\NvtFwCombiner.Cli.csproj" />
@@ -14,16 +16,33 @@
     <ProjectReference Include="..\NvtFwCombiner.TestSupport\NvtFwCombiner.TestSupport.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\IcFiles\IcTreeResourceFixture*.cs"
+             Link="IcFiles\%(Filename)%(Extension)" />
+    <Compile Include="..\NvtFwCombiner.ProfileContract.Tests\IcFiles\IcMetadataStructuralComparer.cs"
+             Link="IcFiles\IcMetadataStructuralComparer.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.cs"
+             Link="BuiltInFirmwareComparisonTestSupport.cs" />
+    <Compile Include="..\NvtFwCombiner.TestSupport\DeliveredReportComparison.cs"
+             Link="DeliveredReportComparison.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\VendorOptionsSamples.cs" Link="UiPorts\VendorOptionsSamples.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\UiPorts\FakeVendorOptionsSession.cs"
+             Link="UiPorts\FakeVendorOptionsSession.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\LegacyCombinerPostbuildCatalogAlias.cs"
              Link="LegacyCombinerPostbuildCatalogAlias.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\CompiledCompositionTestFactory.cs"
              Link="CompiledCompositionTestFactory.cs" />
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\UserScripts\UserScriptHostTests.Support.cs"
+             Link="UserScripts\UserScriptHostTests.Support.cs" />
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\UserScripts\ScriptCatalogFixture.cs"
+             Link="UserScripts\ScriptCatalogFixture.cs" />
     <Compile Include="..\NvtFwCombiner.Application.Tests\VersionManagement\ManualTimeProvider.cs"
              Link="ManualTimeProvider.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\CompiledInputSlotTestFactory.cs"
              Link="CompiledInputSlotTestFactory.cs" />
-    <Compile Include="..\Shared\TrustedProfileBundleCatalogTestExtensions.cs"
-             Link="TrustedProfileBundleCatalogTestExtensions.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\MemoryLayout\MemoryLayoutProjectorTestSupport.cs"
+             Link="MemoryLayout\MemoryLayoutProjectorTestSupport.cs" />
+    <Compile Include="..\NvtFwCombiner.Application.Tests\MemoryLayout\MemoryLayoutProjectorSerialGroup.cs"
+             Link="MemoryLayout\MemoryLayoutProjectorSerialGroup.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
@@ -40,4 +59,5 @@
           DestinationFiles="@(CatalogEvidenceFiles->'$(OutDir)ceh\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+  <Import Project="..\..\eng\ic-tree\NvtFwCombiner.BuiltInIcTree.targets" />
 </Project>

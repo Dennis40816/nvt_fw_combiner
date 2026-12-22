@@ -1,6 +1,4 @@
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -41,16 +39,17 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         var request = new CompositionRunRequest("ab-count-direct", composition, bindings,
             composition.V2Details.OutputNamingRequirement.FileNameTemplate,
             resolvedCapability: prepared.Snapshot.ExactCapability);
-        var effects = new ForbiddenCountExecutionEffects();
+        TpCountAdmissionTests.ForbiddenEffects effects = new(
+            "Invalid TP count must never publish output.", "Invalid TP count must never invoke a processor.");
         var service = new CompositionRunService(new FakeArtifactReader(artifacts),
             new FakeClock(Enumerable.Repeat(DateTimeOffset.UnixEpoch, 20)), effects, effects);
-        CompositionRunResult preview = await service.PreviewAsync(request, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
         CompositionRunResult build = await service.PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken);
         foreach (CompositionRunResult result in new[] { preview, build })
         {
             Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
             Assert.Contains(result.Report.Issues, issue => issue.Code == issueCode && issue.Severity == CompositionIssueSeverity.Error);
-            GoldenAssert.AssertEqualsGolden(Array.Empty<byte>(), result.OutputBytes.ToArray(), "empty firmware output");
+            Assert.Empty(result.OutputBytes.ToArray());
             Assert.Null(result.CommittedOutputId);
             Assert.Empty(result.Report.Mutations);
         }
@@ -58,21 +57,6 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         {
             File.WriteAllBytes(paths[CompositionAddressSpaceIds.TpBInput], badTp);
             Assert.Contains(AbMergeTestSupport.Prepare(host, icId, paths).Issues, issue => issue.Code == issueCode);
-        }
-    }
-
-    private sealed class ForbiddenCountExecutionEffects : ICompositionOutputWriter, IExternalProcessor
-    {
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes,
-            CancellationToken cancellationToken)
-        {
-            throw new InvalidOperationException("Invalid TP count must never publish output.");
-        }
-
-        public ValueTask<ExternalProcessorResult> TransformAsync(ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            throw new InvalidOperationException("Invalid TP count must never invoke a processor.");
         }
     }
 

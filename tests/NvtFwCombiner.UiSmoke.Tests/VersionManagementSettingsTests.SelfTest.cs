@@ -1,6 +1,8 @@
-using NvtFwCombiner.Application.VersionManagement;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -55,7 +57,7 @@ public sealed partial class VersionManagementSettingsTests
         {
             SelfTestGate = gate,
             SelfTestStarted = started,
-            SelfTestResult = new(UpdateSourceRegistryLoadIssue.InvalidManifest, []),
+            SelfTestResult = await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.InvalidManifest),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -88,19 +90,7 @@ public sealed partial class VersionManagementSettingsTests
         const string privateSource = @"C:\Users\operator\private-update-root";
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
         {
-            SelfTestResult = new(
-                UpdateSourceRegistryLoadIssue.None,
-                [new(
-                    privateSource,
-                    UpdateSourceRegistryEntryStatus.Latest,
-                    UpdateCatalogLoadIssue.None,
-                    ManagedVersionInstallIssue.None,
-                    ManagedAppVersion.Parse("0.10.6"),
-                    isVerified: true)],
-                [
-                    new(1, UpdateSourceRegistryLoadIssue.None, 8, IsSelected: true),
-                    new(2, UpdateSourceRegistryLoadIssue.None, 7, IsSelected: false),
-                ]),
+            SelfTestResult = await VersionSelfTestCases.VerifiedAsync(privateSource, "0.10.6"),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -121,33 +111,44 @@ public sealed partial class VersionManagementSettingsTests
         Assert.False(viewModel.Settings.IsVersionBusy);
     }
 
-    /// <summary>Durable anti-rollback rejection is actionable and never rendered as passed.</summary>
+    /// <summary>Settings renders the CLI test cases without leaking source paths or reporting false success.</summary>
     [Fact]
-    public async Task EnvironmentSelfTestReportsSelectedStaleBackupAsFailure()
+    public async Task EnvironmentSelfTestUsesSharedRegistryAndCandidateOutcomes()
     {
-        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
-        {
-            SelfTestResult = new(
-                UpdateSourceRegistryLoadIssue.None,
-                [],
-                [
-                    new(1, UpdateSourceRegistryLoadIssue.RegistryMissing, null, IsSelected: false),
-                    new(2, UpdateSourceRegistryLoadIssue.None, 7, IsSelected: true),
-                ],
-                UpdateSourceRegistryIssue.RevisionRollback,
-                acceptedRegistryRevision: 8),
-        };
+        const string missing = "Primary: the fixed Registry file is missing · ";
+        const string selected = "Backup 1: revision 8 selected";
+        const string unavailable = " · Latest: source folder is unavailable";
+
+        await AssertStatusAsync(await VersionSelfTestCases.MissingRegistry,
+            "The update environment self-test failed.\nthe fixed Registry file is missing · " + missing + "Backup 1: the fixed Registry request timed out.\nReopen Settings and run self-test again.");
+        await AssertStatusAsync(await VersionSelfTestCases.StateUnavailable,
+            "The update environment self-test failed.\nthe durable version state is unavailable · " + missing + selected + ".\nReopen Settings and run self-test again.");
+        await AssertStatusAsync(await VersionSelfTestCases.Rollback,
+            "The update environment self-test failed.\nthe selected Registry revision is older than the last accepted revision · " +
+            missing + "Backup 1: stale revision 7 (accepted 8).\nReopen Settings and run self-test again.");
+        await AssertStatusAsync(await VersionSelfTestCases.Unverified,
+            "Self-test failed.\nVerified automatic sources: 0/1; " + missing + selected + unavailable + ".\nCheck the update source.");
+        await AssertStatusAsync(await VersionSelfTestCases.Partial,
+            "Self-test needs attention.\nVerified automatic sources: 1/2; " + missing + selected + unavailable +
+            " · Available: version 0.10.6 verified.\nCheck the update source.");
+        await AssertStatusAsync(await VersionSelfTestCases.Partial,
+            "自我測試需要注意。\n已驗證的自動來源：1/2；主要: 找不到固定 Registry 檔案 · 備援 1：已選用版本 8 · 最新：來源資料夾無法使用 · 可用：版本 0.10.6 驗證成功。\n請檢查更新來源。",
+            "Traditional Chinese");
+    }
+
+    private static async Task AssertStatusAsync(
+        VersionEnvironmentSelfTestResult result, string expected, string language = "English")
+    {
+        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false)) { SelfTestResult = result };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
-            PresentationTestHost.CreateServices("0.10.5", experience),
-            ShellPreferenceSnapshot.Default);
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        viewModel.SelectedLanguage = language;
         viewModel.Settings.ApplyVersionSnapshot(experience.Current);
 
         await viewModel.Settings.RunVersionSelfTestCommand.ExecuteAsync(null);
 
-        Assert.Contains("failed", viewModel.Settings.VersionOperationStatus, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("older than", viewModel.Settings.VersionOperationStatus, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("stale revision 7 (accepted 8)", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
-        Assert.DoesNotContain("passed", viewModel.Settings.VersionOperationStatus, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(expected, viewModel.Settings.VersionOperationStatus);
+        Assert.False(viewModel.Settings.IsVersionBusy);
     }
 
     /// <summary>A missing immutable locator is reported as a typed failure without throwing.</summary>
@@ -156,7 +157,7 @@ public sealed partial class VersionManagementSettingsTests
     {
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
         {
-            SelfTestResult = new(UpdateSourceRegistryLoadIssue.NotConfigured, []),
+            SelfTestResult = await VersionSelfTestCases.FailureAsync(UpdateSourceRegistryLoadIssue.NotConfigured),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -197,7 +198,7 @@ public sealed partial class VersionManagementSettingsTests
     {
         var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
         {
-            SelfTestResult = new(issue, []),
+            SelfTestResult = await VersionSelfTestCases.FailureAsync(issue),
         };
         MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
             PresentationTestHost.CreateServices("0.10.5", experience),
@@ -211,44 +212,4 @@ public sealed partial class VersionManagementSettingsTests
         Assert.DoesNotContain("novatekcomtw", viewModel.Settings.VersionOperationStatus, StringComparison.OrdinalIgnoreCase);
         Assert.False(viewModel.Settings.IsVersionBusy);
     }
-
-    /// <summary>A working fallback is visible as attention, never a false all-clear or a raw enum.</summary>
-    [Fact]
-    public async Task EnvironmentSelfTestReportsRecoveredFallbackAsFriendlyWarning()
-    {
-        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
-        {
-            SelfTestResult = new(
-                UpdateSourceRegistryLoadIssue.None,
-                [
-                    new(
-                        "private-latest",
-                        UpdateSourceRegistryEntryStatus.Latest,
-                        UpdateCatalogLoadIssue.SourceUnavailable,
-                        packageIssue: null,
-                        newestVersion: null,
-                        isVerified: false),
-                    new(
-                        "private-fallback",
-                        UpdateSourceRegistryEntryStatus.Available,
-                        UpdateCatalogLoadIssue.None,
-                        ManagedVersionInstallIssue.None,
-                        ManagedAppVersion.Parse("0.10.6"),
-                        isVerified: true),
-                ]),
-        };
-        MainWindowViewModel viewModel = MainWindow.CreateStartupViewModel(
-            PresentationTestHost.CreateServices("0.10.5", experience),
-            ShellPreferenceSnapshot.Default);
-
-        await viewModel.Settings.RunVersionSelfTestCommand.ExecuteAsync(null);
-
-        Assert.Contains("needs attention", viewModel.Settings.VersionOperationStatus, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("1/2", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
-        Assert.Contains("source folder is unavailable", viewModel.Settings.VersionOperationStatus, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("SourceUnavailable", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
-        Assert.DoesNotContain("private-latest", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
-        Assert.False(viewModel.Settings.IsVersionBusy);
-    }
-
 }

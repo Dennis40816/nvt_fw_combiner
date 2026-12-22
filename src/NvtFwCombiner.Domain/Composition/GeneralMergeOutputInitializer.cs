@@ -1,13 +1,13 @@
 namespace NvtFwCombiner.Domain.Composition;
 
 /// <summary>
-/// Exact blank-output initialization selected for one General Merge authoring
+/// Exact blank-output initialization selected for one Customized Merge authoring
 /// revision and compiled unchanged into the shared composition plan.
 /// </summary>
 public sealed record GeneralMergeOutputInitializer
 {
-    /// <summary>Reviewed compatibility default when no fill byte is authored.</summary>
-    public const byte DefaultFillByte = 0x00;
+    /// <summary>Default blank fill when no fill byte is authored.</summary>
+    public const byte DefaultFillByte = 0xFF;
 
     /// <summary>Largest exact capacity supported by the in-memory composition engine.</summary>
     public const long MaximumCapacity = int.MaxValue;
@@ -22,7 +22,7 @@ public sealed record GeneralMergeOutputInitializer
             throw new ArgumentOutOfRangeException(
                 nameof(capacity),
                 capacity,
-                $"General Merge capacity must be in 1..{MaximumCapacity}.");
+                $"Customized Merge capacity must be in 1..{MaximumCapacity}.");
         }
 
         Capacity = capacity;

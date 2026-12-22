@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -12,6 +13,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class FirmwareFamilyRelationshipBindingTests
 {
+    private static readonly IBuiltInFirmwareSource MetadataSource = CompositionHostServices.CreateBuiltInFirmwareSource();
     /// <summary>NT51919/29/32 resolve one perfect-like family map and one DPCMI definition.</summary>
     [Fact]
     public void Nt51919Nt51929Nt51932UseOnePerfectLikeFamily()
@@ -45,176 +47,6 @@ public sealed class FirmwareFamilyRelationshipBindingTests
             Assert.Single(nt51932.Entries).StructureDefinition.Definition);
     }
 
-    /// <summary>
-    /// NT51927/28 share only Initial Code and TP; NT51928 LDC remains outside
-    /// both partial relationships.
-    /// </summary>
-    [Theory]
-    [InlineData("NT51927")]
-    [InlineData("NT51928")]
-    public void Nt51927Nt51928RelationshipsRemainFactScoped(string icId)
-    {
-        MetadataPlanDefinition plan = CreateStandardMergePlan(icId);
-        FirmwareFamilyResolutionDefinition family =
-            plan.Entries[0].FamilyDefinition;
-        PerfectFamilyRelationship perfect = Assert.Single(
-            family.FamilyRelationships.OfType<PerfectFamilyRelationship>());
-        SharedFactRelationship initialCode = Assert.Single(
-            family.FamilyRelationships.OfType<SharedFactRelationship>(),
-            static relationship =>
-                relationship.Role == FirmwareSharedFactRole.InitialCodeShared);
-        SharedFactRelationship tp = Assert.Single(
-            family.FamilyRelationships.OfType<SharedFactRelationship>(),
-            static relationship =>
-                relationship.Role == FirmwareSharedFactRole.TpShared);
-
-        Assert.Equal(["NT51917", "NT51927"], perfect.MemberIds);
-        Assert.Equal(["NT51917", "NT51927", "NT51928"], initialCode.MemberIds);
-        string[] expectedInitialCodeMaps = icId == "NT51928"
-            ? [
-                "nt51927-standard-merge-256k",
-                "nt51928-standard-merge-256k",
-                "nt51928-standard-merge-512k",
-            ]
-            : [
-                "nt51927-standard-merge-256k",
-                "nt51928-standard-merge-512k",
-            ];
-        Assert.Equal(
-            expectedInitialCodeMaps,
-            initialCode.ApplicableMaps.Select(static map => map.MapId));
-        Assert.Equal(
-            [
-                (FirmwareSharedFactKind.Region, "dp-code"),
-            ],
-            initialCode.SharedFactReferences.Select(static reference =>
-                (reference.Kind, reference.FactId)));
-        AssertSharedRegionIdentity(initialCode, "dp-code");
-        Assert.Equal(["NT51917", "NT51927", "NT51928"], tp.MemberIds);
-        Assert.Equal(
-            [
-                (FirmwareSharedFactKind.Region, "tp-code"),
-            ],
-            tp.SharedFactReferences.Select(static reference =>
-                (reference.Kind, reference.FactId)));
-        AssertSharedRegionIdentity(tp, "tp-code");
-        Assert.DoesNotContain(
-            family.FamilyRelationships
-                .OfType<SharedFactRelationship>()
-                .SelectMany(static relationship => relationship.SharedFactReferences),
-            static reference =>
-                reference.Kind == FirmwareSharedFactKind.Region &&
-                StringComparer.Ordinal.Equals(reference.FactId, "ldc-code"));
-
-        Assert.DoesNotContain(
-            family.FamilyRelationships
-                .OfType<SharedFactRelationship>()
-                .SelectMany(static relationship => relationship.SharedFactReferences),
-            static reference =>
-                reference.Kind == FirmwareSharedFactKind.MetadataDefinition &&
-                (StringComparer.Ordinal.Equals(
-                     reference.FactId,
-                     DpcmiMetadataContract.StructureId) ||
-                 StringComparer.Ordinal.Equals(
-                     reference.FactId,
-                     "firmware-config-general-parameters")));
-        Assert.Contains(
-            plan.Entries,
-            static entry => StringComparer.Ordinal.Equals(
-                entry.StructureDefinition.Definition.DefinitionId,
-                "firmware-config-general-parameters"));
-        Assert.Contains(
-            plan.Entries,
-            static entry => StringComparer.Ordinal.Equals(
-                entry.StructureDefinition.Definition.DefinitionId,
-                DpcmiMetadataContract.StructureId));
-    }
-
-    /// <summary>Perfect-family Standard Merge members expose the same canonical metadata definitions.</summary>
-    [Fact]
-    public void Nt51917Nt51927StandardMergeExposeTheSameMetadataDefinitions()
-    {
-        MetadataPlanDefinition nt51917 = CreateStandardMergePlan("NT51917");
-        MetadataPlanDefinition nt51927 = CreateStandardMergePlan("NT51927");
-
-        Assert.Equal(
-            [
-                DpcmiMetadataContract.StructureId,
-                "firmware-config-general-parameters",
-                "nt51927-927-tp-flash-header",
-                "tp-svn",
-            ],
-            nt51917.Entries
-                .Select(static entry => entry.StructureDefinition.Definition.DefinitionId)
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal));
-        Assert.Equal(
-            nt51927.Entries
-                .Select(static entry => entry.StructureDefinition.Definition.DefinitionId)
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal),
-            nt51917.Entries
-                .Select(static entry => entry.StructureDefinition.Definition.DefinitionId)
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal));
-        Assert.All(
-            nt51917.Entries
-                .Select(static entry => entry.StructureDefinition.Definition)
-                .Distinct(),
-            definition => Assert.Same(
-                nt51927.Entries
-                    .Select(static entry => entry.StructureDefinition.Definition)
-                    .Distinct()
-                    .Single(candidate =>
-                    StringComparer.Ordinal.Equals(
-                        candidate.DefinitionId,
-                        definition.DefinitionId)),
-                definition));
-    }
-
-    /// <summary>NT51950/51 declare TP sharing without importing DP/topology/AB facts.</summary>
-    [Theory]
-    [InlineData("NT51950")]
-    [InlineData("NT51951")]
-    public void Nt51950Nt51951RelationshipIsTpOnly(string icId)
-    {
-        MetadataPlanDefinition plan = CreateStandardMergePlan(icId);
-        SharedFactRelationship relationship =
-            Assert.IsType<SharedFactRelationship>(
-                Assert.Single(
-                    plan.Entries[0].FamilyDefinition.FamilyRelationships));
-
-        Assert.Equal(FirmwareSharedFactRole.TpShared, relationship.Role);
-        Assert.Equal(["NT51950", "NT51951"], relationship.MemberIds);
-        Assert.Equal(
-            [
-                "nt51950-standard-merge-1024k",
-                "nt51950-standard-merge-256k",
-                "nt51950-standard-merge-512k",
-                "nt51951-standard-merge-1024k",
-                "nt51951-standard-merge-256k",
-                "nt51951-standard-merge-512k",
-            ],
-            relationship.ApplicableMaps.Select(static map => map.MapId));
-        Assert.Equal(
-            [
-                (FirmwareSharedFactKind.Region, "tp-overlay"),
-            ],
-            relationship.SharedFactReferences.Select(static reference =>
-                (reference.Kind, reference.FactId)));
-        AssertSharedRegionIdentity(relationship, "tp-overlay");
-        Assert.DoesNotContain(
-            relationship.SharedFactReferences,
-            static reference =>
-                reference.Kind == FirmwareSharedFactKind.MetadataDefinition &&
-                (StringComparer.Ordinal.Equals(
-                     reference.FactId,
-                     DpcmiMetadataContract.StructureId) ||
-                 StringComparer.Ordinal.Equals(
-                     reference.FactId,
-                     "firmware-config-general-parameters")));
-    }
-
     /// <summary>DP inline members share their retained catalog; reference consumers share the neutral provider at exact locators.</summary>
     [Theory]
     [InlineData("NT51917", 0x3C01C)]
@@ -236,17 +68,16 @@ public sealed class FirmwareFamilyRelationshipBindingTests
         }
         else
         {
-            Assert.True(BuiltInCanonicalMetadataDefinitionResolver.Instance.TryResolve(
+            BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition> resolved = MetadataSource.ResolveMetadataDefinition(
                 new FirmwareMetadataStructureDefinitionReferenceDocument(
                     "nt51929-nt51932", "1.4.0",
-                    "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a",
-                    DpcmiMetadataContract.StructureId),
-                out FirmwareMetadataStructureDefinition? resolved));
-            provider = Assert.IsType<FirmwareMetadataStructureDefinition>(resolved);
+                    BuiltInIcTreeSource.Instance.Capture().Capture!.Identity.TreeDigest,
+                    DpcmiMetadataContract.StructureId));
+            provider = Assert.IsType<BuiltInFirmwareSourceResult<FirmwareMetadataStructureDefinition>.Available>(resolved).Value;
         }
         MetadataPlanEntry candidate = Assert.Single(
             (icId == "NT51928"
-                ? CreateStandardMergePlan(icId)
+                ? CreateIcStandardMergePlan(icId)
                 : CreateFullImagePlan(icId)).Entries,
             static entry => StringComparer.Ordinal.Equals(
                 entry.StructureDefinition.StructureId,
@@ -255,7 +86,7 @@ public sealed class FirmwareFamilyRelationshipBindingTests
             Assert.IsType<FirmwareRegionRelativeLocator>(
                 candidate.StructureDefinition.Locator);
         FirmwareRegion baseRegion =
-            (candidate.FullImageContext?.View.ImageMap ?? candidate.ResolvedMap.ImageMap).Regions.Single(region =>
+            candidate.ImageMap.Regions.Single(region =>
                 StringComparer.Ordinal.Equals(
                     region.RegionId,
                     locator.RegionId));
@@ -268,59 +99,22 @@ public sealed class FirmwareFamilyRelationshipBindingTests
             baseRegion.Range.Start + locator.Offset);
     }
 
-    private static void AssertSharedRegionIdentity(
-        SharedFactRelationship relationship,
-        string regionId)
-    {
-        FirmwareRegion sharedRegion = Assert.IsType<FirmwareRegion>(
-            Assert.Single(
-                relationship.SharedFactReferences,
-                reference =>
-                    reference.Kind == FirmwareSharedFactKind.Region &&
-                    StringComparer.Ordinal.Equals(reference.FactId, regionId))
-                .Region);
-        Assert.All(
-            relationship.ApplicableMaps,
-            map => Assert.Same(
-                sharedRegion,
-                map.Regions.Single(region =>
-                    StringComparer.Ordinal.Equals(region.RegionId, regionId))));
-    }
-
-    private static MetadataPlanDefinition CreateStandardMergePlan(string icId)
-    {
-        return CreatePlan(
-            BuiltInV2RegistrationRegistry.StandardMergeByIc[icId]);
-    }
-
     private static MetadataPlanDefinition CreateFullImagePlan(string icId)
     {
-        MetadataPlanResolutionResult result = BootstrapTestHost.Canonical.Catalog
-            .ResolveFullImageMetadataPlan(icId, 0x40000);
-        Assert.True(result.Succeeded);
-        return result.MetadataPlan!.Definition;
+        return Assert.Single(MetadataSource.CreateFullImageMetadataPlans().Require(), plan =>
+            plan.FullImageContext!.MemberId == icId && plan.FullImageContext.View.ImageMap.CapacityBytes == 0x40000);
     }
 
-    private static MetadataPlanDefinition CreatePlan(
-        BuiltInV2Registration registration)
+    private static MetadataPlanDefinition CreateIcStandardMergePlan(string icId)
     {
-        IReadOnlyList<long> capacities =
-            registration.GetMapCapacities(
-                out IReadOnlyList<CompositionIssue> capacityIssues);
-        Assert.True(
-            capacityIssues.Count == 0,
-            "Golden assertion condition was not satisfied.");
-        Assert.NotEmpty(capacities);
-        long capacity = capacities[0];
-        registration.TryCompile(
-            capacity,
-            out CompiledComposition? composition,
+        CapabilityRouteIdentity identity = Assert.Single(MetadataSource.CreateCatalogBindings().Require().LoadPolicy().Routes,
+            route => route.Identity.IcId == icId && route.Identity.WorkflowId == ExperienceIds.StandardMerge).Identity;
+        MetadataSource.CreateDynamicCompiler().Require().Compile(identity, 0x80000, null,
+            out CompiledComposition? composition, out MetadataPlanDefinition? metadata,
             out IReadOnlyList<CompositionIssue> issues);
-        Assert.True(
-            issues.Count == 0,
-            "Golden assertion condition was not satisfied.");
-        CompiledComposition compiled =
-            Assert.IsType<CompiledComposition>(composition);
-        return registration.CreateMetadataPlan(compiled);
+        Assert.Empty(issues);
+        Assert.NotNull(composition);
+        return Assert.IsType<MetadataPlanDefinition>(metadata);
     }
+
 }

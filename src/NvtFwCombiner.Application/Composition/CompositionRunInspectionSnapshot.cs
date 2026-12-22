@@ -49,6 +49,6 @@ public sealed class CompositionRunInspectionSnapshot
     /// <summary>Reference image bytes captured during the authoritative run.</summary>
     public ReadOnlyMemory<byte> ReferenceBytes { get; }
 
-    /// <summary>Final output bytes from that same authoritative run.</summary>
+    /// <summary>Accepted composition payload from that run, before an optional appended footer.</summary>
     public ReadOnlyMemory<byte> OutputBytes { get; }
 }

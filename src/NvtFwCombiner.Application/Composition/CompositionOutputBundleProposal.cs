@@ -1,7 +1,8 @@
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
@@ -21,6 +22,10 @@ public sealed class CompositionOutputBundleProposal
         OutputPreparation = outputPreparation;
         ResolvedAtUtc = resolvedAtUtc;
         Admission = admission;
+        AbAFlashCode = admission.WorkflowId == ExperienceIds.AbMerge
+            ? CompositionAdditionalDeliveryPlanner.ResolveAbAFlashCodeAvailability(
+                outputPreparation.AdditionalDeliveries, admission.AcceptedCapability.Identity.IcId)
+            : null;
         Sources = Array.AsReadOnly([
             .. admission.Sources.Select(static source => source.Summary),
         ]);
@@ -29,8 +34,19 @@ public sealed class CompositionOutputBundleProposal
     /// <summary>Application-proposed plain folder name that the host may let the user edit.</summary>
     public string FolderName { get; }
 
+    /// <summary>Application-owned AB delivery default; other workflows retain their host's existing choice.</summary>
+    public bool? DefaultBundleEnabled => Admission.WorkflowId == ExperienceIds.AbMerge
+        ? TpFirmwareFileName is not null
+        : null;
+
+    /// <summary>A-only availability and refusal for AB Merge; absent for other workflows.</summary>
+    public CompositionAdditionalDeliveryAvailability? AbAFlashCode { get; }
+
     /// <summary>The exact output-name preparation resolved in the same Application call.</summary>
     public CompositionOutputPreparation OutputPreparation { get; }
+
+    /// <summary>Exact mandatory TP-firmware filename; absent when the primary already fulfils that role.</summary>
+    public string? TpFirmwareFileName => OutputPreparation.TpFirmwareFileName;
 
     /// <summary>The injected UTC instant retained by typed output naming, when that route uses one.</summary>
     public DateTimeOffset? ResolvedAtUtc { get; }
@@ -40,6 +56,9 @@ public sealed class CompositionOutputBundleProposal
 
     /// <summary>Accepted facts captured by asynchronous confirmation preparation; legacy naming-only proposals omit this.</summary>
     public CompositionOutputConfirmationSummary? Confirmation { get; internal init; }
+
+    /// <summary>Fresh vendor choices for this output confirmation; never reused for another output.</summary>
+    public IVendorOptionsSession? VendorOptions { get; internal init; }
 
     internal ActiveSessionSnapshot? ConfirmationSession { get; init; }
 
@@ -51,7 +70,8 @@ public sealed class CompositionOutputBundleProposal
         string folderName,
         string? additionalDeliveryKind = null,
         string? outputFileNameOverride = null,
-        string? additionalOutputFileNameOverride = null)
+        string? additionalOutputFileNameOverride = null,
+        VendorFooterDefinition? footer = null)
     {
         return new CompositionOutputBundleIntent(
             Admission,
@@ -59,7 +79,7 @@ public sealed class CompositionOutputBundleProposal
             folderName,
             additionalDeliveryKind,
             outputFileNameOverride,
-            additionalOutputFileNameOverride);
+            additionalOutputFileNameOverride, footer);
     }
 }
 
@@ -69,22 +89,33 @@ internal static class CompositionOutputBundleProposer
     internal static CompositionOutputBundleProposal Create(
         ActiveSessionSnapshot session,
         CompositionOutputPreparation outputPreparation,
-        ICompositionArtifactIdentityPolicy identityPolicy)
+        ICompositionArtifactIdentityPolicy identityPolicy,
+        (AbMergeFormatSelection? Format, CompositionIssueSnapshot? Issues)? confirmation = null,
+        IVendorOptionsSession? vendorOptions = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(outputPreparation);
         ArgumentNullException.ThrowIfNull(identityPolicy);
         OutputNamingSummary? naming = outputPreparation.OutputName.OutputNaming;
         string folderName = CreateFolderName(session.WorkflowId, outputPreparation);
-        CompositionOutputBundleAdmission admission = new(
-            session,
-            outputPreparation,
-            CompositionOutputBundleSourcePlanner.Create(session, identityPolicy));
-        return new CompositionOutputBundleProposal(
-            folderName,
-            outputPreparation,
-            naming?.ResolvedAtUtc,
-            admission);
+        IReadOnlyList<CompositionOutputBundleSourceCandidate> candidates =
+            CompositionOutputBundleSourcePlanner.CreateCandidates(session);
+        List<CompositionOutputBundleSourceSummary>? logicalSources = confirmation is null ? null : [];
+        // Retain distinct General Merge captures for the typed conflict refusal at run admission.
+        CompositionOutputBundleAdmission admission = new(session, outputPreparation,
+            CompositionOutputBundleSourcePlanner.Canonicalize(candidates, identityPolicy,
+                preserveConflictingCaptures: session.WorkflowId == ExperienceIds.GeneralMerge, logicalSources: logicalSources));
+        return new CompositionOutputBundleProposal(folderName, outputPreparation, naming?.ResolvedAtUtc, admission)
+        {
+            Confirmation = confirmation is { } captured && logicalSources is not null
+                ? CompositionOutputConfirmationProjector.Create(session, logicalSources,
+                    outputPreparation.OutputName.Issues.Any(static issue => issue.Code == "output-naming.dummy-dp") ||
+                    (admission.AcceptedCapability.GeneralExecutionPlan is null && candidates.Count != logicalSources.Count),
+                    captured.Format, captured.Issues)
+                : null,
+            ConfirmationSession = confirmation is null ? null : session,
+            VendorOptions = vendorOptions,
+        };
     }
 
     internal static string CreateFolderName(
@@ -104,15 +135,24 @@ internal static class CompositionOutputBundleProposer
     private static string CreateStandardMergeFolderName(OutputNamingSummary naming)
     {
         string date = GetToken(naming, "date");
-        string expectedDate = naming.ResolvedAtUtc.UtcDateTime.ToString(
-            "yyyyMMdd",
-            CultureInfo.InvariantCulture);
-        return StringComparer.Ordinal.Equals(date, expectedDate)
-            ? $"{GetToken(naming, "ic")}_D{GetToken(naming, "dp-version")}" +
-                $"T{GetToken(naming, "tp-version")}_{date}"
-            : throw new InvalidOperationException(
-                "Standard Merge bundle date must come from the accepted output-naming UTC instant.");
+        if (!StringComparer.Ordinal.Equals(naming.DateSource, "run-date-local"))
+        {
+            throw new InvalidOperationException(
+                "Standard Merge bundle date must come from the accepted local output-naming token.");
+        }
+
+        Dictionary<string, string> tokens = new(StringComparer.Ordinal)
+        {
+            ["ic"] = GetToken(naming, "ic"),
+            ["dp-version"] = GetToken(naming, "dp-version"),
+            ["tp-version"] = GetToken(naming, "tp-version"),
+            ["date"] = date,
+        };
+        return CompiledOutputNameResolver.ExpandTemplate(StandardMergeFolderTemplate, tokens) ??
+            throw new InvalidOperationException("Bundle naming tokens must be literal text.");
     }
+
+    private const string StandardMergeFolderTemplate = "{ic}_D{dp-version}T{tp-version}_{date}";
 
     private static string GetToken(OutputNamingSummary naming, string tokenId)
     {

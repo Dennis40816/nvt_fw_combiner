@@ -1,10 +1,76 @@
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests;
 
 public sealed partial class CompositionRunServiceTests
 {
+    /// <summary>An absent original name is optional, while a supplied blank name is invalid.</summary>
+    [Fact]
+    public void InputBindingDistinguishesMissingAndBlankOriginalNames()
+    {
+        Assert.Null(new InputArtifactBinding("dp-input", "dp-input", "dp-artifact").OriginalFileName);
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new InputArtifactBinding("dp-input", "dp-input", "dp-artifact", " "));
+
+        Assert.Equal(new ArgumentException(
+            "Original file name must be a plain filename without path or control syntax.", "value").Message,
+            error.Message);
+    }
+
+    /// <summary>The runtime renderer rejects controls after the plain output name check.</summary>
+    [Fact]
+    public void OutputWithEmbeddedTabReachesRuntimeNameValidation()
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => CreateRequest(outputFileName: "out\t1.bin"));
+
+        Assert.Equal(new ArgumentException(
+            "Runtime output file names must not contain path or control syntax.", "outputFileName").Message,
+            error.Message);
+    }
+
+    private static CompositionRunRequest WithPolicyDisclosure(
+        CompositionRunRequest request, CapabilityEvidenceStatus evidence)
+    {
+        var identity = new CapabilityRouteIdentity("NT-SYNTHETIC", ExperienceIds.StandardMerge,
+            "selector-free", request.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+        var token = new ResolutionToken("synthetic-disclosure-publication");
+        string fingerprint = new('a', 64);
+        var capability = new ResolvedCapability(identity, fingerprint, request.CompiledComposition,
+            Decision("authoring", CapabilityAuthoringAvailability.Available),
+            Decision("publication", CapabilityPublicationStatus.Candidate),
+            Decision("evidence", evidence), MetadataPlanDefinition.Empty.Resolve(token), token);
+        return new CompositionRunRequest(request.RunId, capability.CompiledComposition,
+            request.ArtifactBindings.Values, request.OutputFileName, resolvedCapability: capability);
+
+        PinnedCapabilityDecision<TValue> Decision<TValue>(string id, TValue value)
+            where TValue : struct, Enum
+        {
+            return new(id, identity.RouteId, fingerprint, value, "synthetic-policy");
+        }
+    }
+
+    private static CompositionRunRequest CreateExclusiveMergeRequest()
+    {
+        CompositionPlan plan = new(ImageInitialization.Blank("output-image", 8, 0xFF),
+            [new AddressSpace("dp-input", 4, AddressSpaceMutability.Immutable),
+                new AddressSpace("tp-input", 4, AddressSpaceMutability.Immutable),
+                new AddressSpace("output-image", 8, AddressSpaceMutability.Mutable)],
+            [CompositionOperation.ExclusiveMerge("merge", 100, "output-image",
+                [new ExclusiveMergeSlot("dp", "dp-input", new ByteRange(0, 4), new ByteRange(0, 4)),
+                    new ExclusiveMergeSlot("tp", "tp-input", new ByteRange(0, 4), new ByteRange(0, 4))],
+                OverlapPolicy.Reject, "Merge declared synthetic slots"),
+                CompositionOperation.FillRange("after", 200, "output-image", new ByteRange(6, 1), 7,
+                    OverlapPolicy.Reject, "Continue after a warning")]);
+        CompiledComposition compiled = CreateCompiledComposition(plan,
+            new TestCompiledCompositionIdentity("synthetic-exclusive-merge", "1.0.0", "NT-SYNTHETIC",
+                "standard-merge", "standard-merge", CompositionKind.Merge),
+            "synthetic-exclusive-merge.bin", nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
+        return new CompositionRunRequest("run-exclusive-merge", compiled, DefaultBindings(), "synthetic-exclusive-merge.bin");
+    }
+
     private static CompositionRunRequest CreateRequest(
         IReadOnlyList<InputArtifactBinding>? bindings = null,
         string? outputFileName = null)
@@ -95,7 +161,7 @@ public sealed partial class CompositionRunServiceTests
                 "1.0.0",
                 "NT-SYNTHETIC",
                 "scratch",
-                "general-merge",
+                "customized-merge",
                 CompositionKind.Merge),
             "scratch.bin",
             nonReferenceArtifactClass: CompiledInputArtifactClass.Auxiliary);
@@ -366,7 +432,9 @@ public sealed partial class CompositionRunServiceTests
         var plan = new CompositionPlan(
             ImageInitialization.Reference("output-image", "reference-base", 4),
             addressSpaces,
-            []);
+            [CompositionOperation.CopyRange(
+                "preserve-base", 10, "reference-base", new ByteRange(0, 2),
+                "output-image", new ByteRange(0, 2), OverlapPolicy.Reject, "Preserve the reference prefix.")]);
         return new CompositionRunRequest(
             "run-numeric-replace",
             CreateCompiledComposition(

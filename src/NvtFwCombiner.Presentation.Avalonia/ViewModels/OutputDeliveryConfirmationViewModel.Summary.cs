@@ -1,4 +1,5 @@
 using System.Globalization;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -30,20 +31,34 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         WorkflowModeDisplayConverters.GetDisplayName(summary.WorkflowId);
     public string FlashMapSummary => Confirmation?.FlashMap is { } map
         ? map.DisplayName ?? map.MapId : Text.FirmwareSlotNotApplicableLabel;
-    public string FlashOutputSize => Confirmation is { } summary ? FormatOutputBytes(summary.OutputLengthBytes) : string.Empty;
+    public string? FlashMapHint => Confirmation?.FlashMap is { } map ? Text.FormatOutputConfirmationFlashMapHint(map.MapId) : null;
+    public string FlashOutputSize => Confirmation is { } summary ? VendorOutputSize(summary.OutputLengthBytes) : string.Empty;
     public string AdditionalOutputSize => _request?.AdditionalDelivery is { } delivery ? FormatOutputBytes(delivery.SourceRange.Length) : string.Empty;
+    public string? TpFirmwareFileName => _request?.Proposal.TpFirmwareFileName;
+    public bool HasTpFirmware => TpFirmwareFileName is not null;
+    // Bundle-only delivery names TPFW in DeliveryDescription; the 760-high frame has no room for this row there.
+    public bool ShowsTpFirmwareRow => HasTpFirmware && (!BundleEnabled || ShowsBundleContents);
     public bool HasGeneratedInputs => Confirmation?.HasGeneratedInputs == true;
     public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+    // The fill byte message shows once, under the fill byte field; every other message keeps the full-width row above the buttons.
+    public bool HasFillByteFix => FillByteOptions is { IsValid: false };
+    public bool HasBlockingMessage => HasValidationMessage && !HasFillByteFix;
     public bool ShowsBundleContents => BundleEnabled && AdditionalDeliveryEnabled;
     public string DeliveryDescription => BundleEnabled && !AdditionalDeliveryEnabled
-        ? Text.FormatOutputBundleContents(Sources.Count) : Text.OutputDeliveryBundleLabel;
-    public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => Confirmation?.Inputs.SelectMany(input =>
+        ? Text.FormatOutputBundleContents(Sources.Count, HasTpFirmware) : Text.OutputDeliveryBundleLabel;
+    public string LooseDeliveryHint => HasTpFirmware ? Text.OutputConfirmationLooseTpFirmwareHint : Text.OutputConfirmationLooseHint;
+    public bool UsesIssueSnapshot => Confirmation?.IssueSnapshot is not null &&
+        Confirmation.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge or ExperienceIds.GeneralMerge;
+    internal CompositionIssueSnapshot? IssueSnapshot => UsesIssueSnapshot ? Confirmation!.IssueSnapshot : null;
+    public int WarningCount => UsesIssueSnapshot ? Confirmation!.IssueSnapshot!.WarningOccurrenceCount : WarningRows.Count;
+    public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => IssueSnapshot is { } snapshot
+        ? MergeIssueProjection.FormatWarningRows(snapshot, Text, _issueLocationName) : Confirmation?.Inputs.SelectMany(input =>
         Text.FormatOutputInputWarnings(input).Select(detail =>
             new OutputConfirmationWarningRow(ShellTextResources.GetOutputInputLabel(input.BindingId), detail))).ToArray() ?? [];
-    public bool HasInputWarnings => WarningRows.Count > 0;
-    public string BuildWarningsTitle => Text.FormatOutputWarningsTitle(WarningRows.Count);
-    public string BuildReadinessSummary => HasInputWarnings
-        ? Text.FormatOutputWarningsReady(WarningRows.Count) : Text.OutputDeliveryReadySummary;
+    public bool HasInputWarnings => WarningCount > 0;
+    public string BuildWarningsTitle => Text.FormatOutputWarningsTitle(WarningCount);
+    public string BuildReadinessSummary => HasVendorWarning ? VendorOptions.Warning : HasInputWarnings
+        ? Text.FormatOutputWarningsReady(WarningCount) : Text.OutputDeliveryReadySummary;
 
     public IReadOnlyList<OutputConfirmationInputRow> InputRows => Confirmation?.Inputs.Select(input =>
         new OutputConfirmationInputRow(input.SourceFileName, FormatInputBytes(input.SizeBytes),
@@ -58,16 +73,21 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public IReadOnlyList<OutputConfirmationCheck> EventBufferChecks => Confirmation?.Inputs
         .Where(input => input.EventBufferFormat is not null)
         .Select(input => new OutputConfirmationCheck(ShellTextResources.GetOutputInputLabel(input.BindingId),
-            $"{Text.OutputConfirmationEventLabel}: 0x{input.EventBufferFormat!.RawByte:X2} - {input.EventBufferFormat.DetectedDisplayName ?? input.EventBufferFormat.DisplayName}")).ToArray() ?? [];
+            $"{Text.OutputConfirmationEventLabel}: 0x{input.EventBufferFormat!.RawByte:X2} - {input.EventBufferFormat.PreferredDisplayName}")).ToArray() ?? [];
 
     public bool HasEventBufferChecks => EventBufferChecks.Count > 0;
     public bool HasSourceChecks => ExpectedInputChecks.Count > 0 || HasEventBufferChecks;
 
     private static string FormatOutputBytes(long bytes)
     {
+        return $"{FormatOutputMagnitude(bytes)} ({FormatInputBytes(bytes)})";
+    }
+
+    private static string FormatOutputMagnitude(long bytes)
+    {
         return bytes >= 1048576
-            ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} MiB ({1:N0} bytes)", bytes / 1048576d, bytes)
-            : string.Format(CultureInfo.CurrentCulture, "{0:0.###} KiB ({1:N0} bytes)", bytes / 1024d, bytes);
+            ? string.Format(CultureInfo.CurrentCulture, "{0:0.###} MiB", bytes / 1048576d)
+            : string.Format(CultureInfo.CurrentCulture, "{0:0.###} KiB", bytes / 1024d);
     }
 
     private static string FormatInputBytes(long bytes)
@@ -77,15 +97,23 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
 
     private void NotifySummary()
     {
+        OnPropertyChanged(nameof(HasVendorWarning));
         OnPropertyChanged(nameof(HasConfirmation));
         OnPropertyChanged(nameof(TargetSummary));
         OnPropertyChanged(nameof(ModeSummary));
         OnPropertyChanged(nameof(FlashMapSummary));
+        OnPropertyChanged(nameof(FlashMapHint));
         OnPropertyChanged(nameof(FlashOutputSize));
         OnPropertyChanged(nameof(AdditionalOutputSize));
+        OnPropertyChanged(nameof(TpFirmwareFileName));
+        OnPropertyChanged(nameof(HasTpFirmware));
+        OnPropertyChanged(nameof(ShowsTpFirmwareRow));
+        OnPropertyChanged(nameof(LooseDeliveryHint));
         OnPropertyChanged(nameof(HasGeneratedInputs));
         OnPropertyChanged(nameof(HasInputWarnings));
         OnPropertyChanged(nameof(WarningRows));
+        OnPropertyChanged(nameof(UsesIssueSnapshot));
+        OnPropertyChanged(nameof(WarningCount));
         OnPropertyChanged(nameof(BuildWarningsTitle));
         OnPropertyChanged(nameof(BuildReadinessSummary));
         OnPropertyChanged(nameof(InputRows));

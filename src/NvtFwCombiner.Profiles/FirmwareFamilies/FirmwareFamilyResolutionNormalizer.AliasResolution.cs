@@ -5,106 +5,6 @@ namespace NvtFwCombiner.Profiles.FirmwareFamilies;
 
 internal static partial class FirmwareFamilyResolutionNormalizer
 {
-    private static FirmwareFamilyResolutionDefinition NormalizeMapBoundFacts(
-        FirmwareFamilyDocument document,
-        string familyContentHash,
-        IFirmwareMetadataStructureDefinitionResolver? metadataDefinitionResolver)
-    {
-        IReadOnlyList<FirmwareFamilyMemberDocument> members = document.Members;
-        Dictionary<string, FirmwareFamilyMemberDocument> membersById = IndexUnique(
-            members,
-            static member => member.MemberId,
-            "members",
-            "memberId");
-        Dictionary<string, FirmwareRegionSet> regionSetsById = NormalizeRegionSets(document.RegionSets);
-        Dictionary<string, FirmwareMetadataSet> metadataSetsById = NormalizeMetadataSets(
-            document.MetadataSets,
-            metadataDefinitionResolver);
-        MapInput[] maps = CreateMaps(document.ImageMaps, membersById);
-        Dictionary<string, MapInput> mapsById = maps.ToDictionary(
-            static map => map.Document.MapId,
-            StringComparer.Ordinal);
-        AliasDeclaration[] aliases = CreateAliases(document.FactAliases, mapsById);
-
-        Dictionary<FirmwareMapFactKey, ResolvedFact<FirmwareRegionSet>> regions = ResolvePhysicalFacts(
-            maps,
-            aliases,
-            FirmwareFactKind.RegionSet,
-            regionSetsById,
-            static map => map.Document.RegionSetIds);
-        Dictionary<FirmwareMapFactKey, ResolvedFact<FirmwareMetadataSet>> metadata = ResolvePhysicalFacts(
-            maps,
-            aliases,
-            FirmwareFactKind.MetadataSet,
-            metadataSetsById,
-            static map => map.Document.MetadataSetIds);
-        EnsureAllRegionSetsAreBound(regionSetsById, regions.Values);
-
-        Dictionary<string, IReadOnlyDictionary<string, FirmwareMetadataStructure>> structuresByMap =
-            MaterializeStructuresByMap(maps, metadata);
-        Dictionary<string, FirmwareMapApplicability> mapApplicabilities = NormalizeMapApplicabilities(
-            maps,
-            structuresByMap);
-        Dictionary<FirmwareMapFactKey, FirmwareFactApplicability> aliasApplicabilities =
-            NormalizeAliasApplicabilities(aliases, structuresByMap);
-
-        ValidatePhysicalAliases(
-            aliases,
-            mapApplicabilities,
-            structuresByMap,
-            aliasApplicabilities);
-        ValidateAliasPredicateDependencies(aliases, aliasApplicabilities, mapsById, metadata);
-
-        FirmwareImageMap[] normalizedMaps = MaterializeMaps(
-            maps,
-            regions,
-            metadata,
-            mapApplicabilities,
-            aliasApplicabilities);
-        Dictionary<string, FirmwareImageMap> normalizedMapsById = normalizedMaps.ToDictionary(
-            static map => map.MapId,
-            StringComparer.Ordinal);
-        FirmwareMapFactBinding<FirmwareCapabilityFact>[] capabilities = NormalizeCapabilities(
-            document.Capabilities,
-            aliases,
-            normalizedMapsById,
-            structuresByMap,
-            mapApplicabilities,
-            aliasApplicabilities);
-        FirmwareFamilyRelationship[] familyRelationships = NormalizeFamilyRelationships(
-            document,
-            normalizedMaps,
-            structuresByMap);
-        FirmwareAbFormatPolicy? abFormatPolicy = NormalizeAbFormatPolicy(document.AbFormatPolicy);
-
-        try
-        {
-            return new FirmwareFamilyResolutionDefinition(
-                document.FamilyId,
-                document.FamilyVersion,
-                familyContentHash,
-                normalizedMaps,
-                metadataSetsById.Values,
-                capabilities,
-                familyRelationships,
-                abFormatPolicy,
-                NormalizeFullImageMetadataViews(document.FullImageMetadataViews, normalizedMapsById, structuresByMap));
-        }
-        catch (FirmwareFamilyRelationshipInvariantException exception)
-        {
-            int index = Array.FindIndex(
-                familyRelationships,
-                relationship => StringComparer.Ordinal.Equals(
-                    relationship.RelationshipId,
-                    exception.RelationshipId));
-            throw Error($"familyRelationships[{index}]", exception.Message, exception);
-        }
-        catch (Exception exception) when (exception is ArgumentException or OverflowException)
-        {
-            throw Error("$", exception.Message, exception);
-        }
-    }
-
     private static MapInput[] CreateMaps(
         IReadOnlyList<FirmwareImageMapDocument> documents,
         IReadOnlyDictionary<string, FirmwareFamilyMemberDocument> membersById)
@@ -161,7 +61,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                 throw Error(path, $"Duplicate alias target '{DescribeKey(target)}'.");
             }
 
-            aliases[index] = new AliasDeclaration(index, path, document, target, source);
+            aliases[index] = new AliasDeclaration(path, document, target, source);
         }
 
         return aliases;
@@ -199,9 +99,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
     {
         var expected = new List<FirmwareMapFactKey>();
         var direct = new Dictionary<FirmwareMapFactKey, TFact>();
-        AliasDeclaration[] typedAliases = [.. aliases.Where(alias => alias.TargetKey.FactKind == kind)];
-        Dictionary<FirmwareMapFactKey, AliasDeclaration> aliasesByTarget = typedAliases.ToDictionary(
-            static alias => alias.TargetKey);
+        Dictionary<FirmwareMapFactKey, AliasDeclaration> aliasesByTarget = aliases
+            .Where(alias => alias.TargetKey.FactKind == kind)
+            .ToDictionary(static alias => alias.TargetKey);
         foreach (MapInput map in maps)
         {
             IReadOnlyList<string> ids = factIds(map);
@@ -217,9 +117,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         throw Error(map.Path, $"Duplicate direct fact '{DescribeKey(key)}'.");
                     }
 
-                    if (!directValuesById.ContainsKey(factId) && !aliasesByTarget.ContainsKey(key))
+                    if (value is null && !aliasesByTarget.ContainsKey(key))
                     {
-                        AliasDeclaration? sourceAlias = typedAliases.FirstOrDefault(alias => alias.SourceKey == key);
+                        AliasDeclaration? sourceAlias = aliasesByTarget.Values.FirstOrDefault(alias => alias.SourceKey == key);
                         throw Error(
                             sourceAlias is null
                                 ? $"{map.Path}.{FactCollectionName(kind)}[{index}]"
@@ -230,7 +130,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
             }
         }
 
-        return new FactAliasResolver<TFact>(direct, typedAliases).ResolveAll(expected);
+        return ResolveFacts(direct, aliasesByTarget, expected);
     }
 
     private static Dictionary<string, IReadOnlyDictionary<string, FirmwareMetadataStructure>> MaterializeStructuresByMap(
@@ -249,9 +149,7 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         new FirmwareMapFactKey(memberId, map.Document.MapId, FirmwareFactKind.MetadataSet, factId)]),
                 ];
                 ResolvedFact<FirmwareMetadataSet> first = values[0];
-                if (values.Skip(1).Any(value =>
-                    !StringComparer.Ordinal.Equals(value.Value.CanonicalFactId, first.Value.CanonicalFactId) ||
-                    !ReferenceEquals(value.Value, first.Value)))
+                if (values.Skip(1).Any(value => !ReferenceEquals(value.Value, first.Value)))
                 {
                     throw Error(
                         $"{map.Path}.metadataSetIds",
@@ -279,18 +177,9 @@ internal static partial class FirmwareFamilyResolutionNormalizer
         IReadOnlyList<MapInput> maps,
         Dictionary<string, IReadOnlyDictionary<string, FirmwareMetadataStructure>> structuresByMap)
     {
-        var result = new Dictionary<string, FirmwareMapApplicability>(StringComparer.Ordinal);
-        foreach (MapInput map in maps)
-        {
-            result.Add(
-                map.Document.MapId,
-                NormalizeApplicability(
-                    map.Document.Applicability,
-                    structuresByMap[map.Document.MapId],
-                    $"{map.Path}.applicability"));
-        }
-
-        return result;
+        return maps.ToDictionary(static map => map.Document.MapId,
+            map => NormalizeApplicability(map.Document.Applicability, structuresByMap[map.Document.MapId], $"{map.Path}.applicability"),
+            StringComparer.Ordinal);
     }
 
     private static Dictionary<FirmwareMapFactKey, FirmwareFactApplicability> NormalizeAliasApplicabilities(
@@ -397,7 +286,15 @@ internal static partial class FirmwareFamilyResolutionNormalizer
                         metadata,
                         factApplicability,
                         aliasApplicabilities),
-                    map.Document.EvidenceRefs));
+                    map.Document.EvidenceRefs,
+                    map.Document.TpReadArea is { } tpReadArea
+                        ? NormalizeAddressedRange(tpReadArea, $"{map.Path}.tpReadArea") : null,
+                    map.Document.NvtEndFlagRule is { } rule
+                        ? rule.Kind == FirmwareNvtEndFlagRule.AfterLastDlm
+                            ? new FirmwareNvtEndFlagRule(rule.HeaderStructureId, rule.DlmStartFieldId, rule.DlmSizeFieldId,
+                                rule.DiffStartFieldId, rule.DiffSizeFieldId, rule.ChipCountStructureId, rule.ChipCountFieldId)
+                            : throw new ArgumentException("Unknown NVT end-flag rule kind.")
+                        : null));
         }
 
         return result;

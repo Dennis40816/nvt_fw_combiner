@@ -36,7 +36,7 @@ public sealed class GeneralSelectedFileInspection(
 
     /// <summary>Immutable complete bytes captured by this exact inspection.</summary>
     public ReadOnlyMemory<byte>? AcceptedBytes => AcceptedByteArray is null
-        ? null
+        ? (ReadOnlyMemory<byte>?)null
         : new ReadOnlyMemory<byte>(AcceptedByteArray);
 
     /// <summary>Non-authoritative display-name hint.</summary>
@@ -60,7 +60,7 @@ public sealed record GeneralSelectedFileInspectionIssue(
     string Message,
     string DefinitionId);
 
-/// <summary>Closed result for one selected General file.</summary>
+/// <summary>Closed result for one selected Customized Merge file.</summary>
 public sealed record GeneralSelectedFileInspectionResult(
     GeneralSelectedFileInspection? Inspection,
     GeneralSelectedFileInspectionIssue? Issue)
@@ -83,7 +83,7 @@ public static class GeneralSelectedFileInspectionIssueCodes
 }
 
 /// <summary>
-/// Application-owned inspection policy for selected General mapping files.
+/// Application-owned inspection policy for selected Customized Merge mapping files.
 /// </summary>
 public sealed class GeneralSelectedFileInspectionService
 {
@@ -152,7 +152,7 @@ public sealed class GeneralSelectedFileInspectionService
         {
             issues.Add(new GeneralSelectedFileInspectionIssue(
                 GeneralAuthoringIssueCodes.FileSizeExceeded,
-                $"Selected General file is {exception.ObservedBytes} bytes, exceeding the {(exception.IsCaptureStorageLimit ? "capture storage limit" : "resolved whole-file maximum")} {exception.MaximumBytes}.",
+                $"Selected Customized Merge file is {exception.ObservedBytes} bytes, exceeding the {(exception.IsCaptureStorageLimit ? "capture storage limit" : "resolved whole-file maximum")} {exception.MaximumBytes}.",
                 definitionId));
             return null;
         }
@@ -160,7 +160,7 @@ public sealed class GeneralSelectedFileInspectionService
         {
             issues.Add(new GeneralSelectedFileInspectionIssue(
                 GeneralSelectedFileInspectionIssueCodes.InspectionFailed,
-                $"Selected General file inspection failed ({exception.GetType().Name}).",
+                $"Selected Customized Merge file inspection failed ({exception.GetType().Name}).",
                 definitionId));
             return null;
         }

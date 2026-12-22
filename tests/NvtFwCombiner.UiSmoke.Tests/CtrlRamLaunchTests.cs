@@ -10,6 +10,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.AbMergeLaunchTests;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -19,8 +20,8 @@ public sealed class CtrlRamLaunchTests
 {
     private static string FixturePath(string relative)
     {
-        return RepositoryPaths.FromRepositoryRoot(
-            "testdata/golden/canonical/NT51950/ctrlram-replace/fw2.0.0/single/" +
+        return RepositoryPaths.FromTestData(
+            "golden/canonical/NT51950/ctrlram-replace/fw2.0.0/single/" +
             "nt51950-fw200-single-auto-prj-676-20260717/" + relative);
     }
 
@@ -102,7 +103,7 @@ public sealed class CtrlRamLaunchTests
         var execution = new NoRunExecution();
         PresentationCompositionServices original = services.Composition;
         services = new(new(original.Capabilities, original.StandardMergeAuthoring, original.AbMergeAuthoring,
-            original.GeneralAuthoring, original.CtrlRamAuthoring,
+            original.GeneralAuthoring, original.SavedRuleAuthoring, original.CtrlRamAuthoring,
             original.FirmwareInspection, original.OutputNaming, execution), services.FileReveal, services.SupportMatrix,
             services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader, services.LocalFiles, services.LocalStateDirectory);
@@ -289,7 +290,7 @@ public sealed class CtrlRamLaunchTests
         CtrlRamLaunchRequest request = UiLaunchOptions.Parse(Arguments).CtrlRam! with
         {
             IcId = "NT51926",
-            BasePath = golden.ExpectedOutputPath(golden.CaseByIc("51926")),
+            BasePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash")),
             Inputs = [new("replace-ctrlram-vn", NfPath)],
         };
         await MainWindow.ApplyCtrlRamLaunchAsync(shell, request, TestContext.Current.CancellationToken);
@@ -314,16 +315,5 @@ public sealed class CtrlRamLaunchTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => MainWindow.ApplyCtrlRamLaunchAsync(
             shell, request, TestContext.Current.CancellationToken));
         Assert.False(shell.HasSelectedFiles);
-    }
-
-    private sealed class NoRunExecution : ICompositionExecution
-    {
-        internal int Calls { get; private set; }
-        public ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
-            CompositionRunProgressFeed progress, CancellationToken cancellationToken)
-        {
-            Calls++;
-            throw new InvalidOperationException("Startup must not execute Preview or Build.");
-        }
     }
 }

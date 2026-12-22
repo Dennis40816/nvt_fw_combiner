@@ -9,7 +9,6 @@ public sealed partial class ShellNavigationSystemTests
 {
     private const int StandardMergeAuthoringPortIndex = 0;
     private const int AbMergeAuthoringPortIndex = 1;
-    private const int GeneralAuthoringPortIndex = 2;
     private const int CtrlRamAuthoringPortIndex = 3;
 
     /// <summary>A withdrawn Merge mode is neither listed nor dispatchable through its setter.</summary>
@@ -49,7 +48,6 @@ public sealed partial class ShellNavigationSystemTests
     /// <summary>A withdrawn Replace mode is neither listed nor dispatchable through its setter.</summary>
     [Theory]
     [InlineData(ExperienceIds.CtrlRamReplace)]
-    [InlineData(ExperienceIds.GeneralReplace)]
     public async Task WithdrawnReplaceModeIsAbsentAndSetterDoesNotDispatch(string withdrawnMode)
     {
         var policy = new MutableAbCatalogPolicy();
@@ -59,15 +57,11 @@ public sealed partial class ShellNavigationSystemTests
             AuthoringPortSentinel sentinel) = CreateCatalogRefreshSentinelViewModel(policy);
         CapabilitySelectorPublication original = services.Composition.Capabilities
             .GetSelectorPublication();
-        string icId = original.IcIds.First(ic =>
-            original.IsWorkflowAuthorable(ic, withdrawnMode) &&
-            PageWorkflowIds(ShellPage.Replace).Any(other =>
-                !StringComparer.Ordinal.Equals(other, withdrawnMode) &&
-                original.IsWorkflowAuthorable(ic, other)));
+        string icId = original.IcIds.First(ic => original.IsWorkflowAuthorable(ic, withdrawnMode));
         viewModel.ShowReplaceCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = icId;
 
-        policy.DisableWorkflowFor(withdrawnMode, icId);
+        policy.DisableEveryWorkflow(withdrawnMode);
         await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
         string retainedMode = viewModel.Replace.SelectedReplaceMode;
         sentinel.Arm();
@@ -149,126 +143,6 @@ public sealed partial class ShellNavigationSystemTests
         {
             Assert.Contains(viewModel.Replace.SelectedReplaceMode, viewModel.Replace.ReplaceModeChoices);
         }
-    }
-
-    /// <summary>A partial Replace withdrawal keeps the page IC and never queries the withdrawn authoring port.</summary>
-    [Theory]
-    [InlineData(ExperienceIds.GeneralReplace, ExperienceIds.CtrlRamReplace)]
-    [InlineData(ExperienceIds.CtrlRamReplace, ExperienceIds.GeneralReplace)]
-    public async Task PartialReplaceWithdrawalRepairsActiveModeWithoutQueryingWithdrawnPort(
-        string withdrawnMode,
-        string fallbackMode)
-    {
-        var policy = new MutableAbCatalogPolicy();
-        (
-            PresentationHostServices services,
-            MainWindowViewModel viewModel,
-            AuthoringPortSentinel sentinel) = CreateCatalogRefreshSentinelViewModel(policy);
-        CapabilitySelectorPublication original = services.Composition.Capabilities
-            .GetSelectorPublication();
-        string retainedIc = original.IcIds.First(icId =>
-            original.IsWorkflowAuthorable(icId, withdrawnMode) &&
-            original.IsWorkflowAuthorable(icId, fallbackMode));
-        viewModel.WorkflowSession.SelectedIc = retainedIc;
-        OpenReplace(viewModel, withdrawnMode);
-        Assert.Equal(withdrawnMode, viewModel.Replace.SelectedReplaceMode);
-
-        policy.DisableWorkflowFor(withdrawnMode, retainedIc);
-        sentinel.Arm();
-        await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
-        CapabilitySelectorPublication refreshed = services.Composition.Capabilities
-            .GetSelectorPublication();
-
-        Assert.Equal(ShellPage.Replace, viewModel.SelectedPage);
-        Assert.Equal(retainedIc, viewModel.WorkflowSession.SelectedIc);
-        Assert.Equal(
-            retainedIc,
-            viewModel.WorkflowSession.GetWorkflowPageIc(WorkflowInspectionOwner.Replace));
-        Assert.False(refreshed.IsWorkflowAuthorable(retainedIc, withdrawnMode));
-        Assert.True(refreshed.IsWorkflowAuthorable(retainedIc, fallbackMode));
-        Assert.Equal(fallbackMode, viewModel.Replace.SelectedReplaceMode);
-        Assert.Contains(fallbackMode, viewModel.Replace.ReplaceModeChoices);
-        Assert.Equal(0, sentinel.ArmedCallCounts[ReplaceAuthoringPortIndex(withdrawnMode)]);
-    }
-
-    /// <summary>A hidden Replace withdrawal is staged without borrowing Merge or querying the withdrawn port.</summary>
-    [Theory]
-    [InlineData(ExperienceIds.GeneralReplace, ExperienceIds.CtrlRamReplace)]
-    [InlineData(ExperienceIds.CtrlRamReplace, ExperienceIds.GeneralReplace)]
-    public async Task PartialReplaceWithdrawalRepairsHiddenModeWithoutDisturbingActiveMerge(
-        string withdrawnMode,
-        string fallbackMode)
-    {
-        var policy = new MutableAbCatalogPolicy();
-        (
-            PresentationHostServices services,
-            MainWindowViewModel viewModel,
-            AuthoringPortSentinel sentinel) = CreateCatalogRefreshSentinelViewModel(policy);
-        CapabilitySelectorPublication original = services.Composition.Capabilities
-            .GetSelectorPublication();
-        string retainedReplaceIc = original.IcIds.First(icId =>
-            original.IsWorkflowAuthorable(icId, withdrawnMode) &&
-            original.IsWorkflowAuthorable(icId, fallbackMode));
-        OpenReplace(viewModel, withdrawnMode);
-        viewModel.WorkflowSession.SelectedIc = retainedReplaceIc;
-        viewModel.ShowMergeCommand.Execute(null);
-        string activeMergeIc = viewModel.WorkflowSession.SelectedIc;
-        string activeMergeNumber = viewModel.WorkflowSession.SelectedNumber;
-        var mergeChanges = new List<string?>();
-        var mergeModeProjectionChanges = new List<string>();
-        var replaceChanges = new List<string?>();
-        var workflowChanges = new List<string?>();
-        System.Collections.Specialized.INotifyCollectionChanged mergeModeProjection =
-            Assert.IsType<System.Collections.Specialized.INotifyCollectionChanged>(
-                viewModel.Merge.MergeModeChoices,
-                exactMatch: false);
-        mergeModeProjection.CollectionChanged += (_, args) =>
-            mergeModeProjectionChanges.Add(args.Action.ToString());
-        viewModel.Merge.PropertyChanged += (_, args) => mergeChanges.Add(args.PropertyName);
-        viewModel.Replace.PropertyChanged += (_, args) => replaceChanges.Add(args.PropertyName);
-        viewModel.WorkflowSession.PropertyChanged += (_, args) => workflowChanges.Add(args.PropertyName);
-
-        policy.DisableWorkflowFor(withdrawnMode, retainedReplaceIc);
-        sentinel.Arm();
-        await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
-
-        Assert.Equal(ShellPage.Merge, viewModel.SelectedPage);
-        Assert.Equal(activeMergeIc, viewModel.WorkflowSession.SelectedIc);
-        Assert.Equal(activeMergeNumber, viewModel.WorkflowSession.SelectedNumber);
-        Assert.Equal(
-            retainedReplaceIc,
-            viewModel.WorkflowSession.GetWorkflowPageIc(WorkflowInspectionOwner.Replace));
-        Assert.Equal(fallbackMode, viewModel.Replace.SelectedReplaceMode);
-        Assert.Equal(0, sentinel.ArmedCallCounts[ReplaceAuthoringPortIndex(withdrawnMode)]);
-        Assert.Empty(mergeModeProjectionChanges);
-        Assert.Equal(1, mergeChanges.Count(propertyName =>
-            propertyName == nameof(MergePresentationViewModel.SelectedMergeMode)));
-        Assert.Equal(1, mergeChanges.Count(propertyName =>
-            propertyName == nameof(MergePresentationViewModel.IsNormalMergeModeSelected)));
-        Assert.Equal(1, mergeChanges.Count(propertyName =>
-            propertyName == nameof(MergePresentationViewModel.MergeOutputFileName)));
-        Assert.Equal(1, mergeChanges.Count(propertyName =>
-            propertyName == nameof(MergePresentationViewModel.MergeMemorySummary)));
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.ReplaceModeChoices), replaceChanges);
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.SelectedReplaceMode), replaceChanges);
-        Assert.DoesNotContain(nameof(ReplacePresentationViewModel.Inspection), replaceChanges);
-        Assert.Contains(nameof(WorkflowSessionPresentationViewModel.IcChoices), workflowChanges);
-
-        viewModel.ShowReplaceCommand.Execute(null);
-
-        Assert.Equal(retainedReplaceIc, viewModel.WorkflowSession.SelectedIc);
-        Assert.Contains(fallbackMode, viewModel.Replace.ReplaceModeChoices);
-        Assert.Equal(1, replaceChanges.Count(propertyName =>
-            propertyName == nameof(ReplacePresentationViewModel.ReplaceModeChoices)));
-        Assert.Equal(1, replaceChanges.Count(propertyName =>
-            propertyName == nameof(ReplacePresentationViewModel.SelectedReplaceMode)));
-        Assert.Equal(1, replaceChanges.Count(propertyName =>
-            propertyName == nameof(ReplacePresentationViewModel.IsStructuredReplaceModeSelected)));
-        Assert.Equal(1, replaceChanges.Count(propertyName =>
-            propertyName == nameof(ReplacePresentationViewModel.ReplaceOutputFileName)));
-        Assert.Equal(1, replaceChanges.Count(propertyName =>
-            propertyName == nameof(ReplacePresentationViewModel.ReplaceMemorySummary)));
-        Assert.Equal(0, sentinel.ArmedCallCounts[ReplaceAuthoringPortIndex(withdrawnMode)]);
     }
 
     /// <summary>Removing one page aggregate for an IC repairs only that page and retains the other page's draft.</summary>
@@ -433,16 +307,6 @@ public sealed partial class ShellNavigationSystemTests
         return (services, viewModel, sentinel);
     }
 
-    private static int ReplaceAuthoringPortIndex(string mode)
-    {
-        return mode switch
-        {
-            ExperienceIds.GeneralReplace => GeneralAuthoringPortIndex,
-            ExperienceIds.CtrlRamReplace => CtrlRamAuthoringPortIndex,
-            _ => throw new ArgumentException("Structured Replace mode expected.", nameof(mode)),
-        };
-    }
-
     private static IReadOnlyList<string> PageWorkflowIds(ShellPage page)
     {
         return page switch
@@ -456,7 +320,6 @@ public sealed partial class ShellNavigationSystemTests
             ShellPage.Replace =>
             [
                 ExperienceIds.CtrlRamReplace,
-                ExperienceIds.GeneralReplace,
             ],
             ShellPage.Home or ShellPage.HexEditor => throw new ArgumentException(
                 "Workflow page expected.",

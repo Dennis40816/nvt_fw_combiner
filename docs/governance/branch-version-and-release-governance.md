@@ -50,13 +50,29 @@ The existing release-promotion policy validates this mapping and its hashes.
 Do not add another parser or independently normalize a tag, directory, package,
 manifest, or Catalog version into a different identity.
 
+On development branches, `VERSION` may be `X.Y.Z-g.N` under
+[Development Version Identity](development-tags.md#development-version-identity).
+The stable release identity and its mapping remain exactly `X.Y.Z`; a release
+PR removes the `-g.N` suffix.
+
 ## Establish Branch Authority
 
 Under [ADR 0080 items 10-12](../adr/0080-governance-reset.md#branches-releases-and-ci):
 
 1. `main` holds released code and `v*` tags. The minor-line trunk (currently
-   `1.2.x`; `1.1.x` retired after `v1.2.0`, board decisions 200 and 215)
-   receives `feature/<version>/<topic>` pull requests.
+   `1.3.x`; since 2026-10-07 `1.2.x` takes only Core-free hotfixes; `1.1.x`
+   retired after `v1.2.0`, board decisions 200 and 215)
+   receives `feature/<version>/<topic>` pull requests, except while frozen.
+   While `1.3.0` is in development, `1.3.0` is the development base and
+   `1.3.x` is frozen: it takes no new commits, including hotfixes and the
+   item 2 merge-back of release fixes. Those fixes reach `1.3.x` through the
+   item 3 merge below. `1.3.0` was cut from `1.3.x` on 2026-10-07, before
+   development started, so this cycle is an exception to the item 2 cut at
+   feature freeze. Feature pull requests for
+   `1.3.0` target `1.3.0`. The release pull request merges `1.3.0` into
+   `main`. After `v1.3.0` is published, the item 3 merge of `main` brings that
+   work back into `1.3.x`, and trunk development resumes on `1.3.x`. The owner
+   decided this on 2026-11-17. No branch ruleset enforces the freeze.
 2. Cut the release branch `X.Y.Z` from the trunk at feature freeze. It takes
    release fixes, which merge back into the trunk, and opens the release pull
    request into `main` with a merge commit. Delete it after its tag under the
@@ -86,21 +102,21 @@ and states its release outcome, affected workflows/ICs/modes/profiles/contracts
 and address spaces, support promotion or support-neutral status, user-facing
 release-note entry, and rollback or compatibility impact.
 
-Admit it only when the completed review record binds its exact head, its target
-follows the branch model above, P0/P1 findings are closed, required CI/tests are
-green, and required R3 code-owner approval and role evidence are complete.
+Admit it only when the completed review record covers the current head
+directly or through [proven clean base merges](development-execution-workflow.md#review-records-after-clean-base-merges),
+its target follows the branch model above, P0/P1 findings are closed, required
+CI/tests are green, and required R3 code-owner approval and role evidence are complete.
 Decisions 225 W1 and 233 make owner approval R3-only on each target after its
 base contains the amended CODEOWNERS/policy/checker/workflow and the owner
 trials and verifies the effective rulesets. R0–R2 then merge through auto-merge
-after independent exact-head review and green required CI; R2 keeps its
+after independent review and green required CI. R2 keeps its
 architecture/contract, test and scoped Polytail evidence. CODEOWNERS owns only
 R3 patterns. Unswitched targets retain existing rules; there is no blanket
 `main`/release exclusion from the new boundary. Release evidence and the
 protected `release` environment approval remain. Follow the execution
 workflow's auto-merge cancellation and re-verification before changes.
-Every review thread
-must be resolved, including on a release pull request. Resolution alone does
-not prove that review finished; the completed exact-head review record does.
+Resolve every review thread, including on a release pull request. The completed
+record for the head proves that independent review finished.
 The three release boundaries retain their P0/P1 check. Check merge-tree equivalence when
 the host creates a merge commit.
 

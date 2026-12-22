@@ -33,29 +33,34 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         OwnerCase evidence = ReadOwnerCase();
         byte[] reference = ReconstructReference(evidence);
 
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, reference, GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertHashEqualsGolden(evidence.Expected.Sha256, Hash(reference), "SHA-256");
+        Assert.Equal(evidence.Expected.Bytes, reference);
+        Assert.Equal(evidence.Expected.Sha256, Hash(reference));
         Assert.Equal(2 * RecordStride, evidence.DiffDlm.Bytes.Length);
         Assert.False(IsUniformFill(evidence.DiffDlm.Bytes.AsSpan(0, DlmLength), 0x00));
         Assert.False(IsUniformFill(evidence.DiffDlm.Bytes.AsSpan(0, DlmLength), 0xFF));
         Assert.True(IsUniformFill(evidence.DiffDlm.Bytes.AsSpan(RecordStride, RecordStride), 0xFF));
-        GoldenAssert.AssertEqualsGolden(evidence.NfDiffActive.Bytes,
-            evidence.DiffDlm.Bytes.AsSpan(DlmLength, DiffNfLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(evidence.DiffDlm.Bytes.AsSpan(0, DlmLength).ToArray(),
-            evidence.Expected.Bytes.AsSpan(DiffStart, DlmLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray(),
-            evidence.Expected.Bytes.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        Assert.False(
-            evidence.DiffDlm.Bytes.AsSpan(DlmLength, DiffNfLength).SequenceEqual(evidence.Expected.Bytes.AsSpan(DiffStart + DlmLength, DiffNfLength)),
-            GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(DiffStart + RecordStride, RecordStride).ToArray(),
-            evidence.Expected.Bytes.AsSpan(DiffStart + RecordStride, RecordStride).ToArray(), GoldenDiagnostics.Label(CaseId));
-        Assert.False(
-            evidence.DiffDlm.Bytes.AsSpan(RecordStride, RecordStride).SequenceEqual(evidence.Expected.Bytes.AsSpan(DiffStart + RecordStride, RecordStride)),
-            GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes.AsSpan(0x22200, FirmwareConfigLength).ToArray(),
-            evidence.Expected.Bytes.AsSpan(BackupStart, FirmwareConfigLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x00, 0x4E, 0x56, 0x54], evidence.Expected.Bytes.AsSpan(0x36FFC, 4).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(
+            evidence.NfDiffActive.Bytes,
+            evidence.DiffDlm.Bytes.AsSpan(DlmLength, DiffNfLength).ToArray());
+        Assert.Equal(
+            evidence.DiffDlm.Bytes.AsSpan(0, DlmLength).ToArray(),
+            evidence.Expected.Bytes.AsSpan(DiffStart, DlmLength).ToArray());
+        Assert.Equal(
+            reference.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray(),
+            evidence.Expected.Bytes.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray());
+        Assert.NotEqual(
+            evidence.DiffDlm.Bytes.AsSpan(DlmLength, DiffNfLength).ToArray(),
+            evidence.Expected.Bytes.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray());
+        Assert.Equal(
+            reference.AsSpan(DiffStart + RecordStride, RecordStride).ToArray(),
+            evidence.Expected.Bytes.AsSpan(DiffStart + RecordStride, RecordStride).ToArray());
+        Assert.NotEqual(
+            evidence.DiffDlm.Bytes.AsSpan(RecordStride, RecordStride).ToArray(),
+            evidence.Expected.Bytes.AsSpan(DiffStart + RecordStride, RecordStride).ToArray());
+        Assert.Equal(
+            evidence.Expected.Bytes.AsSpan(0x22200, FirmwareConfigLength).ToArray(),
+            evidence.Expected.Bytes.AsSpan(BackupStart, FirmwareConfigLength).ToArray());
+        Assert.Equal([0x00, 0x4E, 0x56, 0x54], evidence.Expected.Bytes.AsSpan(0x36FFC, 4).ToArray());
     }
 
     /// <summary>The production route reproduces the complete direct expected output without an independent NF input.</summary>
@@ -75,10 +80,10 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             outputPath,
             processor);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, GoldenFileIo.ReadAllBytes(outputPath), GoldenDiagnostics.Label(CaseId));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(outputPath));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal("nt51951-ctrlram-replace-fw1x-cascade", report.RootElement.GetProperty("ProfileId").GetString());
     }
 
@@ -106,10 +111,10 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             processor,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, GoldenFileIo.ReadAllBytes(outputPath), GoldenDiagnostics.Label(CaseId));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(outputPath));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal("nt51950-ctrlram-replace-fw1x-cascade", report.RootElement.GetProperty("ProfileId").GetString());
     }
 
@@ -130,10 +135,10 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         CompositionRunResult result = await RunNt51950Async(
             evidence, referencePath, evidence.DiffDlm.Path, outputPath, processor);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(reference, GoldenFileIo.ReadAllBytes(outputPath), GoldenDiagnostics.Label(CaseId));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        Assert.Equal(reference, File.ReadAllBytes(outputPath));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement warning = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
             static issue => issue.GetProperty("Code").GetString() == "DP_NONSTANDARD_SIZE_WARNING");
@@ -164,7 +169,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
                 "cascade",
                 CreateSlotPaths(evidence, referencePath, evidence.DiffDlm.Path),
                 firmwareVersionEdit: null);
-        Assert.True(snapshot is not null, "Golden assertion condition was not satisfied.");
+        Assert.True(snapshot is not null, string.Join("; ", issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
         ActiveSessionSnapshot session = snapshot;
         CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(
             session.ExactCapability!.CompiledComposition, CompositionAddressSpaceIds.ReferenceBase, reference);
@@ -203,10 +208,10 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         CompositionRunResult result = await RunNt51950Async(
             evidence, referencePath, evidence.DiffDlm.Path, outputPath, processor);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
-        GoldenAssert.AssertEqualsGolden(reference, GoldenFileIo.ReadAllBytes(outputPath), GoldenDiagnostics.Label(CaseId));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+        Assert.Equal(reference, File.ReadAllBytes(outputPath));
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         _ = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
             static issue => issue.GetProperty("Code").GetString() == "DP_NONSTANDARD_SIZE_WARNING");
@@ -283,7 +288,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             evidence, referencePath, evidence.DiffDlm.Path, outputPath,
             new UnauthorizedMutationProcessor(Nt51950TemplateCapacity + 0x100));
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.False(File.Exists(outputPath));
     }
 
@@ -307,13 +312,15 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             outputPath,
             new CountingPassThroughProcessor());
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertEqualsGolden(diff.AsSpan(0, DlmLength).ToArray(), output.AsSpan(DiffStart, DlmLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray(),
-            output.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(DiffStart + RecordStride, RecordStride).ToArray(),
-            output.AsSpan(DiffStart + RecordStride, RecordStride).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(diff.AsSpan(0, DlmLength).ToArray(), output.AsSpan(DiffStart, DlmLength).ToArray());
+        Assert.Equal(
+            reference.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray(),
+            output.AsSpan(DiffStart + DlmLength, DiffNfLength).ToArray());
+        Assert.Equal(
+            reference.AsSpan(DiffStart + RecordStride, RecordStride).ToArray(),
+            output.AsSpan(DiffStart + RecordStride, RecordStride).ToArray());
         Assert.Equal(1, CountDifferences(reference, output));
     }
 
@@ -336,8 +343,8 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             outputPath,
             new CountingPassThroughProcessor());
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, GoldenFileIo.ReadAllBytes(outputPath), GoldenDiagnostics.Label(CaseId));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(outputPath));
     }
 
     /// <summary>A complete active source record is mandatory even though only its DLM prefix is writable.</summary>
@@ -429,7 +436,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             workspace.PathFor("must-not-exist.bin"),
             new UnauthorizedMutationProcessor(DiffStart + RecordStride));
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
     }
 
     /// <summary>Processor mutation of the active record's reference-owned DiffNF tail fails closed.</summary>
@@ -447,7 +454,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             workspace.PathFor("must-not-exist.bin"),
             new UnauthorizedMutationProcessor(DiffStart + DlmLength));
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
     }
 
     /// <summary>
@@ -470,7 +477,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             CreateSlotPaths(evidence, referencePath, evidence.DiffDlm.Path),
             workspace.PathFor("must-not-exist.bin"));
 
-        Assert.Contains(issues, static issue => issue.Code == PreparationNotAdmitted);
+        Assert.Contains(issues, static issue => issue.Code == NvtFwCombiner.Domain.Firmware.FirmwareNvtEndFlag.FallbackWriteRefusalCode);
     }
 
     /// <summary>The registered, hash-pinned Combiner differs from the owner tool only in the four approved CRC words.</summary>
@@ -494,8 +501,8 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
         CanonicalGoldenDifferenceResult manifestDifferences =
             CanonicalGoldenTestData.AssertAllowedByteDifferences(
@@ -515,7 +522,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
                 new ByteRange(0x2D43C, 4),
             ],
             differenceRanges);
-        GoldenAssert.AssertHashEqualsGolden("1536d344af83aafd29e5884d9d2d904f1efa03c8fdcc4e913832253814644ebd", Hash(output), "SHA-256");
+        Assert.Equal("1536d344af83aafd29e5884d9d2d904f1efa03c8fdcc4e913832253814644ebd", Hash(output));
     }
 
     /// <summary>
@@ -542,8 +549,8 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
         (long differenceCount, ByteRange[] differenceRanges) = FindDifferences(evidence.Expected.Bytes, output);
         Assert.Equal(16, differenceCount);
         Assert.Equal(
@@ -554,8 +561,9 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
                 new ByteRange(0x2D43C, 4),
             ],
             differenceRanges);
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes.AsSpan(Nt51950TemplateCapacity).ToArray(),
-            output.AsSpan(Nt51950TemplateCapacity).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(
+            evidence.Expected.Bytes.AsSpan(Nt51950TemplateCapacity).ToArray(),
+            output.AsSpan(Nt51950TemplateCapacity).ToArray());
     }
 
     /// <summary>
@@ -598,9 +606,9 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         (CompositionRunResult built, ActiveSessionSnapshot session) =
             await BuildStandardAsync(member, number, paths, bytes, envelope);
 
-        GoldenAssert.AssertEqualsGolden(control.OutputBytes.ToArray(), built.OutputBytes[..templateLength].ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(envelope[templateLength..], built.OutputBytes[templateLength..].ToArray(), GoldenDiagnostics.Label(CaseId));
-        using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(built));
+        Assert.Equal(control.OutputBytes.ToArray(), built.OutputBytes[..templateLength].ToArray());
+        Assert.Equal(envelope[templateLength..], built.OutputBytes[templateLength..].ToArray());
+        using JsonDocument report = JsonDocument.Parse(CompositionRunReportJson.Serialize(built));
         JsonElement summary = report.RootElement.GetProperty("SourceEnvelope");
         Assert.Equal(templateLength, summary.GetProperty("LayoutTemplateCapacity").GetInt64());
         Assert.Equal(envelopeLength, summary.GetProperty("ActualOutputLength").GetInt64());
@@ -617,14 +625,14 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
                 "ctrlram-replace", "nt51951-fw200-single-auto-prj-695-20260718");
             JsonElement artifact = golden.GetProperty("artifacts").EnumerateArray().Single(static item =>
                 item.GetProperty("artifactId").GetString() == "expected-output");
-            return GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
+            return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
         }
 
         if (member == "NT51950" && number == "single")
         {
             string expectedDirectory = Path.Combine(CanonicalGoldenTestData.Root, "NT51950", "ab-merge",
                 "boe-d82t80", "topology-unscoped", "nt51950-ab-boe-d82t80", "expected");
-            return GoldenFileIo.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
+            return File.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
         }
 
         return ReadOwnerCase().Expected.Bytes;
@@ -638,15 +646,20 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         byte[] reference)
     {
         bytes[CompositionSlotIds.ReplaceBase] = reference;
+        using var workspace = TempWorkspace.Create("ctrlram-envelope-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes, null);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot session = prepared.AcceptedSession!;
-        _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(
-            session.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
-        using TempWorkspace workspace = TempWorkspace.Create("ctrlram-envelope-build");
+        IPhysicalCompilationContext context = Assert.IsType<IPhysicalCompilationContext>(
+            session.ExactCapability!.CompiledComposition.V2Details.Provenance.Context, exactMatch: false);
+        Assert.Equal(V2CompilationContextKind.RuntimeReferenceReplace,
+            session.ExactCapability.CompiledComposition.V2Details.Provenance.Context.ContractFacts.Kind);
+        Assert.Equal(ExperienceIds.CtrlRamReplace, context.ModeId);
+        Assert.Null(context.BankReference);
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, session, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, session, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
         return (built, session);
@@ -720,7 +733,9 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
         OwnerArtifact[] artifacts =
         [
-            .. CanonicalGoldenTestData.ReadableArtifacts(goldenCase, CaseId).Select(ReadArtifact),
+            .. goldenCase.GetProperty("artifacts").EnumerateArray()
+                .Where(static artifact => !CanonicalGoldenTestData.IsPrivateReference(artifact, CaseId))
+                .Select(ReadArtifact),
         ];
         OwnerArtifact Require(string artifactId)
         {
@@ -743,7 +758,7 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         return new OwnerArtifact(
             entry.GetProperty("artifactId").GetString()!,
             path,
-            GoldenFileIo.ReadAllBytes(path),
+            File.ReadAllBytes(path),
             entry.GetProperty("sha256").GetString()!);
     }
 
@@ -816,19 +831,6 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         OwnerArtifact IndependentNf,
         OwnerArtifact NfDiffActive,
         OwnerArtifact Expected);
-
-    private sealed class CountingPassThroughProcessor : IExternalProcessor
-    {
-        public int CallCount { get; private set; }
-
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            CallCount++;
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
 
     private sealed class UnauthorizedMutationProcessor(int mutationOffset) : IExternalProcessor
     {

@@ -20,7 +20,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Measures responsive fact columns on the production firmware slot card.</summary>
 public sealed class FirmwareSlotFactColumnsTests
 {
-    /// <summary>Loaded work pages use four fact columns at Full HD and wrap without clipping at smaller viewports.</summary>
+    /// <summary>Loaded work pages use three fact columns at Full HD and wrap without clipping at smaller viewports.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -62,7 +62,7 @@ public sealed class FirmwareSlotFactColumnsTests
                 shell.WorkflowSession.SelectedIc = "NT51951";
                 shell.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
                 using var golden = StandardMergeGoldenManifest.Load();
-                JsonElement inputs = golden.CaseByIc("51951").GetProperty("inputs");
+                JsonElement inputs = golden.CaseByIc("51951", "51951-dp-512k").GetProperty("inputs");
                 await shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeDp,
                     golden.ManifestPath(inputs.GetProperty("dp-input")), TestContext.Current.CancellationToken);
                 await shell.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.MergeTp,
@@ -77,16 +77,29 @@ public sealed class FirmwareSlotFactColumnsTests
                 window.UpdateLayout();
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 FirmwareSlotCard[] cards = [.. window.GetVisualDescendants().OfType<FirmwareSlotCard>()
-                    .Where(card => card.IsEffectivelyVisible)];
+                    // Display-only Initial Code and LDC cards never take a file, so they have no facts to fit.
+                    .Where(card => card.IsEffectivelyVisible &&
+                        !shell.Replace.ReplaceLayoutSlots.Any(slot => ReferenceEquals(slot, card.DataContext)))];
                 Assert.Equal(replace ? shell.Replace.ReplaceSlots.Count : shell.Merge.MergeSlots.Count, cards.Length);
                 Assert.NotEmpty(cards);
                 Assert.Contains(cards, card => ((FirmwareSlotViewModel)card.DataContext!).PrimaryFirmwareFacts.Count > 0);
                 foreach (FirmwareSlotCard card in cards)
                 {
                     FirmwareSlotViewModel slot = Assert.IsType<FirmwareSlotViewModel>(card.DataContext);
-                    Assert.True(slot.HasFile);
-                    Assert.NotNull(slot.CurrentInspectionProjection);
-                    if (width == 1920) { Assert.Equal(4, card.FactColumnCount); }
+                    // The Replace case supplies every slot. In the Merge case an optional slot stays empty
+                    // until the user supplies its file.
+                    bool fileSupplied = replace || !slot.IsOptional;
+                    Assert.Equal(fileSupplied, slot.HasFile);
+                    if (fileSupplied)
+                    {
+                        Assert.NotNull(slot.CurrentInspectionProjection);
+                    }
+                    else
+                    {
+                        Assert.Null(slot.FilePath);
+                        Assert.Null(slot.CurrentInspectionProjection);
+                    }
+                    if (width == 1920) { Assert.Equal(3, card.FactColumnCount); }
                     if (width == 1280) { Assert.InRange(card.FactColumnCount, 1, 3); }
                     card.BringIntoView();
                     Dispatcher.UIThread.RunJobs();
@@ -103,12 +116,15 @@ public sealed class FirmwareSlotFactColumnsTests
         finally { await CloseAndFlushAsync(window); }
     }
 
-    /// <summary>Fact cells reflow from one to four columns without clipping their labels or values.</summary>
+    /// <summary>Fact cells reflow from one to three columns without clipping their labels or values.</summary>
     [AvaloniaTheory]
     [InlineData(400, 1)]
-    [InlineData(600, 2)]
+    [InlineData(479, 1)]
+    [InlineData(480, 2)]
+    [InlineData(599, 2)]
+    [InlineData(600, 3)]
     [InlineData(900, 3)]
-    [InlineData(1200, 4)]
+    [InlineData(1200, 3)]
     public void FactColumnsReflowWithoutClippingText(double width, int expectedColumns)
     {
         var slot = new FirmwareSlotViewModel("tp", "TP BIN", "Select TP firmware", FirmwareSlotKind.Tp)

@@ -13,6 +13,7 @@
   accepted draft.
 - Date: 2026-09-26; revised 2026-09-27; accepted 2026-09-27;
   amended 2026-09-29 (board decision 165) and 2026-10-01 (decisions 225 W1 and 233).
+- Amended by: [ADR 0093](0093-source-size-shared-evaluation-and-retirement.md), item 17
 - Owners (board decision 102, three roles recorded separately, today all held
   by the repository owner): the **governance owner** (governance rules,
   permissions, approval policy), the **firmware owner** and the **release

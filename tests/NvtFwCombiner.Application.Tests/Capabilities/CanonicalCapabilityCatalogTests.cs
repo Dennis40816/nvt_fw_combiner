@@ -2,9 +2,9 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Tests.Authoring;
 using NvtFwCombiner.Domain.Composition;
-
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Capabilities;
 
@@ -73,9 +73,9 @@ public sealed partial class CanonicalCapabilityCatalogTests
             candidate.Definitions[0].CompiledComposition,
             resolution.Capability!.CompiledComposition);
         Assert.Equal(reload.Snapshot.ResolutionToken, resolution.Capability.ResolutionToken);
-        GoldenAssert.AssertHashEqualsGolden(candidate.Definitions[0].CapabilityFingerprint, resolution.Capability.CapabilityFingerprint, "SHA-256"
-
-);
+        Assert.Equal(
+            candidate.Definitions[0].CapabilityFingerprint,
+            resolution.Capability.CapabilityFingerprint);
     }
 
     /// <summary>A caller can resolve the sole map variant without restating map facts.</summary>
@@ -293,7 +293,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
             CapabilityAdmissionSnapshot.FromResolvedCapability(capability, revision);
 
         Assert.Equal(Route.RouteId, request.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(capability.CapabilityFingerprint, request.CapabilityFingerprint, "SHA-256");
+        Assert.Equal(capability.CapabilityFingerprint, request.CapabilityFingerprint);
         Assert.Equal(reload.Snapshot!.ResolutionToken, request.ResolutionToken);
         Assert.Equal(revision, request.AuthoringRevision);
         Assert.Equal(revision, admission.AuthoringRevision);
@@ -400,6 +400,27 @@ public sealed partial class CanonicalCapabilityCatalogTests
             resolution.Issue!.Code);
     }
 
+    /// <summary>An empty reload explains why the last usable routes are still shown.</summary>
+    [Fact]
+    public void EmptyReloadExplainsWhyThePreviousCatalogIsRetained()
+    {
+        var empty = new CanonicalCapabilityCatalogCandidate(
+            "canonical-capability-catalog", "1.0.0", new string('b', 64), []);
+        var catalog = new CanonicalCapabilityCatalog(new QueueCapabilitySource(
+            CapabilityCatalogLoadResult.Success(CreateCandidate()),
+            CapabilityCatalogLoadResult.Success(empty)));
+        CapabilityCatalogReloadResult first = catalog.Reload(TestContext.Current.CancellationToken);
+
+        CapabilityCatalogReloadResult reload = catalog.Reload(TestContext.Current.CancellationToken);
+
+        Assert.True(reload.RetainedLastKnownGood);
+        Assert.Same(first.Snapshot, reload.Snapshot);
+        CapabilityCatalogIssue issue = Assert.Single(reload.Issues);
+        Assert.Equal("capability.catalog.invalid-candidate", issue.Code);
+        Assert.Equal("A canonical capability candidate must contain at least one exact route. (Parameter 'candidate')",
+            issue.Message);
+    }
+
     /// <summary>An empty candidate is rejected before it can replace the current snapshot.</summary>
     [Fact]
     public void ReloadRejectsEmptyCandidate()
@@ -420,6 +441,61 @@ public sealed partial class CanonicalCapabilityCatalogTests
         Assert.Equal(
             CapabilityCatalogIssueCodes.InvalidCandidate,
             Assert.Single(reload.Issues).Code);
+    }
+
+    /// <summary>An unreadable Standard Merge reader result retains terminal unreadable-source health.</summary>
+    [Fact]
+    public void StandardMergeUnreadableReaderPublishesBlockingUnreadableSource()
+    {
+        FirmwareInspectionStatusBatch batch = InspectStandardMergeSource(static _ => null);
+
+        AuthoringInputSlotStatus status = Assert.Single(batch.Statuses).Value;
+        Assert.Empty(batch.Issues);
+        Assert.True(status.IsTerminal);
+        Assert.True(status.BlocksBuild);
+        Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
+        Assert.Equal(InputArtifactInspectionIssueCodes.SourceUnreadable, status.InspectionIssueCode);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectReadableInput, status.InspectionNextAction);
+        Assert.Equal("source.bin", status.SelectedPathHint);
+        Assert.Null(status.FileStamp);
+        Assert.Null(status.Inspection);
+        Assert.Null(status.AcceptedBytes);
+    }
+
+    /// <summary>A readable empty array stays a zero-length source rather than an unreadable source.</summary>
+    [Fact]
+    public void StandardMergeEmptyReaderPublishesZeroLengthContentFailure()
+    {
+        byte[] empty = [];
+
+        FirmwareInspectionStatusBatch batch = InspectStandardMergeSource(_ => empty);
+
+        AuthoringInputSlotStatus status = Assert.Single(batch.Statuses).Value;
+        Assert.Empty(batch.Issues);
+        Assert.True(status.IsTerminal);
+        Assert.True(status.BlocksBuild);
+        Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
+        Assert.Equal(CompositionIssueCodes.InputSourceViewIncomplete, status.InspectionIssueCode);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, status.InspectionNextAction);
+        Assert.Equal(FileStamp.FromBytes(empty), status.FileStamp);
+        CompiledInputArtifactInspectionResult inspection = Assert.IsType<CompiledInputArtifactInspectionResult>(status.Inspection);
+        Assert.Equal(0, inspection.ActualLength);
+        Assert.Equal(4, inspection.RequiredEndExclusive);
+        Assert.Null(status.AcceptedBytes);
+    }
+
+    private static FirmwareInspectionStatusBatch InspectStandardMergeSource(Func<string, byte[]?> readFirmwareImage)
+    {
+        ResolvedCapability capability = AuthoringInputSlotInspectionTestSupport.CreateCapability(ExperienceIds.StandardMerge);
+        CanonicalCapabilityCatalog catalog = new(new QueueCapabilitySource());
+        CanonicalCapabilityCompilerAdapter compiler = new(catalog, new UnusedDynamicCompiler());
+        StandardMergeAuthoringExperience inspector = new(
+            compiler, catalog, new CanonicalCapabilityExperience(catalog, catalog));
+        FirmwareInspectionSnapshotInput input = new("selected-source", "source.bin",
+            StandardMergeAddressSpaceId: AuthoringInputSlotInspectionTestSupport.SourceSpace,
+            ExactCapability: capability);
+
+        return inspector.InspectInputSlots(capability.Identity.IcId, [input], readFirmwareImage);
     }
 
     private static CanonicalCapabilityCatalogCandidate CreateCandidate(

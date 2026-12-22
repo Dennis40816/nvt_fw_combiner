@@ -16,8 +16,7 @@ public sealed class Nt51950Nt51951DpReplaceSyntheticOracleTests
     [Fact]
     public void HistoricalHashesAndDeclaredRangesRemainImmutable()
     {
-        using var document = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromRepositoryRoot(
-            "testdata",
+        using var document = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.FromTestData(
             "public-synthetic",
             "dp-replace",
             "nt51950-nt51951-dp-replace-oracle-v1.json")));
@@ -44,11 +43,11 @@ public sealed class Nt51950Nt51951DpReplaceSyntheticOracleTests
             byte[] expectedBytes = CreateExpectedBytes(capacity, baseBytes, replacementBytes);
             string expectedHash = testCase.GetProperty("expectedSha256").GetString()!;
 
-            GoldenAssert.AssertHashEqualsGolden(expectedHash, Sha256Hex(expectedBytes), "SHA-256");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[replacementBytes[0x09FFF]], [expectedBytes[0x09FFF]], "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[baseBytes[TpStart]], [expectedBytes[TpStart]], "firmware image");
+            Assert.Equal(expectedHash, Sha256Hex(expectedBytes));
+            Assert.Equal(replacementBytes[0x09FFF], expectedBytes[0x09FFF]);
+            Assert.Equal(baseBytes[TpStart], expectedBytes[TpStart]);
             Assert.Equal(baseBytes[TpStart + TpLength - 1], expectedBytes[TpStart + TpLength - 1]);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[ReplacementOrPadding(replacementBytes, CustomerInfoStart)], [expectedBytes[CustomerInfoStart]], "firmware image");
+            Assert.Equal(ReplacementOrPadding(replacementBytes, CustomerInfoStart), expectedBytes[CustomerInfoStart]);
             Assert.Equal(ReplacementOrPadding(replacementBytes, CustomerInfoStart + CustomerInfoLength - 1), expectedBytes[CustomerInfoStart + CustomerInfoLength - 1]);
             Assert.Equal(0, expectedBytes[replacementLength]);
 

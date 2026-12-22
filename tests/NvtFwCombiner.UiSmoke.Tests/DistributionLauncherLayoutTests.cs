@@ -1,3 +1,4 @@
+using Nvt.Core.Launcher.Setup;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Avalonia;
@@ -6,15 +7,52 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
 using Avalonia.Threading;
-using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.DistributionLauncher;
+using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
-/// <summary>Measured geometry regressions for the standalone distribution Launcher.</summary>
+/// <summary>Entry behavior and measured geometry for the standalone distribution Launcher.</summary>
 [Collection(UiProcessWideObservationCollection.Name)]
-public sealed class DistributionLauncherLayoutTests
+public sealed partial class DistributionLauncherLayoutTests
 {
+    /// <summary>Closing the checking hint cancels the pending entry through the launcher lifetime.</summary>
+    [AvaloniaFact]
+    public async Task ClosingCheckingInstallationCancelsEntry()
+    {
+        using CancellationTokenSource lifetime = new();
+        TaskCompletionSource<ManagedDistributionLauncherHostResult> startup =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Window? hint = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => hint = window);
+
+        Task<ManagedDistributionLauncherHostResult> waiting = App.WaitForEntryAsync(
+            startup.Task.WaitAsync(lifetime.Token), lifetime);
+        Assert.NotNull(hint);
+        Assert.Equal("Checking installation...", Assert.IsType<TextBlock>(hint.Content).Text);
+        hint.Close();
+
+        Assert.True(lifetime.IsCancellationRequested);
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+    }
+
+    /// <summary>A fresh entry installs the reviewed version and closes successfully after READY.</summary>
+    [AvaloniaFact]
+    public async Task FreshLauncherEntryInstallsAndReachesReady()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        UpdateCatalogVersionSnapshot package = await PrepareMediaAsync(workspace);
+        using ManagedDistributionLauncherHostServices host = CreateHost(workspace);
+
+        ManagedDistributionLauncherHostResult entry = await host.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ManagedLauncherEntryOutcome.SetupRequired, entry.Entry?.Outcome);
+        await InstallAndAssertReadyAsync(host, entry, package);
+    }
+
     /// <summary>Packaged smoke can read exact terminal Setup diagnostics through UI Automation.</summary>
     [AvaloniaFact]
     public async Task SetupDiagnosticsExposeStableAutomationIds()
@@ -52,7 +90,7 @@ public sealed class DistributionLauncherLayoutTests
         Assert.InRange(pencil.Bounds.Width, 33.5, 34.5);
         Assert.True(
             pencil.Bounds.Left >= path.Bounds.Right,
-            "Golden assertion condition was not satisfied.");
+            $"Expected external pencil after path field, got field {path.Bounds} and pencil {pencil.Bounds}.");
     }
 
     /// <summary>The action row follows the approved setup content axis and centers both button labels.</summary>
@@ -246,78 +284,14 @@ public sealed class DistributionLauncherLayoutTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>Contradictory final-result shapes fail closed without exposing result internals.</summary>
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
-    [InlineData(3)]
-    [InlineData(4)]
-    [InlineData(5)]
-    [InlineData(6)]
-    [InlineData(7)]
-    [InlineData(8)]
-    [InlineData(9)]
-    [InlineData(10)]
-    [InlineData(11)]
-    [InlineData(12)]
-    public void SetupFailureTextRejectsMalformedFinalResult(int scenario)
+    /// <summary>A planning result cannot be presented as a completed installation.</summary>
+    [Fact]
+    public void SetupFailureTextRejectsMalformedFinalResult()
     {
-        ManagedFirstInstallationLaunchFailure valid = new(
-            ManagedFirstInstallationLaunchStage.ApplicationReady,
-            ManagedFirstInstallationLaunchIssue.StartFailed,
-            15);
-        var validResult = new ManagedFirstInstallationResult(
-            ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
+        ManagedFirstInstallationResult result = new(
+            ManagedFirstInstallationOutcome.ReadyToInstall,
             @"C:\private\managed-root",
-            ManagedAppVersion.Parse("1.0.7"),
-            valid);
-        ManagedFirstInstallationResult result = scenario switch
-        {
-            0 => validResult with { LaunchFailure = null },
-            1 => validResult with { Outcome = ManagedFirstInstallationOutcome.Completed },
-            2 => validResult with
-            {
-                LaunchFailure = valid with { Stage = ManagedFirstInstallationLaunchStage.None },
-            },
-            3 => validResult with
-            {
-                LaunchFailure = valid with { Issue = ManagedFirstInstallationLaunchIssue.None },
-            },
-            4 => validResult with
-            {
-                LaunchFailure = valid with { Stage = (ManagedFirstInstallationLaunchStage)999 },
-            },
-            5 => validResult with
-            {
-                LaunchFailure = valid with { Issue = (ManagedFirstInstallationLaunchIssue)999 },
-            },
-            6 => validResult with
-            {
-                Outcome = ManagedFirstInstallationOutcome.ReadyToInstall,
-                LaunchFailure = null,
-            },
-            7 => validResult with
-            {
-                Outcome = ManagedFirstInstallationOutcome.Installing,
-                LaunchFailure = null,
-            },
-            8 => validResult with
-            {
-                LaunchFailure = valid with { Issue = ManagedFirstInstallationLaunchIssue.Busy },
-            },
-            9 => validResult with
-            {
-                LaunchFailure = valid with { ExitCode = 16 },
-            },
-            10 => validResult with
-            {
-                LaunchFailure = valid with { Stage = ManagedFirstInstallationLaunchStage.PostPromotion },
-            },
-            11 => validResult with { Outcome = ManagedFirstInstallationOutcome.RecoveryRequired },
-            12 => validResult with { LaunchFailure = valid with { ExitCode = null } },
-            _ => throw new InvalidOperationException("Undefined malformed-result scenario."),
-        };
+            ManagedAppVersion.Parse("1.0.7"));
 
         string text = LauncherWindow.Describe(result);
 

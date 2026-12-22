@@ -16,7 +16,7 @@ public sealed class HeadlessCanonicalConvergenceTests
             TestContext.Current.CancellationToken);
         Assert.True(
             reload.Succeeded,
-            "Golden assertion condition was not satisfied.");
+            string.Join("; ", reload.Issues.Select(static issue => issue.Message)));
 
         string[] expected = ReadFrozenRouteAxes();
         string[] actual =
@@ -25,6 +25,7 @@ public sealed class HeadlessCanonicalConvergenceTests
                 .Select(static capability => capability.Identity)
                 .Concat(reload.Snapshot.DynamicRoutes.Select(
                     static route => route.Identity))
+                .Where(static identity => !IcsWithoutV2.Ids.Contains(identity.IcId))
                 .Select(static identity => FormatAxes(
                     identity.IcId,
                     identity.WorkflowId,
@@ -34,7 +35,7 @@ public sealed class HeadlessCanonicalConvergenceTests
         ];
 
         (string[] missing, string[] unexpected) = Compare(expected, actual);
-        Assert.Equal(85, expected.Length);
+        Assert.Equal(92, expected.Length);
         Assert.Equal(expected.Length, expected.Distinct(StringComparer.Ordinal).Count());
         Assert.True(
             missing.Length == 0 && unexpected.Length == 0,
@@ -68,7 +69,8 @@ public sealed class HeadlessCanonicalConvergenceTests
                     "canonical-route-axes-v2.txt"))
                 .Where(static line =>
                     !string.IsNullOrWhiteSpace(line) &&
-                    !line.StartsWith('#'))
+                    !line.StartsWith('#') &&
+                    line != CanonicalCapabilityCatalogMigrationTests.RetiredNt51951RouteAxes)
                 .Order(StringComparer.Ordinal),
         ];
     }

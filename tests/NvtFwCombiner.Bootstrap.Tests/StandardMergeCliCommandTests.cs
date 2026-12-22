@@ -1,3 +1,4 @@
+using static NvtFwCombiner.Bootstrap.Tests.StandardMergeTestSupport;
 using System.Text.Json;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -5,6 +6,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -46,7 +48,7 @@ public sealed class StandardMergeCliCommandTests
                 return result;
             }
             capturedCalls++;
-            GoldenAssert.AssertEqualsGolden(dp, ((ReadOnlyMemory<byte>)args![1]!).ToArray(), "firmware image");
+            Assert.Equal(dp, ((ReadOnlyMemory<byte>)args![1]!).ToArray());
             Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
                 ((IReadOnlyCollection<string>)args[2]!).Order(StringComparer.Ordinal));
             CompiledAuthoringSelectionSnapshot pending = host.StandardMergeAuthoring
@@ -64,7 +66,7 @@ public sealed class StandardMergeCliCommandTests
         var services = new CliCompositionServices(
             capabilities, host.SavedRuleAuthoring, authoring,
             host.AbMergeAuthoring, host.CtrlRamAuthoring, host.GeneralAuthoring,
-            host.CompositionOutputNaming, host.CompositionExecution);
+            host.CompositionOutputNaming, host.CompositionExecution, host.ReadVendorOptions);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -76,8 +78,8 @@ public sealed class StandardMergeCliCommandTests
 
         Assert.Equal(70, exitCode);
         Assert.Equal(1, capturedCalls);
-        Assert.True(GoldenDiagnostics.Contains("test.captured-dp-dispatched", error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
-        Assert.False(GoldenDiagnostics.Contains("not-read-yet-tp.bin", error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        Assert.Contains("test.captured-dp-dispatched", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("not-read-yet-tp.bin", error.ToString(), StringComparison.Ordinal);
     }
 
     /// <summary>Test-only interface decorator that intercepts one declared host method.</summary>
@@ -142,9 +144,9 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Report:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        using var document = JsonDocument.Parse(await GoldenFileIo.ReadAllTextAsync(
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Report:", result.Output, StringComparison.Ordinal);
+        using var document = JsonDocument.Parse(await File.ReadAllTextAsync(
             report,
             TestContext.Current.CancellationToken));
         JsonElement root = document.RootElement;
@@ -153,6 +155,41 @@ public sealed class StandardMergeCliCommandTests
         Assert.Equal("standard-merge", root.GetProperty("ExperienceId").GetString());
         Assert.Equal(2, root.GetProperty("Operations").GetArrayLength());
         Assert.Equal("copy-tp", root.GetProperty("Operations")[0].GetProperty("OperationId").GetString());
+    }
+
+    /// <summary>NT51925 selects its Standard map from the TP Common FW version through the CLI.</summary>
+    [Theory]
+    [InlineData(1, "nt51925-standard-merge-256k")]
+    [InlineData(2, "nt51925-standard-merge-fw2-256k")]
+    public async Task StandardMergePreviewSelectsNt51925MapFromTpCommonFwVersion(byte major, string expectedMap)
+    {
+        using var workspace = TempWorkspace.Create();
+        byte[] dp = new byte[0x40000];
+        dp[0x3E001] = 0x71;
+        string dpPath = workspace.Write("dp.bin", dp);
+        string tpPath = workspace.Write("tp.bin", Nt51925MapClassificationTests.CreateReference(major, 0x30000));
+        string report = workspace.PathFor("nt51925-report.json");
+
+        CliRunResult result = await RunCliAsync(
+        [
+            "standard-merge",
+            "preview",
+            "--profile",
+            "NT51925",
+            "--dp",
+            dpPath,
+            "--tp",
+            tpPath,
+            "--report",
+            report,
+        ]);
+
+        Assert.True(result.ExitCode == 0, result.Output + result.Error);
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
+        string json = await File.ReadAllTextAsync(report, TestContext.Current.CancellationToken);
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("NT51925", document.RootElement.GetProperty("IcId").GetString());
+        Assert.Contains(expectedMap, json, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies the packaged NT51923 V2 profile accepts a caller-selected plain output path through the Standard Merge CLI.</summary>
@@ -188,12 +225,12 @@ public sealed class StandardMergeCliCommandTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.True(File.Exists(outputPath));
-        byte[] output = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, output.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x22], [output[0]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11], [output[0x3E000]], "firmware image");
+        Assert.Equal(0x22, output[0]);
+        Assert.Equal(0x11, output[0x3E000]);
         using JsonDocument report = JsonDocument.Parse(
-            await GoldenFileIo.ReadAllTextAsync(
+            await File.ReadAllTextAsync(
                 reportPath,
                 TestContext.Current.CancellationToken));
         JsonElement naming = report.RootElement.GetProperty("OutputNaming");
@@ -226,7 +263,7 @@ public sealed class StandardMergeCliCommandTests
         string tpPath = workspace.Write("tp.bin", tp);
         string reportPath = workspace.PathFor("automatic-name-report.json");
         string expectedFileName =
-            $"NT51923_FlashCode_DB60DTA7C9_{DateTime.UtcNow:yyyyMMdd}.bin";
+            $"NT51923_FlashCode_DB60DTA7C9_{TimeProvider.System.GetLocalNow():yyyyMMdd}.bin";
         string expectedPath = Path.GetFullPath(expectedFileName);
         Assert.False(File.Exists(expectedPath));
 
@@ -247,10 +284,10 @@ public sealed class StandardMergeCliCommandTests
             ]);
 
             Assert.Equal(0, result.ExitCode);
-            Assert.True(GoldenDiagnostics.Contains($"Output: {expectedFileName}", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            Assert.Contains($"Output: {expectedFileName}", result.Output, StringComparison.Ordinal);
             Assert.True(File.Exists(expectedPath));
             using JsonDocument report = JsonDocument.Parse(
-                await GoldenFileIo.ReadAllTextAsync(
+                await File.ReadAllTextAsync(
                     reportPath,
                     TestContext.Current.CancellationToken));
             JsonElement root = report.RootElement;
@@ -299,10 +336,10 @@ public sealed class StandardMergeCliCommandTests
         Assert.True(BootstrapTestHost.Services.StandardMergeAuthoring.IsSupported("NT51929"));
         Assert.Equal(0, result.ExitCode);
         Assert.True(File.Exists(outputPath));
-        byte[] output = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, output.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11], [output[0]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x22], [output[0x7000]], "firmware image");
+        Assert.Equal(0x11, output[0]);
+        Assert.Equal(0x22, output[0x7000]);
     }
 
     /// <summary>Verifies the NT51917 alias and NT51927 direct V2 routes accept their approved two-mebibyte DP container without an extraction warning.</summary>
@@ -336,12 +373,12 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(!GoldenDiagnostics.Contains("Issues:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.DoesNotContain("Issues:", result.Output, StringComparison.Ordinal);
         Assert.True(File.Exists(outputPath));
-        byte[] output = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, output.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x22], [output[0]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11], [output[0x3C000]], "firmware image");
+        Assert.Equal(0x22, output[0]);
+        Assert.Equal(0x11, output[0x3C000]);
     }
 
     /// <summary>Verifies the NT51928 V2 profile binds the required LDC BIN through the generic Standard Merge CLI.</summary>
@@ -379,11 +416,11 @@ public sealed class StandardMergeCliCommandTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.True(File.Exists(outputPath));
-        byte[] output = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x80000, output.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x22], [output[0]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11], [output[0x3C000]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x33], [output[0x40000]], "firmware image");
+        Assert.Equal(0x22, output[0]);
+        Assert.Equal(0x11, output[0x3C000]);
+        Assert.Equal(0x33, output[0x40000]);
     }
 
     /// <summary>Verifies omitted NT51928 LDC selects the 256-KiB Initial-Code/TP variant.</summary>
@@ -409,9 +446,9 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("DP_UNIFORM_CONTENT_WARNING", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("TP_UNIFORM_CONTENT_WARNING", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Size: 262144 bytes", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("DP_UNIFORM_CONTENT_WARNING", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("TP_UNIFORM_CONTENT_WARNING", result.Error, StringComparison.Ordinal);
+        Assert.Contains("Size: 262144 bytes", result.Output, StringComparison.Ordinal);
     }
 
     /// <summary>Unknown Standard Merge selectors remain a usage error.</summary>
@@ -426,7 +463,7 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("unknown standard merge profile 'NT00000'", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("unknown standard merge profile 'NT00000'", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Required input validation still runs before DP-length specialization.</summary>
@@ -446,7 +483,7 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("--tp is required for address space 'tp-input'", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("--tp is required for address space 'tp-input'", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>DP Perspective read failures retain the adapter's missing-versus-unreadable classification.</summary>
@@ -471,8 +508,8 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [dp-input]", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Selected DP BIN path does not exist", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("input.artifact.read-failed [dp-input]", result.Error, StringComparison.Ordinal);
+        Assert.Contains("Selected DP BIN path does not exist", result.Error, StringComparison.Ordinal);
 
         CliRunResult unreadable = await RunCliAsync([
             "standard-merge",
@@ -486,8 +523,8 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(70, unreadable.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [dp-input]", unreadable.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(unreadable.Error));
-        Assert.False(GoldenDiagnostics.Contains("Selected DP BIN path does not exist", unreadable.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(unreadable.Error));
+        Assert.Contains("input.artifact.read-failed [dp-input]", unreadable.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Selected DP BIN path does not exist", unreadable.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Workbench DP Perspective runs surface the same stable missing-input issue as the CLI.</summary>
@@ -538,7 +575,7 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("--ldc is not used by this profile", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("--ldc is not used by this profile", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Rejects report paths that would overwrite an input BIN.</summary>
@@ -566,8 +603,8 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Report path must not overwrite input artifact", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        GoldenAssert.AssertEqualsGolden(dp, await GoldenFileIo.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Contains("Report path must not overwrite input artifact", result.Error, StringComparison.Ordinal);
+        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects Standard Merge build outputs that would overwrite an input BIN.</summary>
@@ -595,8 +632,8 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Output path must not overwrite input artifact", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        GoldenAssert.AssertEqualsGolden(dp, await GoldenFileIo.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Contains("Output path must not overwrite input artifact", result.Error, StringComparison.Ordinal);
+        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects report paths that would overwrite a successfully built firmware image.</summary>
@@ -627,7 +664,7 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Report path must not overwrite built firmware output", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Report path must not overwrite built firmware output", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(outputPath));
     }
 
@@ -656,14 +693,14 @@ public sealed class StandardMergeCliCommandTests
                 .AsTask());
 
         Assert.Contains("Output path must not overwrite input artifact", exception.Message, StringComparison.Ordinal);
-        GoldenAssert.AssertEqualsGolden(dp, await GoldenFileIo.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Verifies DP Perspective Standard Merge build uses the selected DP BIN length.</summary>
     [Fact]
     public async Task StandardMergeBuildUsesDpLengthForDpPerspectiveGolden()
     {
-        GoldenCasePaths golden = LoadGoldenCase("51950-dp-256k");
+        GoldenCasePaths golden = LoadGoldenCase("51950", "51950-dp-256k");
         using var workspace = TempWorkspace.Create();
         string outputPath = workspace.PathFor("out.bin");
 
@@ -681,14 +718,14 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Profile: nt51950-standard-merge-dp-perspective (NT51950)", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Size: 262144 bytes", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("Issues:", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        byte[] actual = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
-        byte[] expected = await GoldenFileIo.ReadAllBytesAsync(golden.ExpectedPath, TestContext.Current.CancellationToken);
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Profile: nt51950-standard-merge-dp-perspective (NT51950)", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Size: 262144 bytes", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Issues:", result.Error, StringComparison.Ordinal);
+        byte[] actual = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] expected = await File.ReadAllBytesAsync(golden.ExpectedPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, actual.Length);
-        GoldenAssert.AssertEqualsGolden(expected, actual, "firmware image");
+        Assert.Equal(expected, actual);
     }
 
     /// <summary>Nonstandard DP containers retain every byte outside the declared TP overlay.</summary>
@@ -702,6 +739,7 @@ public sealed class StandardMergeCliCommandTests
         Array.Fill(dp, (byte)0x42);
         dp[0] = 0x11;
         dp[^1] = 0xE2;
+        dp.AsSpan(0xA000, 0x2D000).Fill(0xFF);
         byte[] tp = new byte[0x37000];
         Array.Fill(tp, (byte)0xA5);
         StampValidDpPerspectiveTp(tp);
@@ -716,18 +754,19 @@ public sealed class StandardMergeCliCommandTests
             "--report", reportPath,
         ]);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
-        Assert.True(GoldenDiagnostics.Contains("DP_NONSTANDARD_SIZE_WARNING", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        byte[] actual = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        Assert.True(result.ExitCode == 0, result.Error);
+        Assert.Contains("DP_NONSTANDARD_SIZE_WARNING", result.Error, StringComparison.Ordinal);
+        byte[] actual = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         byte[] expected = (byte[])dp.Clone();
         tp.AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
-        GoldenAssert.AssertEqualsGolden(expected, actual, "firmware image");
-        using JsonDocument report = JsonDocument.Parse(await GoldenFileIo.ReadAllTextAsync(
+        Assert.Equal(expected, actual);
+        using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath, TestContext.Current.CancellationToken));
         JsonElement envelope = report.RootElement.GetProperty("SourceEnvelope");
         Assert.Equal(dpLength, envelope.GetProperty("ActualOutputLength").GetInt64());
-        Assert.Equal(0x40000, envelope.GetProperty("LayoutTemplateCapacity").GetInt64());
-        Assert.Equal($"nt{profileSelector}-standard-merge-256k",
+        int templateCapacity = profileSelector == "51951" ? 0x80000 : 0x40000;
+        Assert.Equal(templateCapacity, envelope.GetProperty("LayoutTemplateCapacity").GetInt64());
+        Assert.Equal($"nt{profileSelector}-standard-merge-{templateCapacity / 1024}k",
             envelope.GetProperty("LayoutTemplateMapId").GetString());
         Assert.Equal("DP_NONSTANDARD_SIZE_WARNING",
             envelope.GetProperty("UnexpectedLengthIssueCode").GetString());
@@ -754,9 +793,35 @@ public sealed class StandardMergeCliCommandTests
             tpPath,
         ]);
 
-        Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("profile.v2.plan.invalid-view", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("tp-overlay", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.True(result.ExitCode == 70, result.Error);
+        Assert.Contains("profile.v2.plan.invalid-view", result.Error, StringComparison.Ordinal);
+        Assert.Contains("tp-overlay", result.Error, StringComparison.Ordinal);
+    }
+
+    /// <summary>A DP that ends before the selected NT51951 LDC data is refused in one sentence and no BIN is written.</summary>
+    [Theory]
+    [InlineData(0x40000, 1)]
+    [InlineData(0x40001, 2)]
+    [InlineData(0x5DFFF, 1)]
+    public async Task StandardMergeBuildRejectsDpShorterThanSelectedLdcData(int dpLength, byte icCount)
+    {
+        using var workspace = TempWorkspace.Create();
+        Dictionary<string, byte[]> inputs = IcFiles.Nt51951StandardLdcPasteTests.Inputs(dpLength, icCount);
+        string dpPath = workspace.Write("dp.bin", inputs["dp-input"]);
+        string tpPath = workspace.Write("tp.bin", inputs["tp-input"]);
+        string ldcPath = workspace.Write("ldc.bin", inputs["ldc-input"]);
+
+        CliRunResult result = await RunCliAsync([
+            "standard-merge", "build", "--profile", "NT51951", "--dp", dpPath, "--tp", tpPath, "--ldc", ldcPath,
+            "--output", workspace.PathFor("must-not-exist.bin"),
+        ]);
+
+        Assert.True(result.ExitCode == 70, result.Error);
+        Assert.Contains(
+            "STANDARD_LDC_DP_TOO_SHORT [dp-input]: The DP file is too short to hold the LDC data for NT51951, which ends at 0x5E000.",
+            result.Error, StringComparison.Ordinal);
+        Assert.Equal([dpPath, ldcPath, tpPath],
+            Directory.GetFiles(workspace.Root, "*.bin", SearchOption.AllDirectories).Order(StringComparer.Ordinal));
     }
 
     /// <summary>An oversized sparse source is rejected from file metadata before the CLI can allocate its payload or create outputs.</summary>
@@ -786,12 +851,70 @@ public sealed class StandardMergeCliCommandTests
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [dp-input]", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("100000001", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("100000000-byte limit", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True((result.Output).Length == 0, "Captured text has an unexpected length.");
+        Assert.Contains("input.artifact.read-failed [dp-input]", result.Error, StringComparison.Ordinal);
+        Assert.Contains("100000001", result.Error, StringComparison.Ordinal);
+        Assert.Contains("100000000-byte limit", result.Error, StringComparison.Ordinal);
+        Assert.Empty(result.Output);
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
+    }
+
+    /// <summary>Aliases retain each logical path, the stricter DP limit and any prior discovery capture.</summary>
+    [Fact]
+    public async Task FixedWorkflowReaderSharesOneBoundedCaptureWithinEachSelection()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        byte[] dp = new byte[0x40000];
+        dp[0] = 0x13;
+        string path = workspace.Write("shared.bin", dp);
+        string alias = Path.Combine(workspace.Root, ".", "shared.bin");
+        Dictionary<string, string> paths = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.TpInput] = path,
+            [CompositionAddressSpaceIds.DpInput] = alias,
+        };
+        CompositionHostServices host = BootstrapTestHost.Services;
+        CompiledAuthoringSelectionSnapshot selection = host.StandardMergeAuthoring.ResolveCapturedDpSelection(
+            "NT51950", dp, [.. paths.Keys], new AuthoringRevision(1));
+        ILocalFileStore files = DispatchProxy.Create<ILocalFileStore, CapturedCliProxy>();
+        CapturedCliProxy probe = (CapturedCliProxy)files;
+        probe.Target = host.LocalFiles;
+        List<long> limits = [];
+        probe.Intercept = (method, result, args) =>
+        {
+            if (method.Name == nameof(ILocalFileStore.ReadAsync))
+            {
+                limits.Add((long)args![1]!);
+            }
+            return result;
+        };
+
+        CancellationToken token = TestContext.Current.CancellationToken;
+        IReadOnlyList<CompiledAuthoringSelectedInput> inputs = await CliFixedWorkflowInputReader.ReadAsync(
+            files, selection, paths, null, token);
+        Assert.Equal([path, alias], inputs.Select(static input => input.SelectedPathHint));
+        Assert.Equal(0x40000L, Assert.Single(limits));
+
+        _ = workspace.Write("shared.bin", new byte[dp.Length + 1]);
+        inputs = await CliFixedWorkflowInputReader.ReadAsync(
+            files, selection, paths, (CompositionAddressSpaceIds.DpInput, dp), token);
+        Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
+            inputs.Select(static input => input.SlotId));
+        Assert.All(inputs, input => Assert.Equal(dp, input.Bytes!.Value.ToArray()));
+        _ = Assert.Single(limits);
+
+        try
+        {
+            _ = await CliFixedWorkflowInputReader.ReadAsync(files, selection, paths, null, token);
+            Assert.Fail("The shared file exceeds the DP limit.");
+        }
+        catch (CliFixedWorkflowInputReadException failure)
+        {
+            CompositionIssue issue = failure.ToIssue();
+            Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed, issue.Code);
+            Assert.Equal(CompositionAddressSpaceIds.DpInput, issue.OperationId);
+            Assert.Equal("File length 262145 exceeds the 262144-byte limit.", issue.Message);
+        }
     }
 
     /// <summary>The shared stable reader treats the decimal 100 MB resource ceiling as inclusive.</summary>
@@ -809,22 +932,8 @@ public sealed class StandardMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(100_000_000, bytes.LongLength);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0], [bytes[0]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0], [bytes[^1]], "firmware image");
-    }
-
-    private static void StampValidSingleIcFirmwareConfig(byte[] tp)
-    {
-        const int backupStart = 0x1000;
-        const int markerStart = backupStart + 0xFFC;
-        const byte version = 0x81;
-        tp[backupStart + FirmwareConfigLayout.FirmwareVersionOffset] = version;
-        tp[backupStart + FirmwareConfigLayout.FirmwareVersionBarOffset] = unchecked((byte)~version);
-        tp[backupStart + FirmwareConfigLayout.ChipNumberOffset] = 1;
-        tp[markerStart] = 0x00;
-        tp[markerStart + 1] = (byte)'N';
-        tp[markerStart + 2] = (byte)'V';
-        tp[markerStart + 3] = (byte)'T';
+        Assert.Equal(0, bytes[0]);
+        Assert.Equal(0, bytes[^1]);
     }
 
     private static void StampValidDpPerspectiveTp(byte[] tp)
@@ -853,15 +962,12 @@ public sealed class StandardMergeCliCommandTests
         await stream.FlushAsync(TestContext.Current.CancellationToken);
     }
 
-    private static GoldenCasePaths LoadGoldenCase(string caseId)
+    private static GoldenCasePaths LoadGoldenCase(string ic, string caseId)
     {
         string goldenRoot = CanonicalGoldenTestData.Root;
-        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        JsonElement goldenCase = manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item =>
-                item.TryGetProperty("caseId", out JsonElement id) &&
-                string.Equals(id.GetString(), caseId, StringComparison.Ordinal));
+        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge", caseIds: [caseId]);
+        JsonElement goldenCase = CanonicalGoldenTestData.SelectCase(
+            manifestDocument.RootElement.GetProperty("cases"), ic, caseId);
 
         JsonElement inputs = goldenCase.GetProperty("inputs");
         return new GoldenCasePaths(

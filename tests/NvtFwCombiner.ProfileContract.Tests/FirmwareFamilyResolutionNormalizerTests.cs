@@ -4,8 +4,6 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Profiles.FirmwareFamilies;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.ProfileContract.Tests;
 
 /// <summary>Tests alias-free Profiles normalization of schema-shaped firmware family DTOs.</summary>
@@ -37,7 +35,7 @@ public sealed partial class FirmwareFamilyResolutionNormalizerTests
 
         Assert.Equal("synthetic-family", definition.FamilyId);
         Assert.Equal("1.0.0", definition.FamilyVersion);
-        GoldenAssert.AssertHashEqualsGolden(FamilyHash, definition.FamilyContentHash, "SHA-256");
+        Assert.Equal(FamilyHash, definition.FamilyContentHash);
         FirmwareImageMap map = Assert.Single(definition.ImageMaps);
         Assert.Equal("map", map.MapId);
         Assert.Equal(16, map.CapacityBytes);

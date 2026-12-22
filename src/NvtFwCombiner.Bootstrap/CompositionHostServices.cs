@@ -1,3 +1,10 @@
+using IUpdateSourceRegistry = Nvt.Core.Launcher.Integration.IUpdateSourceRegistry;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
+using ManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupCoordinator;
+using System.Collections.Immutable;
+using Nvt.Core.Processes;
+using ManagedInstallationLayout = Nvt.Core.Launcher.Integration.ManagedInstallationLayout;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
@@ -6,17 +13,25 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.HexEditor;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Infrastructure.Capabilities;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.Configuration;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.Shell;
 using NvtFwCombiner.Infrastructure.Time;
+using NvtFwCombiner.Infrastructure.UserScripts;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using IApplicationReadySignal = Nvt.Core.Launcher.Coordination.IApplicationReadySignal;
+using IInheritedManagedProcessLifetimeCapture = Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
+using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Bootstrap;
 
@@ -37,10 +52,12 @@ public sealed partial class CompositionHostServices
     private const string EventBufferFormatFileName = "event-buffer-format.v1.json";
     private readonly Lock _configurationGate = new();
     private readonly Func<FirmwareFamilyResolutionDefinition> _loadConfigurationFamily;
+    private readonly IBuiltInFirmwareSource _builtInFirmwareSource;
     private readonly string? _configurationPath;
     private Task<IEventBufferFormatConfigurationSession>? _configuration;
     private readonly IToolchainRuntimeConfigurationSession? _toolchainConfiguration;
     private Task<IToolchainRuntimeConfigurationSession>? _toolchainConfigurationLoad;
+    private readonly UserScriptCatalog _userScripts;
 
     private CompositionHostServices(
         CanonicalCapabilityCatalog catalog,
@@ -50,19 +67,20 @@ public sealed partial class CompositionHostServices
         string localStateDirectory,
         Func<FirmwareFamilyResolutionDefinition>? loadConfigurationFamily,
         string? configurationPath,
+        IBuiltInFirmwareSource builtInFirmwareSource,
         ILocalFileStore? localFiles = null,
         IToolchainRuntimeConfigurationSession? toolchainConfiguration = null)
     {
+        _builtInFirmwareSource = builtInFirmwareSource;
         _loadConfigurationFamily = loadConfigurationFamily ??
-            (() => (BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-merge-maps") ??
-                throw new InvalidDataException("The declared Event Buffer configuration family is unavailable.")).GetFirmwareFamily());
+            (() => _builtInFirmwareSource.LoadConfigurationFamily().Require());
         LocalStateDirectory = localStateDirectory;
         _configurationPath = configurationPath;
         _toolchainConfiguration = toolchainConfiguration;
         Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         Compiler = compiler;
         CompositionCapabilityExperience = projection;
-        SavedRuleAuthoring = new BuiltInSavedRuleAuthoring();
+        SavedRuleAuthoring = new BuiltInSavedRuleAuthoring(builtInFirmwareSource);
         var standardMergeAuthoring = new StandardMergeAuthoringExperience(
             compiler,
             catalog,
@@ -76,24 +94,25 @@ public sealed partial class CompositionHostServices
         AbMergeAuthoring = abMergeAuthoring;
         ExternalEnvironment = externalEnvironment ??
             throw new ArgumentNullException(nameof(externalEnvironment));
+        FileContentSnapshotInspector contentInspector = new();
         GeneralAuthoring = new GeneralAuthoringExperience(
-            new BuiltInGeneralAuthoringPlanner(catalog, compiler, projection),
-            new FileContentSnapshotInspector(),
-            externalEnvironment,
-            new SystemClock());
+            new BuiltInGeneralAuthoringPlanner(builtInFirmwareSource, catalog, compiler, projection),
+            contentInspector);
         var artifactClassification = new FirmwareArtifactClassificationResolver(catalog, compiler);
         var ctrlRamAuthoring = new CtrlRamAuthoringExperience(
-            new BuiltInCtrlRamAuthoringAdapter(catalog, projection),
+            new BuiltInCtrlRamAuthoringAdapter(builtInFirmwareSource, catalog, projection),
             externalEnvironment,
             artifactClassification);
         CtrlRamAuthoring = ctrlRamAuthoring;
         FirmwareInspectionExperience = new BuiltInFirmwareInspection(
+            builtInFirmwareSource,
             new FirmwareMetadataPlanAuthorityResolver(catalog, compiler),
             projection,
             standardMergeAuthoring,
             abMergeAuthoring,
             ctrlRamAuthoring,
-            artifactClassification);
+            artifactClassification,
+            contentInspector);
         var artifactIdentityPolicy = new FileSystemCompositionArtifactIdentityPolicy();
         var bundleDestinationValidator =
             new FileSystemCompositionOutputBundleDestinationValidator();
@@ -102,7 +121,16 @@ public sealed partial class CompositionHostServices
             new SystemClock(),
             artifactIdentityPolicy,
             bundleDestinationValidator,
-            abMergeAuthoring.AssessAcceptedFormatAsync);
+            abMergeAuthoring.ResolveTpFirmwareFileName,
+            abMergeAuthoring.AssessAcceptedFormatAsync,
+            CreateVendorOptionsSession);
+        string userScriptsDirectory = Path.Combine(localStateDirectory, "user-scripts");
+        SystemExternalProcessRunner scriptProcessRunner = new();
+        StagedExternalProcessorHost scriptProbeHost = new(new ExternalCombinerToolRegistry([]),
+            AppContext.BaseDirectory, Path.Combine(userScriptsDirectory, "staging"),
+            scriptProcessRunner, []);
+        _userScripts = scriptProbeHost.CreateUserScriptCatalog(userScriptsDirectory, TimeProvider.System,
+            static (_, _) => ValueTask.FromResult(ImmutableArray<UserScriptRule>.Empty));
         CompositionExecution = new CompositionExecutionExperience(
             catalog,
             new ProtectedCompositionDestinationProvider(),
@@ -113,7 +141,17 @@ public sealed partial class CompositionHostServices
             },
               externalEnvironment.IsCurrent,
               new SystemClock(),
-              abMergeAuthoring);
+              abMergeAuthoring,
+              contentInspector,
+              compiler.DynamicCompiler,
+              _userScripts, _userScripts, async cancellationToken =>
+              {
+                  UserScriptInterpreterSettingsResult settings = await _userScripts.ReadInterpreterSettingsAsync(cancellationToken).ConfigureAwait(false);
+                  return settings is UserScriptInterpreterSettingsResult.Ready ready
+                      ? new UserScriptRunner(Path.Combine(userScriptsDirectory, "staging"), scriptProcessRunner, ready.Settings)
+                      : throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.settings-unavailable",
+                          "Script interpreter settings are unavailable.")]);
+              });
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
     }
@@ -145,14 +183,7 @@ public sealed partial class CompositionHostServices
         CreateCanonicalCapabilityCatalogSource(
             Func<CanonicalCapabilityPolicySnapshot>? loadPolicy = null)
     {
-        return new CanonicalCapabilityCatalogSource(
-            loadPolicy ?? BuiltInCanonicalCapabilityPolicy.Load,
-            CanonicalDynamicRouteInventory.IsDynamic,
-            CanonicalCompiledRouteInventory.Resolve,
-            CanonicalDynamicRouteInventory.CreateResolver,
-            CanonicalCapabilityDisclosureInventory.Create,
-            CanonicalFullImageMetadataInventory.Create,
-            BuiltInV2BundlePreload.Run);
+        return CreateCanonicalCapabilityCatalogSource(CreateBuiltInFirmwareSource(), loadPolicy);
     }
 
     /// <summary>Creates one isolated host graph over the current user's local-state folder.</summary>
@@ -165,7 +196,7 @@ public sealed partial class CompositionHostServices
     /// <param name="localStateDirectory">Fully qualified directory for this host's per-user local-state files.</param>
     public static CompositionHostServices Create(string localStateDirectory)
     {
-        return Create(BuiltInCanonicalCapabilityPolicy.Load, localStateDirectory);
+        return CreateWithPolicy(loadPolicy: null, localStateDirectory);
     }
 
     internal static CompositionHostServices Create(
@@ -180,13 +211,7 @@ public sealed partial class CompositionHostServices
         string localStateDirectory)
     {
         ArgumentNullException.ThrowIfNull(loadPolicy);
-        ArgumentException.ThrowIfNullOrWhiteSpace(localStateDirectory);
-        var files = new LocalFileStore();
-        var session = new ToolchainRuntimeConfigurationSession(
-            new ToolchainRuntimeConfigurationStorage(files, Path.Combine(localStateDirectory, ToolchainRuntimeFileName)),
-            new ToolchainRuntimeCandidateInspector(files, RuntimeTrustProbeProcess.CreateDefault()));
-        return Create(new ExternalProcessorEnvironmentLoader(session), loadPolicy, localStateDirectory,
-            localFiles: files, toolchainConfiguration: session);
+        return CreateWithPolicy(loadPolicy, localStateDirectory);
     }
 
     internal static CompositionHostServices Create(
@@ -196,14 +221,16 @@ public sealed partial class CompositionHostServices
         Func<FirmwareFamilyResolutionDefinition>? loadConfigurationFamily = null,
         string? configurationPath = null,
         ILocalFileStore? localFiles = null,
-        IToolchainRuntimeConfigurationSession? toolchainConfiguration = null)
+        IToolchainRuntimeConfigurationSession? toolchainConfiguration = null,
+        IBuiltInFirmwareSource? builtInFirmwareSource = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(localStateDirectory);
-        var catalog = new CanonicalCapabilityCatalog(
-            CreateCanonicalCapabilityCatalogSource(loadPolicy));
-        var compiler = new CanonicalCapabilityCompilerAdapter(
+        builtInFirmwareSource ??= CreateBuiltInFirmwareSource();
+        CanonicalCapabilityCatalog catalog = new(
+            CreateCanonicalCapabilityCatalogSource(builtInFirmwareSource, loadPolicy));
+        CanonicalCapabilityCompilerAdapter compiler = new(
             catalog,
-            new BuiltInV2DynamicCompilationAdapter());
+            () => builtInFirmwareSource.CreateDynamicCompiler().Require());
         return new CompositionHostServices(
             catalog,
             compiler,
@@ -212,6 +239,7 @@ public sealed partial class CompositionHostServices
             localStateDirectory,
             loadConfigurationFamily,
             configurationPath,
+            builtInFirmwareSource,
             localFiles,
             toolchainConfiguration);
     }
@@ -278,7 +306,7 @@ public sealed partial class CompositionHostServices
     /// <summary>Gets the focused AB Merge authoring owner.</summary>
     public IAbMergeAuthoring AbMergeAuthoring { get; }
 
-    /// <summary>Gets the focused General Merge and Replace authoring owner.</summary>
+    /// <summary>Gets the focused General Merge authoring owner.</summary>
     public IGeneralAuthoring GeneralAuthoring { get; }
 
     /// <summary>Gets the focused CtrlRAM Replace authoring owner.</summary>
@@ -298,6 +326,15 @@ public sealed partial class CompositionHostServices
 
     /// <summary>Gets the bounded local-file adapter.</summary>
     public ILocalFileStore LocalFiles { get; }
+
+    /// <summary>Gets the dormant script catalog over this host's local-state directory.</summary>
+    public IUserScriptCatalog UserScriptCatalog => _userScripts;
+
+    /// <summary>Prepares the same catalog for one Customized Merge Build without executing scripts.</summary>
+    public IUserScriptRunPreparation UserScriptRunPreparation => _userScripts;
+
+    /// <summary>Gets language-level settings backed by the same catalog and revision.</summary>
+    public IUserScriptInterpreterSettingsRepository UserScriptInterpreterSettings => _userScripts;
 
     /// <summary>Creates a stateless adapter for startup work that precedes host composition.</summary>
     public static ILocalFileStore CreateLocalFileStore()
@@ -337,23 +374,28 @@ public sealed partial class CompositionHostServices
         ManagedAppVersion version = ManagedAppVersion.Parse(applicationVersion);
         string root = managedRoot ?? ManagedInstallationLayout.ResolveManagedRoot(AppContext.BaseDirectory);
         string exactStatePath = statePath ?? JsonVersionManagerStateStore.GetDefaultPath();
-        IUpdateSourceRegistry[] registries =
-        [.. updateSourceRegistryPaths.Select(static path => string.IsNullOrWhiteSpace(path)
-            ? new FileSystemUpdateSourceRegistry(path)
-            : UpdateSourceRegistryAdapterFactory.Create(path))];
-        IUpdateSourceRegistry? sourceRegistry = registries.Length switch
-        {
-            0 => null,
-            _ => new ReplicatedUpdateSourceRegistry(registries),
-        };
-        return new VersionManagementExperience(
+        return CoreExperienceDependencies.CreateExperience(
             version,
             root,
             new JsonVersionManagerStateStore(exactStatePath),
             new FileSystemUpdateCatalogSource(),
             new FileSystemManagedVersionRepository(),
             new JsonLauncherMutationFence(exactStatePath),
-            sourceRegistry);
+            CreateUpdateSourceRegistry(updateSourceRegistryPaths));
+    }
+
+    /// <summary>Wraps every Registry locator, even a single one, in the bounded replicated reader.</summary>
+    internal static IUpdateSourceRegistry? CreateUpdateSourceRegistry(IReadOnlyList<string> updateSourceRegistryPaths)
+    {
+        IUpdateSourceRegistry[] registries =
+        [.. updateSourceRegistryPaths.Select(static path => string.IsNullOrWhiteSpace(path)
+            ? new FileSystemUpdateSourceRegistry(path)
+            : UpdateSourceRegistryAdapterFactory.Create(path))];
+        return registries.Length switch
+        {
+            0 => null,
+            _ => new ReplicatedUpdateSourceRegistry(registries),
+        };
     }
 
     /// <summary>Creates the inherited one-use app-side ready signal.</summary>
@@ -430,7 +472,7 @@ public sealed partial class CompositionHostServices
         InheritedManagedProcessLifetimeOutcome lifetimeOutcome)
     {
         return lifetimeOutcome == InheritedManagedProcessLifetimeOutcome.Captured
-            ? InheritedManagedBootstrapIdentityContext.CaptureAndClear()
+            ? InheritedManagedProcessLifetime.CaptureBootstrapIdentity()
             : null;
     }
 
@@ -445,7 +487,7 @@ public sealed partial class CompositionHostServices
             ExternalEnvironment,
             new SystemRuntimeProbe(),
             new SystemClock(),
-            admissionStatus: BuiltInProfileAdmissionStatus.Instance);
+            admissionStatus: FirmwareAdmissionStatus);
     }
 
     /// <summary>Creates the privacy-filtered local diagnostic JSON exporter.</summary>

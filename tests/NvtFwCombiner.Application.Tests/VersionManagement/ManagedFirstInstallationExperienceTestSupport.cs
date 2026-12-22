@@ -1,6 +1,40 @@
+using Nvt.Core.Launcher.Setup;
 using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Persistence;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using UpdateCatalogSnapshot = Nvt.Core.Launcher.Integration.UpdateCatalogSnapshot;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using VerifiedUpdateCandidate = Nvt.Core.Launcher.Contracts.VerifiedUpdateCandidate;
+using CoreWriter = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using IImmutableBootstrapLeaseHandoff = Nvt.Core.Launcher.Transport.IImmutableBootstrapLeaseHandoff;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
+using IManagedDistributionPayloadSource = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadSource;
+using IManagedInstallationRootProbe = Nvt.Core.Launcher.Setup.IManagedInstallationRootProbe;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapAdmissionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionResult;
+using ImmutableBootstrapCompletionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionOutcome;
+using ImmutableBootstrapCompletionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionResult;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
+using ImmutableBootstrapStartIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartIssue;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
+using ManagedDistributionPayloadCaptureResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadCaptureResult;
+using ManagedDistributionPayloadEntryAdmissionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadEntryAdmissionResult;
+using ManagedDistributionPayloadIdentity = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIdentity;
+using ManagedDistributionPayloadInspectionResult = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadInspectionResult;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedInstallationRootObservation = Nvt.Core.Launcher.Setup.ManagedInstallationRootObservation;
+using ManagedInstallationRootStatus = Nvt.Core.Launcher.Setup.ManagedInstallationRootStatus;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -11,20 +45,20 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     internal const string HashB =
         "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-    internal static readonly ManagedImmutableBootstrapIdentity Bootstrap = new(
-        "NvtFwCombiner.Bootstrap.exe",
-        1024,
-        HashB);
+    internal static readonly ManagedImmutableBootstrapIdentity Bootstrap =
+        ManagedImmutableBootstrapIdentity.Create(
+            NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.Product,
+            "NvtFwCombiner.Bootstrap.exe",
+            1024,
+            HashB);
 
     internal static ManagedFirstInstallationExperience Create(
-        IVersionManagerStateStore state,
+        SequencedStateStore state,
         IManagedInstallationRootProbe roots,
         IManagedDistributionPayloadSource payload,
         IFreshInstallationCandidateSource source,
         IManagedFirstInstallationRootMaterializer materializer,
         IImmutableBootstrapLeaseHandoff handoff,
-        TimeSpan? admissionOperationCutoff = null,
-        TimeSpan? completionOperationCutoff = null,
         TimeProvider? timeProvider = null)
     {
         return new(
@@ -35,14 +69,14 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             source,
             materializer,
             handoff,
-            admissionOperationCutoff,
-            completionOperationCutoff,
-            timeProvider);
+            timeProvider,
+            state.AcquireCoreWriterAsync);
     }
 
     internal static ManagedDistributionPayloadIdentity PayloadIdentity()
     {
         return new(
+            NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.MaximumSetupDescriptorBytes,
             ManagedAppVersion.Parse("1.0.4"),
             new string('c', 40),
             2048,
@@ -69,7 +103,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
                 "Release 1.0.4")]);
         UpdateCatalogVersionSnapshot package = Assert.IsType<UpdateCatalogSnapshot>(
             UpdateCatalogValidator.Validate(document).Snapshot).Versions[0];
-        var identity = new FreshInstallationCandidateIdentity(
+        FreshInstallationCandidateIdentity identity = new(
+            VersionManagementCoreLimits.Value.MaximumRegistryIdCharacters,
             "nvt-fw-combiner-production",
             1,
             HashA,
@@ -78,8 +113,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             HashB,
             Path.Combine(sourceRoot, "update-catalog.v1.json"),
             sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
+            FreshInstallationSourceStatus.Latest,
+            package.PackagePath.Value!,
             package.PackageSize,
             package.PackageSha256,
             package.ReleaseManifestSha256);
@@ -127,50 +162,75 @@ internal static class ManagedFirstInstallationExperienceTestSupport
 
     internal static string StatePath()
     {
-        return Path.Combine(Root("state"), "version-manager.v1.json");
+        return ExperienceLeaseWorkspace.Workspace.PathFor("first-installation.json");
     }
 
     internal sealed class SequencedStateStore(params VersionManagerStateLoadResult[] loads)
         : IVersionManagerStateStore
     {
         private int _loadIndex;
-        internal bool LeaseActive { get; private set; }
+        private CoreWriter? _writer;
+        private readonly List<string> _events = [];
+
+        internal bool LeaseActive
+        {
+            get
+            {
+                if (_writer is null || _writer.HoldsStatePath(StatePath()))
+                {
+                    return _writer is not null;
+                }
+                _events.Add($"writer-release:{LeaseCount}");
+                _writer = null;
+                return false;
+            }
+        }
         internal VersionManagerWriteLeaseIssue LeaseIssue { get; set; }
+        internal Action? BeforeFinalization { get; set; }
         internal VersionManagerWriteLeaseIssue SecondLeaseIssue { get; set; }
         internal int LeaseCount { get; private set; }
         internal int LeaseAttemptCount { get; private set; }
         internal int LoadCount { get; private set; }
         internal int SaveCount { get; private set; }
-        internal List<string> Events { get; } = [];
-
-        [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification =
-            "Ownership transfers into the returned write-lease result and the coordinator disposes it.")]
-        public ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
-            TimeSpan waitTimeout,
-            CancellationToken cancellationToken)
+        internal List<string> Events
         {
+            get
+            {
+                _ = LeaseActive;
+                return _events;
+            }
+        }
+
+        public ValueTask<VersionManagerWriteLeaseResult> TryAcquireWriteLeaseAsync(
+            TimeSpan waitTimeout, CancellationToken cancellationToken)
+        {
+            throw new InvalidOperationException("Setup acquires the real Core writer through its adapter seam.");
+        }
+
+        internal async ValueTask<CoreWriter> AcquireCoreWriterAsync(
+            TimeSpan waitTimeout, CancellationToken cancellationToken)
+        {
+            Assert.False(LeaseActive);
+            if (++LeaseAttemptCount == 2)
+            {
+                BeforeFinalization?.Invoke();
+            }
             cancellationToken.ThrowIfCancellationRequested();
-            LeaseAttemptCount++;
             VersionManagerWriteLeaseIssue issue = LeaseAttemptCount == 2 &&
                 SecondLeaseIssue != VersionManagerWriteLeaseIssue.None
                     ? SecondLeaseIssue
                     : LeaseIssue;
             if (issue != VersionManagerWriteLeaseIssue.None)
             {
-                return ValueTask.FromResult(new VersionManagerWriteLeaseResult(issue, null));
+                return new(issue);
             }
-            Assert.False(LeaseActive);
-            LeaseActive = true;
+            CoreWriter writer = await Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.TryAcquireAsync(
+                StatePath(), waitTimeout, cancellationToken);
+            Assert.True(writer.IsAcquired);
+            _writer = writer;
             LeaseCount++;
-            int leaseNumber = LeaseCount;
-            Events.Add($"writer-acquire:{leaseNumber}");
-            return ValueTask.FromResult(new VersionManagerWriteLeaseResult(
-                VersionManagerWriteLeaseIssue.None,
-                new ActionLease(() =>
-                {
-                    LeaseActive = false;
-                    Events.Add($"writer-release:{leaseNumber}");
-                })));
+            _events.Add($"writer-acquire:{LeaseCount}");
+            return writer;
         }
 
         public ValueTask<VersionManagerStateLoadResult> LoadAsync(CancellationToken cancellationToken)
@@ -185,14 +245,6 @@ internal static class ManagedFirstInstallationExperienceTestSupport
         {
             SaveCount++;
             throw new InvalidOperationException("Setup must not write per-user version state.");
-        }
-    }
-
-    internal sealed class ActionLease(Action release) : IDisposable
-    {
-        public void Dispose()
-        {
-            release();
         }
     }
 
@@ -261,6 +313,7 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             Assert.Equal(identity, expected);
             ManagedDistributionPayloadIdentity capturedIdentity = ReturnMismatchedCapture
                 ? new(
+                    NvtFwCombiner.Infrastructure.VersionManagement.CoreExperienceTranslation.MaximumSetupDescriptorBytes,
                     identity.LauncherVersion,
                     new string('d', 40),
                     identity.LauncherSize,
@@ -657,7 +710,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             ManagedFirstInstallationMaterializationIssue.None,
         ImmutableBootstrapAdmissionOutcome admissionOutcome =
             ImmutableBootstrapAdmissionOutcome.Admitted,
-        VersionManagerStateLoadResult? finalState = null)
+        VersionManagerStateLoadResult? finalState = null,
+        TimeProvider? timeProvider = null)
     {
         string root = Root($"install-{Guid.NewGuid():N}");
         FreshInstallationCandidate candidate = Candidate();
@@ -678,7 +732,8 @@ internal static class ManagedFirstInstallationExperienceTestSupport
             payload,
             source,
             materializer,
-            handoff);
+            handoff,
+            timeProvider: timeProvider);
         ManagedFirstInstallationPlanResult prepared = await experience.PrepareAsync(
             root,
             TestContext.Current.CancellationToken);

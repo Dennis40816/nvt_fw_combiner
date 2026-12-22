@@ -1,11 +1,15 @@
 # Profile Bundle Package Trust Index v1
 
+Migration: [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces built-in
+source custody only after the production switch. This contract and all old
+checks stay in force for old callers until the separate delete PR.
+
 Status: normative `0.10.x` runtime and packaging contract.
 
 Normative schema:
 [`profile-bundle-package-trust-index-v1.schema.json`](profile-bundle-package-trust-index-v1.schema.json).
 The checked-in built-in instance is
-[`../../profiles/built-in/package-trust-index.json`](../../profiles/built-in/package-trust-index.json).
+[`../../profiles/built-in/package-trust-index.json`](https://github.com/Dennis40816/nvt_fw_combiner/blob/ff7b541191906e642c9a391ee4b2919918a64fb6/profiles/built-in/package-trust-index.json).
 
 ## Purpose and authority
 
@@ -50,7 +54,7 @@ being shipped or listed.
 ## Runtime registration
 
 Every registration contains an exact `workflowId`, `icId`, `profileId`, and
-`profileVersion`. `general-merge` additionally requires `familyId`.
+`profileVersion`. `customized-merge` additionally requires `familyId`.
 `ctrlram-replace` additionally requires the reviewed postbuild processor and
 closed branch token. A CtrlRAM registration whose same-IC Standard profile
 declares report-classification metadata must additionally declare the exact
@@ -195,13 +199,12 @@ explicit source authority described above. It adds no firmware relationships,
 execution support, or runtime registrations. The current built-in candidate uses
 schema `1.5`; applicable external owner attestation remains required before integration.
 
-Schema `1.5` retires DP Replace runtime admission. The active workflow set is
-exactly `standard-merge`, `ab-merge`, `ctrlram-replace`, `general-merge`, and
-`general-replace`; old schema `1.4`, `dp-replace`, and unknown registrations
-are rejected by both runtime loading and build materialization. The built-in
-index `1.1.10.3` admits 24 bundles and 54 runtime registrations. Its eight
+The active workflow set for schema `1.5` is `standard-merge`, `ab-merge`,
+`ctrlram-replace` and `customized-merge`. Runtime loading and build materialization
+reject schema `1.4` and registrations outside this set. The earlier built-in
+index `1.1.10.3` admitted 24 bundles and 54 runtime registrations. Its eight
 metadata-provider admissions and one family-disclosure admission remain
-unchanged. Retirement removes five manifests and ten profiles, while all
-surviving bundle, family, profile and manifest bytes retain their existing pins.
+unchanged. DP retirement removed five manifests and ten profiles. The current
+catalog also removes one NT51926 registration and rebinds the affected bundle.
 Shared full-image metadata and Perfect disclosure retain their independent
 provider authority and do not require a DP runtime registration.

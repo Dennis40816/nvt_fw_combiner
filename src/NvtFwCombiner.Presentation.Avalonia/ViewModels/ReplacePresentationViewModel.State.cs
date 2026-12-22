@@ -9,13 +9,10 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class ReplacePresentationViewModel
 {
     private const string CtrlRamReplaceMode = ExperienceIds.CtrlRamReplace;
-    private const string GeneralReplaceMode = ExperienceIds.GeneralReplace;
     private readonly AuthoringSessionState _ctrlRamReplaceSession = new(ExperienceIds.CtrlRamReplace);
-    private readonly AuthoringSessionState _generalReplaceSession = new(ExperienceIds.GeneralReplace);
     private readonly Dictionary<string, WorkflowRunState> _runStates = new(StringComparer.Ordinal)
     {
         [CtrlRamReplaceMode] = new(),
-        [GeneralReplaceMode] = new(),
     };
 
     internal IEnumerable<WorkflowRunState> RunStates => _runStates.Values;
@@ -37,7 +34,6 @@ internal sealed partial class ReplacePresentationViewModel
         AuthoringSessionState? session = mode switch
         {
             CtrlRamReplaceMode => _ctrlRamReplaceSession,
-            GeneralReplaceMode => _generalReplaceSession,
             _ => null,
         };
         ActiveSessionSnapshot? snapshot = session?.CurrentSnapshot;
@@ -49,7 +45,6 @@ internal sealed partial class ReplacePresentationViewModel
                 build ? AuthoringDerivedResultKind.Build : AuthoringDerivedResultKind.Preview));
     }
 
-    private int _generalReplaceMappingCounter;
     private string _selectedReplaceMode = CtrlRamReplaceMode;
     private string? _catalogReconciliationPreviousMode;
 
@@ -62,11 +57,11 @@ internal sealed partial class ReplacePresentationViewModel
                     _stateBindings.IsWorkflowAuthorable(SelectedIc, mode)),
             ]);
 
-    public IReadOnlyList<string> VisibleReplaceModeChoices => WorkflowModeDisplayConverters.GetVisibleChoices(ReplaceModeChoices);
-
     public PlanningCardText ReplacePreview => Text.ReplacePreview;
 
-    /// <summary>Gets the independent General Replace base firmware slot.</summary>
+    internal WindowPublicationLease? WindowPublication { get; set; }
+
+    /// <summary>Gets the CtrlRAM Replace base firmware slot.</summary>
     public FirmwareSlotViewModel ReplaceBaseSlot { get; } = new(
         CompositionSlotIds.ReplaceBase,
         "Reference firmware",
@@ -76,62 +71,21 @@ internal sealed partial class ReplacePresentationViewModel
 
     public ObservableCollection<FirmwareSlotViewModel> ReplaceSlots { get; } = [];
 
+    public ObservableCollection<FirmwareSlotViewModel> ReplaceLayoutSlots { get; } = [];
+
     public ObservableCollection<FirmwareSlotGroupViewModel> ReplaceSlotGroups { get; } = [];
 
     public ObservableCollection<CtrlRamRegionViewModel> CtrlRamRegions { get; } = [];
 
-    public ResettableObservableCollection<MemoryCoverageSegmentViewModel> ReplaceCoverageSegments { get; } = [];
+    public OutputLayoutPresentationViewModel OutputLayout { get; } = new();
 
-    public ObservableCollection<MemoryCoverageGroupViewModel> ReplaceCoverageGroups { get; } = [];
+    internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> ReplaceCoverageSegments { get; } = [];
 
-    public ResettableObservableCollection<MemoryCoverageSegmentViewModel> CtrlRamOverview { get; } = [];
-    public ObservableCollection<MemoryFocusLaneViewModel> CtrlRamFocusLanes { get; } = [];
-    public bool HasCtrlRamFocusLayout => IsCtrlRamReplaceModeSelected && (CtrlRamFocusLanes.Count > 0 || HasCtrlRamBankView);
-    public string CtrlRamCapacityLabel => CtrlRamOverview.Count == 0 ? string.Empty :
-        FormattableString.Invariant($"{CtrlRamOverview.Sum(static section => section.BarWidth) / 1024:0.###} KiB");
-    public IReadOnlyList<MemoryFocusPositionViewModel> CtrlRamPositions => MemoryFocusLaneViewModel.CreatePositions(
-        CtrlRamFocusLanes, (long)CtrlRamOverview.Sum(static section => section.BarWidth),
-        CtrlRamOverview.FirstOrDefault()?.RangeStart ?? 0);
-    public string ReplaceStartAddress => MemoryCoverageBarProjection.OuterAddresses(ReplaceCoverageSegments).Start;
-    public string ReplaceEndAddress => MemoryCoverageBarProjection.OuterAddresses(ReplaceCoverageSegments).End;
-    public string CtrlRamEndAddress => MemoryCoverageBarProjection.OuterAddresses(CtrlRamOverview).End;
-    public string CtrlRamStartAddress => MemoryCoverageBarProjection.OuterAddresses(CtrlRamOverview).Start;
-    public string CtrlRamSharedInputHint => Text.FormatMemorySharedInputHint(string.Join(" / ",
-        CtrlRamFocusLanes.SelectMany(static lane => lane.Ranges)
-            .Where(static range => range.IsSelectedForWrite && range.SourceSlotId is not null)
-            .GroupBy(static range => range.SourceSlotId)
-            .Where(static group => group.Select(static range => range.RegionGroup).Distinct().Count() > 1)
-            .Select(static group => ShellTextResources.GetMemoryFocusLabel(group.First().CtrlRamRegionRole)).Distinct()));
+    internal ResettableObservableCollection<MemoryCoverageSegmentViewModel> CtrlRamOverview { get; } = [];
 
-    public IReadOnlyList<MemoryCoverageLogicalItemViewModel> ReplaceSelectedCoverageItems =>
-    [
-        .. ReplaceCoverageGroups
-            .Where(static group => !group.IsBaseFirmwareGroup)
-            .SelectMany(static group => group.Items),
-    ];
+    internal ObservableCollection<MemoryMapRowViewModel> ReplaceMemoryRows { get; } = [];
 
-    public IReadOnlyList<MemoryCoverageLogicalItemViewModel> ReplaceBaseCoverageItems =>
-    [
-        .. ReplaceCoverageGroups
-            .Where(static group => group.IsBaseFirmwareGroup)
-            .SelectMany(static group => group.Items),
-    ];
-
-    public MemoryCoverageGroupViewModel? ReplaceBaseCoverageGroup =>
-        ReplaceCoverageGroups.FirstOrDefault(static group => group.IsBaseFirmwareGroup);
-
-    public bool HasReplaceBaseCoverage => ReplaceBaseCoverageItems.Count > 0;
-
-    public string ReplaceSelectedCoverageSummary =>
-        Text.FormatSelectedCtrlRamCoverageSummary(ReplaceSelectedCoverageItems.Count);
-
-    public string ReplaceBaseCoverageSummary => Text.FormatBaseFirmwareCoverageSummary();
-
-    public ObservableCollection<MemoryMapRowViewModel> ReplaceMemoryRows { get; } = [];
-
-    public ObservableCollection<GeneralReplaceMappingViewModel> GeneralReplaceMappings { get; } = [];
-
-    public string ReplaceMemoryRangeLabel { get; private set; } = string.Empty;
+    internal string ReplaceMemoryRangeLabel { get; private set; } = string.Empty;
 
     public string SelectedReplaceMode
     {
@@ -144,7 +98,6 @@ internal sealed partial class ReplacePresentationViewModel
             SelectedReplaceMode switch
             {
                 CtrlRamReplaceMode => _ctrlRamReplaceSession.CurrentSnapshot,
-                GeneralReplaceMode => _generalReplaceSession.CurrentSnapshot,
                 _ => null,
             },
             $"{SelectedIc.ToLowerInvariant()}-{SelectedReplaceMode}.bin")
@@ -173,27 +126,21 @@ internal sealed partial class ReplacePresentationViewModel
         ActiveSessionSnapshot? session,
         string fallback)
     {
-        return session?.HasCurrentInputInspection == true
-            ? _compositionServices.OutputNaming.ResolveAcceptedOutput(session).OutputName.FileName
-            : session?.ExactCapability?.CompiledComposition.V2Details
-                .OutputNamingRequirement.FileNameTemplate ?? fallback;
+        // An inspection-only session cannot name an output.
+        return FirmwareInspectionProjection.IsInputInspectionOnly(session) ? fallback
+            : session?.HasCurrentInputInspection == true
+                ? _compositionServices.OutputNaming.ResolveAcceptedOutput(session).OutputName.FileName
+                : session?.ExactCapability?.CompiledComposition.V2Details
+                    .OutputNamingRequirement.FileNameTemplate ?? fallback;
     }
 
     public bool IsCtrlRamReplaceModeSelected => IsSelectedReplaceModeSupported &&
         string.Equals(SelectedReplaceMode, CtrlRamReplaceMode, StringComparison.Ordinal);
 
-    public bool IsGeneralReplaceModeSelected => IsSelectedReplaceModeSupported &&
-        string.Equals(SelectedReplaceMode, GeneralReplaceMode, StringComparison.Ordinal);
-
-    public bool IsStructuredReplaceModeSelected => IsSelectedReplaceModeSupported &&
-        !string.Equals(SelectedReplaceMode, GeneralReplaceMode, StringComparison.Ordinal);
+    public bool IsStructuredReplaceModeSelected => IsSelectedReplaceModeSupported;
 
     public bool IsNonCtrlRamStructuredReplaceModeSelected => IsStructuredReplaceModeSelected &&
         !IsCtrlRamReplaceModeSelected;
-
-    public bool IsReplaceCoverageGrouped => IsCtrlRamReplaceModeSelected && ReplaceCoverageGroups.Count > 0;
-
-    public bool IsReplaceCoverageFlat => !IsReplaceCoverageGrouped;
 
     public string SelectedReplaceModeDescription => Text.GetReplaceModeDescription(SelectedReplaceMode);
 
@@ -202,60 +149,57 @@ internal sealed partial class ReplacePresentationViewModel
     /// null when no IC is selected.
     /// </summary>
     public CapabilityWorkflowReadiness? SelectedReplaceWorkflowReadiness =>
-        HasSelectedIc
+        HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedReplaceMode)
             ? SelectedReplaceMode == CtrlRamReplaceMode && IsAbCtrlRamReference
                 ? AbCtrlRamReadiness
-                : _compositionServices.Capabilities.GetReplaceWorkflowReadiness(SelectedIc, SelectedReplaceMode)
+                : _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedReplaceMode,
+                    (SelectedReplaceMode == CtrlRamReplaceMode ? _ctrlRamReplaceSession : null)
+                        ?.CurrentSnapshot?.SelectedRouteId)
             : null;
 
+    public bool IsSelectedReplaceUnverified => VerificationText.IsUnverified(SelectedReplaceWorkflowReadiness);
+
+    public string OutputVerificationNotice => VerificationText.OutputNotice(Text, SelectedReplaceWorkflowReadiness);
+
+    /// <summary>Shares the typed evidence projection with the Merge header.</summary>
+    public WorkflowEvidenceBadge ModeEvidence => WorkflowEvidenceBadge.From(SelectedReplaceWorkflowReadiness, Text);
     /// <summary>Localized evidence badge for the selected Replace workflow.</summary>
     public string SelectedReplaceModeEvidenceLabel =>
-        SelectedReplaceWorkflowReadiness is { } readiness
-            ? Text.GetWorkflowEvidenceLabel(readiness)
-            : string.Empty;
+        ModeEvidence.Label;
 
     /// <summary>Localized evidence reason and opening condition for the selected Replace workflow.</summary>
     public string SelectedReplaceModeEvidenceTooltip =>
-        SelectedReplaceWorkflowReadiness is { } readiness
-            ? Text.GetWorkflowEvidenceTooltip(readiness)
-            : string.Empty;
+        ModeEvidence.Tooltip;
 
     /// <summary>True when selected Replace has golden parity evidence.</summary>
     public bool IsSelectedReplaceModeGoldenVerified =>
-        SelectedReplaceWorkflowReadiness?.HasReviewedEvidence == true;
+        ModeEvidence.IsGoldenVerified;
 
     /// <summary>True when selected Replace is available with evidence still open.</summary>
     public bool IsSelectedReplaceModeEvidenceGated =>
-        SelectedReplaceWorkflowReadiness?.IsEvidencePending == true;
+        ModeEvidence.IsReview;
 
+    /// <summary>True when selected Replace has no available contract.</summary>
     public bool IsSelectedReplaceModeUnavailable =>
-        SelectedReplaceWorkflowReadiness is { IsAvailable: false };
+        ModeEvidence.IsUnavailable;
 
     public WorkflowInspectionLifecycle Inspection => InspectionLifecycles[SelectedReplaceMode];
     internal WorkflowInspectionSet InspectionLifecycles { get; }
 
     public bool CanBuildReplace => CanRunReplace() &&
-        (!IsCtrlRamReplaceModeSelected || HasCurrentCtrlRamActionReadiness(build: true)) &&
-        (!IsGeneralReplaceModeSelected || _generalReplaceActionReadiness?.Build.IsAvailable == true);
+        (!IsCtrlRamReplaceModeSelected || HasCurrentCtrlRamActionReadiness(build: true));
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
     public CapabilityActionAvailability BuildAvailability => SelectedReplaceMode switch
     {
-        CtrlRamReplaceMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        "" => CapabilityActionReadinessResolver.ResolveWorkflowSelectionPending(),
+        CtrlRamReplaceMode => CapabilityActionReadinessResolver.ResolveBuildAvailability(
             _ctrlRamReplaceSession.CurrentSnapshot,
             CtrlRamReplaceMode,
             _ctrlRamActionReadiness),
-        GeneralReplaceMode => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            _generalReplaceSession.CurrentSnapshot,
-            GeneralReplaceMode,
-            _generalReplaceActionReadiness),
-        _ => ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
-            null,
-            SelectedReplaceMode),
+        _ => CapabilityActionReadinessResolver.ResolveBuildAvailability(null, SelectedReplaceMode),
     };
-
-    public IRelayCommand AddGeneralReplaceMappingCommand { get; }
 
     public IAsyncRelayCommand PreviewReplaceCommand { get; }
 
@@ -280,6 +224,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     private bool IsSelectedReplaceModeSupported =>
         HasSelectedIc &&
+        !string.IsNullOrWhiteSpace(SelectedReplaceMode) &&
         _stateBindings.IsWorkflowAuthorable(SelectedIc, SelectedReplaceMode);
 
     private Task RunCompositionAsync(
@@ -308,19 +253,10 @@ internal sealed partial class ReplacePresentationViewModel
         PublishAcceptedModeContext();
     }
 
-    internal void SelectReplaceMode(string mode)
-    {
-        if (ReplaceModeChoices.Contains(mode, StringComparer.Ordinal))
-        {
-            SelectedReplaceMode = mode;
-        }
-    }
-
     internal bool StageAuthorableModeForCatalogReconciliation(
         Func<string, bool> isAuthorable)
     {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        string nextMode = ResolveAuthorableModeForCatalogReconciliation(isAuthorable);
+        string nextMode = WorkflowSelectorProjection.Mode(ShellPage.Replace, _selectedReplaceMode, isAuthorable);
         if (string.Equals(_selectedReplaceMode, nextMode, StringComparison.Ordinal))
         {
             return false;
@@ -329,17 +265,6 @@ internal sealed partial class ReplacePresentationViewModel
         _catalogReconciliationPreviousMode = _selectedReplaceMode;
         _selectedReplaceMode = nextMode;
         return true;
-    }
-
-    internal string ResolveAuthorableModeForCatalogReconciliation(
-        Func<string, bool> isAuthorable)
-    {
-        ArgumentNullException.ThrowIfNull(isAuthorable);
-        return !string.IsNullOrWhiteSpace(_selectedReplaceMode) &&
-            isAuthorable(_selectedReplaceMode)
-            ? _selectedReplaceMode
-            : WorkflowPageModeCatalog.ForPage(ShellPage.Replace)
-                .FirstOrDefault(isAuthorable) ?? string.Empty;
     }
 
     internal bool StageModeForWorkflowNavigation(string mode, bool isAuthorable)
@@ -399,18 +324,18 @@ internal sealed partial class ReplacePresentationViewModel
         OnPropertyChanged(nameof(SelectedReplaceMode));
         OnPropertyChanged(nameof(Inspection));
         OnPropertyChanged(nameof(IsCtrlRamReplaceModeSelected));
-        OnPropertyChanged(nameof(ShowsGenericCoverageStateLegend));
-        OnPropertyChanged(nameof(IsGeneralReplaceModeSelected));
         OnPropertyChanged(nameof(IsStructuredReplaceModeSelected));
         OnPropertyChanged(nameof(IsNonCtrlRamStructuredReplaceModeSelected));
         if (includeModeChoices)
         {
             OnPropertyChanged(nameof(ReplaceModeChoices));
-            OnPropertyChanged(nameof(VisibleReplaceModeChoices));
         }
         OnPropertyChanged(nameof(ReplacePreview));
         OnPropertyChanged(nameof(SelectedReplaceModeDescription));
         OnPropertyChanged(nameof(SelectedReplaceWorkflowReadiness));
+        OnPropertyChanged(nameof(ModeEvidence));
+        OnPropertyChanged(nameof(IsSelectedReplaceUnverified));
+        OnPropertyChanged(nameof(OutputVerificationNotice));
         OnPropertyChanged(nameof(SelectedReplaceModeEvidenceLabel));
         OnPropertyChanged(nameof(SelectedReplaceModeEvidenceTooltip));
         OnPropertyChanged(nameof(IsSelectedReplaceModeGoldenVerified));

@@ -1,6 +1,15 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Nvt.Core.Launcher.Activation;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -25,21 +34,11 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.True(settings.IsVersionBusy);
         List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
 
-        if (fail)
-        {
-            var failure = new InvalidOperationException("Injected source failure.");
-            experience.Result.SetException(failure);
-            Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => operation));
-            Assert.Equal("saved-source", settings.UpdateSourcePath);
-            Assert.Equal("Offline", settings.SourceStatusText);
-        }
-        else
-        {
-            experience.Result.SetResult(Snapshot("returned-source", VersionSourceStatus.Connected));
-            await operation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            Assert.Equal("returned-source", settings.UpdateSourcePath);
-            Assert.Equal("Connected", settings.SourceStatusText);
-        }
+        VersionManagementSnapshot result = SourceResult(action, fail);
+        experience.Result.SetResult(result);
+        await operation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(result.State!.UpdateSource, settings.UpdateSourcePath);
+        Assert.Equal(fail ? "The update source could not be read.\nAllow read access to the update source." : "Connected", settings.SourceStatusText);
 
         Assert.Equal(
             [(nameof(SettingsViewModel.IsSourceChecking), false, true),
@@ -49,7 +48,7 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.False(settings.IsSourceChecking);
         Assert.False(settings.IsVersionBusy);
         Assert.Equal(action != "Confirm", settings.IsUpdateSourceEditing);
-        Assert.Equal(action == "Confirm" && !fail ? "returned-source" : "candidate-source",
+        Assert.Equal(action == "Confirm" ? result.State.UpdateSource : "candidate-source",
             settings.UpdateSourceDraft);
         Assert.All(experience.Tokens, token => Assert.Equal(CancellationToken.None, token));
         Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
@@ -57,23 +56,21 @@ public sealed class VersionSourceBusyCompletionTests
 
     /// <summary>Revocation drops the late result and busy notifications while a confirmed source still commits.</summary>
     [Theory]
-    [InlineData("Refresh")]
-    [InlineData("Confirm")]
-    [InlineData("Check")]
-    public async Task RevokedCompletionReturnsWithoutPublicationOrCancellingCommit(string action)
+    [InlineData("Refresh", false)]
+    [InlineData("Confirm", false)]
+    [InlineData("Check", false)]
+    [InlineData("Refresh", true)]
+    [InlineData("Confirm", true)]
+    [InlineData("Check", true)]
+    public async Task RevokedCompletionReturnsWithoutPublicationOrCancellingCommit(string action, bool fail)
     {
-        var experience = new HeldSourceExperience();
-        SettingsViewModel settings = CreateSettings(experience);
-        var lease = new WindowPublicationLease();
-        settings.WindowPublication = lease;
-        Task operation = ExecuteAsync(settings, action);
-        Assert.True(settings.IsSourceChecking);
-        Assert.True(settings.IsVersionBusy);
+        (HeldSourceExperience experience, SettingsViewModel settings, WindowPublicationLease lease, Task operation) =
+            StartSourceOperationWithLease(action);
         Assert.Null(experience.CommittedSource);
         List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
 
         lease.Revoke();
-        experience.Result.SetResult(Snapshot("returned-source", VersionSourceStatus.Connected));
+        experience.Result.SetResult(SourceResult(action, fail));
         await operation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Empty(changes);
@@ -81,9 +78,39 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.True(settings.IsVersionBusy);
         Assert.Equal("saved-source", settings.UpdateSourcePath);
         Assert.Equal("candidate-source", settings.UpdateSourceDraft);
-        Assert.Equal("Offline", settings.SourceStatusText);
+        Assert.Equal("The update source could not be reached.\nCheck the connection to the update source.", settings.SourceStatusText);
         Assert.Equal(action == "Confirm" ? "candidate-source" : null, experience.CommittedSource);
         Assert.All(experience.Tokens, token => Assert.Equal(CancellationToken.None, token));
+        Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
+    }
+
+    /// <summary>Permission denial and busy completion wait for resumed publication.</summary>
+    [Theory]
+    [InlineData("Refresh")]
+    [InlineData("Confirm")]
+    [InlineData("Check")]
+    public async Task SourceDenialPublishesOnlyAfterResume(string action)
+    {
+        (HeldSourceExperience experience, SettingsViewModel settings, WindowPublicationLease lease, Task operation) =
+            StartSourceOperationWithLease(action);
+        List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
+
+        lease.Suspend();
+        experience.Result.SetResult(SourceResult(action, fail: true));
+        Assert.False(operation.IsCompleted);
+        Assert.Empty(changes);
+        Assert.True(settings.IsSourceChecking);
+        Assert.True(settings.IsVersionBusy);
+        Assert.Equal("The update source could not be reached.\nCheck the connection to the update source.", settings.SourceStatusText);
+
+        lease.Resume();
+        await operation.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.False(settings.IsSourceChecking);
+        Assert.False(settings.IsVersionBusy);
+        Assert.Equal(action == "Confirm" ? "candidate-source" : "saved-source", settings.UpdateSourcePath);
+        Assert.Equal("candidate-source", settings.UpdateSourceDraft);
+        Assert.Equal("The update source could not be read.\nAllow read access to the update source.", settings.SourceStatusText);
+        Assert.Equal(action == "Confirm" ? "candidate-source" : null, experience.CommittedSource);
         Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
     }
 
@@ -97,13 +124,8 @@ public sealed class VersionSourceBusyCompletionTests
     [InlineData("Check", true)]
     public async Task ClosedPublicationPreservesFailureWithoutClearingFlags(string action, bool revoke)
     {
-        var experience = new HeldSourceExperience();
-        SettingsViewModel settings = CreateSettings(experience);
-        var lease = new WindowPublicationLease();
-        settings.WindowPublication = lease;
-        Task operation = ExecuteAsync(settings, action);
-        Assert.True(settings.IsSourceChecking);
-        Assert.True(settings.IsVersionBusy);
+        (HeldSourceExperience experience, SettingsViewModel settings, WindowPublicationLease lease, Task operation) =
+            StartSourceOperationWithLease(action);
         List<(string? Property, bool Checking, bool Busy)> changes = Observe(settings);
         if (revoke)
         {
@@ -123,7 +145,7 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.True(settings.IsVersionBusy);
         Assert.Equal("saved-source", settings.UpdateSourcePath);
         Assert.Equal("candidate-source", settings.UpdateSourceDraft);
-        Assert.Equal("Offline", settings.SourceStatusText);
+        Assert.Equal("The update source could not be reached.\nCheck the connection to the update source.", settings.SourceStatusText);
         Assert.Null(experience.CommittedSource);
         Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
     }
@@ -157,6 +179,18 @@ public sealed class VersionSourceBusyCompletionTests
         Assert.True(settings.WhenOperationsIdleAsync().IsCompletedSuccessfully);
     }
 
+    private static (HeldSourceExperience, SettingsViewModel, WindowPublicationLease, Task) StartSourceOperationWithLease(string action)
+    {
+        HeldSourceExperience experience = new HeldSourceExperience();
+        SettingsViewModel settings = CreateSettings(experience);
+        WindowPublicationLease lease = new WindowPublicationLease();
+        settings.WindowPublication = lease;
+        Task operation = ExecuteAsync(settings, action);
+        Assert.True(settings.IsSourceChecking);
+        Assert.True(settings.IsVersionBusy);
+        return (experience, settings, lease, operation);
+    }
+
     private static SettingsViewModel CreateSettings(HeldSourceExperience experience)
     {
         SettingsViewModel settings = MainWindow.CreateStartupViewModel(
@@ -184,6 +218,17 @@ public sealed class VersionSourceBusyCompletionTests
         settings.PropertyChanged += (_, args) =>
             changes.Add((args.PropertyName, settings.IsSourceChecking, settings.IsVersionBusy));
         return changes;
+    }
+
+    private static VersionManagementSnapshot SourceResult(string action, bool fail)
+    {
+        if (!fail) { return Snapshot("returned-source", VersionSourceStatus.Connected); }
+        // Confirm saves the source before checking its catalog.
+        string source = action == "Confirm" ? "candidate-source" : "saved-source";
+        return Snapshot(source, VersionSourceStatus.PermissionDenied) with
+        {
+            CatalogIssue = UpdateCatalogLoadIssue.PermissionDenied,
+        };
     }
 
     private static VersionManagementSnapshot Snapshot(string source, VersionSourceStatus status)
