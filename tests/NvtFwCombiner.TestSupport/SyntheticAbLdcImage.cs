@@ -44,15 +44,15 @@ public static class SyntheticAbLdcImage
     }
 
     /// <summary>
-    /// A synthetic LDC with one fill byte per 4 KiB page. A page above <c>0x80000</c> differs from the page
-    /// <c>0x80000</c> below it, so a backup window pasted from the primary source shows.
+    /// A synthetic LDC with one fill byte per 4 KiB page. The pages of the primary windows and of the backup
+    /// windows use disjoint fill values, so a backup window pasted from a primary source shows.
     /// </summary>
     public static byte[] CreateLdc(int length)
     {
         byte[] ldc = new byte[length];
         for (int page = 0; page < ldc.Length; page += 0x1000)
         {
-            ldc.AsSpan(page, Math.Min(0x1000, ldc.Length - page)).Fill(checked((byte)(0x80 | (((page >> 12) + (page >> 19)) & 0x7F))));
+            ldc.AsSpan(page, Math.Min(0x1000, ldc.Length - page)).Fill(checked((byte)(0x80 | (((page >> 12) & 0x7F) ^ (((page >> 19) & 1) << 6)))));
         }
 
         return ldc;
