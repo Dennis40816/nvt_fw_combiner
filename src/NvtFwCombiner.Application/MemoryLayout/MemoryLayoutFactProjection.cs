@@ -163,9 +163,7 @@ internal static class MemoryLayoutFactProjection
             }
             foreach (FirmwareMetadataField field in fields)
             {
-                var sourceRange = new ByteRange(
-                    checked(resolved.LocatorOutcome.ResolvedRange.Range.Start + field.Range.Start),
-                    field.Range.Length);
+                ByteRange sourceRange = field.Range.Rebase(0, resolved.LocatorOutcome.ResolvedRange.Range.Start);
                 IReadOnlyList<ByteRange> outputRanges = findOutputLocations?.Invoke(
                     entry.Definition.SpaceId, sourceRange) ?? [];
                 if (outputRanges.Count == 0)
