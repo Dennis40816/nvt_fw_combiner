@@ -57,6 +57,11 @@ public sealed class CtrlRamBaseInspection
     public (ByteRange PayloadRange, VendorFooterIntent Intent)? VendorFooter { get; }
     /// <summary>Every declared field of that footer, in the stored order, for display; null when the Base has no footer.</summary>
     public VendorFooterParseResult? VendorFooterFields { get; }
+    internal InputVendorFooter? FooterFor(string addressSpaceId)
+    {
+        return addressSpaceId == CompositionAddressSpaceIds.ReferenceBase && VendorFooter is { } footer
+            ? new(ReferenceStamp, footer.Intent, VendorFooterFields, null) : null;
+    }
     /// <summary>Canonical optional field from a unique exact Standard candidate or agreement across all declared map candidates in this capture.</summary>
     public byte? StandardEventBufferFormatVersion { get; }
     /// <summary>TP SVN stamp read through the unique exact Standard plan, or identical across every declared map candidate, from this capture.</summary>

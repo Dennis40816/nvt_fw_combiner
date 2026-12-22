@@ -2,6 +2,7 @@ using System.Globalization;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -188,7 +189,7 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             InputArtifactBinding binding = CreateCompiledBinding(
-                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null);
+                compiledComposition, id, Path.GetFullPath(path), stamp, status.Inspection, sameCompilation);
             AddAcceptedArtifact(artifacts, stamps, binding, bytes);
             bindings.Add(binding);
         }
@@ -340,7 +341,8 @@ internal sealed class AcceptedSessionExecutionInputs
         string addressSpaceId,
         string artifactId,
         FileStamp? acceptedContentStamp = null,
-        AuthoringInputSlotStatus? inspected = null)
+        CompiledInputArtifactInspectionResult? inspected = null,
+        bool sameCompilation = false)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -367,8 +369,9 @@ internal sealed class AcceptedSessionExecutionInputs
                 slot.ArtifactClass,
                 acceptedContentStamp)
             {
-                AcceptedInspection = inspected?.Inspection,
-                InspectedComposition = inspected is null ? null : compiledComposition,
+                AcceptedInspection = sameCompilation ? inspected : null,
+                InspectedComposition = sameCompilation ? compiledComposition : null,
+                PayloadStamp = inspected?.PayloadStamp,
             };
     }
 

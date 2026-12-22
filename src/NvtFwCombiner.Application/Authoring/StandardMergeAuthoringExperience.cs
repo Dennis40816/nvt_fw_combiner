@@ -86,8 +86,8 @@ internal sealed class StandardMergeAuthoringExperience :
         IReadOnlyCollection<string> selectedSlotIds,
         AuthoringRevision authoringRevision)
     {
-        return CreateAuthoringService().ProjectCapturedSelection(
-            icId, authoringRevision, selectedSlotIds, dpBytes);
+        return CreateAuthoringService().ProjectCapturedSelection(icId, authoringRevision, selectedSlotIds,
+            SplitFooter(icId, new(GetCapturedSelectionSlotId(icId), "captured", dpBytes)).Bytes!.Value);
     }
 
     /// <summary>Gets the input slot whose captured bytes select the exact route: the declared map-selection prerequisite, otherwise DP.</summary>
@@ -103,7 +103,12 @@ internal sealed class StandardMergeAuthoringExperience :
         IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
     {
         return CreateAuthoringService(session.OutputFillByte)
-            .PrepareExactSession(icId, session, inputs);
+            .PrepareExactSession(icId, session, [.. inputs.Select(input => SplitFooter(icId, input))]);
+    }
+
+    private CompiledAuthoringSelectedInput SplitFooter(string icId, CompiledAuthoringSelectedInput input)
+    {
+        return input.SplitVendorFooter(_compiler.DynamicCompiler.Value, icId, ExperienceIds.StandardMerge);
     }
 
     internal static AuthoringInputSlotStatus RetainStandardTpSvn(
@@ -142,11 +147,11 @@ internal sealed class StandardMergeAuthoringExperience :
             icId,
             authoringRevision,
             [
-                .. selected.Select(input => new CompiledAuthoringSelectedInput(
+                .. selected.Select(input => SplitFooter(icId, new CompiledAuthoringSelectedInput(
                     input.StandardMergeAddressSpaceId!,
                     input.Path,
                     readFirmwareImage(input.Path) is { } image
-                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null)),
+                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null))),
             ],
             exactCapability);
         return new FirmwareInspectionStatusBatch(

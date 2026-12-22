@@ -265,7 +265,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         ];
         Dictionary<string, ReadOnlyMemory<byte>?> sources = selectedBindings.ToDictionary(
             static binding => binding.AddressSpaceId,
-            binding => selectedBySlotId[binding.SlotId].Bytes,
+            binding => selectedBySlotId[binding.SlotId].SplitSource?.Source ?? selectedBySlotId[binding.SlotId].Bytes,
             StringComparer.Ordinal);
         IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses =
             AuthoringInputSlotInspectionService.InspectBatch(
@@ -276,7 +276,8 @@ public sealed partial class CompiledAuthoringWorkflowService
                     static binding => binding.AddressSpaceId,
                     binding => selectedBySlotId[binding.SlotId].SelectedPathHint,
                     StringComparer.Ordinal),
-                selectedSlotIds, TpPair)
+                selectedSlotIds, TpPair, addressSpaceId => selectedBySlotId[selectedBindings
+                    .Single(binding => binding.AddressSpaceId == addressSpaceId).SlotId].SplitSource?.Footer)
                 .ToDictionary(
                     static pair => pair.Key,
                     pair => _resolver.RetainInputObservations(
