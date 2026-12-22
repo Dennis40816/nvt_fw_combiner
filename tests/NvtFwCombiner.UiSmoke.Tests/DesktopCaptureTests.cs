@@ -294,7 +294,10 @@ public sealed partial class DesktopCaptureTests
         Dictionary<string, byte[]> before = Directory.GetFiles(workspace.Root, "*", SearchOption.AllDirectories)
             .ToDictionary(static path => path, File.ReadAllBytes);
         string destination = workspace.PathFor("out.png");
-        var observedFiles = new PendingReportFiles(services.LocalFiles, report, passThrough: true);
+        // A manual close races the first rendered frame, so the cancel case holds the report read. History is already
+        // restored at that point because the report stage depends on it.
+        bool cancel = outcome == "cancel";
+        var observedFiles = new PendingReportFiles(services.LocalFiles, report, passThrough: !cancel);
         services = ReplaceFiles(services, observedFiles);
         using var window = new MainWindow(
             ParseOptions(["--report", report, "--open-report", "--capture", destination]),
@@ -303,7 +306,8 @@ public sealed partial class DesktopCaptureTests
         if (outcome == "failure") { window.LaunchCoordinator.CaptureSession.ScreenshotCapture = new FaultCapture("encode"); }
         Task closure = WhenClosed(window);
         window.Show();
-        await window.LaunchCoordinator.CaptureSession.CaptureFrameRequested.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await (cancel ? observedFiles.Started.Task : window.LaunchCoordinator.CaptureSession.CaptureFrameRequested)
+            .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
         Assert.Equal("Dark", viewModel.SelectedTheme);
         Assert.True(viewModel.IsReducedMotionEnabled);
         Assert.Equal("Traditional Chinese", viewModel.SelectedLanguage);
