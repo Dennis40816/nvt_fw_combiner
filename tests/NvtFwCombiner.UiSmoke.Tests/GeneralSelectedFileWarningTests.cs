@@ -130,7 +130,7 @@ public sealed partial class GeneralSelectedFileWarningTests
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(original.Identity,
             new(original.Identity, new([])), [], selectedFileIssues: new(original.Identity, [first, second]));
         var projection = new MergeIssueProjection();
-        projection.Publish(snapshot, text);
+        projection.Present(snapshot, text);
         IssueListItem group = Assert.Single(projection.Model!.Issues);
         Assert.Equal(2, group.OccurrenceCount);
         Assert.Contains(group.DetailLines, static line => line.Contains("source.bin", StringComparison.Ordinal));
