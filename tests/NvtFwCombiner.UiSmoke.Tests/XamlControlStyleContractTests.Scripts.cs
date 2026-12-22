@@ -86,12 +86,14 @@ public sealed partial class XamlControlStyleContractTests
     {
         string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string controls = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
-        Assert.Contains("Padding\" Value=\"86,6,12,6", ExtractStyle(styles, "Button.settingsChildItem"), StringComparison.Ordinal);
-        Assert.Contains("BorderThickness\" Value=\"2,0,0,0", ExtractStyle(styles, "Button.settingsChildItem"), StringComparison.Ordinal);
+        Assert.Contains("Padding\" Value=\"78,4,10,4", ExtractStyle(styles, "Button.settingsChildItem"), StringComparison.Ordinal);
+        Assert.DoesNotContain("BorderThickness", ExtractStyle(styles, "Button.settingsChildItem"), StringComparison.Ordinal);
         string selected = ExtractStyle(styles, "Button.settingsChildItem.selected /template/ ContentPresenter#PART_ContentPresenter");
         Assert.Contains("NfcAccentSurfaceBrush", selected, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentBrush", selected, StringComparison.Ordinal);
         Assert.DoesNotContain("BorderThickness", selected, StringComparison.Ordinal);
+        // Rail items and child items draw selection with the same template bar.
+        Assert.Contains("RadioButton.settingsNavItem.selected /template/ Border#PART_SelectionBar, Button.settingsChildItem.selected /template/ Border#PART_SelectionBar",
+            styles, StringComparison.Ordinal);
         Assert.DoesNotContain("configSelected", ReadPresentationFile("Resources/MainWindowPageTemplates.axaml"), StringComparison.Ordinal);
         Assert.DoesNotContain("textAction", ReadPresentationFile("Views/ScriptInterpretersPage.axaml"), StringComparison.Ordinal);
         Assert.Contains("NfcTextSecondaryBrush", ExtractStyle(controls, "TextBlock.settingsGroupLabel"), StringComparison.Ordinal);
