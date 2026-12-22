@@ -266,7 +266,7 @@ public sealed partial class ReportHistoryControlTests
                 $"layoutRounding={issueSummary.UseLayoutRounding}, scale={window.RenderScaling}; " +
                 $"trashBounds={trash.Bounds}, rowBounds={card.Bounds}, contentBounds={rowContent.Bounds}, " +
                 $"contentOrigin={rowContent.TranslatePoint(default, card)}, verticalContent={card.VerticalContentAlignment}.");
-            Assert.Equal(14, Assert.IsType<TrashIcon>(trash.Content).FontSize);
+            Assert.Equal(12, Assert.IsType<TrashIcon>(trash.Content).FontSize);
             string name = Assert.IsType<string>(AutomationProperties.GetName(trash));
             Assert.Contains(chinese ? "刪除" : "Delete", name, StringComparison.Ordinal);
             Assert.Contains(removed.SequenceLabel, name, StringComparison.Ordinal);

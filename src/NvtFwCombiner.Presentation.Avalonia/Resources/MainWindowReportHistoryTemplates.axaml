@@ -27,12 +27,12 @@
             <views:ReportTableText Classes="bodyText" Text="{Binding ResultLabel}" FullText="{Binding ResultDetail}" />
           </Border>
           <views:ReportTableText Grid.Column="4" Classes="bodyText" Text="{Binding Issues}" />
-          <Path Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0" Width="6" Height="10"
-              Data="M1 1L7 7L1 13" Stretch="Uniform" Stroke="{DynamicResource NfcTextStrongBrush}" StrokeThickness="1.5" />
+          <Path Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0" Width="4" Height="8"
+              Data="M1 1L7 7L1 13" Stretch="Uniform" Stroke="{DynamicResource NfcTextStrongBrush}" StrokeThickness="1.6" />
         </Grid>
       </Button>
       <Button Classes="semanticAction iconButton danger slotClearAction"
-          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,40,0"
+          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,39,0"
           Command="{ReflectionBinding $parent[Window].DataContext.Reports.RequestReportHistoryDeletionCommand}" CommandParameter="{Binding}">
         <AutomationProperties.Name>
           <MultiBinding StringFormat="{}{0} {1} — {2}">
@@ -47,7 +47,7 @@
           </MultiBinding>
         </ToolTip.Tip>
         <!-- Static: the glyph's own binding does not follow a size that arrives after construction. -->
-        <views:TrashIcon FontSize="{StaticResource NfcFontSize14}" />
+        <views:TrashIcon FontSize="{StaticResource NfcFontSize12}" />
       </Button>
       <Border IsHitTestVisible="False" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
     </Grid>

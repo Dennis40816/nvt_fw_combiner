@@ -129,7 +129,7 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace12}">
                   <TextBlock Classes="captionText" VerticalAlignment="Center" IsVisible="{Binding IsRefreshInProgress}"
                       Text="{Binding RefreshActionLabel}" />
-                  <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" Margin="0,0,4,0">
+                  <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" Margin="0,0,1,0">
                     <TextBlock Classes="activitySwitchLabel" VerticalAlignment="Center" Text="{Binding Text.DebugActivitySwitchLabel}" />
                     <ToggleSwitch x:Name="DebugActivitySwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
                         OnContent="{x:Null}" OffContent="{x:Null}"
@@ -138,13 +138,13 @@
                   </StackPanel>
                   <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction" Click="ExportDiagnosticsButton_OnClick"
                       AutomationProperties.Name="{Binding Text.ExportActivityLabel}" ToolTip.Tip="{Binding Text.ExportActivityLabel}">
-                    <Path Width="16" Height="16" Data="M9 1V12 M4 7L9 12L14 7 M1 12V17H17V12" Stretch="Uniform"
-                        Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" />
+                    <Path Width="14" Height="14" Data="M9 1V12 M4 7L9 12L14 7 M1 12V17H17V12" Stretch="Uniform"
+                        Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
                   </Button>
                   <Button Classes="semanticAction browseAction" Command="{Binding RefreshCommand}"
                       AutomationProperties.Name="{Binding RefreshActionLabel}" ToolTip.Tip="{Binding RefreshActionLabel}">
-                    <Path Width="12" Height="13" Data="M15 9A6 6 0 1 1 12.5 4.1 M15 2V5.5H11.5" Stretch="Uniform"
-                        Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.6" />
+                    <Path Width="11" Height="12" Data="M15 9A6 6 0 1 1 12.5 4.1 M15 2V5.5H11.5" Stretch="Uniform"
+                        Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4" />
                   </Button>
                 </StackPanel>
               </Grid>

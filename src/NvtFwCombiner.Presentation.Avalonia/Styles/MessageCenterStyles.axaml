@@ -77,7 +77,7 @@
   <Style Selector="RadioButton.activityFilter">
     <Setter Property="Height" Value="32" />
     <Setter Property="MinHeight" Value="32" />
-    <Setter Property="Padding" Value="15,0" />
+    <Setter Property="Padding" Value="14,0" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="FontWeight" Value="Medium" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
