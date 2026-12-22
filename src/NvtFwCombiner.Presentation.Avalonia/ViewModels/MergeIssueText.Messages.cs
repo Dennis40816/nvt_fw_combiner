@@ -10,8 +10,21 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static partial class MergeIssueText
 {
+    // An INX Footer refusal states its own reason and remedy.
+    private static IssueMessage? VendorFooterMessage(string code, string headline, ShellTextResources text)
+    {
+        return ShellTextResources.VendorFooterIssueKey(code) is { } footer
+            ? new(headline, text.Get(footer + "Facts"), null, null, null, null, text.Get(footer + "Detail"), code)
+            : null;
+    }
+
     internal static IssueMessage? CompilationMessage(CompositionIssue issue, string headline, ShellTextResources text)
     {
+        if (VendorFooterMessage(issue.Code, headline, text) is { } footer)
+        {
+            return footer;
+        }
+
         string? key = AbMergeIssueText.Key(issue.Code);
         string? action = key is null ? null : text.Find(key + "Action");
         if (action is null)
@@ -66,7 +79,7 @@ internal static partial class MergeIssueText
         }
         return message with
         {
-            ValuePrefix = facts.Count == 0 ? null : string.Join(Environment.NewLine, facts),
+            ValuePrefix = facts.Count == 0 ? message.ValuePrefix : string.Join(Environment.NewLine, facts),
             LocationText = places.Count == 0 ? null : string.Join(Environment.NewLine, places),
         };
     }
@@ -78,6 +91,11 @@ internal static partial class MergeIssueText
         CompositionIssueDetail detail = first.Details.FirstOrDefault(static item =>
             item is not CompositionIssueBlockerDetail) ?? first.Details[0];
         string code = first.OccurrenceId.Cause.Code;
+        // Input lengths do not explain an INX Footer refusal.
+        if (detail is CompositionIssueInputDetail && VendorFooterMessage(code, headline, text) is { } footer)
+        {
+            return footer;
+        }
         string? key = detail switch
         {
             CompositionIssueGeneralDetail item => GeneralKey(item.Issue.Code),

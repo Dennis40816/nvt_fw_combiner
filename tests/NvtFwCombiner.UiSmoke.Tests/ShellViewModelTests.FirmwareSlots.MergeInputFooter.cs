@@ -63,7 +63,7 @@ public sealed partial class FirmwareInspectionSlotTests
             static slot => Assert.False(slot.CurrentInspectionProjection?.InputSlotStatus?.BlocksBuild));
     }
 
-    /// <summary>A footer value that does not match its payload blocks the slot and the Build.</summary>
+    /// <summary>A footer value that does not match its payload blocks the slot and the Build, and Issues names the footer.</summary>
     [Fact]
     public async Task WrongInputFooterValueBlocksTheMergeBuild()
     {
@@ -77,8 +77,41 @@ public sealed partial class FirmwareInspectionSlotTests
             File.ReadAllBytes(golden.ManifestPath(inputs.GetProperty("tp-input"))));
 
         Assert.False(viewModel.Merge.CanBuildMerge);
-        Assert.True(viewModel.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeDp)
-            .CurrentInspectionProjection?.InputSlotStatus?.BlocksBuild);
+        FirmwareSlotViewModel dpSlot = viewModel.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeDp);
+        Assert.True(dpSlot.CurrentInspectionProjection?.InputSlotStatus?.BlocksBuild);
+        Assert.Equal("The INX Footer value does not match the file.", dpSlot.InputInspectionStatus);
+        IssueListItem issue = Assert.Single(viewModel.Merge.Issues.Projection.Model!.Issues);
+        Assert.Equal(dpSlot.InputInspectionStatus, issue.Sentence);
+        Assert.Equal("The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.",
+            issue.Message?.ValueSentence);
+        Assert.Equal("Select a BIN with a correct INX Footer, or one without an INX Footer.", issue.Message?.Action);
+        // No shipped profile can reach this refusal, so only its wording is checked.
+        foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
+        {
+            _ = Assert.NotNull(ShellTextResources.For(language).GetInputIssueHelp("input.vendor-footer.calculation-failed", "error"));
+        }
+    }
+
+    /// <summary>A wrong footer on the CtrlRAM Replace Base keeps a reason and a remedy in Issues.</summary>
+    [Fact]
+    public async Task WrongBaseFooterValueKeepsReasonAndRemedyInReplaceIssues()
+    {
+        using var golden = StandardMergeGoldenManifest.Load();
+        using var workspace = TempWorkspace.Create("ui-replace-wrong-footer");
+        byte[] flash = ChecksumFooter.AppendTo(golden.ReadExpectedOutput(golden.CaseByIc("51951", "51951-dp-512k")));
+        flash[^8] ^= 1;
+
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        viewModel.ShowReplaceCommand.Execute(null);
+        viewModel.WorkflowSession.SelectedIc = "NT51951";
+        await viewModel.WorkflowSession.SetSlotFileAsync(
+            CompositionSlotIds.ReplaceBase, workspace.Write("base.bin", flash), TestContext.Current.CancellationToken);
+
+        IssueListItem issue = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues);
+        Assert.Equal("The INX Footer value does not match the file.", issue.Sentence);
+        Assert.Equal("The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.",
+            issue.Message?.ValueSentence);
+        Assert.Equal("Select a BIN with a correct INX Footer, or one without an INX Footer.", issue.Message?.Action);
     }
 
     private static async Task<MainWindowViewModel> SelectMergeInputsAsync(
