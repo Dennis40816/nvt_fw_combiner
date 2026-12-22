@@ -20,6 +20,12 @@ internal static partial class MergeIssueText
 
     internal static IssueMessage? CompilationMessage(CompositionIssue issue, string headline, ShellTextResources text)
     {
+        // This card carries the default byte in its action, so it is formatted here and not looked up by key.
+        if (issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled && issue.Arguments is [{ } fill])
+        {
+            return new(headline, null, null, null, null, null,
+                text.FormatInvariant("MergeFillByteDisabledAction", fill), issue.Code);
+        }
         if (VendorFooterMessage(issue.Code, headline, text) is { } footer)
         {
             return footer;

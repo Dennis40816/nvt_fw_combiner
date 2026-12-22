@@ -397,6 +397,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             Capture = capture,
             StandardEventBufferFormatVersion = standardEventBufferFormat,
             StandardTpSvn = standardTpSvn,
+            ShowEventBufferNames = inspection._firmwareSource.Features?.IsEnabled(icId, FeatureScope.Display, "NfcEventBufferNames") != false,
+            ShowTpSvn = inspection._firmwareSource.Features?.IsEnabled(icId, FeatureScope.Display, "NfcTpSvnDisplay") != false,
             DpMetadataPrerequisite = dpMetadata.Prerequisite,
         };
     }

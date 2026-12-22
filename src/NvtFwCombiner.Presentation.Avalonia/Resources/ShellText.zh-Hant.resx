@@ -46,6 +46,12 @@
   <data name="AbFormatFacts" xml:space="preserve">
     <value>Event Buffer Format 是 {0:X2}</value>
   </data>
+  <data name="AbFormatFeatureDisabled" xml:space="preserve">
+    <value>這顆 IC 關閉了 Event Buffer Format，無法做 AB Merge。</value>
+  </data>
+  <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
+    <value>這是 IC profile 的設定，這裡不能改。</value>
+  </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
     <value>所選輸入與 AB 輸入模式不符，請重新選擇所需輸入。</value>
   </data>
@@ -2145,6 +2151,12 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   </data>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>輸出範圍將由 {0} 寫入。</value>
+  </data>
+  <data name="MergeFillByteDisabled" xml:space="preserve">
+    <value>這顆 IC 關閉了自訂填充位元組，Standard、AB、Customized Merge 只能用 {0}。</value>
+  </data>
+  <data name="MergeFillByteDisabledAction" xml:space="preserve">
+    <value>把填充位元組改回 {0}。</value>
   </data>
   <data name="MergeIssueIgnoredFacts" xml:space="preserve">
     <value>忽略的尾端範圍：{0}</value>

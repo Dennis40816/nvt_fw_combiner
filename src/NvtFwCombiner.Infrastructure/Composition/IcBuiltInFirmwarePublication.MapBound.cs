@@ -193,7 +193,10 @@ internal sealed partial class IcBuiltInFirmwarePublication
             return new BuiltInFirmwareSourceResult<CanonicalAbAuthoringDefinition>.Available(new(compiled.ProfileId,
                 compiled.ProfileVersion, compiled.TrustedDefinitionSha256, owner, bindings, tpA, tpB,
                 compiled.SemanticBindingIds.Except(unofferedMembers, StringComparer.Ordinal), unofferedMembers,
-                tpFirmwareNaming.Value));
+                tpFirmwareNaming.Value)
+            {
+                EventBufferFormatEnabled = Features.IsEnabled(identity.IcId, FeatureScope.Plan, "NfcEventBufferFormat"),
+            });
         }
         catch (ArgumentException)
         {

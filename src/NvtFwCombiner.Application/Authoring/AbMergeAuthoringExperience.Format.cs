@@ -116,6 +116,13 @@ internal sealed partial class AbMergeAuthoringExperience
                 definition.InputBindings.First(binding => binding.SlotId == input.SlotId).AddressSpaceId, input.Bytes!.Value.Span))];
         if (definition.Family.AbFormatPolicy is not null)
         {
+            // Without the format decision there is no authority to choose a map, so nothing is compiled.
+            if (!definition.EventBufferFormatEnabled)
+            {
+                return new(declarationRoute, definition, null, null, [new CompositionIssue("AB_FORMAT_FEATURE_DISABLED",
+                    $"NfcEventBufferFormat is off for {declarationRoute.Identity.IcId}: AB Merge cannot select an output map.")]);
+            }
+
             var candidates = new List<CompiledComposition>();
             foreach (ResolvedCapabilityRoute candidate in GetAbRoutes(declarationRoute.Identity.IcId, topology))
             {

@@ -37,6 +37,7 @@ internal static class AbMergeIssueText
             "AB_FORMAT_ROUTE_UNAVAILABLE" => "AbFormatRouteUnavailable",
             "AB_FORMAT_ROUTE_MISMATCH" => "AbFormatRouteMismatch",
             "AB_FORMAT_PUBLICATION_STALE" => "AbFormatPublicationStale",
+            "AB_FORMAT_FEATURE_DISABLED" => "AbFormatFeatureDisabled",
             _ => null,
         };
     }

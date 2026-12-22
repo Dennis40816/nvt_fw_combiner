@@ -64,6 +64,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 {
                     PreparedReference = inputs,
                     FirmwareVersionEdit = inputs.Request.FirmwareVersionEdit,
+                    FirmwareVersionEditEnabled = _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.Plan, "NfcFirmwareVersionEdit"),
                 };
                 BuiltInFirmwareSourceResult<IcBankReplaceRequest> staged = CompileCtrlRamBank(identity, outer, local,
                     new IcBankReplaceCompileRequest(new IcRuleCompileRequest([referenceBinding, .. localRequest.TpSources], [], []),

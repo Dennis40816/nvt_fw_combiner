@@ -196,6 +196,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
+        if (_source.Publication.RefuseMergeFill(identity.IcId, identity.WorkflowId, outputFillByte) is { } fillRefusal)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>(fillRefusal);
+        }
+
         long? observedTpCount = null;
         if (!declarationOnly && selection.Plan.Traits.IsMapBound &&
             selection.Facts.ContainsKey("ldc-input") && selection.Plan.Steps.Any(static step =>
@@ -253,7 +258,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         IcFileResult<CompiledComposition> projected = IcContractProjector.ProjectDynamicComposition(_source.Catalog.Require(),
             selection, plan, sourceIdentity, profile, physical.ImageMap.MapId, request.Inputs, physical.TopologySelection,
-            [.. physical.ArtifactIdentities], physical);
+            [.. physical.ArtifactIdentities], physical,
+            _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.FlashOutput, "NfcAbAdditionalFlashCode"));
         if (projected is IcFileResult<CompiledComposition>.Failure projectionFailure)
         {
             return DynamicFailure<CanonicalCompiledRoute>(projectionFailure.Error);
