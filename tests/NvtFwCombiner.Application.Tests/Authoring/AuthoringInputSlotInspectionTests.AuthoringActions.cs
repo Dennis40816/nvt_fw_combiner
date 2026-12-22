@@ -22,9 +22,27 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
             session, workflowId, selectionIsCurrent: true, readiness);
 
+        Assert.True(actions.CanPreview);
         Assert.True(actions.CanOpenBuildSettings);
         Assert.Same(readiness.Build, actions.Build);
         Assert.False(actions.Build.IsAvailable);
+    }
+
+    /// <summary>CtrlRAM Replace previews first and opens Build settings only after Build is admitted.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void CtrlRamBuildSettingsWaitForBuild(bool buildIsAvailable)
+    {
+        ActiveSessionSnapshot session = AcceptedActionSession();
+        CapabilityActionReadinessSnapshot readiness = ActionReadiness(session, buildIsAvailable: buildIsAvailable);
+
+        AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
+            session, ExperienceIds.CtrlRamReplace, selectionIsCurrent: true, readiness);
+
+        Assert.True(actions.CanPreview);
+        Assert.Equal(buildIsAvailable, actions.CanOpenBuildSettings);
+        Assert.Same(readiness.Build, actions.Build);
     }
 
     /// <summary>An incomplete screen selection blocks the page and leaves the Build reasons unchanged.</summary>
@@ -32,6 +50,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
     [InlineData(ExperienceIds.GeneralMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
     public void IncompleteSelectionBlocksBuildSettings(string workflowId)
     {
         ActiveSessionSnapshot session = AcceptedActionSession();
@@ -40,6 +59,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
             session, workflowId, selectionIsCurrent: false, readiness);
 
+        Assert.False(actions.CanPreview);
         Assert.False(actions.CanOpenBuildSettings);
         Assert.Same(readiness.Build, actions.Build);
     }
@@ -48,6 +68,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
     [Theory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
     public void InputsWithoutCurrentInspectionBlockBuildSettings(string workflowId)
     {
         var pending = new AuthoringSessionState(ExperienceIds.StandardMerge);
@@ -61,7 +82,9 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringActions noSession = CapabilityActionReadinessResolver.ResolveActions(
             session: null, workflowId, selectionIsCurrent: true, currentReadiness: null);
 
+        Assert.False(notInspected.CanPreview);
         Assert.False(notInspected.CanOpenBuildSettings);
+        Assert.False(noSession.CanPreview);
         Assert.False(noSession.CanOpenBuildSettings);
         Assert.Equal(workflowId, noSession.Build.PrimaryBlocker!.SubjectId);
     }
@@ -71,6 +94,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
     [InlineData(ExperienceIds.StandardMerge, true)]
     [InlineData(ExperienceIds.AbMerge, false)]
     [InlineData(ExperienceIds.GeneralMerge, false)]
+    [InlineData(ExperienceIds.CtrlRamReplace, false)]
     public void MissingReadinessBlocksOnlyRefreshedWorkflows(string workflowId, bool expected)
     {
         ActiveSessionSnapshot session = AcceptedActionSession();
@@ -78,6 +102,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
             session, workflowId, selectionIsCurrent: true, currentReadiness: null);
 
+        Assert.Equal(expected, actions.CanPreview);
         Assert.Equal(expected, actions.CanOpenBuildSettings);
         Assert.Equal(
             CapabilityActionReadinessResolver.ResolveBuildAvailability(session, workflowId).Blockers,
@@ -89,6 +114,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
     [InlineData(ExperienceIds.StandardMerge, true)]
     [InlineData(ExperienceIds.AbMerge, false)]
     [InlineData(ExperienceIds.GeneralMerge, false)]
+    [InlineData(ExperienceIds.CtrlRamReplace, false)]
     public void BlockedPreviewBlocksBuildSettings(string workflowId, bool expected)
     {
         ActiveSessionSnapshot session = AcceptedActionSession();
@@ -96,12 +122,15 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
             session, workflowId, selectionIsCurrent: true, ActionReadiness(session, previewIsAvailable: false));
 
+        Assert.Equal(expected, actions.CanPreview);
         Assert.Equal(expected, actions.CanOpenBuildSettings);
     }
 
-    /// <summary>AB readiness from another revision neither opens Build settings nor supplies the Build reasons.</summary>
-    [Fact]
-    public void ReadinessFromAnotherRevisionDoesNotOpenAbBuildSettings()
+    /// <summary>Readiness from another revision neither opens an action nor supplies the Build reasons.</summary>
+    [Theory]
+    [InlineData(ExperienceIds.AbMerge)]
+    [InlineData(ExperienceIds.CtrlRamReplace)]
+    public void ReadinessFromAnotherRevisionOpensNoAction(string workflowId)
     {
         ActiveSessionSnapshot session = AcceptedActionSession();
         CapabilityActionReadinessSnapshot other = ActionReadiness(session, buildIsAvailable: false) with
@@ -110,8 +139,9 @@ public sealed partial class AuthoringInputSlotInspectionTests
         };
 
         AuthoringActions actions = CapabilityActionReadinessResolver.ResolveActions(
-            session, ExperienceIds.AbMerge, selectionIsCurrent: true, other);
+            session, workflowId, selectionIsCurrent: true, other);
 
+        Assert.False(actions.CanPreview);
         Assert.False(actions.CanOpenBuildSettings);
         Assert.NotSame(other.Build, actions.Build);
     }
