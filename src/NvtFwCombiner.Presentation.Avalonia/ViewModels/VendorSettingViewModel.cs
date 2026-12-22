@@ -52,6 +52,7 @@ internal sealed class VendorSettingViewModel(VendorOptionsViewModel owner, strin
         Reason = (!capability.IsAvailable ? capability.Reason : setting.Reason) is { } reason
             ? text.Message(reason) : null;
         IsVisible = !footer || Id != VendorFooterOptionIds.Method ||
+            (owner.ShowsBaseFooter && owner.RecalculateFooter) ||
             capability.Settings.OfType<VendorToggleSetting>().Any(static toggle =>
                 toggle.Id == VendorFooterOptionIds.Enabled && toggle.Value);
         OnPropertyChanged(string.Empty);

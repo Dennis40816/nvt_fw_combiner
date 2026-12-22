@@ -211,7 +211,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
         FirmwareSlotViewModel? slot = FindInspectionSlot(context, slotId);
-        if (slot is null || (context.IsStandardMerge && _merge.IsStandardMergeSlot(slot) && !slot.CanSelectFile))
+        if (slot is null || (context.IsStandardMerge && _merge.StandardMergeSlots.Contains(slot) && !slot.CanSelectFile))
         {
             return null;
         }

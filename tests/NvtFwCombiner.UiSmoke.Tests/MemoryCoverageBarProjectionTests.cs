@@ -17,16 +17,17 @@ public sealed class MemoryCoverageBarProjectionTests
         Assert.Equal(0x43000, panel.Segments[8].RangeEndExclusive);
     }
 
-    /// <summary>Trace keeps exact width and breaks aggregation and supporting rows without hiding adjacent payload.</summary>
+    /// <summary>Trace keeps exact width and its display eligibility without hiding adjacent payload.</summary>
     [Fact]
-    public void TechnicalTraceRetainsGeometryButNeverJoinsPrimaryGroups()
+    public void TechnicalTraceRetainsGeometryAndDisplayEligibility()
     {
         MemoryCoverageSegmentViewModel[] slices = Example(withTrace: true);
         var model = new OutputLayoutPanelModel(slices);
         Assert.Equal(slices, model.Segments);
         Assert.Equal(slices.Where(static item => item.IsPrimaryContent), model.Segments.Where(static item => item.IsPrimaryContent));
-        Assert.DoesNotContain(ReplaceRegionGroupBuilder.CreateLogicalItems(slices, ShellTextResources.For(ShellLanguage.English))
-            .SelectMany(static item => item.Segments), static slice => !slice.IsPrimaryContent);
+        MemoryCoverageSegmentViewModel trace = Assert.Single(model.Segments, static slice => !slice.IsPrimaryContent);
+        Assert.Same(slices[2], trace);
+        Assert.Equal((0x3F400L, 0x3FC00L), (trace.RangeStart!.Value, trace.RangeEndExclusive!.Value));
     }
 
     internal static MemoryCoverageSegmentViewModel[] Example(bool withTrace = false)
@@ -52,7 +53,7 @@ public sealed class MemoryCoverageBarProjectionTests
         long end = checked(start + (long)size);
         string range = $"0x{start:X5}–0x{end - 1:X5}";
         return new MemoryCoverageSegmentViewModel(range, "DP BIN", "Typed display fixture, no firmware execution.",
-            fillRole, size, disposition: MemoryWorkflowDisposition.WillWrite,
+            fillRole, disposition: MemoryWorkflowDisposition.WillWrite,
             rangeStart: start, rangeEndExclusive: end, addressSpaceId: space, addressRangeLabel: range,
             diagnosticSeverity: severity, displayTitle: $"Region 0x{start:X5}",
             isPrimaryContent: isPrimaryContent, logicalCoverageGroupId: $"fixture:{start}");

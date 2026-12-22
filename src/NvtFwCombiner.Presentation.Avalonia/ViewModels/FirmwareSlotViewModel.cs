@@ -145,16 +145,16 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     /// <summary>Firmware facts decoded from the selected file, when the active IC has a FWConfig map.</summary>
     public ObservableCollection<FirmwareSlotFactViewModel> FirmwareFacts { get; } = [];
 
-    public IReadOnlyList<FirmwareSlotFactViewModel> PrimaryFirmwareFacts => [.. FirmwareFacts.Where(static fact => fact.IsPrimary)];
+    public IReadOnlyList<FirmwareSlotFactViewModel> PrimaryFirmwareFacts { get; private set; } = [];
 
     /// <summary>Producer-declared secondary facts, independent of list order and translated labels.</summary>
-    public IReadOnlyList<FirmwareSlotFactViewModel> AdditionalFirmwareFacts => [.. FirmwareFacts.Where(static fact => !fact.IsPrimary)];
+    public IReadOnlyList<FirmwareSlotFactViewModel> AdditionalFirmwareFacts { get; private set; } = [];
 
     /// <summary>True when the slot has decoded firmware facts to show.</summary>
     public bool HasFirmwareFacts => FirmwareFacts.Count > 0;
 
     /// <summary>True when the producer has supplied secondary facts.</summary>
-    public bool HasAdditionalFirmwareFacts => FirmwareFacts.Any(static fact => !fact.IsPrimary);
+    public bool HasAdditionalFirmwareFacts => AdditionalFirmwareFacts.Count > 0;
 
     public bool HasInputInspectionStatus =>
         IsInputInspectionPending || InputInspectionSeverity is not null || IsBaseDiscoveryInspected;
@@ -269,13 +269,14 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
 
         bool expand = HasAdditionalFirmwareFacts ? IsAdditionalFirmwareFactsExpanded : expandAdditionalByDefault;
         FirmwareFacts.Clear();
-        foreach (FirmwareSlotFactViewModel fact in facts)
+        foreach (FirmwareSlotFactViewModel fact in facts.Where(static fact => !fact.IsNotApplicable))
         {
-            if (!fact.IsNotApplicable)
-            {
-                FirmwareFacts.Add(fact);
-            }
+            FirmwareFacts.Add(fact);
         }
+
+        ILookup<bool, FirmwareSlotFactViewModel> groupedFacts = FirmwareFacts.ToLookup(static fact => fact.IsPrimary);
+        PrimaryFirmwareFacts = [.. groupedFacts[true]];
+        AdditionalFirmwareFacts = [.. groupedFacts[false]];
 
         IsAdditionalFirmwareFactsExpanded = HasAdditionalFirmwareFacts && expand;
         OnPropertyChanged(nameof(HasFirmwareFacts));
@@ -312,9 +313,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     /// <summary>Reprojects cached facts after a language change without collapsing overflow disclosure state.</summary>
     internal void RelocalizeFirmwareFacts(IEnumerable<FirmwareSlotFactViewModel> facts)
     {
-        bool areAdditionalFactsExpanded = IsAdditionalFirmwareFactsExpanded;
         SetFirmwareFacts(facts);
-        IsAdditionalFirmwareFactsExpanded = areAdditionalFactsExpanded;
     }
 
     /// <summary>Marks the current selected source as awaiting a fresh typed inspection.</summary>

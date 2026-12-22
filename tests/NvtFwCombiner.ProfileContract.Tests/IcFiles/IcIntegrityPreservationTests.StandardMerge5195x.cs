@@ -18,7 +18,7 @@ public sealed partial class IcIntegrityPreservationTests
     {
         ArgumentNullException.ThrowIfNull(ic);
         ArgumentNullException.ThrowIfNull(capacity);
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         IcFacts facts = catalog.Ics["ic/" + ic + ".yaml"];
         IcRuleBinding binding = facts.Bindings[ic + "-standard-merge-dp-perspective@" + ic + "-standard-merge-" + capacity];
         IcPlanBinding link = Assert.Single(binding.Plans);
@@ -46,7 +46,7 @@ public sealed partial class IcIntegrityPreservationTests
     public void StandardMergeSelectedLdcPreservesImmutableSourceProvenance(string capacity)
     {
         ArgumentNullException.ThrowIfNull(capacity);
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         IcFacts facts = catalog.Ics["ic/nt51951.yaml"];
         IcRuleBinding binding = facts.Bindings["nt51951-standard-merge-dp-perspective@nt51951-standard-merge-" + capacity];
         IcRuleSelection selected = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51951", binding.Id,

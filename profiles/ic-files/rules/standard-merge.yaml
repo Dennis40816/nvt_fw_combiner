@@ -45,7 +45,6 @@ plans:
     uses-inputs: ["tp-input", "dp-input"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         extent: "output"
     settings: []
@@ -94,7 +93,6 @@ plans:
     uses-inputs: ["tp-input", "dp-input", "ldc-input"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         extent: "output"
     settings: []
@@ -143,7 +141,6 @@ plans:
     uses-inputs: ["tp-input", "dp-input", "ldc-input"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         extent: "output"
     settings: []
@@ -212,7 +209,6 @@ plans:
     uses-inputs: ["dp-input", "tp-input"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         inputs: "longest"
       input: "dp-input"
@@ -265,7 +261,6 @@ plans:
     uses-inputs: ["dp-input", "tp-input", "ldc-input"]
     initial:
       kind: "blank"
-      fill: "0xFF"
       length:
         inputs: "longest"
       input: "dp-input"

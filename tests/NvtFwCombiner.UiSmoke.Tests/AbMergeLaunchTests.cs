@@ -280,9 +280,12 @@ public sealed class AbMergeLaunchTests
         return PresentationTestHost.PublishCanonicalCatalog(services, ShellViewModelFactory.Create(services, ShellLanguage.English));
     }
 
-    private sealed class NoRunExecution : ICompositionExecution
+    /// <summary>Records and rejects composition execution during startup.</summary>
+    internal sealed class NoRunExecution : ICompositionExecution
     {
+        /// <summary>Gets the number of attempted execution calls.</summary>
         internal int Calls { get; private set; }
+        /// <summary>Records the attempt and fails because startup must not execute.</summary>
         public ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {

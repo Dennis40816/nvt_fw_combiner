@@ -64,7 +64,7 @@ AB Code
   A/B bank model with declared container views, relocation patches, and external processing.
 
 Customized
-  Advanced mapping editor that starts from a blank image. Saved-rule controls remain hidden until reviewed.
+  Advanced mapping editor that starts from a blank image, with Open Rule and Save Rule controls.
 ```
 
 ### Standard Merge sections
@@ -83,7 +83,7 @@ Customized
 1. DP_AB or DPA/DPB input mode selector.
 2. TPA and TPB slot cards.
 3. Bank A/B visual summary.
-4. Relocation patch table remains deferred while AB Code is disabled.
+4. Relocation patch table remains deferred.
 5. External combiner/header processor readiness.
 6. Compare rule summary.
 
@@ -103,21 +103,15 @@ Customized
 4. Visual-first Memory coverage showing reserved output plus explicit Source BIN writes.
 5. Ordered operation preview table as supporting detail.
 6. No postbuild command is invoked by Customized Merge v1. TP-touching edits that require CRC/header refresh belong to Replace, not Merge.
-7. Saved-rule controls hidden until the workflow is implemented and reviewed.
+7. Open Rule and Save Rule controls load and save the mapping as a saved rule.
 
 ## Replace page
 
 ### Persona cards
 
 ```text
-DP Replace
-  Initial Code/declared DP parts; LDC replacement stays here when profile-declared.
-
 CtrlRAM Replace
   CtrlRAM named regions only.
-
-General Replace
-  Explicit source-to-target mappings inside profile-approved safety envelope.
 ```
 
 ### Replace sections
@@ -127,7 +121,7 @@ General Replace
 2. Base reference BIN card.
 3. Replace persona selector.
 4. Replaceable region list.
-5. Overlay slot cards; DP Replace may show separate Initial Code and LDC cards.
+5. Overlay slot cards.
 6. Visual-first shared Memory coverage before/after preview.
 7. Processor/tool readiness row, including post-replace combiner.exe CRC/header requirement when declared.
 8. Protected range warnings.

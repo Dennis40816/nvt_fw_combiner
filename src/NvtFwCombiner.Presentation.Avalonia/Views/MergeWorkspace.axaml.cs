@@ -1,6 +1,5 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 using Avalonia.Controls;
-using Avalonia.Data.Converters;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
@@ -24,8 +23,4 @@ public sealed partial class MergeWorkspace : UserControl
         DetachedFromVisualTree += (_, _) => ReleaseBuildTarget();
         InitializeNarrowLayout();
     }
-
-    /// <summary>Hides a naming template; only a name with every token resolved is shown.</summary>
-    public static IValueConverter IsResolvedFileName { get; } = new FuncValueConverter<string?, bool>(
-        static name => !string.IsNullOrEmpty(name) && !name.Contains('{'));
 }

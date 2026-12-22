@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.MemoryLayout;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -84,7 +85,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal(
             row.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)" ? "TP BIN" : "DP BIN", row.AfterSource));
         Assert.Collection(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments,
+            viewModel.Merge.OutputLayout.Current.CoverageSegments.Take(3),
             segment => AssertCoverageSegment(
                 segment,
                 "DP BIN",
@@ -102,13 +103,17 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "DP BIN",
                 "0x37000-0x37FFF (len 0x1000)",
                 MemoryCoverageFillRole.Neutral,
-                "Supplied by DP BIN. TP overlay does not write here."),
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                $"0x38000-0x{capacity - 1:X5} (len 0x{capacity - 0x38000:X})",
-                MemoryCoverageFillRole.Dp,
-                "Output range will be copied from DP BIN."));
+                "Supplied by DP BIN. TP overlay does not write here."));
+        string[] dpTailRanges = icId == "NT51951"
+            ? ["0x38000-0x40FFF (len 0x9000)", "0x41000-0x41FFF (len 0x1000)",
+                "0x42000-0x42FFF (len 0x1000)", "0x43000-0x5DFFF (len 0x1B000)",
+                "0x5E000-0x7FFFF (len 0x22000)"]
+            : ["0x38000-0x3FFFF (len 0x8000)"];
+        Assert.Equal(dpTailRanges, viewModel.Merge.OutputLayout.Current.CoverageSegments.Skip(3)
+            .Select(static segment => segment.RangeLabel));
+        Assert.All(viewModel.Merge.OutputLayout.Current.CoverageSegments.Skip(3), segment => AssertCoverageSegment(
+            segment, "DP BIN", segment.RangeLabel, MemoryCoverageFillRole.Dp,
+            "Output range will be copied from DP BIN."));
         Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment => segment.IsChanged);
         MemoryMapRowViewModel protectedPlan = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows, row => row.RangeLabel.StartsWith("0x37000-0x37FFF", StringComparison.Ordinal));
         Assert.Equal("Initialization: 0xFF", protectedPlan.BeforeSource);
@@ -192,7 +197,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             unmapped.AfterSource);
 
         string conflictDetail = chinese.FormatMemoryLayoutConflictDetail(
-            ["mapping-1", "mapping-2"]);
+            "output", new ByteRange(2, 2), ["mapping-1", "mapping-2"]);
         var conflict = new MemoryMapRowViewModel(
             "0x00002-0x00003 (len 0x2)",
             new MemoryPlanSource(MemoryPlanSourceKind.Output),
@@ -203,7 +208,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.Equal("輸出", conflict.BeforeSource);
         Assert.Equal("已阻擋", conflict.ActionLabel);
         Assert.Equal("範圍重疊錯誤", conflict.AfterSource);
-        Assert.Contains("下列對應的輸出範圍重疊", conflict.Detail, StringComparison.Ordinal);
+        Assert.Equal(chinese.Format("MemoryMappingConflict", "output", 2, 4, "mapping-1, mapping-2"), conflict.Detail);
         Assert.Contains("mapping-1", conflict.Detail, StringComparison.Ordinal);
         Assert.Contains("mapping-2", conflict.Detail, StringComparison.Ordinal);
         Assert.DoesNotContain("Mappings:", conflict.Detail, StringComparison.Ordinal);
