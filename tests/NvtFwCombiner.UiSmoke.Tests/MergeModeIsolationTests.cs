@@ -33,8 +33,14 @@ public sealed class MergeModeIsolationTests
         Assert.Same(ab, Accepted(ExperienceIds.AbMerge));
 
         host.Shell.Merge.InvalidateInspections(ExperienceIds.StandardMerge);
+        host.Shell.Merge.InvalidateInspections(ExperienceIds.AbMerge);
         Assert.NotNull(Accepted(ExperienceIds.GeneralMerge));
 
+        host.Shell.Merge.InvalidateInspections(ExperienceIds.GeneralMerge);
+        Assert.Null(Accepted(ExperienceIds.GeneralMerge));
+
+        await host.LoadGeneralAsync(workspace);
+        _ = AssertShown(ExperienceIds.GeneralMerge);
         host.Shell.Merge.InvalidateInspections();
         Assert.Same(standard, Accepted(ExperienceIds.StandardMerge));
         Assert.Same(ab, Accepted(ExperienceIds.AbMerge));
