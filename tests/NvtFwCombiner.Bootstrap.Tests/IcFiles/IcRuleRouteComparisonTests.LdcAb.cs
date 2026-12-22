@@ -21,7 +21,8 @@ public sealed partial class IcRuleRouteComparisonTests
         /// <summary>
         /// Synthetic LDC: the TP IC count selects the AB windows, and the complete output equals the image built
         /// from the inputs alone. An 8M (<c>0x100000</c>) LDC pastes the same windows and keeps the output length:
-        /// ADR 0090 requires an AB LDC to cover <c>0xE1000</c> and accepts longer containers.
+        /// ADR 0090 requires an AB LDC to cover <c>0xE1000</c>, accepts longer containers for Standard Merge, and
+        /// records the owner decision "AB is Standard plus the LDC applied once more".
         /// </summary>
         [Theory]
         [InlineData(1, true, 0xE1000)]

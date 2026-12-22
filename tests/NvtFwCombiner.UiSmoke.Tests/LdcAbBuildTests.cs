@@ -41,6 +41,7 @@ public sealed class LdcAbBuildTests
         Assert.Equal(SyntheticAbLdcImage.Length, withLdc.Length);
         // Only the declared Combiner header words are not rebuilt from the inputs. The expectation takes them
         // from the build without LDC, so the LDC build must leave them unchanged.
+        Assert.Equal(12, SyntheticAbLdcImage.CombinerHeaderWords.Sum(static word => word.Length));
         SyntheticAbLdcImage.CopyCombinerHeaderWords(withoutLdc, expected);
         Assert.Equal(expected, withLdc);
     }

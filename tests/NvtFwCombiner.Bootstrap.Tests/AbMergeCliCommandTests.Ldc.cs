@@ -66,6 +66,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(0x100000, withoutLdcBytes.Length);
         // Only the declared Combiner header words are not rebuilt from the inputs. Both expectations take them
         // from the build without LDC, so the LDC build must leave them unchanged.
+        Assert.Equal(12, SyntheticAbLdcImage.CombinerHeaderWords.Sum(static word => word.Length));
         SyntheticAbLdcImage.CopyCombinerHeaderWords(withoutLdcBytes, expected);
         SyntheticAbLdcImage.CopyCombinerHeaderWords(withoutLdcBytes, expectedWithoutLdc);
         Assert.Equal(expectedWithoutLdc, withoutLdcBytes);

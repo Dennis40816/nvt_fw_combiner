@@ -21,12 +21,16 @@ public static class SyntheticAbLdcImage
     public static IReadOnlyList<ByteRange> CombinerHeaderWords { get; } =
         [new(0x8A100, 4), new(0x8A110, 4), new(0x8A130, 4)];
 
+    /// <summary>The ADR 0090 primary LDC windows for one TP IC count, shared by Standard and AB Merge.</summary>
+    public static IReadOnlyList<ByteRange> LdcPrimaryWindows(int count)
+    {
+        return count == 1 ? [new(0x41000, 0x1000), new(0x43000, 0x1B000)] : [new(0x41000, 0x1D000)];
+    }
+
     /// <summary>The ADR 0090 AB LDC windows for one TP IC count, primary first and then the backups.</summary>
     public static IReadOnlyList<ByteRange> LdcWindows(int count)
     {
-        return count == 1
-            ? [new(0x41000, 0x1000), new(0x43000, 0x1B000), new(0xC0000, 0x18000), new(0xDF000, 0x2000)]
-            : [new(0x41000, 0x1D000), new(0xC0000, 0x18000), new(0xDF000, 0x2000)];
+        return [.. LdcPrimaryWindows(count), new(0xC0000, 0x18000), new(0xDF000, 0x2000)];
     }
 
     /// <summary>Copies the Combiner header words of a built image into an expectation.</summary>
@@ -39,13 +43,16 @@ public static class SyntheticAbLdcImage
         }
     }
 
-    /// <summary>A synthetic LDC whose every 4 KiB page carries its own fill byte.</summary>
+    /// <summary>
+    /// A synthetic LDC with one fill byte per 4 KiB page. A page above <c>0x80000</c> differs from the page
+    /// <c>0x80000</c> below it, so a backup window pasted from the primary source shows.
+    /// </summary>
     public static byte[] CreateLdc(int length)
     {
         byte[] ldc = new byte[length];
         for (int page = 0; page < ldc.Length; page += 0x1000)
         {
-            ldc.AsSpan(page, Math.Min(0x1000, ldc.Length - page)).Fill(checked((byte)(0x80 | ((page >> 12) & 0x7F))));
+            ldc.AsSpan(page, Math.Min(0x1000, ldc.Length - page)).Fill(checked((byte)(0x80 | (((page >> 12) + (page >> 19)) & 0x7F))));
         }
 
         return ldc;
