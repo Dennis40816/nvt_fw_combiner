@@ -140,16 +140,16 @@ hosted execution.
   path-escaping, symlinked, hash-mismatched, counter-drifted, or extra evidence.
   Producers publish from a clean allowlisted staging root, and the finalizer
   preserves each artifact name/root until ownership and collision checks pass.
-  The job log and the artifacts are public, so the first run of a workflow run
-  prints no failure message. The producer removes every `Output` and `RunInfos`
-  element (failure messages, stack traces and captured output) from each TRX and
-  replaces each `attempt.log` with the line `Test output scrubbed.`. The job log
-  and step summary name each failed test method with its exception type or
-  assertion, and say that a re-run prints the messages. A re-run
-  (`GITHUB_RUN_ATTEMPT` above 1, with no manual switch) keeps the test output in
-  the TRX and `attempt.log` and prints the failure messages. Every run removes
-  byte lists, separated byte runs and hex strings of 32 digits or more (40 and 64
-  digit hashes stay), so firmware content and Golden bytes are not published.
+  The job log and the artifacts are public. Every run replaces each
+  `attempt.log` with the line `Test output scrubbed.` and removes `RunInfos` and
+  captured test output from each TRX. The first run of a workflow run also
+  removes every failure message and stack trace. Its job log and step summary
+  name each failed test method with its exception type or assertion, and say
+  that a re-run prints the messages. A re-run (`GITHUB_RUN_ATTEMPT` above 1, with
+  no manual switch) keeps only each result's `ErrorInfo` (failure message and
+  stack trace) in the TRX and prints it. Byte lists, separated byte runs and hex
+  strings of 32 digits or more are removed from that text, hashes included, so
+  firmware content and Golden bytes are not published.
   That filter works on text shapes: it cannot recognize a single compared value
   or another encoding, so Golden assertions must not print bytes themselves. An
   intermittent failure may pass on the re-run, and its message is then not
@@ -259,9 +259,9 @@ finalizer must run the same candidate contract. Job-local retry does not resolve
 the pending real-workflow-re-run gate described above.
 
 Each project writes under `shards/<shard>/results/<project>/attempt-1/`:
-`discovered-tests.txt`, cleaned `test-results.trx`, `attempt.log`, and its
-normalized JSON/Cobertura pair. A retry writes a distinct `attempt-2/` containing
-its own cleaned `test-results.trx` and `attempt.log`. Both attempts are kept even when
+`discovered-tests.txt`, cleaned `test-results.trx`, the fixed-line
+`attempt.log`, and its normalized JSON/Cobertura pair. A retry writes a distinct
+`attempt-2/` containing its own cleaned `test-results.trx` and `attempt.log`. Both attempts are kept even when
 the retry fails. Build, restore, SDK and cleanup diagnostics stay in `shard.log`.
 
 The project row retains its initial counters and `discovery`, `trx`,

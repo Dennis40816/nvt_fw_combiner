@@ -132,7 +132,8 @@ CI_RETRY_MAX_FQNS = 20
 CI_FAILURE_MESSAGE_MAX_CHARS = 1500
 CI_FAILURE_STACK_MAX_LINES = 15
 # A failure message can quote the bytes an assertion compared. These shapes are
-# removed from everything a CI run publishes; 40 and 64 digit values are hashes.
+# removed from every message a CI re-run publishes. Hashes are removed too: a hex
+# string does not say whether it is a digest or the bytes themselves.
 CI_BYTE_LIST_PATTERN = re.compile(
     r"\[(?:\s*(?:···|\.\.\.|0x[0-9A-Fa-f]{1,2}|\d{1,3})\s*,)+"
     r"\s*(?:···|\.\.\.|0x[0-9A-Fa-f]{1,2}|\d{1,3})\s*\]"
@@ -142,7 +143,6 @@ CI_BYTE_RUN_PATTERN = re.compile(
     r"|(?:0x[0-9A-Fa-f]{2}\s*,\s*){3,}0x[0-9A-Fa-f]{2}"
 )
 CI_HEX_STRING_PATTERN = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{32,}(?![0-9A-Za-z])")
-CI_HASH_HEX_LENGTHS = frozenset({40, 64})
 CI_BYTES_REMOVED = "[bytes removed]"
 CI_FAILURE_KIND_PATTERN = re.compile(
     r"\s*(?:(Assert\.\w+)\(\) Failure|([A-Za-z_][\w.+`]*(?:Exception|Error))(?![\w.]))"
@@ -6086,12 +6086,7 @@ def remove_ci_byte_dumps(text: str) -> str:
 
     text = CI_BYTE_LIST_PATTERN.sub(CI_BYTES_REMOVED, text)
     text = CI_BYTE_RUN_PATTERN.sub(CI_BYTES_REMOVED, text)
-    return CI_HEX_STRING_PATTERN.sub(
-        lambda found: (
-            found[0] if len(found[0]) in CI_HASH_HEX_LENGTHS else CI_BYTES_REMOVED
-        ),
-        text,
-    )
+    return CI_HEX_STRING_PATTERN.sub(CI_BYTES_REMOVED, text)
 
 
 def scrub_ci_test_output(
@@ -6099,22 +6094,17 @@ def scrub_ci_test_output(
 ) -> list[Path]:
     """Clean raw test output from evidence before it is hashed and published.
 
-    The job log and artifacts are public. A first run drops all test output. A
-    re-run keeps it without byte dumps. Test names and outcomes always stay, so
-    every evidence check still applies. An unreadable TRX cannot be cleaned and
-    is not published.
+    The job log and artifacts are public. Console logs, captured output and
+    RunInfos are never published. A re-run keeps each result's ErrorInfo, without
+    byte dumps. Test names and outcomes always stay, so every evidence check
+    still applies. An unreadable TRX cannot be cleaned and is not published.
     """
 
     ET.register_namespace("", "http://microsoft.com/schemas/VisualStudio/TeamTest/2010")
     published: list[Path] = []
     for path in evidence_paths:
         if path.name == "attempt.log":
-            text = "Test output scrubbed.\n"
-            if keep_messages:
-                text = remove_ci_byte_dumps(
-                    path.read_text(encoding="utf-8", errors="replace")
-                )
-            path.write_text(text, encoding="utf-8")
+            path.write_text("Test output scrubbed.\n", encoding="utf-8")
         elif path.suffix.casefold() == ".trx":
             try:
                 document = ET.parse(path)
@@ -6123,11 +6113,12 @@ def scrub_ci_test_output(
             for element in document.iter():
                 for child in list(element):
                     name = child.tag.rsplit("}", 1)[-1]
-                    if not keep_messages and name in ("Output", "RunInfos"):
+                    if name == "RunInfos" or (name == "Output" and not keep_messages):
                         element.remove(child)
                     elif name == "Output":
-                        # Only Output carries message text. RunInfos names the
-                        # failed identities that the retry checks match.
+                        for captured in list(child):
+                            if captured.tag.rsplit("}", 1)[-1] != "ErrorInfo":
+                                child.remove(captured)
                         for quoted in child.iter():
                             if quoted.text:
                                 quoted.text = remove_ci_byte_dumps(quoted.text)

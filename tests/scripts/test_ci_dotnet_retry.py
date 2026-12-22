@@ -293,21 +293,32 @@ class CiFailureDetailsTests(unittest.TestCase):
             "raw 0x0A, 0x1B, 0x2C, 0x3D",
             "hex " + "AB" * 24,
         )
-        digest = "c" * 64
+        digests = ("c" * 64, "d" * 40)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             trx, log = root / "test-results.trx", root / "attempt.log"
-            message = "\n".join((*dumps, f"sha256 {digest} at offset 4096"))
-            self.write_trx(trx, {"Probe.Tests.Case": (message, "frame")})
-            log.write_text(message, encoding="utf-8")
+            message = "\n".join((*dumps, *digests, "offset 4096"))
+            self.write_trx(trx, {"Probe.Tests.Case": (message, "frame at Probe")})
+            tree = MODULE.ET.parse(trx)
+            namespace = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
+            output = tree.find(".//{*}UnitTestResult/{*}Output")
+            MODULE.ET.SubElement(output, namespace + "StdOut").text = "SECRET stdout"
+            info = MODULE.ET.SubElement(tree.find("{*}ResultSummary"), namespace + "RunInfos")
+            MODULE.ET.SubElement(info, namespace + "Text").text = "SECRET run text"
+            tree.write(trx, encoding="utf-8")
+            log.write_text("SECRET console", encoding="utf-8")
 
             MODULE.scrub_ci_test_output([trx, log], keep_messages=True)
 
-            for text in (trx.read_text(encoding="utf-8"), log.read_text(encoding="utf-8")):
-                for leaked in ("254", "0x1A", "0A 1B", "0A-1B", "0x2C", "ABAB"):
-                    self.assertNotIn(leaked, text)
-                self.assertIn("[bytes removed]", text)
-                self.assertIn(f"sha256 {digest} at offset 4096", text)
+            text = trx.read_text(encoding="utf-8")
+            for leaked in (
+                "254", "0x1A", "0A 1B", "0A-1B", "0x2C", "ABAB", *digests,
+                "SECRET", "RunInfos",
+            ):
+                self.assertNotIn(leaked, text)
+            for kept in ("[bytes removed]", "offset 4096", "frame at Probe"):
+                self.assertIn(kept, text)
+            self.assertEqual("Test output scrubbed.\n", log.read_text(encoding="utf-8"))
 
     def test_scrub_does_not_publish_an_unreadable_trx(self):
         with tempfile.TemporaryDirectory() as temporary:
