@@ -140,14 +140,28 @@ hosted execution.
   path-escaping, symlinked, hash-mismatched, counter-drifted, or extra evidence.
   Producers publish from a clean allowlisted staging root, and the finalizer
   preserves each artifact name/root until ownership and collision checks pass.
+  The job log and the artifacts are public. Every run replaces each
+  `attempt.log` with the line `Test output scrubbed.` and removes `RunInfos` and
+  captured test output from each TRX. The first run of a workflow run also
+  removes every failure message and stack trace. Its job log and step summary
+  name each failed test method with its exception type or assertion, and say
+  that a re-run prints the messages. A re-run (`GITHUB_RUN_ATTEMPT` above 1, with
+  no manual switch) keeps only each result's `ErrorInfo` (failure message and
+  stack trace) in the TRX and prints it. Byte lists, separated byte runs and hex
+  strings of 32 digits or more are removed from that text, hashes included, so
+  firmware content and Golden bytes are not published.
+  That filter works on text shapes: it cannot recognize a single compared value
+  or another encoding, so Golden assertions must not print bytes themselves. An
+  intermittent failure may pass on the re-run, and its message is then not
+  available from CI. A producer publishes no TRX it cannot parse. This replaces
+  the output part of owner decisions 41 and 243.
   A failed test shard still uploads each failed project's discovery list and
-  TRX unchanged (owner decision 41: the TRX keeps the failure messages and
-  output that VSTest also writes to its `attempt.log`), and its coverage pair only
+  cleaned TRX, and its coverage pair only
   after the same pairing and path normalization as passing evidence; coverage
   that fails them, and files outside the diagnostic allowlist, stay out. The shard's failed-test
-  report in the job log and the step summary names the failed tests (from the
-  TRX, without their messages) and gives a fixed reason for any omitted
-  evidence; the raw omission diagnostic, which can hold runner or source
+  report in the job log and the step summary names the failed test methods (from
+  the TRX, without theory arguments or messages) and gives a fixed reason for any
+  omitted evidence; the raw omission diagnostic, which can hold runner or source
   paths, goes to `shard.log`, an allowlisted public artifact, not a
   confidential location. Two existing channels can still put raw exception
   text in the job log: the shard's combined failure message for a failed
@@ -157,8 +171,8 @@ hosted execution.
   its manifest; the finalizer requires a complete download of every attempt
   and verifies each producer's newest one, so producers that "Re-run failed
   jobs" did not re-run keep their earlier evidence. This is pending
-  verification by a real re-run; until then, after a failed run start a new
-  workflow run instead of re-running failed jobs.
+  verification by a real re-run. Until then, re-run failed jobs only to read
+  their failure messages, and take merge evidence from a new workflow run.
   Coverage paths are normalized to verified repository-relative identities
   before hashing so the finalizer never trusts runner roots;
   missing, outside, ambiguous, or normalization-colliding identities fail at
@@ -245,9 +259,9 @@ finalizer must run the same candidate contract. Job-local retry does not resolve
 the pending real-workflow-re-run gate described above.
 
 Each project writes under `shards/<shard>/results/<project>/attempt-1/`:
-`discovered-tests.txt`, unchanged `test-results.trx`, `attempt.log`, and its
-normalized JSON/Cobertura pair. A retry writes a distinct `attempt-2/` containing
-unchanged `test-results.trx` and `attempt.log`. Both attempts are kept even when
+`discovered-tests.txt`, cleaned `test-results.trx`, the fixed-line
+`attempt.log`, and its normalized JSON/Cobertura pair. A retry writes a distinct
+`attempt-2/` containing its own cleaned `test-results.trx` and `attempt.log`. Both attempts are kept even when
 the retry fails. Build, restore, SDK and cleanup diagnostics stay in `shard.log`.
 
 The project row retains its initial counters and `discovery`, `trx`,
