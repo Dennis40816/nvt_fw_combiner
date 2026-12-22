@@ -181,8 +181,14 @@ public sealed class SettingsModalTabTests
             Assert.All(found, control => Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(ToolTip.GetTip(control)))));
             return found;
         }
-        Control Title() => Assert.Single(Described(control => control.Classes.Contains("modalPageTitle")));
-        Control[] Headers() => Described(control => !control.Classes.Contains("modalPageTitle"));
+        Control Title()
+        {
+            return Assert.Single(Described(control => control.Classes.Contains("modalPageTitle")));
+        }
+        Control[] Headers()
+        {
+            return Described(control => !control.Classes.Contains("modalPageTitle"));
+        }
         switch (section)
         {
             case "Overview":
