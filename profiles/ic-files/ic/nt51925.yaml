@@ -167,20 +167,10 @@ layouts:
         fact-sets: ["shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base-for-nt51925-standard-merge-256k", "shared-regions-and-fields-dpcmi"]
     read-view: "nt51925-standard-merge-256k"
   -
-    id: "nt51925-standard-merge-fw2-256k"
-    size: "0x40000"
-    banks: []
-    regions: []
-    fields: []
-    inputs: []
-    checks: []
-    check-order: []
-    integrity: []
-    include:
-      -
-        file: "parts/nt51925.facts.yaml"
-        fact-sets: ["shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base-for-nt51925-standard-merge-256k", "shared-regions-and-fields-dpcmi"]
-    read-view: "nt51925-standard-merge-fw2-256k"
+    copy-from: ["ic/nt51925.yaml", "nt51925-standard-merge-256k"]
+    set:
+      "/id": "nt51925-standard-merge-fw2-256k"
+      "/read-view": "nt51925-standard-merge-fw2-256k"
 rules:
   -
     id: "nt51925-ctrlram-replace-fw141-runtime-cascade@nt51925-ctrlram-fw141-cascade-tp-work-192k"
@@ -644,17 +634,10 @@ read-views:
       content-hash: "38d251fe817607a421b97e5644c5dbb82a2394988a507d02a2d61463e8fb1067"
     capacity: "0x40000"
   -
-    id: "nt51925-standard-merge-fw2-256k"
-    map: "nt51925-standard-merge-fw2-256k"
-    members: ["NT51925"]
-    metadata: "none"
-    access: "read-only"
-    evidence-refs: ["owner-decision-2026-10-10-nt51925-tp-overview-postbuild", "nt51925-isolated-candidate-pending-owner-evidence"]
-    source:
-      family: "nt51925-standard-merge"
-      version: "0.1.0"
-      content-hash: "38d251fe817607a421b97e5644c5dbb82a2394988a507d02a2d61463e8fb1067"
-    capacity: "0x40000"
+    copy-from: ["ic/nt51925.yaml", "nt51925-standard-merge-256k"]
+    set:
+      "/id": "nt51925-standard-merge-fw2-256k"
+      "/map": "nt51925-standard-merge-fw2-256k"
 metadata-families:
   -
     source-path: "nt51925-standard-merge-candidate/families/nt51925-standard-merge.json"
