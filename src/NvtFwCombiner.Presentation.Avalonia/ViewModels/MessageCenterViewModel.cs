@@ -607,11 +607,11 @@ internal sealed record MessageCenterActivityItem(
 
     public bool IsError => Severity == SystemActivitySeverity.Error;
 
-    /// <summary>The second line of a row: the source, then the detail; empty outside Debug activity.</summary>
-    public string DetailLine => Category.Length == 0 ? Detail
-        : Detail.Length == 0 ? Category : $"{Category} · {Detail}";
+    /// <summary>The detail part of the second line, with its separator when a source precedes it.</summary>
+    public string DetailSuffix => Category.Length == 0 || Detail.Length == 0 ? Detail : $" · {Detail}";
 
-    public bool HasDetailLine => DetailLine.Length > 0;
+    /// <summary>The second line of a row has the source, then the detail; both are empty outside Debug activity.</summary>
+    public bool HasDetailLine => Category.Length > 0 || Detail.Length > 0;
 
     public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}. {ToolTip}";
 }

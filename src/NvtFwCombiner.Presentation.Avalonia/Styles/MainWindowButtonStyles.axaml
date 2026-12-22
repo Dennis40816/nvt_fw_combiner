@@ -118,6 +118,8 @@
   </Style>
   <Style Selector="Button.settingsNavItem /template/ ContentPresenter#PART_ContentPresenter, RadioButton.settingsNavItem /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <!-- The fill covers the focus-ring border too, so a rail row is filled over its full 40 px. -->
+    <Setter Property="BackgroundSizing" Value="OuterBorderEdge" />
   </Style>
   <Style Selector="Button.settingsNavItem Path, RadioButton.settingsNavItem Path">
     <Setter Property="Fill" Value="Transparent" />
