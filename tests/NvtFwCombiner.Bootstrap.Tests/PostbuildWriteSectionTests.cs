@@ -78,9 +78,6 @@ public sealed class PostbuildWriteSectionTests
                     capacity,
                     stagedRanges,
                     stagedRanges),
-                .. LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForInPlaceRefresh(
-                    plan,
-                    capacity),
             ];
 
             Assert.NotEmpty(sections);

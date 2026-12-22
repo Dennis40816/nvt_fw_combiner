@@ -32,7 +32,6 @@ public sealed class CompositionRunReport(
     IReadOnlyList<DeliveryArtifactSummary>? deliveryArtifacts = null,
     GeneralAuthoringAdmissionSummary? generalAdmission = null,
     ImageInitializationSummary? imageInitialization = null,
-    GeneralReplaceDiagnosticPreviewSummary? diagnosticPreview = null,
     CompositionOutputBundleDeliverySummary? bundleDelivery = null,
     string? resolvedMapId = null,
     IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null,
@@ -141,10 +140,6 @@ public sealed class CompositionRunReport(
     /// <summary>Exact compiled output capacity/fill or reference-clone provenance.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ImageInitializationSummary? ImageInitialization { get; } = imageInitialization;
-
-    /// <summary>Plan-only General Replace marker when POSTBUILD cannot execute.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public GeneralReplaceDiagnosticPreviewSummary? DiagnosticPreview { get; } = diagnosticPreview;
 
     /// <summary>Actual atomic output bundle delivery, omitted for Preview and loose output.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
