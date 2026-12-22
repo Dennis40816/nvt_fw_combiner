@@ -1,3 +1,9 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
@@ -6,6 +12,7 @@ using NvtFwCombiner.Contracts.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -85,6 +92,47 @@ public sealed class ToolchainSettingsTests
         Assert.DoesNotContain("untrusted", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
         Assert.Equal(vm.Text.ToolchainInvalidHint, vm.Settings.ToolchainOperationStatus);
         Assert.DoesNotContain("Microsoft trust unavailable", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
+        Assert.Equal("untrusted: Microsoft trust unavailable", vm.Settings.ToolchainOperationStatusCodes);
+
+        session.RejectInspection = false;
+        await vm.Settings.DetectToolchainCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.Settings.ToolchainOperationStatusCodes);
+    }
+
+    /// <summary>The detect status line keeps its codes in a tooltip that keyboard focus opens.</summary>
+    [AvaloniaFact]
+    public async Task RejectedDetectionOffersCodesOnTheStatusLine()
+    {
+        MainWindowViewModel vm = CreateToolchainViewModel(new ToolchainUiSession { RejectInspection = true });
+        var modal = new SettingsModal { DataContext = vm, IsVisible = false };
+        var window = new Window { Width = 1440, Height = 900, DataContext = vm, Content = modal };
+        var templates = new Uri("avares://NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowPageTemplates.axaml");
+        window.Resources.MergedDictionaries.Add(new ResourceInclude(templates) { Source = templates });
+        window.Show();
+        try
+        {
+            vm.OpenSettingsCommand.Execute(null);
+            vm.Settings.SelectSectionCommand.Execute(SettingsSection.Toolchain);
+            await vm.Settings.ToolchainLoadTask;
+            modal.IsVisible = true;
+            modal.IsOpen = true;
+            await vm.Settings.DetectToolchainCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            TextBlock status = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.Name == "ToolchainDetectStatus");
+            Assert.Equal(vm.Settings.ToolchainOperationStatus, status.Text);
+            Assert.Equal("untrusted: Microsoft trust unavailable", ToolTip.GetTip(status));
+            Assert.True(status.Focus(NavigationMethod.Tab));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(ToolTip.GetIsOpen(status));
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     /// <summary>Detection only observes; explicit selection and Save own the transaction.</summary>

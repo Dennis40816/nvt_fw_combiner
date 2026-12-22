@@ -128,15 +128,21 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public string ValidationMessage
     {
         get => field.Length != 0 ? field :
-            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", Text.Get(_revertedName.Field switch
-            {
-                OutputNameField.Primary => "OutputLabel",
-                OutputNameField.Additional => "OutputDeliveryAdditionalLabel",
-                OutputNameField.Folder => "OutputDeliveryFolderNameLabel",
-                _ => "OutputDeliveryFolderNameLabel",
-            }), _revertedName.Entered, _revertedName.Restored) : string.Empty;
+            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", NameFieldLabel(_revertedName.Field),
+                _revertedName.Entered, _revertedName.Restored) : string.Empty;
         private set;
     } = string.Empty;
+
+    private string NameFieldLabel(OutputNameField field)
+    {
+        return Text.Get(field switch
+        {
+            OutputNameField.Primary => "OutputLabel",
+            OutputNameField.Additional => "OutputDeliveryAdditionalLabel",
+            OutputNameField.Folder => "OutputDeliveryFolderNameLabel",
+            _ => "OutputDeliveryFolderNameLabel",
+        });
+    }
 
     public bool IsBundleDestinationValid { get; private set; }
 
@@ -442,8 +448,13 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private CompositionOutputBundleIntent? RefreshValidation()
     {
-        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(DeliveryOutputFileName) ??
-            (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(DeliveryAdditionalOutputFileName) : null);
+        (OutputNameField Field, string Name) checkedName = (OutputNameField.Primary, DeliveryOutputFileName);
+        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(checkedName.Name);
+        if (nameIssue is null && AdditionalDeliveryEnabled)
+        {
+            checkedName = (OutputNameField.Additional, DeliveryAdditionalOutputFileName);
+            nameIssue = _outputNaming.ValidateName(checkedName.Name);
+        }
         IsOutputNameValid = nameIssue is null;
         if (FillByteOptions is { IsValid: false })
         {
@@ -464,7 +475,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (nameIssue is not null)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = DestinationIssueText(nameIssue);
+            ValidationMessage = DestinationIssueText(nameIssue,
+                Text.Format("OutputDeliveryRefusedName", NameFieldLabel(checkedName.Field), checkedName.Name));
             NotifyValidation();
             return null;
         }
@@ -518,7 +530,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         NotifyValidation();
     }
 
-    private string DestinationIssueText(CompositionOutputBundleValidationIssue issue)
+    private string DestinationIssueText(CompositionOutputBundleValidationIssue issue, string? refusedName = null)
     {
         return FormatDestinationIssue(issue.Code switch
         {
@@ -528,15 +540,16 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             CompositionOutputBundleValidationIssueCodes.ParentInvalid => "OutputDeliveryParentInvalid",
             CompositionOutputBundleValidationIssueCodes.ProtectedAlias => "OutputDeliveryProtectedAlias",
             _ => "OutputDeliveryDestinationInvalid",
-        });
+        }, refusedName);
     }
 
-    private string FormatDestinationIssue(string key)
+    /// <summary>Names the one refused name; without one, lists every entered name.</summary>
+    private string FormatDestinationIssue(string key, string? refusedName = null)
     {
         bool chinese = Text.Language == ShellLanguage.ChineseTraditional;
         string quotes = chinese ? "「{0}」" : "“{0}”";
         return Text.Format(key, ParentDirectory, BundleFolderName,
-            string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
+            refusedName ?? string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
                 BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => string.Format(CultureInfo.InvariantCulture, quotes, name))));
     }
 
