@@ -12,6 +12,8 @@ internal sealed partial class ReplacePresentationViewModel
     private CtrlRamInspectionDisplay? _preparedCtrlRamDisplay;
     // UI thread only. Typed geometry, pending state and projection failure share one preparation lifetime.
     private OutputLayoutDisplayContext _memoryDisplayContext = new();
+    private (string RangeLabel, IReadOnlyList<MemoryMapRowViewModel> Rows,
+        IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments)? _preparedMemoryDisplay;
     private string? _viewedCtrlRamBankId;
 
     public bool HasCtrlRamBankView => IsCtrlRamReplaceModeSelected && IsAbCtrlRamReference &&
@@ -28,8 +30,7 @@ internal sealed partial class ReplacePresentationViewModel
                 return;
             }
             _viewedCtrlRamBankId = id;
-            RefreshCtrlRamViewport();
-            PublishReplaceMemoryContext();
+            PublishReplaceMemoryContext(refreshViewport: true);
         }
     }
 
@@ -161,46 +162,40 @@ internal sealed partial class ReplacePresentationViewModel
     private void PrepareReplaceMemoryMapState()
     {
         _memoryDisplayContext = new();
+        CtrlRamInspectionDisplay? display = null;
         if (IsCtrlRamReplaceModeSelected && ReplaceBaseSlot.HasFile)
         {
-            if (_stateBindings.GetBaseInspection() is { } inspection)
-            {
-                PrepareCtrlRamInspectionDisplay(FirmwareInspectionProjection.ResolveCtrlRamDisplay(
-                    _compositionServices.FirmwareInspection, inspection, SelectedIc, SelectedNumber));
-            }
-            else
+            if (_stateBindings.GetBaseInspection() is not { } inspection)
             {
                 PrepareClearCtrlRamInspectionDisplay();
+                return;
             }
-
-            return;
+            display = FirmwareInspectionProjection.ResolveCtrlRamDisplay(
+                _compositionServices.FirmwareInspection, inspection, SelectedIc, SelectedNumber);
+            PrepareCtrlRamInspectionDisplay(display, prepareMemory: false);
         }
-
-        GetSelectedReplaceMemoryDisplay();
+        GetSelectedReplaceMemoryDisplay(display);
     }
 
     private void ApplyPendingMemoryDisplay(ActiveSessionSnapshot? session, IEnumerable<FirmwareSlotViewModel> slots)
     {
         MemoryPendingPrerequisite prerequisite = SelectedReplaceMode == CtrlRamReplaceMode
             ? MemoryPendingPrerequisite.CtrlRamReplacement : MemoryPendingPrerequisite.BaseBin;
-        (string range, IReadOnlyList<MemoryMapRowViewModel> rows, IReadOnlyList<MemoryCoverageSegmentViewModel> segments) =
-            UiCompositionRunner.GetPendingMemoryDisplay(Text, slots, prerequisite, out MemoryLayoutPendingDisplay pending, session);
+        _preparedMemoryDisplay = UiCompositionRunner.GetPendingMemoryDisplay(Text, slots, prerequisite, out MemoryLayoutPendingDisplay pending, session);
         _memoryDisplayContext = new(Pending: pending);
-        ApplyReplaceMemoryDisplay(range, rows, segments);
     }
 
-    private void ApplyReplaceMemoryDisplay(
-        string rangeLabel, IReadOnlyList<MemoryMapRowViewModel> rows,
-        IReadOnlyList<MemoryCoverageSegmentViewModel> coverageSegments)
+    private void PublishReplaceMemoryContext(bool refreshViewport = false)
     {
-        ReplaceMemoryRangeLabel = rangeLabel;
-        ReplaceMemoryRows.ReplaceRows(rows);
-        RefreshCtrlRamViewport();
-        ReplaceCoverageSegments.ReplaceAll(coverageSegments);
-    }
-
-    private void PublishReplaceMemoryContext()
-    {
+        if (_preparedMemoryDisplay is { } display)
+        {
+            ReplaceMemoryRangeLabel = display.RangeLabel;
+            ReplaceMemoryRows.ReplaceRows(display.Rows);
+            RefreshCtrlRamViewport();
+            ReplaceCoverageSegments.ReplaceAll(display.CoverageSegments);
+            _preparedMemoryDisplay = null;
+        }
+        else if (refreshViewport) { RefreshCtrlRamViewport(); }
         Issues.Refresh();
         OutputLayoutBankDisplay? bank = HasCtrlRamBankView ? new(IsViewingCtrlRamBankB,
             Text.FormatCtrlRamBankView(false, IsCtrlRamBothBanksSelected || IsCtrlRamBankASelected),
@@ -235,10 +230,9 @@ internal sealed partial class ReplacePresentationViewModel
         }
 
         MemoryLayoutSnapshot layout;
-        (string RangeLabel, IReadOnlyList<MemoryMapRowViewModel> Rows, IReadOnlyList<MemoryCoverageSegmentViewModel> CoverageSegments) display;
         try
         {
-            display = UiCompositionRunner.GetMemoryDisplay(_compositionServices, session, Text, out layout,
+            _preparedMemoryDisplay = UiCompositionRunner.GetMemoryDisplay(_compositionServices, session, Text, out layout,
                 ctrlRamRegions: inspection?.Regions);
         }
         catch (MemoryLayoutDisplayProjectionException)
@@ -256,14 +250,13 @@ internal sealed partial class ReplacePresentationViewModel
                 _viewedCtrlRamBankId = IsCtrlRamBankBSelected ? "b-bank" : "a-bank";
             }
         }
-        ApplyReplaceMemoryDisplay(display.RangeLabel, display.Rows, display.CoverageSegments);
     }
 
     private void ApplyUnavailableMemoryDisplay()
     {
         // Display failure has no authority over the accepted Build admission.
         _memoryDisplayContext = new(IsUnavailable: true);
-        ApplyReplaceMemoryDisplay(string.Empty, [], []);
+        _preparedMemoryDisplay = (string.Empty, [], []);
     }
 
     private ObservableCollection<FirmwareSlotViewModel> GetReplaceMemorySlots()
