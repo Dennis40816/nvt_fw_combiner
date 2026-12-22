@@ -47,9 +47,17 @@ public static partial class MemoryLayoutProjector
         ArgumentNullException.ThrowIfNull(authoring);
         ValidateIdentity(capability, authoring, compiledOverlay);
 
-        CompiledComposition composition = capability.CompiledComposition;
-        V2CompiledCompositionDetails details = composition.V2Details;
-        CompositionPlan plan = composition.Plan;
+        (FirmwareMapGeometry? map, long capacity, ProjectionRegion[] primaryRegions,
+            MemoryLayoutBankLocator[] bankLocators) = PrepareGeometry(capability, ctrlRamRegions);
+        return ProjectDisplayFacts(capability, authoring, compiledOverlay, map, capacity, primaryRegions, bankLocators);
+    }
+
+    private static (FirmwareMapGeometry? Map, long Capacity, ProjectionRegion[] PrimaryRegions,
+        MemoryLayoutBankLocator[] BankLocators) PrepareGeometry(
+        ResolvedCapability capability, IReadOnlyList<CtrlRamRegion>? ctrlRamRegions)
+    {
+        V2CompiledCompositionDetails details = capability.CompiledComposition.V2Details;
+        CompositionPlan plan = capability.CompiledComposition.Plan;
         ImageInitialization initialization = plan.OutputInitialization;
         FirmwareMapGeometry? map;
         long capacity;
@@ -94,15 +102,9 @@ public static partial class MemoryLayoutProjector
 
                 map = null;
                 capacity = initialization.Capacity;
-                primaryRegions =
-                [
-                    new ProjectionRegion(
-                        plan.OutputSpaceId,
-                        new ByteRange(0, capacity),
-                        MemoryContentRole.General,
-                        CanonicalRegion: null,
-                        ReplaceRegionGroup.Common,
-                        CtrlRamRegionRole.Other),
+                primaryRegions = [
+                    new ProjectionRegion(plan.OutputSpaceId, new ByteRange(0, capacity), MemoryContentRole.General,
+                        CanonicalRegion: null, ReplaceRegionGroup.Common, CtrlRamRegionRole.Other),
                 ];
                 break;
             default:
@@ -111,27 +113,27 @@ public static partial class MemoryLayoutProjector
                     nameof(capability));
         }
 
-        CompiledInputContract inputContract = details.InputContract;
-        var slotsById =
-            inputContract.Slots.ToDictionary(static slot => slot.SlotId, StringComparer.Ordinal);
-        var statesById =
-            authoring.Slots.ToDictionary(
-                static slot => slot.DefinitionId,
-                StringComparer.Ordinal);
-        (
-            Dictionary<string, string> slotsBySpace,
-            Dictionary<string, CompiledInputSlotRequirement> requirementsByStateId) =
-            ResolveAuthoringInputBindings(
-                inputContract,
-                slotsById,
-                plan,
-                authoring.DraftState,
-                statesById);
-        ValidateAuthoringSlots(requirementsByStateId, statesById);
-        var contentSources = new ContentSourceProjection(composition, slotsBySpace, statesById);
+        return (map, capacity, primaryRegions, bankLocators);
+    }
 
-        MemoryLayoutPendingItem[] pendingItems =
-            ProjectPendingItems(requirementsByStateId, statesById, authoring);
+    private static MemoryLayoutSnapshot ProjectDisplayFacts(
+        ResolvedCapability capability, ActiveSessionSnapshot authoring, CompiledComposition? compiledOverlay,
+        FirmwareMapGeometry? map, long capacity, ProjectionRegion[] primaryRegions, MemoryLayoutBankLocator[] bankLocators)
+    {
+        CompiledComposition composition = capability.CompiledComposition;
+        CompositionPlan plan = composition.Plan;
+        ImageInitialization initialization = plan.OutputInitialization;
+        CompiledInputContract inputContract = composition.V2Details.InputContract;
+        Dictionary<string, CompiledInputSlotRequirement> slotsById =
+            inputContract.Slots.ToDictionary(static slot => slot.SlotId, StringComparer.Ordinal);
+        Dictionary<string, AuthoringSlotState> statesById =
+            authoring.Slots.ToDictionary(static slot => slot.DefinitionId, StringComparer.Ordinal);
+        (Dictionary<string, string> slotsBySpace, Dictionary<string, CompiledInputSlotRequirement> requirementsByStateId) =
+            ResolveAuthoringInputBindings(inputContract, slotsById, plan, authoring.DraftState, statesById);
+        ValidateAuthoringSlots(requirementsByStateId, statesById);
+        ContentSourceProjection contentSources = new(composition, slotsBySpace, statesById);
+
+        MemoryLayoutPendingItem[] pendingItems = ProjectPendingItems(requirementsByStateId, statesById, authoring);
         string addressSpaceId = map?.AddressSpaceId ?? plan.OutputSpaceId;
         string? referenceSlotId = GetAdmittedReferenceSlot(initialization, slotsBySpace, statesById);
         MemoryLayoutSegment[] before = [.. primaryRegions.Select(region =>
@@ -148,7 +150,7 @@ public static partial class MemoryLayoutProjector
             compiledOverlay,
             MemoryLayoutOutputWriteProjection.Create(compiledOverlay, addressSpaceId, slotsBySpace, bankLocators),
             compiledOverlay is null ? null : MemoryLayoutFactProjection.ProjectInputAreas(
-                details.ExperienceId, after, contentSources.Inputs));
+                composition.V2Details.ExperienceId, after, contentSources.Inputs));
 
         IReadOnlyList<MemoryLayoutSectionLocator> sections = ProjectSections(capability, addressSpaceId, capacity, bankLocators);
         ContentSourceProjection displaySources = new(composition, slotsBySpace, statesById, declarationsOnly: true);

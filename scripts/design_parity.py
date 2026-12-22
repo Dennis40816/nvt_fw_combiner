@@ -78,6 +78,33 @@ def measure_shadows(data: list[dict], spec: dict, edge: str, temp: str, source: 
         element["under"] = under
 
 
+def write_mock(out: Path, states: dict[str, dict[str, list[dict]]]) -> None:
+    """Store the light arrays once, with indexed replacements for dark elements."""
+    shared = {state: themes["light"] for state, themes in states.items()}
+    dark = {
+        state: {str(index): element
+                for index, (base, element) in enumerate(zip(themes["light"], themes["dark"], strict=True))
+                if base != element}
+        for state, themes in states.items()
+    }
+    for name, data in (("shared", shared), ("dark", dark)):
+        (out / f"{name}.json").write_text(
+            json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def read_mock(folder: Path, state: str, theme: str) -> list[dict] | None:
+    shared, dark = folder / "shared.json", folder / "dark.json"
+    if not shared.is_file() or (theme == "dark" and not dark.is_file()):
+        return None
+    elements = json.loads(shared.read_text(encoding="utf-8")).get(state)
+    if theme == "dark" and elements is not None:
+        changes = json.loads(dark.read_text(encoding="utf-8")).get(state)
+        if changes is None:
+            return None
+        elements = [changes.get(str(index), element) for index, element in enumerate(elements)]
+    return elements
+
+
 def export_mock(args: argparse.Namespace) -> None:
     spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
     script = (Path(args.spec).parent / spec["mockExporter"]).read_text(encoding="utf-8")
@@ -86,6 +113,7 @@ def export_mock(args: argparse.Namespace) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     edge = edge_path()
+    states = {}
     with tempfile.TemporaryDirectory(prefix="design-parity-") as temp:
         file = Path(temp) / "mock.html"
         file.write_text(page, encoding="utf-8")
@@ -104,9 +132,9 @@ def export_mock(args: argparse.Namespace) -> None:
                     sys.exit(f"The mock exporter produced nothing for {state['name']}-{theme}.")
                 data = json.loads(html.unescape(found.group(1)))
                 measure_shadows(data, spec, edge, temp, source, f"{state['mockHash']}&t={theme}")
-                target = out / f"{state['name']}-{theme}.json"
-                target.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-                print(f"{target.name}: {len(data)} elements")
+                states.setdefault(state["name"], {})[theme] = data
+                print(f"{state['name']}-{theme}: {len(data)} elements")
+    write_mock(out, states)
 
 
 def describe(element: dict) -> str:
@@ -180,8 +208,10 @@ def compare(args: argparse.Namespace) -> None:
             absent = []
             for label, folder in (("mock", args.mock_dir), ("app", args.app_dir)):
                 path = Path(folder) / f"{name}.json"
-                if path.is_file():
-                    sides.append(json.loads(path.read_text(encoding="utf-8")))
+                data = (read_mock(Path(folder), state["name"], theme) if label == "mock" else
+                        json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None)
+                if data is not None:
+                    sides.append(data)
                 else:
                     absent.append(label)
             if absent:
