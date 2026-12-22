@@ -60,6 +60,13 @@ public sealed partial class VendorOptionsDialogTests
         {
             Section(host).FindControl<ToggleSwitch>("RecalculateFooterSwitch")!.IsChecked = false;
             host.Render();
+            // Nothing that refreshes the same open dialog turns the switch back on.
+            VendorChoice inx = vm.VendorOptions.Vendors.Single(static entry => entry.Vendor?.Id == "inx").Vendor!;
+            Select(host, null);
+            Select(host, inx);
+            vm.ApplyLanguageChanged();
+            host.Render();
+            Assert.False(Section(host).FindControl<ToggleSwitch>("RecalculateFooterSwitch")!.IsChecked);
             Assert.Equal(vm.OutputFileName, vm.DeliveryOutputFileName);
         }
         vm.SetBundleEnabled(false);
