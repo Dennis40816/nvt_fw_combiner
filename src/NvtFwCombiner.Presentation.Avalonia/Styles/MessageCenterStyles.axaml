@@ -66,6 +66,7 @@
   </Style>
   <Style Selector="TextBlock.activityDetail">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
     <Setter Property="Margin" Value="0,3,0,0" />
   </Style>
   <Style Selector="TextBlock.activitySwitchLabel">

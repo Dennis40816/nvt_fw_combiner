@@ -81,7 +81,7 @@
                   Click="LoadReportButton_OnClick"
                   AutomationProperties.Name="{Binding Text.LoadRunReportLabel}" ToolTip.Tip="{Binding Text.LoadJsonTooltip}">
                 <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-                  <Path Width="16" Height="16" Data="M9 12V1 M4 6L9 1L14 6 M1 12V17H17V12" Stretch="Uniform"
+                  <Path Width="14" Height="14" Data="M9 12V1 M4 6L9 1L14 6 M1 12V17H17V12" Stretch="Uniform"
                       Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" />
                   <TextBlock VerticalAlignment="Center" Text="{Binding Text.LoadRunReportLabel}" />
                 </StackPanel>
@@ -170,8 +170,10 @@
                           </StackPanel>
                           <StackPanel Grid.Column="2">
                             <TextBlock Classes="bodyStrongText activityTitle" Text="{Binding Title}" TextWrapping="Wrap" />
-                            <TextBlock Classes="detailText activityDetail" Text="{Binding DetailLine}" TextWrapping="Wrap"
-                                IsVisible="{Binding HasDetailLine}" />
+                            <TextBlock Classes="detailText activityDetail" TextWrapping="Wrap" IsVisible="{Binding HasDetailLine}">
+                              <!-- The two runs stay on one line: a line break between them would add a space. -->
+                              <Run Text="{Binding Category}" Foreground="{DynamicResource NfcTextMutedBrush}" /><Run Text="{Binding DetailSuffix}" />
+                            </TextBlock>
                           </StackPanel>
                         </Grid>
                       </Border>
