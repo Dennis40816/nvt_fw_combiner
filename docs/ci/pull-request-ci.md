@@ -140,14 +140,19 @@ hosted execution.
   path-escaping, symlinked, hash-mismatched, counter-drifted, or extra evidence.
   Producers publish from a clean allowlisted staging root, and the finalizer
   preserves each artifact name/root until ownership and collision checks pass.
+  The job log and the artifacts are public, so they carry no raw test output.
+  Before hashing, the producer removes every `Output` and `RunInfos` element
+  (failure messages, stack traces and captured output) from each TRX, replaces
+  each `attempt.log` with the line `Test output scrubbed.`, and publishes no TRX
+  it cannot parse. Test names and outcomes stay. This replaces the output part
+  of owner decisions 41 and 243; reproduce a failure locally to read its message.
   A failed test shard still uploads each failed project's discovery list and
-  TRX unchanged (owner decision 41: the TRX keeps the failure messages and
-  output that VSTest also writes to its `attempt.log`), and its coverage pair only
+  scrubbed TRX, and its coverage pair only
   after the same pairing and path normalization as passing evidence; coverage
   that fails them, and files outside the diagnostic allowlist, stay out. The shard's failed-test
-  report in the job log and the step summary names the failed tests (from the
-  TRX, without their messages) and gives a fixed reason for any omitted
-  evidence; the raw omission diagnostic, which can hold runner or source
+  report in the job log and the step summary names the failed test methods (from
+  the TRX, without theory arguments or messages) and gives a fixed reason for any
+  omitted evidence; the raw omission diagnostic, which can hold runner or source
   paths, goes to `shard.log`, an allowlisted public artifact, not a
   confidential location. Two existing channels can still put raw exception
   text in the job log: the shard's combined failure message for a failed
@@ -245,10 +250,10 @@ finalizer must run the same candidate contract. Job-local retry does not resolve
 the pending real-workflow-re-run gate described above.
 
 Each project writes under `shards/<shard>/results/<project>/attempt-1/`:
-`discovered-tests.txt`, unchanged `test-results.trx`, `attempt.log`, and its
-normalized JSON/Cobertura pair. A retry writes a distinct `attempt-2/` containing
-unchanged `test-results.trx` and `attempt.log`. Both attempts are kept even when
-the retry fails. Build, restore, SDK and cleanup diagnostics stay in `shard.log`.
+`discovered-tests.txt`, scrubbed `test-results.trx`, the fixed-line
+`attempt.log`, and its normalized JSON/Cobertura pair. A retry writes a distinct
+`attempt-2/` containing its own scrubbed `test-results.trx` and `attempt.log`.
+Both attempts are kept even when the retry fails. Build, restore, SDK and cleanup diagnostics stay in `shard.log`.
 
 The project row retains its initial counters and `discovery`, `trx`,
 `coverageJson`, `coverageCobertura`, `testAssemblySha256` and `relativePath`.
@@ -273,14 +278,15 @@ Every CI test execution enables VSTest's
 `--Blame:CollectHangDump;TestTimeout=5m;HangDumpType=None`. `CollectHangDump`
 activates hang detection; `HangDumpType=None` disables memory-dump collection.
 A detected hang ends the host and fails the project without retry. Available
-sequence, TRX and attempt log enter the existing producer artifact. The five-minute
+sequence and scrubbed TRX enter the existing producer artifact; the attempt log
+there is the fixed line, so elapsed time comes from the TRX. The five-minute
 timer is VSTest's test-progress/inactivity timer, not a separate wall-clock timer
 for each concurrent test; progress resets it and termination adds time. Decision
 193 accepts this distinction. The **first real Windows CI hang** remains a closure
-gate: retain the sequence file, stalled test identity, attempt log with observed
+gate: retain the sequence file, stalled test identity, TRX with observed
 elapsed time, timer/termination behavior, and proof that no dump was collected or
 uploaded. Fake-runner tests certify command and allowlist behavior only. Sequence
-identities and log timing are evidence, not an invented per-test duration field.
+identities and TRX timing are evidence, not an invented per-test duration field.
 
 Two further closure gates need the first real CI runs. First, the release
 zero-flaky gate reads flaky annotations and has no positive count signal yet, so
