@@ -8742,13 +8742,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(
                 (self.CI_RUN_ID, 2), (manifest["runId"], manifest["runAttempt"])
             )
-            # Option (i), pending owner acceptance: the TRX is uploaded unchanged.
+            # The artifact is public: names and outcomes stay, failure text does not.
             uploaded_trx = (upload_root / project_root / "test-results.trx").read_bytes()
-            self.assertEqual(
-                (evidence_root / project_root / "test-results.trx").read_bytes(),
-                uploaded_trx,
-            )
-            self.assertIn(sentinel.encode("utf-8"), uploaded_trx)
+            self.assertIn(failed_identity.encode("utf-8"), uploaded_trx)
+            self.assertNotIn(sentinel.encode("utf-8"), uploaded_trx)
             # Coverage is uploaded only after the passing-evidence path normalization.
             self.assertEqual(
                 {"Probe.dll": {"src/Probe/Probe.cs": {}}},
@@ -8768,17 +8765,15 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(["."], [node.text for node in cobertura.iter("source")])
             self.assertIn(
                 "  First: 1 failed test(s) in TRX\n"
-                f"    - {failed_identity}\n",
+                "    - Probe.Tests.Broken\n",
                 console.getvalue(),
             )
             summary = summary_path.read_text(encoding="utf-8")
             self.assertIn("### .NET CI shard `probe` failures", summary)
-            self.assertIn(f"```text\n{failed_identity}\n```", summary)
+            self.assertIn("```text\nProbe.Tests.Broken\n```", summary)
             for report in (console.getvalue(), summary):
-                # Decision 243 projects bounded failed ErrorInfo into log/summary.
-                self.assertIn(sentinel, report)
-                self.assertIn("(attempt-1)", report)
-                self.assertIn("(no stack trace in TRX)", report)
+                self.assertNotIn(sentinel, report)
+                self.assertNotIn("value: 1", report)
 
     def test_ci_dotnet_shard_keeps_its_failure_when_failed_evidence_has_a_reparse_point(
         self,
