@@ -3,7 +3,7 @@
 Status: fixed
 Severity: P3 (test race; no product failure is known)
 Found: 2026-12-23, Claude Code Core session (Claude Sonnet 5.6), from pull request run `51182245969`
-(job `158079790825`, shard `dotnet / test (ui-part1)`) for `2f82bff7`
+(job `158079790825`, shard `dotnet / test (ui-part1)`) for `2f82bff7` on `feature/1.3.x/n71-bootstrap-cleanup-clock`
 Where: `NvtFwCombiner.UiSmoke.Tests.CustomizedMergeMappingTests.ZeroPaddingKeepsTheExistingCheckAndRealEditsRestartIt`,
 `tests/NvtFwCombiner.UiSmoke.Tests/MergeOutputLayoutTestHost.cs`
 Observed: attempt 1 failed and the retry passed. The CI run's own failing line is unknown: a first run removes each
@@ -20,5 +20,5 @@ Evidence: on the local Windows host, Release:
 Cause: Build is paused on purpose while diagnostics refresh. `MergeOutputLayoutTestHost.CreateAsync` waited only
 for report history, so the later startup stages could still be running when a case read Build availability.
 Owner: Core session, `feature/1.3.x/n71-bootstrap-cleanup-clock`
-Resolution: the host now also awaits the window's startup work before it returns the page. No assertion changed and
-no retry was added.
+Resolution: fixed in `f980cd35d`. The host now also awaits the window's startup work before it returns the page. No
+assertion changed and no retry was added. With the fix, the UI smoke project passed 3440 of 3440 in one local run.
