@@ -48,7 +48,9 @@ public sealed partial class GoldenAssertionHygieneTests
                 .Where(path =>
                 {
                     string source = File.ReadAllText(Path.Combine(root, path));
-                    return LoadsFirmwareFixtures().IsMatch(source) && PrintsFirmware().IsMatch(source);
+                    // Fixture-loading tests call the shared helpers, which name no loader themselves.
+                    return (path.StartsWith("tests/NvtFwCombiner.TestSupport/", StringComparison.Ordinal) ||
+                        LoadsFirmwareFixtures().IsMatch(source)) && PrintsFirmware().IsMatch(source);
                 }),
         ];
 
