@@ -38,18 +38,15 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("Logical-output provenance does not contain a resolved firmware image map.", refusal.Message);
     }
 
-    /// <summary>Family-only metadata getters retain their typed IC refusal.</summary>
+    /// <summary>An IC metadata entry comes from its physical IC map and carries no firmware family.</summary>
     [Fact]
-    public void IcMetadataFamilyReadsRefuseWithFamilyRequiredCode()
+    public void IcMetadataEntryCarriesNoFamilySource()
     {
         (CompiledComposition composition, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
         MetadataPlanEntry entry = IcCompilationContractTestFixture.Metadata(composition, map).Entries[0];
 
-        CompilationContextRefusalException family = Assert.Throws<CompilationContextRefusalException>(() => entry.FamilyDefinition);
-        CompilationContextRefusalException resolved = Assert.Throws<CompilationContextRefusalException>(() => entry.ResolvedMap);
-
-        Assert.Equal("compilation.context.family-required", family.Code);
-        Assert.Equal("compilation.context.family-required", resolved.Code);
+        _ = Assert.IsType<MetadataPlanMapSource.IcMap>(entry.MapSource);
+        Assert.Null(entry.FamilySource);
     }
 
     /// <summary>An IC bank without a resolver result exposes geometry and publishes no fabricated map.</summary>
