@@ -194,7 +194,7 @@ internal sealed partial class MergePresentationViewModel
                     outputPath: outputPath, outputPathUsesAutomaticName: outputPathUsesAutomaticName,
                     outputBundle: outputBundle)
                 {
-                    FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+                    FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.EffectiveFooter : null,
                 },
                 progress,
                 cancellationToken),
@@ -313,7 +313,7 @@ internal sealed partial class MergePresentationViewModel
             actionReadiness: readiness,
             outputBundle: outputBundle)
         {
-            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.EffectiveFooter : null,
         };
         await RunCompositionAsync(
             context,

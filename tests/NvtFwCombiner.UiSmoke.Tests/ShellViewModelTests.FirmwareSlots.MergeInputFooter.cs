@@ -9,7 +9,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class FirmwareInspectionSlotTests
 {
-    /// <summary>DP and TP slots show the footer they carry, and the Build still equals the complete Golden without a footer.</summary>
+    /// <summary>DP and TP slots show the footer they carry, and the Build with the footer switched off equals the complete Golden.</summary>
     [Fact]
     public async Task MergeSlotsShowInputFootersAndBuildThePayload()
     {
@@ -36,6 +36,8 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(viewModel.Merge.CanBuildMerge);
         string outputPath = workspace.PathFor("merge.bin");
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        Assert.True(viewModel.OutputDelivery.VendorOptions.ShowsBaseFooter);
+        viewModel.OutputDelivery.VendorOptions.RecalculateFooter = false;
         await viewModel.ConfirmLooseBuildAsync(outputPath);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(golden.ReadExpectedOutput(goldenCase), File.ReadAllBytes(outputPath));

@@ -87,13 +87,13 @@ public interface IVendorOptionsSession
     /// </summary>
     IReadOnlyList<VendorCapability> Capabilities { get; }
 
-    /// <summary>The accepted Base's inspected footer, or null when no Base footer is present.</summary>
+    /// <summary>The footer that the accepted Base or the deciding Merge input brings, or null without one.</summary>
     Domain.Firmware.Integrity.VendorFooterIntent? BaseFooter { get; }
 
-    /// <summary>Publishes the accepted Base observation without changing the user's footer choice.</summary>
+    /// <summary>Publishes that input observation without changing the user's footer choice.</summary>
     void SetBaseFooter(Domain.Firmware.Integrity.VendorFooterIntent? footer);
 
-    /// <summary>Suppresses explicit and Base footers for this run; new sessions default to false.</summary>
+    /// <summary>Suppresses explicit and input footers for this run; new sessions default to false.</summary>
     bool DisableFooter { get; set; }
 
     /// <summary>Projects the delivery filename through the host's declared vendor naming owner.</summary>
@@ -125,6 +125,9 @@ public interface IVendorOptionsSession
                 ? new(vendor.Id, footer.Id, method) : null;
         }
     }
+
+    /// <summary>The footer this run appends: the explicit choice, else <see cref="BaseFooter"/>; null when switched off.</summary>
+    Domain.Firmware.Integrity.VendorFooterIntent? EffectiveFooter => DisableFooter ? null : FooterIntent ?? BaseFooter;
 
     /// <summary>
     /// Immediately assigns a published toggle on the selected vendor. Unknown, unavailable or read-only settings

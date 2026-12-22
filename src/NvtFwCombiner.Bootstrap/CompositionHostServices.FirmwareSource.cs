@@ -35,7 +35,9 @@ public sealed partial class CompositionHostServices
                 AcceptedSessionCompositionExecution.ResolveVendorFooter(session.SelectedRouteId,
                     session.ExactCapability!.CompiledComposition, intent, Compiler.DynamicCompiler.Value)),
             plan?.AddressSpaces.Single(space => space.AddressSpaceId == plan.OutputSpaceId).Length);
-        options.SetBaseFooter(session.ReferenceFooter);
+        // A route that declares no vendor cannot append the footer that its Merge input carries.
+        options.SetBaseFooter(session.ReferenceFooter ??
+            (session.MergeOutputFooter is { } input && vendors.Any(vendor => vendor.Id == input.VendorId) ? input : null));
         return options;
     }
 

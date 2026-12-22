@@ -26,6 +26,7 @@ internal sealed class VendorOptionsViewModel(IVendorOptionsSession? defaultSessi
     public ObservableCollection<VendorSettingViewModel> Settings { get; } = [];
     public bool HasSettings => Settings.Count > 0;
     internal Domain.Firmware.Integrity.VendorFooterIntent? FooterIntent => _session?.FooterIntent;
+    internal Domain.Firmware.Integrity.VendorFooterIntent? EffectiveFooter => _session?.EffectiveFooter;
     internal bool DisableFooter => _session?.DisableFooter == true;
     public bool ShowsBaseFooter => _session is { BaseFooter: not null } && !_session.Capabilities.Any(static capability =>
         capability.IsAvailable && capability.Settings.Any(static setting =>
