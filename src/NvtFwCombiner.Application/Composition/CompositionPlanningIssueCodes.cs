@@ -14,9 +14,6 @@ public static class CompositionPlanningIssueCodes
     /// <summary>Input artifact could not be read from disk.</summary>
     public const string InputArtifactReadFailed = "input.artifact.read-failed";
 
-    /// <summary>Customized Merge has no explicit mapping rows.</summary>
-    public const string GeneralMergeMappingRequired = "ui.customized-merge.mapping-required";
-
     /// <summary>Customized Merge source range exceeds the selected source file.</summary>
     public const string GeneralMergeSourceOutOfBounds = "ui.customized-merge.source-out-of-bounds";
 
@@ -31,18 +28,8 @@ public static class CompositionPlanningIssueCodes
     public const string GeneralMergeCapacityInvalid =
         GeneralMergeInitializerIssueCodes.CapacityInvalid;
 
-    /// <summary>Customized Merge output capacity exceeds supported in-memory composition limits.</summary>
-    public const string GeneralMergeCapacityUnsupported =
-        GeneralMergeInitializerIssueCodes.CapacityUnsupported;
-
     /// <summary>Standard Merge DP Perspective input length is not approved by the profile.</summary>
     public const string StandardMergeDpLengthUnsupported = "standard-merge.dp-length-unsupported";
-
-    /// <summary>DP Replace profile is intentionally pending for the selected IC.</summary>
-    public const string ReplaceDpProfilePending = "replace.dp.profile-pending";
-
-    /// <summary>Replace mode is not recognized by the typed workflow router.</summary>
-    public const string ReplaceModeUnknown = "replace.mode.unknown";
 
     /// <summary>The selected IC does not expose the requested Replace workflow.</summary>
     public const string ReplaceWorkflowNotSupported = "replace.workflow.not-supported";
@@ -85,9 +72,6 @@ public static class CompositionPlanningIssueCodes
     /// <summary>Postbuild placed FWConfig Backup at an unexpected but still authorized address.</summary>
     public const string ReplaceCtrlRamFirmwareConfigBackupPlacementUnexpected =
         "replace.ctrlram.fwconfig-backup-placement-unexpected";
-
-    /// <summary>CtrlRAM Replace postbuild planner did not expose an approved write range.</summary>
-    public const string ReplaceCtrlRamPostbuildWriteRangeMissing = "replace.ctrlram.postbuild-write-range-missing";
 
     /// <summary>CtrlRAM Replace cannot edit TP FW version because the canonical NVT Backup has invalid version metadata.</summary>
     public const string ReplaceCtrlRamFirmwareVersionSourceInvalid = "replace.ctrlram.fw-version-source-invalid";
