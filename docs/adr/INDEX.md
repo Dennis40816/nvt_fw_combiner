@@ -96,6 +96,7 @@ Archived records are retained for historical tracing.
 | 0098 | [Normal AB output delivery](0098-normal-ab-output-delivery.md) | Accepted | — | output delivery |
 | 0099 | [Retire General Replace](0099-retire-general-replace.md) | Accepted | — | composition |
 | 0100 | [Shared FlashCode footer finishing](0100-shared-flashcode-footer-finishing.md) | Accepted | — | output finishing |
+| 0103 | [Propose the output footer from a Merge input](0103-merge-input-footer-proposal.md) | Accepted | — | output finishing |
 
 ## Archived
 

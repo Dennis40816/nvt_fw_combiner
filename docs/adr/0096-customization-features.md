@@ -3,6 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-12
 - Decision source: owner directions for NFC v3 item 54A on 2026-12-12
+- Amended by: [ADR 0103](0103-merge-input-footer-proposal.md)
 
 ## Context
 
