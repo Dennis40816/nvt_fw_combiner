@@ -516,10 +516,11 @@ public sealed partial class AuthoringSessionState
             metadataInspection);
     }
 
-    // A snapshot on the same route changes in one of three ways. Each one states which derived data survives.
-    // Selection readiness survives all of them unless a new one is given.
+    // A copy of the current snapshot is made in one of three ways. Each one states which derived data survives.
+    // Selection readiness survives all of them unless a new one is given. CreateSnapshot covers catalog
+    // resolution and batch completion.
 
-    // New input or draft: the next revision, with no published result and no metadata.
+    // New input, new draft or invalidation: the next revision, with no published result and no metadata.
     private static ActiveSessionSnapshot Advance(
         ActiveSessionSnapshot current,
         IEnumerable<AuthoringSlotState> slots,
