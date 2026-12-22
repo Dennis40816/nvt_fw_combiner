@@ -6,7 +6,9 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Layout;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.DistributionLauncher;
 using NvtFwCombiner.TestSupport;
@@ -126,6 +128,7 @@ public sealed partial class DistributionLauncherLayoutTests
     public async Task SetupOperationProgressRendersActualPercentAndIndeterminateStages()
     {
         using var window = new LauncherWindow();
+        ApplyLauncherStyles(window);
         window.Show();
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
 
@@ -163,7 +166,7 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.InRange(Math.Abs(primaryAfter.X - primaryBefore.X), 0, 0.5);
         Assert.InRange(Math.Abs(primaryAfter.Y - primaryBefore.Y), 0, 0.5);
         AssertProgressLeftEdgesAligned(text, progress, window);
-        AssertNoSetupProgressOverlap(setup, panel, window);
+        AssertNoSetupContentOverlap(setup, panel, window);
 
         _ = presentProgress.Invoke(window,
         [
@@ -197,7 +200,7 @@ public sealed partial class DistributionLauncherLayoutTests
         _ = setProgress.Invoke(window, [true]);
         await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
         AssertProgressLeftEdgesAligned(text, progress, window);
-        AssertNoSetupProgressOverlap(setup, panel, window);
+        AssertNoSetupContentOverlap(setup, panel, window);
         _ = setProgress.Invoke(window, [false]);
 
         _ = presentProgress.Invoke(window,
@@ -213,6 +216,46 @@ public sealed partial class DistributionLauncherLayoutTests
         Assert.Equal(string.Empty, text.Text);
     }
 
+    /// <summary>The setup content stays above the buttons and the longest failure text at both window sizes.</summary>
+    [AvaloniaTheory]
+    [InlineData(960, 640)]
+    [InlineData(760, 560)]
+    public async Task SetupContentStaysAboveTheActionsAndTheFailureText(int width, int height)
+    {
+        using var window = new LauncherWindow();
+        ApplyLauncherStyles(window);
+        window.Width = width;
+        window.Height = height;
+        window.Show();
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+
+        Grid setup = Assert.IsType<Grid>(window.FindControl<Grid>("SetupPanel"));
+        Button primary = Assert.IsType<Button>(window.FindControl<Button>("PrimaryButton"));
+        TextBlock outcome = Assert.IsType<TextBlock>(window.FindControl<TextBlock>("OutcomeText"));
+        AssertNoSetupContentOverlap(setup, primary, window);
+
+        window.PresentInstallationResult(new ManagedFirstInstallationResult(
+            ManagedFirstInstallationOutcome.InstalledButLaunchFailed,
+            @"C:\private\managed-root",
+            ManagedAppVersion.Parse("1.0.7"),
+            new ManagedFirstInstallationLaunchFailure(
+                ManagedFirstInstallationLaunchStage.LauncherAdmission,
+                ManagedFirstInstallationLaunchIssue.InvalidReceipt,
+                -1073741819)));
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+        AssertNoSetupContentOverlap(setup, outcome, window);
+    }
+
+    // The shared test application lacks the Launcher's button styles, and those set the height of the action row.
+    private static void ApplyLauncherStyles(Window window)
+    {
+        App launcher = new();
+        launcher.Initialize();
+        List<Style> styles = [.. launcher.Styles.OfType<Style>()];
+        launcher.Styles.Clear();
+        window.Styles.AddRange(styles);
+    }
+
     private static void AssertProgressLeftEdgesAligned(
         Control text,
         Control progress,
@@ -225,16 +268,21 @@ public sealed partial class DistributionLauncherLayoutTests
             $"Expected aligned progress left edges, got text {textOrigin.X} and bar {progressOrigin.X}.");
     }
 
-    private static void AssertNoSetupProgressOverlap(
+    // The panel does not clip, so only its visible content shows where the setup page really ends.
+    private static void AssertNoSetupContentOverlap(
         Control setup,
-        Control progress,
-        Visual window)
+        Control below,
+        Window window)
     {
-        Point setupOrigin = Assert.IsType<Point>(setup.TranslatePoint(default, window));
-        Point progressOrigin = Assert.IsType<Point>(progress.TranslatePoint(default, window));
+        window.UpdateLayout();
+        double contentBottom = setup.GetVisualDescendants().OfType<Control>()
+            .Where(control => control.IsEffectivelyVisible)
+            .Max(control => Assert.IsType<Point>(
+                control.TranslatePoint(new Point(0, control.Bounds.Height), window)).Y);
+        double belowTop = Assert.IsType<Point>(below.TranslatePoint(default, window)).Y;
         Assert.True(
-            setupOrigin.Y + setup.Bounds.Height <= progressOrigin.Y,
-            $"Setup bottom {setupOrigin.Y + setup.Bounds.Height} overlaps progress top {progressOrigin.Y}.");
+            contentBottom <= belowTop,
+            $"Setup content bottom {contentBottom} overlaps {below.Name} top {belowTop}.");
     }
 
     /// <summary>Launcher admission failures show the observed cause without leaking raw internals.</summary>
