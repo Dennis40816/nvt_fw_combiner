@@ -113,6 +113,8 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Changed: Local-state and Saved Rule file errors now identify the problem, the affected file when known and what to try next. If preferences cannot be loaded, NFC uses defaults; if report history cannot be loaded, open the original report files. The local-state notice has a labeled Retry button, and its detail tooltip opens above the message.
 - Fixed: A report toast, such as the one after saving a report, now appears above the open report window instead of behind it. A notice that waits for an answer still stays under open windows.
 - Fixed: Traditional Chinese report-window text consistently uses "報告", and report headers show local time in the same format as the history list.
+- Fixed: NFC now tells you when a preferences or report history file exists but cannot be read. Before, it used defaults or an empty history without a message. The notice names the file, not its folder.
+- Changed: Messages in Settings and Message Center now say what is wrong and what to do next, in the same way as other messages.
 - Fixed: The two switches in Settings > Appearance no longer show the English word "On" or "Off" in the Traditional Chinese window. Like the other switches in the app, they show the switch alone.
 - Before → After: Report failures could use technical wording, clearing history had no confirmation, and some dialogs let Tab leave the open dialog. Reports and history now use clearer translated messages, Clear all asks for confirmation, and more dialogs keep keyboard focus inside. Build completion appears at the top centre, with Open folder kept beside the workflow. You can see the result and recover from a save failure more easily.
 - Affected: Report history, Message Center, system activity, Build notifications, diagnostics export and modal dialogs.
@@ -255,6 +257,10 @@ Source BINs remain read-only during composition. Importing a script does not aut
 - NT51925 and NT51928BT remain experimental. NT51925 Common FW 2.0.0 DP/CtrlRAM Replace can differ from its reference output in four CRC words. NT51928BT has no independent reference output and still needs firmware-owner review.
 - Available means you can select the operation. Some operations lack an independent reference output. The 1.2.1 comparison also omits ten CtrlRAM Replace cases with AB images and one AB Cascade case across NT51919, NT51929, NT51932, NT51950 and NT51951 (comparison record `RP-1.3.0-01`). The three Standard Merge routes of NT51928BT have no 1.2.1 comparison because 1.2.1 cannot build that IC (comparison record `RP-1.3.0-03`).
 - NT51951 builds with an LDC BIN and most optional checksum-footer combinations remain unverified. The LDC version location for 2 ICs still needs confirmation with a real sample.
+- NT51950 AB CtrlRAM Replace output can differ from the official postbuild output in 32 bytes, the CRC fields of the A and B banks. Compare with the official postbuild output before flashing. Use the official postbuild flow when you need identical bytes.
+- NT51950 and NT51951 CtrlRAM Replace and Standard Merge still build when the DP BIN (Standard Merge) or the Base BIN (CtrlRAM Replace) is larger than the standard size, for example a 16-byte footer that a vendor tool appended. The extra bytes stay unchanged at the end of the output. When you see the nonstandard DP size warning (`DP_NONSTANDARD_SIZE_WARNING`), remove the extra data and build again. Do not flash that output.
+- In NT51925 Common FW 1.x multi-chip CtrlRAM Replace, two input cards are both titled "Normal CtrlRAM". Tell them apart by the target address in each card description. After the build, the report labels the second chip's item "Normal CtrlRAM (Slave)".
+- With separate-file output for AB Merge (for example `--loose-files` on the command line), the TP file name holds only the IC, the TP versions and the date. Building again on the same day with the same TP versions overwrites the earlier file without a warning. Use the default folder output, which numbers a same-named folder instead of overwriting, or rename or move the file before the next build.
 
 ### Upgrade and rollback
 
@@ -267,6 +273,14 @@ To roll back, close 1.3.0 and use the preserved complete earlier installation an
 ### Downloads and integrity
 
 The Windows x64 portable package is named `NvtFwCombiner-v1.3.0-win-x64.zip` and includes its runtime. Use the complete package and its accompanying SHA-256 checksum list, software component list and build provenance to check the download. A managed installation also needs the matching Launcher package.
+
+## [1.3.0-g.9] - Unreleased
+
+### Changed
+
+- Move NFC 1.3.0 development to the `1.3.0-g.9` display identity. The managed identity stays `1.3.0`.
+- List four more known issues of 1.3.0.
+- Move to NVT Core 0.9.18. A global script's staged files stay held until NVT Core confirms that the script process has exited.
 
 ## [1.3.0-g.5] - Unreleased
 
