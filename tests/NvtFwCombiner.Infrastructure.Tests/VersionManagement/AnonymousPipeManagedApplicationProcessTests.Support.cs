@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Nvt.Core.Processes;
+using NvtFwCombiner.Application.Tests.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
 using Nvt.Core.Launcher.Contracts;
@@ -19,6 +20,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
 {
     private static CoreTransport.ImmutableBootstrapWaitBudget CoreStartupBudget =>
         new(StartupBudget.RemainingOperation, StartupBudget.RemainingTotal);
+
+    // Core waits at most 500 ms of clock time for termination cleanup. This clock never advances, so a launch waits for
+    // the cleanup result itself and a loaded machine cannot turn a confirmed termination into an unconfirmed one.
+    private static ManualTimeProvider CleanupSignalClock => new();
 
     private static CoreTransport.ImmutableBootstrapProcessLaunch CreateBootstrapLaunch(
         Process process,
@@ -37,7 +42,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             new CoreTransport.BootstrapStartAuthorization(InheritedManagedProcessLifetime.ProtocolNames),
             lifetime,
             CoreTransport.ManagedProcessTermination.Instance,
-            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
+            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget)
+        { CleanupObservationClock = CleanupSignalClock };
 #pragma warning restore CA2000
     }
 
@@ -87,7 +93,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             startGate,
             lifetime,
             CoreTransport.ManagedProcessTermination.Instance,
-            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
+            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget)
+        { CleanupObservationClock = CleanupSignalClock };
     }
 
     private static void AssertProcessExited(int processId)
