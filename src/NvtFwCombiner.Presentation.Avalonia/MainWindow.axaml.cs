@@ -526,7 +526,12 @@ public sealed partial class MainWindow : Window, IDisposable
         loading.ReportProgress(progress, detail, announce);
     }
 
-    private async void OptionalPreloadRetryButton_OnClick(object? sender, RoutedEventArgs e)
+    private void OptionalPreloadRetryButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, () => RetryOptionalPreloadAsync(sender));
+    }
+
+    private async Task RetryOptionalPreloadAsync(object? sender)
     {
         if (sender is Button { Tag: string stageId })
         {
@@ -545,7 +550,12 @@ public sealed partial class MainWindow : Window, IDisposable
         }
     }
 
-    private async void OptionalPreloadCancelButton_OnClick(object? sender, RoutedEventArgs e)
+    private void OptionalPreloadCancelButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, CancelOptionalPreloadAsync);
+    }
+
+    private async Task CancelOptionalPreloadAsync()
     {
         Task cancellation = _preloadSession.CancelOptionalsAndDrainAsync();
         _ = OptionalPreloadFocusTarget.Focus(NavigationMethod.Tab);
@@ -684,6 +694,17 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             _reportToastHoldTimer.Stop();
             _reportToastFadeTimer.Stop();
+            ReportToastLayer.ZIndex = 0;
+        }
+    }
+
+    internal void ReportUiEventFailure(string operation, Exception failure)
+    {
+        if (DataContext is MainWindowViewModel viewModel)
+        {
+            viewModel.ReportUiEventFailure(operation, failure);
+            // Settings is declared above the toast layer, and a failure must not hide behind it.
+            ReportToastLayer.ZIndex = 1;
         }
     }
 

@@ -52,7 +52,12 @@ public sealed partial class GeneralMergeSources : UserControl
         FlyoutBase.GetAttachedFlyout(OpenRuleButton)!.Hide();
     }
 
-    private async void RuleAction_OnClick(object? sender, RoutedEventArgs e)
+    private void RuleAction_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, () => RunRuleActionAsync(sender, e));
+    }
+
+    private async Task RunRuleActionAsync(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not MergePresentationViewModel merge || TopLevel.GetTopLevel(this) is not { } window)
         {

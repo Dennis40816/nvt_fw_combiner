@@ -722,6 +722,9 @@ IC：{0}。模式：{1}。
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>匯出失敗。請按「匯出」並選擇其他本機資料夾。</value>
   </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>發生未預期的錯誤</value>
+  </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>系統活動已匯出。</value>
   </data>

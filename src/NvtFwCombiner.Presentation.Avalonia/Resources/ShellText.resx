@@ -722,6 +722,9 @@ Select Refresh under System activity in Message Center.</value>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>Export failed. Select Export and choose another local folder.</value>
   </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>Unexpected error</value>
+  </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>System activity exported.</value>
   </data>
