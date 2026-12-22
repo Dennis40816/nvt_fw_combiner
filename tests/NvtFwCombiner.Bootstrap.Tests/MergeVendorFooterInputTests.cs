@@ -97,10 +97,10 @@ public sealed class MergeVendorFooterInputTests
             automaticName: true);
 
         byte[] golden = Artifact(goldenCase, "expected-output");
-        Assert.Equal(golden, build.Bytes[..golden.Length]);
         Assert.Equal(golden.Length + 16, build.Bytes.Length);
+        Assert.True(golden.AsSpan().SequenceEqual(build.Bytes.AsSpan(0, golden.Length)));
         Assert.Equal(0, build.Bytes[^9]);
-        Assert.Equal(ChecksumFooter.AppendTo(golden)[^8..], build.Bytes[^8..]);
+        Assert.True(ChecksumFooter.AppendTo(golden).AsSpan()[^8..].SequenceEqual(build.Bytes.AsSpan()[^8..]));
     }
 
     /// <summary>A footer whose value does not match its payload refuses the input instead of merging it.</summary>
