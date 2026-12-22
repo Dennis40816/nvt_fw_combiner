@@ -4,7 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+using Nvt.Core.Threading;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
 using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
@@ -47,7 +50,24 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         Closed += Window_Closed;
     }
 
-    private async void Window_Opened(object? sender, EventArgs e)
+    private void Window_Opened(object? sender, EventArgs e)
+    {
+        RunUiEvent(OpenAsync);
+    }
+
+    private void RunUiEvent(Func<Task> action, [CallerMemberName] string handler = "")
+    {
+        var runner = new UiEventRunner(
+            (operation, failure) =>
+            {
+                Trace.TraceError("UI event '{0}' failed: {1}", operation, failure);
+                OutcomeText.Text = $"Unexpected error: {failure.Message}";
+            },
+            static (_, _) => { }); // The failure is traced before anything that can throw.
+        runner.Run(handler, _ => action());
+    }
+
+    private async Task OpenAsync()
     {
         try
         {
@@ -119,7 +139,12 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             : string.Empty;
     }
 
-    private async void EditLocation_Click(object? sender, RoutedEventArgs e)
+    private void EditLocation_Click(object? sender, RoutedEventArgs e)
+    {
+        RunUiEvent(EditLocationAsync);
+    }
+
+    private async Task EditLocationAsync()
     {
         try
         {
@@ -143,7 +168,12 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
-    private async void Primary_Click(object? sender, RoutedEventArgs e)
+    private void Primary_Click(object? sender, RoutedEventArgs e)
+    {
+        RunUiEvent(PrimaryAsync);
+    }
+
+    private async Task PrimaryAsync()
     {
         try
         {
