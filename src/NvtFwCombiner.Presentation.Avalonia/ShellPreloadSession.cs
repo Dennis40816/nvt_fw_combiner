@@ -187,7 +187,7 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         PresentationObserver.Invoke(work.ApplyLaunchPage);
         using CancellationTokenSource linked = LinkOptionals(cancellationToken);
         await Task.WhenAll(
-            RunReportChainAsync(linked.Token),
+            ContinueReportAfterHistoryAsync(StartOptionalAsync(HistoryStageId, linked.Token), linked.Token),
             RunExternalEnvironmentAndDiagnosticsAsync(linked.Token),
             StartOptionalAsync(ViewsStageId, linked.Token));
         await AwaitActiveOptionalsAsync();
@@ -218,12 +218,12 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
             }
         }
         using CancellationTokenSource linked = LinkOptionals(cancellationToken);
-        bool succeeded = await StartOptionalAsync(stageId, linked.Token);
-        if (stageId == HistoryStageId && succeeded &&
+        Task<bool> attempt = StartOptionalAsync(stageId, linked.Token);
+        if (await attempt && stageId == HistoryStageId &&
             TryStage(ReportStageId) is { State: ShellPreloadStageState.DependencyBlocked })
         {
             SetState(ReportStageId, ShellPreloadStageState.Pending);
-            _ = await StartOptionalAsync(ReportStageId, linked.Token);
+            await ContinueReportAfterHistoryAsync(attempt, linked.Token);
         }
         return true;
     }
@@ -434,9 +434,9 @@ internal sealed class ShellPreloadSession : ObservableObject, IDisposable
         }
     }
 
-    private async Task RunReportChainAsync(CancellationToken cancellationToken)
+    private async Task ContinueReportAfterHistoryAsync(Task<bool> history, CancellationToken cancellationToken)
     {
-        bool succeeded = await StartOptionalAsync(HistoryStageId, cancellationToken);
+        bool succeeded = await history;
         if (TryStage(ReportStageId) is null)
         {
             return;

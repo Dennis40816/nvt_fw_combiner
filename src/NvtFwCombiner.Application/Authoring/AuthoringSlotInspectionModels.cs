@@ -49,6 +49,9 @@ public sealed class AuthoringSlotInspectionLease
     /// <summary>Exact compilation active when the selected-file inspection began.</summary>
     public string? CompilationFingerprint { get; }
 
+    internal CapabilityPublicationIdentity PublicationIdentity =>
+        new(SelectedRouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+
     /// <summary>Exact compilation retained when inspection cannot change its prerequisite.</summary>
     public ResolvedCapability? ExactCapability { get; }
 

@@ -7,30 +7,16 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
   </Style>
-  <Style Selector="TextBlock.layoutPartCaption, TextBlock.layoutPartAddress">
+  <Style Selector="TextBlock.layoutPartCaption">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcMemoryTextSecondaryBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
-  </Style>
-  <Style Selector="TextBlock.layoutPartAddress">
-    <Setter Property="FontFamily" Value="{DynamicResource NfcTechnicalFontFamily}" />
   </Style>
   <Style Selector="TextBlock.layoutPartBody">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextStrongBrush}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-  <Style Selector="TextBlock.layoutPartFillLabel">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource NfcSurfaceBrush}" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="VerticalAlignment" Value="Center" />
-  </Style>
-  <Style Selector="Border.layoutPartTrack">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryTrackBrush}" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
   <Style Selector="Border.layoutPartBankTrack">
     <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
@@ -65,16 +51,6 @@
   </Style>
   <Style Selector="Button.layoutPartTarget.selected /template/ Rectangle#PartOutline, Button.layoutPartTarget.highlighted /template/ Rectangle#PartOutline, Button.layoutPartTarget:focus-visible /template/ Rectangle#PartOutline, RadioButton.layoutPartBank:focus-visible /template/ Rectangle#PartOutline">
     <Setter Property="IsVisible" Value="True" />
-  </Style>
-  <Style Selector="Button.layoutPartSlice">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="Button.layoutPartTiny">
-    <Setter Property="MinWidth" Value="24" /><Setter Property="MinHeight" Value="24" />
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryPanelSurfaceBrush}" />
-  </Style>
-  <Style Selector="Button.layoutPartTiny:pointerover, Button.layoutPartTiny.highlighted, Button.layoutPartTiny.selected">
-    <Setter Property="Background" Value="{DynamicResource NfcMemoryInteractionSurfaceBrush}" />
   </Style>
   <Style Selector="RadioButton.layoutPartBank">
     <Setter Property="ClipToBounds" Value="False" />

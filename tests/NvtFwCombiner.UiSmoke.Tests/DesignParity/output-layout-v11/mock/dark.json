@@ -1,0 +1,388 @@
+{
+ "collapsed": {},
+ "expanded": {
+  "8": {
+   "kind": "part",
+   "text": "DP AB",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    16,
+    117.7,
+    181.9,
+    44.6
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    1,
+    1,
+    0,
+    3,
+    3,
+    2,
+    2
+   ],
+   "under": [
+    33,
+    33,
+    33,
+    33,
+    33,
+    33,
+    192
+   ]
+  },
+  "13": {
+   "kind": "open-frame",
+   "bounds": [
+    13,
+    178,
+    404,
+    497
+   ],
+   "border": 2,
+   "radius": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "depth": [
+    2,
+    2,
+    1
+   ],
+   "under": [
+    33,
+    33,
+    32
+   ]
+  }
+ },
+ "leaf": {
+  "8": {
+   "kind": "part",
+   "text": "DP AB",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    16,
+    117.7,
+    181.9,
+    44.6
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    1,
+    1,
+    0,
+    2,
+    2,
+    2,
+    1
+   ],
+   "under": [
+    33,
+    33,
+    33,
+    33,
+    33,
+    63,
+    63
+   ]
+  },
+  "31": {
+   "kind": "part",
+   "text": "Customer Info",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    54.8,
+    354.6,
+    95.6,
+    34.7
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    5,
+    2,
+    0,
+    5,
+    2,
+    1,
+    1
+   ],
+   "under": [
+    84,
+    47,
+    33,
+    47,
+    32,
+    32,
+    32
+   ]
+  },
+  "48": {
+   "kind": "open-frame",
+   "bounds": [
+    25,
+    453,
+    384,
+    151
+   ],
+   "border": 2,
+   "radius": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "depth": [
+    3,
+    2,
+    1
+   ],
+   "under": [
+    47,
+    33,
+    32
+   ]
+  }
+ },
+ "initial-code": {
+  "8": {
+   "kind": "part",
+   "text": "DP AB",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    16,
+    117.7,
+    181.9,
+    44.6
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    1,
+    1,
+    0,
+    2,
+    2,
+    2,
+    1
+   ],
+   "under": [
+    33,
+    33,
+    33,
+    33,
+    33,
+    63,
+    63
+   ]
+  },
+  "30": {
+   "kind": "part",
+   "text": "Initial Code A",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    29,
+    354.6,
+    91.4,
+    34.7
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    3,
+    2,
+    0,
+    34,
+    5,
+    2,
+    1
+   ],
+   "under": [
+    47,
+    47,
+    33,
+    192,
+    63,
+    63,
+    63
+   ]
+  },
+  "41": {
+   "kind": "open-frame",
+   "bounds": [
+    25,
+    394,
+    384,
+    589
+   ],
+   "border": 2,
+   "radius": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "depth": [
+    3,
+    2,
+    1
+   ],
+   "under": [
+    47,
+    33,
+    32
+   ]
+  }
+ },
+ "bank": {
+  "8": {
+   "kind": "part",
+   "text": "Bank A",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    16,
+    117.7,
+    208,
+    44.6
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    1,
+    1,
+    0,
+    2,
+    2,
+    2,
+    1
+   ],
+   "under": [
+    33,
+    33,
+    33,
+    33,
+    33,
+    63,
+    63
+   ]
+  },
+  "22": {
+   "kind": "part",
+   "text": "TPA",
+   "hatch": false,
+   "dimmed": false,
+   "bounds": [
+    180.6,
+    234.6,
+    143.5,
+    34.7
+   ],
+   "border": 2,
+   "radius": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "separator": 0,
+   "weight": 600,
+   "depth": [
+    5,
+    2,
+    0,
+    5,
+    2,
+    1,
+    1
+   ],
+   "under": [
+    84,
+    47,
+    33,
+    47,
+    32,
+    32,
+    32
+   ]
+  },
+  "32": {
+   "kind": "open-frame",
+   "bounds": [
+    25,
+    333,
+    384,
+    536
+   ],
+   "border": 2,
+   "radius": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "depth": [
+    3,
+    2,
+    1
+   ],
+   "under": [
+    47,
+    33,
+    32
+   ]
+  }
+ }
+}
