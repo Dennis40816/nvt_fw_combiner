@@ -350,6 +350,9 @@ public sealed record CapabilityActionReadinessSnapshot(
         new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
 }
 
+/// <summary>States what an authoring page can start and, for Build, why it cannot.</summary>
+public sealed record AuthoringActions(bool CanOpenBuildSettings, CapabilityActionAvailability Build);
+
 /// <summary>Derives actions from independent canonical readiness dimensions.</summary>
 public static class CapabilityActionReadinessResolver
 {
@@ -414,6 +417,31 @@ public static class CapabilityActionReadinessResolver
             admission,
             inputs,
             runtime);
+    }
+
+    /// <summary>
+    /// Resolves the page actions of one workflow. Build settings open before the Build admission finishes, so they
+    /// can open while Build still has blockers. The caller states whether its selection is complete and belongs to
+    /// this session, and adds only whether the screen is busy.
+    /// </summary>
+    public static AuthoringActions ResolveActions(
+        ActiveSessionSnapshot? session,
+        string workflowId,
+        bool selectionIsCurrent,
+        CapabilityActionReadinessSnapshot? currentReadiness)
+    {
+        bool inputsAreCurrent = session?.HasCurrentInputInspection == true;
+        bool previewIsReady = currentReadiness?.Preview.IsAvailable == true;
+        return new AuthoringActions(
+            selectionIsCurrent && workflowId switch
+            {
+                ExperienceIds.StandardMerge => inputsAreCurrent,
+                ExperienceIds.AbMerge => inputsAreCurrent && previewIsReady &&
+                    currentReadiness?.PublicationIdentity == session?.PublicationIdentity,
+                ExperienceIds.GeneralMerge => previewIsReady,
+                _ => false,
+            },
+            ResolveBuildAvailability(session, workflowId, currentReadiness));
     }
 
     private static CapabilityActionAvailability ResolvePreCompilationInputAvailability(
