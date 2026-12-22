@@ -219,10 +219,9 @@ internal sealed partial class ShellTextResources
         ArgumentNullException.ThrowIfNull(status);
         return status.InspectionLifecycle switch
         {
-            AuthoringSlotLifecycle.Error when status.InspectionIssueCode is
-                InputArtifactInspectionIssueCodes.TpChipCountRequired or InputArtifactInspectionIssueCodes.TpChipCountUnreadable or
-                InputArtifactInspectionIssueCodes.ExtensionNotAccepted or InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable =>
-                GetInputIssueHelp(status.InspectionIssueCode, "error")!.Value.Title,
+            AuthoringSlotLifecycle.Error when status.InspectionIssueCode?.StartsWith("composition.script.", StringComparison.Ordinal) != true &&
+                GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
+                "error", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help => help.Title,
             AuthoringSlotLifecycle.Error when status.FileStamp is null => Get("InputUnreadable"),
             AuthoringSlotLifecycle.Error => Get("InputIncompatible"),
             AuthoringSlotLifecycle.Warning when StringComparer.Ordinal.Equals(
@@ -230,7 +229,7 @@ internal sealed partial class ShellTextResources
                 InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown) => AbUnknownVersionWarning,
             AuthoringSlotLifecycle.Warning when GetInputIssueHelp(status.InspectionIssueCode ?? string.Empty,
                 "warning", status.Inspection?.DiagnosticEvidence, status.Inspection) is { } help =>
-                $"{help.Detail}\n{Get("DiagnosticCodeLabel")}: {status.InspectionIssueCode}",
+                help.Title,
             AuthoringSlotLifecycle.Warning => Get("InputHasWarning"),
             AuthoringSlotLifecycle.Verified => Get("InputReady"),
             AuthoringSlotLifecycle.Empty or AuthoringSlotLifecycle.Selected or
@@ -312,11 +311,13 @@ internal sealed partial class ShellTextResources
             : Get("IcSupportDetail");
     }
 
-    private static string FormatInputLength(long bytes)
+    private string FormatInputLength(long bytes)
     {
+        // A no-break space keeps the number on the same line as its unit.
         return bytes > 0 && bytes % 1024 == 0
-            ? FormattableString.Invariant($"{bytes / 1024} KiB")
-            : FormattableString.Invariant($"{bytes} {(bytes == 1 ? "byte" : "bytes")}");
+            ? FormattableString.Invariant($"{bytes / 1024}\u00a0KiB")
+            : FormattableString.Invariant(
+                $"{bytes}\u00a0{(bytes == 1 && UseOriginalEnglishText ? "byte" : Get("InputIssueBytesUnit"))}");
     }
 
     public string GetReplaceMemorySummary(string mode)
@@ -328,12 +329,12 @@ internal sealed partial class ShellTextResources
         };
     }
 
-    public string GetReplaceReadinessStatus(string mode, bool canRun)
+    public string GetReplaceReadinessStatus(string mode, bool canRun, string icId)
     {
         return mode switch
         {
             ExperienceIds.CtrlRamReplace when canRun => Get("CtrlRamReady"),
-            ExperienceIds.CtrlRamReplace => Get("CtrlRamNotReady"),
+            ExperienceIds.CtrlRamReplace => Format("CtrlRamNotReady", icId, WorkflowModeDisplayConverters.GetDisplayName(mode)),
             _ => Get("ReplaceModeMissing"),
         };
     }
@@ -372,7 +373,7 @@ internal sealed partial class ShellTextResources
                     GetInputArtifactRoleLabel(member.NextAction.SubjectId))?.Detail ?? Format("LoadPrerequisiteFirst", GetInputArtifactRoleLabel(member.NextAction.SubjectId), reason),
             ResolvedChildReadiness.PendingInput => Format("InputPendingDetail", reason),
             ResolvedChildReadiness.NotApplicable => Format("InputNotApplicableDetail", reason),
-            ResolvedChildReadiness.Blocked => Format("InputBlockedReason", reason),
+            ResolvedChildReadiness.Blocked => Get("InputBlockedReason"),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(member),
                 member.Readiness,
@@ -474,7 +475,12 @@ internal sealed partial class ShellTextResources
     public string GetReportActionStatus(bool hasLoadedReport, string loadedStatus)
     {
         return hasLoadedReport
-            ? loadedStatus == "Load failed" ? ReportLoadFailedStatus : loadedStatus
+            ? loadedStatus switch
+            {
+                "Load failed" => ReportLoadFailedStatus,
+                "report-json" => Get("ReportLoadError"),
+                _ => loadedStatus,
+            }
             : Get("BuildCreatesReport");
     }
 
@@ -489,13 +495,13 @@ internal sealed partial class ShellTextResources
 
     public string FormatReportIssueToast(string sourceName)
     {
-        return Get("ReportIssueToast") + Environment.NewLine + sourceName;
+        return Format("ReportIssueToast", sourceName);
     }
 
     public string FormatReportSavedToast(string destinationName, bool bestEffortProviderWrite = false)
     {
         return bestEffortProviderWrite
-            ? Get("ReportSavedWithCleanupWarning") + Environment.NewLine + destinationName
+            ? Format("ReportSavedWithCleanupWarning", destinationName)
             : Format("ReportSavedToast", destinationName);
     }
 
@@ -504,14 +510,33 @@ internal sealed partial class ShellTextResources
         return Format("ReportGeneratedToast", action);
     }
 
-    public string FormatReportSaveFailedToast(string reason)
+    public string FormatReportSaveFailedToast(string? destinationName)
     {
-        return Get("ReportSaveFailedToast") + Environment.NewLine + reason;
+        return string.IsNullOrWhiteSpace(destinationName) ? Get("ReportSaveFailedToast")
+            : Format("ReportSaveFailedDestinationToast", destinationName);
     }
 
     public string FormatVerifiedFirmwareContextToast(string selectionLabel, byte chipNumber)
     {
         return Format("VerifiedFirmwareContextToast", selectionLabel, chipNumber);
+    }
+
+    internal string GetLocalStateReadFailure(LocalStateSaveTarget target, string path)
+    {
+        return Format(target == LocalStateSaveTarget.Preferences
+            ? "LocalStatePreferencesReadFailed" : "LocalStateReportHistoryReadFailed", path);
+    }
+
+    internal string GetRuleActionFailure(RuleFileAction action, string? path)
+    {
+        string key = action switch
+        {
+            RuleFileAction.Open => path is null ? "RuleActionOpenUnavailable" : "RuleActionOpenFailed",
+            RuleFileAction.Save => path is null ? "RuleActionSaveUnavailable" : "RuleActionSaveFailed",
+            RuleFileAction.SaveAs => path is null ? "RuleActionSaveAsUnavailable" : "RuleActionSaveAsFailed",
+            _ => throw new ArgumentOutOfRangeException(nameof(action)),
+        };
+        return Format(key, path);
     }
 }
 

@@ -10,6 +10,15 @@ namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 /// <summary>Checks display ownership, two-level tiling and published problem attribution.</summary>
 public sealed class MemoryLayoutDisplayTreeTests
 {
+    /// <summary>Display ranges join touching fragments while preserving unoccupied gaps.</summary>
+    [Fact]
+    public void AdjacentCoverageRangesJoinWithoutAbsorbingGaps()
+    {
+        ByteRange[] ranges = [new(0, 4), new(4, 4), new(12, 4), new(16, 4)];
+
+        Assert.Equal([new ByteRange(0, 8), new ByteRange(12, 8)], MemoryLayoutNode.Merge(ranges));
+    }
+
     /// <summary>The node snapshots ranges, child identities and coverage before publication.</summary>
     [Fact]
     public void DisplayNodeOwnsItsPublishedCollections()
@@ -160,6 +169,30 @@ public sealed class MemoryLayoutDisplayTreeTests
         Assert.Equal([new ByteRange(0, 8), new ByteRange(8, 4), new ByteRange(12, 4)], children.SelectMany(static child => child.Ranges));
         AssertTreeTiles(layout, [new("input", MemoryLayoutNodeKind.Input, layout.AddressSpaceId, [new(0, Capacity)],
             MemoryArtifactKind.Dp, "dp-input", null, null, layout.AfterSegments, children)]);
+    }
+
+    /// <summary>LDC ownership exposes an opaque area without opening its DP parent or deeper fields.</summary>
+    [Fact]
+    public void LdcOwnerNamesAnAreaIndependentlyOfItsId()
+    {
+        MemoryLayoutSnapshot layout = DeclaredLayout();
+        FirmwareRegion ldc = new("independent-area", "dp-container", FirmwareRegionOwner.Ldc,
+            FirmwareRegionKind.Data, new(4, 4), FirmwareWriteConstraint.Forbidden);
+        FirmwareRegion[] declarations =
+        [
+            Region("image", null, FirmwareRegionKind.Image, 0, 16),
+            Region("dp-container", "image", FirmwareRegionKind.Image, 0, 12),
+            Region("header-backup", "dp-container", FirmwareRegionKind.Data, 0, 4),
+            ldc,
+            Region("deeper-field", ldc.RegionId, FirmwareRegionKind.Command, 4, 2),
+        ];
+
+        IReadOnlyList<MemoryLayoutNode> children = MemoryLayoutProjector.ProjectDeclaredChildren(layout,
+            declarations, "input", [new(0, Capacity)], MemoryArtifactKind.Dp, "dp-input");
+
+        Assert.Same(ldc, Assert.Single(children, static child => child.Declaration?.Owner == FirmwareRegionOwner.Ldc).Declaration);
+        Assert.Equal(["dp-container", ldc.RegionId, null], children.Select(static child => child.Declaration?.RegionId));
+        Assert.All(children, static child => Assert.Empty(child.Children));
     }
 
     /// <summary>Logical Customized Merge uses mapping slot facts without physical declarations.</summary>

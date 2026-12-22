@@ -246,22 +246,17 @@ public sealed class IcFileTreeLoaderAdmissionTests
             $"region-instance: \"{instance}\"", IcFileErrorCode.DanglingReference);
     }
 
-    /// <summary>Verifies an unknown bank processing rule reference is rejected.</summary>
-    [Fact]
-    public void DanglingBankProcessingRuleIsRejected()
+    /// <summary>Verifies unknown bank processing rules, finalizer invocations and metadata relation fields are rejected.</summary>
+    [Theory]
+    [InlineData("ic/nt51950.yaml", "bank-processing:",
+        "rule: \"nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash\"", "rule: \"missing-bank-rule\"")]
+    [InlineData("ic/nt51950.yaml", "finalize:",
+        "finalize: \"nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks\"", "finalize: \"missing-finalizer\"")]
+    [InlineData("definitions/firmware-config-general-parameters.yaml", "id: \"firmware-version-complement\"",
+        "other: \"tp-firmware-version-complement\"", "other: \"missing-field\"")]
+    public void DanglingBankProcessingRuleIsRejected(string path, string anchor, string before, string after)
     {
-        _ = Reject("ic/nt51950.yaml", "bank-processing:",
-            "rule: \"nt51950-ctrlram-replace-fw200-single@nt51950-ctrlram-fw200-single-full-flash\"",
-            "rule: \"missing-bank-rule\"", IcFileErrorCode.DanglingReference);
-    }
-
-    /// <summary>Verifies an unknown finalizer invocation reference is rejected.</summary>
-    [Fact]
-    public void DanglingFinalizerIsRejected()
-    {
-        _ = Reject("ic/nt51950.yaml", "finalize:",
-            "finalize: \"nt51950-ab-combiner-for-nt51950-ab-merge-512k-ab-merge-banks\"",
-            "finalize: \"missing-finalizer\"", IcFileErrorCode.DanglingReference);
+        _ = Reject(path, anchor, before, after, IcFileErrorCode.DanglingReference);
     }
 
     /// <summary>The layout schema refuses the former recompute property.</summary>
@@ -286,16 +281,6 @@ public sealed class IcFileTreeLoaderAdmissionTests
     {
         _ = Reject("rules/ab-merge.nt51929.yaml", "id: \"relocate-tpb-ilm\"",
             "encoding: \"u32le\"", "encoding: \"u32be\"", IcFileErrorCode.DanglingReference);
-    }
-
-    /// <summary>Verifies a metadata relation cannot reference an unknown field.</summary>
-    [Fact]
-    public void DanglingMetadataRelationIsRejected()
-    {
-        _ = Reject("definitions/firmware-config-general-parameters.yaml",
-            "id: \"firmware-version-complement\"",
-            "other: \"tp-firmware-version-complement\"",
-            "other: \"missing-field\"", IcFileErrorCode.DanglingReference);
     }
 
     /// <summary>Verifies a metadata relation is rejected when its scope declares no fields.</summary>
@@ -408,6 +393,7 @@ public sealed class IcFileTreeLoaderAdmissionTests
         int at = source.Text.IndexOf(needle, anchorAt, StringComparison.Ordinal);
         Assert.True(at >= 0, $"Expected source text was absent after {anchor} in {path}.");
         string changed = source.Text[..at] + replacement + source.Text[(at + needle.Length)..];
-        return [.. sources.Select(item => item.Path == path ? item with { Text = changed } : item)];
+        sources[Array.IndexOf(sources, source)] = source with { Text = changed };
+        return sources;
     }
 }

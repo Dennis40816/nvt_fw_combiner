@@ -1,4 +1,3 @@
-using System.Globalization;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -28,7 +27,7 @@ internal sealed partial class ReportReviewViewModel
             string description = issue.IssueSummary.Length > 0 ? issue.IssueSummary
                 : issue.Title == "DP_NONSTANDARD_SIZE_WARNING" ? Shorten(issue.Detail, 160)
                 : text.GetInputIssueHelp(issue.Title, issue.Severity)?.Title ?? Shorten(issue.Detail, 160);
-            return $"{severity}: {description}";
+            return language == ShellLanguage.ChineseTraditional ? $"{severity}：{description}" : $"{severity}: {description}";
         });
         return string.Join(Environment.NewLine, issues.Count > summaryLimit
             ? lines.Append(text.FormatInvariant("ReportMoreIssues", issues.Count - summaryLimit))
@@ -65,7 +64,9 @@ internal sealed partial class ReportReviewViewModel
         var text = ShellTextResources.For(language);
         int blockingIssueCount = CountBlockingIssues(issues);
         int warningCount = CountWarnings(issues);
-        return blockingIssueCount == 0
+        return status == "report-json"
+            ? text.Get("ReportLoadError")
+            : blockingIssueCount == 0
             ? status
             : string.Equals(status, "Load failed", StringComparison.Ordinal)
             ? text.ReportLoadFailedStatus
@@ -74,7 +75,7 @@ internal sealed partial class ReportReviewViewModel
                 : text.Get("ReportNeedsAttentionWithWarnings");
     }
 
-    private static string CreateOutcomeDetail(
+    private string CreateOutcomeDetail(
         string output,
         IReadOnlyList<ReportLineViewModel> issues,
         string compositionKind,
@@ -84,13 +85,27 @@ internal sealed partial class ReportReviewViewModel
         var text = ShellTextResources.For(language);
         int blockingIssueCount = CountBlockingIssues(issues);
         int warningCount = CountWarnings(issues);
-        return blockingIssueCount == 0
+        ReportLineViewModel? primary = issues.FirstOrDefault(IsBlocking) ?? issues.FirstOrDefault(IsWarning);
+        string facts = primary?.Title switch
+        {
+            CompositionIssueCodes.InputAddressSpaceLengthMismatch or CompositionIssueCodes.InputAddressSpaceTruncated =>
+                text.FormatReportInputFacts(primary?.DiagnosticEvidence, primary?.Title == CompositionIssueCodes.InputAddressSpaceTruncated),
+            CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported or CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnknown or
+            CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported or CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput =>
+                text.Format("ReportContextFacts", IcId, ProfileId, ModeId),
+            _ => string.Empty,
+        };
+        return facts.Length > 0
+            ? facts.TrimEnd()
+            : issues.Count > 0 && issues[0].Title is "report-json" or "report-load"
+            ? text.Format("ReportSourceFacts", SourceName)
+            : blockingIssueCount == 0
             ? warningCount == 0
                 ? CreateCleanOutcomeDetail(compositionKind, outputDifferences, language)
-                : text.Get("ReportReviewWarningHint")
+                : text.FormatInvariant("ReportReviewWarningHint", warningCount, SourceName)
             : string.IsNullOrWhiteSpace(output)
-            ? text.Get("ReportNoOutputHint")
-            : text.Get("ReportReviewIssuesHint");
+            ? text.Format("ReportNoOutputHint", SourceName)
+            : text.FormatInvariant("ReportReviewIssuesHint", blockingIssueCount, SourceName);
     }
 
     private static string CreateCleanOutcomeDetail(
@@ -117,7 +132,10 @@ internal sealed partial class ReportReviewViewModel
         var text = ShellTextResources.For(language);
         return issue.Title switch
         {
+            "report-json" => text.Get("ReportLoadError"),
+            "report-load" => text.Get("ReportLoadFailedStatus"),
             CompositionIssueCodes.InputAddressSpaceLengthMismatch => text.Get("ReportFixInputSize"),
+            CompositionIssueCodes.InputAddressSpaceTruncated => text.Get("ReportTruncatedTitle"),
             CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported => text.Get("ReportCheckIcAndRoles"),
             CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnknown or
             CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported => text.Get("ReportCheckBase"),
@@ -157,7 +175,7 @@ internal sealed partial class ReportReviewViewModel
             ? text.Get("ReportNotCreated")
             : outputSize <= 0
                 ? text.Get("ReportNoSize")
-                : string.Create(CultureInfo.InvariantCulture, $"{outputSize} bytes");
+                : text.FormatInvariant("ReportOutputBytes", outputSize);
     }
 
     private static string CreateOutputCommitmentLabel(
@@ -175,20 +193,21 @@ internal sealed partial class ReportReviewViewModel
                     : text.Get("ReportOutputStateUnknown");
     }
 
-    private static string CreateIssueAction(ReportLineViewModel issue, ShellLanguage language)
+    private string CreateIssueAction(ReportLineViewModel issue, ShellLanguage language)
     {
         var text = ShellTextResources.For(language);
         return issue.Title switch
         {
+            "report-json" or "report-load" => issue.Detail,
             CompositionIssueCodes.InputAddressSpaceLengthMismatch => text.Get("ReportFixInputSizeHint"),
             CompositionIssueCodes.InputAddressSpaceTruncated => text.Get("ReportTruncatedHint"),
-            CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported => text.Get("ReportCheckIcAndRolesHint"),
+            CompositionPlanningIssueCodes.ReplaceWorkflowNotSupported => text.Format("ReportCheckIcAndRolesHint", IcId, ProfileId, ModeId),
             CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnknown or
-            CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported => text.Get("ReportCheckBaseHint"),
-            CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput => text.Get("ReportSelectCtrlRamHint"),
+            CompositionPlanningIssueCodes.ReplaceCtrlRamPostbuildCategoryUnsupported => text.Format("ReportCheckBaseHint", IcId, ProfileId),
+            CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput => text.Format("ReportSelectCtrlRamHint", IcId, ProfileId),
             _ => issue.Title == "DP_NONSTANDARD_SIZE_WARNING" ? issue.Detail
                 : InputIssueAdvice.SuggestedAction(language, issue.Title, issue.Severity)
-                ?? text.Get("ReportFixIssueHint"),
+                ?? text.Format("ReportFixIssueHint", issue.Meta),
         };
     }
 }

@@ -74,7 +74,8 @@ internal sealed partial class MergePresentationViewModel
                 decision.AdditionalOutputPathUsesAutomaticName,
                 decision.BundleIntent,
                 scripts is null ? null : new UserScriptRunPreparationRequest(scripts.Preparation.Revision,
-                    scripts.Confirmation.Confirmations.Select(static item => item.Sha256!))),
+                    allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
+                    skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
             scripts?.Confirmation,
             fill), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
         return true;

@@ -77,12 +77,12 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         }
     }
 
-    internal async Task NotifyReportSaveFailedWhenAllowedAsync(string reason)
+    internal async Task NotifyReportSaveFailedWhenAllowedAsync(string? destinationName = null, string? diagnostic = null)
     {
         if (WindowPublication is null ||
             await WindowPublication.WaitToPublishAsync(static () => true, CancellationToken.None))
         {
-            NotifyReportSaveFailed(reason);
+            NotifyReportSaveFailed(destinationName, diagnostic);
         }
     }
 
@@ -161,10 +161,17 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     public string ShellToastTitle { get; private set; } = string.Empty;
 
     public string? ReportLoadFailureReason { get; private set; }
+    private string? _reportLoadFailureSource;
+    private string _reportLoadFailureKey = "ReportLoadFailedToast";
+    public string ReportLoadFailureText => _reportLoadFailureKey == "ReportLoadFailedToast"
+        ? Text.ReportLoadFailedToast : Text.Format(_reportLoadFailureKey, _reportLoadFailureSource);
 
     public bool HasReportLoadFailure => ReportLoadFailureReason is not null;
 
-    public ToastModel ReportToast => new(ShellToastTitle, ReportToastText);
+    /// <summary>The raw exception text of a failed save, shown only in the toast tooltip.</summary>
+    public string? ReportToastDiagnostic { get; private set; }
+
+    public ToastModel ReportToast => new(ShellToastTitle, ReportToastText, null, ReportToastDiagnostic);
 
     public string ReportSaveFileName => HasLoadedReport
         ? $"{SanitizeFileName(LoadedReport.Title)}.json"
@@ -234,7 +241,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
                 return new(ReportPublicationOutcome.Superseded);
             }
 
-            NotifyReportLoadFailed(exception.Message);
+            NotifyReportLoadFailed(exception.Message, sourceName);
             return new(ReportPublicationOutcome.Failed, exception.Message);
         }
 
@@ -295,36 +302,26 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         CompositionRunInspectionSnapshot? inspectionSnapshot = null)
     {
         ArgumentNullException.ThrowIfNull(report);
-        ShellLanguage language;
-        ReportReviewViewModel projected;
-        do
+
+        return await ProjectReportAsync(language =>
         {
-            language = Text.Language;
             try
             {
-                projected = await Task.Run(
-                    () => ReportReviewViewModel.FromReportCancellable(
-                        report,
-                        suppressOutput,
-                        sourceName,
-                        outputArtifactPath,
-                        inspectionSnapshot,
-                        language,
-                        cancellationToken),
+                return ReportReviewViewModel.FromReportCancellable(
+                    report,
+                    suppressOutput,
+                    sourceName,
+                    outputArtifactPath,
+                    inspectionSnapshot,
+                    language,
                     cancellationToken);
-                cancellationToken.ThrowIfCancellationRequested();
             }
             catch (Exception exception) when (
                 materializationErrorsAsReport && IsReportMaterializationException(exception))
             {
-                projected = ReportReviewViewModel.Error(sourceName, exception.Message, language: language);
+                return ReportReviewViewModel.Error(sourceName, exception.Message, language: language);
             }
-
-            cancellationToken.ThrowIfCancellationRequested();
-        }
-        while (language != Text.Language);
-
-        return projected;
+        }, cancellationToken);
     }
 
     internal long BeginReportProjection(bool preserveHistoryReopen = false)
@@ -366,7 +363,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         LoadedReport = ReportReviewViewModel.Error(
             sourceName,
             message,
-            "Load error",
+            "report-load",
             "Load failed",
             Text.Language);
         LoadedReportJson = string.Empty;
@@ -382,15 +379,18 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     }
 
     /// <summary>Keeps the original load failure in report-list details without replacing the current report.</summary>
-    internal void NotifyReportLoadFailed(string reason)
+    internal void NotifyReportLoadFailed(string reason, string? sourceName = null, bool fromHistory = false)
     {
-        SetShellToast(Text.ReportToastTitle, Text.ReportLoadFailedToast, reason);
+        _reportLoadFailureSource = sourceName;
+        _reportLoadFailureKey = fromHistory ? "ReportHistoryOpenFailed"
+            : string.IsNullOrWhiteSpace(sourceName) ? "ReportLoadFailedToast" : "ReportLoadFailedSourceToast";
+        SetShellToast(Text.ReportToastTitle, ReportLoadFailureText, reason);
     }
 
     /// <summary>Reports a failed save without replacing the loaded report or its history.</summary>
-    public void NotifyReportSaveFailed(string reason)
+    public void NotifyReportSaveFailed(string? destinationName = null, string? diagnostic = null)
     {
-        SetReportToast(Text.FormatReportSaveFailedToast(reason));
+        SetShellToast(Text.ReportToastTitle, Text.FormatReportSaveFailedToast(destinationName), reportLoadFailureReason: null, diagnostic);
     }
 
     public void LoadRunErrorReport(
@@ -557,8 +557,9 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         SetShellToast(title, text, reportLoadFailureReason: null);
     }
 
-    private void SetShellToast(string title, string text, string? reportLoadFailureReason)
+    private void SetShellToast(string title, string text, string? reportLoadFailureReason, string? diagnostic = null)
     {
+        ReportToastDiagnostic = diagnostic;
         ReportLoadFailureReason = reportLoadFailureReason;
         ShellToastTitle = title;
         ReportToastText = text;
@@ -570,6 +571,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
     private void NotifyShellToastChanged()
     {
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportLoadFailureReason)));
+        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportLoadFailureText)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportLoadFailure)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ShellToastTitle)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportToastText)));
@@ -607,7 +609,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         NotifyHistoryDeletionTextChanged();
         if (HasReportLoadFailure)
         {
-            ReportToastText = Text.ReportLoadFailedToast;
+            ReportToastText = ReportLoadFailureText;
             NotifyShellToastChanged();
         }
         RequestReportRelocalization();

@@ -54,7 +54,7 @@ public sealed partial class IcPublishedPlanBindingTests
             5 => new IcRuntimePlanAuthority((IcRuntimePlanKind)99, source.TreeDigest, route.RouteId),
             _ => new IcRuntimePlanAuthority(IcRuntimePlanKind.Logical, source.TreeDigest, route.RouteId),
         };
-        IcRuleCatalog candidate = mutation == 3 ? IcRuleRouteComparisonFixture.LoadCatalog() : catalog;
+        IcRuleCatalog candidate = mutation == 3 ? IcRuleRouteComparisonFixture.LoadFreshCatalog() : catalog;
         IcCatalogSelectionDeclaration selected = mutation == 4 ? declaration with { BindingId = "undeclared" } : declaration;
 
         IcFileError error = Assert.IsType<IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Failure>(

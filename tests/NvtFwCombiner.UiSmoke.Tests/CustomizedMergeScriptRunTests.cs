@@ -1,5 +1,6 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.VisualTree;
@@ -17,6 +18,36 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Exercises Customized Merge consent through the existing dialog and production script host.</summary>
 public sealed class CustomizedMergeScriptRunTests
 {
+    /// <summary>Three expanded script rows leave the entire Vendor section above consent at 1280 by 900.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ThreeExpandedScriptsKeepVendorAboveConsent(bool dark, bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-vendor-layout");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 3);
+        shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            width: 1280, height: 900, dark: dark, chinese: chinese);
+        ContentControl container = host.Window.FindControl<ContentControl>("OutputDeliveryConfirmationModalHost")!;
+        container.Content = shell.OutputDelivery;
+        container.IsVisible = true;
+        shell.OutputDelivery.AreScriptDetailsExpanded = true;
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(container.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
+        Control vendor = modal.FindControl<VendorOptionsSection>("VendorSection")!;
+        Control consent = modal.FindControl<Control>("ScriptConsentSection")!;
+        Assert.True(vendor.IsEffectivelyVisible);
+        Assert.True(host.Bounds(vendor).Bottom <= host.Bounds(viewport).Bottom,
+            $"Vendor bottom {host.Bounds(vendor).Bottom} exceeds settings viewport {host.Bounds(viewport).Bottom}");
+        Assert.True(host.Bounds(vendor).Bottom <= host.Bounds(consent).Top);
+        Assert.Equal(0, viewport.Offset.Y);
+    }
+
     /// <summary>Explicit dialog consent runs the configured script after mappings and publishes its complete output.</summary>
     [AvaloniaFact]
     public async Task SameLengthScriptPublishesWithoutLengthConfirmation()
@@ -32,7 +63,7 @@ public sealed class CustomizedMergeScriptRunTests
         await shell.Merge.RequestBuildOutputDeliveryAsync();
         OutputDeliveryConfirmationModal modal = new() { DataContext = shell.OutputDelivery };
         Assert.True(shell.OutputDelivery.HasScripts);
-        Assert.Contains("example.ps1", Assert.Single(shell.OutputDelivery.ScriptIdentities), StringComparison.Ordinal);
+        Assert.Equal("example.ps1", Assert.Single(shell.OutputDelivery.ScriptRows).Identity.Name);
         modal.FindControl<CheckBox>("ScriptConsentToggle")!.IsChecked = true;
         Assert.True(shell.OutputDelivery.ScriptsConsented);
 
@@ -44,6 +75,122 @@ public sealed class CustomizedMergeScriptRunTests
         Assert.Equal<byte>([1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("source.bin")));
         Assert.False(Assert.Single((await SnapshotAsync(host)).Entries).Approved);
         Assert.Equal(0, lengthConfirmations);
+    }
+
+    /// <summary>Only the checked global runs after consent.</summary>
+    [AvaloniaFact]
+    public async Task SkippingOneGlobalRunsOnlyTheOther()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-partial");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        shell.OutputDelivery.ScriptRows[0].IsRun = false;
+        shell.OutputDelivery.ScriptsConsented = true;
+
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
+
+        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.Reports.LoadedReportJson);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.True(File.Exists(workspace.PathFor("ran-2")));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+    }
+
+    /// <summary>Consent covers only the current selection.</summary>
+    [AvaloniaFact]
+    public async Task ChangingSelectionRequiresFreshConsent()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-reconsent");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputDeliveryConfirmationViewModel dialog = shell.OutputDelivery;
+        dialog.ScriptsConsented = true;
+        dialog.ScriptRows[0].IsRun = false;
+        Assert.False(dialog.ScriptsConsented);
+        Assert.False(dialog.CanConfirm);
+        dialog.ScriptsConsented = true;
+        Assert.True(dialog.CanConfirm);
+    }
+
+    /// <summary>Skipping every global publishes the original mapping without consent.</summary>
+    [AvaloniaFact]
+    public async Task SkippingAllGlobalsPublishesUnmodifiedMapping()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-skip-all");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        foreach (ScriptRunRow row in shell.OutputDelivery.ScriptRows) { row.IsRun = false; }
+        Assert.False(shell.OutputDelivery.ScriptsConsented);
+        Assert.True(shell.OutputDelivery.CanConfirm);
+
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
+
+        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.Reports.LoadedReportJson);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.False(File.Exists(workspace.PathFor("ran-2")));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+    }
+
+    /// <summary>Reopening Build after cancellation selects every global again.</summary>
+    [AvaloniaFact]
+    public async Task NewBuildClearsSkips()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-reset");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        shell.OutputDelivery.ScriptRows[0].IsRun = false;
+        shell.OutputDelivery.CancelCommand.Execute(null);
+
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+
+        Assert.Equal(2, shell.OutputDelivery.ScriptRows.Count);
+        Assert.All(shell.OutputDelivery.ScriptRows, row => Assert.True(row.IsRun));
+        Assert.False(shell.OutputDelivery.ScriptsConsented);
+    }
+
+    /// <summary>Repreparing the same Build keeps its exact selection and consent.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FillByteChangeKeepsScriptSelection(bool runSecond)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-fill");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputDeliveryConfirmationViewModel dialog = shell.OutputDelivery;
+        dialog.ScriptRows[0].IsRun = false;
+        dialog.ScriptRows[1].IsRun = runSecond;
+        dialog.ScriptsConsented = runSecond;
+        OutputFillByteOptionsViewModel fill = dialog.FillByteOptions!;
+        fill.BeginEdit();
+        fill.CustomText = "00";
+        fill.CompleteEdit();
+
+        Assert.True(await dialog.PrepareModeSpecificAsync());
+        Assert.False(dialog.ScriptRows[0].IsRun);
+        Assert.Equal(runSecond, dialog.ScriptRows[1].IsRun);
+        Assert.Equal(runSecond, dialog.ScriptsConsented);
+        Assert.True(dialog.CanConfirm);
+    }
+
+    /// <summary>The window language determines every consent summary.</summary>
+    [AvaloniaTheory]
+    [InlineData("English", "Allow 2 global script(s) to run for this Build (they can access files and the network)",
+        "Allow 1 of 2 global script(s) to run for this Build (they can access files and the network)",
+        "No global script will run for this Build")]
+    [InlineData("Traditional Chinese", "允許這次執行 2 支全域腳本（可存取檔案與網路）",
+        "允許這次執行 2 支全域腳本中的 1 支（可存取檔案與網路）", "這次 Build 不會執行全域腳本")]
+    public async Task SummaryReflectsSelectedGlobals(string language, string all, string some, string none)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-build-summary");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        shell.SelectedLanguage = language;
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputDeliveryConfirmationViewModel dialog = shell.OutputDelivery;
+        Assert.Equal(all, dialog.ScriptConsentSummary);
+        dialog.ScriptRows[0].IsRun = false;
+        Assert.Equal(some, dialog.ScriptConsentSummary);
+        dialog.ScriptRows[1].IsRun = false;
+        Assert.Equal(none, dialog.ScriptConsentSummary);
     }
 
     /// <summary>A Build awaiting consent neither starts the script nor publishes output.</summary>
@@ -177,7 +324,7 @@ public sealed class CustomizedMergeScriptRunTests
             Assert.False(File.Exists(workspace.PathFor("output.bin")));
             Assert.False(Directory.Exists(bundlePath));
             Assert.False(build.IsCompleted);
-            Assert.Equal("Global scripts changed the output length from 8 bytes (mapping output) to 9 bytes. Confirm to publish this output, or cancel to publish nothing.",
+            Assert.Equal(shell.Text.FormatScriptOutputLengthWarning(8, 9),
                 modal.FindControl<TextBlock>("ScriptOutputLengthWarning")!.Text);
             if (confirm)
             {
@@ -237,7 +384,7 @@ public sealed class CustomizedMergeScriptRunTests
         Assert.DoesNotContain(viewport, section.GetVisualAncestors());
         Assert.False(disclosure.IsChecked);
         Assert.False(details.IsEffectivelyVisible);
-        Assert.Equal(12, shell.OutputDelivery.ScriptIdentities.Count);
+        Assert.Equal(12, shell.OutputDelivery.ScriptRows.Count);
         Assert.Equal(chinese ? "允許這次執行 12 支全域腳本（可存取檔案與網路）"
             : "Allow 12 global script(s) to run for this Build (they can access files and the network)", consent.Content);
         Assert.False(confirm.IsEnabled);
@@ -255,6 +402,20 @@ public sealed class CustomizedMergeScriptRunTests
         TextBlock label = Assert.Single(consent.GetVisualDescendants().OfType<TextBlock>(), text => Equals(text.Text, consent.Content));
         Assert.True(host.Bounds(disclosure).Left >= host.Bounds(label).Right);
         Assert.True(surface.Contains(host.Bounds(label)));
+        CheckBox[] toggles = [.. details.GetVisualDescendants().OfType<CheckBox>()];
+        Assert.Equal(shell.OutputDelivery.ScriptRows.Select(row => row.Identity.Name),
+            toggles.Select(AutomationProperties.GetName));
+        double sectionHeight = section.Bounds.Height;
+        foreach (CheckBox toggle in toggles) { toggle.IsChecked = false; }
+        host.Render();
+        Assert.False(consent.IsEffectivelyVisible);
+        Assert.True(confirm.IsEnabled);
+        Assert.True(details.IsEffectivelyVisible);
+        Assert.Equal(sectionHeight, section.Bounds.Height, 1);
+        toggles[0].IsChecked = true;
+        host.Render();
+        Assert.True(consent.IsEffectivelyVisible);
+        Assert.False(confirm.IsEnabled);
         Vector settingsOffset = viewport.Offset;
         details.Offset = new Vector(0, details.Extent.Height);
         host.Render();
@@ -282,22 +443,22 @@ public sealed class CustomizedMergeScriptRunTests
         CompositionHostServices host = CompositionHostServices.Create(workspace.PathFor("state"));
         if (configure)
         {
-            string marker = workspace.PathFor("ran").Replace("'", "''", StringComparison.Ordinal);
-            string script = $$"""
-                param([string]$requestPath)
-                $ErrorActionPreference = 'Stop'
-                $request = Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json
-                $inputArtifact = @($request.inputs | Where-Object { $_.slot -ceq 'customized-merge-map-1' })[0]
-                [byte[]]$original = [IO.File]::ReadAllBytes($inputArtifact.path)
-                [byte[]]$work = [IO.File]::ReadAllBytes('work.bin')
-                $work[4] = $original[0] -bxor 0x54
-                {{(resize ? "$work = [byte[]]($work + 0)" : "")}}
-                [IO.File]::WriteAllBytes('work.bin', $work)
-                [IO.File]::WriteAllText('{{marker}}', 'ran')
-                """;
             List<UserScriptGlobalEntry> entries = [];
             for (int index = 0; index < scriptCount; index++)
             {
+                string marker = workspace.PathFor(index == 0 ? "ran" : $"ran-{index + 1}").Replace("'", "''", StringComparison.Ordinal);
+                string script = $$"""
+                    param([string]$requestPath)
+                    $ErrorActionPreference = 'Stop'
+                    $request = Get-Content -LiteralPath $requestPath -Raw | ConvertFrom-Json
+                    $inputArtifact = @($request.inputs | Where-Object { $_.slot -ceq 'customized-merge-map-1' })[0]
+                    [byte[]]$original = [IO.File]::ReadAllBytes($inputArtifact.path)
+                    [byte[]]$work = [IO.File]::ReadAllBytes('work.bin')
+                    $work[4] = $original[0] -bxor 0x54
+                    {{(resize ? "$work = [byte[]]($work + 0)" : "")}}
+                    [IO.File]::WriteAllBytes('work.bin', $work)
+                    [IO.File]::WriteAllText('{{marker}}', 'ran')
+                    """;
                 string name = index == 0 ? "example.ps1" : $"example-{index + 1}.ps1";
                 string path = workspace.Write(name, Encoding.UTF8.GetBytes(script));
                 UserScriptLibraryResult imported = await host.UserScriptCatalog.ImportAsync(

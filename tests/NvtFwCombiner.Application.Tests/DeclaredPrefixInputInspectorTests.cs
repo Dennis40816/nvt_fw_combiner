@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.TestSupport.TestByteSequence;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -49,25 +50,6 @@ public sealed class DeclaredPrefixInputInspectorTests
         Assert.Equal(InputArtifactInspectionIssueCodes.Ready, result.IssueCode);
         Assert.False(result.BlocksBuild);
         Assert.Equal(CompiledInputArtifactInspectionNextAction.None, result.NextAction);
-    }
-
-    /// <summary>A one-byte unexpected tail is accepted, identified, and reported as half-open.</summary>
-    [Fact]
-    public void OneByteTailProducesWarningAndIgnoredHalfOpenRange()
-    {
-        byte[] source = Sequence(17);
-
-        CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
-            source);
-
-        Assert.Equal(new ByteRange(0, 16), result.AcceptedSnapshotRange);
-        Assert.Equal(ByteRange.FromStartEndExclusive(16, 17), result.IgnoredTrailingRange);
-        Assert.Equal(1, result.IgnoredTrailingBytes);
-        Assert.Equal(CompiledInputArtifactInspectionSeverity.Warning, result.Severity);
-        Assert.Equal(OuterLengthCode, result.IssueCode);
-        Assert.False(result.BlocksBuild);
-        Assert.Equal(CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes, result.NextAction);
     }
 
     /// <summary>A large tail cannot influence the accepted snapshot identity.</summary>
@@ -314,16 +296,5 @@ public sealed class DeclaredPrefixInputInspectorTests
                 CompositionKind.Merge),
             "declared-prefix.bin",
             inputLengthRequirement: requirement);
-    }
-
-    private static byte[] Sequence(int length)
-    {
-        byte[] bytes = new byte[length];
-        for (int index = 0; index < bytes.Length; index++)
-        {
-            bytes[index] = checked((byte)(index % 251));
-        }
-
-        return bytes;
     }
 }

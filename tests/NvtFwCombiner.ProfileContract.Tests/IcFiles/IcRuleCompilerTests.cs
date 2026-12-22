@@ -305,7 +305,7 @@ public sealed partial class IcRuleCompilerTests
 
     private static IcRuleCatalog LoadCatalog()
     {
-        return IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        return IcRuleBankTestSupport.Catalog();
     }
 
     private static IcRuleSelection Select(
