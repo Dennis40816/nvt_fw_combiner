@@ -69,7 +69,7 @@ public static partial class CompositionEngine
     private static (byte Value, bool DifferentValues) ReadExclusiveMergeContributors(
         CompositionOperation operation, byte[][] sources, long address, List<string> contributors)
     {
-        byte value = 0xFF;
+        byte value = GeneralMergeOutputInitializer.DefaultFillByte;
         bool differentValues = false;
         for (int index = 0; index < operation.ExclusiveMergeSlots.Count; index++)
         {
@@ -80,7 +80,7 @@ public static partial class CompositionEngine
             }
             long offset = checked(slot.SourceWindow.Start + address - slot.DestinationRange.Start);
             byte current = sources[index][checked((int)offset)];
-            if (current != 0xFF)
+            if (current != GeneralMergeOutputInitializer.DefaultFillByte)
             {
                 differentValues |= contributors.Count > 0 && current != value;
                 contributors.Add(slot.SlotId);

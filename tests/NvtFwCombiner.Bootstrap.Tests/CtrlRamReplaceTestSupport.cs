@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -89,7 +90,9 @@ internal static class CtrlRamReplaceTestSupport
         IExternalProcessor? externalProcessor,
         CancellationToken cancellationToken,
         CompositionOutputBundleIntent? outputBundle = null,
-        ICompositionExecution? execution = null)
+        ICompositionExecution? execution = null,
+        bool disableFooter = false,
+        VendorFooterIntent? footerIntent = null)
     {
         CapabilityActionReadinessSnapshot readiness = await ResolveReadinessAsync(
             accepted,
@@ -109,7 +112,11 @@ internal static class CtrlRamReplaceTestSupport
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness,
-                    outputBundle: outputBundle),
+                    outputBundle: outputBundle)
+                {
+                    DisableFooter = disableFooter,
+                    FooterIntent = footerIntent,
+                },
                 new CompositionRunProgressFeed(),
                 cancellationToken)
             .ConfigureAwait(false);

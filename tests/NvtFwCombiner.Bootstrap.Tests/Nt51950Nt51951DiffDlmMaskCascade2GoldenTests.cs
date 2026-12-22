@@ -832,19 +832,6 @@ public sealed class Nt51950Nt51951DiffDlmMaskCascade2GoldenTests
         OwnerArtifact NfDiffActive,
         OwnerArtifact Expected);
 
-    private sealed class CountingPassThroughProcessor : IExternalProcessor
-    {
-        public int CallCount { get; private set; }
-
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            CallCount++;
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
-
     private sealed class UnauthorizedMutationProcessor(int mutationOffset) : IExternalProcessor
     {
         public ValueTask<ExternalProcessorResult> TransformAsync(

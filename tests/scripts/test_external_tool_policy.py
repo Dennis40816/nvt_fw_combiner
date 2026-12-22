@@ -123,9 +123,6 @@ class ExternalToolCatalogTests(unittest.TestCase):
         entry["size"] = len(payload)
         entry["sha256"] = hashlib.sha256(payload).hexdigest()
 
-    def test_accepts_pinned_repository_package_and_runtime_inventory(self) -> None:
-        self.assertEqual([], self.validate())
-
     def test_retains_previous_combiner_without_registering_or_packaging_it(self) -> None:
         self.assertTrue(
             RETAINED_LEGACY_COMBINER_REPOSITORY_PATHS

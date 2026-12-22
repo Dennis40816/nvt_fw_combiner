@@ -2,12 +2,32 @@
 #pragma warning disable CS1591
 
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
+    internal string FormatToolchainIssues(IEnumerable<ToolchainRuntimeConfigurationIssue> issues)
+    {
+        return string.Join("\n\n", issues.Select(issue => Get(issue.Code switch
+        {
+            "toolchain-runtime.configuration.save-failed" => "ToolchainSaveFailed",
+            "toolchain-runtime.configuration.read-failed" => "ToolchainReadFailed",
+            "toolchain-runtime.configuration.invalid" => "ToolchainConfigurationInvalid",
+            "toolchain-runtime.candidate.identity-changed" => "ToolchainIdentityChanged",
+            "runtime.bundled.missing" => "ToolchainBundledMissing",
+            "runtime.tool.missing" => "ToolchainToolMissing",
+            "runtime.trust.staging-failed" => "ToolchainVerificationStartFailed",
+            "runtime.trust.probe-failed" or "runtime.trust.timeout" => "ToolchainVerificationIncomplete",
+            "runtime.trust.revocation-unavailable" => "ToolchainRevocationUnavailable",
+            "runtime.candidate.inspect-failed" or "toolchain-runtime.candidate.inspect-failed" => "ToolchainInspectFailed",
+            "runtime.image.malformed" => "ToolchainImageInvalid",
+            _ => "ToolchainInvalidHint",
+        })).Distinct(StringComparer.Ordinal));
+    }
+
     public string SettingsAppGroupLabel => Get(nameof(SettingsAppGroupLabel));
     public string SettingsBuildGroupLabel => Get(nameof(SettingsBuildGroupLabel));
     public string SettingsAboutGroupLabel => Get(nameof(SettingsAboutGroupLabel));
@@ -18,6 +38,7 @@ internal sealed partial class ShellTextResources
     public string EventBufferVersionLabel => Get(nameof(EventBufferVersionLabel));
     public string FirmwareFooterDateLabel => Get(nameof(FirmwareFooterDateLabel));
     public string FirmwareFooterMethodLabel => Get(nameof(FirmwareFooterMethodLabel));
+    public string FirmwareFooterNotSupportedLabel => Get(nameof(FirmwareFooterNotSupportedLabel));
     public string FirmwareFooterTimeLabel => Get(nameof(FirmwareFooterTimeLabel));
     public string FirmwareFooterValueLabel => Get(nameof(FirmwareFooterValueLabel));
 
@@ -32,7 +53,6 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatRemoveValueLabel => Get(nameof(EventBufferFormatRemoveValueLabel));
     public string EventBufferFormatRecognitionValueLabel => Get(nameof(EventBufferFormatRecognitionValueLabel));
     public string EventBufferFormatIdentityHint => Get(nameof(EventBufferFormatIdentityHint));
-    public string EventBufferFormatAliasHint => Get(nameof(EventBufferFormatAliasHint));
     public string EventBufferFormatRecognitionValuesHint => Get(nameof(EventBufferFormatRecognitionValuesHint));
     public string EventBufferFormatRestoreDefaultsLabel => Get(nameof(EventBufferFormatRestoreDefaultsLabel));
     public string EventBufferFormatDiscardChangesLabel => Get(nameof(EventBufferFormatDiscardChangesLabel));
@@ -42,11 +62,9 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatNoUnsavedChangesLabel => Get(nameof(EventBufferFormatNoUnsavedChangesLabel));
     public string EventBufferFormatUnsavedChangesLabel => Get(nameof(EventBufferFormatUnsavedChangesLabel));
     public string EventBufferFormatSavingLabel => Get(nameof(EventBufferFormatSavingLabel));
-    public string EventBufferFormatInvalidHexLabel => Get(nameof(EventBufferFormatInvalidHexLabel));
     public string EventBufferFormatValuesRequiredLabel => Get(nameof(EventBufferFormatValuesRequiredLabel));
     public string EventBufferFormatIdentityRequiredLabel => Get(nameof(EventBufferFormatIdentityRequiredLabel));
     public string EventBufferFormatEntryRequiredLabel => Get(nameof(EventBufferFormatEntryRequiredLabel));
-    public string EventBufferFormatEntryLabel => Get(nameof(EventBufferFormatEntryLabel));
     public string EventBufferFormatDuplicateIdentityLabel => Get(nameof(EventBufferFormatDuplicateIdentityLabel));
     public string EventBufferFormatValueOutOfRangeLabel => Get(nameof(EventBufferFormatValueOutOfRangeLabel));
     public string EventBufferFormatDuplicateValueLabel => Get(nameof(EventBufferFormatDuplicateValueLabel));

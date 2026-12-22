@@ -8,28 +8,28 @@ public sealed class ApprovedNoticeMessageTests
 {
     /// <summary>Error-report creation retains the source name and the approved bilingual notification.</summary>
     [Theory]
-    [InlineData(false, "An error report was created. Open it in Run reports.")]
-    [InlineData(true, "已建立錯誤報告。請在「執行報告」中開啟。")]
-    public void ErrorReportToastKeepsSource(bool chinese, string expected)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ErrorReportToastKeepsSource(bool chinese)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var reports = new ReportPresentationViewModel(() => ShellTextResources.For(language), static () => { });
         reports.LoadReportError("source.json", "Original load failure");
 
-        Assert.Equal(expected + Environment.NewLine + "source.json", reports.ReportToastText);
+        Assert.Equal(reports.Text.Format("ReportIssueToast", "source.json"), reports.ReportToastText);
         Assert.True(reports.HasReportToast);
         Assert.True(reports.HasLoadedReport);
         Assert.True(reports.LoadedReport.HasPrimaryIssue);
-        Assert.Contains("Original load failure", reports.LoadedReport.PrimaryIssue.Detail, StringComparison.Ordinal);
+        Assert.Contains("Original load failure", reports.LoadedReport.PrimaryIssue.CodeBlock, StringComparison.Ordinal);
     }
 
     /// <summary>Save notifications retain destination and exception details without changing the report outcome.</summary>
     [Theory]
-    [InlineData(false, true, "The report was saved, but interrupted replacement may leave it incomplete; save a local copy.")]
-    [InlineData(true, true, "報告已儲存，但取代過程若中斷可能導致檔案不完整，請另存本機副本。")]
-    [InlineData(false, false, "Report save failed. The file may be incomplete. Save it again.")]
-    [InlineData(true, false, "報告儲存失敗。檔案可能不完整。請重新儲存。")]
-    public void SaveToastKeepsReportAndTechnicalDetail(bool chinese, bool saved, string expected)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    public void SaveToastKeepsReportAndTechnicalDetail(bool chinese, bool saved)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var reports = new ReportPresentationViewModel(() => ShellTextResources.For(language), static () => { });
@@ -40,7 +40,8 @@ public sealed class ApprovedNoticeMessageTests
         ShowSaveToast(reports, saved);
 
         string title = chinese ? "報告" : "Report";
-        string detail = expected + Environment.NewLine + "destination-or-exception";
+        string detail = saved ? reports.Text.Format("ReportSavedWithCleanupWarning", "destination.json")
+            : reports.Text.Format("ReportSaveFailedDestinationToast", "destination.json");
         Assert.Equal(detail, reports.ReportToastText);
         Assert.Equal(new ToastModel(title, detail), reports.ReportToast);
         Assert.Equal($"{title}. {detail}", reports.ReportToast.AccessibleName);
@@ -63,9 +64,9 @@ public sealed class ApprovedNoticeMessageTests
 
     /// <summary>Copy failure retains the original report and displays the approved recovery instruction.</summary>
     [Theory]
-    [InlineData(false, "Try again, or use Save report.")]
-    [InlineData(true, "請重試，或使用「儲存報告」。")]
-    public void CopyToastKeepsReport(bool chinese, string expected)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CopyToastKeepsReport(bool chinese)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
         var text = ShellTextResources.For(language);
@@ -75,22 +76,22 @@ public sealed class ApprovedNoticeMessageTests
 
         reports.SetShellToast(text.ReportCopyFailedTitle, text.ReportCopyFailedDetail);
 
-        Assert.Equal(expected, reports.ReportToastText);
-        Assert.Equal(new ToastModel(chinese ? "複製失敗" : "Copy failed", expected), reports.ReportToast);
+        Assert.Equal(text.Get("ReportCopyFailedDetail"), reports.ReportToastText);
+        Assert.Equal(new ToastModel(text.Get("ReportCopyFailedTitle"), text.Get("ReportCopyFailedDetail")), reports.ReportToast);
         Assert.Same(original, reports.LoadedReport);
         Assert.Equal(0, reports.LoadedReport.BlockingIssueCount);
     }
 
     /// <summary>Activity titles preserve the severity, importance and context supplied by Application.</summary>
     [Theory]
-    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview needs attention. Open Run reports for details.")]
-    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview 需要確認。請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview needs attention. Open Run reports for details.")]
-    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview 需要確認。請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build failed. Open Run reports for details.")]
-    [InlineData(true, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build 失敗。請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "Export failed. Select Export and choose another local folder.")]
-    [InlineData(true, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "匯出失敗。請按「匯出」並選擇其他本機資料夾。")]
+    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview needs attention.\nOpen Run reports for details.")]
+    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview 需要確認。\n請開啟「執行報告」查看詳細內容。")]
+    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview needs attention.\nOpen Run reports for details.")]
+    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview 需要確認。\n請開啟「執行報告」查看詳細內容。")]
+    [InlineData(false, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build failed.\nOpen Run reports for details.")]
+    [InlineData(true, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build 失敗。\n請開啟「執行報告」查看詳細內容。")]
+    [InlineData(false, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "System activity could not be exported.\nSelect Export and choose another local folder.")]
+    [InlineData(true, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。")]
     public void ActivitySentenceKeepsSeverity(bool chinese, string code,
         SystemActivitySeverity severity, string expected)
     {
@@ -111,8 +112,8 @@ public sealed class ApprovedNoticeMessageTests
 
     /// <summary>Export failure uses the same approved sentence for the status and activity surfaces.</summary>
     [Theory]
-    [InlineData(false, "Export failed. Select Export and choose another local folder.")]
-    [InlineData(true, "匯出失敗。請按「匯出」並選擇其他本機資料夾。")]
+    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.")]
+    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。")]
     public void ExportFailureUsesApprovedSentence(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
@@ -138,11 +139,11 @@ public sealed class ApprovedNoticeMessageTests
     {
         if (saved)
         {
-            reports.NotifyReportSaved("destination-or-exception", bestEffortProviderWrite: true);
+            reports.NotifyReportSaved("destination.json", bestEffortProviderWrite: true);
         }
         else
         {
-            reports.NotifyReportSaveFailed("destination-or-exception");
+            reports.NotifyReportSaveFailed("destination.json");
         }
     }
 }

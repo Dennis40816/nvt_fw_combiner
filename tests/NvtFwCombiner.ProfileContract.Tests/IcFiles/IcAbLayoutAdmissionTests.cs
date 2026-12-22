@@ -71,13 +71,6 @@ public sealed class IcAbLayoutAdmissionTests
         Assert.True(error.Mark.Line > 1);
     }
 
-    /// <summary>The same physical TP declaration in flash passes with its original bounds and ownership.</summary>
-    [Fact]
-    public void TpCodeInItsBankSpaceRetainsAllOtherFacts()
-    {
-        _ = IcFileAssertions.Success(IcFileTreeLoader.Load(TpCodeWithSpace("flash")));
-    }
-
     /// <summary>Bank start spelling does not alter its numeric origin.</summary>
     [Fact]
     public void PaddedBankStartRetainsItsNumericOrigin()

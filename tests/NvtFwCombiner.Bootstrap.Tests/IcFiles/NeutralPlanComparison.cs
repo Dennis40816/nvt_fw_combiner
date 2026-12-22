@@ -25,18 +25,6 @@ internal sealed record PlanDifference(string Path, string? Expected, string? Act
 
 internal sealed record RoutePlanComparison(string RouteId, ImmutableArray<PlanDifference> Differences);
 
-internal enum RouteRuntimeInputReason
-{
-    AuthoringRequest,
-    ReferenceFile,
-}
-
-internal sealed record RouteRuntimeInputRequirement(string RouteId, RouteRuntimeInputReason Reason);
-
-internal sealed record CanonicalRouteComparisonReport(
-    ImmutableArray<RoutePlanComparison> ComparedRoutes,
-    ImmutableArray<RouteRuntimeInputRequirement> RequiresRuntimeInput);
-
 internal static partial class NeutralPlanComparison
 {
 

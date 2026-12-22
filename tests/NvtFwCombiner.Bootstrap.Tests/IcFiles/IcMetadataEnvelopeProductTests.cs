@@ -1,8 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Text;
-using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Contracts.Firmware;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Firmware;
@@ -15,29 +13,6 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 public sealed class IcMetadataEnvelopeProductTests
 {
 
-    private static string TreeHash()
-    {
-        return Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture).Identity.TreeDigest;
-    }
-
-    private static string ReceiptHash()
-    {
-        return Assert.IsType<BuiltInIcTreeCapture>(BuiltInIcTreeSource.Instance.Capture().Capture).ReceiptSha256;
-    }
-
-    internal static FirmwareFamilyResolutionDefinition ReceiptFamily(FirmwareFamilyResolutionDefinition family)
-    {
-        string hash = family.AbFormatPolicy is null ? TreeHash() : FormatFamilyHash(IcRuleRouteComparisonFixture.LoadCatalog());
-        return new FirmwareFamilyResolutionDefinition(family.FamilyId, family.FamilyVersion, hash,
-            family.ImageMaps, family.MetadataSets, family.CapabilityBindings, family.FamilyRelationships,
-            family.AbFormatPolicy, family.FullImageMetadataViews);
-    }
-
-    internal static object FamilySnapshot(FirmwareFamilyResolutionDefinition family)
-    {
-        return new { Family = family, family.CapabilityBindings, family.FamilyRelationships };
-    }
-
     internal static string FormatFamilyHash(IcRuleCatalog catalog)
     {
         string document = Assert.Single(catalog.Ics.Values.SelectMany(static ic => ic.MetadataFamilies),
@@ -45,19 +20,6 @@ public sealed class IcMetadataEnvelopeProductTests
         return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(document));
     }
 
-    internal static MetadataPlanDefinition ReceiptPlan(MetadataPlanDefinition plan)
-    {
-        CanonicalFullImageMetadataContext original = plan.FullImageContext
-            ?? throw new InvalidDataException("Expected a full-image context.");
-        FirmwareFamilyResolutionDefinition family = ReceiptFamily(original.Family);
-        FirmwareFullImageMetadataView view = (family.FullImageMetadataViews ?? [])
-            .First(candidate => candidate.ViewId == original.View.ViewId);
-        CanonicalFullImageMetadataContext context = new(family, view, original.MemberId, ReceiptHash());
-        return new MetadataPlanDefinition(context, view.MetadataBindings.Select(binding =>
-            new MetadataPlanEntry(context, binding, view.ImageMap.MetadataSetBindings.First(candidate =>
-                candidate.EffectiveKey.MemberId == original.MemberId &&
-                candidate.Value.Structures.Any(structure => ReferenceEquals(structure, binding.Structure))))));
-    }
     /// <summary>Every exact provider identity component is independently required.</summary>
     [Theory]
     [InlineData("family")]

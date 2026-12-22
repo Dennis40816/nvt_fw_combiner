@@ -2334,6 +2334,17 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         MODULE.verify_repository_scripts(pattern=pattern)
                         self.assertEqual(verbose, "-v" in run.call_args.args[0])
 
+    def test_every_repository_script_shard_prints_its_slowest_test_durations(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_r_probe.py").touch()
+            (root / "test_a_probe.py").touch()
+            with patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root):
+                for pattern in ("test_r*.py", "test_[a-g]*.py", "test_*.py"):
+                    with self.subTest(pattern=pattern), patch.object(MODULE, "run") as run:
+                        MODULE.verify_repository_scripts(pattern=pattern)
+                        self.assertIn("--durations=25", run.call_args.args[0])
+
     def test_script_owner_without_build_shard_runs_without_verbose_names(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -6105,7 +6116,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertEqual(MODULE.UISMOKE_TEST_PROJECT, uismoke.namespace)
         self.assertEqual(3, uismoke.part_count)
         self.assertLessEqual(uismoke.part_count, MODULE.MAXIMUM_LOCAL_DOTNET_JOBS)
-        self.assertEqual([28, 41], [len(types) for types in uismoke.listed_parts])
+        self.assertEqual([31, 42], [len(types) for types in uismoke.listed_parts])
         for index in range(1, uismoke.part_count + 1):
             self.assertLess(
                 len(MODULE.dotnet_partition_filter(MODULE.DotnetPartitionPart(uismoke, index))),
@@ -8731,7 +8742,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(
                 (self.CI_RUN_ID, 2), (manifest["runId"], manifest["runAttempt"])
             )
-            # Option (i), pending owner acceptance: the TRX is uploaded unchanged.
+            # A re-run keeps the failure text in the uploaded TRX.
             uploaded_trx = (upload_root / project_root / "test-results.trx").read_bytes()
             self.assertEqual(
                 (evidence_root / project_root / "test-results.trx").read_bytes(),
@@ -8757,12 +8768,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(["."], [node.text for node in cobertura.iter("source")])
             self.assertIn(
                 "  First: 1 failed test(s) in TRX\n"
-                f"    - {failed_identity}\n",
+                "    - Probe.Tests.Broken\n",
                 console.getvalue(),
             )
             summary = summary_path.read_text(encoding="utf-8")
             self.assertIn("### .NET CI shard `probe` failures", summary)
-            self.assertIn(f"```text\n{failed_identity}\n```", summary)
+            self.assertIn("```text\nProbe.Tests.Broken\n```", summary)
             for report in (console.getvalue(), summary):
                 # Decision 243 projects bounded failed ErrorInfo into log/summary.
                 self.assertIn(sentinel, report)

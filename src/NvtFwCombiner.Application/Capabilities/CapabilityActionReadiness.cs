@@ -101,6 +101,9 @@ public sealed record CapabilityAdmissionSnapshot
     /// <summary>Current authoring-input revision.</summary>
     public AuthoringRevision AuthoringRevision { get; }
 
+    internal CapabilityPublicationIdentity PublicationIdentity =>
+        new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+
     /// <summary>Shared UI/CLI authoring policy.</summary>
     public CapabilityAuthoringAvailability AuthoringAvailability { get; }
 
@@ -341,7 +344,11 @@ public sealed record CapabilityActionReadinessSnapshot(
     AuthoringRevision AuthoringRevision,
     long RuntimeDependencyGeneration,
     CapabilityActionAvailability Preview,
-    CapabilityActionAvailability Build);
+    CapabilityActionAvailability Build)
+{
+    internal CapabilityPublicationIdentity PublicationIdentity =>
+        new(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+}
 
 /// <summary>Derives actions from independent canonical readiness dimensions.</summary>
 public static class CapabilityActionReadinessResolver
@@ -387,16 +394,7 @@ public static class CapabilityActionReadinessResolver
             CapabilityAdmissionSnapshot.FromResolvedCapability(
                 capability,
                 session.AuthoringRevision);
-        if (currentReadiness is not null &&
-            StringComparer.Ordinal.Equals(currentReadiness.RouteId, admission.RouteId) &&
-            StringComparer.Ordinal.Equals(
-                currentReadiness.CapabilityFingerprint,
-                admission.CapabilityFingerprint) &&
-            StringComparer.Ordinal.Equals(
-                currentReadiness.CompilationFingerprint,
-                admission.CompilationFingerprint) &&
-            currentReadiness.ResolutionToken == admission.ResolutionToken &&
-            currentReadiness.AuthoringRevision == admission.AuthoringRevision)
+        if (currentReadiness is not null && currentReadiness.PublicationIdentity == admission.PublicationIdentity)
         {
             return currentReadiness.Build;
         }
@@ -664,15 +662,7 @@ public static class CapabilityActionReadinessResolver
         ArgumentNullException.ThrowIfNull(admission);
         ArgumentNullException.ThrowIfNull(inputChildren);
         ArgumentNullException.ThrowIfNull(runtimeDependencyRequest);
-        if (!StringComparer.Ordinal.Equals(runtimeDependencyRequest.RouteId, admission.RouteId) ||
-            !StringComparer.Ordinal.Equals(
-                runtimeDependencyRequest.CapabilityFingerprint,
-                admission.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                runtimeDependencyRequest.CompilationFingerprint,
-                admission.CompilationFingerprint) ||
-            runtimeDependencyRequest.ResolutionToken != admission.ResolutionToken ||
-            runtimeDependencyRequest.AuthoringRevision != admission.AuthoringRevision)
+        if (runtimeDependencyRequest.PublicationIdentity != admission.PublicationIdentity)
         {
             throw new ArgumentException(
                 "Runtime dependency request must match the exact capability admission.",
