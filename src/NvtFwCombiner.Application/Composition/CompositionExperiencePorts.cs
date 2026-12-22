@@ -189,10 +189,10 @@ public interface IGeneralAuthoring
         string icId,
         GeneralMergeDraftState draft);
 
-    /// <summary>Gets the profile-owned default output length text.</summary>
-    string GetDefaultOutputLength(string icId);
+    /// <summary>Gets the complete default output initializer of a new draft: capacity and fill byte.</summary>
+    GeneralMergeOutputInitializer GetDefaultOutputInitializer(string icId);
 
-    /// <summary>Gets the profile-owned default output fill-byte text.</summary>
+    /// <summary>Gets the fill byte of the default output initializer as text.</summary>
     string GetDefaultOutputFillByte(string icId);
 
     /// <summary>Prepares one exact General Merge accepted session.</summary>

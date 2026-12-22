@@ -10,7 +10,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Each Merge mode keeps, shows and clears only its own accepted session.</summary>
 public sealed class MergeModeIsolationTests
 {
-    /// <summary>A mode change stops one inspection; only a full clear drops the Standard and AB sessions.</summary>
+    /// <summary>Stopping inspections drops only the Customized Merge session; a full clear drops all three.</summary>
     [AvaloniaFact(Timeout = 90000)]
     public async Task EachModeKeepsItsOwnSessionUntilItIsCleared()
     {
