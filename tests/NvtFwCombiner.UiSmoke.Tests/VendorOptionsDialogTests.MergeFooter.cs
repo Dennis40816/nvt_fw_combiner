@@ -15,22 +15,28 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class VendorOptionsDialogTests
 {
-    /// <summary>A DP footer turns the output switch on; turning it off builds the plain output, and the next dialog starts on again.</summary>
+    /// <summary>A DP footer, or a TP footer alone, turns the output switch on, and the next dialog starts on again.</summary>
+    /// <remarks>Only the switch drops the proposed footer: vendor None keeps it, and off builds the plain output.</remarks>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.StandardMerge, "keep")]
     [InlineData(ExperienceIds.StandardMerge, "off")]
     [InlineData(ExperienceIds.StandardMerge, "crc32-off")]
+    [InlineData(ExperienceIds.StandardMerge, "tp-keep")]
+    [InlineData(ExperienceIds.StandardMerge, "none-keep")]
+    [InlineData(ExperienceIds.StandardMerge, "none-off")]
     [InlineData(ExperienceIds.AbMerge, "keep")]
     [InlineData(ExperienceIds.AbMerge, "off")]
+    [InlineData(ExperienceIds.AbMerge, "tp-keep")]
     public async Task MergeInputFooterTurnsTheOutputSwitchOn(string mode, string choice)
     {
+        ArgumentNullException.ThrowIfNull(choice);
         using TempWorkspace workspace = TempWorkspace.CreateShort();
         CliChoiceRecordingExecution? execution = null;
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
             executionDecorator: inner => execution = new CliChoiceRecordingExecution(inner));
         await LoadProductionOutputAsync(host, workspace, mode);
-        FirmwareSlotViewModel dp = MergeDpSlot(host, mode);
-        await SelectAsync(host, dp.SlotId, CreateFooterBase(workspace, dp.FilePath!));
+        FirmwareSlotViewModel carrier = choice == "tp-keep" ? MergeTpSlot(host, mode) : MergeDpSlot(host, mode);
+        await SelectAsync(host, carrier.SlotId, CreateFooterBase(workspace, carrier.FilePath!));
         await OpenProductionOutputAsync(host.Shell, mode);
         AssertMergeFooterSwitch(host, on: true);
         OutputDeliveryConfirmationViewModel vm = Vm(host);
@@ -41,7 +47,15 @@ public sealed partial class VendorOptionsDialogTests
             method.SelectedItem = method.Items.Cast<VendorOptionChoice>().Single(static item => item.Value == "crc32");
             host.Render();
         }
-        bool keep = choice == "keep";
+        if (choice.StartsWith("none", StringComparison.Ordinal))
+        {
+            Select(host, null);
+            host.Render();
+            Assert.Null(vm.VendorOptions.SelectedVendor?.Vendor);
+            Assert.True(Section(host).FindControl<ToggleSwitch>("RecalculateFooterSwitch") is { IsEffectivelyVisible: true, IsChecked: true });
+            Assert.EndsWith("_INX.bin", vm.DeliveryOutputFileName, StringComparison.Ordinal);
+        }
+        bool keep = choice.EndsWith("keep", StringComparison.Ordinal);
         if (!keep)
         {
             Section(host).FindControl<ToggleSwitch>("RecalculateFooterSwitch")!.IsChecked = false;
@@ -129,7 +143,7 @@ public sealed partial class VendorOptionsDialogTests
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
         await host.LoadStandardAsync();
         FirmwareSlotViewModel dp = MergeDpSlot(host, ExperienceIds.StandardMerge);
-        FirmwareSlotViewModel tp = host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeTp);
+        FirmwareSlotViewModel tp = MergeTpSlot(host, ExperienceIds.StandardMerge);
         await SelectAsync(host, dp.SlotId, CreateFooterBase(workspace, dp.FilePath!, 4, "sha256"));
         await SelectAsync(host, tp.SlotId, workspace.Write("tp-footer.bin", ChecksumFooter.AppendTo(File.ReadAllBytes(tp.FilePath!))));
 
@@ -147,6 +161,13 @@ public sealed partial class VendorOptionsDialogTests
         return mode == ExperienceIds.AbMerge
             ? host.Shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.DpAbInput]
             : host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeDp);
+    }
+
+    private static FirmwareSlotViewModel MergeTpSlot(MergeOutputLayoutTestHost host, string mode)
+    {
+        return mode == ExperienceIds.AbMerge
+            ? host.Shell.Merge.AbMergeSlotsByAddressSpace[CompositionAddressSpaceIds.TpAInput]
+            : host.Shell.Merge.MergeSlots.Single(static slot => slot.SlotId == CompositionSlotIds.MergeTp);
     }
 
     private static async Task SelectAsync(MergeOutputLayoutTestHost host, string slotId, string path)

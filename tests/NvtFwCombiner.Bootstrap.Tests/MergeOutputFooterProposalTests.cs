@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.UiPorts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -69,5 +70,36 @@ public sealed class MergeOutputFooterProposalTests
         Assert.Equal("out.bin", options.ResolveOutputFileName("out.bin"));
         // The next proposal starts from the inputs again; the choice above is not remembered.
         Assert.Equal(proposed ? Checksum : null, host.CreateVendorOptionsSession(request.AcceptedSession).EffectiveFooter);
+    }
+
+    /// <summary>A footer on the DP input proposes nothing on a route that declares no vendor.</summary>
+    /// <remarks>Every shipped Merge route declares INX, so the accepted session is restated on an undeclared route.</remarks>
+    [Fact]
+    public async Task RouteWithoutADeclaredVendorProposesNothing()
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("standard-merge", "nt51929-gen-flash");
+        byte[] dp = File.ReadAllBytes(CliGoldenByteEvidence.ArtifactPath(goldenCase, "dp-input"));
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
+        CliChoiceRecordingExecution recording = new(host.CompositionExecution);
+        CliRunResult run = await CliTestHarness.RunAsync(host, ExperienceIds.StandardMerge,
+            ["build", "--profile", "NT51929", "--dp", workspace.Write("dp.bin", ChecksumFooter.AppendTo(dp)),
+                "--tp", CliGoldenByteEvidence.ArtifactPath(goldenCase, "tp-input"), "--output", workspace.PathFor("out.bin")],
+            TestContext.Current.CancellationToken, recording);
+        Assert.True(run.ExitCode == 0, run.Error);
+        ActiveSessionSnapshot accepted = Assert.Single(recording.Requests).AcceptedSession;
+        Assert.Equal(Checksum, host.CreateVendorOptionsSession(accepted).BaseFooter);
+
+        ActiveSessionSnapshot undeclared = new(accepted.WorkflowId, accepted.ResolutionToken, accepted.AuthoringRevision,
+            "route-without-vendor", accepted.CapabilityFingerprint, accepted.ExecutionAdmitted, accepted.SelectedIc,
+            accepted.SelectedIcCount, accepted.SelectedMapVariant, accepted.IcChoices, accepted.IcCountChoices, accepted.Slots,
+            accepted.DraftState, accepted.DraftCapabilityFingerprint, accepted.DerivedPublications, accepted.CompilationFingerprint,
+            accepted.ExactCapability, accepted.InputSlotStatuses, accepted.InputSelectionReadiness, accepted.MetadataInspection);
+        IVendorOptionsSession options = host.CreateVendorOptionsSession(undeclared);
+        Assert.Equal(Checksum, undeclared.MergeOutputFooter);
+        Assert.Empty(options.Vendors);
+        Assert.Null(options.BaseFooter);
+        Assert.Null(options.EffectiveFooter);
+        Assert.Equal("out.bin", options.ResolveOutputFileName("out.bin"));
     }
 }
