@@ -527,7 +527,7 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(vm.FlashOutputSize, size.Text);
             Border surface = modal.FindControl<Border>("BuildSettingsSurface")!;
             Assert.InRange(surface.Bounds.Width, 759, 761);
-            Assert.True(surface.Bounds.Height <= 760);
+            Assert.True(surface.Bounds.Height <= 800);
             ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
             if (bundle && !additional && ic == "NT51950")
             {

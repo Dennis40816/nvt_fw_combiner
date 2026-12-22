@@ -7,6 +7,7 @@ namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 public sealed partial class IcRuleOutputBytesTests
 {
+    // 2026-12-21: fixture identity pins include NT51951 AB and Standard LDC map custody.
     /// <summary>Compare real product reports and CLI output with the pre-refactor capture.</summary>
     [Theory]
     [InlineData("S23", "route-7-nt51923-14-standard-merge-13-selector-free-27-nt51923-standard-merge-256k")]

@@ -229,26 +229,6 @@ internal sealed partial class ShellTextResources
             };
     }
 
-    public string FormatMemoryCoverageRangeSummary(int count, long? totalLength)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
-        string rangeCount = Format(count == 1 ? "MemoryRangeCountSingle" : "MemoryRangeCount", count);
-        return totalLength is { } length
-            ? Format("MemoryRangeTotal", rangeCount, length)
-            : rangeCount;
-    }
-
-    public string GetMemoryCoveragePartialReplaceLabel()
-    {
-        return Get("MemoryCoveragePartialReplaceLabel");
-    }
-
-    public string FormatMemoryCoveragePartialReplaceDetail(string sourceLabel)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceLabel);
-        return Format("MemoryCoveragePartialReplaceDetail", sourceLabel);
-    }
-
     public string GetMemoryPlanActionLabel(MemoryPlanActionKind action)
     {
         return action switch

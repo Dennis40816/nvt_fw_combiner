@@ -76,7 +76,7 @@ public sealed partial class VendorOptionsDialogTests
         Assert.Equal(chinese ? "無" : "None", noneLabel);
         Assert.Equal(0, noneToggleCount);
         Assert.True(dropdownOpen);
-        Assert.Equal(PlacementMode.Top, placement);
+        Assert.Equal(PlacementMode.TopEdgeAlignedLeft, placement);
         Assert.Equal(3, captions);
         Assert.False(offChecked);
         Assert.Equal(0, offMethodCount);

@@ -23,6 +23,82 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Rendered layout regressions for the Report Changes workspace.</summary>
 public sealed class ReportChangesLayoutTests
 {
+    /// <summary>Expanded Run and mutation details leave the replay notice and complete range explanation reachable.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ExpandedRunKeepsMissingReplayAndRangeExplanationReachable(bool dark, bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("report-expanded-changes");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            1280, 900, dark: dark, chinese: chinese);
+        JsonNode report = JsonNode.Parse(ReportJsonSamples.ReplaceWithManyOutputDifferences(1, 1))!;
+        report["OutputDifferences"]![0]!["Explanation"] = null;
+        report["Mutations"] = new JsonArray(Enumerable.Range(0, 2).Select(index => (JsonNode)new JsonObject
+        {
+            ["OperationId"] = $"replace-ctrlram-{index}",
+            ["TargetSpaceId"] = "output-image",
+            ["TargetRange"] = new JsonObject { ["Start"] = index * 4, ["EndExclusive"] = (index + 1) * 4, ["Length"] = 4 },
+            ["ChangedByteCount"] = 4,
+            ["BeforeSha256"] = new string('1', 64),
+            ["AfterSha256"] = new string('2', 64),
+        }).ToArray());
+        host.Shell.Reports.LoadReportJson(report.ToJsonString(), "report.json");
+        OpenChanges(host.Window, host.Shell);
+        Expander summary = host.Window.GetVisualDescendants().OfType<Expander>()
+            .First(item => item.IsEffectivelyVisible);
+        summary.IsExpanded = true;
+        host.Render();
+        Expander changes = Assert.Single(host.Window.GetVisualDescendants().OfType<Expander>(),
+            item => item.IsEffectivelyVisible && item != summary);
+        changes.IsExpanded = true;
+        host.Render();
+        Assert.Equal(2, host.Shell.Reports.LoadedReport.Mutations.Count);
+
+        TextBlock notice = Assert.Single(host.Window.GetVisualDescendants().OfType<TextBlock>(),
+            item => item.IsEffectivelyVisible && item.Classes.Contains("hexInspectorNotice"));
+        ScrollViewer? changesScroll = notice.GetVisualAncestors().OfType<ScrollViewer>().FirstOrDefault();
+        if (changesScroll is not null)
+        {
+            notice.BringIntoView();
+            host.Render();
+        }
+        Assert.True(notice.Bounds.Height >= notice.TextLayout.Height,
+            $"Replay notice is clipped: {notice.Bounds.Height} < {notice.TextLayout.Height}");
+        Assert.Equal(host.Shell.Reports.LoadedReport.HexDiff.AvailabilityDetail, notice.Text);
+        if (changesScroll is not null)
+        {
+            Assert.True(BoundsIn(changesScroll, host.Window).Contains(BoundsIn(notice, host.Window)));
+        }
+        ListBox ranges = Assert.Single(host.Window.GetVisualDescendants().OfType<ListBox>(),
+            item => item.Classes.Contains("reportHexDiffRanges"));
+        ListBoxItem card = Assert.IsType<ListBoxItem>(ranges.ContainerFromIndex(0));
+        ReportHexDiffRangeViewModel range = host.Shell.Reports.LoadedReport.HexDiff.SelectedRange!;
+        foreach (string text in new[] { range.DisplayRange, host.Shell.Text.HexDiffWhyLabel, range.Reason,
+            host.Shell.Text.ResultLabel, range.Result })
+        {
+            TextBlock label = Assert.Single(card.GetVisualDescendants().OfType<TextBlock>(), item => item.Text == text);
+            Assert.True(BoundsIn(card, host.Window).Contains(BoundsIn(label, host.Window)));
+            label.BringIntoView();
+            host.Render();
+            if (changesScroll is not null)
+            {
+                Assert.True(BoundsIn(changesScroll, host.Window).Contains(BoundsIn(label, host.Window)), text);
+            }
+        }
+        TextBlock lastDetail = changes.GetVisualDescendants().OfType<TextBlock>()
+            .Last(item => item.Text == host.Shell.Reports.LoadedReport.Mutations[^1].Meta);
+        lastDetail.BringIntoView();
+        host.Render();
+        Assert.NotNull(changesScroll);
+        Assert.True(changesScroll.Extent.Height > changesScroll.Viewport.Height);
+        Assert.True(BoundsIn(changesScroll, host.Window).Contains(BoundsIn(lastDetail, host.Window)));
+        Assert.True(ranges.Bounds.Height >= card.Bounds.Height ||
+            ranges.GetVisualDescendants().OfType<ScrollViewer>().Any(scroll => scroll.Extent.Height > scroll.Viewport.Height));
+    }
+
     /// <summary>Moving between persisted ranges clears stale bytes and scrolls the selected card into view.</summary>
     [AvaloniaFact]
     public async Task RangeKeysScrollAndClearMissingReplay()
