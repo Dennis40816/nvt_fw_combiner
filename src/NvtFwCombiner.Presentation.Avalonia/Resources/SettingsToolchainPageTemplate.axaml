@@ -7,7 +7,8 @@
   <DataTemplate x:Key="SettingsToolchainPageTemplate" DataType="vm:MainWindowViewModel">
     <Grid x:Name="ToolchainPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="24">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+        <ColumnDefinition Width="100000*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+        <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
       <TextBlock Classes="pageTitle modalPageTitle describedTitle" Text="{Binding Text.ToolchainTitle}"
           ToolTip.Tip="{Binding Text.ToolchainSubtitle}"

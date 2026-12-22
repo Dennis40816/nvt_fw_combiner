@@ -474,10 +474,12 @@
           HorizontalScrollBarVisibility="Disabled"
           VerticalScrollBarVisibility="Auto">
       <Grid>
-        <!-- Pages share one right edge. The Scripts pages cap their own content. -->
+        <!-- Pages share one right edge. The Scripts pages cap their own content.
+             The last column takes the rest: layout rounding adds 1 px to a capped column that leaves space over. -->
         <Grid>
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+            <ColumnDefinition Width="100000*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+            <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <StackPanel IsVisible="{Binding Settings.IsOverviewSelected}" Spacing="{DynamicResource NfcSpace16}">
             <TextBlock Classes="sectionTitle modalPageTitle describedTitle"
