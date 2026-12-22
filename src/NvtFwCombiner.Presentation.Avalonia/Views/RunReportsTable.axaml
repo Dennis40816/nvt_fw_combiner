@@ -29,25 +29,32 @@
     <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
     <Style Selector="Border.reportResult.error views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   </UserControl.Styles>
-  <Border x:Name="RunReportsTableSurface" MaxWidth="1152" HorizontalAlignment="Stretch" VerticalAlignment="Top"
-      BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="1" CornerRadius="{DynamicResource NfcSurfaceCornerRadius}" ClipToBounds="True">
-    <Grid RowDefinitions="48,Auto">
-      <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
-        <Grid x:Name="ReportColumnHeaders" Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
-          <views:ReportTableText Classes="sectionLabel" Text="{Binding Text.RunDateColumn}" />
-          <views:ReportTableText Grid.Column="1" Classes="sectionLabel" Text="IC" />
-          <views:ReportTableText Grid.Column="2" Classes="sectionLabel" Text="{Binding Text.RunTypeColumn}" />
-          <views:ReportTableText Grid.Column="3" Classes="sectionLabel" Text="{Binding Text.RunResultColumn}" />
-          <views:ReportTableText Grid.Column="4" Classes="sectionLabel" Text="{Binding Text.RunIssuesColumn}" />
-        </Grid>
-      </Border>
-      <ScrollViewer x:Name="ReportListScroll" Grid.Row="1" MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl ItemsSource="{Binding RunReportEntries}" IsVisible="{Binding HasReportHistory}">
-          <ItemsControl.ItemTemplate><StaticResource ResourceKey="ReportHistoryEntryTemplate" /></ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-      <TextBlock Grid.Row="1" Margin="20,24" Classes="mutedText" HorizontalAlignment="Center"
-          IsVisible="{Binding IsReportHistoryEmpty}" Text="{Binding Text.NoReportHistoryLabel}" />
-    </Grid>
-  </Border>
+  <!-- A stretched element with MaxWidth is centred; the capped column keeps the table left aligned with the page title. -->
+  <Grid VerticalAlignment="Top">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="100000*" MaxWidth="1152" />
+      <ColumnDefinition Width="*" />
+    </Grid.ColumnDefinitions>
+    <Border x:Name="RunReportsTableSurface" VerticalAlignment="Top"
+        BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="1" CornerRadius="{DynamicResource NfcSurfaceCornerRadius}" ClipToBounds="True">
+      <Grid RowDefinitions="48,Auto">
+        <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,0,0,1">
+          <Grid x:Name="ReportColumnHeaders" Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
+            <views:ReportTableText Classes="sectionLabel" Text="{Binding Text.RunDateColumn}" />
+            <views:ReportTableText Grid.Column="1" Classes="sectionLabel" Text="IC" />
+            <views:ReportTableText Grid.Column="2" Classes="sectionLabel" Text="{Binding Text.RunTypeColumn}" />
+            <views:ReportTableText Grid.Column="3" Classes="sectionLabel" Text="{Binding Text.RunResultColumn}" />
+            <views:ReportTableText Grid.Column="4" Classes="sectionLabel" Text="{Binding Text.RunIssuesColumn}" />
+          </Grid>
+        </Border>
+        <ScrollViewer x:Name="ReportListScroll" Grid.Row="1" MaxHeight="480" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl ItemsSource="{Binding RunReportEntries}" IsVisible="{Binding HasReportHistory}">
+            <ItemsControl.ItemTemplate><StaticResource ResourceKey="ReportHistoryEntryTemplate" /></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Grid.Row="1" Margin="20,24" Classes="mutedText" HorizontalAlignment="Center"
+            IsVisible="{Binding IsReportHistoryEmpty}" Text="{Binding Text.NoReportHistoryLabel}" />
+      </Grid>
+    </Border>
+  </Grid>
 </UserControl>

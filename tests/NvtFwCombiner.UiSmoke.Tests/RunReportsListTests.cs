@@ -66,6 +66,11 @@ public sealed partial class RunReportsListTests
                 Assert.InRange(Math.Abs(textCenter - (navigation.Bounds.Height / 2)), 0, 1);
                 Assert.InRange(Math.Abs(iconCenter - (navigation.Bounds.Height / 2)), 0, 1);
             }
+            TextBlock title = window.GetVisualDescendants().OfType<TextBlock>().Single(text =>
+                text.Classes.Contains("pageTitle") && text.IsEffectivelyVisible && text.Text == shell.Text.RunReportsLabel);
+            Border surface = window.GetVisualDescendants().OfType<Border>().Single(border =>
+                border.Name == "RunReportsTableSurface" && border.IsEffectivelyVisible);
+            Assert.Equal(title.TranslatePoint(default, window)!.Value.X, surface.TranslatePoint(default, window)!.Value.X, 0.5);
             Button row = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("reportListRow") && button.IsEffectivelyVisible);
             ReportTableText[] cells = [.. row.GetVisualDescendants().OfType<ReportTableText>()];
             ReportTableText[] labels = [.. headers.Children.OfType<ReportTableText>()];
