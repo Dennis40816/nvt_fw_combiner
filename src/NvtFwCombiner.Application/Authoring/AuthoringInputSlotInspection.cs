@@ -216,6 +216,13 @@ public sealed class AuthoringInputSlotStatus
     /// <summary>Exact compiled-composition identity, or null while a prerequisite prevents compilation.</summary>
     public string? CompilationFingerprint { get; }
 
+    /// <summary>Whether this status was published for the session's workflow and exact publication.</summary>
+    internal bool BelongsTo(ActiveSessionSnapshot session)
+    {
+        return WorkflowId == session.WorkflowId && session.PublicationIdentity ==
+            new CapabilityPublicationIdentity(RouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+    }
+
     /// <summary>Compiler-owned immutable address-space binding.</summary>
     public string AddressSpaceId { get; }
 

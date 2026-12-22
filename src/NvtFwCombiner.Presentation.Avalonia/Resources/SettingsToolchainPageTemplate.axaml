@@ -39,7 +39,7 @@
                 <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
                   <Path Width="24" Height="24" VerticalAlignment="Top" Data="M11 2L21 20H1Z M11 8V13 M11 17V17.2" Stretch="Uniform"
                       Stroke="{DynamicResource NfcWarningTextBrush}" StrokeThickness="1.8" />
-                  <TextBlock Grid.Column="1" Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Text.ToolchainInvalidHint}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Foreground="{DynamicResource NfcWarningTextBrush}" Text="{Binding Settings.ToolchainIssueTitle}" TextWrapping="Wrap" />
                 </Grid>
                 <TextBlock Classes="supportingText" AutomationProperties.LiveSetting="Polite" Text="{Binding Settings.ToolchainIssueText}" ToolTip.Tip="{Binding Settings.ToolchainIssueCodes}" TextWrapping="Wrap" />
               </StackPanel>

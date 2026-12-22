@@ -271,23 +271,23 @@ public sealed partial class AuthoringSessionState
             [
                 .. statuses.Values.OrderBy(static status => status.SlotId, StringComparer.Ordinal),
             ];
+            Dictionary<string, AuthoringSlotState> currentSlots = _current.Slots.ToDictionary(
+                static slot => slot.DefinitionId,
+                StringComparer.Ordinal);
             AuthoringSlotState[] slots =
             [
                 .. route.SlotDefinitions.Select(definition =>
                 {
-                    AuthoringSlotState? current = _current.Slots.SingleOrDefault(slot =>
-                        StringComparer.Ordinal.Equals(slot.DefinitionId, definition.DefinitionId));
                     if (!statuses.TryGetValue(
                             definition.DefinitionId,
                             out AuthoringInputSlotStatus? status))
                     {
-                        return current is null
-                            ? new AuthoringSlotState(
+                        return currentSlots.GetValueOrDefault(definition.DefinitionId) ??
+                            new AuthoringSlotState(
                                 definition.DefinitionId,
                                 null,
                                 null,
-                                AuthoringSlotLifecycle.Empty)
-                            : current;
+                                AuthoringSlotLifecycle.Empty);
                     }
 
                     AuthoringSlotLifecycle lifecycle = status.InspectionLifecycle ??
@@ -522,11 +522,7 @@ public sealed partial class AuthoringSessionState
         ActiveSessionSnapshot snapshot)
     {
         return ReferenceEquals(lease.SessionIdentity, _publicationIdentity) &&
-            lease.ResolutionToken == snapshot.ResolutionToken &&
-            lease.AuthoringRevision == snapshot.AuthoringRevision &&
-            StringComparer.Ordinal.Equals(lease.SelectedRouteId, snapshot.SelectedRouteId) &&
-            StringComparer.Ordinal.Equals(lease.CapabilityFingerprint, snapshot.CapabilityFingerprint) &&
-            StringComparer.Ordinal.Equals(lease.CompilationFingerprint, snapshot.CompilationFingerprint) &&
+            lease.PublicationIdentity == snapshot.PublicationIdentity &&
             snapshot.Slots.Any(slot =>
                 StringComparer.Ordinal.Equals(slot.DefinitionId, lease.DefinitionId) &&
                 StringComparer.Ordinal.Equals(slot.SelectedPath, lease.SelectedPath) &&

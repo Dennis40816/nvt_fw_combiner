@@ -8,6 +8,8 @@ using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Infrastructure.Tests.IcFiles;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -170,6 +172,52 @@ public sealed class BuildSettingsFillByteTests
         Assert.Equal("0xFF", shell.Merge.GeneralMergeOutputFillByte);
     }
 
+    /// <summary>With merge fill off, a custom byte is refused with its reason, the value returns and nothing is written.</summary>
+    [AvaloniaFact]
+    public async Task MergeFillOffRefusesTheCustomByteAndKeepsBuildUsable()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("fill-row-feature-off");
+        IcBuiltInFirmwareSource source = IcTreeResourceFixture.TurnedOff("NfcMergeFill", "[\"plan\", \"settings\"]", "[\"*\"]");
+        CompositionHostServices host = CompositionHostServices.Create(
+            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
+            loadPolicy: () => IcTreeResourceFixture.RepinnedPolicy(source),
+            localStateDirectory: workspace.PathFor("state"), builtInFirmwareSource: source);
+        Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null,
+            TestContext.Current.CancellationToken)).Succeeded);
+        MainWindowViewModel shell = await CreateAsync(workspace, host);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        OutputFillByteOptionsViewModel row = shell.OutputDelivery.FillByteOptions!;
+        row.BeginEdit();
+        row.CustomText = "00";
+        row.CompleteEdit();
+
+        await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))));
+        await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
+
+        string reason = shell.Merge.Text.FormatInvariant("MergeFillByteDisabled", "0xFF");
+        Assert.False(File.Exists(workspace.PathFor("output.bin")));
+        Assert.False(shell.OutputDelivery.IsOpen);
+        Assert.Equal("0xFF", shell.Merge.GeneralMergeOutputFillByte);
+        Assert.False(shell.RunSession.LastRunResult.Succeeded);
+        Assert.Equal(reason, shell.RunSession.LastRunResult.Detail);
+        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
+
+        // A value set without the dialog, as an opened rule sets it, is refused on the page with the reason in Issues.
+        shell.Merge.GeneralMergeOutputFillByte = "0x00";
+        await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(shell.Merge.CanBuildMerge);
+        IssueListItem item = Assert.Single(shell.Merge.Issues.Projection.Model!.Issues);
+        Assert.Equal(reason, item.Sentence);
+
+        shell.Merge.GeneralMergeOutputFillByte = "0xFF";
+        await shell.Merge.Inspection.ActiveTask.WaitAsync(TestContext.Current.CancellationToken);
+        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
+        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+    }
+
     /// <summary>The row sits below the summary, uses the output name pen, and renders in both themes.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
@@ -327,9 +375,9 @@ public sealed class BuildSettingsFillByteTests
         frame.SavePng(output);
     }
 
-    private static async Task<MainWindowViewModel> CreateAsync(TempWorkspace workspace)
+    private static async Task<MainWindowViewModel> CreateAsync(TempWorkspace workspace, CompositionHostServices? host = null)
     {
-        CompositionHostServices host = CompositionHostServices.Create(workspace.PathFor("state"));
+        host ??= CompositionHostServices.Create(workspace.PathFor("state"));
         MainWindowViewModel shell = await PresentationTestHost.CreateViewModelAsync(host, TestContext.Current.CancellationToken);
         shell.ShowMergeCommand.Execute(null);
         shell.WorkflowSession.SelectedIc = "NT51926";

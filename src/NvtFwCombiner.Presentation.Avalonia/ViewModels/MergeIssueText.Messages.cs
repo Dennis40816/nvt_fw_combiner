@@ -12,6 +12,12 @@ internal static partial class MergeIssueText
 {
     internal static IssueMessage? CompilationMessage(CompositionIssue issue, string headline, ShellTextResources text)
     {
+        // This card carries the default byte in its action, so it is formatted here and not looked up by key.
+        if (issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled && issue.Arguments is [{ } fill])
+        {
+            return new(headline, null, null, null, null, null,
+                text.FormatInvariant("MergeFillByteDisabledAction", fill), issue.Code);
+        }
         string? key = AbMergeIssueText.Key(issue.Code);
         string? action = key is null ? null : text.Find(key + "Action");
         if (action is null)
@@ -187,7 +193,7 @@ internal static partial class MergeIssueText
 
     private static IssueMessage SystemMessage(ActionableSystemDiagnostic diagnostic, ShellTextResources text)
     {
-        string localized = text.FindSystemDiagnosticMessage(diagnostic) ?? text.Get("MergeIssueSystemDiagnostic");
+        string localized = text.FindSystemDiagnosticMessage(diagnostic, forBuildStatus: true) ?? text.Get("MergeIssueSystemDiagnostic");
         // The shared localized diagnostic holds a problem sentence followed by its remedy, on one or two lines.
         int end = localized.IndexOf(text.UseOriginalEnglishText ? '.' : '。', StringComparison.Ordinal);
         return end < 0 || end + 1 == localized.Length
