@@ -42,7 +42,7 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
             // A run without globals starts no interpreter, so stale interpreter settings must not refuse it.
             return new UserScriptCatalogResult.Ready(forRun && (await ReadGlobalsAsync(cancellationToken).ConfigureAwait(false)).IsEmpty
                 ? new([], [], skippedGlobals, null, await _folder.ReadRevisionAsync(cancellationToken).ConfigureAwait(false), [], RuleUsageComplete: false)
-                : await ReadUnderLockAsync(skippedGlobals, cancellationToken).ConfigureAwait(false));
+                : await ReadUnderLockAsync(skippedGlobals, forRun, cancellationToken).ConfigureAwait(false));
         }
         catch (Exception exception) when (IsStoreFailure(exception))
         {
@@ -56,7 +56,7 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         try
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
-            UserScriptCatalogSnapshot before = await ReadUnderLockAsync([], cancellationToken).ConfigureAwait(false);
+            UserScriptCatalogSnapshot before = await ReadUnderLockAsync([], forRun: false, cancellationToken).ConfigureAwait(false);
             if (edit.Revision != before.Revision)
             {
                 return new UserScriptCatalogResult.Refused(UserScriptStoreFailure.StaleRevision);
@@ -70,7 +70,7 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
 
             byte[] bytes = SerializeGlobals(edit.Entries);
             long revision = await _folder.AdvanceRevisionAsync(cancellationToken).ConfigureAwait(false);
-            await UserScriptUserFolder.WriteGlobalsAsync(Path.Combine(_folder.Root, GlobalsFileName), bytes,
+            await _folder.WriteGlobalsAsync(Path.Combine(_folder.Root, GlobalsFileName), bytes,
                 _seams.BeforeGlobalsReplace, cancellationToken).ConfigureAwait(false);
             return new UserScriptCatalogResult.Ready(before with { Globals = edit.Entries, Revision = revision });
         }
@@ -86,7 +86,7 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
         try
         {
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
-            UserScriptCatalogSnapshot before = await ReadUnderLockAsync([], cancellationToken).ConfigureAwait(false);
+            UserScriptCatalogSnapshot before = await ReadUnderLockAsync([], forRun: false, cancellationToken).ConfigureAwait(false);
             UserScriptCatalogEntry? entry = before.Entries.FirstOrDefault(item => item.Script == script);
             if (entry is null)
             {
@@ -122,12 +122,12 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
     }
 
     private async ValueTask<UserScriptCatalogSnapshot> ReadUnderLockAsync(ImmutableHashSet<UserScriptIdentity> skippedGlobals,
-        CancellationToken cancellationToken)
+        bool forRun, CancellationToken cancellationToken)
     {
         ImmutableArray<UserScriptIdentity> versions = await _library.ListUnderLockAsync(cancellationToken).ConfigureAwait(false);
         UserScriptInterpreterSettings settings = await ReadInterpreterSettingsUnderLockAsync(cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptInterpreter> interpreters = await _resolver.ReadKnownAsync(settings, _seams.ReadInterpreterVersion,
-            cancellationToken).ConfigureAwait(false);
+            allowMissingConfigured: forRun, cancellationToken).ConfigureAwait(false);
         ImmutableArray<UserScriptCatalogEntry>.Builder entries = ImmutableArray.CreateBuilder<UserScriptCatalogEntry>();
         foreach (UserScriptIdentity script in versions)
         {
@@ -143,7 +143,12 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
 
         ImmutableArray<UserScriptCatalogEntry> catalog = entries.ToImmutable();
         ImmutableArray<UserScriptGlobalEntry> globals = await ReadGlobalsAsync(cancellationToken).ConfigureAwait(false);
-        if (ValidateGlobals(globals, catalog, interpreters) is { } failure)
+        // Run preparation checks interpreter availability after applying the run's skips.
+        ImmutableArray<UserScriptGlobalEntry> globalsToValidate = forRun
+            ? [.. globals.Select(entry => entry.Interpreter is { } id && !interpreters.Any(item => item.Id == id)
+                ? entry with { Interpreter = null } : entry)]
+            : globals;
+        if (ValidateGlobals(globalsToValidate, catalog, interpreters) is { } failure)
         {
             throw new UserScriptUserFolder.StoreException(failure);
         }

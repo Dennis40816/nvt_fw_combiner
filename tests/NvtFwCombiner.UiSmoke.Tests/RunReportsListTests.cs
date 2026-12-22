@@ -130,7 +130,8 @@ public sealed partial class RunReportsListTests
         finally { await CloseAndFlushAsync(window); }
     }
 
-    private static void Render()
+    /// <summary>Pumps dispatcher jobs before and after the headless render tick.</summary>
+    internal static void Render()
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

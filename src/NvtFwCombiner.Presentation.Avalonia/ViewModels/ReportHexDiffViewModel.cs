@@ -10,8 +10,10 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
     private readonly CompositionRunInspectionSnapshot? _verifiedSnapshot;
     private readonly ReportHexDiffSource _source;
     private readonly ShellTextResources _text;
-    private readonly bool _snapshotWasRejected;
+    private readonly long _reportOutputSize;
     private OutputDifferenceReplaySegment? _replay;
+
+    private string? SnapshotMismatchDetail { get; }
 
     internal static ReportHexDiffViewModel Create(
         CompositionRunInspectionSnapshot? snapshot, ReportHexDiffSource source,
@@ -22,16 +24,19 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
         bool verified = snapshot is not null && size > 0 && snapshot.OutputBytes.Length <= size &&
             snapshot.RunId == reportRunId && snapshot.OutputSha256.Equals(reportOutputSha256, StringComparison.OrdinalIgnoreCase);
         return new(verified ? snapshot : null, source, language, verified ? snapshot!.OutputBytes.Length : size,
-            snapshot is not null && !verified);
+            reportOutputSize, snapshot is not null && !verified ? ShellTextResources.For(language).FormatInvariant(
+                "ReportHexDiffSessionMismatch", reportRunId, reportOutputSize, ReportReviewViewModel.Shorten(reportOutputSha256, 16),
+                snapshot.RunId, snapshot.OutputBytes.Length, ReportReviewViewModel.Shorten(snapshot.OutputSha256, 16)) : null);
     }
 
     private ReportHexDiffViewModel(CompositionRunInspectionSnapshot? verifiedSnapshot, ReportHexDiffSource source,
-        ShellLanguage language, int size, bool snapshotWasRejected)
+        ShellLanguage language, int size, long reportOutputSize, string? snapshotMismatchDetail)
     {
         _verifiedSnapshot = verifiedSnapshot;
         _source = source;
         _text = ShellTextResources.For(language);
-        _snapshotWasRejected = snapshotWasRejected;
+        SnapshotMismatchDetail = snapshotMismatchDetail;
+        _reportOutputSize = reportOutputSize;
         TotalByteCount = size;
         if (size > 0 && HasDifferenceWorkspace)
         {
@@ -53,7 +58,7 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAvailable), nameof(IsReportedRangeMode), nameof(HasNoViewportBytes),
-        nameof(AvailabilityTitle), nameof(AvailabilityDetail))]
+        nameof(AvailabilityTitle), nameof(AvailabilityDetail), nameof(AvailabilitySummary))]
     public partial ReportHexDiffRangeViewModel? SelectedRange { get; set; }
 
     [ObservableProperty]
@@ -69,12 +74,14 @@ internal sealed partial class ReportHexDiffViewModel : HexRangeViewModel
             ? _text.Get("ReportHexDiffReplayable")
             : _text.Get("ReportHexDiffUnavailable");
 
+    public string AvailabilitySummary => HasNoViewportBytes ? AvailabilityTitle : AvailabilityDetail;
+
     public string AvailabilityDetail => _verifiedSnapshot switch
     {
         not null => _text.Format("ReportHexDiffVerified", OutputSpaceId, ReferenceSpaceId),
-        _ when IsReportedRangeMode && _snapshotWasRejected => _text.Get("ReportHexDiffSessionMismatch"),
+        _ when IsReportedRangeMode && SnapshotMismatchDetail is not null => SnapshotMismatchDetail,
         _ when IsReportedRangeMode => _text.Get("ReportHexDiffCompleteRange"),
-        _ when TotalByteCount == 0 => _text.Get("ReportHexDiffInvalidRange"),
+        _ when TotalByteCount == 0 => _text.FormatInvariant("ReportHexDiffInvalidRange", _reportOutputSize),
         _ => SelectedRange?.ReplayCoverage ?? _text.Get("ReportHexDiffSelectRange"),
     };
 

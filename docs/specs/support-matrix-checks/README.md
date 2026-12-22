@@ -54,7 +54,7 @@ Table A remains read-only during tests, including when table B's
 ## Table B
 
 Table B records one row per operation in every published IC rule route selection
-visited by `IcRuleRouteComparisonFixture.LoadRoutes()` and `CompareSelection`.
+visited by `IcRuleRouteComparisonFixture.LoadRoutes()` and compiled by `CaptureTableB`.
 The generator is `SupportMatrixChecksReportTests` in the Bootstrap test project;
 it reuses the existing comparison request builders and the compiled `Plan` hook.
 The assembly fixture caches one report capture for the report tests.

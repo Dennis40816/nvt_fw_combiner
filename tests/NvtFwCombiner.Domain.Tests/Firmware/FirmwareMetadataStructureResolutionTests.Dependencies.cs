@@ -51,10 +51,10 @@ public sealed partial class FirmwareMetadataStructureResolutionTests
         _ = Assert.Throws<ArgumentException>(() =>
             Definition(nonUnsigned, selected));
 
-        FirmwareMetadataSet selectedSet = MetadataSet(
+        FirmwareMetadataSet selectedSet = FirmwareImageMapTestFactory.CreateMetadataSet(
             "selected-metadata",
             selected);
-        FirmwareMetadataSet prerequisiteSet = MetadataSet(
+        FirmwareMetadataSet prerequisiteSet = FirmwareImageMapTestFactory.CreateMetadataSet(
             "prerequisite-metadata",
             PrerequisiteStructure());
         _ = Assert.Throws<ArgumentException>(() =>

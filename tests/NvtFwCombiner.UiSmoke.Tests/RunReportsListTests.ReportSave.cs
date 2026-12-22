@@ -76,7 +76,7 @@ public sealed partial class RunReportsListTests
         await new ReportModal { DataContext = reports }.SaveReportAsync(picker);
 
         Assert.Equal("original", await File.ReadAllTextAsync(destination, TestContext.Current.CancellationToken));
-        Assert.Contains("Report save failed", reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(reports.Text.Format("ReportSaveFailedDestinationToast", "existing.json"), reports.ReportToastText);
         Assert.DoesNotContain("Report saved", reports.ReportToastText, StringComparison.Ordinal);
     }
 
@@ -101,13 +101,14 @@ public sealed partial class RunReportsListTests
         await modal.SaveReportAsync(picker);
 
         Assert.Equal(json, reports.LoadedReportJson);
-        Assert.Contains("Report save failed", reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(failure == "picker" ? reports.Text.Get("ReportSaveFailedToast")
+            : reports.Text.Format("ReportSaveFailedDestinationToast", "saved.json"), reports.ReportToastText);
         Assert.DoesNotContain("Report saved", reports.ReportToastText, StringComparison.Ordinal);
-        Assert.Contains(failure == "open" ? "denied" : failure.Replace('-', ' '), reports.ReportToastText, StringComparison.Ordinal);
+        Assert.DoesNotContain(failure == "open" ? "denied" : failure.Replace('-', ' '), reports.ReportToastText, StringComparison.Ordinal);
 
         await modal.SaveReportAsync(CreateSaveProvider("none", reports));
         Assert.Equal(reports.Text.FormatReportSavedToast("saved.json", bestEffortProviderWrite: true), reports.ReportToastText);
-        Assert.Equal("The report was saved, but interrupted replacement may leave it incomplete; save a local copy." + Environment.NewLine + "saved.json", reports.ReportToastText);
+        Assert.Equal(reports.Text.Format("ReportSavedWithCleanupWarning", "saved.json"), reports.ReportToastText);
         Assert.Equal(json, reports.LoadedReportJson);
     }
 
@@ -144,7 +145,7 @@ public sealed partial class RunReportsListTests
         ((ReportStorageProxy)picker).Call = (_, _) => { pickerCount++; return selected.Task; };
         reports.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(reports.ReportToastText) && reports.ReportToastText == "The report was saved, but interrupted replacement may leave it incomplete; save a local copy." + Environment.NewLine + "saved.json")
+            if (args.PropertyName == nameof(reports.ReportToastText) && reports.ReportToastText == reports.Text.Format("ReportSavedWithCleanupWarning", "saved.json"))
             {
                 successObservations.Add((fileDisposed, !stream.CanWrite));
             }
@@ -181,7 +182,7 @@ public sealed partial class RunReportsListTests
         Assert.Equal(previousToast, reports.ReportToastText);
         Assert.Equal(json, reports.LoadedReportJson);
         await modal.SaveReportAsync(CreateSaveProvider("open", reports));
-        Assert.StartsWith("報告儲存失敗。檔案可能不完整。請重新儲存。" + Environment.NewLine, reports.ReportToastText, StringComparison.Ordinal);
+        Assert.Equal(reports.Text.Format("ReportSaveFailedDestinationToast", "saved.json"), reports.ReportToastText);
     }
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The simulated picker transfers file ownership to the actual save operation under test.")]

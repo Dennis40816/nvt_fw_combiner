@@ -24,8 +24,8 @@ public sealed class ReportImportOutcomeTests
         Assert.Equal("historical-dp.bin", report.OutputFileName);
         Assert.Equal(262144, report.OutputSize);
         Assert.Equal("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", report.OutputSha256);
-        Assert.Equal("Succeeded with 1 warning(s)", report.Status);
-        Assert.Equal("Recorded DP replacement warning.", Assert.Single(report.Issues).Detail);
+        Assert.Equal("Succeeded · warnings: 1", report.Status);
+        Assert.Contains("Recorded DP replacement warning.", Assert.Single(report.Issues).CodeBlock, StringComparison.Ordinal);
         Assert.Equal(json, shell.Reports.LoadedReportJson);
         ReportHistoryEntryViewModel entry = Assert.Single(shell.Reports.ReportHistoryEntries);
         Assert.True(entry.IsWarning);
@@ -49,7 +49,7 @@ public sealed class ReportImportOutcomeTests
         Assert.True(shell.Reports.CanOpenReport);
         Assert.Equal(json, shell.Reports.LoadedReportJson);
         Assert.Equal("Unknown", shell.Reports.LoadedReport.Status);
-        Assert.Equal("Unknown", shell.Reports.LoadedReport.OutcomeTitle);
+        Assert.Equal(shell.Text.Get("ReportOutcomeUnknown"), shell.Reports.LoadedReport.OutcomeTitle);
         Assert.False(shell.Reports.LoadedReport.IsClean);
         Assert.False(shell.Reports.LoadedReport.HasPrimaryIssue);
         Assert.NotEqual("✓", shell.Reports.LoadedReport.OutcomeIcon);
@@ -93,10 +93,10 @@ public sealed class ReportImportOutcomeTests
     /// <summary>Actual serialized reports preserve info/warning/error and legacy severity fallback.</summary>
     [Theory]
     [InlineData("info", "Succeeded")]
-    [InlineData("warning", "Succeeded with 1 warning(s)")]
-    [InlineData("error", "1 blocking issue(s)")]
-    [InlineData("fatal", "1 blocking issue(s)")]
-    [InlineData(null, "1 blocking issue(s)")]
+    [InlineData("warning", "Succeeded · warnings: 1")]
+    [InlineData("error", "Blocking issues: 1")]
+    [InlineData("fatal", "Blocking issues: 1")]
+    [InlineData(null, "Blocking issues: 1")]
     public void SerializedReportsKeepIssueOutcomes(string? severity, string expected)
     {
         string json = ReportInputFeedbackTests.Json(ReportInputFeedbackTests.Report(
@@ -117,7 +117,7 @@ public sealed class ReportImportOutcomeTests
         var report = ReportReviewViewModel.FromJson(json, "serialized.json");
         Assert.Equal(expected, report.Status);
         Assert.False(report.IsOutcomeUnknown);
-        Assert.Equal("Recorded issue", Assert.Single(report.Issues).Detail);
+        Assert.Contains("Recorded issue", Assert.Single(report.Issues).CodeBlock, StringComparison.Ordinal);
     }
 
     /// <summary>Older cached success labels cannot override incomplete raw evidence on any row.</summary>
@@ -148,7 +148,7 @@ public sealed class ReportImportOutcomeTests
                 Assert.False(entry.IsError);
             });
             await shell.Reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(shell.Reports.ReportHistoryEntries[1]);
-            Assert.Equal(expected, shell.Reports.LoadedReport.OutcomeTitle);
+            Assert.Equal(shell.Text.Get("ReportOutcomeUnknown"), shell.Reports.LoadedReport.OutcomeTitle);
             Assert.Equal("{\"other\":1}", shell.Reports.LoadedReportJson);
             Assert.Equal(snapshots.Select(item => item.ReportJson), shell.Reports.ExportReportHistory().Select(item => item.ReportJson));
             shell.SelectedLanguage = chinese ? "English" : "Traditional Chinese";
@@ -156,7 +156,7 @@ public sealed class ReportImportOutcomeTests
             {
                 await relocalization;
             }
-            Assert.Equal(chinese ? "Unknown" : "未知", shell.Reports.LoadedReport.OutcomeTitle);
+            Assert.Equal(shell.Text.Get("ReportOutcomeUnknown"), shell.Reports.LoadedReport.OutcomeTitle);
         });
     }
 }
