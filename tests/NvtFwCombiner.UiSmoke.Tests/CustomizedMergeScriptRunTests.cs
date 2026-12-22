@@ -18,6 +18,36 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Exercises Customized Merge consent through the existing dialog and production script host.</summary>
 public sealed class CustomizedMergeScriptRunTests
 {
+    /// <summary>Three expanded script rows leave the entire Vendor section above consent at 1280 by 900.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ThreeExpandedScriptsKeepVendorAboveConsent(bool dark, bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-vendor-layout");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 3);
+        shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            width: 1280, height: 900, dark: dark, chinese: chinese);
+        ContentControl container = host.Window.FindControl<ContentControl>("OutputDeliveryConfirmationModalHost")!;
+        container.Content = shell.OutputDelivery;
+        container.IsVisible = true;
+        shell.OutputDelivery.AreScriptDetailsExpanded = true;
+        host.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(container.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        ScrollViewer viewport = modal.FindControl<ScrollViewer>("BuildSettingsViewport")!;
+        Control vendor = modal.FindControl<VendorOptionsSection>("VendorSection")!;
+        Control consent = modal.FindControl<Control>("ScriptConsentSection")!;
+        Assert.True(vendor.IsEffectivelyVisible);
+        Assert.True(host.Bounds(vendor).Bottom <= host.Bounds(viewport).Bottom,
+            $"Vendor bottom {host.Bounds(vendor).Bottom} exceeds settings viewport {host.Bounds(viewport).Bottom}");
+        Assert.True(host.Bounds(vendor).Bottom <= host.Bounds(consent).Top);
+        Assert.Equal(0, viewport.Offset.Y);
+    }
+
     /// <summary>Explicit dialog consent runs the configured script after mappings and publishes its complete output.</summary>
     [AvaloniaFact]
     public async Task SameLengthScriptPublishesWithoutLengthConfirmation()
@@ -294,7 +324,7 @@ public sealed class CustomizedMergeScriptRunTests
             Assert.False(File.Exists(workspace.PathFor("output.bin")));
             Assert.False(Directory.Exists(bundlePath));
             Assert.False(build.IsCompleted);
-            Assert.Equal("Global scripts changed the output length from 8 bytes (mapping output) to 9 bytes. Confirm to publish this output, or cancel to publish nothing.",
+            Assert.Equal(shell.Text.FormatScriptOutputLengthWarning(8, 9),
                 modal.FindControl<TextBlock>("ScriptOutputLengthWarning")!.Text);
             if (confirm)
             {

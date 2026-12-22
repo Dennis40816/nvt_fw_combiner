@@ -46,6 +46,8 @@ public sealed partial class MergeIssueHostTests
         host.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         host.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         host.Render();
+        Assert.All(row.GetVisualDescendants().OfType<TextBlock>().Where(static text => text.IsEffectivelyVisible),
+            text => Assert.DoesNotContain("output-image", text.Text ?? string.Empty, StringComparison.Ordinal));
         string? key = list.SelectedKey;
         Assert.NotNull(key);
         AssertPublishedMarkers(host, expected);

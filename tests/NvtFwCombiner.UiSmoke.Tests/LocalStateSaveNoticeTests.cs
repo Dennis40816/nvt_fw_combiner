@@ -28,6 +28,130 @@ public sealed class LocalStateSaveNoticeTests
     private const string ReferenceCase = "golden/canonical/NT51923/standard-merge/gen-flash/" +
         "topology-unscoped/nt51923-gen-flash/inputs/";
 
+    /// <summary>Preferences distinguish a missing/readable file from failed reads and clear on a later save.</summary>
+    [AvaloniaTheory]
+    [InlineData("missing")]
+    [InlineData("readable")]
+    [InlineData("corrupt")]
+    [InlineData("unreadable")]
+    public async Task PreferenceReadFailureShowsFileNameWithoutSaveRetry(string state)
+    {
+        using var workspace = TempWorkspace.Create("n131-preferences-read");
+        (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
+        if (state != "missing")
+        {
+            await ShellPreferenceFileStore.SaveAsync(files, files.PreferencesPath,
+                ShellPreferenceSnapshot.Default, TestContext.Current.CancellationToken);
+        }
+        if (state == "corrupt")
+        {
+            File.WriteAllText(files.PreferencesPath, "{broken");
+        }
+        using FileStream? locked = state == "unreadable"
+            ? new FileStream(files.PreferencesPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
+        (ShellPreferenceSnapshot preferences, string? readError) = await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath);
+        Assert.Equal(ShellPreferenceSnapshot.Default, preferences);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, preferences, readError);
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            LocalStateSaveNoticeViewModel notice = Notice(window);
+            Assert.Equal(state is "corrupt" or "unreadable", notice.IsVisible);
+            Assert.False(notice.IsRetryAvailable);
+            Assert.False(notice.RetryCommand.CanExecute(null));
+            Assert.False(window.FindControl<Button>(RetryButtonName)!.IsVisible);
+            if (notice.IsVisible)
+            {
+                var shell = (MainWindowViewModel)window.DataContext!;
+                Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.Preferences,
+                    Path.GetFileName(files.PreferencesPath)), notice.AccessibleStatus);
+                Assert.DoesNotContain(files.PreferencesPath, notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
+                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.PreferencesPath + Environment.NewLine + files.ReadError(files.PreferencesPath), notice.DetailToolTip);
+                Assert.Equal(files.ReadError(files.PreferencesPath), readError);
+                Assert.DoesNotContain(readError!, notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.True(shell.MessageCenter.IsDebugActivityExpanded);
+                Assert.Equal(notice.AccessibleStatus,
+                    AutomationProperties.GetHelpText(window.FindControl<Border>(NoticeHostName)!));
+                Assert.False(notice.IsRetryAvailable);
+                Assert.False(notice.RetryCommand.CanExecute(null));
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                locked?.Dispose();
+                shell.ExpandInputDetailsByDefault = true;
+                await WaitUntilAsync(() => !notice.IsVisible);
+            }
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+    }
+
+    /// <summary>History distinguishes a missing/readable file from failed reads and clears on a later save.</summary>
+    [AvaloniaTheory]
+    [InlineData("missing")]
+    [InlineData("readable")]
+    [InlineData("corrupt")]
+    [InlineData("unreadable")]
+    public async Task HistoryReadFailureShowsFileNameWithoutSaveRetry(string state)
+    {
+        using var workspace = TempWorkspace.Create("n131-history-read");
+        (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
+        if (state != "missing")
+        {
+            await ReportHistoryFileStore.SaveAsync(files, files.HistoryPath, [], TestContext.Current.CancellationToken);
+        }
+        if (state == "corrupt")
+        {
+            File.WriteAllText(files.HistoryPath, "{broken");
+        }
+        using FileStream? locked = state == "unreadable"
+            ? new FileStream(files.HistoryPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services,
+            ShellPreferenceSnapshot.Default);
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            await ReportHistoryCoordinator(window).WaitForIdleAsync().WaitAsync(TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+            var shell = (MainWindowViewModel)window.DataContext!;
+            LocalStateSaveNoticeViewModel notice = Notice(window);
+            Assert.Empty(shell.Reports.ReportHistoryEntries);
+            Assert.Equal(state is "corrupt" or "unreadable", notice.IsVisible);
+            Assert.False(notice.IsRetryAvailable);
+            Assert.False(notice.RetryCommand.CanExecute(null));
+            Assert.False(window.FindControl<Button>(RetryButtonName)!.IsVisible);
+            if (notice.IsVisible)
+            {
+                Assert.Equal(shell.Text.GetLocalStateReadFailure(LocalStateSaveTarget.ReportHistory,
+                    Path.GetFileName(files.HistoryPath)), notice.AccessibleStatus);
+                Assert.DoesNotContain(files.HistoryPath, notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
+                Assert.Equal(notice.AccessibleStatus + Environment.NewLine + files.HistoryPath + Environment.NewLine + files.ReadError(files.HistoryPath), notice.DetailToolTip);
+                Assert.DoesNotContain(files.ReadError(files.HistoryPath), notice.AccessibleStatus, StringComparison.Ordinal);
+                Assert.True(shell.MessageCenter.IsDebugActivityExpanded);
+                Assert.Equal(notice.AccessibleStatus,
+                    AutomationProperties.GetHelpText(window.FindControl<Border>(NoticeHostName)!));
+                Assert.False(notice.IsRetryAvailable);
+                Assert.False(notice.RetryCommand.CanExecute(null));
+                shell.MessageCenter.ToggleDebugActivityCommand.Execute(null);
+                Assert.Equal(notice.AccessibleStatus, notice.DetailToolTip);
+                locked?.Dispose();
+                shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "recovered"), "recovered.json");
+                await WaitUntilAsync(() => !notice.IsVisible);
+            }
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+    }
+
     /// <summary>
     /// A failed preference save shows the notice without blocking the shell; a failed retry keeps it, a
     /// successful retry through the same coordinator removes it and persists the latest preferences.
@@ -69,25 +193,29 @@ public sealed class LocalStateSaveNoticeTests
             Assert.False(notice.IsVisible);
             Assert.False(host.IsVisible);
 
-            files.Fail(files.PreferencesPath, static () => new UnauthorizedAccessException("synthetic access denied"));
+            string rawError = $"Access to the path '{files.PreferencesPath}' is denied.";
+            files.Fail(files.PreferencesPath, () => new UnauthorizedAccessException(rawError));
             shell.ExpandInputDetailsByDefault = !shell.ExpandInputDetailsByDefault;
             await WaitUntilAsync(() => notice.IsVisible);
             window.UpdateLayout();
 
             Assert.True(host.IsEffectivelyVisible);
-            Assert.Equal(chinese ? "最近的工作未儲存" : "Recent work not saved", notice.Title);
+            Assert.Equal(chinese ? "本機狀態寫入遭拒" : "Local state save denied", notice.Title);
             Assert.Equal(
-                chinese
-                    ? "無法儲存：存取遭拒。目前的工作不受影響。 診斷資訊：偏好設定: synthetic access denied"
-                    : "Could not save: access denied. Your current work is not affected. Diagnostic: Preferences: synthetic access denied",
+                Detail(shell.Text.LocalStateSaveAccessDeniedReason, shell.Text.LocalStatePreferencesLabel),
                 notice.Detail);
             Assert.Equal(
-                (chinese ? "偏好設定" : "Preferences") + ": synthetic access denied",
+                notice.AccessibleStatus + Environment.NewLine + rawError,
                 notice.DetailToolTip);
-            Assert.Equal($"{notice.Title} — {notice.Detail}", notice.AccessibleStatus);
+            Assert.Equal($"{notice.Title}\n{notice.Detail}", notice.AccessibleStatus);
             Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
+            Assert.True(shell.MessageCenter.IsDebugActivityExpanded);
+            Assert.DoesNotContain(files.PreferencesPath, notice.AccessibleStatus, StringComparison.Ordinal);
+            Assert.DoesNotContain(rawError, notice.AccessibleStatus, StringComparison.Ordinal);
+            Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetHelpText(host));
             Assert.Equal(chinese ? "重試" : "Retry", AutomationProperties.GetName(retry));
             Assert.Equal(chinese ? "重試" : "Retry", ToolTip.GetTip(retry));
+            Assert.Equal(chinese ? "重試" : "Retry", Assert.Single(retry.GetVisualDescendants().OfType<TextBlock>()).Text);
             Assert.True(retry.IsEffectivelyEnabled);
             Assert.True(window.FindControl<Grid>("ShellInteractionHost")!.IsEnabled);
             Assert.True(shell.ShowMergeCommand.CanExecute(null));
@@ -112,7 +240,7 @@ public sealed class LocalStateSaveNoticeTests
             Assert.False(host.IsVisible);
             Assert.Equal(string.Empty, notice.Detail);
             Assert.False(notice.RetryCommand.CanExecute(null));
-            ShellPreferenceSnapshot persisted = await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath);
+            ShellPreferenceSnapshot persisted = (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot;
             Assert.Equal(shell.ExportShellPreferences(), persisted);
             Assert.NotEmpty(notifiedOnUiThread);
             Assert.All(notifiedOnUiThread, Assert.True);
@@ -147,33 +275,35 @@ public sealed class LocalStateSaveNoticeTests
             shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "first"), "first.json");
             await WaitUntilAsync(() => notice.IsVisible);
             ShellTextResources english = shell.Text;
-            Assert.Equal(Detail(english, english.LocalStateSaveStorageFullReason,
-                "Run reports: synthetic disk full"), notice.Detail);
-            Assert.Equal("Run reports: synthetic disk full", notice.DetailToolTip);
+            Assert.Equal(Detail(english.LocalStateSaveStorageFullReason,
+                english.LocalStateReportHistoryLabel), notice.Detail);
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic disk full", notice.DetailToolTip);
 
             files.Fail(files.PreferencesPath, static () => new IOException("synthetic in use", unchecked((int)0x80070020)));
             shell.IsReducedMotionEnabled = !shell.IsReducedMotionEnabled;
             await WaitUntilAsync(() => notice.DetailToolTip.Contains(english.LocalStatePreferencesLabel, StringComparison.Ordinal));
-            Assert.Equal(Detail(english, english.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
+            Assert.Equal(Detail(english.LocalStateSaveFileInUseReason, english.LocalStatePreferencesLabel), notice.Detail);
             Assert.Equal(
-                $"Run reports: synthetic disk full{Environment.NewLine}{english.LocalStatePreferencesLabel}: synthetic in use",
+                english.Format("LocalStateSaveStorageFullReason", english.LocalStateReportHistoryLabel)
+                    + Environment.NewLine + "synthetic disk full" + Environment.NewLine
+                    + notice.AccessibleStatus + Environment.NewLine + "synthetic in use",
                 notice.DetailToolTip);
 
             files.Fail(files.HistoryPath, null);
             shell.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "second"), "second.json");
             await WaitUntilAsync(() => !notice.DetailToolTip.Contains(english.LocalStateReportHistoryLabel, StringComparison.Ordinal));
             Assert.True(notice.IsVisible);
-            Assert.Equal($"{english.LocalStatePreferencesLabel}: synthetic in use", notice.DetailToolTip);
-            Assert.Equal(Detail(english, english.LocalStateSaveFileInUseReason, notice.DetailToolTip), notice.Detail);
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic in use", notice.DetailToolTip);
+            Assert.Equal(Detail(english.LocalStateSaveFileInUseReason, english.LocalStatePreferencesLabel), notice.Detail);
 
             // A language change while the notice is shown relocalizes it through the window's Text relay. It comes
             // after the history has saved: the change also saves the history again, and while that save still
             // failed it could finish after the preference failure and become the latest reason.
             shell.SelectedLanguage = "Traditional Chinese";
-            await WaitUntilAsync(() => notice.Title == "最近的工作未儲存");
-            Assert.Equal("無法儲存：檔案正被其他程式使用。目前的工作不受影響。 診斷資訊：偏好設定: synthetic in use",
+            await WaitUntilAsync(() => notice.Title == "本機狀態檔案使用中");
+            Assert.Equal(Detail(shell.Text.LocalStateSaveFileInUseReason, shell.Text.LocalStatePreferencesLabel),
                 notice.Detail);
-            Assert.Equal("偏好設定: synthetic in use", notice.DetailToolTip);
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic in use", notice.DetailToolTip);
             Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
             Assert.Equal("重試", AutomationProperties.GetName(window.FindControl<Button>(RetryButtonName)!));
 
@@ -187,7 +317,7 @@ public sealed class LocalStateSaveNoticeTests
                 .WaitAsync(TestContext.Current.CancellationToken);
             await ReportHistoryCoordinator(window).WaitForIdleAsync()
                 .WaitAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(2, (await ReportHistoryFileStore.LoadAsync(files, files.HistoryPath, CancellationToken.None)).Count);
+            Assert.Equal(2, (await ReportHistoryFileStore.LoadAsync(files, files.HistoryPath, CancellationToken.None)).Snapshots.Count);
         }
         finally
         {
@@ -235,14 +365,14 @@ public sealed class LocalStateSaveNoticeTests
             retryWrite.Released.SetResult();
             await latestWrite.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(retried, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(retried, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
             Assert.True(notice.IsVisible);
             Assert.True(host.IsVisible);
 
             latestWrite.Released.SetResult();
             await WaitUntilAsync(() => !notice.IsVisible);
             Assert.False(host.IsVisible);
-            Assert.Equal(latest, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(latest, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
         }
         finally
         {
@@ -313,14 +443,14 @@ public sealed class LocalStateSaveNoticeTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(notice.IsVisible, $"Detail='{notice.Detail}', ToolTip='{notice.DetailToolTip}'");
             Assert.True(host.IsVisible);
-            Assert.Equal("Preferences: synthetic access denied", notice.DetailToolTip);
-            Assert.Equal(a, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "synthetic access denied", notice.DetailToolTip);
+            Assert.Equal(a, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
 
             await latestWrite.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             latestWrite.Released.SetResult();
             await WaitUntilAsync(() => !notice.IsVisible);
             Assert.False(host.IsVisible);
-            Assert.Equal(latest, await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath));
+            Assert.Equal(latest, (await ShellPreferenceFileStore.LoadAsync(files, files.PreferencesPath)).Snapshot);
         }
         finally
         {
@@ -462,18 +592,21 @@ public sealed class LocalStateSaveNoticeTests
                 Assert.Equal(strip.Center.Y, Bounds(part, window).Center.Y, tolerance: 1);
             }
             Assert.Equal(strip.Right - host.BorderThickness.Right - host.Padding.Right, Bounds(retry, window).Right, tolerance: 1);
-            Assert.Equal(34, retry.Bounds.Width, tolerance: 1);
+            Assert.True(retry.Bounds.Width > 34);
             Assert.Equal(34, retry.Bounds.Height, tolerance: 1);
             ContentPresenter retryPresenter = Assert.Single(retry.GetVisualDescendants().OfType<ContentPresenter>());
             Assert.Equal(new CornerRadius(6), retryPresenter.CornerRadius);
-            Assert.Empty(retry.GetVisualDescendants().OfType<TextBlock>());
+            TextBlock retryText = Assert.Single(retry.GetVisualDescendants().OfType<TextBlock>());
+            Assert.Equal(notice.RetryLabel, retryText.Text);
             ShapePath refresh = Assert.Single(retry.GetVisualDescendants().OfType<ShapePath>());
             Assert.Equal(
                 Assert.IsType<ISolidColorBrush>(retry.Foreground, exactMatch: false).Color,
                 Assert.IsType<ISolidColorBrush>(refresh.Stroke, exactMatch: false).Color);
             AssertApprovedRefreshGlyph(refresh);
+            Assert.True(Bounds(refresh, window).Right <= Bounds(retryText, window).Left);
+            Assert.True(TextExtent(retryText, window).Right <= Bounds(retry, window).Right);
             // Sample the 16 px glyph area and the 18 px warning icon.
-            Assert.True(CountInkPixels(window, retry, inset: 9) >= 20, "The Retry icon did not render.");
+            Assert.True(CountInkPixels(window, refresh, inset: 0) >= 20, "The Retry icon did not render.");
             Assert.True(CountInkPixels(window, icon, inset: 1) >= 20, "The warning icon did not render.");
             Save(chinese ? "zh" : "en", dark ? "dark" : "light", "single");
 
@@ -489,6 +622,7 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(Colors.Transparent, Assert.IsType<ISolidColorBrush>(retryPresenter.BorderBrush, exactMatch: false).Color);
             AssertBrush(retry, refresh.Stroke, "NfcAccentStrongBrush");
             Assert.Equal(chinese ? "重試" : "Retry", ToolTip.GetTip(retry));
+            Assert.Equal(chinese ? "重試" : "Retry", Assert.Single(retry.GetVisualDescendants().OfType<TextBlock>()).Text);
             ToolTip tip = AssertRetryTooltipBesideButton(window, retry, host);
             await WaitUntilAsync(() =>
             {
@@ -511,6 +645,27 @@ public sealed class LocalStateSaveNoticeTests
             Assert.Equal(stackedNotice.Width, stackedPreload.Width, tolerance: 1);
             Assert.Equal(window.Bounds.Height - 12, stackedPreload.Bottom, tolerance: 1);
             Save(chinese ? "zh" : "en", dark ? "dark" : "light", "stacked");
+
+            // Every failure keeps the facts at the same x even when the headline changes length.
+            double factsLeft = Bounds(detail, window).Left;
+            Exception[] failures =
+            [
+                new UnauthorizedAccessException("denied"),
+                new IOException("full", unchecked((int)0x80070070)),
+                new IOException("in use", unchecked((int)0x80070020)),
+                new ReportHistoryPersistenceException(ReportHistoryPersistenceFailure.EntryTooLargeToPersist, "large"),
+                new IOException("unknown"),
+                new IOException("redirected", unchecked((int)0x8007112B)),
+            ];
+            foreach (Exception failure in failures)
+            {
+                notice.ObserveSave(LocalStateSaveTarget.ReportHistory, failure);
+                Render(window);
+                Assert.Equal(factsLeft, Bounds(detail, window).Left, tolerance: 1);
+                Assert.True(title.TextLayout.Height <= title.Bounds.Height + 1);
+                Assert.True(detail.TextLayout.Height <= detail.Bounds.Height + 1);
+                Assert.Equal(notice.DetailToolTip, ToolTip.GetTip(detail));
+            }
         }
         finally
         {
@@ -821,15 +976,15 @@ public sealed class LocalStateSaveNoticeTests
 
     /// <summary>The reason follows the failure category; unknown failures stay generic.</summary>
     [Theory]
-    [InlineData("access", "access denied")]
-    [InlineData("disk-full", "the disk is full")]
-    [InlineData("handle-disk-full", "the disk is full")]
-    [InlineData("sharing", "the file is in use")]
-    [InlineData("lock", "the file is in use")]
-    [InlineData("too-large", "the newest report is too large to keep")]
-    [InlineData("io", "an unexpected error occurred")]
-    [InlineData("other", "an unexpected error occurred")]
-    public void NoticeReasonFollowsFailureCategory(string category, string reason)
+    [InlineData("access", "LocalStateSaveAccessDeniedReason")]
+    [InlineData("disk-full", "LocalStateSaveStorageFullReason")]
+    [InlineData("handle-disk-full", "LocalStateSaveStorageFullReason")]
+    [InlineData("sharing", "LocalStateSaveFileInUseReason")]
+    [InlineData("lock", "LocalStateSaveFileInUseReason")]
+    [InlineData("too-large", "LocalStateSaveTooLargeReason")]
+    [InlineData("io", "LocalStateSaveUnexpectedReason")]
+    [InlineData("other", "LocalStateSaveUnexpectedReason")]
+    public void NoticeReasonFollowsFailureCategory(string category, string resourceKey)
     {
         Exception failure = category switch
         {
@@ -843,14 +998,26 @@ public sealed class LocalStateSaveNoticeTests
             "io" => new IOException("generic"),
             _ => new InvalidOperationException("other"),
         };
-        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English), DebugMessageCenter());
-
-        notice.ObserveSave(LocalStateSaveTarget.ReportHistory, failure);
-
-        Assert.Equal(
-            $"Could not save: {reason}. Your current work is not affected. Diagnostic: Run reports: {failure.Message}",
-            notice.Detail);
-        Assert.Equal($"Run reports: {failure.Message}", notice.DetailToolTip);
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            ShellTextResources text = ShellTextResources.For(language);
+            var notice = new LocalStateSaveNoticeViewModel(() => text, DebugMessageCenter());
+            notice.ObserveSave(LocalStateSaveTarget.ReportHistory, failure);
+            string expected = text.Format(resourceKey, text.LocalStateReportHistoryLabel);
+            Assert.Equal(expected, notice.AccessibleStatus);
+            Assert.Equal(expected.Split('\n', 2)[0], notice.Title);
+            Assert.Equal(expected.Split('\n', 2)[1], notice.Detail);
+            string[] lines = notice.AccessibleStatus.Split('\n');
+            Assert.Equal(3, lines.Length);
+            if (resourceKey == "LocalStateSaveUnexpectedReason")
+            {
+                Assert.Equal(language == ShellLanguage.English ? "Select “Retry”." : "請選取「重試」。", lines[2]);
+            }
+            Assert.Equal(3, lines.Distinct(StringComparer.Ordinal).Count());
+            Assert.DoesNotContain(language == ShellLanguage.English ? "." : "。", lines[0], StringComparison.Ordinal);
+            Assert.Equal(expected + Environment.NewLine + failure.Message, notice.DetailToolTip);
+            notice.Detach();
+        }
     }
 
     /// <summary>A redirected local-state directory has an actionable reason and cannot be retried in this process.</summary>
@@ -869,14 +1036,13 @@ public sealed class LocalStateSaveNoticeTests
 
         notice.ObserveSave(LocalStateSaveTarget.Preferences, failure);
 
-        Assert.Contains(chinese ? "Windows 轉向了 NFC 的本機狀態資料夾" :
+        Assert.Contains(chinese ? "作業系統重新導向了本機狀態資料夾" :
             "Windows redirected NFC's local state folder", notice.Detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "請直接啟動 NFC" : "Launch NFC directly", notice.Detail,
+        Assert.Contains(chinese ? "請直接啟動本程式" : "Launch NFC directly", notice.Detail,
             StringComparison.Ordinal);
-        Assert.Contains("NTSTATUS 0xC000050B", notice.Detail, StringComparison.Ordinal);
-        Assert.Contains("NTSTATUS 0xC000050B", notice.AccessibleStatus, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "此程序無法重試" : "Retry is unavailable in this session",
-            notice.AccessibleStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain("NTSTATUS 0xC000050B", notice.Detail, StringComparison.Ordinal);
+        Assert.Contains("NTSTATUS 0xC000050B", notice.DetailToolTip, StringComparison.Ordinal);
+        Assert.Equal(text.LocalStateSaveRedirectedReason, notice.AccessibleStatus);
         Assert.False(notice.IsRetryAvailable);
         Assert.False(notice.RetryCommand.CanExecute(null));
         notice.RetryCommand.Execute(null);
@@ -902,9 +1068,9 @@ public sealed class LocalStateSaveNoticeTests
         Assert.Equal([LocalStateSaveTarget.ReportHistory], retries);
     }
 
-    /// <summary>The redirected failure renders its diagnostic in the notice while the Retry control is absent.</summary>
+    /// <summary>The redirected failure keeps diagnostics in the tooltip while the Retry control is absent.</summary>
     [AvaloniaFact]
-    public async Task RedirectedNoticeRendersDiagnosticAndHidesRetry()
+    public async Task RedirectedNoticeKeepsDiagnosticInTooltipAndHidesRetry()
     {
         using var workspace = TempWorkspace.Create("local-state-redirect-notice");
         (PresentationHostServices services, ScriptedStateFiles files) = await CreateScriptedServicesAsync(workspace);
@@ -929,7 +1095,8 @@ public sealed class LocalStateSaveNoticeTests
             TextBlock detail = Assert.Single(host.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.Text == notice.Detail);
             Assert.True(detail.IsEffectivelyVisible);
-            Assert.Contains("NTSTATUS 0xC000050B", detail.Text, StringComparison.Ordinal);
+            Assert.DoesNotContain("NTSTATUS 0xC000050B", detail.Text, StringComparison.Ordinal);
+            Assert.Contains("NTSTATUS 0xC000050B", notice.DetailToolTip, StringComparison.Ordinal);
             Assert.True(detail.TextLayout.Height <= detail.Bounds.Height + 1);
             Assert.Equal(notice.AccessibleStatus, AutomationProperties.GetName(host));
             Assert.False(window.FindControl<Button>(RetryButtonName)!.IsVisible);
@@ -959,10 +1126,10 @@ public sealed class LocalStateSaveNoticeTests
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.Detail), changed);
         Assert.Contains(nameof(LocalStateSaveNoticeViewModel.RetryLabel), changed);
         Assert.Equal("重試", notice.RetryLabel);
-        Assert.Equal("最近的工作未儲存", notice.Title);
-        Assert.Equal("無法儲存：存取遭拒。目前的工作不受影響。 診斷資訊：偏好設定: denied",
+        Assert.Equal("本機狀態寫入遭拒", notice.Title);
+        Assert.Equal(Detail(text.LocalStateSaveAccessDeniedReason, text.LocalStatePreferencesLabel),
             notice.Detail);
-        Assert.Equal("偏好設定: denied", notice.DetailToolTip);
+        Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "denied", notice.DetailToolTip);
         notice.ObserveSave(LocalStateSaveTarget.ReportHistory, null);
         Assert.True(notice.IsVisible);
     }
@@ -996,7 +1163,90 @@ public sealed class LocalStateSaveNoticeTests
         notice.ObserveSave(LocalStateSaveTarget.Preferences, null);
         notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new IOException("late"));
         Assert.Equal([LocalStateSaveTarget.Preferences], retried);
-        Assert.Equal("Preferences: failed", notice.DetailToolTip);
+        Assert.Equal(notice.AccessibleStatus + Environment.NewLine + "failed", notice.DetailToolTip);
+    }
+
+    /// <summary>Clearing the latest failure keeps the target paired with the remaining failure.</summary>
+    [Fact]
+    public void ClearingLatestFailureKeepsRemainingTargetInFacts()
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
+        var notice = new LocalStateSaveNoticeViewModel(() => text);
+        notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new UnauthorizedAccessException("raw denial"));
+        notice.ObserveSave(LocalStateSaveTarget.Preferences, new IOException("raw failure"));
+        notice.ObserveSave(LocalStateSaveTarget.Preferences, null);
+        Assert.Equal(text.Format("LocalStateSaveAccessDeniedReason", text.LocalStateReportHistoryLabel), notice.AccessibleStatus);
+    }
+
+    /// <summary>Read failure copy retains the known file and the correct fallback in both languages.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReadFailureCopyNamesTheFileAndFallback(bool chinese)
+    {
+        ShellTextResources text = ShellTextResources.For(chinese
+            ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        foreach (LocalStateSaveTarget target in Enum.GetValues<LocalStateSaveTarget>())
+        {
+            string fileName = target == LocalStateSaveTarget.Preferences ? "preferences.v1.json" : "report-history.v1.json";
+            string path = Path.Combine("C:/Users/Example/AppData/Local/NvtFwCombiner", fileName);
+            string key = target == LocalStateSaveTarget.Preferences
+                ? "LocalStatePreferencesReadFailed" : "LocalStateReportHistoryReadFailed";
+            string message = text.GetLocalStateReadFailure(target, fileName);
+            Assert.Equal(text.Format(key, fileName), message);
+            Assert.Equal(3, message.Split('\n').Length);
+            Assert.DoesNotContain(chinese ? "。" : ".", message.Split('\n')[0], StringComparison.Ordinal);
+            Assert.Contains(fileName, message, StringComparison.Ordinal);
+            MessageCenterViewModel center = DebugMessageCenter();
+            center.ToggleDebugActivityCommand.Execute(null);
+            var notice = new LocalStateSaveNoticeViewModel(() => text, center);
+            int retries = 0;
+            notice.Attach(target, () => { retries++; return true; });
+            notice.ObserveRead(target, path, "raw read failure");
+            Assert.Equal(message, notice.AccessibleStatus);
+            Assert.DoesNotContain(path, notice.AccessibleStatus, StringComparison.Ordinal);
+            Assert.Equal(message, notice.DetailToolTip);
+            center.ToggleDebugActivityCommand.Execute(null);
+            Assert.Equal(message + Environment.NewLine + path + Environment.NewLine + "raw read failure", notice.DetailToolTip);
+            Assert.DoesNotContain("raw read failure", notice.AccessibleStatus, StringComparison.Ordinal);
+            Assert.Equal(message.Split('\n', 2)[0], notice.Title);
+            Assert.Equal(message.Split('\n', 2)[1], notice.Detail);
+            Assert.False(notice.IsRetryAvailable);
+            notice.RetryCommand.Execute(null);
+            Assert.Equal(0, retries);
+            text = ShellTextResources.For(chinese ? ShellLanguage.English : ShellLanguage.ChineseTraditional);
+            notice.ApplyLanguageChanged();
+            Assert.Equal(text.GetLocalStateReadFailure(target, fileName), notice.AccessibleStatus);
+            Assert.Equal(notice.AccessibleStatus + Environment.NewLine + path + Environment.NewLine + "raw read failure", notice.DetailToolTip);
+            Assert.False(notice.RetryCommand.CanExecute(null));
+            notice.ObserveSave(target, null);
+            Assert.False(notice.IsVisible);
+            Assert.Empty(notice.DetailToolTip);
+            text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        }
+    }
+
+    /// <summary>The displayed read notice offers no save retry; other targets retain their save failures.</summary>
+    [Fact]
+    public void ReadNoticeNeverRetriesAnotherTargetsSaveAndSuccessfulReadPreservesSaveFailure()
+    {
+        var notice = new LocalStateSaveNoticeViewModel(() => ShellTextResources.For(ShellLanguage.English));
+        int retries = 0;
+        notice.Attach(LocalStateSaveTarget.ReportHistory, () => { retries++; return true; });
+        notice.ObserveSave(LocalStateSaveTarget.ReportHistory, new IOException("write failed"));
+        notice.ObserveRead(LocalStateSaveTarget.ReportHistory, "history.json", null);
+        Assert.True(notice.IsRetryAvailable);
+        notice.ObserveRead(LocalStateSaveTarget.Preferences, "preferences.json", "raw read failure");
+        Assert.False(notice.IsRetryAvailable);
+        notice.RetryCommand.Execute(null);
+        Assert.Equal(0, retries);
+        notice.ObserveSave(LocalStateSaveTarget.Preferences, null);
+        Assert.True(notice.IsRetryAvailable);
+        notice.RetryCommand.Execute(null);
+        Assert.Equal(1, retries);
+        notice.Detach();
+        notice.ObserveRead(LocalStateSaveTarget.Preferences, "late.json", "late read failure");
+        Assert.DoesNotContain("late.json", notice.DetailToolTip, StringComparison.Ordinal);
     }
 
     /// <summary>The approved reference state: the NT51923 standard Merge page with both inputs loaded.</summary>
@@ -1103,10 +1353,9 @@ public sealed class LocalStateSaveNoticeTests
         return center;
     }
 
-    private static string Detail(ShellTextResources text, string reason, string diagnostic)
+    private static string Detail(string reason, string target)
     {
-        return string.Format(CultureInfo.CurrentCulture, text.LocalStateSaveFailedDetailFormat, reason) + " " +
-            string.Format(CultureInfo.CurrentCulture, text.LocalStateSaveDiagnosticFormat, diagnostic);
+        return string.Format(CultureInfo.CurrentCulture, reason, target).Split('\n', 2)[1];
     }
 
     private static Rect Bounds(Visual control, Visual window)
@@ -1280,6 +1529,12 @@ public sealed class LocalStateSaveNoticeTests
         private readonly Dictionary<string, Func<Exception>?> _failures = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _completed = new(StringComparer.Ordinal);
         private WriteHold? _hold;
+        private readonly Dictionary<string, string> _readErrors = new(StringComparer.Ordinal);
+
+        internal string ReadError(string path)
+        {
+            lock (_gate) { return _readErrors[path]; }
+        }
 
         internal void Fail(string path, Func<Exception>? failure)
         {
@@ -1308,10 +1563,18 @@ public sealed class LocalStateSaveNoticeTests
             return hold;
         }
 
-        public ValueTask<T> ReadAsync<T>(string path, long maximumBytes,
+        public async ValueTask<T> ReadAsync<T>(string path, long maximumBytes,
             Func<Stream, CancellationToken, ValueTask<T>> project, CancellationToken cancellationToken)
         {
-            return inner.ReadAsync(path, maximumBytes, project, cancellationToken);
+            try
+            {
+                return await inner.ReadAsync(path, maximumBytes, project, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                lock (_gate) { _readErrors[path] = exception.Message; }
+                throw;
+            }
         }
 
         public ValueTask<string> ReadTextAsync(string path, long maximumBytes, CancellationToken cancellationToken,

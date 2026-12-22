@@ -12,10 +12,10 @@ public sealed class StandardMergeFeedbackTests
 {
     /// <summary>Focused client codes retain distinct bilingual zero/unreadable blocking feedback.</summary>
     [Theory]
-    [InlineData("firmware-config.chip-count-required", false, "The TP firmware IC count is zero; select a BIN with a valid IC count.")]
-    [InlineData("firmware-config.chip-count-required", true, "TP 韌體的 IC 數量為零，請選擇 IC 數量有效的 BIN。")]
-    [InlineData("firmware-config.chip-count-unreadable", false, "The TP firmware IC count could not be read; select a BIN with valid firmware configuration.")]
-    [InlineData("firmware-config.chip-count-unreadable", true, "無法讀取 TP 韌體的 IC 數量，請選擇韌體設定有效的 BIN。")]
+    [InlineData("firmware-config.chip-count-required", false, "The TP firmware IC count is zero.")]
+    [InlineData("firmware-config.chip-count-required", true, "TP 韌體的 IC 數量為零。")]
+    [InlineData("firmware-config.chip-count-unreadable", false, "The TP firmware IC count could not be read.")]
+    [InlineData("firmware-config.chip-count-unreadable", true, "無法讀取 TP 韌體的 IC 數量。")]
     public void TpChipCountErrorRetainsDistinctBlockingFeedback(string code, bool chinese, string expected)
     {
         AuthoringInputSlotStatus status = Status(code, AuthoringSlotLifecycle.Error);
@@ -27,7 +27,7 @@ public sealed class StandardMergeFeedbackTests
         Assert.Equal(expected, slot.InputInspectionStatus);
     }
 
-    /// <summary>Uniform findings explain the declared range, possible intent, action and non-blocking impact.</summary>
+    /// <summary>A repeated-data finding keeps its localized headline, action and non-blocking impact.</summary>
     [Theory]
     [InlineData("DP", false)]
     [InlineData("TP", false)]
@@ -35,21 +35,15 @@ public sealed class StandardMergeFeedbackTests
     [InlineData("DP", true)]
     [InlineData("TP", true)]
     [InlineData("LDC", true)]
-    public void UniformWarningExplainsMeaningBeforeDiagnosticCode(string input, bool chinese)
+    public void UniformWarningKeepsDiagnosticCodeOnlyInDetails(string input, bool chinese)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string code = $"{input}_UNIFORM_CONTENT_WARNING";
         AuthoringInputSlotStatus status = Status(code, AuthoringSlotLifecycle.Warning);
         string detail = text.GetInputSlotInspectionStatus(status);
 
-        Assert.Contains(chinese ? $"profile 指定的 {input} 範圍" : $"profile-declared {input} range", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "同一個 byte" : "same byte", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "不限於 00/FF" : "not only 00/FF", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "刻意內容" : "intentional", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "請確認來源 BIN" : "Check the source BIN", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "此警告不會阻擋 Build" : "This warning does not block Build", detail, StringComparison.Ordinal);
-        Assert.EndsWith(code, detail, StringComparison.Ordinal);
-        Assert.DoesNotContain(code, detail.Split('\n')[0], StringComparison.Ordinal);
+        Assert.Equal(text.Format("InputIssueRepeatedData", input), detail);
+        Assert.DoesNotContain(code, detail, StringComparison.Ordinal);
 
         FirmwareSlotViewModel slot = Slot(status, chinese);
         Assert.True(slot.IsSemanticStateWarning);
@@ -58,6 +52,7 @@ public sealed class StandardMergeFeedbackTests
         Assert.Equal(detail, slot.InputInspectionStatus);
         Assert.Equal(slot.IssueCard!.AutomationText, slot.SemanticStateAutomationText);
         Assert.DoesNotContain(code, slot.IssueCard.Summary, StringComparison.Ordinal);
+        Assert.EndsWith(text.Get("InputIssueRepeatedDataDetail"), slot.IssueCard.Action, StringComparison.Ordinal);
         Assert.Equal(code, status.InspectionIssueCode);
         Assert.Equal(new byte[] { 0xA5, 0xA5 }, status.AcceptedBytes!.Value.ToArray());
     }
@@ -71,8 +66,8 @@ public sealed class StandardMergeFeedbackTests
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string detail = text.GetInputSlotInspectionStatus(Status("OTHER_WARNING", AuthoringSlotLifecycle.Warning));
         Assert.Equal(chinese
-            ? "所選 BIN 有警告，請在 Build 前查看其輸入狀態。"
-            : "The selected BIN has a warning; review its input status before Build.", detail);
+            ? "所選 BIN 有警告。"
+            : "The selected BIN has a warning.", detail);
         Assert.Equal("OTHER_WARNING", Slot(Status("OTHER_WARNING", AuthoringSlotLifecycle.Warning), chinese).IssueCard!.DiagnosticCode);
     }
 

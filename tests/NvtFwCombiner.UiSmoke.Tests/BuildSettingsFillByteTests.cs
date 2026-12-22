@@ -100,7 +100,7 @@ public sealed class BuildSettingsFillByteTests
         Assert.False(shell.OutputDelivery.CanConfirm);
         row.CompleteEdit();
         Assert.True(row.IsEditing);
-        Assert.Equal(shell.OutputDelivery.Text.OutputFillByteFix, shell.OutputDelivery.ValidationMessage);
+        Assert.Equal(shell.OutputDelivery.Text.Format("OutputFillByteFix", row.CustomText), shell.OutputDelivery.ValidationMessage);
         await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
 
@@ -248,6 +248,8 @@ public sealed class BuildSettingsFillByteTests
         row.CustomText = "F";
         host.Render();
         Assert.True(validation.IsVisible);
+        Assert.Equal(host.Shell.Text.Format("OutputFillByteValidation", row.CustomText), validation.Text);
+        Assert.Equal(3, validation.Text!.Split('\n').Length);
         Assert.False(tick.IsEnabled);
         Assert.False(confirm.IsEnabled);
         // The error line takes reserved room: nothing moves while the user types a wrong value.

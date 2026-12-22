@@ -20,6 +20,31 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 [Collection(UiAvaloniaRuntimeCollection.Name)]
 public sealed partial class VendorOptionsDialogTests
 {
+    /// <summary>The upward Vendor popup preserves both control edges without changing downward shared popups.</summary>
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task UpwardVendorPopupAlignsWithBothControlEdges(bool dark, bool chinese)
+    {
+        using var workspace = TempWorkspace.CreateShort();
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            width: 1280, height: 900, dark: dark, chinese: chinese, vendorOptionsSession: Create());
+        await host.LoadStandardAsync();
+        await host.Shell.Merge.RequestBuildOutputDeliveryAsync();
+        host.Render();
+        ComboBox combo = VendorCombo(host);
+        combo.IsDropDownOpen = true;
+        host.Render();
+        Popup popup = Assert.Single(combo.GetVisualDescendants().OfType<Popup>());
+        Border surface = Assert.IsType<Border>(popup.Child);
+        Assert.Equal(host.Bounds(combo).Left, host.Bounds(surface).Left, 1);
+        Assert.Equal(host.Bounds(combo).Right, host.Bounds(surface).Right, 1);
+        Assert.True(host.Bounds(surface).Bottom < host.Bounds(combo).Top);
+        combo.IsDropDownOpen = false;
+    }
+
     /// <summary>An empty injected port hides the section; production and declared ports start at None with no capability rows.</summary>
     /// <remarks>An absent injected session now uses the production proposal; an explicitly empty session remains hidden.</remarks>
     [AvaloniaTheory]
@@ -61,7 +86,7 @@ public sealed partial class VendorOptionsDialogTests
         host.Render();
         string[] expected = ["None", "Panel maker", "Second panel", "INX", "OEM", "Example vendor B"];
         Assert.Equal(expected, combo.Items.Cast<VendorListEntry>().Select(static item => item.Label));
-        Assert.Equal(PlacementMode.Top, combo.GetVisualDescendants().OfType<Popup>().Single().Placement);
+        Assert.Equal(PlacementMode.TopEdgeAlignedLeft, combo.GetVisualDescendants().OfType<Popup>().Single().Placement);
         for (int index = 0; index < combo.ItemCount; index++)
         {
             var entry = (VendorListEntry)combo.Items[index]!;
@@ -387,7 +412,7 @@ public sealed partial class VendorOptionsDialogTests
 
     private static string Size(int difference, int length)
     {
-        return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} bytes ({1:N0} bytes)", difference, length);
+        return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} B ({1:N0} bytes)", difference, length);
     }
 
     private static void Press(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)

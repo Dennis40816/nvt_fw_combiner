@@ -16,7 +16,7 @@ internal sealed partial class UserScriptCatalog
     {
         try
         {
-            byte[] bytes = await UserScriptUserFolder.ReadAsync(Path.Combine(_folder.Root, GlobalsFileName), MaximumGlobalsBytes,
+            byte[] bytes = await _folder.ReadAsync(Path.Combine(_folder.Root, GlobalsFileName), MaximumGlobalsBytes,
                 cancellationToken).ConfigureAwait(false);
             UserScriptGlobalsDocument document = JsonSerializer.Deserialize(bytes,
                 UserScriptSettingsJson.Default.UserScriptGlobalsDocument) ?? throw new JsonException();

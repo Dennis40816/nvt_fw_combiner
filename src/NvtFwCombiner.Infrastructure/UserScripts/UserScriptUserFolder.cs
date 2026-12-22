@@ -20,13 +20,13 @@ internal sealed partial class UserScriptUserFolder
             throw new ArgumentException("The caller must select an absolute user folder.", nameof(root));
         }
 
-        Root = Path.GetFullPath(root);
+        Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         _timeProvider = timeProvider;
     }
 
     internal string Root { get; }
 
-    internal static void EnsureDirectory(string path)
+    internal void EnsureDirectory(string path)
     {
         RejectLinkedAncestors(path);
         _ = Directory.CreateDirectory(path);
@@ -64,7 +64,7 @@ internal sealed partial class UserScriptUserFolder
         }
     }
 
-    internal static async ValueTask<byte[]> ReadAsync(string path, int maximumBytes, CancellationToken cancellationToken)
+    internal async ValueTask<byte[]> ReadAsync(string path, int maximumBytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         RejectLinkedAncestors(path);
@@ -100,7 +100,7 @@ internal sealed partial class UserScriptUserFolder
         return buffer.ToArray();
     }
 
-    internal static async ValueTask WriteAsync(string path, ReadOnlyMemory<byte> bytes, bool createNew, CancellationToken cancellationToken)
+    internal async ValueTask WriteAsync(string path, ReadOnlyMemory<byte> bytes, bool createNew, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         RejectLinkedAncestors(path);
@@ -109,7 +109,10 @@ internal sealed partial class UserScriptUserFolder
             cancellationToken).ConfigureAwait(false);
     }
 
-    internal static void RejectLinkedAncestors(string path)
+    /// <summary>Refuses links on the path, up to and including the user folder.</summary>
+    /// <remarks>Links above the folder belong to the Windows profile, such as a redirected AppData. A path outside
+    /// the folder, such as an import source, never reaches it and is checked up to the drive root.</remarks>
+    internal void RejectLinkedAncestors(string path)
     {
         string? current = Path.GetFullPath(path);
         while (current is not null)
@@ -118,6 +121,11 @@ internal sealed partial class UserScriptUserFolder
             if (info.LinkTarget is not null || (info.Exists && (info.Attributes & FileAttributes.ReparsePoint) != 0))
             {
                 throw new StoreException(UserScriptStoreFailure.UnsafePath);
+            }
+
+            if (string.Equals(current, Root, StringComparison.Ordinal))
+            {
+                return;
             }
 
             current = Path.GetDirectoryName(current);

@@ -71,12 +71,10 @@ internal sealed class OutputLayoutPanelText(ShellTextResources shell)
 
     internal string Title => shell.SelectLanguage("Output layout", "輸出配置");
     internal string Kept => shell.SelectLanguage("Kept from base", "保留基底內容");
-    internal string NotWritten => shell.SelectLanguage("Not written", "不寫入");
     internal string Context => shell.SelectLanguage("Context", "相關內容");
     internal string Warning => shell.SelectLanguage("Warning", "警告");
     internal string Conflict => shell.SelectLanguage("Conflict", "衝突");
     internal string Partial => shell.SelectLanguage("Partial", "部分替換");
-    internal string ShowWarning => shell.SelectLanguage("Show warning in Issues", "在問題清單看這則警告");
     internal string Issues(int warnings, int errors)
     {
         var parts = new List<string>();

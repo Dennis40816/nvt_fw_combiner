@@ -14,7 +14,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 {
     internal BuiltInFirmwareSourceResult<CanonicalCompiledRoute> CompileMapBoundPublication(CapabilityRouteIdentity identity,
         long? requestedCapacity, IReadOnlyList<FirmwareArtifactPayload> artifacts, IReadOnlyCollection<string>? slots,
-        string? explicitMapId, TopologySelection? topology, bool declarationOnly = false)
+        string? explicitMapId, TopologySelection? topology, bool declarationOnly = false, byte? outputFillByte = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(artifacts);
@@ -72,7 +72,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                     : DynamicFailure<CanonicalCompiledRoute>(candidates.Count == 0
                         ? CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported : CapabilityCatalogIssueCodes.RouteAmbiguous)
                 : MaterializeMapBoundPublication(identity, row, candidates[0], artifacts, declarationOnly,
-                dynamicPublication, requestedCapacity, policy);
+                dynamicPublication, requestedCapacity, policy, outputFillByte);
         }
         catch (IcBindingException exception)
         {
@@ -192,7 +192,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     private BuiltInFirmwareSourceResult<CanonicalCompiledRoute> MaterializeMapBoundPublication(CapabilityRouteIdentity identity,
         IcPublishedRoute row, (IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical) candidate, IReadOnlyList<FirmwareArtifactPayload> artifacts,
-        bool declarationOnly, CanonicalDynamicRoute? dynamicPublication, long? requestedCapacity, CanonicalCapabilityPolicyRoute? policy)
+        bool declarationOnly, CanonicalDynamicRoute? dynamicPublication, long? requestedCapacity, CanonicalCapabilityPolicyRoute? policy, byte? outputFillByte)
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
@@ -212,7 +212,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 selection = selection with { Facts = selection.Facts.SetItem("tp-ic-count", IcFactValue.Integer(count)) };
             }
         }
-        IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly);
+        IcRuleCompileRequest request = CreateMapBoundRequest(selection, artifacts, declarationOnly) with { OutputFillByte = outputFillByte };
         request = AdmitMapBoundSourceCapacity(row, selection, request, requestedCapacity);
         IcFileResult<(IcCompiledRulePlan Plan, IcPublishedPlanAdmission Admission)> compiled =
             IcPublishedPlanBinding.CompileMapBound(row, declaration, _source.Catalog.Require(), selection, request);
@@ -264,7 +264,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         BuiltInFirmwareSourceResult<MetadataPlanDefinition> metadata = _source.Publication.CreateStaticMetadata(mapIdentity, selection,
             profile with { MetadataPlan = [.. profile.MetadataPlan.Where(entry => entry.MapId == physical.ImageMap.MapId)] },
             context, composition.V2Details.InputContract, binding);
-        string fingerprint = dynamicPublication?.CapabilityFingerprint ?? IcBuiltInFirmwarePublication.ComputeMapBoundFingerprint(identity, composition);
+        string fingerprint = dynamicPublication?.CapabilityFingerprint ??
+            (outputFillByte is not null ? policy!.CapabilityFingerprint : IcBuiltInFirmwarePublication.ComputeMapBoundFingerprint(identity, composition));
         return metadata is BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused metadataRefused
             ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(metadataRefused.Refusal)
             : policy is null ? _source.Missing<CanonicalCompiledRoute>("Dynamic.Publication.PolicyPin")

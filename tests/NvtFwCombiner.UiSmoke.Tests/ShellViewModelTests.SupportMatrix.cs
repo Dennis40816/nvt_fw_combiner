@@ -217,9 +217,9 @@ public sealed partial class ShellNavigationSystemTests
     /// <summary>Loading, empty, cold-start, and last-known-good states remain explicit and accessible.</summary>
     [Theory]
     [InlineData(CanonicalSupportMatrixCatalogState.Loading, false, "Loading Support Matrix", false)]
-    [InlineData(CanonicalSupportMatrixCatalogState.Current, false, "No capability routes", false)]
-    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, false, "Support Matrix unavailable", false)]
-    [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, true, "Showing last known good catalog", true)]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, false, "The catalog has no published routes.", false)]
+    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, false, "The Support Matrix is unavailable.", false)]
+    [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, true, "The Support Matrix could not be refreshed.", true)]
     public void SupportMatrixExposesAccessibleCatalogLifecycleStates(
         CanonicalSupportMatrixCatalogState state,
         bool includeRows,

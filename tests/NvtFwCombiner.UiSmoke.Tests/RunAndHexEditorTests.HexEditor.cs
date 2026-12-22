@@ -24,7 +24,7 @@ public sealed partial class RunAndHexEditorTests
 
         Assert.False(shell.HexEditorWorkspace.HasDocument);
         Assert.Contains(
-            RawBinaryEditorSession.MaximumDocumentLength.ToString(CultureInfo.InvariantCulture),
+            RawBinaryEditorSession.MaximumDocumentLength.ToString("N0", CultureInfo.InvariantCulture),
             shell.HexEditorWorkspace.EditorStatus,
             StringComparison.Ordinal);
     }
@@ -338,8 +338,8 @@ public sealed partial class RunAndHexEditorTests
         editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.True(editor.HasEditFeedback);
-        Assert.Equal(editor.Text.HexEditorInputExceedsRangeDetail, editor.EditFeedback);
-        Assert.Equal(editor.Text.HexEditorInputExceedsRangeDetail, editor.EditNotice);
+        Assert.Equal(editor.Text.FormatInvariant(nameof(editor.Text.HexEditorInputExceedsRangeDetail), editor.RangeStartAddress, editor.RangeEndAddress), editor.EditFeedback);
+        Assert.Equal(editor.EditFeedback, editor.EditNotice);
         Assert.Equal((byte)0xA5, editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue);
         Assert.Equal((byte)0x20, editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue);
         Assert.Equal((byte)0x30, editor.ViewportSnapshot.Rows[0].Cells[2].PrimaryValue);
@@ -366,7 +366,7 @@ public sealed partial class RunAndHexEditorTests
             Assert.Single(editor.ChangedBlockPage.Items));
         Assert.Equal("0x000001", block.StartAddress);
         Assert.Equal("0x00003E", block.EndAddress);
-        Assert.Contains("Deleted 1 byte(s) at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
+        Assert.Contains("Deleted bytes: 1 at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
         Assert.False(block.HasDataChanges);
         Assert.True(block.HasStructuralChanges);
         Assert.False(editor.ViewportSnapshot.Rows[0].Cells[1].IsDataChanged);
@@ -411,10 +411,10 @@ public sealed partial class RunAndHexEditorTests
         editor.ConfirmInsertBytesCommand.Execute(null);
 
         Assert.False(editor.IsInsertBytesPromptOpen);
-        Assert.Equal("0x43 bytes", editor.WorkingLengthLabel);
+        Assert.Equal("0x43\u00a0bytes", editor.WorkingLengthLabel);
         HexEditorChangedBlockViewModel block = Assert.IsType<HexEditorChangedBlockViewModel>(
             Assert.Single(editor.ChangedBlockPage.Items));
-        Assert.Contains("Inserted 3 byte(s) at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
+        Assert.Contains("Inserted bytes: 3 at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
         IReadOnlyList<HexViewportCell> cells = [.. editor.ViewportSnapshot.Rows.SelectMany(row => row.Cells)];
         HexViewportCell start = Assert.Single(cells, cell => cell.IsStructuralBoundaryStart);
         HexViewportCell end = Assert.Single(cells, cell => cell.IsStructuralBoundaryEnd);
