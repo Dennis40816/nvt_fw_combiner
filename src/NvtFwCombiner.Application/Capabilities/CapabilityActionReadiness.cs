@@ -313,16 +313,18 @@ public sealed class CapabilityActionAvailability
 
     internal CapabilityActionAvailability(IEnumerable<RankedBlocker> blockers)
     {
-        _blockers =
+        Ranked =
         [
             .. blockers
-                .OrderBy(static blocker => blocker.Priority)
+                .OrderBy(static blocker => blocker.Rank)
                 .ThenBy(static blocker => blocker.Blocker.SubjectId, StringComparer.Ordinal)
-                .ThenBy(static blocker => blocker.Blocker.Code, StringComparer.Ordinal)
-                .Select(static blocker => blocker.Blocker),
+                .ThenBy(static blocker => blocker.Blocker.Code, StringComparer.Ordinal),
         ];
+        _blockers = [.. Ranked.Select(static blocker => blocker.Blocker)];
         Blockers = Array.AsReadOnly(_blockers);
     }
+
+    internal RankedBlocker[] Ranked { get; }
 
     /// <summary>True when this action has no current check-time blocker.</summary>
     public bool IsAvailable => _blockers.Length == 0;
@@ -462,21 +464,25 @@ public static class CapabilityActionReadinessResolver
                 {
                     if (configurations.Add(configuration))
                     {
-                        blockers.Add(new RankedBlocker(0, configuration));
+                        blockers.Add(new RankedBlocker(BlockerRank.InputBlocked, configuration));
                     }
                 }
                 else
                 {
                     string? code = status.InspectionIssueCode ?? status.SelectionReadiness.IssueCode;
-                    blockers.Add(new RankedBlocker(0, Blocked(status.SlotId, status.SelectionReadiness.Reason,
-                        code is null ? null : new CompositionIssueCauseRef(CompositionIssueSource.Input, code, status.SlotId))));
+                    blockers.Add(new RankedBlocker(
+                        BlockerRank.InputBlocked,
+                        Blocked(status.SlotId, status.SelectionReadiness.Reason,
+                            code is null ? null : new CompositionIssueCauseRef(CompositionIssueSource.Input, code, status.SlotId))));
                 }
             }
             else if (status.Readiness == ResolvedChildReadiness.PendingInput)
             {
                 AuthoringSlotState? slot = session.Slots.FirstOrDefault(slot => slot.DefinitionId == status.SlotId);
-                blockers.Add(new RankedBlocker(1, Pending(status.SlotId, status.SelectionReadiness.Reason,
-                    InputLifecycle(slot, status))));
+                blockers.Add(new RankedBlocker(
+                    BlockerRank.InputPrerequisitePending,
+                    Pending(status.SlotId, status.SelectionReadiness.Reason,
+                        InputLifecycle(slot, status))));
             }
             else
             {
@@ -490,13 +496,13 @@ public static class CapabilityActionReadinessResolver
         {
             if (slot.Lifecycle == AuthoringSlotLifecycle.Error)
             {
-                blockers.Add(new RankedBlocker(2, Blocked(slot.DefinitionId)));
+                blockers.Add(new RankedBlocker(BlockerRank.InputSlotError, Blocked(slot.DefinitionId)));
             }
 
             if (slot.SelectedPath is null || slot.Lifecycle is AuthoringSlotLifecycle.Empty or
                 AuthoringSlotLifecycle.Selected or AuthoringSlotLifecycle.Checking)
             {
-                blockers.Add(new RankedBlocker(3, Pending(slot.DefinitionId,
+                blockers.Add(new RankedBlocker(BlockerRank.InputPending, Pending(slot.DefinitionId,
                     slot.Lifecycle == AuthoringSlotLifecycle.Checking
                         ? "Wait for input verification to finish before continuing."
                         : null,
@@ -578,7 +584,7 @@ public static class CapabilityActionReadinessResolver
 
     private static CapabilityActionAvailability Availability(CapabilityActionBlocker blocker)
     {
-        return new CapabilityActionAvailability([new RankedBlocker(0, blocker)]);
+        return new CapabilityActionAvailability([new RankedBlocker(BlockerRank.InputPending, blocker)]);
     }
 
     /// <summary>
@@ -589,21 +595,16 @@ public static class CapabilityActionReadinessResolver
         CapabilityActionReadinessSnapshot readiness)
     {
         ArgumentNullException.ThrowIfNull(readiness);
-        CapabilityActionBlocker[] previewBlockers =
+        RankedBlocker[] previewBlockers =
         [
-            .. readiness.Preview.Blockers
-                .Concat(readiness.Build.Blockers.Where(static blocker =>
-                    blocker.Dimension == CapabilityReadinessDimension.RuntimeDependency))
-                .Distinct(),
+            .. readiness.Preview.Ranked
+                .Concat(readiness.Build.Ranked.Where(static ranked =>
+                    ranked.Blocker.Dimension == CapabilityReadinessDimension.RuntimeDependency))
+                .DistinctBy(static ranked => ranked.Blocker),
         ];
         return previewBlockers.Length == readiness.Preview.Blockers.Count
             ? readiness
-            : readiness with
-            {
-                Preview = new CapabilityActionAvailability(
-                    previewBlockers.Select(static (blocker, index) =>
-                        new RankedBlocker(index, blocker))),
-            };
+            : readiness with { Preview = new CapabilityActionAvailability(previewBlockers) };
     }
 
     /// <summary>
@@ -705,7 +706,7 @@ public static class CapabilityActionReadinessResolver
         if (runtimeDependencyRequest.Dependencies.Count > 0)
         {
             build.Add(new RankedBlocker(
-                4,
+                BlockerRank.RuntimeStale,
                 new CapabilityActionBlocker(
                     CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
                     CapabilityReadinessDimension.RuntimeDependency,
@@ -751,7 +752,7 @@ public static class CapabilityActionReadinessResolver
         }
 
         blockers.Add(new RankedBlocker(
-            0,
+            BlockerRank.Authoring,
             new CapabilityActionBlocker(
                 CapabilityActionReadinessIssueCodes.AuthoringUnavailable,
                 CapabilityReadinessDimension.Authoring,
@@ -770,7 +771,7 @@ public static class CapabilityActionReadinessResolver
         }
 
         blockers.Add(new RankedBlocker(
-            1,
+            BlockerRank.Execution,
             admission.ExecutionBlocker ??
             new CapabilityActionBlocker(
                 CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted,
@@ -793,10 +794,14 @@ public static class CapabilityActionReadinessResolver
                         ? new CompositionIssueCauseRef(CompositionIssueSource.Capability, input.IssueCode, input.ChildId,
                             CapabilityReadinessDimension.Input.ToString())
                         : new CompositionIssueCauseRef(CompositionIssueSource.Input, input.IssueCode!, input.ChildId);
-                    blockers.Add(new RankedBlocker(2, Blocked(input.ChildId, input.Message, cause)));
+                    blockers.Add(new RankedBlocker(
+                        BlockerRank.InputBlocked,
+                        Blocked(input.ChildId, input.Message, cause)));
                     break;
                 case ResolvedChildReadiness.PendingInput:
-                    blockers.Add(new RankedBlocker(3, Pending(input.ChildId, null, input.InputLifecycle)));
+                    blockers.Add(new RankedBlocker(
+                        BlockerRank.InputPending,
+                        Pending(input.ChildId, null, input.InputLifecycle)));
                     break;
                 case ResolvedChildReadiness.NotApplicable:
                 case ResolvedChildReadiness.Ready:
@@ -821,7 +826,7 @@ public static class CapabilityActionReadinessResolver
                 currentRuntimeDependencyGeneration))
         {
             blockers.Add(new RankedBlocker(
-                4,
+                BlockerRank.RuntimeStale,
                 new CapabilityActionBlocker(
                     CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
                     CapabilityReadinessDimension.RuntimeDependency,
@@ -840,7 +845,7 @@ public static class CapabilityActionReadinessResolver
             }
 
             blockers.Add(new RankedBlocker(
-                5,
+                BlockerRank.RuntimeBlocked,
                 new CapabilityActionBlocker(
                     CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked,
                     CapabilityReadinessDimension.RuntimeDependency,
@@ -855,4 +860,17 @@ public static class CapabilityActionReadinessResolver
     }
 }
 
-internal sealed record RankedBlocker(int Priority, CapabilityActionBlocker Blocker);
+internal sealed record RankedBlocker(BlockerRank Rank, CapabilityActionBlocker Blocker);
+
+/// <summary>The one order of action blockers: an earlier value is shown first.</summary>
+internal enum BlockerRank
+{
+    Authoring,
+    Execution,
+    InputBlocked,
+    InputPrerequisitePending,
+    InputSlotError,
+    InputPending,
+    RuntimeStale,
+    RuntimeBlocked,
+}

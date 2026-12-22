@@ -123,7 +123,8 @@ internal sealed partial class AbMergeAuthoringExperience
             await AssessAcceptedFormatAsync(acceptedSession, capability, cancellationToken).ConfigureAwait(false);
         if (formatIssues.Count != 0)
         {
-            var unavailable = new CapabilityActionAvailability(formatIssues.Select(issue => new RankedBlocker(0,
+            var unavailable = new CapabilityActionAvailability(formatIssues.Select(issue => new RankedBlocker(
+                BlockerRank.InputBlocked,
                 ProjectFormatBlocker(issue, capability.Identity.RouteId))));
             return new(capability.Identity.RouteId, capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
                 capability.ResolutionToken, acceptedSession.AuthoringRevision, 0, unavailable, unavailable);
