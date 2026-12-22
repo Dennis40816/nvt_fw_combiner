@@ -18,7 +18,7 @@ public sealed partial class MemoryLayoutBankRegion
         {
             throw new MemoryLayoutDisplayProjectionException("Bank CtrlRAM attribution requires its exact local declaration.", nameof(localRegion));
         }
-        ByteRange range = new(checked(bank.Range.Start + localRegion.Range.Start), localRegion.Range.Length);
+        ByteRange range = localRegion.Range.Rebase(0, bank.Range.Start);
         return bank.Range.Contains(range) ? range : throw new MemoryLayoutDisplayProjectionException(
             "Placed CtrlRAM declaration must remain inside its bank.", nameof(bank));
     }
