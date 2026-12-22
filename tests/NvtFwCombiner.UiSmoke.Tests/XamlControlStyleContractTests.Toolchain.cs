@@ -54,6 +54,8 @@ public sealed partial class XamlControlStyleContractTests
             Button detect = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Name == "ToolchainDetectButton");
             Button browse = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Name == "ToolchainBrowseButton");
             Assert.InRange(Math.Abs(EventBufferBounds(detect, window).Top - EventBufferBounds(browse, window).Top), 0, 0.5);
+            // The helper text moved off the page, so keyboard focus has to open it.
+            Assert.True(Nvt.Core.Avalonia.Focus.FocusToolTipBehavior.GetIsEnabled(detect));
             ScrollViewer contentScroll = Assert.Single(page.GetVisualDescendants().OfType<ScrollViewer>());
             Assert.False(contentScroll.AllowAutoHide);
             double contentRight = EventBufferBounds(contentScroll, window).Left + contentScroll.Viewport.Width;

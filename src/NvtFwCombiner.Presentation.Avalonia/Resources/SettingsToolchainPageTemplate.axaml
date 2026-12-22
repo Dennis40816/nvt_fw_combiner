@@ -2,7 +2,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:config="using:NvtFwCombiner.Application.Configuration"
-    xmlns:converters="using:Avalonia.Data.Converters">
+    xmlns:converters="using:Avalonia.Data.Converters"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus">
   <Thickness x:Key="ToolchainSourceRowPadding">0,18</Thickness>
   <DataTemplate x:Key="SettingsToolchainPageTemplate" DataType="vm:MainWindowViewModel">
     <Grid x:Name="ToolchainPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="24">
@@ -28,10 +29,12 @@
               <RadioButton GroupName="ToolchainSources" IsChecked="{Binding Settings.IsUserToolchainSelected, Mode=OneWay}"
                   Command="{Binding Settings.SelectUserToolchainCommand}" Content="{Binding Text.ToolchainUserLabel}"
                   AutomationProperties.Name="{Binding Text.ToolchainUserLabel}"
-                  ToolTip.Tip="{Binding Text.ToolchainSelectHint}" AutomationProperties.HelpText="{Binding Text.ToolchainSelectHint}" />
+                  ToolTip.Tip="{Binding Text.ToolchainSelectHint}" AutomationProperties.HelpText="{Binding Text.ToolchainSelectHint}"
+                  focus:FocusToolTipBehavior.IsEnabled="True" />
               <Button x:Name="ToolchainDetectButton" Grid.Column="2" Classes="semanticAction secondary" Command="{Binding Settings.DetectToolchainCommand}"
                   Content="{Binding Text.ToolchainDetectLabel}" AutomationProperties.Name="{Binding Text.ToolchainDetectLabel}"
-                  ToolTip.Tip="{Binding Text.ToolchainHint}" AutomationProperties.HelpText="{Binding Text.ToolchainHint}" />
+                  ToolTip.Tip="{Binding Text.ToolchainHint}" AutomationProperties.HelpText="{Binding Text.ToolchainHint}"
+                  focus:FocusToolTipBehavior.IsEnabled="True" />
               <Button x:Name="ToolchainBrowseButton" Grid.Column="3" Classes="semanticAction secondary" Command="{Binding Settings.BrowseToolchainCommand}"
                   Content="{Binding Text.ToolchainBrowseLabel}" AutomationProperties.Name="{Binding Text.ToolchainBrowseLabel}" />
               <StackPanel x:Name="ToolchainInlineIssue" Grid.Row="1" Grid.ColumnSpan="4" IsVisible="{Binding Settings.HasToolchainIssues}" Spacing="{DynamicResource NfcSpace4}">
