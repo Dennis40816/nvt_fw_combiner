@@ -193,7 +193,7 @@ public sealed class CompositionIssueGroup
 }
 
 /// <summary>One immutable Application issue publication, with transient reasons kept separately.</summary>
-public sealed class CompositionIssueSnapshot
+public sealed class CompositionIssueSnapshot : DiagnosticPublication
 {
     internal CompositionIssueSnapshot(
         CompositionIssueSnapshotIdentity identity,
@@ -220,6 +220,19 @@ public sealed class CompositionIssueSnapshot
             .Select(static group => new CompositionIssueGroup(
                 group.Key, [.. group.Select(static occurrence => occurrence.OccurrenceId)]))
             .ToArray());
+    /// <summary>Error and warning groups; a specific input error already explains the generic execution refusal.</summary>
+    public IReadOnlyList<CompositionIssueGroup> ListedGroups
+    {
+        get
+        {
+            bool blockedInput = Occurrences.Any(static occurrence => occurrence.Severity == CompositionIssueSeverity.Error &&
+                occurrence.Details.OfType<CompositionIssueInputDetail>().Any());
+            return [.. Groups.Where(group => group.Key.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning &&
+                !(blockedInput && Occurrences.Where(occurrence => occurrence.GroupKey == group.Key).All(static occurrence =>
+                    occurrence.Details.All(static detail => detail is CompositionIssueBlockerDetail
+                    { Blocker.Code: CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted }))))];
+        }
+    }
 
     /// <summary>Returns the unique occurrence for a cause reference, or null when absent or ambiguous.</summary>
     public CompositionIssueOccurrenceId? FindOccurrence(CompositionIssueCauseRef causeRef)
