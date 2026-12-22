@@ -566,18 +566,10 @@ fact-sets:
     rename:
       nt51950: "nt51951"
   -
-    id: "shared-inputs-reference-base-for-nt51951-ctrlram-fw1x-cascade-tp-work"
-    inputs:
-      -
-        id: "reference-base"
-        kind: "reference-base"
-        required: true
-        sizes: ["0x37000"]
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
+    copy-from: ["parts/nt51951.facts.yaml", "shared-inputs-reference-base"]
+    set:
+      "/id": "shared-inputs-reference-base-for-nt51951-ctrlram-fw1x-cascade-tp-work"
+      "/inputs/reference-base/sizes": ["0x37000"]
   -
     id: "shared-regions-full-flash-tail"
     regions:
