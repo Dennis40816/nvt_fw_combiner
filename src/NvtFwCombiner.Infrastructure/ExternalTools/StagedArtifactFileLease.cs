@@ -96,15 +96,18 @@ internal sealed class StagedArtifactFileLease : IDisposable
         object original = type.GetField("_seams", flags)!.GetValue(runner)!;
         Type seams = original.GetType();
         object copy = seams.GetMethod("<Clone>$")!.Invoke(original, null)!;
-        seams.GetProperty("ObserveExit")!.SetValue(copy, (Func<Process, CancellationToken, Task>)ObserveExitAsync);
+        PropertyInfo observer = seams.GetProperty("ObserveExit")!;
+        var observeExit = (Func<Process, CancellationToken, Task>)observer.GetValue(original)!;
+        observer.SetValue(copy, (Func<Process, CancellationToken, Task>)((child, _) => ObserveExitAsync(observeExit, child)));
         return (SystemExternalProcessRunner)type.GetConstructor(flags, null, [seams], null)!.Invoke([copy]);
     }
 
-    private async Task ObserveExitAsync(Process child, CancellationToken stopObservation)
+    // Core owns what "exited" means. The runner may stop waiting at its deadline, but the child can still read
+    // the files, so they stay held until Core's observer completes without cancellation.
+    private async Task ObserveExitAsync(Func<Process, CancellationToken, Task> observeExit, Process child)
     {
-        // The runner may stop waiting at its deadline. The child can still read the files.
         using StagedArtifactFileLease held = Transfer();
-        await child.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+        await observeExit(child, CancellationToken.None).ConfigureAwait(false);
     }
 
     internal StagedArtifactFileLease Transfer()
