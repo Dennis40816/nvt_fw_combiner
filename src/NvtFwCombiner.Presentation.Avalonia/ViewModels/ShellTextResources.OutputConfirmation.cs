@@ -86,17 +86,19 @@ internal sealed partial class ShellTextResources
 
     internal string FormatOutputInputWarning(CompositionOutputInputSummary input)
     {
-        return string.Join(Environment.NewLine, FormatOutputInputWarnings(input));
+        return string.Join(Environment.NewLine, FormatOutputInputWarnings(input).Select(static warning => warning.Detail));
     }
 
-    internal IReadOnlyList<string> FormatOutputInputWarnings(CompositionOutputInputSummary input)
+    /// <summary>Warning texts of one confirmed input; a code is returned only when it has no wording of its own.</summary>
+    internal IReadOnlyList<(string Detail, string? Code)> FormatOutputInputWarnings(CompositionOutputInputSummary input)
     {
-        var warnings = new List<string>();
+        var warnings = new List<(string Detail, string? Code)>();
         var codes = new HashSet<string>(StringComparer.Ordinal);
         if (input.Inspection is { Severity: CompiledInputArtifactInspectionSeverity.Warning } inspection)
         {
             _ = codes.Add(inspection.IssueCode);
-            warnings.Add(GetIgnoredTrailingInputDescription(inspection) ?? FormatWarning(inspection.IssueCode));
+            warnings.Add(GetIgnoredTrailingInputDescription(inspection) is { } trailing
+                ? (trailing, null) : FormatWarning(inspection.IssueCode));
         }
         if (input.InspectionLifecycle == AuthoringSlotLifecycle.Warning)
         {
@@ -109,13 +111,16 @@ internal sealed partial class ShellTextResources
         }
         return warnings;
 
-        string FormatWarning(string code)
+        (string Detail, string? Code) FormatWarning(string code)
         {
             // A confirmation row has no title of its own, so it leads with the headline of the input card.
-            return GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection) is { } help
-                ? help.Title + Environment.NewLine + help.Detail
-                : code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? AbUnknownVersionWarning
-                : Format("OutputInputWarnings", code);
+            if (GetInputIssueHelp(code, "warning", input.Inspection?.DiagnosticEvidence, input.Inspection) is { } help)
+            {
+                return (help.Title + Environment.NewLine + help.Detail, null);
+            }
+            return code == InputArtifactInspectionIssueCodes.AbVersionMetadataUnknown ? (AbUnknownVersionWarning, null)
+                : (Get("InputHasWarning") + Environment.NewLine + Format("ConfirmInput", GetOutputInputLabel(input.BindingId)),
+                    code.Length == 0 ? null : code);
         }
     }
 

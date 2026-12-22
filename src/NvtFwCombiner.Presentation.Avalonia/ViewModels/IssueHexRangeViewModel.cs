@@ -43,7 +43,7 @@ internal sealed class IssueHexRangeViewModel : HexRangeViewModel
     private long MissingBytes => Range.Length - PresentBytes;
     public string RangeLabel => AuthoringByteRangeCodec.FormatHalfOpenRange(Range);
     public string SourceRangeLabel => !HasMarks ? MergeIssueText.SourceRange(Range, Text)
-        : FormattableString.Invariant($"{Text.Get("VendorReadOnly")} · 0x{Marks.Min(mark => mark.Address):X}–0x{Marks.Max(mark => mark.Address):X}");
+        : FormattableString.Invariant($"{Text.Get("IssueHexReadOnly")} · 0x{Marks.Min(mark => mark.Address):X}–0x{Marks.Max(mark => mark.Address):X}");
     public bool HasMissingBytes => MissingBytes > 0;
 
     public string MissingBytesMessage

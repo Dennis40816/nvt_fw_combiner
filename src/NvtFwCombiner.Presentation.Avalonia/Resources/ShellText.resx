@@ -2482,9 +2482,6 @@ Correct the fill byte.</value>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>Output impact</value>
   </data>
-  <data name="OutputInputWarnings" xml:space="preserve">
-    <value>Review input before Build ({0}).</value>
-  </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>Output</value>
   </data>
@@ -4096,6 +4093,9 @@ Select a footer method.</value>
   </data>
   <data name="VendorOptionsNone" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="IssueHexReadOnly" xml:space="preserve">
+    <value>Read only</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
     <value>This vendor setting cannot be changed.
