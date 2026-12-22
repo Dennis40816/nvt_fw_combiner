@@ -1,96 +1,66 @@
 using System.IO.Pipes;
+using System.Diagnostics.CodeAnalysis;
+using CoreTransport = Nvt.Core.Launcher.Transport;
+using ManagedProcessLifetimeLease = Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
-using NvtFwCombiner.Application.VersionManagement;
+using System.Runtime.ExceptionServices;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Infrastructure.VersionManagement;
-using NvtFwCombiner.Platform.Processes;
+using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using ManagedProcessLifetimeStatus = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeStatus;
+using ManagedProcessStartResult = Nvt.Core.Launcher.Coordination.ManagedProcessStartResult;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
 public sealed partial class AnonymousPipeManagedApplicationProcessTests
 {
-    private static StableLauncherHandoff.ImmutableBootstrapProcessLaunch CreateBootstrapLaunch(
+    private static CoreTransport.ImmutableBootstrapWaitBudget CoreStartupBudget =>
+        new(StartupBudget.RemainingOperation, StartupBudget.RemainingTotal);
+
+    private static CoreTransport.ImmutableBootstrapProcessLaunch CreateBootstrapLaunch(
         Process process,
         AnonymousPipeServerStream admissionPipe,
-        string root,
-        IManagedProcessTermination? termination = null)
+        string root)
     {
         ManagedProcessLifetimeLease lifetime = ManagedProcessLifetimeLease.TryAcquire(
+            InheritedManagedProcessLifetime.Protocol,
             Path.Combine(root, "state.json"),
-            ManagedProcessLifetimeKind.Bootstrap) ??
+            Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Bootstrap) ??
             throw new InvalidOperationException("Bootstrap lifetime was not acquired.");
 #pragma warning disable CA2000 // Gate and lifetime ownership transfer into the returned receipt.
         return new(
             Task.FromResult<Process?>(process),
             admissionPipe,
-            new BootstrapStartAuthorization(),
+            new CoreTransport.BootstrapStartAuthorization(InheritedManagedProcessLifetime.ProtocolNames),
             lifetime,
-            termination ?? ManagedProcessTermination.Instance);
+            CoreTransport.ManagedProcessTermination.Instance,
+            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
 #pragma warning restore CA2000
     }
 
     [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification =
         "Process, pipe, gate, and lifetime ownership transfer into the returned receipt.")]
-    private static StableLauncherHandoff.ImmutableBootstrapProcessLaunch StartBootstrapTree(
+    private static CoreTransport.ImmutableBootstrapProcessLaunch StartBootstrapTree(
         string root,
         string marker,
         string behavior,
         out AnonymousPipeClientStream client,
         out int processId)
     {
-        StableLauncherHandoff.ImmutableBootstrapProcessLaunch launch = StartBootstrapTreeCore(
-            root,
-            marker,
-            behavior,
-            provideAdmissionWriter: true,
-            out AnonymousPipeClientStream? createdClient,
-            out processId);
-        client = createdClient ?? throw new InvalidOperationException(
-            "Bootstrap admission writer was not created.");
-        return launch;
-    }
-
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification =
-        "Process, pipe, gate, and lifetime ownership transfer into the returned receipt.")]
-    private static StableLauncherHandoff.ImmutableBootstrapProcessLaunch
-        StartBootstrapTreeWithoutAdmissionWriter(
-            string root,
-            string marker,
-            string behavior,
-            out int processId)
-    {
-        return StartBootstrapTreeCore(
-            root,
-            marker,
-            behavior,
-            provideAdmissionWriter: false,
-            out _,
-            out processId);
-    }
-
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification =
-        "Process, pipe, gate, and lifetime ownership transfer into the returned receipt.")]
-    private static StableLauncherHandoff.ImmutableBootstrapProcessLaunch StartBootstrapTreeCore(
-        string root,
-        string marker,
-        string behavior,
-        bool provideAdmissionWriter,
-        out AnonymousPipeClientStream? client,
-        out int processId)
-    {
         _ = Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
         string statePath = Path.Combine(root, "bootstrap-state.json");
         ManagedProcessLifetimeLease lifetime = ManagedProcessLifetimeLease.TryAcquire(
+            InheritedManagedProcessLifetime.Protocol,
             statePath,
-            ManagedProcessLifetimeKind.Bootstrap) ??
+            Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Bootstrap) ??
             throw new InvalidOperationException("Bootstrap lifetime was not acquired.");
-        var pipe = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable);
-        client = provideAdmissionWriter
-            ? new AnonymousPipeClientStream(PipeDirection.Out, pipe.GetClientHandleAsString())
-            : null;
-        var startGate = new BootstrapStartAuthorization();
-        var startInfo = new ProcessStartInfo
+        AnonymousPipeServerStream pipe = new(PipeDirection.In, HandleInheritability.Inheritable);
+        client = new AnonymousPipeClientStream(PipeDirection.Out, pipe.GetClientHandleAsString());
+        CoreTransport.BootstrapStartAuthorization startGate = new(InheritedManagedProcessLifetime.ProtocolNames);
+        ProcessStartInfo startInfo = new()
         {
             FileName = Path.Combine(
                 AppContext.BaseDirectory,
@@ -107,26 +77,45 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         Process process = ProcessLaunchGate.StartContained(
             startInfo,
             [new ProcessInheritedHandle(
-                ManagedProcessLifetimeLease.HandleEnvironment,
+                InheritedManagedProcessLifetime.HandleEnvironment,
                 lifetime.InheritedHandleValue)]) ??
             throw new InvalidOperationException("Bootstrap tree probe did not start.");
-        if (!provideAdmissionWriter)
-        {
-            pipe.DisposeLocalCopyOfClientHandle();
-        }
         processId = process.Id;
         return new(
             Task.FromResult<Process?>(process),
             pipe,
             startGate,
             lifetime,
-            ManagedProcessTermination.Instance);
+            CoreTransport.ManagedProcessTermination.Instance,
+            ManagedLauncherEntryCoordinator.DefaultCleanupObservationBudget);
+    }
+
+    private static void AssertProcessExited(int processId)
+    {
+        _ = Assert.Throws<ArgumentException>(() => Process.GetProcessById(processId));
+    }
+
+    private static Process StartSilentProbe(string root)
+    {
+        string probe = Path.Combine(
+            AppContext.BaseDirectory,
+            "ready-probe",
+            "NvtFwCombiner.ReadyProbe.exe");
+        ProcessStartInfo startInfo = new()
+        {
+            FileName = probe,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        startInfo.Environment[BehaviorEnvironment] = "tree-grandchild";
+        startInfo.Environment["NVT_READY_PROBE_TREE_MARKER"] = Path.Combine(root, "silent-probe");
+        return Process.Start(startInfo) ?? throw new InvalidOperationException("Probe did not start.");
     }
 
     internal static async Task<int> WaitForProcessMarkerAsync(string marker)
     {
-        long deadline = Environment.TickCount64 + 5_000;
-        while (Environment.TickCount64 < deadline)
+        using CancellationTokenSource guard = new(ManagedLauncherEntryCoordinator.StartupHangGuard);
+        while (!guard.IsCancellationRequested)
         {
             try
             {
@@ -186,29 +175,24 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         }
     }
 
-    private static async Task WaitForBootstrapLifetimeExitAsync(string statePath)
+    // Deletes the workspace. When the test already failed and deletion also fails, both are reported, so a
+    // cleanup IOException does not hide the test's own assertion; with no earlier failure, a cleanup failure is
+    // reported as is.
+    private static void DisposeWorkspaceAfter(TempWorkspace workspace, ExceptionDispatchInfo? failure)
     {
-        long cleanupDeadline = Environment.TickCount64 + 2_000;
-        while (ManagedProcessLifetimeLease.GetStatus(
-                   statePath,
-                   ManagedProcessLifetimeKind.Bootstrap) != ManagedProcessLifetimeStatus.Exited &&
-               Environment.TickCount64 < cleanupDeadline)
+        try
         {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
+            workspace.Dispose();
         }
-        Assert.Equal(
-            ManagedProcessLifetimeStatus.Exited,
-            ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeKind.Bootstrap));
-    }
-
-    private static async Task WaitForProcessExitAsync(int processId)
-    {
-        long deadline = Environment.TickCount64 + 2_000;
-        while (IsRunning(processId) && Environment.TickCount64 < deadline)
+        catch (Exception cleanup) when (
+            failure is not null && cleanup is IOException or UnauthorizedAccessException)
         {
-            await Task.Delay(25, TestContext.Current.CancellationToken);
+            throw new AggregateException(
+                "The test failed, and deleting its workspace also failed.",
+                failure.SourceException,
+                cleanup);
         }
-        Assert.False(IsRunning(processId));
+        failure?.Throw();
     }
 
     private static async Task WaitForApplicationLifetimeExitAsync(
@@ -226,15 +210,13 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             throw new Xunit.Sdk.XunitException(
                 $"Application child observation timed out: marker='{marker}', statePath='{statePath}', " +
                 $"outcome={result.Outcome}, exitCode={result.ExitCode}, " +
-                $"lifetime={ManagedProcessLifetimeLease.GetStatus(statePath, ManagedProcessLifetimeKind.Application)}. " +
+                $"lifetime={ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Application)}. " +
                 exception.Message);
         }
 
         long deadline = Environment.TickCount64 + 10_000;
         ManagedProcessLifetimeStatus status;
-        while ((status = ManagedProcessLifetimeLease.GetStatus(
-                   statePath,
-                   ManagedProcessLifetimeKind.Application)) != ManagedProcessLifetimeStatus.Exited &&
+        while ((status = ManagedProcessLifetimeLease.GetStatus(InheritedManagedProcessLifetime.Protocol, statePath, Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind.Application)) != ManagedProcessLifetimeStatus.Exited &&
                Environment.TickCount64 < deadline)
         {
             await Task.Delay(25, TestContext.Current.CancellationToken);
@@ -245,47 +227,16 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             $"statePath='{statePath}', lifetime={status}, outcome={result.Outcome}, exitCode={result.ExitCode}.");
     }
 
-    private sealed class SlowThenRealTermination(TimeSpan delay) : IManagedProcessTermination
-    {
-        public ManagedProcessTerminationResult ConfirmExited(Process process)
-        {
-            Thread.Sleep(delay);
-            return ManagedProcessTermination.Instance.ConfirmExited(process);
-        }
-    }
-
-    private static void AssertProcessExited(int processId)
-    {
-        _ = Assert.Throws<ArgumentException>(() => Process.GetProcessById(processId));
-    }
-
-    private static Process StartSilentProbe(string root)
-    {
-        string probe = Path.Combine(
-            AppContext.BaseDirectory,
-            "ready-probe",
-            "NvtFwCombiner.ReadyProbe.exe");
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = probe,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        startInfo.Environment[BehaviorEnvironment] = "tree-grandchild";
-        startInfo.Environment["NVT_READY_PROBE_TREE_MARKER"] = Path.Combine(root, "silent-probe");
-        return Process.Start(startInfo) ?? throw new InvalidOperationException("Probe did not start.");
-    }
-
     private static async ValueTask<ManagedProcessStartResult> RunAsync(
         string managedRoot,
         ManagedAppVersion version,
         string behavior,
         TimeSpan deadline,
         CancellationToken cancellationToken,
-        bool expireAfterCreation = false,
-        Action? afterProcessCreation = null,
+        Action? afterChildObserved = null,
         string? processMarker = null)
     {
+        processMarker ??= afterChildObserved is null ? null : Path.Combine(managedRoot, "cancellation-child.txt");
         string? previous = Environment.GetEnvironmentVariable(BehaviorEnvironment);
         string? previousMarker = Environment.GetEnvironmentVariable("NVT_READY_PROBE_PROCESS_MARKER");
         try
@@ -293,18 +244,15 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             Environment.SetEnvironmentVariable(BehaviorEnvironment, behavior);
             Environment.SetEnvironmentVariable("NVT_READY_PROBE_PROCESS_MARKER", processMarker);
             using TestExecutableLaunchLease executableLease = ExecutableLease(managedRoot, version);
-            using var expiry = new CancellationTokenSource();
             string statePath = Path.Combine(managedRoot, "state", "version-manager.v1.json");
-            return await new AnonymousPipeManagedApplicationProcess(
-                statePath,
-                ManagedProcessTermination.Instance,
-                deadlineSignal: expiry.Token,
-                afterProcessCreation: expireAfterCreation ? expiry.Cancel : afterProcessCreation).StartUntilReadyAsync(
-                managedRoot,
-                version,
-                executableLease,
-                deadline,
-                cancellationToken);
+            Task<ManagedProcessStartResult> running = new AnonymousPipeManagedApplicationProcess(statePath)
+                .StartUntilReadyAsync(managedRoot, version, executableLease, deadline, cancellationToken).AsTask();
+            if (afterChildObserved is not null)
+            {
+                _ = await WaitForProcessMarkerAsync(processMarker!).ConfigureAwait(false);
+                afterChildObserved();
+            }
+            return await running.ConfigureAwait(false);
         }
         finally
         {
@@ -368,36 +316,6 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         public void Dispose()
         {
             DisposeCount++;
-        }
-    }
-
-    private sealed class FailingTerminationOperations(bool failKill, bool failWait)
-        : IManagedProcessTerminationOperations
-    {
-        public bool HasExited(Process process)
-        {
-            return false;
-        }
-
-        public void Kill(Process process)
-        {
-            process.Kill(entireProcessTree: true);
-            if (failKill)
-            {
-                throw new Win32Exception("Injected kill failure.");
-            }
-        }
-
-        public bool WaitForExit(Process process, TimeSpan timeout)
-        {
-            return !failWait
-                ? process.WaitForExit(checked((int)Math.Ceiling(timeout.TotalMilliseconds)))
-                : throw new InvalidOperationException("Injected wait failure.");
-        }
-
-        public int GetExitCode(Process process)
-        {
-            return process.ExitCode;
         }
     }
 

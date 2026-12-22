@@ -1,6 +1,8 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -140,12 +142,14 @@ public sealed class JsonLauncherBootstrapStateStoreTests
     private static ManagedLauncherIdentity Identity(string owner, string launcher, char hash)
     {
         return ManagedLauncherIdentity.Create(
+            CoreExperienceTranslation.Product,
+            CoreExperienceTranslation.PackageLimits.MaximumExecutableBytes,
             ManagedAppVersion.Parse(owner),
             $"admission-{owner}",
             new string('c', 64),
             ManagedAppVersion.Parse(launcher),
             1,
-            ManagedLauncherIdentity.ExecutablePath,
+            CoreExperienceTranslation.LauncherExecutablePath,
             123,
             new string(hash, 64));
     }

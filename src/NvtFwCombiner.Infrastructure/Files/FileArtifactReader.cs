@@ -1,3 +1,4 @@
+using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
 
 namespace NvtFwCombiner.Infrastructure.Files;
@@ -12,7 +13,7 @@ public sealed class FileArtifactReader : IArtifactReader
     {
         ArgumentNullException.ThrowIfNull(allowedRoots);
 
-        _allowedRoots = [.. allowedRoots.Select(FileSystemPathGuard.ResolveExistingRoot)];
+        _allowedRoots = [.. allowedRoots.Select(RootedPathGuard.ResolveExistingRoot)];
         if (_allowedRoots.Length == 0)
         {
             throw new ArgumentException("At least one allowed root is required.", nameof(allowedRoots));
@@ -24,8 +25,7 @@ public sealed class FileArtifactReader : IArtifactReader
         string artifactId,
         CancellationToken cancellationToken)
     {
-        string path = FileSystemPathGuard.ResolveExistingFileUnderRoots(artifactId, _allowedRoots);
-        byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-        return bytes;
+        string path = RootedPathGuard.ResolveExistingFileUnderRoots(artifactId, _allowedRoots);
+        return await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
     }
 }

@@ -37,7 +37,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(
                 result.InputSlotStatus);
             Assert.Equal(new AuthoringRevision(revision), status.AuthoringRevision);
-            GoldenAssert.AssertHashEqualsGolden(compilationFingerprint, status.CompilationFingerprint, "SHA-256");
+            Assert.Equal(compilationFingerprint, status.CompilationFingerprint);
             Assert.Equal(AuthoringSlotLifecycle.Verified, status.InspectionLifecycle);
             Assert.True(status.IsTerminal);
             Assert.False(status.BlocksBuild);
@@ -106,7 +106,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             build: false,
             TestContext.Current.CancellationToken);
 
-        Assert.True(run.Succeeded, $"Composition result: status={run.Status}, succeeded={run.Succeeded}.");
+        Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
         var tokens = run.OutputNaming!.Tokens.ToDictionary(static token => token.TokenId);
         var acceptedHashes = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -153,7 +153,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             Assert.Equal(version.IsKnown, token.IsKnown);
             Assert.Equal(expected, token.Value);
             Assert.Equal(sourceAddressSpaceId, token.SourceAddressSpaceId);
-            GoldenAssert.AssertHashEqualsGolden(acceptedHashes[sourceAddressSpaceId], token.AcceptedSnapshotSha256, "SHA-256");
+            Assert.Equal(acceptedHashes[sourceAddressSpaceId], token.AcceptedSnapshotSha256);
             Assert.Equal(parserId, token.ParserId);
         }
     }

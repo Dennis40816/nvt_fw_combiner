@@ -21,8 +21,10 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 public sealed partial class ReportHistoryControlTests
 {
     /// <summary>The history card renders recorded DP lengths, and its screenshot preserves the actual page.</summary>
-    [AvaloniaFact]
-    public async Task DpWarningHistoryShowsRecordedLengths()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DpWarningHistoryShowsRecordedLengths(bool chinese)
     {
         using TempWorkspace workspace = TempWorkspace.Create("dp-warning-history");
         PresentationHostServices services = await CreateServicesAsync(workspace);
@@ -36,6 +38,7 @@ public sealed partial class ReportHistoryControlTests
         try
         {
             await AwaitHistoryReadyAsync(window);
+            shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
             JsonNode root = JsonNode.Parse(ReportJsonSamples.CtrlRamWarning(
                 issueCode: "DP_NONSTANDARD_SIZE_WARNING", message: "DP length advisory."))!;
             root["SourceEnvelope"] = new JsonObject
@@ -55,6 +58,8 @@ public sealed partial class ReportHistoryControlTests
             shell.Reports.ShowReportHistoryCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             ReportHistoryEntryViewModel entry = Assert.Single(shell.Reports.ReportHistoryEntries);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), block =>
+                block.IsEffectivelyVisible && block.Text == (chinese ? "1 筆報告" : "1 report(s)"));
             Assert.Equal("1", entry.Issues);
             string? directory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
             if (!string.IsNullOrWhiteSpace(directory))
@@ -63,17 +68,17 @@ public sealed partial class ReportHistoryControlTests
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(directory, "dp-warning-report-history-after-light-en.png"));
+                frame.SavePng(Path.Combine(directory, $"dp-warning-report-history-after-light-{(chinese ? "zh" : "en")}.png"));
             }
             await shell.Reports.OpenReportHistoryEntryAsyncCommand.ExecuteAsync(entry);
             Dispatcher.UIThread.RunJobs();
-            Assert.Contains("786,432 bytes", shell.Reports.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "此 IC 的預期大小" : "expected size for this IC", shell.Reports.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
             if (!string.IsNullOrWhiteSpace(directory))
             {
                 AvaloniaHeadlessPlatform.ForceRenderTimerTick();
                 using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
                 Assert.NotNull(frame);
-                frame.SavePng(Path.Combine(directory, "dp-warning-report-review-after-light-en.png"));
+                frame.SavePng(Path.Combine(directory, $"dp-warning-report-review-after-light-{(chinese ? "zh" : "en")}.png"));
             }
         }
         finally
@@ -128,6 +133,39 @@ public sealed partial class ReportHistoryControlTests
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(shell.MessageCenter.IsOpen);
             }
+        }
+        finally
+        {
+            await CloseAndFlushAsync(window);
+        }
+    }
+
+    /// <summary>The first keyboard opening focuses Close. Escape dismisses the modal without refocusing the opener.</summary>
+    [AvaloniaFact]
+    public async Task MessageCenterFocusesCloseOnFirstShellOpeningWithoutReturningFocusOnEscape()
+    {
+        using var workspace = TempWorkspace.Create("v115-message-center-focus");
+        PresentationHostServices services = await CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
+        var shell = (MainWindowViewModel)window.DataContext!;
+        window.Show();
+        window.WindowState = WindowState.Normal;
+        window.Width = 1536;
+        window.Height = 864;
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            Button opener = Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                button => ReferenceEquals(button.Command, shell.MessageCenter.OpenCommand));
+            Activate(window, opener, "Enter");
+            Dispatcher.UIThread.RunJobs();
+            MessageCenterModal modal = Assert.Single(window.GetVisualDescendants().OfType<MessageCenterModal>());
+            Assert.True(modal.FindControl<Button>("CloseButton")!.IsFocused);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(shell.MessageCenter.IsOpen);
+            Assert.False(opener.IsFocused);
         }
         finally
         {
@@ -228,7 +266,7 @@ public sealed partial class ReportHistoryControlTests
                 $"layoutRounding={issueSummary.UseLayoutRounding}, scale={window.RenderScaling}; " +
                 $"trashBounds={trash.Bounds}, rowBounds={card.Bounds}, contentBounds={rowContent.Bounds}, " +
                 $"contentOrigin={rowContent.TranslatePoint(default, card)}, verticalContent={card.VerticalContentAlignment}.");
-            Assert.Equal("\uE74D", Assert.IsType<TextBlock>(trash.Content).Text);
+            Assert.Equal(20, Assert.IsType<TrashIcon>(trash.Content).FontSize);
             string name = Assert.IsType<string>(AutomationProperties.GetName(trash));
             Assert.Contains(chinese ? "刪除" : "Delete", name, StringComparison.Ordinal);
             Assert.Contains(removed.SequenceLabel, name, StringComparison.Ordinal);
@@ -344,7 +382,7 @@ public sealed partial class ReportHistoryControlTests
             var hit = window.InputHitTest(center) as Visual;
             Assert.True(ReferenceEquals(hit, button) || hit?.GetVisualAncestors().Contains(button) == true,
                 $"Expected pointer hit on {button}, got {hit} at {center}; button bounds {button.Bounds}; " +
-                $"hit ancestors: {string.Join(" / ", (hit?.GetVisualAncestors() ?? []).OfType<Control>().Select(control => $"{control.GetType().Name}#{control.Name}[{string.Join(',', control.Classes)}]"))}.");
+                $"hit ancestors: {PointerHitDescription.Ancestors(hit)}.");
             window.MouseDown(center, MouseButton.Left);
             window.MouseUp(center, MouseButton.Left);
         }

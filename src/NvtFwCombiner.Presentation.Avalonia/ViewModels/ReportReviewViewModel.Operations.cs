@@ -1,5 +1,6 @@
-using System.Text.Json;
 using System.Text;
+using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -11,6 +12,7 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
+        var text = ShellTextResources.For(language);
         return ProjectLines(
             operations,
             operation => CreateOperationLine(
@@ -21,16 +23,16 @@ internal sealed partial class ReportReviewViewModel
                         operation.Status.ToString(),
                         FormatEndpoint(
                             operation.SourceSpaceId,
-                            operation.SourceRange is { } sourceRange ? FormatRange(sourceRange) : null),
-                        FormatEndpoint(operation.TargetSpaceId, FormatRange(operation.TargetRange)),
+                            operation.SourceRange is { } sourceRange ? AuthoringByteRangeCodec.FormatRange(sourceRange) : null),
+                        FormatEndpoint(operation.TargetSpaceId, AuthoringByteRangeCodec.FormatRange(operation.TargetRange)),
                         operation.OverlapPolicy.ToString(),
                         operation.ProcessorId,
                         operation.ToolBindingId,
                         operation.Reason,
                         FormatOperationProvenance(operation.Provenance),
-                        CreateOperationRangeRows(operation),
-                        ProjectRuntimeCommands(operation.ExecutedCommands, language)),
-                    language),
+                        CreateOperationRangeRows(operation, text),
+                        ProjectRuntimeCommands(operation.ExecutedCommands, text)),
+                    text),
             cancellationToken);
     }
 
@@ -39,6 +41,7 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
+        var text = ShellTextResources.For(language);
         return !root.TryGetProperty(nameof(Operations), out JsonElement operations) ||
             operations.ValueKind != JsonValueKind.Array
             ? []
@@ -60,16 +63,16 @@ internal sealed partial class ReportReviewViewModel
                         GetStringOrNull(operation, "ProcessorId"),
                         GetStringOrNull(operation, "ToolBindingId"),
                         GetString(operation, "Reason"),
-                        FormatOperationProvenance(operation),
-                        CreateOperationRangeRows(operation),
-                        ParseRuntimeCommands(operation, language)),
-                    language),
+                        FormatOperationProvenance(operation, text),
+                        CreateOperationRangeRows(operation, text),
+                        ParseRuntimeCommands(operation, text)),
+                    text),
                 cancellationToken);
     }
 
     private static ReportLineViewModel CreateOperationLine(
         OperationProjection operation,
-        ShellLanguage language)
+        ShellTextResources text)
     {
         bool hasStatus = !string.IsNullOrWhiteSpace(operation.Status);
         string status = hasStatus ? operation.Status : "unknown";
@@ -77,34 +80,35 @@ internal sealed partial class ReportReviewViewModel
         (string reasonSummary, string commandBlock) = ExtractCombinerCommand(operation.Reason);
         List<ReportLineFactViewModel> facts =
         [
-            new("Operation source", operation.Provenance, isTechnical: true),
-            new("Reason", reasonSummary),
+            new(text.Get("ReportOperationSource"), operation.Provenance, isTechnical: true),
+            new(text.Get("ReportReason"), reasonSummary),
         ];
         if (operation.ProcessorId is { } processorId)
         {
-            facts.Add(new ReportLineFactViewModel("Processor", processorId, isTechnical: true));
+            facts.Add(new ReportLineFactViewModel(text.Get("ReportProcessor"), processorId, isTechnical: true));
             if (operation.ToolBindingId is { } toolBindingId)
             {
-                facts.Add(new ReportLineFactViewModel("Tool", toolBindingId, isTechnical: true));
+                facts.Add(new ReportLineFactViewModel(text.Get("ReportTool"), toolBindingId, isTechnical: true));
             }
         }
 
         return new ReportLineViewModel(
-            FormatOperationTitle(operation.Sequence, operation.Kind, operation.OperationId),
+            FormatOperationTitle(operation.Sequence, operation.Kind, operation.OperationId, text),
             FormatOperationDetail(
                 operation.Kind,
                 operation.Target,
                 operation.ProcessorId,
-                operation.ToolBindingId),
+                operation.ToolBindingId,
+                text),
             reasonSummary,
             commandBlock,
             [
-                new ReportLineBadgeViewModel(hasStatus ? status : "status unknown"),
+                new ReportLineBadgeViewModel(hasStatus ? status : text.Get("ReportStatusUnknown")),
                 new ReportLineBadgeViewModel(string.IsNullOrWhiteSpace(operation.OverlapPolicy)
-                    ? "overlap unknown"
-                    : $"overlap {operation.OverlapPolicy}"),
+                    ? text.Get("ReportOverlapUnknown")
+                    : text.Format("ReportOverlap", operation.OverlapPolicy)),
                 new ReportLineBadgeViewModel(string.IsNullOrWhiteSpace(operation.Provenance)
-                    ? "source unknown"
+                    ? text.Get("ReportSourceUnknown")
                     : operation.Provenance),
             ],
             facts,
@@ -116,13 +120,13 @@ internal sealed partial class ReportReviewViewModel
             operationStatus: status,
             codeBlockLabel: string.IsNullOrWhiteSpace(commandBlock)
                 ? string.Empty
-                : T(language, "Profile-declared Combiner plan", "Profile 宣告的 Combiner 計畫"),
+                : text.Get("ReportCombinerPlan"),
             runtimeCommands: operation.RuntimeCommands);
     }
 
     private static IReadOnlyList<ReportRuntimeCommandViewModel> ParseRuntimeCommands(
         JsonElement operation,
-        ShellLanguage language)
+        ShellTextResources text)
     {
         return !operation.TryGetProperty("ExecutedCommands", out JsonElement commands) ||
                commands.ValueKind != JsonValueKind.Array
@@ -133,29 +137,23 @@ internal sealed partial class ReportReviewViewModel
                     string executablePath = GetString(command, "ExecutablePath");
                     string workingDirectory = GetString(command, "WorkingDirectory");
                     return new ReportRuntimeCommandViewModel(
-                        T(language, $"Runtime invocation {index + 1}", $"實際呼叫 {index + 1}"),
+                        text.Format("ReportRuntimeInvocationNumber", index + 1),
                         FormatRuntimeArgumentList(command, FirmwarePathDisplay.Normalize(executablePath)),
-                        T(
-                            language,
-                            $"Working directory: {FirmwarePathDisplay.Normalize(workingDirectory)}",
-                            $"工作目錄：{FirmwarePathDisplay.Normalize(workingDirectory)}"));
+                        text.Format("ReportWorkingDirectory", FirmwarePathDisplay.Normalize(workingDirectory)));
                 }),
             ];
     }
 
     private static IReadOnlyList<ReportRuntimeCommandViewModel> ProjectRuntimeCommands(
         IReadOnlyList<ExternalProcessInvocation> commands,
-        ShellLanguage language)
+        ShellTextResources text)
     {
         return
         [
             .. commands.Select((command, index) => new ReportRuntimeCommandViewModel(
-                T(language, $"Runtime invocation {index + 1}", $"實際呼叫 {index + 1}"),
+                text.Format("ReportRuntimeInvocationNumber", index + 1),
                 FormatRuntimeArgumentList(command),
-                T(
-                    language,
-                    $"Working directory: {FirmwarePathDisplay.Normalize(command.WorkingDirectory)}",
-                    $"工作目錄：{FirmwarePathDisplay.Normalize(command.WorkingDirectory)}"))),
+                text.Format("ReportWorkingDirectory", FirmwarePathDisplay.Normalize(command.WorkingDirectory)))),
         ];
     }
 
@@ -199,11 +197,11 @@ internal sealed partial class ReportReviewViewModel
         return builder.ToString();
     }
 
-    private static string FormatOperationTitle(long sequence, string kind, string operationId)
+    private static string FormatOperationTitle(long sequence, string kind, string operationId, ShellTextResources text)
     {
         string title = string.Equals(kind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(kind, "run-external-processor", StringComparison.OrdinalIgnoreCase)
-            ? "Postbuild refresh"
+            ? text.Get("ReportPostbuildRefresh")
             : string.IsNullOrWhiteSpace(operationId) ? kind : operationId;
 
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{sequence}. {title}");
@@ -213,7 +211,8 @@ internal sealed partial class ReportReviewViewModel
         string kind,
         string target,
         string? processorId,
-        string? toolBindingId)
+        string? toolBindingId,
+        ShellTextResources text)
     {
         if (!string.Equals(kind, "RunExternalProcessor", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(kind, "run-external-processor", StringComparison.OrdinalIgnoreCase))
@@ -221,71 +220,71 @@ internal sealed partial class ReportReviewViewModel
             return target;
         }
 
-        string tool = string.IsNullOrWhiteSpace(toolBindingId) ? "approved postbuild tool" : toolBindingId;
-        string processor = string.IsNullOrWhiteSpace(processorId) ? string.Empty : $" via {processorId}";
-        return $"{tool}{processor} updates {target}";
+        string tool = string.IsNullOrWhiteSpace(toolBindingId) ? text.Get("ReportApprovedTool") : toolBindingId;
+        string processor = string.IsNullOrWhiteSpace(processorId) ? string.Empty : text.Format("ReportViaProcessor", processorId);
+        return text.Format("ReportUpdatesTarget", tool, processor, target);
     }
 
-    private static List<ReportRangeTableRowViewModel> CreateOperationRangeRows(JsonElement operation)
+    private static List<ReportRangeTableRowViewModel> CreateOperationRangeRows(JsonElement operation, ShellTextResources text)
     {
         List<ReportRangeTableRowViewModel> rows = [];
         string targetSpace = GetString(operation, "TargetSpaceId");
         AddSingleRangeRow(
             rows,
-            "Source",
+            text.SourceLabel,
             GetStringOrNull(operation, "SourceSpaceId"),
             TryGetRange(operation, "SourceRange"),
-            "operation input");
+            text.Get("ReportOperationInput"));
         AddSingleRangeRow(
             rows,
-            "Target",
+            text.Get("ReportTarget"),
             targetSpace,
             TryGetRange(operation, "TargetRange"),
-            "work image");
+            text.Get("ReportWorkImage"));
         AddRangeRows(
             rows,
             operation,
             "ProcessorAllowedReadRanges",
-            "Processor read",
+            text.Get("ReportProcessorRead"),
             targetSpace,
-            "postbuild read policy");
+            text.Get("ReportReadPolicy"));
         AddRangeRows(
             rows,
             operation,
             "ProcessorAllowedWriteRanges",
-            "Processor write",
+            text.Get("ReportProcessorWrite"),
             targetSpace,
-            "postbuild write policy");
+            text.Get("ReportWritePolicy"));
         return rows;
     }
 
-    private static List<ReportRangeTableRowViewModel> CreateOperationRangeRows(OperationRunSummary operation)
+    private static List<ReportRangeTableRowViewModel> CreateOperationRangeRows(OperationRunSummary operation, ShellTextResources text)
     {
         List<ReportRangeTableRowViewModel> rows = [];
         if (operation.SourceSpaceId is { } sourceSpace && operation.SourceRange is { } sourceRange)
         {
             rows.Add(new ReportRangeTableRowViewModel(
-                "Source",
+                text.SourceLabel,
                 sourceSpace,
-                FormatRange(sourceRange),
-                "operation input"));
+                AuthoringByteRangeCodec.FormatRange(sourceRange),
+                text.Get("ReportOperationInput")));
         }
 
         rows.Add(new ReportRangeTableRowViewModel(
-            "Target",
+            text.Get("ReportTarget"),
             operation.TargetSpaceId,
-            FormatRange(operation.TargetRange),
-            "work image"));
+            AuthoringByteRangeCodec.FormatRange(operation.TargetRange),
+            text.Get("ReportWorkImage")));
         rows.AddRange(operation.ProcessorAllowedReadRanges.Select(range => new ReportRangeTableRowViewModel(
-            "Processor read",
+            text.Get("ReportProcessorRead"),
             operation.TargetSpaceId,
-            FormatRange(range),
-            "postbuild read policy")));
+            AuthoringByteRangeCodec.FormatRange(range),
+            text.Get("ReportReadPolicy"))));
         rows.AddRange(operation.ProcessorAllowedWriteRanges.Select(range => new ReportRangeTableRowViewModel(
-            "Processor write",
+            text.Get("ReportProcessorWrite"),
             operation.TargetSpaceId,
-            FormatRange(range),
-            "postbuild write policy")));
+            AuthoringByteRangeCodec.FormatRange(range),
+            text.Get("ReportWritePolicy"))));
         return rows;
     }
 
@@ -333,12 +332,12 @@ internal sealed partial class ReportReviewViewModel
         }
     }
 
-    private static string FormatOperationProvenance(JsonElement operation)
+    private static string FormatOperationProvenance(JsonElement operation, ShellTextResources text)
     {
         if (!operation.TryGetProperty("Provenance", out JsonElement provenance) ||
             provenance.ValueKind != JsonValueKind.Object)
         {
-            return "source unknown";
+            return text.Get("ReportSourceUnknown");
         }
 
         string kind = GetString(provenance, "Kind");

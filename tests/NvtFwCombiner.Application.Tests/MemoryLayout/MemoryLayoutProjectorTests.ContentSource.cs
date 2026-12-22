@@ -6,6 +6,102 @@ namespace NvtFwCombiner.Application.Tests.MemoryLayout;
 
 public sealed partial class MemoryLayoutProjectorTests
 {
+    /// <summary>A full DP input remains the only known source when the declared TP input is absent.</summary>
+    [Fact]
+    public void ExclusiveMergeDpOnlyRetainsContentAcrossMapRoles()
+    {
+        ProjectionFixture fixture = ExclusiveContentFixture(
+            new ExclusiveMergeSlot("dp-input", "dp-input", new ByteRange(0, Capacity), new ByteRange(0, Capacity)),
+            new ExclusiveMergeSlot("tp-input", "tp-input", new ByteRange(4, 4), new ByteRange(4, 4)));
+        MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(fixture.Capability,
+            CreateSession(fixture, AcceptedContentSlot("dp-input", "dp.bin", 'a'),
+                Slot("tp-input", AuthoringSlotLifecycle.Empty)), fixture.Composition);
+
+        Assert.All(layout.AfterSegments, segment =>
+        {
+            Assert.Equal("dp-input", segment.ContentSource?.SourceSpaceId);
+            Assert.Equal("dp-input", segment.SourceSpaceId);
+            Assert.Equal("dp-input", segment.SourceSlotId);
+            Assert.Equal(MemoryArtifactKind.Dp, segment.ContentAttribution);
+        });
+    }
+
+    /// <summary>Disjoint inputs retain their source coordinates and leave the unsupplied gap unknown.</summary>
+    [Fact]
+    public void ExclusiveMergeDisjointInputsRetainPerSegmentSources()
+    {
+        ProjectionFixture fixture = ExclusiveContentFixture(
+            new ExclusiveMergeSlot("dp-input", "dp-input", new ByteRange(2, 4), new ByteRange(0, 4)),
+            new ExclusiveMergeSlot("tp-input", "tp-input", new ByteRange(8, 4), new ByteRange(12, 4)));
+        MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(fixture.Capability,
+            CreateSession(fixture, AcceptedContentSlot("dp-input", "dp.bin", 'a'),
+                AcceptedContentSlot("tp-input", "tp.bin", 'b')), fixture.Composition);
+
+        Assert.Equal([new ByteRange(0, 4), new ByteRange(4, 4), new ByteRange(8, 4), new ByteRange(12, 4)],
+            layout.AfterSegments.Select(static segment => segment.Range));
+        Assert.Equal(["dp-input", null, null, "tp-input"],
+            layout.AfterSegments.Select(static segment => segment.ContentSource?.SourceSpaceId));
+        Assert.Equal(["dp-input", null, null, "tp-input"],
+            layout.AfterSegments.Select(static segment => segment.SourceSpaceId));
+        Assert.Equal([new ByteRange(2, 4), new ByteRange(8, 4)],
+            layout.OutputWrites.Values.Select(static write => write.SourceRange!.Value));
+    }
+
+    /// <summary>Identical overlapping values keep contributors in declaration order and never choose a winner.</summary>
+    [Fact]
+    public void ExclusiveMergeEqualValuesKeepBothContributorsWithoutSingleSource()
+    {
+        ProjectionFixture fixture = ExclusiveContentFixture(
+            new ExclusiveMergeSlot("tp-input", "tp-input", new ByteRange(0, 4), new ByteRange(4, 4)),
+            new ExclusiveMergeSlot("dp-input", "dp-input", new ByteRange(0, Capacity), new ByteRange(0, Capacity)));
+        CompositionExecutionResult execution = CompositionEngine.Execute(fixture.Composition.Plan,
+            new CompositionExecutionInput(new Dictionary<string, byte[]>
+            {
+                ["dp-input"] = new byte[Capacity],
+                ["tp-input"] = new byte[Capacity],
+            }));
+        MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(fixture.Capability,
+            CreateSession(fixture, AcceptedContentSlot("dp-input", "dp.bin", 'a'),
+                AcceptedContentSlot("tp-input", "tp.bin", 'b')), fixture.Composition);
+        MemoryLayoutSegment overlap = Assert.Single(layout.AfterSegments, segment => segment.Range == new ByteRange(4, 4));
+
+        Assert.Equal(CompositionExecutionStatus.Succeeded, execution.Status);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeEqualValues, Assert.Single(execution.Issues).Code);
+        Assert.Equal(["tp-input", "dp-input"], layout.OutputWrites.Values
+            .Where(write => write.OutputRange.Range.Contains(overlap.Range)).Select(static write => write.SourceSpaceId));
+        Assert.Null(overlap.ContentSource);
+        Assert.Null(overlap.SourceSpaceId);
+        Assert.Equal(MemoryArtifactKind.Other, overlap.ContentAttribution);
+        Assert.Equal(MemoryPlanDetailKind.Unassigned, overlap.DetailKind);
+    }
+
+    /// <summary>Map roles never manufacture content identity for unaccepted source declarations.</summary>
+    [Fact]
+    public void ExclusiveMergeWithoutKnownInputKeepsUnknownAttribution()
+    {
+        ProjectionFixture fixture = ExclusiveContentFixture(
+            new ExclusiveMergeSlot("dp-input", "dp-input", new ByteRange(0, Capacity), new ByteRange(0, Capacity)));
+        MemoryLayoutSnapshot layout = MemoryLayoutProjector.Project(fixture.Capability,
+            CreateSession(fixture, Slot("dp-input", AuthoringSlotLifecycle.Empty),
+                Slot("tp-input", AuthoringSlotLifecycle.Empty)), fixture.Composition);
+
+        Assert.All(layout.AfterSegments, segment =>
+        {
+            Assert.Null(segment.ContentSource);
+            Assert.Null(segment.SourceSpaceId);
+            Assert.Equal(MemoryArtifactKind.Other, segment.ContentAttribution);
+        });
+    }
+
+    private static ProjectionFixture ExclusiveContentFixture(params ExclusiveMergeSlot[] slots)
+    {
+        CompositionPlan original = MergePlan();
+        CompositionPlan plan = new(ImageInitialization.Blank(original.OutputSpaceId, Capacity, 0xFF), original.AddressSpaces,
+            [CompositionOperation.ExclusiveMerge("overlay", 1, original.OutputSpaceId, slots,
+                OverlapPolicy.Reject, "Declared input contributors")]);
+        return CreateFixture(CompositionKind.Merge, plan);
+    }
+
     /// <summary>Slots identify selected inputs; only the accepted path and stamp identify the BIN.</summary>
     [Theory]
     [InlineData("shared.bin", "shared.bin", 'a', 16, true)]

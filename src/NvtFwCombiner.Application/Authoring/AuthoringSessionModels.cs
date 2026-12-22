@@ -511,7 +511,7 @@ public sealed record AuthoringSlotState
 
     /// <summary>Immutable complete bytes retained for accepted-session execution.</summary>
     public ReadOnlyMemory<byte>? AcceptedBytes => AcceptedByteArray is null
-        ? null
+        ? (ReadOnlyMemory<byte>?)null
         : new ReadOnlyMemory<byte>(AcceptedByteArray);
 
     internal byte[]? AcceptedByteArray { get; }

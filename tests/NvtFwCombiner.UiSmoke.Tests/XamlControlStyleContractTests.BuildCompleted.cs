@@ -2,21 +2,6 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>A committed Build exposes its path and both requested completion actions.</summary>
-    [Fact]
-    public void SuccessfulBuildUsesActionableOutputConfirmation()
-    {
-        string shell = ReadPresentationFile("MainWindow.axaml");
-        string modal = ReadPresentationFile("Views/BuildCompletedModal.axaml");
-
-        Assert.Contains("<views:BuildCompletedModal", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding BuildResult.IsOpen}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("Content=\"{Binding BuildResult.OutputDisplayName}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding BuildResult.RevealOutputCommand}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding BuildResult.CloseCommand}\"", modal, StringComparison.Ordinal);
-        Assert.DoesNotContain("Click=\"RevealOutputFileButton_OnClick\"", modal, StringComparison.Ordinal);
-    }
-
     /// <summary>AB A-only selection belongs to the one shared Build Settings surface.</summary>
     [Fact]
     public void AbBuildUsesSharedModeAwareBuildSettings()
@@ -24,12 +9,12 @@ public sealed partial class XamlControlStyleContractTests
         string shell = ReadPresentationFile("MainWindow.axaml");
         string buildCodeBehind = ReadPresentationFile("MainWindow.Build.cs");
         string buildSettings = ReadPresentationFile("Views/OutputDeliveryConfirmationModal.axaml");
-        string viewModel = ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.cs");
-        string modal = ReadPresentationFile("Views/BuildCompletedModal.axaml");
+        string viewModel = ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.cs") +
+            ReadPresentationFile("ViewModels/OutputDeliveryConfirmationViewModel.NameEditing.cs");
 
         Assert.Contains("OutputDeliveryConfirmationModalHost", shell, StringComparison.Ordinal);
         Assert.Contains("RequestBuildOutputDeliveryAsync", buildCodeBehind, StringComparison.Ordinal);
-        Assert.Contains("AdditionalDeliveryLabel", buildSettings, StringComparison.Ordinal);
+        Assert.Contains("Content=\"{Binding Text.OutputDeliveryAdditionalLabel}\"", buildSettings, StringComparison.Ordinal);
         Assert.Contains("request.AdditionalDelivery?.DeliveryKind", viewModel, StringComparison.Ordinal);
         Assert.DoesNotMatch(
             "if \\(enabled\\)\\s*\\{\\s*AdditionalDeliveryEnabled = false",
@@ -37,25 +22,26 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotMatch(
             "if \\(AdditionalDeliveryEnabled\\)\\s*\\{\\s*BundleEnabled = false",
             viewModel);
-        Assert.Contains("IsVisible=\"{Binding BuildResult.HasAdditionalOutput}\"", modal, StringComparison.Ordinal);
     }
 
-    /// <summary>Composition Build remains fixed at the bottom of the right-side action rail.</summary>
+    /// <summary>Both pages keep output actions in the shared floating rail.</summary>
     [Fact]
-    public void CompositionBuildUsesFixedBottomActionRail()
+    public void CompositionBuildUsesSharedFloatingActions()
     {
         string shell = ReadPresentationFile("MainWindow.axaml");
         string shared = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
-        string loading = ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml");
+        string inspection = ExtractDataTemplate(shared, "InspectionStatusTemplate");
+        string loading = ExtractDataTemplate(shared, "ForegroundLoadingStatusTemplate");
         string buttonStyles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
         string shellStyles = ReadPresentationFile("Styles/MainWindowStyles.axaml");
-        int latestOutputAction = shell.IndexOf("Command=\"{Binding RevealFileCommand}\"", StringComparison.Ordinal);
-        int mergeBuildAction = shell.IndexOf("Click=\"BuildMergeButton_OnClick\"", StringComparison.Ordinal);
-        int replaceBuildAction = shell.IndexOf("Click=\"BuildReplaceButton_OnClick\"", StringComparison.Ordinal);
+        string actions = ReadPresentationFile("Views/BuildActions.axaml");
+        int latestOutputAction = actions.IndexOf("Command=\"{Binding BuildResult.RevealOutputCommand}\"", StringComparison.Ordinal);
+        string workspace = ReadPresentationFile("Views/MergeWorkspace.axaml");
+        int buildAction = actions.IndexOf("Click=\"BuildButton_OnClick\"", StringComparison.Ordinal);
 
         Assert.Contains("RowDefinitions=\"Auto,Auto,Auto,*,Auto\"", shell, StringComparison.Ordinal);
         Assert.Contains(
-            "<ScrollViewer Grid.Row=\"3\" Classes=\"contentScrollSurface\" VerticalScrollBarVisibility=\"Visible\">",
+            "<ScrollViewer Grid.Row=\"3\" Classes=\"contentScrollSurface\" VerticalScrollBarVisibility=\"Visible\"",
             shell,
             StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CompositionBuildActionRail\"", shell, StringComparison.Ordinal);
@@ -65,17 +51,18 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("VerticalAlignment=\"Bottom\"", shell, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding IsCompositionActionRailVisible}\"", shell, StringComparison.Ordinal);
         Assert.Contains("IsHitTestVisible=\"{Binding IsCompositionActionRailVisible}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding IsLatestOutputActionVisible}\"", shell, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding IsLatestOutputActionVisible}\"", actions, StringComparison.Ordinal);
         Assert.True(latestOutputAction >= 0);
-        Assert.True(mergeBuildAction > latestOutputAction);
-        Assert.True(replaceBuildAction > mergeBuildAction);
+        Assert.True(buildAction > latestOutputAction);
+        Assert.Contains("BuildRequested=\"BuildReplaceButton_OnClick\"", shell, StringComparison.Ordinal);
+        Assert.Contains("BuildRequested=\"BuildMergeButton_OnClick\"", shell, StringComparison.Ordinal);
+        Assert.Contains("ColumnDefinitions=\"1.15*,430\"", workspace, StringComparison.Ordinal);
         Assert.Contains("Orientation=\"Vertical\"", shell, StringComparison.Ordinal);
-        Assert.Contains("ForegroundLoadingStatusTemplate", shell, StringComparison.Ordinal);
+        Assert.Equal(2, CountOccurrences(shell, "ContentTemplate=\"{StaticResource InspectionStatusTemplate}\""));
         Assert.Contains("Content=\"{Binding Merge.Inspection.Loading}\"", shell, StringComparison.Ordinal);
         Assert.Contains("Content=\"{Binding Replace.Inspection.Loading}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding Merge.Inspection.Loading.IsExpanded}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("IsVisible=\"{Binding Replace.Inspection.Loading.IsExpanded}\"", shell, StringComparison.Ordinal);
-        Assert.Contains("x:Key=\"ForegroundLoadingStatusTemplate\"", shared, StringComparison.Ordinal);
+        Assert.Contains("IsVisible=\"{Binding IsExpanded}\"", inspection, StringComparison.Ordinal);
+        Assert.Contains("ContentTemplate=\"{StaticResource ForegroundLoadingStatusTemplate}\"", inspection, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding ProgressPercentLabel}\"", loading, StringComparison.Ordinal);
         Assert.Contains("IsIndeterminate=\"{Binding ShouldAnimate}\"", loading, StringComparison.Ordinal);
         Assert.Contains("Command=\"{Binding CancelCommand}\"", loading, StringComparison.Ordinal);
@@ -101,8 +88,8 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceSelectedCoverageItems}\"", workflows, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceBaseCoverageItems}\"", workflows, StringComparison.Ordinal);
         Assert.DoesNotContain("Classes=\"memorySupportingRow\"", workflows, StringComparison.Ordinal);
-        Assert.Contains("ItemsSource=\"{Binding CtrlRamOverview}\"", workflows, StringComparison.Ordinal);
-        Assert.Contains("FocusPositions=\"{Binding CtrlRamPositions}\"", workflows, StringComparison.Ordinal);
+        Assert.DoesNotContain("ItemsSource=\"{Binding CtrlRamOverview}\"", workflows, StringComparison.Ordinal);
+        Assert.DoesNotContain("FocusPositions=\"{Binding CtrlRamPositions}\"", workflows, StringComparison.Ordinal);
         Assert.Contains(
             "<StackPanel Spacing=\"{DynamicResource NfcSpace12}\" />",
             spaciousListStyle,

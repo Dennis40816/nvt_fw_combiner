@@ -135,6 +135,18 @@ def test_real_structure_entry_has_only_frozen_binding_calls(entry_checkout):
     assert len(audited.audit_events) >= len(expected_calls(entry_checkout))
 
 
+def test_real_structure_entry_has_only_frozen_binding_calls_on_pull_request(entry_checkout, monkeypatch, tmp_path):
+    # CI runs this entry on pull_request events. Cover that path on a local run too.
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=entry_checkout, check=True,
+                          capture_output=True, text=True).stdout.strip()
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"pull_request": {"base": {"sha": head}, "head": {"sha": head}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    assert ["merge-base", head, head] in expected_calls(entry_checkout)
+    test_real_structure_entry_has_only_frozen_binding_calls(entry_checkout)
+
+
 def test_real_structure_entry_matches_reference_beyond_windows_path_limit(monkeypatch):
     from scripts.verify import _windows_file_api_path
 

@@ -74,7 +74,9 @@ public sealed class FirmwareMetadataLocatorOutcome
         FirmwareMetadataLocatorKind locatorKind,
         FirmwareAddressedRange resolvedRange,
         int? markerMatchCount = null,
-        long? selectedMarkerStart = null)
+        long? selectedMarkerStart = null,
+        bool usesNvtEndFlagFallback = false,
+        FirmwareNvtEndFlag? endFlag = null)
     {
         ClosedEnum.ThrowIfUndefined(locatorKind, "Unknown metadata locator kind.");
 
@@ -99,7 +101,15 @@ public sealed class FirmwareMetadataLocatorOutcome
         LocatorKind = locatorKind;
         MarkerMatchCount = markerMatchCount;
         SelectedMarkerStart = selectedMarkerStart;
+        UsesNvtEndFlagFallback = usesNvtEndFlagFallback;
+        EndFlag = endFlag;
     }
+
+    /// <summary>Exact declaration used by the NVT locator, including its permitted fallback area.</summary>
+    public FirmwareNvtEndFlag? EndFlag { get; }
+
+    /// <summary>A moved NVT flag supplies read evidence only, without changing write authority.</summary>
+    public bool UsesNvtEndFlagFallback { get; }
 
     /// <summary>Closed locator kind that produced this outcome.</summary>
     public FirmwareMetadataLocatorKind LocatorKind { get; }
@@ -124,19 +134,20 @@ public sealed class FirmwareResolvedMetadataStructure
         FirmwareMetadataStructure structureDefinition,
         TopologySelection? topology,
         FirmwareMetadataLocatorOutcome locatorOutcome,
-        FirmwareDecodedMetadataStructure decodedStructure)
+        FirmwareDecodedMetadataStructure decodedStructure,
+        FirmwareMapResolutionInputs? physicalInputs = null)
     {
         FirmwareFamilyResolutionDefinition.RequireMetadataResolutionConstructionToken(constructionToken);
+        PhysicalMemberId = physicalInputs?.MemberId;
+        PhysicalModeId = physicalInputs?.ModeId;
+        PhysicalCapacityBytes = physicalInputs?.CapacityBytes;
+        PhysicalTopology = topology;
         MapId = RequiredValue.NotBlank(mapId);
         ArtifactIdentity = RequiredValue.NotNull(artifactIdentity);
         StructureDefinition = RequiredValue.NotNull(structureDefinition);
         LocatorOutcome = RequiredValue.NotNull(locatorOutcome);
         DecodedStructure = RequiredValue.NotNull(decodedStructure);
 
-        var facts =
-            DecodedStructure.Facts.ToDictionary(
-                static fact => fact.FieldId,
-                StringComparer.Ordinal);
         IReadOnlyList<FirmwareResolvedMetadataField> applicability =
             StructureDefinition.Definition.ResolveFields(topology);
 
@@ -146,10 +157,15 @@ public sealed class FirmwareResolvedMetadataStructure
                 new FirmwareResolvedMetadataField(
                     field.Field,
                     field.Applicability,
-                    facts[field.Field.FieldId].Value)),
+                    decodedStructure[field.Field.FieldId])),
         ];
         Fields = Array.AsReadOnly(fieldsSnapshot);
     }
+
+    internal string? PhysicalMemberId { get; }
+    internal string? PhysicalModeId { get; }
+    internal long? PhysicalCapacityBytes { get; }
+    internal TopologySelection? PhysicalTopology { get; }
 
     /// <summary>Candidate image map that scoped this metadata structure.</summary>
     public string MapId { get; }

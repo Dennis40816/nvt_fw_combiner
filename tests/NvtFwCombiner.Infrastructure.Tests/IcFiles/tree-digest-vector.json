@@ -1,0 +1,11 @@
+{
+  "LoaderSemanticVersion": "1",
+  "Hashes": {
+    "parts/\ud800\udc00.yaml": "2222222222222222222222222222222222222222222222222222222222222222",
+    "parts/z.yaml": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "parts/\ue000.yaml": "1111111111111111111111111111111111111111111111111111111111111111",
+    "parts/a.yaml": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "PayloadByteCount": 319,
+  "Digest": "378beea34aca659c0b8b3e43181eca50f7256324f0df5c29d354a76c16c459e8"
+}

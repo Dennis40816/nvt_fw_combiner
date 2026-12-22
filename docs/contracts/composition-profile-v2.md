@@ -76,6 +76,15 @@ direct normalizer calls do not form a supported intake path.
 
 ### Source envelope in schema 2.16
 
+This section defines the legacy profile-JSON contract. The 1.3.0 IC-source
+absolute/replace plans and interim NT51951 256k exclusive plan in [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md)
+use the existing Domain executor with separate captured-source and output
+extents; they do not extend schema 2.16 or authorize changing legacy profile
+JSON. The existing `length.inputs: longest` token sets output to the longest
+captured DP or TP file, and the selected whole-file 256k LDC may extend it
+further. The initializer and whole-input endpoints require IC-source schema/declaration admission and publication identity evidence before
+route adoption. Existing schema 2.16 source envelopes remain DP-bound below.
+
 `sourceEnvelopeBinding` is an opt-in resolved-map Merge declaration for one unnormalized DP
 input. It names the existing layout-template map, full-root region, DP source slot, absent-source
 policy, standard outer lengths, and an unexpected-length warning code. The output-image space
@@ -116,7 +125,7 @@ In schema 2.16, `ab-merge` may retain its existing static A/B naming block witho
 The compiler admits exactly one full DP source view, one full output target view, and the
 first `copy-range` seed over `[0,L)`; every later final-output write must stay inside one
 canonical TP-owned region. It rejects any mandatory read or write outside `L`, including TP
-overlay coverage, without fabricating missing customer information. A display-only
+TP replace coverage, without fabricating missing customer information. A display-only
 customer-information region may be clipped to `L`; Memory Layout projects an opaque preserved
 DP tail when `L` exceeds the template without presenting that tail as a canonical map region.
 No processor staging range, firmware byte rule, built-in profile, serialized report, or support
@@ -129,8 +138,11 @@ profiles omit `icNumberInputMode`; `Replace` profiles must declare exactly one o
 `single-selector`, `cascade-selector`, or `numeric-selector`. This is profile execution authority,
 not an experience, UI, or member-id inference. The
 `V2PlanCompiled` eligibility remains non-executable except for the closed request-scoped candidate
-contexts in ADR 0019 and ADR 0020. The separate `V2RuntimeExecutable` eligibility is minted only by
-the Profiles compiler for the closed blank-output Merge, structural reference-clone Replace, or structurally
+contexts in ADR 0019 and ADR 0020. Under ADR 0020, `InputInspectionOnly` restricts a checked CtrlRAM
+plan to input inspection when unreadable selected replacements use profile-declared `RequiredLength`
+and no other validation issue exists; it is fingerprint-bound, forbids execution and naming admission,
+and requires a new compilation with real lengths after repair. The separate `V2RuntimeExecutable`
+eligibility is minted only by the Profiles compiler for the closed blank-output Merge, structural reference-clone Replace, or structurally
 safe runtime-reference Replace subset when
 promotion is exactly `supported`, blockers are empty, every input space is immutable with its closed
 singleton or per-binding instance policy, and output naming is one of: a token-free legacy-schema
@@ -258,18 +270,18 @@ only inside the processor staging directory. The selected Combiner command plan 
 declared artifact, cannot refer to an undeclared artifact, and the adapter rejects any artifact mutation.
 The 2.2 schema keeps that closed artifact-binding contract and adds the exact external-tool-manifest
 binding identifier grammar only for `legacy-combiner-v1.toolBindingId`, permitting a version suffix such
-as `legacy-combiner-1.13.0`. Every profile, view, stage, artifact, and invocation-profile identifier remains
+as `legacy-combiner-1.14.0`. Every profile, view, stage, artifact, and invocation-profile identifier remains
 a canonical lowercase hyphenated id. Schema 2.0 and 2.1 retain the canonical identifier grammar for this
 field when normalized directly. The 2.3 schema preserves the 2.2 Combiner binding grammar and adds
 `runtime-request` capacity only to an `output-image`; `work-buffer` capacity remains `resolved-map` or
-`fixed`. This token is reserved for the General Merge logical-output route in
+`fixed`. This token is reserved for the Customized Merge logical-output route in
 [ADR 0019](../adr/0019-general-merge-logical-output-v2.md). Current map-bound lowering rejects it with a
 stable unsupported-declaration issue, so 2.0 through 2.2 and all resolved-map runtime semantics remain
 unchanged until that separate route is implemented and promoted.
 
 Schema 2.4 adds an explicit `compilationContext`. Existing `resolved-map` declarations retain their
 exact `mapBinding`; `logical-output` declarations bind an exact family and member allowlist without
-claiming a physical image map. Logical output is restricted to declarative General Merge: one
+claiming a physical image map. Logical output is restricted to declarative Customized Merge: one
 per-binding auxiliary input template, one zero-filled runtime-request output, and no physical views,
 regions, metadata, validations, processors, or profile-owned byte operations.
 
@@ -279,17 +291,17 @@ bound family snapshot; generic lowercase IDs cannot represent firmware-family me
 2.4 schema snapshots remain immutable and retain their original identifier grammar.
 
 Schema 2.6 adds the map-bound `runtime-reference-replace` context from
-[ADR 0020](../adr/0020-v2-runtime-reference-replace.md). Its original shape is restricted to declarative General
-Replace: one exact singleton reference image, one unnormalized per-binding auxiliary source, a
+[ADR 0020](../adr/0020-v2-runtime-reference-replace.md). The original declarative candidate used
+one exact singleton reference image, one unnormalized per-binding auxiliary source, a
 runtime-capacity output cloned from the reference, declared physical region access, and no static
 views, metadata, operations, validations, or processors. The typed runtime request supplies only
 concrete immutable binding ids, their declared profile slot ids, exact binding lengths, and explicit
 mappings. Only the unique singleton `reference-image` binding selects map capacity; auxiliary bindings
 never select a map, and zero or multiple exact-capacity map candidates reject the request. The request
 has no caller-selected capacity override, and every compiled binding id must match the Application
-binding identity retained in reports and preview approval. This context remains candidate-only until
-its runtime routing and firmware evidence gates are closed; ADR 0055 records closure for the exact
-owner-approved CtrlRAM routes while General Replace remains independently gated.
+binding identity retained in reports and preview approval. The original candidate has been retired.
+Only CtrlRAM Replace uses this context. ADR 0055 records closure for the exact
+owner-approved CtrlRAM routes.
 
 Schema 2.7 retains every 2.6 declaration and permits a `legacy-combiner-v1` stage to declare zero
 `stagedArtifactBindings` when it uses only `stagedSourceBindings`. This does not grant an implicit
@@ -341,7 +353,7 @@ request omits the declared stage. One or many TP-touching mappings append the st
 all mappings; TP authoring without that closed stage fails. Processor allowed-write views have separate
 processor authority: they must be declared in the profile and permitted by the canonical physical map,
 but a `hidden` or `read-only` authoring rule remains denied to the user. This permits reviewed Header/CRC
-writes without exposing those ranges as General Replace mapping targets. Schema 2.9 adds compilation
+writes without exposing those ranges as user mapping targets. Schema 2.9 adds compilation
 authority only; it does not register a UI/CLI route, promote support, or replace Legacy Combiner golden
 and firmware-owner review.
 
@@ -454,12 +466,13 @@ typed normal output naming authority:
   admit a typed renderer that can lower only as deferred;
 - `output.tokenRequirements` exactly matches `requiredTokenIds` and declares
   one closed source plus one `block` or `use-placeholder` policy per token;
-- the closed sources are `compiled-ic`, `run-date-utc`, `dpcmi-version`, and
-  `firmware-config-tp-version`;
+- the closed serialized sources are `compiled-ic`, `run-date-utc`, `dpcmi-version`, and
+  `firmware-config-tp-version`; `run-date-utc` is retained as a compatibility
+  identifier and now renders the runtime computer local date (ADR 0034 amendment);
 - metadata-backed sources require one exact `metadataBindingId`. That binding
   must declare purpose `output-naming` and resolve the canonical `dpcmi` or
   `firmware-config-general-parameters` structure owned by the selected source;
-- the normal FlashCode contract requires IC, UTC date, DPCMI version, and
+- the normal FlashCode contract requires IC, local date, DPCMI version, and
   FirmwareConfig TP version. The TP-firmware contract omits DPCMI by rule;
 - both metadata version tokens use the exact compiled `xxxx` placeholder when
   their accepted value is unavailable, while IC and date block when missing;
@@ -564,6 +577,32 @@ requires the `reject` invalid-character policy. Older schema snapshots may
 retain `replace-underscore` only as non-executable legacy policy; schema 2.15
 rejects it. Output names still follow `output.fileNameTemplate`.
 
+One exception exists for an unverified candidate (ADR 0084, amendment
+2026-10-14): an `executable-candidate` profile that still has a `golden`
+blocker and whose renderer is `normal-flashcode-v1` or `tp-firmware-v1`. For
+that profile, Application inserts `_UNVERIFIED` before `.bin` in the automatic
+name and rejects a custom filename, even when `allowOverride` is true. The
+run report records the token `verification=unverified`. Static, AB Code and
+logical-output names are unchanged. A static-name candidate declares its marked
+name and `allowOverride: false` in profile data.
+
+### Local date authority — 2026-11-30
+
+ADR 0034 records the owner decisions at 2026-11-27 14:34 and 2026-11-30
+08:56, corrected at 08:57 to the runtime computer's local time. Capture one
+UTC instant, convert it through the injected clock port, and reuse its local
+calendar for Standard Merge, AB Merge, General date tokens, the bundle folder
+and any footer calendar fields. Infrastructure alone obtains the system local
+zone. Tests inject their zones; no workstation zone is a test dependency.
+IC `run-date-local` lowers to the existing `RunDateUtc` compatibility identifier;
+old built-in JSON is unchanged pending its removal in the delete PR. The shared
+Application date-token renderer owns the compatibility behavior.
+Between local midnight and the UTC date rollover, the name shows the local
+date. The invariant `yyyyMMdd` format and firmware bytes are unchanged; reports
+retain UTC instants. Date-free templates stay date-free. A footer builder
+accepts the same captured local calendar without reading a clock or changing
+its byte contract; this naming amendment does not enable footer execution.
+
 ## Metadata and validation
 
 Metadata bindings attach canonical family structures to named input/output spaces. They support
@@ -594,6 +633,9 @@ relocation primitive: fixed width and byte order, unsigned source value, a
 checked signed addend declared either as an integer or the schema-2.14
 `region-instance-delta`, optional expected-before value, and
 reject-on-overflow. It is not an expression language.
+
+The plan model also has `exclusive-merge`
+([ADR 0089](../adr/0089-exclusive-merge-step.md)). A composition profile cannot declare it.
 
 Processor parameters are a closed union. `crc-worker-v1` references a registered calculation set and
 is fixed to `calculate`, checksum purpose, and zero write views; it may verify existing integrity but

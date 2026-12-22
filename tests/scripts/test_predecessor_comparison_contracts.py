@@ -1,9 +1,10 @@
 """Semantic contract tests for the rolling predecessor comparison.
 
-The tests read only JSON: the predecessor-comparison contract and ledger, the
+The tests read canonical contracts and JSON: the predecessor-comparison contract and ledger, the
 report schema, the active capability policy and canonical Golden manifest with
-their case manifests, the ADR 0057 plan, and the plan's pinned policy and
-manifest from Git objects. They never read firmware payloads.
+their case manifests, the ADR 0057 plan, and, from Git objects, the plan's
+pinned policy and manifest and the declared baseline's ledger. They never
+read firmware payloads.
 
 Schema validity, including every conditional relation of the in-effect report
 and declaration schemas, is tested with the repository's Draft 2020-12 engine
@@ -19,6 +20,7 @@ rule, including declaration reproduction.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import unittest
@@ -26,13 +28,19 @@ from typing import Any
 
 from scripts import predecessor_validation as validation
 from scripts import predecessor_report_reader as reader
+from scripts import predecessor_rolling as rolling
 from tests.scripts.v0916_parity_test_support import MODULE, ROOT
+
+from scripts.testdata_paths import resolve_testdata_root
 
 CONTRACTS = ROOT / "docs" / "contracts"
 PLAN_PATH = CONTRACTS / "v0916-parity-certification-v1.json"
 POLICY_PATH = CONTRACTS / "canonical-capability-policy-v1.json"
-MANIFEST_PATH = ROOT / "testdata" / "golden" / "canonical" / "manifest.json"
+MANIFEST_PATH = resolve_testdata_root() / "golden" / "canonical" / "manifest.json"
 CANDIDATE_EXECUTOR_PATH = CONTRACTS / "v100-candidate-source-executor-v1.json"
+PLAN_FINGERPRINT_BASELINE_PATH = (
+    ROOT / "tests" / "NvtFwCombiner.Bootstrap.Tests" / "IcFiles" / "IcPublishedPlanFingerprintBaseline.json"
+)
 UNIVERSE_PUBLICATION = {"supported", "candidate"}
 SEED_RENAMES = {
     ("NT51950", "ab-merge", "1-ic", "nt51950-ab-merge-512k"): (
@@ -44,6 +52,10 @@ SEED_RENAMES = {
 }
 DECISION_64_CASES = {"nt51950-ab-hiway-d82t80", "nt51950-ab-osd-d03t02-20260924"}
 SUCCESSOR_ROUTE = "route-7-nt51950-8-ab-merge-9-2-plus-ic-23-nt51950-ab-cascade-maps"
+SUPERSEDED_DEBT_ROUTE = "route-7-nt51950-8-ab-merge-9-2-plus-ic-22-nt51950-ab-merge-1024k"
+# The release the committed ledger and its declaration cover, and that release's predecessor baseline.
+DECLARED_RELEASE = "1.3.0"
+DECLARED_BASELINE = {"tag": "v1.2.1", "tagObject": "2a638546a072910a9ae94e2686e9231b155c0c90"}
 
 
 def load_json(path) -> Any:
@@ -67,6 +79,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.contract = load_json(CONTRACTS / "predecessor-comparison-v1.json")
         cls.ledger = load_json(CONTRACTS / "predecessor-comparison-scenarios-v1.json")
+        cls.declaration = load_json(ROOT / cls.contract["interfaces"]["declarationDirectory"] / f"{DECLARED_RELEASE}.json")
         cls.report_schema = load_json(CONTRACTS / "predecessor-comparison-report-v1.schema.json")
         cls.plan = load_json(PLAN_PATH)
         cls.policy = load_json(POLICY_PATH)
@@ -78,7 +91,7 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         cls.evidence = {row["routeId"]: row for row in cls.manifest["routeEvidence"]}
         cls.cases = {row["caseId"]: row for row in cls.manifest["cases"]}
         cls.case_manifests = {
-            case_id: load_json(ROOT / "testdata" / "golden" / "canonical" / row["manifestPath"])
+            case_id: load_json(resolve_testdata_root() / "golden" / "canonical" / row["manifestPath"])
             for case_id, row in cls.cases.items()
         }
         cls.universe = {
@@ -160,16 +173,32 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         self.assertEqual(candidate["runtimeClosure"]["root"], executor["runtimeClosureRoot"])
         self.assertEqual(sorted(candidate["source"]["authorityTrees"]), executor["authorityTrees"])
         self.assertTrue(all(item["path"].endswith("/packages.lock.json") for item in candidate["lockFiles"]))
-        self.assertEqual("pending-executor-record", executor["compilerHost"]["status"])
+        self.assertEqual("in-effect", executor["compilerHost"]["status"])
 
     def test_per_side_safety_names_the_shared_owners(self) -> None:
         safety = self.contract["perSideSafety"]
-        self.assertEqual("scripts/v0916_parity_certification.py", safety["owner"])
+        owners = {"scripts/v0916_parity_certification.py": MODULE,
+                  "scripts/predecessor_validation.py": validation}
+        self.assertEqual(list(owners), safety["owner"])
         self.assertIn("validate_report_projection_against_compiled_authority", safety["checks"])
         for name in safety["checks"]:
             with self.subTest(check=name):
-                self.assertTrue(callable(getattr(MODULE, name, None)))
+                owner = validation if name in ("_executed_command_failures", "_processor_write_audit_failures") else MODULE
+                self.assertTrue(callable(getattr(owner, name, None)))
+        self.assertIn("_executed_command_failures", safety["checks"])
+        self.assertIn("_processor_write_audit_failures", safety["checks"])
         self.assertFalse(safety["readerMayRelaxChecks"])
+        rules = safety["writtenReportRules"]
+        self.assertEqual(sorted(validation.WORK_ADDRESS_SPACES), rules["workAddressSpaces"])
+        self.assertEqual(sorted(validation.V0916_WORK_ADDRESS_SPACES), rules["v0916ExecutorWorkAddressSpaces"])
+        self.assertEqual(validation.OUTPUT_ADDRESS_SPACE, rules["processorWriteAudit"]["addressSpace"])
+        self.assertIs(False, rules["processorWriteAudit"]["contentPreviewsRead"])
+        schema = load_json(CONTRACTS / "predecessor-comparison-v1.schema.json")
+        for member in ("owner", "checks"):
+            self.assertEqual(safety[member], schema["properties"]["perSideSafety"]["properties"][member]["const"])
+        self.assertEqual(rules, schema["properties"]["perSideSafety"]["properties"]["writtenReportRules"]["const"])
+        self.assertEqual(self.contract["typedRejection"]["skippedOperations"],
+                         schema["properties"]["typedRejection"]["properties"]["skippedOperations"]["const"])
         for name in ("declarationSchema", "reportSchema", "reportReader"):
             self.assertEqual("in-effect", self.contract["interfaces"][name]["status"])
         self.assertEqual(sorted(reader.READER_VERSIONS.values()), self.contract["interfaces"]["reportReader"]["readerVersions"])
@@ -182,10 +211,38 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         declaration_schema = load_json(CONTRACTS / "predecessor-comparison-declaration-v1.schema.json")
         self.assertEqual(self.contract["typedRejection"]["processFailureIssueCodes"], declaration_schema["$defs"]["processFailureIssueCode"]["enum"])
 
-    def test_reader_activation_leaves_formal_execution_records_pending(self) -> None:
-        self.assertEqual("pending-executor-record", self.contract["executor"]["compilerHost"]["status"])
+    def test_decision_278_contract_does_not_reclassify_saved_invalid_results(self) -> None:
+        contract = (CONTRACTS / "predecessor-comparison-v1.md").read_text(encoding="utf-8")
+        decision = contract.split("**Owner decision 278 (2026-10-03):", 1)[1].split("\n\n", 1)[0]
+        for member in ("ab-combiner-work", "[262144, 524288)", "v0.9.16", "273"):
+            self.assertIn(member, decision)
+        self.assertIn('report_version="v0916"', decision)
+        self.assertIn("Later writes", decision)
+
+        report = load_json(ROOT / "tests/scripts/fixtures/predecessor-comparison/v0916-consistent.json")
+        route = next(row for row in report["routes"] if row["result"] == "consistent")
+        route.update(result="invalid", failureCode="PREDECESSOR_REPORT_INVALID")
+        report["result"] = "invalid"
+        report["summary"] = validation.v0916_summary([row["result"] for row in report["routes"]])
+        report["failures"] = [{"code": "PREDECESSOR_REPORT_INVALID", "subject": route["planRouteId"],
+                               "detail": "saved audit refusal"}]
+        report["deterministicSha256"] = validation.deterministic_report_sha256(report)
+        saved = copy.deepcopy(report)
+        projected = reader.render_owner_list(report)
+        self.assertIn("result: invalid.", projected)
+        self.assertIn("PREDECESSOR_REPORT_INVALID", projected)
+        self.assertEqual(saved, report)
+
+        reclassified = copy.deepcopy(saved)
+        reclassified["result"] = "consistent"
+        reclassified["deterministicSha256"] = validation.deterministic_report_sha256(reclassified)
+        with self.assertRaises(reader.ReportReaderError):
+            reader.render_owner_list(reclassified)
+
+    def test_all_execution_interfaces_are_in_effect(self) -> None:
+        self.assertEqual("in-effect", self.contract["executor"]["compilerHost"]["status"])
         amendment = load_json(CONTRACTS / "v0916-parity-1x-amendment-v1.json")
-        self.assertEqual("pending-executor-record", amendment["baselineExecutor"]["status"])
+        self.assertEqual("in-effect", amendment["baselineExecutor"]["status"])
         pending = next(row for row in self.contract["failureCodes"] if row["code"] == "PREDECESSOR_CONTRACT_PENDING")
         self.assertIn("compiler-host pinning", pending["meaning"])
         self.assertIn("v0.9.16 baseline executor", pending["meaning"])
@@ -341,19 +398,99 @@ class PredecessorComparisonContractTests(unittest.TestCase):
         covered = {row["routeId"] for row in self.ledger["scenarios"]}
         debt = set(self.ledger["debtSet"]["routeIds"])
         pending = set(self.ledger["pendingAcceptedGaps"]["routeIds"])
-        self.assertEqual(74, len(self.universe))
+        accepted = {row["routeId"] for row in self.ledger["acceptedGaps"]}
+        # The debt set is historical: it keeps the ids of the superseded route and of the route that owner
+        # decision Q291 removed. The retirement itself is recorded in the plan fingerprint baseline.
+        retired = {row["RouteId"] for row in load_json(PLAN_FINGERPRINT_BASELINE_PATH)["retired"]
+                   if row["Approval"].startswith("Owner decision Q291 ")}
+        self.assertEqual(1, len(retired))
+        self.assertTrue(retired.isdisjoint(route["routeId"] for route in self.policy["routes"]))
+        self.assertEqual(retired | {SUPERSEDED_DEBT_ROUTE}, debt - self.universe)
+        self.assertEqual(85, len(self.universe))
         self.assertEqual(37, len(covered))
-        self.assertEqual(26, len(debt & self.universe))
-        self.assertEqual([], self.ledger["acceptedGaps"])
-        self.assertEqual(11, len(pending))
+        self.assertEqual(25, len(debt & self.universe))
+        self.assertEqual(23, len(accepted))
+        self.assertEqual(set(), pending)
+        self.assertEqual({DECLARED_RELEASE}, {row["approvedInVersion"] for row in self.ledger["acceptedGaps"]})
+        self.assertEqual([], validation.accepted_gap_scope_failures(self.ledger, DECLARED_RELEASE))
+        self.assertEqual(
+            {route for route in accepted if route.startswith("route-7-nt51925-")},
+            {row["routeId"] for row in self.ledger["acceptedGaps"]
+             if row["declarationEntryId"] == f"RP-{DECLARED_RELEASE}-02"})
+        self.assertEqual(
+            {route for route in accepted if route.startswith("route-9-nt51928bt-")},
+            {row["routeId"] for row in self.ledger["acceptedGaps"]
+             if row["declarationEntryId"] == f"RP-{DECLARED_RELEASE}-03"})
+        self.assertEqual({f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02", f"RP-{DECLARED_RELEASE}-03"},
+                         {row["declarationEntryId"] for row in self.ledger["acceptedGaps"]})
         self.assertEqual("awaiting-owner-approval", self.ledger["pendingAcceptedGaps"]["status"])
+
+    def test_declaration_binds_this_ledger_and_its_accepted_gaps(self) -> None:
+        declaration = self.declaration
+        ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
+        self.assertEqual(hashlib.sha256(ledger_bytes).hexdigest(), declaration["ledgerSha256"])
+        self.assertEqual((DECLARED_RELEASE, DECLARED_BASELINE), (declaration["candidateVersion"], declaration["baseline"]))
+        entries = [row for row in declaration["entries"] if row["kind"] == "accepted-gap"]
+        self.assertEqual([f"RP-{DECLARED_RELEASE}-01", f"RP-{DECLARED_RELEASE}-02", f"RP-{DECLARED_RELEASE}-03"],
+                         [entry["id"] for entry in entries])
+        notes = validation.render_release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), DECLARED_RELEASE)
+        for entry in entries:
+            with self.subTest(entry=entry["id"]):
+                gaps = [row for row in self.ledger["acceptedGaps"] if row["declarationEntryId"] == entry["id"]]
+                self.assertEqual([], entry["scenarioIds"])
+                self.assertEqual(sorted(entry["routeIds"]), sorted(row["routeId"] for row in gaps))
+                self.assertEqual(len(entry["routeIds"]), len(set(entry["routeIds"])))
+                self.assertEqual([entry["approval"]], [dict(approval) for approval in {
+                    tuple(sorted(row["approval"].items())) for row in gaps}])
+                self.assertRegex(notes, rf"(?<![0-9A-Za-z.-]){entry['id'].replace('.', r'\.')}(?![0-9])")
+
+    def test_declaration_passes_the_semantic_validator(self) -> None:
+        ledger_bytes = (CONTRACTS / "predecessor-comparison-scenarios-v1.json").read_bytes()
+        failures = validation.declaration_failures(
+            self.declaration, ledger=self.ledger, ledger_sha256=hashlib.sha256(ledger_bytes).hexdigest(),
+            candidate_version=DECLARED_RELEASE, baseline_tag=DECLARED_BASELINE["tag"],
+            baseline_tag_object=DECLARED_BASELINE["tagObject"],
+            changelog=(ROOT / "CHANGELOG.md").read_text(encoding="utf-8"),
+        )
+        self.assertEqual([], failures)
+
+    def test_every_change_since_the_baseline_is_declared(self) -> None:
+        # The formal run reads the baseline tag's ledger; an all-equal run leaves only the coverage changes.
+        baseline_ledger = git_json(DECLARED_BASELINE["tagObject"], rolling.LEDGER)
+
+        def failures(ledger: dict[str, Any]) -> list[validation.Failure]:
+            report = {
+                "scenarios": [{"scenarioId": row["scenarioId"], "outcome": "equal", "declarationEntryId": None}
+                              for row in ledger["scenarios"]],
+                "coverage": validation.rolling_coverage(ledger, baseline_ledger, self.policy, self.manifest, self.declaration),
+            }
+            return validation.declared_change_failures(report, self.declaration, {}, ledger=ledger,
+                                                       baseline_ledger=baseline_ledger, candidate_version=DECLARED_RELEASE)
+
+        self.assertEqual([], failures(self.ledger))
+        # The negative case needs a scenario whose revision is unchanged and undeclared, so that a
+        # later legitimate, declared revision change of one scenario cannot turn this case green.
+        declared_revisions = {
+            scenario_id
+            for entry in self.declaration["entries"] if entry["kind"] == "input-revision"
+            for scenario_id in entry["scenarioIds"]
+        }
+        baseline_revisions = {row["scenarioId"]: row["inputRevision"] for row in baseline_ledger["scenarios"]}
+        revised = copy.deepcopy(self.ledger)
+        scenario = next((row for row in revised["scenarios"]
+                         if row["scenarioId"] not in declared_revisions
+                         and baseline_revisions.get(row["scenarioId"]) == row["inputRevision"]), None)
+        self.assertIsNotNone(scenario, "no scenario keeps its baseline revision without a declaration")
+        scenario["inputRevision"] += 1
+        self.assertEqual([("PREDECESSOR_UNDECLARED_CHANGE", scenario["scenarioId"])],
+                         [(failure.code, failure.subject) for failure in failures(revised)])
 
     def test_debt_exemption_is_not_inherited_by_successor_routes(self) -> None:
         debt = set(self.ledger["debtSet"]["routeIds"])
-        pending = set(self.ledger["pendingAcceptedGaps"]["routeIds"])
+        accepted = {row["routeId"] for row in self.ledger["acceptedGaps"]}
         self.assertNotIn(SUCCESSOR_ROUTE, debt)
-        self.assertIn(SUCCESSOR_ROUTE, pending)
-        self.assertNotIn("route-7-nt51950-8-ab-merge-9-2-plus-ic-22-nt51950-ab-merge-1024k", self.universe)
+        self.assertIn(SUCCESSOR_ROUTE, accepted)
+        self.assertNotIn(SUPERSEDED_DEBT_ROUTE, self.universe)
 
     def test_a_dropped_scenario_cannot_become_silently_uncovered(self) -> None:
         by_binding = {row["binding"]: row for row in self.ledger["scenarios"]}
@@ -366,27 +503,28 @@ class PredecessorComparisonContractTests(unittest.TestCase):
                 if gap:
                     ledger[gap]["routeIds"].append(dropped["routeId"])
                 self.assertNotEqual([], validation.coverage_failures(ledger, universe=self.universe, evidence=self.evidence))
+        # The NT51950 `1 IC` AB route has no route evidence, so its three scenarios are case bound.
+        case_route = "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps"
         ledger = copy.deepcopy(self.ledger)
-        (dropped,) = [
-            row
-            for row in ledger["scenarios"]
-            if row["scenarioId"] == "NT51929:ab-merge:selector-free:nt51929-ab-merge-512k:nt51929-ab-t05-d06"
-        ]
-        ledger["scenarios"].remove(dropped)
+        dropped_rows = [row for row in ledger["scenarios"] if row["routeId"] == case_route]
+        self.assertEqual(3, len(dropped_rows))
+        self.assertEqual({"case"}, {row["binding"] for row in dropped_rows})
+        ledger["scenarios"] = [row for row in ledger["scenarios"] if row["routeId"] != case_route]
         with self.subTest(dropped="case", case="unlisted"):
             self.assertNotEqual([], validation.coverage_failures(ledger, universe=self.universe, evidence=self.evidence))
         # A case scenario may only turn into a pending gap, which blocks every
         # report of record until an approved, declared disposition replaces it.
-        ledger["pendingAcceptedGaps"]["routeIds"].append(dropped["routeId"])
+        ledger["pendingAcceptedGaps"]["routeIds"].append(case_route)
         with self.subTest(dropped="case", case="listed-as-pending"):
             self.assertEqual([], validation.coverage_failures(ledger, universe=self.universe, evidence=self.evidence))
             self.assertNotEqual([], validation.report_of_record_blockers(ledger))
 
     def test_pending_gap_approvals_block_every_report_of_record(self) -> None:
-        self.assertEqual(11, len(validation.report_of_record_blockers(self.ledger)))
-        approved = copy.deepcopy(self.ledger)
-        approved["pendingAcceptedGaps"]["routeIds"] = []
-        self.assertEqual([], validation.report_of_record_blockers(approved))
+        self.assertEqual([], validation.report_of_record_blockers(self.ledger))
+        unapproved = copy.deepcopy(self.ledger)
+        unapproved["pendingAcceptedGaps"]["routeIds"] = [row["routeId"] for row in unapproved["acceptedGaps"]]
+        unapproved["acceptedGaps"] = []
+        self.assertEqual(23, len(validation.report_of_record_blockers(unapproved)))
 
 
 if __name__ == "__main__":

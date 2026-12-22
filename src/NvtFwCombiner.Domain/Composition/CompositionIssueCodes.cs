@@ -3,6 +3,18 @@ namespace NvtFwCombiner.Domain.Composition;
 /// <summary>Stable issue codes emitted by the shared composition engine.</summary>
 public static class CompositionIssueCodes
 {
+    /// <summary>A footer execution has no captured run instant.</summary>
+    public const string ExecutionVendorFooterTimestampRequired = "execution.vendor-footer.timestamp-required";
+
+    /// <summary>The declared footer calculator refused execution.</summary>
+    public const string ExecutionVendorFooterFailed = "execution.vendor-footer.failed";
+
+    /// <summary>Equal non-empty exclusive merge contributors produce usable output with a warning.</summary>
+    public const string ExecutionExclusiveMergeEqualValues = "execution.exclusive-merge.equal-values";
+
+    /// <summary>Placed slots contribute different non-0xFF values to the same target address.</summary>
+    public const string ExecutionExclusiveMergeOverlap = "execution.exclusive-merge.overlap";
+
     /// <summary>Required immutable input bytes are missing.</summary>
     public const string InputAddressSpaceMissing = "input.address-space.missing";
 
@@ -44,4 +56,11 @@ public static class CompositionIssueCodes
 
     /// <summary>A scalar transform result did not fit the declared unsigned width.</summary>
     public const string ExecutionScalarTransformOverflow = "execution.scalar-transform.overflow";
+
+    internal const string BankReferenceInvalid = "input.bank-reference.invalid";
+    internal const string CommonFwVersionRequired = "profile.v2.compile.common-fw-version-required";
+    internal const string CommonFwVersionBelowMinimum = "profile.v2.compile.common-fw-version-below-minimum";
+
+    /// <summary>The requested map selection is invalid for the declared compilation.</summary>
+    public const string MapSelectionInvalid = "profile.v2.compile.map-selection-invalid";
 }

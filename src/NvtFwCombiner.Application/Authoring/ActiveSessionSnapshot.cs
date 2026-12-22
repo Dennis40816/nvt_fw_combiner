@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -130,22 +131,26 @@ public sealed class ActiveSessionSnapshot
     /// <summary>Current compiler-owned picker readiness for this exact authoring revision.</summary>
     public IReadOnlyList<InputSelectionMemberReadiness> InputSelectionReadiness { get; }
 
+    /// <summary>The INX footer recognized on the accepted Base, or null when the Base has none.</summary>
+    public VendorFooterIntent? ReferenceFooter => InputSlotStatuses
+        .SingleOrDefault(static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase)?.Inspection?.ReferenceFooter;
+
     /// <summary>Canonical metadata inspection published with this exact input batch.</summary>
     public MetadataInspectionSnapshot? MetadataInspection { get; }
 
     /// <summary>True when every current slot has terminal accepted health under this exact compilation.</summary>
-    public bool HasCurrentInputInspection
+    public bool HasCurrentInputInspection => CurrentInputCapability is not null;
+
+    internal ResolvedCapability? CurrentInputCapability
     {
         get
         {
-            if (CompilationFingerprint is not { } fingerprint ||
-                !DerivedPublications.Any(publication =>
-                    publication.Kind == AuthoringDerivedResultKind.Inspection &&
-                    StringComparer.Ordinal.Equals(publication.CompilationFingerprint, fingerprint)))
+            if (GetAcceptedCapability(AuthoringDerivedResultKind.Inspection) is not { } capability)
             {
-                return false;
+                return null;
             }
 
+            string fingerprint = capability.CompiledComposition.CompilationFingerprint;
             AuthoringSlotState[] inspectionSlots =
             [
                 .. Slots.Where(IsRequiredOrSelectedInput),
@@ -156,14 +161,24 @@ public sealed class ActiveSessionSnapshot
                 InputSlotStatuses.Count == inspectionSlots.Length && InputSlotStatuses.All(status =>
                     status.IsTerminal &&
                     status.AcceptedByteArray is not null &&
-                    StringComparer.Ordinal.Equals(status.CompilationFingerprint, fingerprint));
+                    StringComparer.Ordinal.Equals(status.CompilationFingerprint, fingerprint))
+                ? capability
+                : null;
         }
     }
+
+    internal ResolvedCapability? MatchingCapability =>
+        ExactCapability is { } capability &&
+        capability.Identity.WorkflowId == WorkflowId && capability.Identity.RouteId == SelectedRouteId &&
+        capability.ResolutionToken == ResolutionToken && capability.CapabilityFingerprint == CapabilityFingerprint &&
+        capability.CompiledComposition.CompilationFingerprint == CompilationFingerprint
+            ? capability
+            : null;
 
     /// <summary>Returns the exact capability only after the requested result is current.</summary>
     public ResolvedCapability? GetAcceptedCapability(AuthoringDerivedResultKind kind)
     {
-        return ExactCapability is { } capability &&
+        return MatchingCapability is { } capability &&
             DerivedPublications.Any(publication =>
                 publication.Kind == kind &&
                 StringComparer.Ordinal.Equals(

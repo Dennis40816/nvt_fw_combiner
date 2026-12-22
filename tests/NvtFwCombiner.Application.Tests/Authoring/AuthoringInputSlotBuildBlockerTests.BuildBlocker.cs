@@ -19,7 +19,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         Assert.True(session.Activate(
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability)).Succeeded);
 
-        CapabilityActionBlocker? blocker = ActiveSessionBuildBlockerResolver.Resolve(
+        CapabilityActionBlocker? blocker = CapabilityActionReadinessResolver.Resolve(
             session.CurrentSnapshot,
             ExperienceIds.StandardMerge);
 
@@ -43,20 +43,23 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             new CapabilityChildReadiness(SourceSlot, ResolvedChildReadiness.Ready),
         ];
 
-        CapabilityActionBlocker? missingRuntime =
-            CapabilityActionReadinessResolver.ResolvePrimaryBuildBlockerBeforeRuntimeRefresh(
+        CapabilityActionAvailability missingRuntimeAvailability =
+            CapabilityActionReadinessResolver.ResolveBuildAvailabilityBeforeRuntimeRefresh(
                 CapabilityAdmissionSnapshot.FromResolvedCapability(withDependency, revision),
                 readyInputs,
                 RuntimeDependencyReadinessRequest.FromResolvedCapability(
                     withDependency,
                     revision));
-        CapabilityActionBlocker? noRuntimeRequired =
-            CapabilityActionReadinessResolver.ResolvePrimaryBuildBlockerBeforeRuntimeRefresh(
+        CapabilityActionAvailability noRuntimeRequiredAvailability =
+            CapabilityActionReadinessResolver.ResolveBuildAvailabilityBeforeRuntimeRefresh(
                 CapabilityAdmissionSnapshot.FromResolvedCapability(withoutDependency, revision),
                 readyInputs,
                 RuntimeDependencyReadinessRequest.FromResolvedCapability(
                     withoutDependency,
                     revision));
+
+        CapabilityActionBlocker? missingRuntime = missingRuntimeAvailability.PrimaryBlocker;
+        CapabilityActionBlocker? noRuntimeRequired = noRuntimeRequiredAvailability.PrimaryBlocker;
 
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
@@ -66,15 +69,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             missingRuntime.NextAction);
         Assert.Null(noRuntimeRequired);
 
-        CapabilityActionAvailability missingRuntimeAvailability =
-            CapabilityActionReadinessResolver.ResolveBuildAvailabilityBeforeRuntimeRefresh(
-                CapabilityAdmissionSnapshot.FromResolvedCapability(withDependency, revision),
-                readyInputs,
-                RuntimeDependencyReadinessRequest.FromResolvedCapability(
-                    withDependency,
-                    revision));
-        Assert.Equal(missingRuntime, missingRuntimeAvailability.PrimaryBlocker);
-        _ = Assert.Single(missingRuntimeAvailability.Blockers);
+        Assert.Equal(missingRuntime, Assert.Single(missingRuntimeAvailability.Blockers));
     }
 
     /// <summary>A current canonical runtime observation is consumed instead of being recomputed.</summary>
@@ -112,7 +107,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 runtime,
                 currentRuntimeDependencyGeneration: 7);
 
-        CapabilityActionBlocker? blocker = ActiveSessionBuildBlockerResolver.Resolve(
+        CapabilityActionBlocker? blocker = CapabilityActionReadinessResolver.Resolve(
             snapshot,
             ExperienceIds.StandardMerge,
             readiness);
@@ -122,7 +117,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             Assert.IsType<CapabilityActionBlocker>(blocker).Code);
         Assert.Equal("crc-worker:nvt-crc-worker", blocker.SubjectId);
 
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             snapshot,
             ExperienceIds.StandardMerge,
             readiness);
@@ -165,7 +160,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 staleRuntime,
                 currentRuntimeDependencyGeneration: 1);
 
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             snapshot,
             ExperienceIds.StandardMerge,
             staleReadiness);
@@ -181,7 +176,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         Assert.Equal(CapabilityActionReadinessIssueCodes.InputPending, blocker.Code);
         Assert.Equal(SourceSlot, blocker.SubjectId);
         Assert.Equal(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 snapshot,
                 ExperienceIds.StandardMerge,
                 staleReadiness),
@@ -222,12 +217,12 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             inspection: null);
 
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(null, workflowId),
+            CapabilityActionReadinessResolver.Resolve(null, workflowId),
             CapabilityActionReadinessIssueCodes.InputPending,
             workflowId,
             "Select the required inputs before continuing.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Selected),
                     [blockingInspection]),
                 workflowId),
@@ -235,7 +230,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             SourceSlot,
             "Correct the selected input before continuing.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Selected),
                     [blockedStatus]),
                 workflowId),
@@ -243,7 +238,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             SourceSlot,
             "The selected input is invalid.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Selected),
                     [pendingStatus]),
                 workflowId),
@@ -251,28 +246,28 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             SourceSlot,
             "Load the prerequisite input.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Error)),
                 workflowId),
             CapabilityActionReadinessIssueCodes.InputBlocked,
             SourceSlot,
             "Correct the selected input before continuing.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Empty)),
                 workflowId),
             CapabilityActionReadinessIssueCodes.InputPending,
             SourceSlot,
             "Load the required input before continuing.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Checking)),
                 workflowId),
             CapabilityActionReadinessIssueCodes.InputPending,
             SourceSlot,
             "Wait for input verification to finish before continuing.");
         AssertBlocker(
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 PreCompilationSnapshot(route, revision, Slot(AuthoringSlotLifecycle.Verified)),
                 workflowId),
             CapabilityActionReadinessIssueCodes.InputPending,
@@ -311,7 +306,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                     "orphan", ResolvedChildReadiness.Blocked, "Correct orphan.")),
             ]);
 
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             snapshot,
             workflowId);
 
@@ -328,7 +323,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             ],
             availability.Blockers.Select(static blocker => blocker.Code));
         Assert.Equal(
-            ActiveSessionBuildBlockerResolver.Resolve(snapshot, workflowId),
+            CapabilityActionReadinessResolver.Resolve(snapshot, workflowId),
             availability.PrimaryBlocker);
     }
 
@@ -358,7 +353,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
     [Fact]
     public void NullSessionBuildAvailabilityKeepsExistingWorkflowPending()
     {
-        CapabilityActionAvailability availability = ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveBuildAvailability(
             session: null,
             ExperienceIds.StandardMerge);
 
@@ -366,8 +361,21 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
         Assert.Equal(CapabilityActionReadinessIssueCodes.InputPending, blocker.Code);
         Assert.Equal(ExperienceIds.StandardMerge, blocker.SubjectId);
         Assert.Equal(
-            ActiveSessionBuildBlockerResolver.Resolve(null, ExperienceIds.StandardMerge),
+            CapabilityActionReadinessResolver.Resolve(null, ExperienceIds.StandardMerge),
             availability.PrimaryBlocker);
+    }
+
+    /// <summary>No selected workflow is a selection blocker without an invented route identity.</summary>
+    [Fact]
+    public void UnselectedWorkflowBuildAvailabilityRequiresAvailableRouteSelection()
+    {
+        CapabilityActionAvailability availability = CapabilityActionReadinessResolver.ResolveWorkflowSelectionPending();
+        Assert.False(availability.IsAvailable);
+        CapabilityActionBlocker blocker = Assert.Single(availability.Blockers);
+        Assert.Equal(CapabilityActionReadinessIssueCodes.InputPending, blocker.Code);
+        Assert.Equal(CapabilityReadinessDimension.Input, blocker.Dimension);
+        Assert.Equal("workflow", blocker.SubjectId);
+        Assert.Equal(CapabilityReadinessNextAction.SelectAvailableRoute, blocker.NextAction);
     }
 
     /// <summary>Compiled sessions project each canonical slot state into shared action readiness.</summary>
@@ -405,7 +413,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
             Slot(lifecycle),
             [status]);
 
-        CapabilityActionBlocker? blocker = ActiveSessionBuildBlockerResolver.Resolve(
+        CapabilityActionBlocker? blocker = CapabilityActionReadinessResolver.Resolve(
             snapshot,
             ExperienceIds.StandardMerge);
 

@@ -3,12 +3,123 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Diagnostics;
 
 /// <summary>Protects the current-session diagnostic lifecycle from report/history coupling.</summary>
-public sealed class SystemInformationServiceTests
+public sealed partial class SystemInformationServiceTests
 {
+    /// <summary>Each diagnostic producer carries its original immutable cause and typed remedy into activity history.</summary>
+    [Theory]
+    [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, ExternalProcessorEnvironmentState.Current,
+        false, SystemDiagnosticCodes.CapabilityCatalogLastKnownGood, SystemDiagnosticNextAction.ReviewCatalogAndReload)]
+    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, ExternalProcessorEnvironmentState.Current,
+        false, SystemDiagnosticCodes.CapabilityCatalogUnavailable, SystemDiagnosticNextAction.ReviewCatalogAndReload)]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.LastKnownGood,
+        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh)]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.Unavailable,
+        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh)]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.Current,
+        true, SystemDiagnosticCodes.PrebuiltCatalogUnused, SystemDiagnosticNextAction.RepairPackageAndRestart)]
+    public void ActivatedDiagnosticCarriesItsCauseAndTypedNextAction(
+        CanonicalSupportMatrixCatalogState catalogState,
+        ExternalProcessorEnvironmentState externalState,
+        bool useJsonAdmission,
+        string expectedCode,
+        SystemDiagnosticNextAction expectedNextAction)
+    {
+        StubCatalog catalog = new(Result(catalogState,
+            catalogState == CanonicalSupportMatrixCatalogState.ColdStartBlocked ? null : Matrix()),
+            Result(CanonicalSupportMatrixCatalogState.Current, Matrix()));
+        StubExternalEnvironmentLoader environment = new(externalState);
+        StubAdmissionStatus admission = new()
+        {
+            Current = useJsonAdmission
+                ? new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
+                    BuiltInProfileAdmissionRejectionReason.Missing)
+                : null,
+        };
+        SystemInformationService service = new(
+            "test", catalog, catalog, environment, new StubRuntimeProbe(), new StubClock(),
+            admissionStatus: admission);
+
+        ActionableSystemDiagnostic diagnostic = Assert.Single(service.Current.ActiveDiagnostics);
+        SystemActivityEntry activated = Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticActivated);
+
+        Assert.Equal(expectedCode, diagnostic.Code);
+        Assert.Equal(expectedNextAction, diagnostic.NextAction);
+        ActionableSystemDiagnostic activityDiagnostic = Assert.IsType<ActionableSystemDiagnostic>(activated.Diagnostic);
+        Assert.Same(diagnostic, activityDiagnostic);
+        Assert.Equal(expectedCode, activityDiagnostic.Code);
+        Assert.Equal(expectedNextAction, activityDiagnostic.NextAction);
+        Assert.Equal(expectedCode, activated.SubjectId);
+        Assert.Null(activated.ContextId);
+        Assert.Equal(SystemActivityImportance.Important, activated.Importance);
+        Assert.Equal(SystemActivityCategory.Diagnostics, activated.Category);
+        Assert.Equal(SystemActivitySeverity.Warning, activated.Severity);
+        Assert.Same(diagnostic, Assert.Single(service.CreateBundle().Activities,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticActivated).Diagnostic);
+
+        _ = service.Refresh(reloadCatalog: false, TestContext.Current.CancellationToken);
+
+        Assert.Same(activated, Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticActivated));
+        Assert.Same(diagnostic, activated.Diagnostic);
+        ActionableSystemDiagnostic previousDiagnostic = Assert.Single(service.Current.ActiveDiagnostics);
+        environment.Current = environment.Current with { State = ExternalProcessorEnvironmentState.Current };
+        admission.Current = null;
+
+        _ = service.Refresh(reloadCatalog: true, TestContext.Current.CancellationToken);
+        SystemActivityEntry resolved = Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved);
+
+        // Before this change resolutions contain only a code, so all snapshot assertions fail.
+        Assert.Same(previousDiagnostic, resolved.Diagnostic);
+        Assert.Equal(activated.Diagnostic, resolved.Diagnostic);
+        Assert.Equal(activated.Diagnostic, Assert.Single(service.CreateBundle().Activities,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved).Diagnostic);
+        // These lifecycle and severity guards already pass; presentation must not change them.
+        Assert.Equal(expectedCode, resolved.SubjectId);
+        Assert.Equal(SystemActivityImportance.Important, resolved.Importance);
+        Assert.Equal(SystemActivitySeverity.Success, resolved.Severity);
+        Assert.Empty(service.Current.ActiveDiagnostics);
+        Assert.False(service.Current.IsBuildBlocked);
+        _ = service.Refresh(reloadCatalog: false, TestContext.Current.CancellationToken);
+        Assert.Same(resolved, Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved));
+        Assert.Same(diagnostic, activated.Diagnostic);
+    }
+
+    /// <summary>Simultaneous diagnostic activations retain ordinal code ordering and their original snapshot owners.</summary>
+    [Fact]
+    public void SimultaneousDiagnosticActivationsRetainOrderingAndSnapshots()
+    {
+        StubCatalog catalog = new(Result(CanonicalSupportMatrixCatalogState.ColdStartBlocked));
+        SystemInformationService service = new(
+            "test", catalog, catalog,
+            new StubExternalEnvironmentLoader(ExternalProcessorEnvironmentState.Unavailable),
+            new StubRuntimeProbe(), new StubClock(),
+            admissionStatus: new StubAdmissionStatus
+            {
+                Current = new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
+                    BuiltInProfileAdmissionRejectionReason.Missing),
+            });
+
+        SystemActivityEntry[] activated = [.. service.Activity.Where(
+            static activity => activity.Code == SystemActivityCodes.DiagnosticActivated)];
+
+        Assert.Equal([
+            SystemDiagnosticCodes.PrebuiltCatalogUnused,
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable,
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable,
+        ], activated.Select(static activity => activity.SubjectId));
+        Assert.Equal([2L, 3L, 4L], activated.Select(static activity => activity.Sequence));
+        Assert.All(activated, activity => Assert.Contains(
+            service.Current.ActiveDiagnostics, diagnostic => ReferenceEquals(diagnostic, activity.Diagnostic)));
+    }
+
     /// <summary>Source observation never reloads and repeated refresh retains exactly one warning activation.</summary>
     [Theory]
     [InlineData(false)]
@@ -81,6 +192,7 @@ public sealed class SystemInformationServiceTests
         Assert.True(service.Current.IsBuildBlocked);
         Assert.Equal(SystemDiagnosticCodes.CapabilityCatalogUnavailable,
             Assert.Single(service.Current.ActiveDiagnostics).Code);
+        ActionableSystemDiagnostic activatedDiagnostic = Assert.Single(service.Current.ActiveDiagnostics);
 
         SystemInformationSnapshot refreshed = service.Refresh(
             reloadCatalog: true,
@@ -92,6 +204,12 @@ public sealed class SystemInformationServiceTests
         Assert.Contains(service.CreateBundle().Activities, activity =>
             activity.Code == SystemActivityCodes.DiagnosticResolved &&
             activity.SubjectId == SystemDiagnosticCodes.CapabilityCatalogUnavailable);
+        Assert.Same(activatedDiagnostic, Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticActivated).Diagnostic);
+        Assert.Equal(SystemDiagnosticNextAction.ReviewCatalogAndReload, activatedDiagnostic.NextAction);
+        // Previously the resolved entry discarded this diagnostic.
+        Assert.Same(activatedDiagnostic, Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticResolved).Diagnostic);
     }
 
     /// <summary>A failed reload identifies LKG without disabling execution through the retained publication.</summary>
@@ -214,8 +332,14 @@ public sealed class SystemInformationServiceTests
 
         _ = service.Refresh(true, TestContext.Current.CancellationToken);
         _ = service.Refresh(true, TestContext.Current.CancellationToken);
+        ActionableSystemDiagnostic previousDiagnostic = Assert.Single(service.Current.ActiveDiagnostics);
         _ = service.Refresh(true, TestContext.Current.CancellationToken);
         SystemDiagnosticsBundle bundle = service.CreateBundle();
+
+        // The bounded history has evicted activation, but resolution must still keep its cause.
+        Assert.DoesNotContain(bundle.Activities, entry => entry.Code == SystemActivityCodes.DiagnosticActivated);
+        Assert.Same(previousDiagnostic, Assert.Single(bundle.Activities,
+            entry => entry.Code == SystemActivityCodes.DiagnosticResolved).Diagnostic);
 
         Assert.Equal(3, bundle.Activities.Count);
         Assert.DoesNotContain(
@@ -235,6 +359,10 @@ public sealed class SystemInformationServiceTests
             CanonicalSupportMatrixCatalogState.Current,
             Matrix())));
 
+        // Startup was Important before this change; its severity remains Information.
+        SystemActivityEntry startup = Assert.Single(service.Activity);
+        Assert.Equal(SystemActivityImportance.Debug, startup.Importance);
+        Assert.Equal(SystemActivitySeverity.Information, startup.Severity);
         service.RecordActivity(new SystemActivityDraft(
             SystemActivityCodes.UserNavigated,
             SystemActivityImportance.Debug,
@@ -242,10 +370,10 @@ public sealed class SystemInformationServiceTests
             SystemActivitySeverity.Information,
             "Merge"));
         service.RecordActivity(new SystemActivityDraft(
-            SystemActivityCodes.BuildCompleted,
+            SystemActivityCodes.BuildFailed,
             SystemActivityImportance.Important,
             SystemActivityCategory.Composition,
-            SystemActivitySeverity.Success,
+            SystemActivitySeverity.Error,
             "standard-merge",
             "NT51950"));
 
@@ -253,7 +381,7 @@ public sealed class SystemInformationServiceTests
             activity.Code == SystemActivityCodes.UserNavigated &&
             activity.Importance == SystemActivityImportance.Debug);
         Assert.Contains(service.Activity, activity =>
-            activity.Code == SystemActivityCodes.BuildCompleted &&
+            activity.Code == SystemActivityCodes.BuildFailed &&
             activity.Importance == SystemActivityImportance.Important);
     }
 
@@ -311,6 +439,53 @@ public sealed class SystemInformationServiceTests
             activity.Code == SystemActivityCodes.UserNavigated);
     }
 
+    /// <summary>Existing diagnostic and activity constructors retain their optional metadata defaults.</summary>
+    [Fact]
+    public void ExistingDiagnosticAndActivityCallersKeepTheirDefaults()
+    {
+        ActionableSystemDiagnostic diagnostic = new(
+            "system.test", SystemDiagnosticCategory.CapabilityCatalog,
+            SystemDiagnosticSeverity.Warning, "Diagnostic detail.", "Review the source.");
+        SystemInformationService service = CreateService(new StubCatalog(Result(
+            CanonicalSupportMatrixCatalogState.Current, Matrix())));
+        SystemActivityDraft draft = new(
+            SystemActivityCodes.UserNavigated, SystemActivityImportance.Debug,
+            SystemActivityCategory.Navigation, SystemActivitySeverity.Information, "Merge");
+
+        service.RecordActivity(draft);
+
+        Assert.Equal(SystemDiagnosticNextAction.None, diagnostic.NextAction);
+        Assert.Null(draft.Diagnostic);
+        Assert.Null(Assert.Single(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.UserNavigated).Diagnostic);
+    }
+
+    /// <summary>New diagnostic metadata cannot introduce undefined next actions or unsafe cause tokens.</summary>
+    [Theory]
+    [InlineData("system.test", (SystemDiagnosticNextAction)999)]
+    [InlineData("C:\\private\\catalog.json", SystemDiagnosticNextAction.ReviewCatalogAndReload)]
+    public void ActivityRejectsInvalidDiagnosticMetadata(string code, SystemDiagnosticNextAction nextAction)
+    {
+        SystemInformationService service = CreateService(new StubCatalog(Result(
+            CanonicalSupportMatrixCatalogState.Current, Matrix())));
+        SystemActivityDraft draft = new(
+            SystemActivityCodes.DiagnosticActivated, SystemActivityImportance.Important,
+            SystemActivityCategory.Diagnostics, SystemActivitySeverity.Warning)
+        {
+            Diagnostic = new ActionableSystemDiagnostic(
+                code, SystemDiagnosticCategory.CapabilityCatalog,
+                SystemDiagnosticSeverity.Warning, "Diagnostic detail.", "Review the source.")
+            {
+                NextAction = nextAction,
+            },
+        };
+
+        _ = Assert.ThrowsAny<ArgumentException>(() => service.RecordActivity(draft));
+
+        Assert.DoesNotContain(service.Activity,
+            static activity => activity.Code == SystemActivityCodes.DiagnosticActivated);
+    }
+
     private static SystemInformationService CreateService(
         StubCatalog catalog,
         int activityLimit = 16,
@@ -341,7 +516,7 @@ public sealed class SystemInformationServiceTests
             "1.5.0",
             new string('a', 64),
             new ResolutionToken("catalog:test"),
-            []);
+            [], new CapabilityCatalogSummary(0, 0, 0));
     }
 
     private sealed class StubCatalog(params CanonicalSupportMatrixQueryResult[] results) :
@@ -365,19 +540,11 @@ public sealed class SystemInformationServiceTests
         }
     }
 
-    private sealed class StubRuntimeProbe : ISystemRuntimeProbe
-    {
-        public SystemRuntimeFacts Probe()
-        {
-            return new SystemRuntimeFacts(".NET test", "Windows test", "x64");
-        }
-    }
-
     private sealed class StubExternalEnvironmentLoader(
         ExternalProcessorEnvironmentState state = ExternalProcessorEnvironmentState.Current) :
         IExternalProcessorEnvironmentLoader
     {
-        public ExternalProcessorEnvironmentStatus Current { get; } = new(
+        public ExternalProcessorEnvironmentStatus Current { get; set; } = new(
             state,
             RequestGeneration: 1,
             PublicationGeneration: state == ExternalProcessorEnvironmentState.Unavailable ? 0 : 1,
@@ -413,12 +580,5 @@ public sealed class SystemInformationServiceTests
             ReloadEntered.SetResult();
             ReleaseReload.Task.Wait(cancellationToken);
         }
-    }
-
-    private sealed class StubClock : ISystemClock
-    {
-        private long _ticks;
-
-        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch.AddSeconds(_ticks++);
     }
 }

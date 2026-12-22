@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.invalid/nvt_fw_combiner/release-manifest-v1.schema.json",
+  "title": "NVT FW Combiner Release Manifest 1.x",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "product",
+    "version",
+    "sourceCommit",
+    "sourceTag",
+    "runtimeIdentifier",
+    "licenseSpdx",
+    "workerProtocolVersions",
+    "approvedProcessorIds",
+    "processorBundleSha256",
+    "embeddedProfileCatalogSha256",
+    "embeddedSchemaBundleSha256",
+    "files",
+    "sbomAsset",
+    "provenanceAsset"
+  ],
+  "properties": {
+    "schemaVersion": { "enum": ["1.1", "1.2", "1.3"] },
+    "product": { "const": "NVT FW Combiner" },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+    },
+    "sourceCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sourceTag": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$" },
+    "runtimeIdentifier": { "const": "win-x64" },
+    "licenseSpdx": { "const": "MIT" },
+    "workerProtocolVersions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+$" }
+    },
+    "approvedProcessorIds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(?:[.-][a-z0-9]+)*$" }
+    },
+    "processorBundleSha256": { "$ref": "#/$defs/sha256" },
+    "embeddedProfileCatalogSha256": { "$ref": "#/$defs/sha256" },
+    "embeddedSchemaBundleSha256": { "$ref": "#/$defs/sha256" },
+    "files": {
+      "type": "array",
+      "minItems": 7,
+      "items": { "$ref": "#/$defs/file" },
+      "allOf": [
+        { "contains": { "properties": { "path": { "const": "NvtFwCombiner.exe" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "path": { "const": "external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "path": { "const": "THIRD-PARTY-NOTICES.txt" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "path": { "const": "LICENSE.txt" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "path": { "const": "README.txt" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "path": { "const": "docs/contracts/canonical-capability-policy-v1.json" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
+        { "contains": { "properties": { "role": { "const": "builtInProfile" } }, "required": ["role"] }, "minContains": 1 }
+      ]
+    },
+    "sbomAsset": { "$ref": "#/$defs/fileName" },
+    "provenanceAsset": { "$ref": "#/$defs/fileName" },
+    "distributionMode": { "const": "manual-only" },
+    "versionManagementProtocolVersion": { "const": 1 },
+    "launcher": { "$ref": "#/$defs/launcher" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "schemaVersion": { "const": "1.2" } },
+        "required": ["schemaVersion"]
+      },
+      "then": {
+        "required": ["versionManagementProtocolVersion", "launcher"],
+        "properties": {
+          "files": {
+            "contains": {
+              "properties": {
+                "path": { "const": "launcher/NvtFwCombiner.Launcher.exe" },
+                "role": { "const": "launcher" }
+              },
+              "required": ["path", "role"]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            { "required": ["versionManagementProtocolVersion"] },
+            { "required": ["launcher"] }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "schemaVersion": { "const": "1.3" } },
+        "required": ["schemaVersion"]
+      },
+      "then": {
+        "required": ["distributionMode"],
+        "properties": {
+          "version": { "const": "1.1.0" },
+          "sourceTag": { "const": "v1.1.0" },
+          "files": {
+            "not": {
+              "contains": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "path": { "pattern": "^(?:reference/|launcher/|deployment/|catalog/|registry/|NvtFwCombiner\\.Bootstrap\\.exe$|catalog(?:\\.v[0-9]+)?\\.json$|registry(?:\\.v[0-9]+)?\\.json$|update-catalog[^/]*\\.json$|update-source-registry[^/]*\\.json$)" }
+                    },
+                    "required": ["path"]
+                  },
+                  {
+                    "properties": {
+                      "role": { "enum": ["reference", "goldenFixture", "launcher"] }
+                    },
+                    "required": ["role"]
+                  },
+                  {
+                    "properties": {
+                      "path": { "not": { "const": "NvtFwCombiner.exe" } },
+                      "role": { "const": "application" }
+                    },
+                    "required": ["path", "role"]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "not": { "required": ["distributionMode"] }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "fileName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^/\\\\]+$"
+    },
+    "fileCommon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "size", "sha256", "role"],
+      "properties": {
+        "path": { "type": "string" },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "role": { "type": "string" },
+        "signingIdentity": { "type": "string", "minLength": 1, "maxLength": 512 }
+      }
+    },
+    "safeNestedPath": {
+      "type": "string",
+      "not": {
+        "anyOf": [
+          { "pattern": "\\.\\." },
+          { "pattern": "//" },
+          { "pattern": "/$" }
+        ]
+      }
+    },
+    "launcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "launcherVersion",
+        "protocolVersion",
+        "executableRelativePath",
+        "size",
+        "sha256"
+      ],
+      "properties": {
+        "launcherVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        "protocolVersion": { "const": 1 },
+        "executableRelativePath": { "const": "launcher/NvtFwCombiner.Launcher.exe" },
+        "size": { "type": "integer", "minimum": 1, "maximum": 200000000 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "file": {
+      "allOf": [
+        { "$ref": "#/$defs/fileCommon" },
+        {
+          "if": {
+            "properties": { "size": { "const": 0 } },
+            "required": ["size"]
+          },
+          "then": {
+            "properties": {
+              "role": { "const": "reference" },
+              "sha256": { "const": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855" }
+            }
+          }
+        },
+        {
+          "oneOf": [
+            { "properties": { "path": { "const": "NvtFwCombiner.exe" }, "role": { "const": "application" } }, "required": ["path", "role"] },
+            { "properties": { "path": { "const": "THIRD-PARTY-NOTICES.txt" }, "role": { "const": "notices" } }, "required": ["path", "role"] },
+            { "properties": { "path": { "const": "LICENSE.txt" }, "role": { "const": "license" } }, "required": ["path", "role"] },
+            { "properties": { "path": { "const": "README.txt" }, "role": { "const": "readme" } }, "required": ["path", "role"] },
+            {
+              "properties": {
+                "path": { "const": "launcher/NvtFwCombiner.Launcher.exe" },
+                "role": { "const": "launcher" }
+              },
+              "required": ["path", "role"]
+            },
+            {
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^[^/\\\\]+$",
+                  "not": {
+                    "enum": [
+                      "NvtFwCombiner.exe",
+                      "THIRD-PARTY-NOTICES.txt",
+                      "LICENSE.txt",
+                      "README.txt"
+                    ]
+                  }
+                },
+                "role": { "const": "application" }
+              },
+              "required": ["path", "role"]
+            },
+            {
+              "properties": {
+                "path": { "const": "docs/contracts/canonical-capability-policy-v1.json" },
+                "role": { "const": "capabilityPolicy" }
+              },
+              "required": ["path", "role"]
+            },
+            {
+              "properties": {
+                "path": {
+                  "allOf": [
+                    { "$ref": "#/$defs/safeNestedPath" },
+                    { "pattern": "^profiles/built-in/[A-Za-z0-9._/-]+$" }
+                  ]
+                },
+                "role": { "const": "builtInProfile" }
+              },
+              "required": ["path", "role"]
+            },
+            {
+              "properties": {
+                "path": {
+                  "allOf": [
+                    { "$ref": "#/$defs/safeNestedPath" },
+                    { "pattern": "^external-tools/[A-Za-z0-9._/-]+$" }
+                  ]
+                },
+                "role": { "const": "externalTool" }
+              },
+              "required": ["path", "role"]
+            },
+            {
+              "properties": {
+                "path": {
+                  "allOf": [
+                    { "$ref": "#/$defs/safeNestedPath" },
+                    { "pattern": "^reference/[^\\\\]+$" }
+                  ]
+                },
+                "role": { "enum": ["reference", "goldenFixture"] }
+              },
+              "required": ["path", "role"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

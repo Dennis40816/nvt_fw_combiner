@@ -1,19 +1,15 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Cli.CliApplication;
 
 namespace NvtFwCombiner.Cli;
 
 /// <summary>Focused CLI adapter for the owner-approved AB Merge pilot.</summary>
 internal static partial class AbMergeCliCommandHandler
 {
-    private const int Success = 0;
-    private const int CompositionFailed = 1;
-    private const int UsageError = 64;
-    private const int SoftwareError = 70;
     private const string IncludeAFlashCodeOption = "--include-a-flashcode";
+    private const string LooseFilesOption = "--loose-files";
 
     private static readonly Dictionary<string, string> InputOptionsByAddressSpace =
         new(StringComparer.Ordinal)
@@ -21,6 +17,7 @@ internal static partial class AbMergeCliCommandHandler
             [CompositionAddressSpaceIds.DpAbInput] = "--dp-ab",
             [CompositionAddressSpaceIds.TpAInput] = "--tp-a",
             [CompositionAddressSpaceIds.TpBInput] = "--tp-b",
+            [CompositionAddressSpaceIds.LdcInput] = "--ldc",
         };
 
     internal static async Task<int> RunAsync(
@@ -31,29 +28,32 @@ internal static partial class AbMergeCliCommandHandler
         TextWriter error,
         CancellationToken cancellationToken)
     {
-        if (args.Length == 0 || args[0] is "--help")
+        try
         {
-            await WriteUsageAsync(output).ConfigureAwait(false);
-            return args.Length == 0 ? UsageError : Success;
+            return await RunCoreAsync(services, localFiles, args, output, error, cancellationToken).ConfigureAwait(false);
         }
-
-        string action = args[0];
-        if (action is not ("preview" or "build"))
+        catch (CompositionPreRunRefusalException refusal)
         {
-            await error.WriteLineAsync($"error: unknown ab-merge command '{action}'").ConfigureAwait(false);
-            return UsageError;
+            // The typed refusal covers naming preparation and execution; program errors propagate.
+            await error.WriteLineAsync($"error: {refusal.Message}").ConfigureAwait(false);
+            return CompositionFailed;
         }
+    }
 
-        string[] valueOptions = ["--profile", "--dp-ab", "--tp-a", "--tp-b", "--ab-topology", DpModeOption, "--output", "--report", CliBundleOptions.ParentOption, CliBundleOptions.NameOption];
-        if (!CliOptionParser.TryParse(
-                args[1..],
-                valueOptions,
-                [],
-                [IncludeAFlashCodeOption, DummyAcknowledgementOption],
-                error,
-                out ParsedCliOptions options))
+    private static async Task<int> RunCoreAsync(
+        CliCompositionServices services,
+        ILocalFileStore localFiles,
+        string[] args,
+        TextWriter output,
+        TextWriter error,
+        CancellationToken cancellationToken)
+    {
+        (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
+            ExperienceIds.AbMerge, args, [.. InputOptionsByAddressSpace.Values, "--ab-topology", DpModeOption, "--fill"], [],
+            [IncludeAFlashCodeOption, DummyAcknowledgementOption, LooseFilesOption], output, error).ConfigureAwait(false);
+        if (options is null)
         {
-            return UsageError;
+            return exitCode;
         }
 
         int modeExit = ParseDpMode(options, error, out AbMergeDpMode dpMode);
@@ -62,304 +62,202 @@ internal static partial class AbMergeCliCommandHandler
             return modeExit;
         }
 
-        if (!CliBundleOptions.TryValidateCombination(action, options.Values, error))
+        if (!CliBundleOptions.TryValidateCombination(args[0], options.Values, error))
         {
             return UsageError;
         }
 
-        bool includeAFlashCode = options.Flags.Contains(IncludeAFlashCodeOption);
-        if (includeAFlashCode && action != "build")
+        bool build = args[0] == "build";
+        bool includeA = options.Flags.Contains(IncludeAFlashCodeOption);
+        bool loose = options.Flags.Contains(LooseFilesOption);
+        if (includeA && !build)
         {
-            await error.WriteLineAsync(
-                    $"error: {IncludeAFlashCodeOption} is available only for build")
+            await error.WriteLineAsync($"error: {IncludeAFlashCodeOption} is available only for build").ConfigureAwait(false);
+            return UsageError;
+        }
+
+        bool explicitBundle = CliBundleOptions.IsEnabled(options.Values);
+        if (loose && (!build || explicitBundle))
+        {
+            await error.WriteLineAsync($"error: {LooseFilesOption} is available only for build and cannot be combined with bundle options")
                 .ConfigureAwait(false);
             return UsageError;
         }
 
-        if (includeAFlashCode && !CliBundleOptions.IsEnabled(options.Values))
+        if (!options.TryResolveOutputFillByte(error, out byte outputFillByte))
         {
-            await error.WriteLineAsync(
-                    $"error: {IncludeAFlashCodeOption} requires {CliBundleOptions.ParentOption}")
-                .ConfigureAwait(false);
             return UsageError;
         }
-
-        if (!options.Values.TryGetValue("--profile", out string? profileSelector))
+        if (!options.RequireOption("--profile", error, out string? selector))
         {
-            await error.WriteLineAsync("error: --profile is required").ConfigureAwait(false);
             return UsageError;
         }
-
-        if (!TryFindProfile(
-                services.Capabilities,
-                profileSelector,
-                out CapabilityProfileSummary? profile))
+        CapabilityProfileSummary? profile = FindProfile(services.Capabilities.GetAbMergeProfileSummaries(), selector);
+        if (profile is null)
         {
-            await error.WriteLineAsync($"error: unknown AB Merge profile '{profileSelector}'").ConfigureAwait(false);
+            await error.WriteLineAsync($"error: unknown AB Merge profile '{selector}'").ConfigureAwait(false);
             return UsageError;
         }
 
         if (!profile.CompileSucceeded)
         {
-            CompiledAuthoringSelectionSnapshot unavailable =
-                services.AbMergeAuthoring.GetAuthoringSnapshot(
-                profile.IcId,
-                topologyToken: null,
-                [],
-                new Dictionary<string, FileStamp>(StringComparer.Ordinal),
-                new AuthoringRevision(1));
-            await CliCompositionRunSupport.PrintIssuesAsync(error, unavailable.Issues)
+            await CliCompositionRunSupport.PrintIssuesAsync(error,
+                [.. profile.IssueCodes.Select(code => new CompositionIssue(
+                    code,
+                    $"AB Merge profile '{profile.ProfileId}' could not be compiled."))])
                 .ConfigureAwait(false);
             return SoftwareError;
         }
 
-        IReadOnlyDictionary<string, string> slotPaths = new Dictionary<string, string>();
-        if (dpMode == AbMergeDpMode.Normal &&
-            !TryCreateSlotPaths(profile.RequiredInputAddressSpaceIds, options, error, out slotPaths))
+        var slotPaths = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (dpMode == AbMergeDpMode.Normal && !TryCreateSlotPaths(profile.RequiredInputAddressSpaceIds, options, error, slotPaths))
         {
             return UsageError;
         }
 
-        IReadOnlyList<CapabilityTopologyChoice> topologyChoices =
-            services.AbMergeAuthoring.GetTopologyChoices(profile.IcId);
-        if (!TryCreateTopologySelection(
-                topologyChoices,
-                options,
-                error,
-                out _))
+        string icId = profile.IcId;
+        string? topology = options.Values.GetValueOrDefault("--ab-topology");
+        if (!ValidateTopology(services.AbMergeAuthoring.GetTopologyChoices(icId), topology, error))
         {
             return UsageError;
+        }
+
+        CompiledAuthoringSelectionSnapshot GetSelection()
+        {
+            return services.AbMergeAuthoring.GetAuthoringSnapshot(
+                icId, topology, [.. slotPaths.Keys], new Dictionary<string, FileStamp>(StringComparer.Ordinal),
+                new AuthoringRevision(1), dpMode: dpMode);
         }
 
         if (dpMode == AbMergeDpMode.Dummy)
         {
-            (int selectionExit, IReadOnlyDictionary<string, string> dummySlotPaths) =
-                await CreateDummySlotPathsAsync(services.AbMergeAuthoring, profile.IcId, options, error).ConfigureAwait(false);
-            if (selectionExit != Success)
+            CompiledAuthoringSelectionSnapshot dummy = GetSelection();
+            if (dummy.Issues.Count != 0)
             {
-                return selectionExit;
+                await CliCompositionRunSupport.PrintIssuesAsync(error, dummy.Issues).ConfigureAwait(false);
+                return SoftwareError;
             }
+            if (!TryCreateSlotPaths(dummy.Slots.Where(static slot => slot.IsRequired).Select(static slot => slot.SlotId),
+                    options, error, slotPaths))
+            {
+                return UsageError;
+            }
+        }
 
-            slotPaths = dummySlotPaths;
+        CompiledAuthoringSelectionSnapshot selection = GetSelection();
+        if (selection.Issues.Count != 0)
+        {
+            await CliCompositionRunSupport.PrintIssuesAsync(error, selection.Issues).ConfigureAwait(false);
+            return SoftwareError;
         }
 
         IReadOnlyList<CompiledAuthoringSelectedInput> inputs;
         try
         {
-            CompiledAuthoringSelectionSnapshot exactSelection =
-                services.AbMergeAuthoring.GetAuthoringSnapshot(
-                    profile.IcId,
-                    options.Values.GetValueOrDefault("--ab-topology"),
-                    [.. slotPaths.Keys],
-                    new Dictionary<string, FileStamp>(StringComparer.Ordinal),
-                    new AuthoringRevision(1),
-                    dpMode: dpMode);
-            if (exactSelection.Issues.Count != 0)
-            {
-                await CliCompositionRunSupport.PrintIssuesAsync(
-                        error,
-                        exactSelection.Issues)
-                    .ConfigureAwait(false);
-                return SoftwareError;
-            }
-
-            ResolvedCapability? exact = exactSelection.Catalog.Routes.Single().ExactCapability;
-            inputs = exact is not null
-                ? await CliFixedWorkflowInputReader.ReadAsync(localFiles, exact.CompiledComposition, slotPaths, cancellationToken).ConfigureAwait(false)
-                : await CliFixedWorkflowInputReader.ReadAsync(localFiles, exactSelection.InputBindings, slotPaths, cancellationToken).ConfigureAwait(false);
+            inputs = await CliFixedWorkflowInputReader.ReadAsync(
+                localFiles, selection, slotPaths, null, cancellationToken).ConfigureAwait(false);
         }
         catch (CliFixedWorkflowInputReadException exception)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        CompositionPlanningIssueCodes.InputArtifactReadFailed,
-                        exception.Message,
-                        exception.AddressSpaceId)])
-                .ConfigureAwait(false);
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [exception.ToIssue()]).ConfigureAwait(false);
             return SoftwareError;
         }
 
-        var session = new AuthoringSessionState(ExperienceIds.AbMerge);
-        CompiledAuthoringSessionPreparation prepared =
-            await services.AbMergeAuthoring.PrepareSessionAsync(
-                session,
-                profile.IcId,
-                options.Values.GetValueOrDefault("--ab-topology"),
-                inputs, dpMode, cancellationToken).ConfigureAwait(false);
-        if (prepared.Succeeded &&
-            StringComparer.OrdinalIgnoreCase.Equals(profileSelector.Trim(), profile.ProfileId) &&
-            !StringComparer.Ordinal.Equals(profile.ProfileId,
-                prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.ProfileId))
-        {
-            await error.WriteLineAsync(
-                $"error: requested profile '{profile.ProfileId}' does not match detected profile '{prepared.Snapshot.ExactCapability.CompiledComposition.V2Details.ProfileId}'. Use an IC selector for automatic format selection.")
-                .ConfigureAwait(false);
-            return CompositionFailed;
-        }
-        InputArtifactBinding[] bindings =
-        [
-            .. slotPaths.Select(pair => new InputArtifactBinding(pair.Key, pair.Key, pair.Value)),
-        ];
-        bool build = action == "build";
-        bool bundleBuild = CliBundleOptions.IsEnabled(options.Values);
-        bool hasExplicitOutput = options.Values.ContainsKey("--output");
-        CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(
-            options.Values.GetValueOrDefault("--output"),
-            profile.DefaultOutputFileName);
-        string? reportPath = options.Values.GetValueOrDefault("--report");
-        if (build && !hasExplicitOutput && !bundleBuild)
-        {
-            try
-            {
-                CompositionOutputPreparation preparation = await services.OutputNaming
-                    .PrepareAutomaticOutputAsync(
-                        prepared.Snapshot!,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                string automaticOutputFileName = preparation.OutputName.FileName;
-                outputTarget = new CliOutputTarget(outputTarget.OutputDirectory, automaticOutputFileName);
-            }
-            catch (InvalidOperationException)
-            {
-                // Preserve the normal failed composition result and its requested report. The
-                // runner repeats the same admission before it can commit any output.
-            }
-        }
-
-        if (build && !bundleBuild)
-        {
-            CliCompositionRunSupport.EnsureOutputDoesNotAliasInputs(outputTarget, bindings);
-        }
-
-        CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(
-            reportPath,
-            bindings,
-            outputTarget,
-            build && !bundleBuild);
-
+        CompiledAuthoringSessionPreparation prepared = await services.AbMergeAuthoring.PrepareSessionAsync(
+            new AuthoringSessionState(ExperienceIds.AbMerge) { OutputFillByte = outputFillByte }, icId, topology, inputs, dpMode, cancellationToken).ConfigureAwait(false);
         if (!prepared.Succeeded)
         {
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    CreateAbMergePreparationIssues(prepared))
+            await CliCompositionRunSupport.PrintIssuesAsync(error, prepared.Issues.Count != 0 ? prepared.Issues :
+                [new CompositionIssue(prepared.SessionIssue?.Code ?? AuthoringSessionIssueCodes.StaleInspection,
+                    prepared.SessionIssue?.Message ?? "AB Merge preparation did not produce one accepted session.")])
                 .ConfigureAwait(false);
             return CompositionFailed;
         }
 
-        ActiveSessionSnapshot acceptedSession = prepared.Snapshot!;
-        CapabilityActionReadinessSnapshot? readiness =
-            await services.AbMergeAuthoring.GetActionReadinessAsync(
-                    acceptedSession,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        CapabilityActionAvailability? selectedAction = build
-            ? readiness?.Build
-            : readiness?.Preview;
-        if (selectedAction?.IsAvailable != true)
+        ActiveSessionSnapshot accepted = prepared.Snapshot!;
+        string detected = accepted.ExactCapability!.CompiledComposition.V2Details.ProfileId;
+        if (StringComparer.OrdinalIgnoreCase.Equals(selector.Trim(), profile.ProfileId) && profile.ProfileId != detected)
         {
-            CapabilityActionBlocker? blocker = selectedAction?.PrimaryBlocker;
-            await CliCompositionRunSupport.PrintIssuesAsync(
-                    error,
-                    [new CompositionIssue(
-                        blocker?.Code ?? CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
-                        blocker?.Message ??
-                            "AB Merge action readiness is unavailable for the accepted publication.",
-                        blocker?.SubjectId ?? ExperienceIds.AbMerge)])
+            await error.WriteLineAsync(
+                $"error: requested profile '{profile.ProfileId}' does not match detected profile '{detected}'. Use an IC selector for automatic format selection.")
                 .ConfigureAwait(false);
             return CompositionFailed;
         }
 
-        if (!CliBundleOptions.TryCreateIntent(
-                services.OutputNaming,
-                acceptedSession,
-                options.Values,
-                error,
-                out CompositionOutputBundleIntent? outputBundle,
-                additionalDeliveryKind: includeAFlashCode
-                    ? CompiledAdditionalDelivery.AbAFlashCodeKind
-                    : null))
+        CompositionOutputBundleProposal? proposal = build ? services.OutputNaming.ResolveAcceptedBundleProposal(accepted) : null;
+        bool bundleBuild = explicitBundle || (!loose && proposal?.DefaultBundleEnabled == true);
+        if (bundleBuild && options.Values.ContainsKey("--output"))
+        {
+            await error.WriteLineAsync($"error: --output requires {LooseFilesOption} for this delivery").ConfigureAwait(false);
+            return UsageError;
+        }
+
+        if (includeA && !bundleBuild && !loose)
+        {
+            await error.WriteLineAsync($"error: {IncludeAFlashCodeOption} requires bundle delivery").ConfigureAwait(false);
+            return UsageError;
+        }
+
+        string? additionalDeliveryKind = includeA ? CompiledAdditionalDelivery.AbAFlashCodeKind : null;
+        if (includeA && proposal?.AbAFlashCode?.UnavailableReason is { } unavailable)
+        {
+            await error.WriteLineAsync($"error: {unavailable.Code}: {unavailable.Message}").ConfigureAwait(false);
+            return UsageError;
+        }
+        string? additionalName = includeA && loose ? proposal!.AbAFlashCode!.Delivery!.SuggestedFileName : null;
+
+        CliOutputTarget target = CliCompositionRunSupport.ResolveOutputTarget(
+            options.Values.GetValueOrDefault("--output"), profile.DefaultOutputFileName);
+        if (build && !bundleBuild && !options.Values.ContainsKey("--output"))
+        {
+            target = target with { FileName = proposal!.OutputPreparation.OutputName.FileName };
+        }
+        InputArtifactBinding[] bindings = CliCompositionRunSupport.CheckFixedPaths(
+            accepted, slotPaths, target, build && !bundleBuild, options.Values.GetValueOrDefault("--report"));
+        CapabilityActionReadinessSnapshot? readiness = await services.AbMergeAuthoring
+            .GetActionReadinessAsync(accepted, cancellationToken).ConfigureAwait(false);
+        if (CliCompositionRunSupport.ActionBlocker(readiness, build, ExperienceIds.AbMerge,
+                "AB Merge action readiness is unavailable for the accepted publication.") is { } blocker)
+        {
+            await CliCompositionRunSupport.PrintIssuesAsync(error, [blocker]).ConfigureAwait(false);
+            return CompositionFailed;
+        }
+
+        if (!CliBundleOptions.TryCreateIntent(services.OutputNaming, accepted, options.Values, error,
+                out CompositionOutputBundleIntent? bundle,
+                additionalDeliveryKind: bundleBuild ? additionalDeliveryKind : null,
+                preparedProposal: bundleBuild ? proposal : null, defaultParentDirectory: target.OutputDirectory))
         {
             return UsageError;
         }
 
-        CompositionRunResult result;
-        try
-        {
-            result = await services.Execution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(
-                    acceptedSession,
-                    slotPaths,
-                    build,
-                    outputPath: build && hasExplicitOutput && !bundleBuild ? outputTarget.FullPath : null,
-                    previewOutputFileName: !build && hasExplicitOutput
-                        ? outputTarget.FileName
-                        : null,
-                    automaticOutputDirectory: build && !hasExplicitOutput && !bundleBuild
-                        ? outputTarget.OutputDirectory
-                        : null,
-                    reportPath: build ? reportPath : null,
-                    actionReadiness: readiness,
-                    outputBundle: outputBundle),
-                new CompositionRunProgressFeed(),
-                cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal)
-        {
-            // Only the typed pre-run refusal is an expected outcome; any other exception is a program
-            // error and propagates (decision 68).
-            await error.WriteLineAsync($"error: {refusal.Message}").ConfigureAwait(false);
-            return CompositionFailed;
-        }
-        await CliCompositionRunSupport.WriteReportJsonAsync(
-                result,
-                string.IsNullOrWhiteSpace(reportPath) ? null : reportPath,
-                path => CliCompositionRunSupport.EnsureReportDoesNotAliasProtectedPaths(
-                    path,
-                    bindings,
-                    new CliOutputTarget(outputTarget.OutputDirectory, result.OutputFileName),
-                    build && !bundleBuild),
-                () => PrintResultAsync(result, profile.IcId, output, error),
-                output,
-                error,
-                cancellationToken)
-            .ConfigureAwait(false);
-        return result.Succeeded ? Success : CompositionFailed;
-    }
-
-    private static IReadOnlyList<CompositionIssue> CreateAbMergePreparationIssues(
-        CompiledAuthoringSessionPreparation prepared)
-    {
-        return prepared.Issues.Count != 0
-            ? prepared.Issues
-            : [new CompositionIssue(
-                prepared.SessionIssue?.Code ?? AuthoringSessionIssueCodes.StaleInspection,
-                prepared.SessionIssue?.Message ??
-                    "AB Merge preparation did not produce one accepted session.")];
+        string? additionalPath = additionalName is null ? null : ProtectedPathGuard.CombineFullPath(target.OutputDirectory, additionalName);
+        return await CliCompositionRunSupport.ExecuteAsync(services, accepted, options, build,
+            target, bundle, bindings, output, error, cancellationToken, readiness, additionalPath).ConfigureAwait(false);
     }
 
     private static bool TryCreateSlotPaths(
-        IReadOnlyList<string> requiredAddressSpaceIds,
+        IEnumerable<string> requiredAddressSpaceIds,
         ParsedCliOptions options,
         TextWriter error,
-        out IReadOnlyDictionary<string, string> slotPaths)
+        Dictionary<string, string> paths)
     {
-        var paths = new Dictionary<string, string>(StringComparer.Ordinal);
         HashSet<string> requiredAddressSpaces = [.. requiredAddressSpaceIds];
+        if (options.Values.ContainsKey("--ldc"))
+        {
+            _ = requiredAddressSpaces.Add(CompositionAddressSpaceIds.LdcInput);
+        }
         foreach (string addressSpaceId in requiredAddressSpaces.Order(StringComparer.Ordinal))
         {
             if (!InputOptionsByAddressSpace.TryGetValue(addressSpaceId, out string? optionName))
             {
                 error.WriteLine($"error: AB Merge profile requires unsupported address space '{addressSpaceId}'");
-                slotPaths = new Dictionary<string, string>();
                 return false;
             }
 
             if (!options.Values.TryGetValue(optionName, out string? path))
             {
                 error.WriteLine($"error: {optionName} is required for address space '{addressSpaceId}'");
-                slotPaths = new Dictionary<string, string>();
                 return false;
             }
 
@@ -371,98 +269,34 @@ internal static partial class AbMergeCliCommandHandler
             if (options.Values.ContainsKey(optionName) && !requiredAddressSpaces.Contains(addressSpaceId))
             {
                 error.WriteLine($"error: {optionName} is not used by this profile");
-                slotPaths = new Dictionary<string, string>();
                 return false;
             }
         }
 
-        slotPaths = paths;
         return true;
     }
 
-    private static bool TryCreateTopologySelection(
-        IReadOnlyList<CapabilityTopologyChoice> choices,
-        ParsedCliOptions options,
-        TextWriter error,
-        out Domain.Firmware.TopologySelection? selection)
+    private static bool ValidateTopology(IReadOnlyList<CapabilityTopologyChoice> choices, string? token, TextWriter error)
     {
-        selection = null;
-        bool hasOption = options.Values.TryGetValue("--ab-topology", out string? token);
         if (choices.Count == 0)
         {
-            if (!hasOption)
+            if (token is null)
             {
                 return true;
             }
-
             error.WriteLine("error: --ab-topology is not used by this AB Merge profile");
             return false;
         }
-
-        if (!hasOption)
+        if (token is null)
         {
             error.WriteLine("error: --ab-topology is required; use single or cascade");
             return false;
         }
-
-        CapabilityTopologyChoice? choice = choices.SingleOrDefault(candidate =>
-            StringComparer.OrdinalIgnoreCase.Equals(candidate.Token, token!.Trim()));
-        if (choice is null)
+        if (!choices.Any(choice => StringComparer.OrdinalIgnoreCase.Equals(choice.Token, token.Trim())))
         {
             error.WriteLine("error: --ab-topology must be single or cascade");
             return false;
         }
-
-        selection = choice.Selection;
         return true;
-    }
-
-    private static bool TryFindProfile(
-        ICompositionCapabilityExperience capabilities,
-        string selector,
-        [NotNullWhen(true)] out CapabilityProfileSummary? profile)
-    {
-        string normalized = selector.Trim();
-        profile = capabilities.GetAbMergeProfileSummaries()
-            .FirstOrDefault(candidate =>
-            string.Equals(candidate.ProfileId, normalized, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(candidate.IcId, normalized, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(
-                CliCompositionRunSupport.GetIcNumber(candidate.IcId),
-                normalized,
-                StringComparison.OrdinalIgnoreCase));
-        return profile is not null;
-    }
-
-    private static async Task PrintResultAsync(
-        CompositionRunResult result,
-        string icId,
-        TextWriter output,
-        TextWriter error)
-    {
-        await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Profile: {result.ProfileId} ({icId})").ConfigureAwait(false);
-        await output.WriteLineAsync("Experience: ab-merge").ConfigureAwait(false);
-        await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes").ConfigureAwait(false);
-        await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
-        if (result.CommittedOutputId is not null)
-        {
-            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
-        }
-
-        if (result.Report.Issues.Count == 0)
-        {
-            return;
-        }
-
-        await error.WriteLineAsync("Issues:").ConfigureAwait(false);
-        foreach (CompositionIssue issue in result.Report.Issues)
-        {
-            string operation = string.IsNullOrWhiteSpace(issue.OperationId)
-                ? string.Empty
-                : $" [{issue.OperationId}]";
-            await error.WriteLineAsync($"  {issue.Code}{operation}: {issue.Message}").ConfigureAwait(false);
-        }
     }
 }

@@ -53,12 +53,12 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
     }
 
     /// <summary>
-    /// General Merge Preview and Build reuse the immutable bytes accepted by one session.
+    /// Customized Merge Preview and Build reuse the immutable bytes accepted by one session.
     /// </summary>
     [Fact]
     public async Task GeneralMergeBuildReusesAcceptedBytesAfterSelectedPathChanges()
     {
-        using var workspace = TempWorkspace.Create("nfc-general-merge-content-lifecycle");
+        using var workspace = TempWorkspace.Create("nfc-customized-merge-content-lifecycle");
         string sourcePath = workspace.Write("source.bin", [0x10, 0x11, 0x12, 0x13]);
         AuthoringMappingState[] inputs =
         [
@@ -68,8 +68,12 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         GeneralMergeDraftState pending = GeneralTestDraftFactory.CreateMergeDraft("0x10", inputs);
         var session = new AuthoringSessionState(
             ExperienceIds.GeneralMerge);
+        RecordingAuthoringInspectionProgress progress = new();
         ActiveSessionSnapshot acceptedSession = await AcceptGeneralMergeSessionAsync(
-            session, "NT51950", pending);
+            session, "NT51950", pending, progress);
+        Assert.Equal(
+            [new AuthoringInspectionProgress(0, 1), new AuthoringInspectionProgress(1, 1)],
+            progress.Updates);
         GeneralMergeDraftState accepted = Assert.IsType<GeneralMergeDraftState>(
             acceptedSession.DraftState);
         ResolvedCapability capability =
@@ -79,12 +83,11 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
                     build: false),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
 
-        Assert.True(preview.Succeeded, $"Composition result: status={preview.Status}, succeeded={preview.Succeeded}.");
+        Assert.True(preview.Succeeded, CompositionRunReportJson.Serialize(preview));
         Assert.Same(capability, preview.ResolvedCapability);
         GeneralMappingDraftState acceptedDraft =
             Assert.IsType<GeneralMappingDraftState>(
@@ -102,208 +105,53 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
                     build: true,
                     outputPath: outputPath),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
 
-        Assert.True(build.Succeeded, $"Composition result: status={build.Status}, succeeded={build.Succeeded}.");
-        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11, 0x12, 0x13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            await GoldenFileIo.ReadAllBytesAsync(
+        Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
+        Assert.Equal(
+            [0x10, 0x11, 0x12, 0x13, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
+            await File.ReadAllBytesAsync(
                 outputPath,
-                TestContext.Current.CancellationToken), "firmware image");
+                TestContext.Current.CancellationToken));
         AssertReportInputHash(
             build,
             Path.GetFileName(sourcePath),
             acceptedStamp.Sha256);
 
+        progress.Updates.Clear();
         GeneralAuthoringSessionPreparation rebound =
             await BootstrapTestHost.Services.GeneralAuthoring
                 .PrepareMergeSessionAsync(
                     session,
                     "NT51950",
                     pending,
-                    TestContext.Current.CancellationToken);
+                    TestContext.Current.CancellationToken,
+                    progress);
         Assert.True(
             rebound.Succeeded,
-            "Golden assertion condition was not satisfied.");
+            string.Join(" | ", rebound.Issues.Select(static issue => issue.Message)));
         Assert.Same(
             capability,
             rebound.AcceptedSession!.GetAcceptedCapability(
                 AuthoringDerivedResultKind.Validation));
+        Assert.Same(capability.CompiledComposition, rebound.AcceptedSession.ExactCapability!.CompiledComposition);
+        Assert.Equal(
+            [new AuthoringInspectionProgress(0, 1), new AuthoringInspectionProgress(1, 1)],
+            progress.Updates);
+        Assert.NotEqual(acceptedStamp, Assert.Single(rebound.AcceptedSession.Slots).FileStamp);
         Assert.Equal(
             FileStamp.FromBytes([0x10, 0x11, 0x99, 0x13]),
             Assert.Single(rebound.AcceptedSession.Slots).FileStamp);
     }
 
-    /// <summary>High-level General Replace preparation publishes one exact accepted session.</summary>
-    [Fact]
-    public async Task GeneralReplacePreparationPublishesOneAcceptedSession()
-    {
-        using var workspace = TempWorkspace.Create("nfc-general-replace-preparation");
-        string basePath = workspace.Write("base.bin", new byte[0x40000]);
-        string sourcePath = workspace.Write("source.bin", [0xA5, 0x5A]);
-        GeneralMappingDraftState draft = GeneralTestDraftFactory.CreateReplaceDraft(
-        [
-            GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
-                "general-map-1",
-                GeneralMappingSourceKind.FileArtifact,
-                sourcePath,
-                "0x3E020",
-                "0x2"),
-        ]);
-        var session = new AuthoringSessionState(ExperienceIds.GeneralReplace);
-        var progress = new RecordingAuthoringInspectionProgress();
-
-        GeneralAuthoringSessionPreparation prepared =
-            await BootstrapTestHost.Services.GeneralAuthoring
-                .PrepareReplaceSessionAsync(
-                session,
-                "NT51926",
-                IcNumberSelectionTokens.SingleChip,
-                basePath,
-                draft,
-                TestContext.Current.CancellationToken,
-                progress);
-
-        Assert.True(
-            prepared.Succeeded,
-            "Golden assertion condition was not satisfied.");
-        Assert.Equal(
-            [
-                new AuthoringInspectionProgress(0, 2),
-                new AuthoringInspectionProgress(1, 2),
-                new AuthoringInspectionProgress(2, 2),
-            ],
-            progress.Updates);
-        ResolvedCapability initialCapability = Assert.IsType<ResolvedCapability>(
-            prepared.AcceptedSession!.GetAcceptedCapability(
-                AuthoringDerivedResultKind.Validation));
-        InputArtifactBinding plannedSource = Assert.Single(
-            initialCapability.GeneralExecutionPlan!.InputBindings,
-            static binding => StringComparer.Ordinal.Equals(
-                binding.BindingId,
-                "general-map-1"));
-        Assert.Null(plannedSource.AcceptedContentStamp);
-
-        await File.WriteAllBytesAsync(
-            sourcePath,
-            [0xA5, 0xC3],
-            TestContext.Current.CancellationToken);
-        GeneralAuthoringSessionPreparation rebound =
-            await BootstrapTestHost.Services.GeneralAuthoring
-                .PrepareReplaceSessionAsync(
-                session,
-                "NT51926",
-                IcNumberSelectionTokens.SingleChip,
-                basePath,
-                draft,
-                TestContext.Current.CancellationToken);
-        Assert.True(
-            rebound.Succeeded,
-            "Golden assertion condition was not satisfied.");
-        Assert.Same(
-            initialCapability,
-            rebound.AcceptedSession!.GetAcceptedCapability(
-                AuthoringDerivedResultKind.Validation));
-        Assert.Equal(
-            FileStamp.FromBytes([0xA5, 0xC3]),
-            rebound.AcceptedSession.Slots.Single(slot =>
-                StringComparer.Ordinal.Equals(slot.DefinitionId, "general-map-1")).FileStamp);
-    }
-
-    /// <summary>
-    /// General Replace Preview and Build reuse the immutable bytes accepted by one session.
-    /// </summary>
-    [Fact]
-    public async Task GeneralReplaceBuildReusesAcceptedBytesAfterSelectedPathChanges()
-    {
-        using var workspace = TempWorkspace.Create("nfc-general-replace-content-lifecycle");
-        string basePath = workspace.Write("base.bin", new byte[0x40000]);
-        string sourcePath = workspace.Write("source.bin", [0xA5, 0x5A]);
-        IReadOnlyDictionary<string, string> slotPaths =
-            new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [CompositionSlotIds.ReplaceBase] = basePath,
-            };
-        AuthoringMappingState[] inputs =
-        [
-            GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
-                "mapping-1",
-                GeneralMappingSourceKind.FileArtifact,
-                sourcePath,
-                "0x3E020",
-                "0x2"),
-        ];
-        GeneralMappingDraftState pending = GeneralTestDraftFactory.CreateReplaceDraft(inputs);
-        var session = new AuthoringSessionState(
-            ExperienceIds.GeneralReplace);
-        (ActiveSessionSnapshot acceptedSession, CapabilityActionReadinessSnapshot readiness) =
-            await AcceptGeneralReplaceSessionAsync(
-                session, "NT51926", "single", basePath, pending);
-        ResolvedCapability capability =
-            Assert.IsType<ResolvedCapability>(
-                acceptedSession.GetAcceptedCapability(AuthoringDerivedResultKind.Validation));
-        CompositionRunResult preview =
-            await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(
-                    acceptedSession,
-                     slotPaths,
-                     build: false,
-                     actionReadiness: readiness),
-                new CompositionRunProgressFeed(),
-                TestContext.Current.CancellationToken);
-
-        Assert.True(preview.Succeeded, $"Composition result: status={preview.Status}, succeeded={preview.Succeeded}.");
-        Assert.Same(capability, preview.ResolvedCapability);
-        GeneralMappingDraftState acceptedDraft =
-            Assert.IsType<GeneralMappingDraftState>(
-                preview.AcceptedGeneralMappingDraft);
-        GeneralMappingDraftRow acceptedRow = Assert.Single(acceptedDraft.Rows);
-        FileStamp acceptedStamp = Assert.IsType<FileStamp>(
-            acceptedRow.Source.AcceptedFileStamp);
-        await File.WriteAllBytesAsync(
-            sourcePath,
-            [0xA5, 0xC3],
-            TestContext.Current.CancellationToken);
-        byte[] changedBase = new byte[0x40000];
-        changedBase[0] = 0x77;
-        await File.WriteAllBytesAsync(
-            basePath,
-            changedBase,
-            TestContext.Current.CancellationToken);
-        string outputPath = workspace.PathFor("output.bin");
-
-        CompositionRunResult build =
-            await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                    new AcceptedCompositionExecutionRequest(
-                        acceptedSession,
-                        slotPaths,
-                         build: true,
-                         outputPath: outputPath,
-                         actionReadiness: readiness),
-                    new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken);
-
-        Assert.True(build.Succeeded, $"Composition result: status={build.Status}, succeeded={build.Succeeded}.");
-        byte[] output = await File.ReadAllBytesAsync(
-            outputPath,
-            TestContext.Current.CancellationToken);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA5], [output[0x3E020]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x5A], [output[0x3E021]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x00], [output[0]], "firmware image");
-        AssertReportInputHash(
-            build,
-            Path.GetFileName(sourcePath),
-            acceptedStamp.Sha256);
-    }
-
-    /// <summary>General Merge batch preparation accepts two files under one exact compilation.</summary>
+    /// <summary>Customized Merge batch preparation accepts two files under one exact compilation.</summary>
     [Fact]
     public async Task GeneralMergeTwoFilesRetainExactCompilationAndReachReadiness()
     {
-        using var workspace = TempWorkspace.Create("nfc-general-merge-two-files");
+        using var workspace = TempWorkspace.Create("nfc-customized-merge-two-files");
         string firstPath = workspace.Write("first.bin", [0x11, 0x12]);
         string secondPath = workspace.Write("second.bin", [0x21, 0x22]);
         GeneralMergeDraftState pending = GeneralTestDraftFactory.CreateMergeDraft(
@@ -325,108 +173,21 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
                 pending,
                 TestContext.Current.CancellationToken);
 
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join(
+            " | ",
+            prepared.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
         Assert.All(prepared.AcceptedSession!.Slots, static slot => Assert.True(
             slot.Lifecycle is AuthoringSlotLifecycle.Verified or AuthoringSlotLifecycle.Warning));
         Assert.True(prepared.Readiness!.Build.IsAvailable);
         Assert.NotNull(prepared.AcceptedSession.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Validation));
-    }
-
-    /// <summary>General Replace batch preparation accepts two files under one exact compilation.</summary>
-    [Fact]
-    public async Task GeneralReplaceTwoFilesRetainExactCompilationAndReachReadiness()
-    {
-        using var workspace = TempWorkspace.Create("nfc-general-replace-two-files");
-        string basePath = workspace.Write("base.bin", new byte[0x40000]);
-        string firstPath = workspace.Write("first.bin", [0x31, 0x32]);
-        string secondPath = workspace.Write("second.bin", [0x41, 0x42]);
-        GeneralMappingDraftState pending = GeneralTestDraftFactory.CreateReplaceDraft(
-        [
-            GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
-                "mapping-1", GeneralMappingSourceKind.FileArtifact,
-                firstPath, "0x3E020", "0x2"),
-            GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
-                "mapping-2", GeneralMappingSourceKind.FileArtifact,
-                secondPath, "0x3E022", "0x2"),
-        ]);
-        var session = new AuthoringSessionState(
-            ExperienceIds.GeneralReplace);
-
-        GeneralAuthoringSessionPreparation prepared =
-            await BootstrapTestHost.Services.GeneralAuthoring
-                .PrepareReplaceSessionAsync(
-                session,
-                "NT51926",
-                IcNumberSelectionTokens.SingleChip,
-                basePath,
-                pending,
-                TestContext.Current.CancellationToken);
-
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        Assert.All(prepared.AcceptedSession!.Slots, static slot => Assert.True(
-            slot.Lifecycle is AuthoringSlotLifecycle.Verified or AuthoringSlotLifecycle.Warning));
-        Assert.True(prepared.Readiness!.Build.IsAvailable);
-        Assert.NotNull(prepared.AcceptedSession.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Validation));
-    }
-
-    /// <summary>General Replace readiness publishes the revision that rebound its Base.</summary>
-    [Fact]
-    public async Task GeneralReplaceReboundReferenceReadinessUsesAcceptedRevision()
-    {
-        using var workspace = TempWorkspace.Create(
-            "nfc-general-replace-reference-readiness-revision");
-        string originalBasePath = workspace.Write("base.bin", new byte[0x40000]);
-        byte[] reboundBase = new byte[0x40000];
-        reboundBase[0] = 0x7E;
-        string reboundBasePath = workspace.Write("rebound-base.bin", reboundBase);
-        string sourcePath = workspace.Write("source.bin", [0xA5, 0x5A]);
-        GeneralMappingDraftState pending = GeneralTestDraftFactory.CreateReplaceDraft(
-        [
-            GeneralAuthoringMappingUseCase.CreateGeneralReplaceAuthoringState(
-                "mapping-1",
-                GeneralMappingSourceKind.FileArtifact,
-                sourcePath,
-                "0x3E020",
-                "0x2",
-                FileStamp.FromBytes(File.ReadAllBytes(sourcePath))),
-        ]);
-        var session = new AuthoringSessionState(
-            ExperienceIds.GeneralReplace);
-        GeneralAuthoringSessionPreparation initial =
-            await BootstrapTestHost.Services.GeneralAuthoring
-                .PrepareReplaceSessionAsync(
-                session,
-                "NT51926",
-                IcNumberSelectionTokens.SingleChip,
-                originalBasePath,
-                pending,
-                TestContext.Current.CancellationToken);
-        Assert.True(initial.Succeeded, string.Join(" | ", initial.Issues));
-
-        GeneralAuthoringSessionPreparation rebound =
-            await BootstrapTestHost.Services.GeneralAuthoring
-                .PrepareReplaceSessionAsync(
-                session,
-                "NT51926",
-                IcNumberSelectionTokens.SingleChip,
-                reboundBasePath,
-                pending,
-                TestContext.Current.CancellationToken);
-
-        Assert.True(rebound.Succeeded, string.Join(" | ", rebound.Issues));
-        Assert.Equal(
-            session.CurrentSnapshot!.AuthoringRevision,
-            rebound.Readiness!.AuthoringRevision);
-        Assert.NotNull(session.CurrentSnapshot.GetAcceptedCapability(
             AuthoringDerivedResultKind.Validation));
     }
 
     private static async Task<ActiveSessionSnapshot> AcceptGeneralMergeSessionAsync(
         AuthoringSessionState session,
         string icId,
-        GeneralMergeDraftState draft)
+        GeneralMergeDraftState draft,
+        IProgress<AuthoringInspectionProgress>? progress = null)
     {
         GeneralAuthoringSessionPreparation prepared =
             await BootstrapTestHost.Services.GeneralAuthoring
@@ -434,31 +195,10 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
                 session,
                 icId,
                 draft,
-                TestContext.Current.CancellationToken);
-        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues));
+                TestContext.Current.CancellationToken,
+                progress);
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
         return prepared.AcceptedSession!;
-    }
-
-    private static async Task<(
-        ActiveSessionSnapshot Session,
-        CapabilityActionReadinessSnapshot Readiness)> AcceptGeneralReplaceSessionAsync(
-        AuthoringSessionState session,
-        string icId,
-        string number,
-        string referencePath,
-        GeneralMappingDraftState draft)
-    {
-        GeneralAuthoringSessionPreparation prepared =
-            await BootstrapTestHost.Services.GeneralAuthoring
-                .PrepareReplaceSessionAsync(
-                session,
-                icId,
-                number,
-                referencePath,
-                draft,
-                TestContext.Current.CancellationToken);
-        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues));
-        return (prepared.AcceptedSession!, prepared.Readiness!);
     }
 
     private static GeneralMergeInitializer ResolveGeneralMergeInitializer(
@@ -483,6 +223,6 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             input => StringComparer.Ordinal.Equals(
                 input.GetProperty("OriginalFileName").GetString(),
                 originalFileName));
-        GoldenAssert.AssertHashEqualsGolden(expectedSha256, input.GetProperty("Sha256").GetString(), "SHA-256");
+        Assert.Equal(expectedSha256, input.GetProperty("Sha256").GetString());
     }
 }

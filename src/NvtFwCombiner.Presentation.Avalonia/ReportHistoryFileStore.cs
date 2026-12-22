@@ -1,7 +1,7 @@
-using System.Text;
 using System.Text.Json;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using static Nvt.Core.Persistence.LocalJsonDocument;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
 
@@ -15,7 +15,7 @@ internal static class ReportHistoryFileStore
     /// <summary>Gets the report-history path inside the host-composed local-state directory.</summary>
     internal static string PathIn(string localStateDirectory)
     {
-        return LocalJsonDocument.GetPath(localStateDirectory, HistoryFileName);
+        return GetPath(localStateDirectory, HistoryFileName);
     }
 
     internal static async Task<IReadOnlyList<ReportHistorySnapshot>> LoadAsync(
@@ -29,7 +29,7 @@ internal static class ReportHistoryFileStore
             ReportHistoryFile? file = await files.ReadAsync(
                     path,
                     MaximumHistoryFileBytes,
-                    LocalJsonDocument.DeserializeAsync<ReportHistoryFile>,
+                    DeserializeAsync<ReportHistoryFile>,
                     cancellationToken)
                 .ConfigureAwait(false);
             return file?.SchemaVersion == SchemaVersion
@@ -78,20 +78,15 @@ internal static class ReportHistoryFileStore
     {
         var retained = new List<ReportHistorySnapshot>(ReportPresentationViewModel.MaxReportHistoryEntries);
         long bytes = 0;
-        long budget = ReportPresentationViewModel.MaximumReportHistoryStorageBytes;
         foreach (ReportHistorySnapshot snapshot in snapshots
                      .Where(snapshot => !string.IsNullOrWhiteSpace(snapshot.ReportJson))
                      .Take(ReportPresentationViewModel.MaxReportHistoryEntries))
         {
-            long candidate = Encoding.UTF8.GetByteCount(snapshot.ReportJson) +
-                Encoding.UTF8.GetByteCount(snapshot.OutputArtifactPath);
-            if (retained.Count > 0 && (candidate > budget || bytes > budget - candidate))
+            long candidate = ReportHistoryEntryViewModel.GetStoredByteCount(snapshot);
+            if (ReportPresentationViewModel.TryRetainHistoryBytes(ref bytes, candidate))
             {
-                continue;
+                retained.Add(snapshot);
             }
-
-            retained.Add(snapshot);
-            bytes += candidate;
         }
 
         return retained;
@@ -107,7 +102,7 @@ internal static class ReportHistoryFileStore
                     snapshot.ReportJson,
                     snapshot.OutputArtifactPath,
                     snapshot.Metadata))]),
-            LocalJsonDocument.Options);
+            CreateOptions());
     }
 
     private static ReportHistorySnapshot? ToSnapshot(ReportHistoryFileEntry entry)
@@ -118,7 +113,7 @@ internal static class ReportHistoryFileStore
                 entry.SourceName ?? string.Empty,
                 entry.ReportJson,
                 entry.OutputArtifactPath ?? string.Empty,
-                entry.Metadata ?? ReportHistoryMetadataSnapshot.Empty);
+                entry.Metadata);
     }
 
     private sealed record ReportHistoryFile(

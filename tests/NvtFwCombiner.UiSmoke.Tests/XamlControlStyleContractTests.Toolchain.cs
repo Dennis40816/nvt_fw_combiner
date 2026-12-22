@@ -76,6 +76,10 @@ public sealed partial class XamlControlStyleContractTests
             CaptureToolchainFrame(window, $"invalid-{width}x{height}-{dark}-{chinese}");
             vm.CloseSettingsCommand.Execute(null);
             RenderSettingsVersion(window);
+            _ = Assert.Single(page.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && button.Classes.Contains("primary"));
+            CaptureToolchainFrame(window, $"close-confirmation-{width}x{height}-{dark}-{chinese}");
+
             Button keep = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Command == vm.Settings.CancelToolchainCloseCommand);
             Assert.Same(keep, window.FocusManager?.GetFocusedElement());
             Assert.False(rail.IsEffectivelyEnabled);

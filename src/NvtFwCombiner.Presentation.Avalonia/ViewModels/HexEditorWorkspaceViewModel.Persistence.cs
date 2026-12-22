@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.HexEditor;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -9,8 +10,46 @@ internal sealed partial class HexEditorWorkspaceViewModel
     private long _sourceSelectionGeneration;
     private long _saveOperationGeneration;
     private RawBinaryEditorFileResult? _publishedLoad;
+    private int _fileOperationCount;
 
     public bool HasSelectedFile { get; private set; }
+
+    /// <summary>
+    /// Optional host confirmation for discarding unsaved edits. A missing host allows the operation.
+    /// The host uses the HexEditorDiscard resources and returns false to keep the current document.
+    /// </summary>
+    public Func<Task<bool>>? ConfirmDiscardChangesAsync { get; set; }
+
+    private bool CanClear => HasDocument && _fileOperationCount == 0;
+
+    private Task<bool> CanDiscardChangesAsync()
+    {
+        return HasUnsavedChanges && ConfirmDiscardChangesAsync is { } confirm
+            ? confirm()
+            : Task.FromResult(true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanClear))]
+    private async Task ClearAsync()
+    {
+        if (!CanClear)
+        {
+            return;
+        }
+
+        long selectionGeneration = BeginSourceSelection();
+        if (!await CanDiscardChangesAsync() || !CanClear ||
+            selectionGeneration != Volatile.Read(ref _sourceSelectionGeneration))
+        {
+            return;
+        }
+
+        FindAsciiCommand.Cancel();
+        _editor = new RawBinaryEditorSession();
+        _files = _fileSessions.Create(_editor);
+        _publishedLoad = null;
+        ResetDocumentPresentation(null, _editor.State);
+    }
 
     internal long BeginSourceSelection()
     {
@@ -22,7 +61,6 @@ internal sealed partial class HexEditorWorkspaceViewModel
         string path,
         CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return selectionGeneration == Volatile.Read(ref _sourceSelectionGeneration)
             ? LoadAsync(path, cancellationToken)
             : Task.CompletedTask;
@@ -31,10 +69,19 @@ internal sealed partial class HexEditorWorkspaceViewModel
     public async Task LoadAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        _ = Interlocked.Increment(ref _sourceSelectionGeneration);
+        long selectionGeneration = BeginSourceSelection();
+        if (!await CanDiscardChangesAsync() ||
+            selectionGeneration != Volatile.Read(ref _sourceSelectionGeneration))
+        {
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
         long generation = Interlocked.Increment(ref _loadGeneration);
         HasSelectedFile = true;
         FindAsciiCommand.Cancel();
+        _fileOperationCount++;
+        ClearCommand.NotifyCanExecuteChanged();
 
         RawBinaryEditorFileResult result;
         try
@@ -44,18 +91,14 @@ internal sealed partial class HexEditorWorkspaceViewModel
         finally
         {
             SynchronizeAcceptedLoad();
-        }
-        if (generation != Volatile.Read(ref _loadGeneration))
-        {
-            return;
+            _fileOperationCount--;
+            ClearCommand.NotifyCanExecuteChanged();
         }
 
-        if (!result.Succeeded || result.State is null || string.IsNullOrWhiteSpace(result.Path))
+        if (generation == Volatile.Read(ref _loadGeneration) && !result.Succeeded)
         {
-            EditorStatus = result.ErrorMessage ?? Text.HexEditorFileOperationFailedDetail;
-            return;
+            EditorStatus = DescribeFileFailure(result, path, isSave: false);
         }
-
     }
 
     private void SynchronizeAcceptedLoad()
@@ -70,22 +113,49 @@ internal sealed partial class HexEditorWorkspaceViewModel
             throw new InvalidOperationException("Accepted Hex load must contain a successful document receipt.");
         }
         _publishedLoad = result;
-        SourcePath = result.Path;
+        ResetDocumentPresentation(result.Path, result.State);
+    }
+
+    private void ResetDocumentPresentation(string? sourcePath, RawBinaryEditorState state)
+    {
+        HasSelectedFile = state.HasDocument;
+        OnPropertyChanged(nameof(HasSelectedFile));
+        IsSaveConfirmationOpen = false;
+        if (IsInlineEditActive || !state.HasDocument)
+        {
+            ActiveInlineEditAddress = null;
+            SetTextEntryFocused(false);
+        }
+        SourcePath = sourcePath;
         ViewportAddress = "0x000000";
+        SearchResult = null;
         AsciiSearchText = string.Empty;
         RangeStartAddress = "0x000000";
         RangeEndAddress = "0x000000";
         RangeValue = string.Empty;
-        ClearSelection();
-        UpdateState(result.State);
-        ResetSearchAndChanges();
-        ResetHistoryFeedback();
+        UpdateSelection(null);
+        UpdateState(state);
+        _selectedChangedRangeIndex = -1;
+        HistoryFeedbackAddresses = [];
+        OnPropertyChanged(nameof(HistoryFeedbackAddresses));
         ClearEditFeedback();
         CancelInsertBytes();
+        if (!state.HasDocument)
+        {
+            IsOriginalRowsVisible = false;
+            IsFillModeSelected = false;
+            _insertAnchor = 0;
+            InsertBeforeSelectedByte = true;
+            InsertByteCount = 1;
+            OnPropertyChanged(nameof(InsertTargetAddress));
+            OnPropertyChanged(nameof(InsertBytesPromptTitle));
+            HistoryFeedbackVersion = 0;
+            OnPropertyChanged(nameof(HistoryFeedbackVersion));
+        }
         RefreshChangeTracking();
         ViewportStartRow = 0;
         RefreshViewportSnapshot();
-        EditorStatus = CreateReadyStatus();
+        EditorStatus = HasDocument ? CreateReadyStatus() : Text.HexEditorSourceEmptyDetail;
     }
 
     /// <summary>Exports the current memory work buffer as a new BIN and never overwrites the opened source BIN.</summary>
@@ -99,21 +169,31 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
         long documentGeneration = _documentGeneration;
         long operationGeneration = checked(++_saveOperationGeneration);
-        RawBinaryEditorFileResult result = await _files.SaveAsAsync(outputPath, cancellationToken);
-        if (documentGeneration != _documentGeneration || operationGeneration != _saveOperationGeneration)
+        _fileOperationCount++;
+        ClearCommand.NotifyCanExecuteChanged();
+        try
         {
-            return;
-        }
-        if (!result.Succeeded || result.State is null || string.IsNullOrWhiteSpace(result.Path))
-        {
-            EditorStatus = result.ErrorMessage ?? Text.HexEditorFileOperationFailedDetail;
-            return;
-        }
+            RawBinaryEditorFileResult result = await _files.SaveAsAsync(outputPath, cancellationToken);
+            if (documentGeneration != _documentGeneration || operationGeneration != _saveOperationGeneration)
+            {
+                return;
+            }
+            if (!result.Succeeded || result.State is null || string.IsNullOrWhiteSpace(result.Path))
+            {
+                EditorStatus = DescribeFileFailure(result, outputPath, isSave: true);
+                return;
+            }
 
-        UpdateState(result.State);
-        EditorStatus = string.Format(
-            CultureInfo.InvariantCulture,
-            Text.HexEditorSaveCompletedDetail,
-            FirmwarePathDisplay.Normalize(result.Path));
+            UpdateState(result.State);
+            EditorStatus = string.Format(
+                CultureInfo.InvariantCulture,
+                Text.HexEditorSaveCompletedDetail,
+                FirmwarePathDisplay.Normalize(result.Path));
+        }
+        finally
+        {
+            _fileOperationCount--;
+            ClearCommand.NotifyCanExecuteChanged();
+        }
     }
 }

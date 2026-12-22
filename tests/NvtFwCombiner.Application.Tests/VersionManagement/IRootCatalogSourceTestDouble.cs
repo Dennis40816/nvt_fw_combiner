@@ -1,4 +1,4 @@
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Integration;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 

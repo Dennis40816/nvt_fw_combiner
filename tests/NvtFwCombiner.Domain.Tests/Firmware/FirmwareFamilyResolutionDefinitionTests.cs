@@ -12,10 +12,10 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorCreatesCanonicalImmutableDefinition()
     {
-        FirmwareMetadataSet setZ = MetadataSet(
+        FirmwareMetadataSet setZ = FirmwareImageMapTestFactory.CreateMetadataSet(
             "metadata-z",
             Structure("version", artifactBindingId: "tp-firmware"));
-        FirmwareMetadataSet setA = MetadataSet(
+        FirmwareMetadataSet setA = FirmwareImageMapTestFactory.CreateMetadataSet(
             "metadata-a",
             Structure("config", artifactBindingId: "display-firmware"));
         FirmwareImageMap[] maps =
@@ -27,11 +27,11 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
 
         FirmwareFamilyResolutionDefinition definition = Definition(maps, sets);
         maps[0] = Map("changed");
-        sets[0] = MetadataSet("changed", Structure("changed"));
+        sets[0] = FirmwareImageMapTestFactory.CreateMetadataSet("changed", Structure("changed"));
 
         Assert.Equal("synthetic-family", definition.FamilyId);
         Assert.Equal("1.0.0", definition.FamilyVersion);
-        GoldenAssert.AssertHashEqualsGolden(FamilyHash, definition.FamilyContentHash, "SHA-256");
+        Assert.Equal(FamilyHash, definition.FamilyContentHash);
         Assert.Equal(["map-a", "map-z"], definition.ImageMaps.Select(static map => map.MapId));
         Assert.Equal(
             ["metadata-a", "metadata-z"],
@@ -54,7 +54,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
         Assert.True(structureView.IsReadOnly);
         _ = Assert.Throws<NotSupportedException>(() => mapView[0] = Map("changed"));
         _ = Assert.Throws<NotSupportedException>(() =>
-            setView[0] = MetadataSet("changed", Structure("changed")));
+            setView[0] = FirmwareImageMapTestFactory.CreateMetadataSet("changed", Structure("changed")));
         _ = Assert.Throws<NotSupportedException>(() => structureView[0] = Structure("changed"));
     }
 
@@ -62,8 +62,8 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void CandidateLookupsRemainMapScoped()
     {
-        FirmwareMetadataSet setA = MetadataSet("metadata-a", Structure("config-a"));
-        FirmwareMetadataSet setB = MetadataSet("metadata-b", Structure("config-b"));
+        FirmwareMetadataSet setA = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-a", Structure("config-a"));
+        FirmwareMetadataSet setB = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-b", Structure("config-b"));
         FirmwareFamilyResolutionDefinition definition = Definition(
             [
                 Map("map-a", metadataSets: [setA]),
@@ -152,10 +152,10 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorCanonicalizesSelectedStructuresAndSharedBindings()
     {
-        FirmwareMetadataSet setZ = MetadataSet(
+        FirmwareMetadataSet setZ = FirmwareImageMapTestFactory.CreateMetadataSet(
             "metadata-z",
             Structure("zeta", artifactBindingId: "shared-firmware"));
-        FirmwareMetadataSet setA = MetadataSet(
+        FirmwareMetadataSet setA = FirmwareImageMapTestFactory.CreateMetadataSet(
             "metadata-a",
             Structure("alpha", artifactBindingId: "shared-firmware"));
 
@@ -172,12 +172,12 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorAcceptsValidRelativeLocators()
     {
-        FirmwareMetadataSet regionRelative = MetadataSet(
+        FirmwareMetadataSet regionRelative = FirmwareImageMapTestFactory.CreateMetadataSet(
             "region-relative-metadata",
             Structure(
                 "region-relative",
                 locator: new FirmwareRegionRelativeLocator("metadata", 4, "metadata")));
-        FirmwareMetadataSet markerRelative = MetadataSet(
+        FirmwareMetadataSet markerRelative = FirmwareImageMapTestFactory.CreateMetadataSet(
             "marker-relative-metadata",
             Structure(
                 "marker-relative",
@@ -201,7 +201,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorAcceptsSharedCompatibleMetadataSet()
     {
-        FirmwareMetadataSet metadataSet = MetadataSet("metadata", Structure("config"));
+        FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Structure("config"));
 
         FirmwareFamilyResolutionDefinition definition = Definition(
             [
@@ -218,7 +218,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorRejectsInvalidIdentityAndCollections()
     {
-        FirmwareMetadataSet metadataSet = MetadataSet("metadata", Structure("config"));
+        FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Structure("config"));
         FirmwareImageMap map = Map("map", metadataSets: [metadataSet]);
 
         _ = Assert.Throws<ArgumentException>(() => Definition([map], [metadataSet], familyId: " "));
@@ -247,8 +247,8 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
             [Map("plain-map")],
             null!));
         _ = Assert.Throws<ArgumentException>(() => Definition([Map("plain-map")], [null!]));
-        FirmwareMetadataSet sameA = MetadataSet("same", Structure("a"));
-        FirmwareMetadataSet sameB = MetadataSet("same", Structure("b"));
+        FirmwareMetadataSet sameA = FirmwareImageMapTestFactory.CreateMetadataSet("same", Structure("a"));
+        FirmwareMetadataSet sameB = FirmwareImageMapTestFactory.CreateMetadataSet("same", Structure("b"));
         _ = Assert.Throws<ArgumentException>(() => Definition(
             [Map("map", metadataSets: [sameA])],
             [sameA, sameB]));
@@ -258,13 +258,13 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorRejectsInvalidMetadataCrossReferences()
     {
-        FirmwareMetadataSet missing = MetadataSet("missing", Structure("missing"));
+        FirmwareMetadataSet missing = FirmwareImageMapTestFactory.CreateMetadataSet("missing", Structure("missing"));
         _ = Assert.Throws<ArgumentException>(() => Definition([Map("map", metadataSets: [missing])], []));
         _ = Assert.Throws<ArgumentException>(() => Definition(
             [Map("plain-map")],
-            [MetadataSet("orphan", Structure("config"))]));
-        FirmwareMetadataSet metadataA = MetadataSet("metadata-a", Structure("same"));
-        FirmwareMetadataSet metadataB = MetadataSet("metadata-b", Structure("same"));
+            [FirmwareImageMapTestFactory.CreateMetadataSet("orphan", Structure("config"))]));
+        FirmwareMetadataSet metadataA = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-a", Structure("same"));
+        FirmwareMetadataSet metadataB = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-b", Structure("same"));
         _ = Assert.Throws<ArgumentException>(() => Definition(
             [Map("map", metadataSets: [metadataA, metadataB])],
             [metadataA, metadataB]));
@@ -274,8 +274,8 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     [Fact]
     public void ConstructorRejectsUnselectedPredicateStructureAndUnknownField()
     {
-        FirmwareMetadataSet setA = MetadataSet("metadata-a", Structure("config-a"));
-        FirmwareMetadataSet setB = MetadataSet("metadata-b", Structure("config-b"));
+        FirmwareMetadataSet setA = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-a", Structure("config-a"));
+        FirmwareMetadataSet setB = FirmwareImageMapTestFactory.CreateMetadataSet("metadata-b", Structure("config-b"));
         FirmwareMetadataPredicate unselected = Predicate("config-b", "value", Unsigned(1));
 
         _ = Assert.Throws<ArgumentException>(() => Definition(
@@ -309,7 +309,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
         foreach ((FirmwareMetadataField field, FirmwareMetadataValue value) in invalidCases)
         {
             FirmwareMetadataStructure structure = Structure("config", fields: [field]);
-            FirmwareMetadataSet metadataSet = MetadataSet("metadata", structure);
+            FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", structure);
             FirmwareMetadataPredicate predicate = Predicate("config", "value", value);
 
             _ = Assert.Throws<ArgumentException>(() => Definition(
@@ -318,7 +318,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
         }
 
         FirmwareMetadataStructure oneOfStructure = Structure("one-of", fields: [UnsignedField()]);
-        FirmwareMetadataSet oneOfSet = MetadataSet("one-of-metadata", oneOfStructure);
+        FirmwareMetadataSet oneOfSet = FirmwareImageMapTestFactory.CreateMetadataSet("one-of-metadata", oneOfStructure);
         var oneOf = new FirmwareMetadataPredicate(
             "one-of",
             "value",
@@ -404,7 +404,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
         FirmwareMetadataStructure structure = Structure(
             "config",
             locator: Absolute("flash", 4, 4, "metadata"));
-        FirmwareMetadataSet metadataSet = MetadataSet("metadata", structure);
+        FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", structure);
 
         _ = Assert.Throws<ArgumentException>(() => Definition(
             [
@@ -487,13 +487,6 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
             kind,
             new ByteRange(start, length),
             FirmwareWriteConstraint.Forbidden);
-    }
-
-    private static FirmwareMetadataSet MetadataSet(
-        string metadataSetId,
-        params FirmwareMetadataStructure[] structures)
-    {
-        return new FirmwareMetadataSet(metadataSetId, structures, ["metadata-evidence"]);
     }
 
     private static FirmwareMetadataStructure Structure(
@@ -594,7 +587,7 @@ public sealed class FirmwareFamilyResolutionDefinitionTests
     private static FirmwareFamilyResolutionDefinition CreateDefinitionForLocator(
         FirmwareMetadataLocator locator)
     {
-        FirmwareMetadataSet metadataSet = MetadataSet("metadata", Structure("config", locator: locator));
+        FirmwareMetadataSet metadataSet = FirmwareImageMapTestFactory.CreateMetadataSet("metadata", Structure("config", locator: locator));
         return Definition(
             [Map("map", metadataSets: [metadataSet])],
             [metadataSet]);

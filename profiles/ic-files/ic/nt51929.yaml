@@ -1,0 +1,2928 @@
+# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
+loader-version: 2
+schema-version: 1
+ic: ["NT51929", "NT51919", "NT51932"]
+sizes: ["0x40000", "0x80000"]
+topology:
+  kind: "numeric"
+  min-count: 1
+version-info:
+  dp:
+    initial-code:
+      format: "initial-code-version"
+      at:
+        a: "0x401A"
+        b: "0x4401A"
+layouts:
+  -
+    id: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    size: "0x80000"
+    banks:
+      -
+        id: "a-bank"
+        start: "0x0"
+        tp-code-region: "tpa-code"
+      -
+        id: "b-bank"
+        start: "0x40000"
+        tp-code-region: "tpb-code"
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    mutable-space-order: ["tp-b-work", "output-image"]
+    integrity: []
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-a-bank", "shared-regions-and-fields-and-extents-tp-a-svn", "shared-inputs-and-integrity-source", "shared-inputs-reference-base"]
+    physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1"]
+    rename:
+      nt51919: "nt51929"
+  -
+    id: "nt51932-ab-merge-512k-ab-merge-ic-count1"
+    size: "0x80000"
+    banks:
+      -
+        id: "a-bank"
+        start: "0x0"
+        tp-code-region: "tpa-code"
+      -
+        id: "b-bank"
+        start: "0x40000"
+        tp-code-region: "tpb-code"
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    mutable-space-order: ["tp-b-work", "output-image"]
+    integrity: []
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-a-bank", "shared-regions-and-fields-and-extents-tp-a-svn", "shared-inputs-and-integrity-source", "shared-inputs-reference-base"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x2F000"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-stage-output-image"
+        space: "output-image"
+        start: "0x0"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-read-flash-image-output-image"
+        space: "output-image"
+        start: "0x0"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-header-crc-index7100-output-image"
+        space: "output-image"
+        start: "0x7100"
+        end: "0x7104"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-header-crc-index7118-output-image"
+        space: "output-image"
+        start: "0x7118"
+        end: "0x711C"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-nf-ctrlram-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-normal-ctrlram-output-image"
+        space: "output-image"
+        start: "0x21B90"
+        end: "0x26590"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-vn-ctrlram-output-image"
+        space: "output-image"
+        start: "0x26590"
+        end: "0x27EF0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-header-copy-output-image"
+        space: "output-image"
+        start: "0x27EF0"
+        end: "0x280F0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-may-write-fw-config-backup-output-image"
+        space: "output-image"
+        start: "0x2E000"
+        end: "0x2F000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
+        space: "postbuild-normal-ctrlram"
+        start: "0x0"
+        end: "0x4A00"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-normal-to-output-image"
+        space: "output-image"
+        start: "0x21B90"
+        end: "0x26590"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram"
+        space: "postbuild-vn-ctrlram"
+        start: "0x0"
+        end: "0x1960"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-vn-to-output-image"
+        space: "output-image"
+        start: "0x26590"
+        end: "0x27EF0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram"
+        space: "postbuild-nf-ctrlram"
+        start: "0x0"
+        end: "0x1F90"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-header-copy-from-output-image"
+        space: "output-image"
+        start: "0x7000"
+        end: "0x7200"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-merge-crc-blocks-header-copy-to-output-image"
+        space: "output-image"
+        start: "0x27EF0"
+        end: "0x280F0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-header-crc-blocks-header-copy-final-from-output-image"
+        space: "output-image"
+        start: "0x7000"
+        end: "0x7200"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw200-single-combiner-commands-nt51919-single-header-crc-blocks-header-copy-final-to-output-image"
+        space: "output-image"
+        start: "0x27EF0"
+        end: "0x280F0"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw200-single-combiner"
+        run: "nt51919-fw200-single-combiner-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-fields-common-fw-version", "shared-regions-fw-config-backup"]
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x2F000"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"]
+    rename:
+      nt51919: "nt51929"
+  -
+    id: "nt51919-standard-merge-256k"
+    size: "0x40000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-dpcmi"]
+  -
+    id: "nt51929-standard-merge-256k"
+    size: "0x40000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-dpcmi", "shared-fields-type-ab-tp-flash-header"]
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-standard-merge-256k"]
+    rename:
+      nt51929-standard-merge-256k: "nt51932-standard-merge-256k"
+  -
+    id: "nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-stage-output-image"
+        space: "output-image"
+        start: "0x0"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-read-flash-image-output-image"
+        space: "output-image"
+        start: "0x0"
+        end: "0x40000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-header-crc-index7100-output-image"
+        space: "output-image"
+        start: "0x7100"
+        end: "0x7104"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-header-crc-index7118-output-image"
+        space: "output-image"
+        start: "0x7118"
+        end: "0x711C"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-nf-ctrlram-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-normal-ctrlram-output-image"
+        space: "output-image"
+        start: "0x21B90"
+        end: "0x26590"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-vn-ctrlram-output-image"
+        space: "output-image"
+        start: "0x26590"
+        end: "0x27EF0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-header-copy-output-image"
+        space: "output-image"
+        start: "0x27EF0"
+        end: "0x280F0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-may-write-fw-config-backup-output-image"
+        space: "output-image"
+        start: "0x2E000"
+        end: "0x2F000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-normal-from-postbuild-normal-ctrlram"
+        space: "postbuild-normal-ctrlram"
+        start: "0x0"
+        end: "0x4A00"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-normal-to-output-image"
+        space: "output-image"
+        start: "0x21B90"
+        end: "0x26590"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-vn-from-postbuild-vn-ctrlram"
+        space: "postbuild-vn-ctrlram"
+        start: "0x0"
+        end: "0x1960"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-vn-to-output-image"
+        space: "output-image"
+        start: "0x26590"
+        end: "0x27EF0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-nf-from-postbuild-nf-ctrlram"
+        space: "postbuild-nf-ctrlram"
+        start: "0x0"
+        end: "0x1F90"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-header-copy-from-output-image"
+        space: "output-image"
+        start: "0x7000"
+        end: "0x7200"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-merge-crc-blocks-header-copy-to-output-image"
+        space: "output-image"
+        start: "0x27EF0"
+        end: "0x280F0"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-header-crc-blocks-header-copy-final-from-output-image"
+        space: "output-image"
+        start: "0x7000"
+        end: "0x7200"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw1x-single-combiner-commands-nt51932-single-header-crc-blocks-header-copy-final-to-output-image"
+        space: "output-image"
+        start: "0x27EF0"
+        end: "0x280F0"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw1x-single-combiner"
+        run: "nt51932-fw1x-single-combiner-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-fw-config-backup", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"]
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x2F000"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x1400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ab-merge-512k-ab-replace-ic-count1"
+    size: "0x80000"
+    banks:
+      -
+        id: "a-bank"
+        start: "0x0"
+        tp-code-region: "tpa-code"
+      -
+        id: "b-bank"
+        start: "0x40000"
+        tp-code-region: "tpb-code"
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    bank-processing:
+      -
+        bank: "a-bank"
+        rule: "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
+        address-rebases: []
+      -
+        bank: "b-bank"
+        rule: "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
+        address-rebases:
+          -
+            stored-at:
+              space: "output-image"
+              start: "0x47164"
+              end: "0x47168"
+            image-base: "0x40000"
+            local-base: "0x0"
+            restore: true
+          -
+            stored-at:
+              space: "output-image"
+              start: "0x47168"
+              end: "0x4716C"
+            image-base: "0x40000"
+            local-base: "0x0"
+            restore: true
+          -
+            stored-at:
+              space: "output-image"
+              start: "0x4716C"
+              end: "0x47170"
+            image-base: "0x40000"
+            local-base: "0x0"
+            restore: true
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-a-bank", "shared-inputs-and-integrity-source", "shared-fields-and-inputs-tp-a-svn"]
+    physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge-512k-ab-replace-ic-count1"]
+    rename:
+      nt51929-ab-merge: "nt51919-ab-merge"
+      nt51929-ctrlram-replace: "nt51919-ctrlram-replace"
+  -
+    id: "nt51919-ab-merge-512k-ab-replace-ic-count2"
+    size: "0x80000"
+    banks:
+      -
+        id: "a-bank"
+        start: "0x0"
+        tp-code-region: "tpa-code"
+      -
+        id: "b-bank"
+        start: "0x40000"
+        tp-code-region: "tpb-code"
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    bank-processing:
+      -
+        bank: "a-bank"
+        rule: "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+        address-rebases: []
+      -
+        bank: "b-bank"
+        rule: "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+        address-rebases:
+          -
+            stored-at:
+              space: "output-image"
+              start: "0x47164"
+              end: "0x47168"
+            image-base: "0x40000"
+            local-base: "0x0"
+            restore: true
+          -
+            stored-at:
+              space: "output-image"
+              start: "0x47168"
+              end: "0x4716C"
+            image-base: "0x40000"
+            local-base: "0x0"
+            restore: true
+          -
+            stored-at:
+              space: "output-image"
+              start: "0x4716C"
+              end: "0x47170"
+            image-base: "0x40000"
+            local-base: "0x0"
+            restore: true
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-a-bank", "shared-inputs-and-integrity-source", "shared-fields-and-inputs-tp-a-svn"]
+    physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-replace-ic-count2"]
+    rename:
+      nt51919: "nt51929"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge-512k-ab-replace-ic-count1"]
+    rename:
+      nt51929-ab-merge-512k-ab-replace-ic-count1: "nt51932-ab-merge-512k-ab-replace-ic-count1"
+      "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash": "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge-512k-ab-replace-ic-count1"]
+    rename:
+      nt51929-ab-merge-512k-ab-replace-ic-count1: "nt51932-ab-merge-512k-ab-replace-ic-count2"
+      "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash": "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x2F900"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x2800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x30D00"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x3C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x32100"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index3"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x5000"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x33500"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index4"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x6400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index5"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x7800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x35D00"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x35490"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index6-from-postbuild-diffdlm"
+        space: "postbuild-diffdlm"
+        start: "0x7800"
+        end: "0x8390"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-commands-nt51919-cascade-merge-crc-blocks-diff-write-index6-to-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x35490"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51919-fw1x-cascade-combiner"
+        run: "nt51919-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-stage-output-image", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51919-fw1x-cascade-combiner-active-diff-write-index5"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x8C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+          -
+            space: "ctrlram-source"
+            start: "0x7800"
+            end: "0x8390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x2F900"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count3"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x2800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x30D00"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count4"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x3C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x32100"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count5"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x5000"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x33500"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count6"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x6400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count7"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x7800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x35D00"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x35490"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index6-from-postbuild-diffdlm"
+        space: "postbuild-diffdlm"
+        start: "0x7800"
+        end: "0x8390"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-commands-nt51929-cascade-merge-crc-blocks-diff-write-index6-to-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x35490"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51929-fw1x-cascade-combiner"
+        run: "nt51929-fw1x-cascade-combiner-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count8"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-regions-gap-tail-offset37000", "shared-fields-common-fw-version", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51929-fw1x-cascade-combiner-active-diff-write-index5"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x8C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+          -
+            space: "ctrlram-source"
+            start: "0x7800"
+            end: "0x8390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x2F900"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x2800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x30D00"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x3C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x32100"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index3"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x5000"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x33500"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index4"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x6400"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index5"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x7800"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    id: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-placed-write-within-output-image"
+        space: "output-image"
+        start: "0x35D00"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-may-write-diff-ctrlram-offset30720bytes-length2960bytes-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x35490"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index6-from-postbuild-diffdlm"
+        space: "postbuild-diffdlm"
+        start: "0x7800"
+        end: "0x8390"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-commands-nt51932-cascade-merge-crc-blocks-diff-write-index6-to-output-image"
+        space: "output-image"
+        start: "0x34900"
+        end: "0x35490"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8-nf-to-output-image"
+        space: "output-image"
+        start: "0x1FC00"
+        end: "0x21B90"
+        kind: "ctrlram"
+        owner: "tp"
+        access: "explicit"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity:
+      -
+        id: "nt51932-fw200-cascade-combiner"
+        run: "nt51932-fw200-cascade-combiner-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
+    extents: []
+    include:
+      -
+        file: "parts/nt51929.facts.yaml"
+        fact-sets: ["shared-regions-postbuild-nf-ctrlram", "shared-inputs-and-integrity-source", "shared-inputs-reference-base", "shared-regions-and-fields-flash-image", "shared-regions-and-fields-nf-ctrlram", "shared-regions-diff-ctrlram", "shared-fields-common-fw-version-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace", "shared-regions-gap-offset280f0", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-stage-output-image", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index1", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index2", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index3", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index4", "shared-regions-slice-invocation-nt51932-fw200-cascade-combiner-active-diff-write-index5"]
+    source-checks:
+      -
+        input: "ctrlram-source"
+        target-region: "diff-ctrlram"
+        minimum-length: "0x8C00"
+        nonuniform-ranges:
+          -
+            space: "ctrlram-source"
+            start: "0x0"
+            end: "0xB90"
+          -
+            space: "ctrlram-source"
+            start: "0x1400"
+            end: "0x1F90"
+          -
+            space: "ctrlram-source"
+            start: "0x2800"
+            end: "0x3390"
+          -
+            space: "ctrlram-source"
+            start: "0x3C00"
+            end: "0x4790"
+          -
+            space: "ctrlram-source"
+            start: "0x5000"
+            end: "0x5B90"
+          -
+            space: "ctrlram-source"
+            start: "0x6400"
+            end: "0x6F90"
+          -
+            space: "ctrlram-source"
+            start: "0x7800"
+            end: "0x8390"
+        length-issue-code: "input.address-space.length-mismatch"
+        uniform-issue-code: "ctrlram.diffdlm.placeholder"
+  -
+    copy-from: ["ic/nt51917.yaml", "logical-output"]
+rules:
+  -
+    id: "nt51919-ab-merge-alias@nt51919-ab-merge-512k"
+    ic-refs: ["NT51919"]
+    rule: "ab-merge.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "tp-a-input"
+                kind: "present"
+            use: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    plan-bindings:
+      -
+        layout: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+        plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
+        naming-ref: "nt51919-ab-merge-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51919-ab-merge-alias: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+    contract: "nt51919-ab-merge-alias"
+  -
+    id: "nt51929-ab-merge@nt51929-ab-merge-512k"
+    ic-refs: ["NT51929"]
+    rule: "ab-merge.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "tp-a-input"
+                kind: "present"
+            use: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+    plan-bindings:
+      -
+        layout: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+        plan: "ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1"
+        naming-ref: "nt51919-ab-merge-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "Rule-scoped V2 preservation proof for nt51929-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-ab-merge@nt51929-ab-merge-512k"]
+    rename:
+      nt51929-ab: "nt51932-ab"
+      NT51929: "NT51932"
+  -
+    id: "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+    ic-refs: ["NT51919"]
+    rule: "ctrlram-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 2
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 3
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 4
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 5
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 6
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 7
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 8
+            use: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"
+    plan-bindings:
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count3"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count4"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count5"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count6"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count7"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+      -
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count8"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+  -
+    id: "nt51919-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
+    ic-refs: ["NT51919"]
+    rule: "ctrlram-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+    plan-bindings:
+      -
+        layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51919"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51919-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+    contract: "nt51919-ctrlram-replace-fw200-single"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"]
+    rename:
+      nt51919: "nt51929"
+      NT51919: "NT51929"
+  -
+    id: "nt51929-ctrlram-replace-fw200-single@nt51929-ctrlram-fw200-single-full-flash"
+    ic-refs: ["NT51929"]
+    rule: "ctrlram-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
+    plan-bindings:
+      -
+        layout: "nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
+        plan: "ctrlram-replace-for-nt51929-ctrlram-fw200-single-full-flash-ctrlram-replace-for-nt51929"
+        naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51929-fw200-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+    contract: "nt51919-ctrlram-replace-fw200-single"
+  -
+    id: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
+    ic-refs: ["NT51919"]
+    rule: "standard-merge"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "tp-input"
+                kind: "present"
+            use: "nt51919-standard-merge-256k"
+    plan-bindings:
+      -
+        layout: "nt51919-standard-merge-256k"
+        plan: "standard-merge-for-nt51919-standard-merge-256k"
+        naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+    contract: "nt51919-standard-merge-gen-flash-alias"
+  -
+    id: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
+    ic-refs: ["NT51929"]
+    rule: "standard-merge"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "tp-input"
+                kind: "present"
+            use: "nt51929-standard-merge-256k"
+    plan-bindings:
+      -
+        layout: "nt51929-standard-merge-256k"
+        plan: "standard-merge-for-nt51919-standard-merge-256k"
+        naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+    contract: "nt51929-standard-merge-gen-flash"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"]
+    rename:
+      nt51929: "nt51932"
+      NT51929: "NT51932"
+  -
+    id: "nt51932-ctrlram-replace-fw1x-single@nt51932-ctrlram-fw1x-single-full-flash"
+    ic-refs: ["NT51932"]
+    rule: "ctrlram-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+    plan-bindings:
+      -
+        layout: "nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw1x-single-full-flash-ctrlram-replace"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["reference-base"]
+            processor-stages: ["nt51932-fw1x-single-combiner"]
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x7100"
+                end: "0x7200"
+    contract: "nt51932-ctrlram-replace-fw1x-single"
+  -
+    id: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
+    ic-refs: ["NT51932"]
+    rule: "ctrlram-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 2
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 3
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 4
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 5
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 6
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 7
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 8
+            use: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
+    plan-bindings:
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count3"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count4"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count5"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count6"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count7"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
+        plan: "ctrlram-replace-for-nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count8"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw200-cascade"
+  -
+    id: "ab-replace@nt51929-ab-merge-512k@1-ic"
+    ic-refs: ["NT51929"]
+    rule: "ab-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51929-ab-merge-512k-ab-replace-ic-count1"
+    plan-bindings:
+      -
+        layout: "nt51929-ab-merge-512k-ab-replace-ic-count1"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
+  -
+    id: "ab-replace@nt51919-ab-merge-512k@1-ic"
+    ic-refs: ["NT51919"]
+    rule: "ab-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51919-ab-merge-512k-ab-replace-ic-count1"
+    plan-bindings:
+      -
+        layout: "nt51919-ab-merge-512k-ab-replace-ic-count1"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+    contract: "nt51919-ctrlram-replace-fw200-single"
+  -
+    id: "ab-replace@nt51919-ab-merge-512k@ic-count2-through8"
+    ic-refs: ["NT51919"]
+    rule: "ab-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51919-ab-merge-512k-ab-replace-ic-count2"
+    plan-bindings:
+      -
+        layout: "nt51919-ab-merge-512k-ab-replace-ic-count2"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        naming-ref: "nt51919-ctrlram-replace-fw1x-cascade"
+    contract: "nt51919-ctrlram-replace-fw200-single"
+  -
+    id: "ab-replace@nt51929-ab-merge-512k@ic-count2-through8"
+    ic-refs: ["NT51929"]
+    rule: "ab-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51929-ab-merge-512k-ab-replace-ic-count2"
+    plan-bindings:
+      -
+        layout: "nt51929-ab-merge-512k-ab-replace-ic-count2"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        naming-ref: "nt51929-ctrlram-replace-fw1x-cascade"
+  -
+    id: "ab-replace@nt51932-ab-merge-512k@1-ic"
+    ic-refs: ["NT51932"]
+    rule: "ab-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "equals"
+                equals: 1
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51932-ab-merge-512k-ab-replace-ic-count1"
+    plan-bindings:
+      -
+        layout: "nt51932-ab-merge-512k-ab-replace-ic-count1"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw1x-single"
+  -
+    id: "ab-replace@nt51932-ab-merge-512k@ic-count2-through8"
+    ic-refs: ["NT51932"]
+    rule: "ab-replace.nt51929"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 8
+              -
+                fact: "fields.common-fw-version"
+                kind: "interval"
+                at-least: "1.0.0"
+              -
+                fact: "reference-base"
+                kind: "present"
+            use: "nt51932-ab-merge-512k-ab-replace-ic-count2"
+    plan-bindings:
+      -
+        layout: "nt51932-ab-merge-512k-ab-replace-ic-count2"
+        plan: "ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1"
+        naming-ref: "nt51932-ctrlram-replace-fw1x-single"
+    contract: "nt51932-ctrlram-replace-fw1x-single"
+  -
+    id: "customized-merge"
+    ic-refs: ["NT51929", "NT51919", "NT51932"]
+    rule: "customized-merge"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              fact: "ic-count"
+              kind: "present"
+            use: "logical-output"
+    plan-bindings:
+      -
+        layout: "logical-output"
+        plan: "customized-merge-for-logical-output"
+        naming-ref: "logical-output"
+    contract: "nt51917-customized-merge-logical-candidate"
+binding-integrity:
+  bindings:
+    -
+      id: "nt51919-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+      processor-stages: ["nt51919-fw1x-cascade-combiner"]
+    -
+      id: "nt51929-ctrlram-replace-fw1x-cascade@nt51929-ctrlram-fw1x-cascade-full-flash"
+      processor-stages: ["nt51929-fw1x-cascade-combiner"]
+    -
+      id: "nt51932-ctrlram-replace-fw200-cascade@nt51932-ctrlram-fw200-cascade-full-flash"
+      processor-stages: ["nt51932-fw200-cascade-combiner"]
+  integrity:
+    id: "header-crc"
+    kind: "preserve"
+    reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+    sources: ["reference-base"]
+    processor-stages: []
+    write-locations:
+      -
+        space: "output-image"
+        start: "0x7100"
+        end: "0x7200"
+aliases:
+  -
+    previous-id: "gap-280f0"
+    current-id: "gap-offset280f0"
+  -
+    previous-id: "gap-280f0-to-diff"
+    current-id: "gap-offset280f0-to-diff"
+  -
+    previous-id: "gap-280f0-to-fwconfig-backup"
+    current-id: "gap-offset280f0-to-fwconfig-backup"
+  -
+    previous-id: "gap-37000"
+    current-id: "gap-offset37000"
+  -
+    previous-id: "gap-7104"
+    current-id: "gap-offset7104"
+  -
+    previous-id: "gap-711c-to-7128"
+    current-id: "gap-offset711c-to-offset7128"
+  -
+    previous-id: "gap-711c-to-fwconfig"
+    current-id: "gap-offset711c-to-fwconfig"
+  -
+    previous-id: "gap-7144-to-fwconfig"
+    current-id: "gap-offset7144-to-fwconfig"
+  -
+    previous-id: "gap-prefix-0000"
+    current-id: "gap-prefix-offset0000"
+  -
+    previous-id: "gap-tail-37000"
+    current-id: "gap-tail-offset37000"
+  -
+    previous-id: "gap-tail-3f000"
+    current-id: "gap-tail-offset3f000"
+  -
+    previous-id: "header-dlm-crc-7128-7144"
+    current-id: "header-dlm-crc-offset7128-offset7144"
+  -
+    previous-id: "header-crc-7100-output"
+    current-id: "header-crc-offset7100-output"
+  -
+    previous-id: "header-crc-7118-output"
+    current-id: "header-crc-offset7118-output"
+  -
+    previous-id: "header-dlm-crc-7128-7144-output"
+    current-id: "header-dlm-crc-offset7128-offset7144-output"
+read-views:
+  -
+    id: "nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata"
+    map: "nt51919-nt51929-nt51932-perfect-map-256k"
+    members: ["NT51919", "NT51929", "NT51932"]
+    metadata:
+      -
+        binding-id: "dpcmi-inspection"
+        structure-id: "dpcmi"
+        target-references:
+          -
+            target-kind: "field"
+            target-id: "jira-low"
+          -
+            target-kind: "field"
+            target-id: "dp-major"
+          -
+            target-kind: "field"
+            target-id: "dp-minor"
+          -
+            target-kind: "field"
+            target-id: "jira-high"
+        evidence-refs: ["gen-flash-bin-v2-51929-golden", "owner-handoff-nt51929-dpcmi-2026-07-10"]
+    access: "read-only"
+    evidence-refs: ["gen-flash-bin-v2-51929-golden", "gen-flash-bin-v2-51932-golden", "standard-merge-alias-51919-to-51929", "dp-replace-owner-decision-2026-07-20", "owner-handoff-nt51929-dpcmi-2026-07-10"]
+    source:
+      family: "nt51929-nt51932"
+      version: "1.4.0"
+      content-hash: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+    capacity: "0x40000"
+physical-maps:
+  -
+    id: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    regions:
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-a-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x401A"
+        kind: "code"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "a-cmi-dp-version"
+        space: "flash"
+        kind: "command"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+        range-from: "dp.initial-code.a"
+      -
+        id: "dp-a-after-cmi"
+        space: "flash"
+        start: "0x401D"
+        end: "0x7000"
+        kind: "code"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "tpa-code"
+        space: "flash"
+        start: "0x7000"
+        end: "0x40000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "whole"
+        align: 1
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x40000"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        align: 1
+        origin: "map"
+      -
+        id: "dp-b-before-cmi"
+        space: "flash"
+        start: "0x40000"
+        end: "0x4401A"
+        kind: "code"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        kind: "command"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        align: 1
+        origin: "map"
+        range-from: "dp.initial-code.b"
+      -
+        id: "dp-b-after-cmi"
+        space: "flash"
+        start: "0x4401D"
+        end: "0x47000"
+        kind: "code"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        align: 1
+        origin: "map"
+      -
+        id: "tpb-code"
+        space: "flash"
+        start: "0x47000"
+        end: "0x80000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "whole"
+        align: 1
+        origin: "map"
+  -
+    copy-from: ["ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1"]
+    rename:
+      nt51919: "nt51929"
+metadata-families:
+  -
+    source-path: "nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json"
+    source-content-hash: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
+    metadata-provider: true
+    disclosure-provider: true
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"},{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-nt51932-standard-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":24576},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-before-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":16388},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":16388,\"length\":25},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-after-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":16413,\"length\":8163},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"unmapped-gap\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":24576,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":28672,\"length\":233472},\"writeConstraint\":\"whole-region\",\"alignment\":1}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-initial-code-metadata\",\"structures\":[{\"structureId\":\"dpcmi\",\"artifactBindingId\":\"dp-replacement\",\"length\":3,\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"initial-code-cmd1-page0-anchor\",\"offset\":22,\"allowedResultRegionId\":\"initial-code-cmd1-page0-anchor\"},\"fields\":[{\"fieldId\":\"jira-low\",\"offset\":0,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dp-major\",\"offset\":1,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dp-minor\",\"offset\":2,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\",\"bitSlice\":{\"leastSignificantBit\":4,\"bitCount\":4}},{\"fieldId\":\"jira-high\",\"offset\":2,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\",\"bitSlice\":{\"leastSignificantBit\":0,\"bitCount\":4}}],\"assertions\":[]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]},{\"metadataSetId\":\"tp-svn-metadata\",\"structures\":[{\"structureId\":\"tp-svn\",\"artifactBindingId\":\"tp-input\",\"length\":4,\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-code\",\"offset\":36,\"allowedResultRegionId\":\"tp-code\"},\"fields\":[{\"fieldId\":\"svn-flags\",\"offset\":0,\"widthBytes\":1,\"encoding\":\"bytes\"},{\"fieldId\":\"svn-revision\",\"offset\":1,\"widthBytes\":3,\"encoding\":\"bytes\"}],\"assertions\":[]}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-flags\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51919-nt51929-nt51932-perfect-map-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\",\"NT51929\",\"NT51932\"],\"modeIds\":[\"standard-merge\",\"dp-replace\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-standard-merge-flash\"],\"metadataSetIds\":[\"nt51929-initial-code-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\",\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"dp-replace-owner-decision-2026-07-20\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}],\"factAliases\":[],\"familyRelationships\":[{\"relationshipId\":\"nt51919-nt51929-nt51932-perfect-like-family\",\"relationshipKind\":\"perfect-like-family\",\"memberIds\":[\"NT51919\",\"NT51929\",\"NT51932\"],\"reason\":\"The firmware owner confirmed NT51919, NT51929, and NT51932 share one complete modeled firmware definition while requested-member evidence and publication remain separate.\",\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\",\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"dp-replace-owner-decision-2026-07-20\",\"owner-handoff-nt51929-dpcmi-2026-07-10\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-flags\",\"ic-flashmap-mmap-autobuild-svn\"],\"fullImageMetadataViews\":[{\"viewId\":\"nt51919-nt51929-nt51932-perfect-map-256k-full-image-metadata\",\"mapId\":\"nt51919-nt51929-nt51932-perfect-map-256k\",\"memberIds\":[\"NT51919\",\"NT51929\",\"NT51932\"],\"metadataBindings\":[{\"bindingId\":\"dpcmi-inspection\",\"structureId\":\"dpcmi\",\"targetReferences\":[{\"targetKind\":\"field\",\"targetId\":\"jira-low\"},{\"targetKind\":\"field\",\"targetId\":\"dp-major\"},{\"targetKind\":\"field\",\"targetId\":\"dp-minor\"},{\"targetKind\":\"field\",\"targetId\":\"jira-high\"}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"dp-replace-owner-decision-2026-07-20\",\"owner-handoff-nt51929-dpcmi-2026-07-10\"]}]}"
+  -
+    source-path: "nt51929-standard-merge/families/nt51929-nt51932.json"
+    source-content-hash: "19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c"
+    metadata-provider: true
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.1\",\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.2.2\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"},{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-nt51932-standard-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"flash-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":24576},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-before-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":16388},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":16388,\"length\":25},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"initial-code-after-cmd1-page0-anchor\",\"parentRegionId\":\"dp-code\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":16413,\"length\":8163},\"writeConstraint\":\"whole-region\",\"alignment\":1},{\"regionId\":\"unmapped-gap\",\"parentRegionId\":\"flash-image\",\"owner\":\"unknown\",\"kind\":\"unmapped\",\"range\":{\"start\":24576,\"length\":4096},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-code\",\"parentRegionId\":\"flash-image\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":28672,\"length\":233472},\"writeConstraint\":\"whole-region\",\"alignment\":1}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-nt51932-type-ab-tp-flash-header\",\"structures\":[{\"structureId\":\"type-ab-tp-flash-header\",\"artifactBindingId\":\"tp-input\",\"length\":256,\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-code\",\"offset\":256,\"allowedResultRegionId\":\"tp-code\"},\"fields\":[{\"fieldId\":\"header-crc\",\"offset\":0,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-destination-address-in-sram\",\"offset\":4,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-size\",\"offset\":8,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-crc-0\",\"offset\":12,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-destination-address-in-sram\",\"offset\":16,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-size\",\"offset\":20,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-0\",\"offset\":24,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-diff-destination-address-in-sram\",\"offset\":28,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-diff-size\",\"offset\":32,\"widthBytes\":2,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"build-read-command\",\"offset\":36,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"build-divider-count\",\"offset\":37,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"spi-option\",\"offset\":38,\"widthBytes\":1,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-1\",\"offset\":40,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-2\",\"offset\":44,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-3\",\"offset\":48,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-4\",\"offset\":52,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-5\",\"offset\":56,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-6\",\"offset\":60,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-crc-7\",\"offset\":64,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"ilm-start-address-in-bin\",\"offset\":100,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-start-address-in-bin\",\"offset\":104,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"},{\"fieldId\":\"dlm-diff-start-address-in-bin\",\"offset\":108,\"widthBytes\":4,\"encoding\":\"unsigned-integer\",\"byteOrder\":\"little\"}],\"assertions\":[],\"relations\":[],\"structureKind\":\"tp-flash-header\",\"tpFlashHeader\":{\"spans\":[{\"spanId\":\"complete-header\",\"range\":{\"start\":0,\"length\":256}},{\"spanId\":\"descriptor-table\",\"range\":{\"start\":0,\"length\":68}},{\"spanId\":\"bank-relative-start-addresses\",\"range\":{\"start\":100,\"length\":12}}],\"fieldSemantics\":[{\"fieldId\":\"header-crc\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"integrity-value\"},{\"fieldId\":\"ilm-destination-address-in-sram\",\"spanId\":\"descriptor-table\",\"subject\":\"ilm\",\"role\":\"destination-address\",\"storedAddress\":{\"addressSpaceId\":\"sram\",\"basis\":\"absolute\"}},{\"fieldId\":\"ilm-size\",\"spanId\":\"descriptor-table\",\"subject\":\"ilm\",\"role\":\"size\"},{\"fieldId\":\"ilm-crc-0\",\"spanId\":\"descriptor-table\",\"subject\":\"ilm\",\"role\":\"integrity-value\"},{\"fieldId\":\"dlm-destination-address-in-sram\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"destination-address\",\"storedAddress\":{\"addressSpaceId\":\"sram\",\"basis\":\"absolute\"}},{\"fieldId\":\"dlm-size\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"size\"},{\"fieldId\":\"dlm-crc-0\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":0},{\"fieldId\":\"dlm-diff-destination-address-in-sram\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm-difference\",\"role\":\"destination-address\",\"storedAddress\":{\"addressSpaceId\":\"sram\",\"basis\":\"absolute\"}},{\"fieldId\":\"dlm-diff-size\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm-difference\",\"role\":\"size\"},{\"fieldId\":\"build-read-command\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"option\"},{\"fieldId\":\"build-divider-count\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"option\"},{\"fieldId\":\"spi-option\",\"spanId\":\"descriptor-table\",\"subject\":\"header\",\"role\":\"option\"},{\"fieldId\":\"dlm-crc-1\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":1},{\"fieldId\":\"dlm-crc-2\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":2},{\"fieldId\":\"dlm-crc-3\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":3},{\"fieldId\":\"dlm-crc-4\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":4},{\"fieldId\":\"dlm-crc-5\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":5},{\"fieldId\":\"dlm-crc-6\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":6},{\"fieldId\":\"dlm-crc-7\",\"spanId\":\"descriptor-table\",\"subject\":\"dlm\",\"role\":\"integrity-value\",\"logicalIndex\":7},{\"fieldId\":\"ilm-start-address-in-bin\",\"spanId\":\"bank-relative-start-addresses\",\"subject\":\"ilm\",\"role\":\"tp-bin-start-address\",\"storedAddress\":{\"addressSpaceId\":\"tp-bin\",\"basis\":\"tp-bin-offset\"}},{\"fieldId\":\"dlm-start-address-in-bin\",\"spanId\":\"bank-relative-start-addresses\",\"subject\":\"dlm\",\"role\":\"tp-bin-start-address\",\"storedAddress\":{\"addressSpaceId\":\"tp-bin\",\"basis\":\"tp-bin-offset\"}},{\"fieldId\":\"dlm-diff-start-address-in-bin\",\"spanId\":\"bank-relative-start-addresses\",\"subject\":\"dlm-difference\",\"role\":\"tp-bin-start-address\",\"storedAddress\":{\"addressSpaceId\":\"tp-bin\",\"basis\":\"tp-bin-offset\"}}],\"fieldSeries\":[{\"seriesId\":\"dlm-crc-series\",\"members\":[{\"index\":0,\"fieldId\":\"dlm-crc-0\"},{\"index\":1,\"fieldId\":\"dlm-crc-1\"},{\"index\":2,\"fieldId\":\"dlm-crc-2\"},{\"index\":3,\"fieldId\":\"dlm-crc-3\"},{\"index\":4,\"fieldId\":\"dlm-crc-4\"},{\"index\":5,\"fieldId\":\"dlm-crc-5\"},{\"index\":6,\"fieldId\":\"dlm-crc-6\"},{\"index\":7,\"fieldId\":\"dlm-crc-7\"}],\"applicability\":[{\"icCount\":1,\"activeIndices\":[0]},{\"icCount\":2,\"activeIndices\":[0,1]},{\"icCount\":3,\"activeIndices\":[0,1,2]},{\"icCount\":4,\"activeIndices\":[0,1,2,3]},{\"icCount\":5,\"activeIndices\":[0,1,2,3,4]},{\"icCount\":6,\"activeIndices\":[0,1,2,3,4,5]},{\"icCount\":7,\"activeIndices\":[0,1,2,3,4,5,6]},{\"icCount\":8,\"activeIndices\":[0,1,2,3,4,5,6,7]}]}],\"fieldGroups\":[{\"groupId\":\"header-integrity-values\",\"fieldIds\":[\"header-crc\",\"ilm-crc-0\"],\"seriesIds\":[\"dlm-crc-series\"]},{\"groupId\":\"tp-bank-relative-start-addresses\",\"fieldIds\":[\"ilm-start-address-in-bin\",\"dlm-start-address-in-bin\",\"dlm-diff-start-address-in-bin\"],\"seriesIds\":[]}]}}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\"]},{\"metadataSetId\":\"firmware-config-general-parameters-metadata\",\"structures\":[{\"structureId\":\"firmware-config-general-parameters\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51917-nt51927-nt51928-canonical-container\",\"familyVersion\":\"1.4.1\",\"familyContentHash\":\"cb54fb90a1bf846cf737f5cd02de31c203540567dc66c209cad8a8e3ef0bbfb2\",\"structureId\":\"firmware-config-general-parameters\"},\"locator\":{\"kind\":\"marker-relative\",\"searchRange\":{\"addressSpaceId\":\"flash\",\"start\":28672,\"length\":233472},\"markerHex\":\"004e5654\",\"selection\":{\"kind\":\"unique\"},\"resultOffset\":-4092,\"allowedResultRegionId\":\"tp-code\"}}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\"]},{\"metadataSetId\":\"dpcmi-metadata\",\"structures\":[{\"structureId\":\"dpcmi\",\"artifactBindingId\":\"dp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"dpcmi\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"initial-code-cmd1-page0-anchor\",\"offset\":22,\"allowedResultRegionId\":\"initial-code-cmd1-page0-anchor\"}}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03\"]},{\"metadataSetId\":\"tp-svn-metadata\",\"structures\":[{\"structureId\":\"tp-svn\",\"artifactBindingId\":\"tp-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"region-relative\",\"regionId\":\"tp-code\",\"offset\":36,\"allowedResultRegionId\":\"tp-code\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51919-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51919-standard-merge-flash\"],\"metadataSetIds\":[\"firmware-config-general-parameters-metadata\",\"dpcmi-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\"]},{\"mapId\":\"nt51929-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51929\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-standard-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-header\",\"firmware-config-general-parameters-metadata\",\"dpcmi-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\"]},{\"mapId\":\"nt51932-standard-merge-256k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51932\"],\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-standard-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-header\",\"firmware-config-general-parameters-metadata\",\"dpcmi-metadata\",\"tp-svn-metadata\"],\"evidenceRefs\":[\"gen-flash-bin-v2-51932-golden\"]}],\"factAliases\":[{\"aliasId\":\"nt51919-standard-merge-region-set-alias\",\"factKind\":\"region-set\",\"targetMemberId\":\"NT51919\",\"targetMapId\":\"nt51919-standard-merge-256k\",\"targetRegionSetId\":\"nt51919-standard-merge-flash\",\"sourceMemberId\":\"NT51929\",\"sourceMapId\":\"nt51929-standard-merge-256k\",\"sourceRegionSetId\":\"nt51929-nt51932-standard-merge-flash\",\"applicability\":{\"modeIds\":[\"standard-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":262144},\"reason\":\"Owner-confirmed NT51919 Standard Merge alias of NT51929 retains target map identity and source physical-region evidence.\",\"evidenceRefs\":[\"standard-merge-alias-51919-to-51929\"]}],\"evidenceRefs\":[\"gen-flash-bin-v2-51929-golden\",\"gen-flash-bin-v2-51932-golden\",\"standard-merge-alias-51919-to-51929\",\"owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"ic-flashmap-mmap-autobuild-svn\"]}"
+  -
+    source-path: "nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json"
+    source-content-hash: "99b4feec715194858c58b5b638b3397ea7c7d3b6ff420997c68f2b10ff0234ad"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\n  \"schemaVersion\": \"1.1\",\n  \"familyId\": \"nt51929-ctrlram-replace\",\n  \"familyVersion\": \"0.5.1\",\n  \"members\": [\n    {\n      \"memberId\": \"NT51919\",\n      \"displayName\": \"NT51919\"\n    },\n    {\n      \"memberId\": \"NT51929\",\n      \"displayName\": \"NT51929\"\n    }\n  ],\n  \"capabilities\": [],\n  \"regionSets\": [\n    {\n      \"regionSetId\": \"nt51929-ctrlram-fw200-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 262144\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 28672\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"tp-region\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 233472\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 256\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7100\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28928,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7104\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28932,\n            \"length\": 20\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7118\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28952,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-711c-to-fwconfig\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28956,\n            \"length\": 98532\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 127488,\n            \"length\": 124\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-fwconfig-to-nf\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 127612,\n            \"length\": 2436\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 130048,\n            \"length\": 8080\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 138128,\n            \"length\": 18944\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 157072,\n            \"length\": 6496\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 163568,\n            \"length\": 512\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-280f0-to-fwconfig-backup\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 164080,\n            \"length\": 24336\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-backup\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 188416,\n            \"length\": 4096\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-after-fwconfig-backup\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 192512,\n            \"length\": 69632\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\"\n      ]\n    },\n    {\n      \"regionSetId\": \"nt51929-ctrlram-fw1x-cascade-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 262144\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 28672\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"tp-region\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 233472\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 256\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7100\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28928,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7104\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28932,\n            \"length\": 20\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7118\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28952,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-711c-to-7128\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28956,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-dlm-crc-7128-7144\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28968,\n            \"length\": 28\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7144-to-fwconfig\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28996,\n            \"length\": 98492\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 127488,\n            \"length\": 124\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-fwconfig-to-nf\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 127612,\n            \"length\": 2436\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 130048,\n            \"length\": 8080\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 138128,\n            \"length\": 18944\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 157072,\n            \"length\": 6496\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 163568,\n            \"length\": 512\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-280f0-to-diff\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 164080,\n            \"length\": 20496\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"diff-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 184576,\n            \"length\": 35840\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"dynamic-diffdlm-layout-authority-tail\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"shared\",\n          \"kind\": \"data\",\n          \"range\": {\n            \"start\": 220416,\n            \"length\": 4864\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-37000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 225280,\n            \"length\": 36864\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\n        \"ctrlram-replace-perfect-family-51919-to-51929\"\n      ]\n    }\n  ],\n  \"metadataSets\": [\n    {\n      \"metadataSetId\": \"nt51929-fwconfig-locator\",\n      \"structures\": [\n        {\n          \"structureId\": \"nt51929-fwconfig-envelope\",\n          \"artifactBindingId\": \"reference-base\",\n          \"length\": 4096,\n          \"locator\": {\n            \"kind\": \"marker-relative\",\n            \"searchRange\": {\n              \"addressSpaceId\": \"flash\",\n              \"start\": 0,\n              \"length\": 262144\n            },\n            \"markerHex\": \"004e5654\",\n            \"selection\": {\n              \"kind\": \"unique\"\n            },\n            \"resultOffset\": -4092,\n            \"allowedResultRegionId\": \"flash-image\"\n          },\n          \"fields\": [\n            {\n              \"fieldId\": \"chip-count\",\n              \"offset\": 23,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-major\",\n              \"offset\": 26,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-minor\",\n              \"offset\": 27,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-additional\",\n              \"offset\": 28,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"project-id\",\n              \"offset\": 34,\n              \"widthBytes\": 2,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            }\n          ],\n          \"assertions\": [\n            {\n              \"offset\": 4092,\n              \"expectedHex\": \"004e5654\"\n            }\n          ]\n        }\n      ],\n      \"evidenceRefs\": [\n        \"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\"\n      ]\n    },\n    {\n      \"metadataSetId\": \"tp-svn-header-copy-metadata\",\n      \"structures\": [\n        {\n          \"structureId\": \"tp-svn-header-copy\",\n          \"artifactBindingId\": \"reference-base\",\n          \"definitionReference\": {\n            \"familyId\": \"nt51929-nt51932\",\n            \"familyVersion\": \"1.4.0\",\n            \"familyContentHash\": \"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\n            \"structureId\": \"tp-svn\"\n          },\n          \"locator\": {\n            \"kind\": \"region-relative\",\n            \"regionId\": \"header-copy\",\n            \"offset\": 36,\n            \"allowedResultRegionId\": \"header-copy\"\n          }\n        }\n      ],\n      \"evidenceRefs\": [\n        \"owner-decision-2026-09-26-tp-svn-header-copy\",\n        \"owner-decision-2026-09-25-tp-svn-location-encoding\"\n      ]\n    }\n  ],\n  \"imageMaps\": [\n    {\n      \"mapId\": \"nt51929-ctrlram-fw200-single-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51919\",\n          \"NT51929\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"single\"\n        },\n        \"capacityBytes\": 262144\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51929-ctrlram-fw200-full-flash\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51929-fwconfig-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\n        \"ctrlram-replace-perfect-family-51919-to-51929\"\n      ]\n    },\n    {\n      \"mapId\": \"nt51929-ctrlram-fw1x-cascade-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51919\",\n          \"NT51929\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"cascade\",\n          \"minimumChipCount\": 2,\n          \"maximumChipCount\": 8\n        },\n        \"capacityBytes\": 262144\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51929-ctrlram-fw1x-cascade-full-flash\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51929-fwconfig-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\n        \"ctrlram-replace-perfect-family-51919-to-51929\"\n      ]\n    }\n  ],\n  \"factAliases\": [],\n  \"evidenceRefs\": [\n    \"nt51929-fw200-single-auto-prj-594-owner-golden-20260717\",\n    \"ctrlram-replace-perfect-family-51919-to-51929\",\n    \"owner-decision-2026-09-26-tp-svn-header-copy\",\n    \"owner-decision-2026-09-25-tp-svn-location-encoding\"\n  ]\n}\n"
+  -
+    source-path: "nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json"
+    source-content-hash: "9a0f4d86859c6f38a680f527828d534ee52949dc6fa0e1752d6e698c5c5e5771"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\n  \"schemaVersion\": \"1.1\",\n  \"familyId\": \"nt51932-ctrlram-replace\",\n  \"familyVersion\": \"0.4.1\",\n  \"members\": [\n    {\n      \"memberId\": \"NT51932\",\n      \"displayName\": \"NT51932\"\n    }\n  ],\n  \"capabilities\": [],\n  \"regionSets\": [\n    {\n      \"regionSetId\": \"nt51932-ctrlram-fw1x-single-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 262144\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 28672\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"tp-region\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 233472\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 256\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7100\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28928,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7104\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28932,\n            \"length\": 20\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7118\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28952,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-711c-to-fwconfig\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28956,\n            \"length\": 98532\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 127488,\n            \"length\": 124\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-fwconfig-to-nf\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 127612,\n            \"length\": 2436\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 130048,\n            \"length\": 8080\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 138128,\n            \"length\": 18944\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 157072,\n            \"length\": 6496\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 163568,\n            \"length\": 512\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-280f0-to-fwconfig-backup\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 164080,\n            \"length\": 24336\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-backup\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 188416,\n            \"length\": 4096\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-after-fwconfig-backup\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 192512,\n            \"length\": 69632\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"\n      ]\n    },\n    {\n      \"regionSetId\": \"nt51932-ctrlram-fw200-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 262144\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 28672\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"tp-region\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 233472\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28672,\n            \"length\": 256\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7100\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28928,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7104\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28932,\n            \"length\": 20\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-7118\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28952,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-711c-to-7128\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28956,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-dlm-crc-7128-7144\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 28968,\n            \"length\": 28\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-7144-to-fwconfig\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 28996,\n            \"length\": 98492\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 127488,\n            \"length\": 124\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-fwconfig-to-nf\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 127612,\n            \"length\": 2436\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 130048,\n            \"length\": 8080\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 138128,\n            \"length\": 18944\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 157072,\n            \"length\": 6496\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 163568,\n            \"length\": 512\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-280f0\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 164080,\n            \"length\": 20496\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"diff-ctrlram\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 184576,\n            \"length\": 35840\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"dynamic-diffdlm-layout-authority-tail\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"shared\",\n          \"kind\": \"data\",\n          \"range\": {\n            \"start\": 220416,\n            \"length\": 4864\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-37000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 225280,\n            \"length\": 32768\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-3f000\",\n          \"parentRegionId\": \"tp-region\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 258048,\n            \"length\": 4096\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"\n      ]\n    }\n  ],\n  \"metadataSets\": [\n    {\n      \"metadataSetId\": \"nt51932-fwconfig-backup-locator\",\n      \"structures\": [\n        {\n          \"structureId\": \"nt51932-fwconfig-backup-envelope\",\n          \"artifactBindingId\": \"reference-base\",\n          \"length\": 4096,\n          \"locator\": {\n            \"kind\": \"marker-relative\",\n            \"searchRange\": {\n              \"addressSpaceId\": \"flash\",\n              \"start\": 0,\n              \"length\": 262144\n            },\n            \"markerHex\": \"004e5654\",\n            \"selection\": {\n              \"kind\": \"unique\"\n            },\n            \"resultOffset\": -4092,\n            \"allowedResultRegionId\": \"flash-image\"\n          },\n          \"fields\": [\n            {\n              \"fieldId\": \"chip-count\",\n              \"offset\": 23,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-major\",\n              \"offset\": 26,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-minor\",\n              \"offset\": 27,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-additional\",\n              \"offset\": 28,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"project-id\",\n              \"offset\": 34,\n              \"widthBytes\": 2,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            }\n          ],\n          \"assertions\": [\n            {\n              \"offset\": 4092,\n              \"expectedHex\": \"004e5654\"\n            }\n          ]\n        }\n      ],\n      \"evidenceRefs\": [\n        \"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"\n      ]\n    },\n    {\n      \"metadataSetId\": \"tp-svn-header-copy-metadata\",\n      \"structures\": [\n        {\n          \"structureId\": \"tp-svn-header-copy\",\n          \"artifactBindingId\": \"reference-base\",\n          \"definitionReference\": {\n            \"familyId\": \"nt51929-nt51932\",\n            \"familyVersion\": \"1.4.0\",\n            \"familyContentHash\": \"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\n            \"structureId\": \"tp-svn\"\n          },\n          \"locator\": {\n            \"kind\": \"region-relative\",\n            \"regionId\": \"header-copy\",\n            \"offset\": 36,\n            \"allowedResultRegionId\": \"header-copy\"\n          }\n        }\n      ],\n      \"evidenceRefs\": [\n        \"owner-decision-2026-09-26-tp-svn-header-copy\",\n        \"owner-decision-2026-09-25-tp-svn-location-encoding\"\n      ]\n    }\n  ],\n  \"imageMaps\": [\n    {\n      \"mapId\": \"nt51932-ctrlram-fw1x-single-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51932\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"single\"\n        },\n        \"capacityBytes\": 262144\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51932-ctrlram-fw1x-single-full-flash\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51932-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"\n      ]\n    },\n    {\n      \"mapId\": \"nt51932-ctrlram-fw200-cascade-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51932\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"cascade\",\n          \"minimumChipCount\": 2,\n          \"maximumChipCount\": 8\n        },\n        \"capacityBytes\": 262144\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51932-ctrlram-fw200-full-flash\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51932-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\"\n      ]\n    }\n  ],\n  \"factAliases\": [],\n  \"evidenceRefs\": [\n    \"nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718\",\n    \"owner-decision-2026-09-26-tp-svn-header-copy\",\n    \"owner-decision-2026-09-25-tp-svn-location-encoding\"\n  ]\n}\n"
+  -
+    source-path: "nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json"
+    source-content-hash: "a3e3746dbee412f1463bffb2d289eb29a749149d5554fcf0d97ad525f435bbe3"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\"schemaVersion\":\"1.2\",\"familyId\":\"nt51919-nt51929-nt51932-ab-merge\",\"familyVersion\":\"0.3.1\",\"members\":[{\"memberId\":\"NT51919\",\"displayName\":\"NT51919\"},{\"memberId\":\"NT51929\",\"displayName\":\"NT51929\"},{\"memberId\":\"NT51932\",\"displayName\":\"NT51932\"}],\"capabilities\":[],\"regionSets\":[{\"regionSetId\":\"nt51929-nt51932-ab-merge-flash\",\"addressSpaceId\":\"flash\",\"regions\":[{\"regionId\":\"ab-image\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":524288},\"writeConstraint\":\"explicit-range\",\"alignment\":1}],\"regionTemplates\":[{\"templateId\":\"ab-bank\",\"capacityBytes\":262144,\"regions\":[{\"regionId\":\"bank\",\"owner\":\"system\",\"kind\":\"image\",\"range\":{\"start\":0,\"length\":262144},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-before-cmi\",\"parentRegionId\":\"bank\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":0,\"length\":16410},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"cmi-dp-version\",\"parentRegionId\":\"bank\",\"owner\":\"dp\",\"kind\":\"command\",\"range\":{\"start\":16410,\"length\":3},\"writeConstraint\":\"explicit-range\",\"alignment\":1},{\"regionId\":\"dp-after-cmi\",\"parentRegionId\":\"bank\",\"owner\":\"dp\",\"kind\":\"code\",\"range\":{\"start\":16413,\"length\":12259},\"writeConstraint\":\"forbidden\",\"alignment\":1},{\"regionId\":\"tp-code\",\"parentRegionId\":\"bank\",\"owner\":\"tp\",\"kind\":\"code\",\"range\":{\"start\":28672,\"length\":233472},\"writeConstraint\":\"whole-region\",\"alignment\":1}]}],\"regionInstances\":[{\"instanceId\":\"a-bank\",\"templateId\":\"ab-bank\",\"baseOffset\":0,\"parentRegionId\":\"ab-image\",\"resolvedRegionIds\":[{\"templateRegionId\":\"bank\",\"resolvedRegionId\":\"a-bank\"},{\"templateRegionId\":\"dp-before-cmi\",\"resolvedRegionId\":\"dp-a-before-cmi\"},{\"templateRegionId\":\"cmi-dp-version\",\"resolvedRegionId\":\"a-cmi-dp-version\"},{\"templateRegionId\":\"dp-after-cmi\",\"resolvedRegionId\":\"dp-a-after-cmi\"},{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"tpa-code\"}]},{\"instanceId\":\"b-bank\",\"templateId\":\"ab-bank\",\"baseOffset\":262144,\"parentRegionId\":\"ab-image\",\"resolvedRegionIds\":[{\"templateRegionId\":\"bank\",\"resolvedRegionId\":\"b-bank\"},{\"templateRegionId\":\"dp-before-cmi\",\"resolvedRegionId\":\"dp-b-before-cmi\"},{\"templateRegionId\":\"cmi-dp-version\",\"resolvedRegionId\":\"b-cmi-dp-version\"},{\"templateRegionId\":\"dp-after-cmi\",\"resolvedRegionId\":\"dp-b-after-cmi\"},{\"templateRegionId\":\"tp-code\",\"resolvedRegionId\":\"tpb-code\"}]}],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\",\"uploaded-ab-combiner-51932\"]}],\"metadataSets\":[{\"metadataSetId\":\"nt51929-nt51932-type-ab-tp-flash-headers\",\"structures\":[{\"structureId\":\"type-ab-tpa-tp-flash-header\",\"artifactBindingId\":\"tp-a-input\",\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28928,\"length\":256},\"allowedResultRegionId\":\"tpa-code\"},\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.2.2\",\"familyContentHash\":\"19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c\",\"structureId\":\"type-ab-tp-flash-header\"}},{\"structureId\":\"type-ab-tpb-tp-flash-header\",\"artifactBindingId\":\"tp-b-input\",\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28928,\"length\":256},\"allowedResultRegionId\":\"tpa-code\"},\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.2.2\",\"familyContentHash\":\"19fca2abf928a5d2ab576cc699ca5a186ba68c8a358cfc2d61c584091c2a2e0c\",\"structureId\":\"type-ab-tp-flash-header\"}}],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\",\"uploaded-ab-combiner-51932\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\"]},{\"metadataSetId\":\"ab-tp-svn\",\"structures\":[{\"structureId\":\"tp-a-svn\",\"artifactBindingId\":\"tp-a-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28708,\"length\":4},\"allowedResultRegionId\":\"tpa-code\"}},{\"structureId\":\"tp-b-svn\",\"artifactBindingId\":\"tp-b-input\",\"definitionReference\":{\"familyId\":\"nt51929-nt51932\",\"familyVersion\":\"1.4.0\",\"familyContentHash\":\"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\"structureId\":\"tp-svn\"},\"locator\":{\"kind\":\"absolute-range\",\"range\":{\"addressSpaceId\":\"flash\",\"start\":28708,\"length\":4},\"allowedResultRegionId\":\"tpa-code\"}}],\"evidenceRefs\":[\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-ab-banks\",\"ic-flashmap-mmap-autobuild-svn\"]}],\"imageMaps\":[{\"mapId\":\"nt51919-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51919\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51919-ab-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-headers\",\"ab-tp-svn\"],\"evidenceRefs\":[\"ab-merge-alias-51919-to-51929\"]},{\"mapId\":\"nt51929-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51929\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-ab-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-headers\",\"ab-tp-svn\"],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\"]},{\"mapId\":\"nt51932-ab-merge-512k\",\"addressSpaceId\":\"flash\",\"applicability\":{\"memberIds\":[\"NT51932\"],\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"coveragePolicy\":\"complete-with-explicit-gaps\",\"regionSetIds\":[\"nt51929-nt51932-ab-merge-flash\"],\"metadataSetIds\":[\"nt51929-nt51932-type-ab-tp-flash-headers\",\"ab-tp-svn\"],\"evidenceRefs\":[\"uploaded-ab-combiner-51932\"]}],\"factAliases\":[{\"aliasId\":\"nt51919-ab-merge-region-set-alias\",\"factKind\":\"region-set\",\"targetMemberId\":\"NT51919\",\"targetMapId\":\"nt51919-ab-merge-512k\",\"targetRegionSetId\":\"nt51919-ab-merge-flash\",\"sourceMemberId\":\"NT51929\",\"sourceMapId\":\"nt51929-ab-merge-512k\",\"sourceRegionSetId\":\"nt51929-nt51932-ab-merge-flash\",\"applicability\":{\"modeIds\":[\"ab-merge\"],\"topologyRequirement\":{\"kind\":\"none\"},\"capacityBytes\":524288},\"reason\":\"Owner-confirmed NT51919 AB Merge alias of NT51929 retains the target map identity and source physical-region evidence.\",\"evidenceRefs\":[\"ab-merge-alias-51919-to-51929\"]}],\"evidenceRefs\":[\"uploaded-ab-combiner-51929\",\"uploaded-ab-combiner-51932\",\"ab-merge-alias-51919-to-51929\",\"tddi-flash-header-workbook-932-owner-classification-2026-07-24\",\"owner-decision-2026-09-25-tp-svn-location-encoding\",\"owner-decision-2026-09-25-tp-svn-ab-banks\",\"ic-flashmap-mmap-autobuild-svn\"]}"
+disclosure:
+  -
+    ic: "NT51929"
+    number-choice-profiles: ["nfc.nt51929.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51929-standard-merge-gen-flash"
+        route-id: "route-7-nt51929-14-standard-merge-13-selector-free-27-nt51929-standard-merge-256k"
+        selection-id: "nt51929-standard-merge-gen-flash@nt51929-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51929-ab-merge"
+        route-id: "route-7-nt51929-8-ab-merge-13-selector-free-21-nt51929-ab-merge-512k"
+        selection-id: "nt51929-ab-merge@nt51929-ab-merge-512k"
+        summary-kind: "compiled"
+  -
+    ic: "NT51919"
+    number-choice-profiles: ["nfc.nt51919.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51919-standard-merge-gen-flash-alias"
+        route-id: "route-7-nt51919-14-standard-merge-13-selector-free-27-nt51919-standard-merge-256k"
+        selection-id: "nt51919-standard-merge-gen-flash-alias@nt51919-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51919-ab-merge-alias"
+        route-id: "route-7-nt51919-8-ab-merge-13-selector-free-21-nt51919-ab-merge-512k"
+        selection-id: "nt51919-ab-merge-alias@nt51919-ab-merge-512k"
+        summary-kind: "compiled"
+  -
+    ic: "NT51932"
+    number-choice-profiles: ["nfc.nt51932.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51932-standard-merge-gen-flash"
+        route-id: "route-7-nt51932-14-standard-merge-13-selector-free-27-nt51932-standard-merge-256k"
+        selection-id: "nt51932-standard-merge-gen-flash@nt51932-standard-merge-256k"
+        summary-kind: "compiled"
+      -
+        workflow: "ab-merge"
+        profile-id: "nt51932-ab-merge"
+        route-id: "route-7-nt51932-8-ab-merge-13-selector-free-21-nt51932-ab-merge-512k"
+        selection-id: "nt51932-ab-merge@nt51932-ab-merge-512k"
+        summary-kind: "compiled"
+flash-maps:
+  -
+    members:
+      -
+        ic: "NT51919"
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
+        base-shape-evidence: "Owner-declared NT51929 perfect-family alias plus canonical Standard Merge fixture shape."
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51919 follows NT51929."
+      -
+        ic: "NT51929"
+        layout: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51929-ic-count2"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51929 follows NT51932 postbuild."
+      -
+        ic: "NT51932"
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+    overview-source: "51929 & 51932"
+    base-shape-evidence: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+    regions:
+      -
+        layout: "nt51929-standard-merge-256k"
+        at:
+          space: "flash"
+          region: "dp-code"
+        alias: "dp"
+        display-name: "DP Region"
+        kind: "dp"
+      -
+        layout: "nt51929-standard-merge-256k"
+        at:
+          space: "flash"
+          region: "unmapped-gap"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        at:
+          space: "flash"
+          region: "nf-ctrlram"
+        display-name: "NF CtrlRAM"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "normal-ctrlram"
+        display-name: "Normal CtrlRAM"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "vn-ctrlram"
+        display-name: "VN CtrlRAM"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "diff-ctrlram"
+        display-name: "DIFF CtrlRAM"
+        visibility: "multi-chip-only"
+        artifact: "postbuild-diffdlm"
+        tags: ["diff"]
+      -
+        layout: "nt51932-ctrlram-fw200-cascade-full-flash-ctrlram-replace-ic-count2"
+        at:
+          space: "flash"
+          region: "gap-tail-offset3f000"
+          length: "0xFFC"
+        alias: "fw-information"
+        display-name: "FW Information"
+        kind: "other"
+        tags: ["fw-information", "protected"]

@@ -30,9 +30,6 @@ class ConfidentialReferenceStructureTests(unittest.TestCase):
             "src/ap_fwconfig.c",
             "provenance/ExamplePostbuildSetup.bat",
             "refcode/flashmap/README.md",
-            "docs/references/ci-held/" + "a" * 64,
-            "docs/references/ci-held/notes.md",
-            "docs/references/ci-held/index.json",
         ):
             with self.subTest(path=path):
                 self.assertTrue(verify.is_confidential_reference_path(path))
@@ -65,7 +62,7 @@ class ConfidentialReferenceStructureTests(unittest.TestCase):
             "provenance/ExamplePostbuildSetup.cmd",
             "tools/postbuild-notes.ps1",
             "provenance/postbuild_run.sh",
-            "data/ic-" + "flashmap-layout.xls",
+            "data/ic-flashmap-layout.xls",
             "data/flash_map_export.xlsx",
             "data/tp-header.xls",
             "data/NT51950_flashmap.csv",
@@ -137,7 +134,7 @@ class ConfidentialReferenceStructureTests(unittest.TestCase):
             "docs/references/confidential-references.json",
             "refcode/ab_code_combiner/README.txt",
             "tests/Example.Tests/Fixtures/canonical-route-axes-v1.txt",
-            "profiles/built-in/example/flash-map.json",
+            "profiles/ic-files/ic/nt51925.yaml",
             "src/Example.Application/FlashMaps/FlashMapTypes.cs",
         ):
             with self.subTest(path=path):

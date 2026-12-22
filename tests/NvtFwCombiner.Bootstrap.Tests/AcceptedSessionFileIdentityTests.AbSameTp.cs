@@ -24,13 +24,13 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
         ActiveSessionSnapshot sharedSession = await AcceptAbSessionAsync(sharedPaths);
         ActiveSessionSnapshot distinctSession = await AcceptAbSessionAsync(distinctPaths);
-        CompositionRunResult shared = await ExecuteAsync(sharedSession, sharedPaths);
-        CompositionRunResult distinct = await ExecuteAsync(distinctSession, distinctPaths);
+        CompositionRunResult shared = await ExecuteAsync(sharedSession);
+        CompositionRunResult distinct = await ExecuteAsync(distinctSession);
 
-        Assert.True(shared.Succeeded, $"Composition result: status={shared.Status}, succeeded={shared.Succeeded}.");
-        Assert.True(distinct.Succeeded, $"Composition result: status={distinct.Status}, succeeded={distinct.Succeeded}.");
-        GoldenAssert.AssertHashEqualsGolden(distinct.OutputSha256, shared.OutputSha256, "SHA-256");
-        GoldenAssert.AssertEqualsGolden(distinct.OutputBytes.ToArray(), shared.OutputBytes.ToArray(), "firmware image");
+        Assert.True(shared.Succeeded, CompositionRunReportJson.Serialize(shared));
+        Assert.True(distinct.Succeeded, CompositionRunReportJson.Serialize(distinct));
+        Assert.Equal(distinct.OutputSha256, shared.OutputSha256);
+        Assert.Equal(distinct.OutputBytes.ToArray(), shared.OutputBytes.ToArray());
         Assert.Equal(
             distinct.Report.Operations.Select(static operation => (
                 operation.Kind,

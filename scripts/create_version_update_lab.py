@@ -8,8 +8,12 @@ import hashlib
 import json
 import shutil
 import tempfile
-import zipfile
 from pathlib import Path
+
+try:
+    from synthetic_lab_package import _checksum_document, write_package
+except ModuleNotFoundError:
+    from scripts.synthetic_lab_package import _checksum_document, write_package
 
 
 PRODUCT = "NVT FW Combiner"
@@ -36,9 +40,7 @@ def _probe_payload(probe_root: Path) -> dict[str, bytes]:
         "docs/contracts/canonical-capability-policy-v1.json": (
             b'{"schemaVersion":1,"routes":[]}\n'
         ),
-        "profiles/built-in/package-trust-index.json": (
-            b'{"schemaVersion":1,"profiles":[]}\n'
-        ),
+        "profiles/built-in/ctrlram-postbuild-v2/flash-map.json": b'{"profiles":[]}\n',
         "THIRD-PARTY-NOTICES.txt": b"Synthetic local version-management lab only.\n",
         "LICENSE.txt": b"MIT\n",
         "README.txt": b"Synthetic local version-management lab payload.\n",
@@ -98,30 +100,8 @@ def _manifest(version: str, files: dict[str, bytes]) -> bytes:
     )
 
 
-def _checksum_document(files: dict[str, bytes], manifest: bytes) -> bytes:
-    entries = [
-        *[(path, _sha256(data)) for path, data in files.items()],
-        ("RELEASE-MANIFEST.json", _sha256(manifest)),
-    ]
-    return "".join(
-        f"{digest}  {path}\n" for path, digest in sorted(entries)
-    ).encode("utf-8")
-
-
 def _write_zip(path: Path, version: str, files: dict[str, bytes], manifest: bytes) -> None:
-    root = f"NvtFwCombiner-v{version}-win-x64"
-    checksums = _checksum_document(files, manifest)
-    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        inventory = [
-            ("RELEASE-MANIFEST.json", manifest),
-            ("SHA256SUMS.txt", checksums),
-            *sorted(files.items()),
-        ]
-        for relative, data in inventory:
-            entry = zipfile.ZipInfo(f"{root}/{relative}", ZIP_TIMESTAMP)
-            entry.compress_type = zipfile.ZIP_DEFLATED
-            entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, data)
+    write_package(path, version, files, manifest, ZIP_TIMESTAMP)
 
 
 def build_lab(output_root: Path, probe_root: Path) -> None:

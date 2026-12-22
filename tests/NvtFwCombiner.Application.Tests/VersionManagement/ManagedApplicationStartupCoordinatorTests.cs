@@ -1,5 +1,31 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using ManagedApplicationStartupResult = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupResult;
+using ManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupCoordinator;
 using NvtFwCombiner.TestSupport;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using VersionManagerStateLoadIssue = Nvt.Core.Launcher.Activation.VersionManagerStateLoadIssue;
+using VersionManagerStateLoadResult = Nvt.Core.Launcher.Activation.VersionManagerStateLoadResult;
+using ApplicationReadySignalOutcome = Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome;
+using IApplicationReadySignal = Nvt.Core.Launcher.Coordination.IApplicationReadySignal;
+using IVersionManagerStateStore = Nvt.Core.Launcher.Persistence.IVersionManagerStateStore;
+using VersionManagerWriteLeaseIssue = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseIssue;
+using VersionManagerWriteLeaseResult = Nvt.Core.Launcher.Persistence.VersionManagerWriteLeaseResult;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using ManagedVersionInventoryReadIssue = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadIssue;
+using ManagedVersionInventoryReadResult = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadResult;
+using UpdateCatalogLoadResult = Nvt.Core.Launcher.Integration.UpdateCatalogLoadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -78,7 +104,7 @@ public sealed class ManagedApplicationStartupCoordinatorTests
         VersionManagementSnapshot initial = await experience.InitializeAsync(
             TestContext.Current.CancellationToken);
         Assert.Equal("before-ready", initial.State!.UpdateSource);
-        IDisposable launcherLease = store.HoldExternalWriter();
+        ReleaseWriter launcherLease = store.HoldExternalWriter();
         store.ReplaceDurableState(State("launcher-committed"));
 
         Task<VersionManagementSnapshot> waiting = experience.InitializeAfterManagedReadyAsync(
@@ -86,7 +112,7 @@ public sealed class ManagedApplicationStartupCoordinatorTests
         await store.WaitObserved.WaitAsync(TestContext.Current.CancellationToken);
 
         Assert.False(waiting.IsCompleted);
-        Assert.Equal(ManagedActivationCoordinator.DefaultWriterLeaseTimeout, store.LastWaitTimeout);
+        Assert.Equal(Timeout.InfiniteTimeSpan, store.LastWaitTimeout);
         launcherLease.Dispose();
         VersionManagementSnapshot reloaded = await waiting;
 
@@ -104,7 +130,7 @@ public sealed class ManagedApplicationStartupCoordinatorTests
             store,
             new EmptyCatalogSource(),
             new EmptyRepository());
-        using IDisposable launcherLease = store.HoldExternalWriter();
+        using ReleaseWriter launcherLease = store.HoldExternalWriter();
 
         VersionManagementSnapshot result = await experience.InitializeAsync(
             TestContext.Current.CancellationToken);
@@ -277,13 +303,13 @@ public sealed class ManagedApplicationStartupCoordinatorTests
 
         internal Task WaitObserved { get; private set; } = Task.CompletedTask;
 
-        internal IDisposable HoldExternalWriter()
+        internal ReleaseWriter HoldExternalWriter()
         {
             Assert.Equal(0, Interlocked.Exchange(ref _writerOwned, 1));
             var observed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             WaitObserved = observed.Task;
             _waitObserved = observed;
-            return new ReleaseExternalWriter(this);
+            return new ReleaseWriter(() => _ = Interlocked.Exchange(ref _writerOwned, 0));
         }
 
         private TaskCompletionSource? _waitObserved;
@@ -343,24 +369,8 @@ public sealed class ManagedApplicationStartupCoordinatorTests
 #pragma warning disable CA2000 // Ownership transfers to VersionManagerWriteLeaseResult.
             return new VersionManagerWriteLeaseResult(
                 VersionManagerWriteLeaseIssue.None,
-                new ReleaseOwnedWriter(this));
+                new ReleaseWriter(() => _ = Interlocked.Exchange(ref _writerOwned, 0)));
 #pragma warning restore CA2000
-        }
-
-        private sealed class ReleaseExternalWriter(DelayedLeaseStateStore owner) : IDisposable
-        {
-            public void Dispose()
-            {
-                _ = Interlocked.Exchange(ref owner._writerOwned, 0);
-            }
-        }
-
-        private sealed class ReleaseOwnedWriter(DelayedLeaseStateStore owner) : IDisposable
-        {
-            public void Dispose()
-            {
-                _ = Interlocked.Exchange(ref owner._writerOwned, 0);
-            }
         }
     }
 

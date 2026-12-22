@@ -3,8 +3,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>Proves deployed Standard Merge profiles consume the shared headless contract.</summary>
@@ -45,7 +43,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         AuthoringCapabilityRoute withoutRoute = Assert.Single(withoutLdc.Catalog.Routes);
         AuthoringCapabilityRoute withRoute = Assert.Single(withLdc.Catalog.Routes);
         Assert.Equal(withoutRoute.Identity.RouteId, withRoute.Identity.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(withoutRoute.CapabilityFingerprint, withRoute.CapabilityFingerprint, "SHA-256");
+        Assert.Equal(withoutRoute.CapabilityFingerprint, withRoute.CapabilityFingerprint);
         Assert.NotEqual(withoutRoute.CompilationFingerprint, withRoute.CompilationFingerprint);
         Assert.DoesNotContain(withoutRoute.SlotDefinitions, static slot =>
             slot.DefinitionId == CompositionAddressSpaceIds.LdcInput);
@@ -146,13 +144,14 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         ReloadCatalog();
         bool compiled = _host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dpInputLength: null,
-            out CompiledComposition? composition,
+            dpInputLength: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out ResolvedCapability? resolved,
             out IReadOnlyList<CompositionIssue> issues);
         Assert.True(compiled, FormatIssues(issues));
 
         ResolvedCapability capability = _host.Canonical.Catalog
             .ResolveCurrentCompilation(composition!)!;
+        Assert.Same(resolved, capability);
         (CompiledInputSpaceBinding binding, _, AddressSpace space) =
             SelectSource(capability, static candidate =>
                 candidate.ArtifactClass != CompiledInputArtifactClass.ReferenceImage);
@@ -266,7 +265,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         CapabilityCatalogReloadResult reload =
             _host.Catalog.Reload(
                 TestContext.Current.CancellationToken);
-        Assert.True(reload.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(reload.Succeeded, string.Join("; ", reload.Issues.Select(static issue => issue.Message)));
     }
 
     private static (CompiledInputSpaceBinding Binding, CompiledInputSlotRequirement Slot, AddressSpace Space)

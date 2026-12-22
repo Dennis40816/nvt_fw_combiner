@@ -1,6 +1,5 @@
 <Project>
   <PropertyGroup>
-    <RepoHealthRoot>$(MSBuildThisFileDirectory)</RepoHealthRoot>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>14.0</LangVersion>
     <Nullable>enable</Nullable>
@@ -35,6 +34,9 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="VersionCore" Value="$(VersionCore)" />
+  </ItemGroup>
   <!--
     Locked restore. The committed lock files of exactly these projects carry a net10.0/win-x64 target,
     because the packaging restores use -r win-x64. NuGet sets ExcludeRestorePackageImports only while it
@@ -54,7 +56,6 @@
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Launcher' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.LauncherBootstrap' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Platform' or
-      '$(MSBuildProjectName)' == 'NvtFwCombiner.PrebuiltProfileCatalogGenerator' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Presentation.Avalonia' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.Profiles' or
       '$(MSBuildProjectName)' == 'NvtFwCombiner.ReadyProbe' or
@@ -69,7 +70,8 @@
     <PackageReference Include="coverlet.collector" PrivateAssets="all" />
     <!-- Test processes must never resolve the developer's real local-state folder; see CompositionHostServices. -->
     <RuntimeHostConfigurationOption Include="NvtFwCombiner.LocalState.CurrentUserFolderForbidden" Value="true" />
+    <!-- Removes the xunit.v3 3.2.2 shutdown line from the assembly-info query until 4.0.0; see the file header. -->
+    <Compile Include="$(MSBuildThisFileDirectory)tests\Shared\XunitAssemblyInfoOutputGuard.cs"
+             Link="XunitAssemblyInfoOutputGuard.cs" />
   </ItemGroup>
-  <Import Project="eng/code-health/projects.props" />
-  <Import Project="eng/core-health/Directory.Build.props" />
 </Project>

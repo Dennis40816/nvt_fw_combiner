@@ -1,11 +1,31 @@
-using System.IO.Compression;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using NvtFwCombiner.Application.VersionManagement;
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionDeleteOperationResult = Nvt.Core.Launcher.Integration.VersionDeleteOperationResult;
+using VersionManagementExperience = Nvt.Core.Launcher.Integration.VersionManagementExperience;
+using VersionDeleteOperationIssue = Nvt.Core.Launcher.Coordination.VersionDeleteOperationIssue;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using ManagedActivationCoordinator = Nvt.Core.Launcher.Coordination.ManagedActivationCoordinator;
+using ManagedLauncherOutcome = Nvt.Core.Launcher.Coordination.ManagedLauncherOutcome;
+using ManagedLauncherResult = Nvt.Core.Launcher.Coordination.ManagedLauncherResult;
+using ManagedVersionSeedBootstrapper = Nvt.Core.Launcher.Coordination.ManagedVersionSeedBootstrapper;
+using ManagedVersionSeedOutcome = Nvt.Core.Launcher.Coordination.ManagedVersionSeedOutcome;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogLoadResult = Nvt.Core.Launcher.Integration.UpdateCatalogLoadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -13,9 +33,6 @@ namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 [Collection(nameof(ReadyProbeProcessSerialGroup))]
 public sealed partial class FileSystemManagedVersionRepositoryTests
 {
-    private static readonly string[] WorkerProtocols = ["1.0"];
-    private static readonly JsonSerializerOptions CatalogJsonOptions = new(JsonSerializerDefaults.Web);
-
     /// <summary>A valid package promotes atomically and later tamper is reported as damaged.</summary>
     [Fact]
     public async Task InstallPromotesClosedPayloadAndInventoryDetectsTamper()
@@ -23,7 +40,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         using var workspace = TempWorkspace.Create();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
-        UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6");
+        UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "1.3.0", includeCoreLicense: true);
         var repository = new FileSystemManagedVersionRepository();
 
         ManagedVersionInstallResult installed = await repository.InstallAsync(
@@ -31,7 +48,8 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
+        Assert.True(File.Exists(Path.Combine(managedRoot, "versions", "1.3.0", "licenses", "Nvt.Core", "LICENSE")));
         ManagedVersionAdmission admission = Assert.IsType<ManagedVersionAdmission>(installed.Admission);
         ManagedVersionInventory healthy = RequireInventory(await repository.InventoryAsync(
             managedRoot,
@@ -41,7 +59,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             failedActivationVersion: null,
             TestContext.Current.CancellationToken));
         await File.AppendAllTextAsync(
-            Path.Combine(managedRoot, "versions", "0.10.6", "README.txt"),
+            Path.Combine(managedRoot, "versions", "1.3.0", "README.txt"),
             "tampered",
             TestContext.Current.CancellationToken);
         ManagedVersionInventory damaged = RequireInventory(await repository.InventoryAsync(
@@ -75,12 +93,12 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             package,
             TestContext.Current.CancellationToken);
 
-        Assert.True(installed.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         ManagedExecutableLaunchLeaseResult acquired = await repository.AcquireApplicationLaunchLeaseAsync(
             managedRoot,
             installed.Admission!,
             TestContext.Current.CancellationToken);
-        Assert.True(acquired.IsAcquired, "Golden assertion condition was not satisfied.");
+        Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
         string executable = Path.Combine(managedRoot, "versions", "0.10.6", "NvtFwCombiner.exe");
         string displaced = executable + ".displaced";
         _ = Assert.Throws<IOException>(() => File.Move(executable, displaced));
@@ -137,7 +155,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 package,
                 TestContext.Current.CancellationToken);
 
-        Assert.True(verified.IsVerified, "Golden assertion condition was not satisfied.");
+        Assert.True(verified.IsVerified, verified.Issue.ToString());
         Assert.Equal(package.Identity, verified.Candidate!.AdmissionIdentity);
         Assert.DoesNotContain(originalSource, verified.Candidate.AdmissionIdentity, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(relocatedSource, verified.Candidate.AdmissionIdentity, StringComparison.OrdinalIgnoreCase);
@@ -197,14 +215,14 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             CreatePackage(sourceRoot, "0.10.5"),
             TestContext.Current.CancellationToken);
-        Assert.True(firstInstall.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(firstInstall.IsSuccess, firstInstall.Issue.ToString());
         ManagedVersionAdmission first = Assert.IsType<ManagedVersionAdmission>(firstInstall.Admission);
         ManagedVersionInstallResult secondInstall = await repository.InstallAsync(
             managedRoot,
             sourceRoot,
             CreatePackage(sourceRoot, "0.10.6"),
             TestContext.Current.CancellationToken);
-        Assert.True(secondInstall.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(secondInstall.IsSuccess, secondInstall.Issue.ToString());
         ManagedVersionAdmission second = Assert.IsType<ManagedVersionAdmission>(secondInstall.Admission);
 
         ManagedVersionDeleteIssue blocked = await repository.DeleteAsync(
@@ -310,7 +328,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             UpdateCatalogLoadResult loaded = await new FileSystemUpdateCatalogSource().LoadAsync(
                 sourceRoot,
                 TestContext.Current.CancellationToken);
-            Assert.True(loaded.IsSuccess, "Golden assertion condition was not satisfied.");
+            Assert.True(loaded.IsSuccess, loaded.Issue.ToString());
             v105 = Assert.Single(loaded.Snapshot!.Versions, version => version.Version == ManagedAppVersion.Parse("0.10.5"));
             v106 = Assert.Single(loaded.Snapshot.Versions, version => version.Version == ManagedAppVersion.Parse("0.10.6"));
         }
@@ -340,7 +358,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 new JsonVersionManagerStateStore(seedPath),
                 repository)
             .EnsureInitializedAsync(
-                LauncherBootstrapCoordinator.StartupWriterLeaseTimeout,
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
         Assert.Equal(ManagedVersionSeedOutcome.Seeded, seedOutcome);
         ManagedLauncherResult seeded = await RunLauncherAsync();
@@ -423,7 +441,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
 
         VersionManagementExperience CreateExperience(string runningVersion)
         {
-            return new(
+            return CoreExperienceDependencies.CreateExperience(
                 ManagedAppVersion.Parse(runningVersion),
                 managedRoot,
                 new JsonVersionManagerStateStore(statePath),
@@ -446,146 +464,11 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         }
     }
 
-    private static UpdateCatalogVersionSnapshot CreatePackage(string sourceRoot,
-        string version,
-        string? maliciousEntry = null,
-        bool useReadyProbe = false,
-        bool nullManifestCollections = false,
-        Action<JsonObject>? mutateManifest = null,
-        Action<ZipArchive, string>? mutateArchive = null,
-        string? omittedPayload = null,
-        Action<string>? mutatePackage = null,
-        bool includeProductionContractPayload = true,
-        bool omitChecksumDocument = false,
-        Func<byte[], byte[]>? mutateChecksumDocument = null,
-        bool includeManagedLauncher = false,
-        int additionalPayloadFiles = 0,
-        byte[]? managedLauncherBytes = null)
-    {
-        string packages = Path.Combine(sourceRoot, "packages");
-        _ = Directory.CreateDirectory(packages);
-        string packagePath = Path.Combine(packages, $"NvtFwCombiner-v{version}-win-x64.zip");
-        string packageRoot = $"NvtFwCombiner-v{version}-win-x64";
-        Dictionary<string, byte[]> files = new(StringComparer.Ordinal)
-        {
-            ["NvtFwCombiner.exe"] = [0x4d, 0x5a, 0x01],
-            ["external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe"] = [0x4d, 0x5a, 0x02],
-            ["THIRD-PARTY-NOTICES.txt"] = Encoding.UTF8.GetBytes("notices"),
-            ["LICENSE.txt"] = Encoding.UTF8.GetBytes("license"),
-            ["README.txt"] = Encoding.UTF8.GetBytes("readme"),
-        };
-        if (includeProductionContractPayload)
-        {
-            files["docs/contracts/canonical-capability-policy-v1.json"] = Encoding.UTF8.GetBytes("{}");
-            files["profiles/built-in/package-trust-index.json"] = Encoding.UTF8.GetBytes("{}");
-        }
-        if (includeManagedLauncher)
-        {
-            files[ManagedLauncherIdentity.ExecutablePath] = managedLauncherBytes ?? [0x4d, 0x5a, 0x03];
-        }
-        for (int index = 0; index < additionalPayloadFiles; index++)
-        {
-            files[$"reference/entry-{index:D4}.txt"] = [0x00];
-        }
-        if (useReadyProbe)
-        {
-            string probeRoot = Path.Combine(AppContext.BaseDirectory, "ready-probe");
-            foreach (string source in Directory.EnumerateFiles(probeRoot))
-            {
-                string fileName = Path.GetFileName(source);
-                string targetName = string.Equals(
-                    fileName,
-                    "NvtFwCombiner.ReadyProbe.exe",
-                    StringComparison.OrdinalIgnoreCase)
-                        ? "NvtFwCombiner.exe"
-                        : fileName;
-                files[targetName] = File.ReadAllBytes(source);
-            }
-        }
-        byte[] manifest = CreateReleaseManifest(
-            version,
-            files,
-            nullManifestCollections,
-            mutateManifest,
-            includeManagedLauncher);
-        byte[] checksums = CreateChecksumDocument(files, manifest);
-        if (mutateChecksumDocument is not null)
-        {
-            checksums = mutateChecksumDocument(checksums);
-        }
-        using (FileStream output = File.Create(packagePath))
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Create))
-        {
-            WriteEntry(archive, $"{packageRoot}/RELEASE-MANIFEST.json", manifest);
-            if (!omitChecksumDocument)
-            {
-                WriteEntry(archive, $"{packageRoot}/SHA256SUMS.txt", checksums);
-            }
-            foreach ((string path, byte[] bytes) in files)
-            {
-                if (!string.Equals(path, omittedPayload, StringComparison.Ordinal))
-                {
-                    WriteEntry(archive, $"{packageRoot}/{path}", bytes);
-                }
-            }
-            if (maliciousEntry is not null)
-            {
-                WriteEntry(archive, maliciousEntry, [1]);
-            }
-            mutateArchive?.Invoke(archive, packageRoot);
-        }
-
-        mutatePackage?.Invoke(packagePath);
-        byte[] packageBytes = File.ReadAllBytes(packagePath);
-        string relativePackage = $"packages/NvtFwCombiner-v{version}-win-x64.zip";
-        var document = new NvtFwCombiner.Contracts.VersionManagement.UpdateCatalogDocument(
-            1,
-            "NVT FW Combiner",
-            "win-x64",
-            [new(
-                version,
-                "2026-08-21T00:00:00Z",
-                relativePackage,
-                packageBytes.Length,
-                Convert.ToHexStringLower(SHA256.HashData(packageBytes)),
-                Convert.ToHexStringLower(SHA256.HashData(manifest)),
-                $"Release {version}")]);
-        UpdateCatalogVersionSnapshot snapshot = Assert.Single(UpdateCatalogValidator.Validate(document).Snapshot!.Versions);
-        return snapshot;
-    }
-
     private static string CreateManagedRoot(TempWorkspace workspace, string relativePath)
     {
         string root = workspace.PathFor(relativePath);
         _ = Directory.CreateDirectory(root);
         return root;
-    }
-
-    private static async Task WriteCatalogAsync(
-        string sourceRoot,
-        IReadOnlyList<UpdateCatalogVersionSnapshot> versions)
-    {
-        var document = new NvtFwCombiner.Contracts.VersionManagement.UpdateCatalogDocument(
-            1,
-            "NVT FW Combiner",
-            "win-x64",
-            [.. versions.Select(version => new NvtFwCombiner.Contracts.VersionManagement.UpdateCatalogVersionDocument(
-                version.Version.ToString(),
-                version.PublishedAt.UtcDateTime.ToString(
-                    "yyyy-MM-dd'T'HH:mm:ss'Z'",
-                    System.Globalization.CultureInfo.InvariantCulture),
-                version.PackagePath.Value,
-                version.PackageSize,
-                version.PackageSha256,
-                version.ReleaseManifestSha256,
-                version.ReleaseNotes))]);
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
-            document,
-            CatalogJsonOptions);
-        await File.WriteAllBytesAsync(
-            Path.Combine(sourceRoot, FileSystemUpdateCatalogSource.CatalogFileName),
-            bytes,
-            TestContext.Current.CancellationToken);
     }
 
     private static void CopyDirectory(string sourceRoot, string destinationRoot)
@@ -601,92 +484,5 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             _ = Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.Copy(source, target);
         }
-    }
-
-    private static byte[] CreateReleaseManifest(
-        string version,
-        Dictionary<string, byte[]> files,
-        bool nullCollections = false,
-        Action<JsonObject>? mutateManifest = null,
-        bool includeManagedLauncher = false)
-    {
-        object[] entries = [.. files.Select(pair => new
-        {
-            path = pair.Key,
-            size = pair.Value.Length,
-            sha256 = Convert.ToHexStringLower(SHA256.HashData(pair.Value)),
-            role = pair.Key switch
-            {
-                "NvtFwCombiner.exe" => "application",
-                "THIRD-PARTY-NOTICES.txt" => "notices",
-                "LICENSE.txt" => "license",
-                "README.txt" => "readme",
-                ManagedLauncherIdentity.ExecutablePath => "launcher",
-                "docs/contracts/canonical-capability-policy-v1.json" => "capabilityPolicy",
-                _ when pair.Key.StartsWith("profiles/built-in/", StringComparison.Ordinal) => "builtInProfile",
-                _ when pair.Key.StartsWith("external-tools/", StringComparison.Ordinal) => "externalTool",
-                _ when !pair.Key.Contains('/') => "application",
-                _ => "reference",
-            },
-        })];
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new
-        {
-            schemaVersion = includeManagedLauncher ? "1.2" : "1.1",
-            product = "NVT FW Combiner",
-            version,
-            sourceCommit = new string('a', 40),
-            sourceTag = $"v{version}",
-            runtimeIdentifier = "win-x64",
-            licenseSpdx = "MIT",
-            workerProtocolVersions = nullCollections ? null : WorkerProtocols,
-            approvedProcessorIds = Array.Empty<string>(),
-            processorBundleSha256 = new string('b', 64),
-            embeddedProfileCatalogSha256 = new string('c', 64),
-            embeddedSchemaBundleSha256 = new string('d', 64),
-            files = nullCollections ? null : entries,
-            sbomAsset = $"NvtFwCombiner-v{version}-win-x64.spdx.json",
-            provenanceAsset = $"NvtFwCombiner-v{version}-win-x64.provenance.json",
-        });
-        JsonObject document = JsonNode.Parse(bytes)!.AsObject();
-        if (includeManagedLauncher)
-        {
-            byte[] launcher = files[ManagedLauncherIdentity.ExecutablePath];
-            document["versionManagementProtocolVersion"] =
-                ManagedLauncherIdentity.SupportedProtocolVersion;
-            document["launcher"] = JsonSerializer.SerializeToNode(new
-            {
-                launcherVersion = version,
-                protocolVersion = ManagedLauncherIdentity.SupportedProtocolVersion,
-                executableRelativePath = ManagedLauncherIdentity.ExecutablePath,
-                size = launcher.LongLength,
-                sha256 = Convert.ToHexStringLower(SHA256.HashData(launcher)),
-            });
-        }
-        mutateManifest?.Invoke(document);
-        return JsonSerializer.SerializeToUtf8Bytes(document);
-    }
-
-    private static void WriteEntry(ZipArchive archive, string path, byte[] bytes)
-    {
-        ZipArchiveEntry entry = archive.CreateEntry(path, CompressionLevel.NoCompression);
-        using Stream output = entry.Open();
-        output.Write(bytes);
-    }
-
-    private static byte[] CreateChecksumDocument(
-        IReadOnlyDictionary<string, byte[]> files,
-        byte[] manifest)
-    {
-        IEnumerable<(string Path, string Hash)> entries = files
-            .Select(pair => (
-                Path: pair.Key,
-                Hash: Convert.ToHexStringLower(SHA256.HashData(pair.Value))))
-            .Append((
-                Path: "RELEASE-MANIFEST.json",
-                Hash: Convert.ToHexStringLower(SHA256.HashData(manifest))))
-            .OrderBy(entry => entry.Path, StringComparer.Ordinal);
-        return Encoding.UTF8.GetBytes(string.Join(
-            "\n",
-            entries.Select(entry => $"{entry.Hash}  {entry.Path}")) + "\n");
     }
 }

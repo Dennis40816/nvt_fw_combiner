@@ -1,0 +1,122 @@
+# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
+# Plans are complete named rule declarations; IC variants return layout names only.
+loader-version: 2
+schema-version: 1
+ic-refs: ["NT51951"]
+rule: "ctrlram-replace.nt51951"
+naming:
+  -
+    template: "nt51951-ctrlram-replace.bin"
+    locked: false
+    tokens: []
+    id: "nt51951-ctrlram-replace-fw1x-cascade"
+plans:
+  -
+    copy-from: ["rules/ctrlram-replace.nt51950.yaml", "ctrlram-replace-for-nt51950-ctrlram-fw1x-cascade-tp-work"]
+    rename:
+      nt51950: "nt51951"
+  -
+    copy-from: ["rules/ctrlram-replace.nt51950.yaml", "ctrlram-replace-for-nt51950-ctrlram-fw200-single-tp-work"]
+    rename:
+      nt51950: "nt51951"
+contracts:
+  -
+    id: "nt51951-ctrlram-replace-fw200-single"
+    inputs:
+      -
+        slot-id: "reference-base"
+        role: "reference-base"
+        artifact-class: "reference-image"
+        required: true
+        cardinality: "exactly-one"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "exact-resolved-map-capacity"
+          normalization:
+            kind: "none"
+      -
+        slot-id: "ctrlram-source"
+        role: "ctrlram-source"
+        artifact-class: "ctrlram-replacement"
+        required: true
+        cardinality: "one-or-more"
+        accepted-extensions: [".bin"]
+        acceptance:
+          length-rule:
+            kind: "bounded"
+            minimum-bytes: "0x1"
+            maximum-bytes: "0x7FFFFFFF"
+          normalization:
+            kind: "truncate-ctrlram"
+            warning-issue-code: "CTRLRAM_SIZE_WARNING"
+            evidence-ref: "nt51951-fw200-single-auto-prj-695-owner-golden-20260718"
+    bindings:
+      -
+        space: "reference-base"
+        input: "reference-base"
+        policy: "singleton"
+      -
+        space: "ctrlram-source-template"
+        input: "ctrlram-source"
+        policy: "per-binding"
+    groups: []
+    access:
+      -
+        region: "header-crc-a11c"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "header-crc-a130"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may recalculate this CRC word."
+      -
+        region: "nf-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x2A10 bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "normal-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x5C00 bytes; oversized immutable input is truncated by the profile-declared CtrlRAM rule."
+      -
+        region: "vn-ctrlram"
+        access: "explicit-range"
+        reason: "Copy at most 0x20FC bytes and preserve the reference tail when the immutable source is shorter."
+      -
+        region: "header-copy"
+        access: "hidden"
+        reason: "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
+    views:
+      -
+        id: "processor-image"
+        space: "output-image"
+        region: "flash-image"
+      -
+        id: "header-crc-a11c-output"
+        space: "output-image"
+        region: "header-crc-a11c"
+      -
+        id: "header-crc-a130-output"
+        space: "output-image"
+        region: "header-crc-a130"
+      -
+        id: "nf-ctrlram-output"
+        space: "output-image"
+        region: "nf-ctrlram"
+      -
+        id: "normal-ctrlram-output"
+        space: "output-image"
+        region: "normal-ctrlram"
+      -
+        id: "vn-ctrlram-output"
+        space: "output-image"
+        region: "vn-ctrlram"
+      -
+        id: "header-copy-output"
+        space: "output-image"
+        region: "header-copy"
+  -
+    copy-from: ["rules/ctrlram-replace.nt51950.yaml", "nt51950-ctrlram-replace-fw1x-cascade"]
+    rename:
+      nt51950: "nt51951"
+default-contract: "nt51951-ctrlram-replace-fw1x-cascade"

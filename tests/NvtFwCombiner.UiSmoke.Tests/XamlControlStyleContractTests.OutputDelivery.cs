@@ -17,7 +17,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AutomationProperties.LiveSetting=\"Assertive\"", modal, StringComparison.Ordinal);
         Assert.Contains("<ScrollViewer", modal, StringComparison.Ordinal);
         Assert.Contains("Width=\"760\"", modal, StringComparison.Ordinal);
-        Assert.Contains("MaxHeight=\"720\"", modal, StringComparison.Ordinal);
+        Assert.Contains("MaxHeight=\"800\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"BuildSettingsSurface\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CloseButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Classes=\"semanticAction closeButton\"", modal, StringComparison.Ordinal);
@@ -50,7 +50,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("x:Name=\"CompleteBundleDestinationEditButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Click=\"CompleteBundleDestinationEditButton_OnClick\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"ChooseParentButton\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction inlineEdit outputNameEdit folderPickerAction\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction folderPickerAction\"", modal, StringComparison.Ordinal);
         Assert.Contains("Click=\"ChooseParentButton_OnClick\"", modal, StringComparison.Ordinal);
         Assert.Contains("ToolTip.Tip=\"{Binding Text.OutputDeliveryChooseParentLabel}\"", modal, StringComparison.Ordinal);
         Assert.DoesNotContain("IsReadOnly=\"True\" Text=\"{Binding ParentDirectory}\"", modal, StringComparison.Ordinal);
@@ -66,7 +66,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("{Binding Size}", modal, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Sha256}\"", modal, StringComparison.Ordinal);
         Assert.DoesNotContain("Classes=\"insetSurface\" Margin=\"0,0,0,6\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Classes=\"semanticAction primary action\"", modal, StringComparison.Ordinal);
+        Assert.Contains("Classes=\"semanticAction primary\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsVisible=\"{Binding HasCtrlRamOptions}\"", modal, StringComparison.Ordinal);
         Assert.Contains("CtrlRamOptions.SelectCtrlRamFirmwareVersionEditCommand", modal, StringComparison.Ordinal);
         Assert.Contains("ValidateBundleDestination", ReadPresentationFile(
@@ -77,24 +77,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("viewModel.OffersAdditionalDelivery &&", codeBehind, StringComparison.Ordinal);
         Assert.DoesNotContain("GetFileNameWithoutExtension", codeBehind, StringComparison.Ordinal);
         Assert.Contains("OutputFileNameUsesAutomaticName", codeBehind, StringComparison.Ordinal);
-    }
-
-    /// <summary>Confirmation actions reuse the exact Open normal, hover, and pressed palette.</summary>
-    [Fact]
-    public void OutputDeliveryContinueUsesTheSharedOpenInteractionPalette()
-    {
-        string styles = ReadPresentationFile("Styles/MainWindowButtonStyles.axaml");
-        string primaryHover = ExtractStyle(
-            styles,
-            "Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter");
-        string primaryPressed = ExtractStyle(
-            styles,
-            "Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter");
-
-        Assert.Contains("NfcAccentBrush", primaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primaryHover, StringComparison.Ordinal);
-        Assert.Contains("NfcAccentStrongBrush", primaryPressed, StringComparison.Ordinal);
-        Assert.Contains("NfcSurfaceBrush", primaryPressed, StringComparison.Ordinal);
     }
 
     /// <summary>Every GUI Build entry point routes to the shared output confirmation.</summary>
@@ -130,7 +112,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AbCodeMergeMode => _abMergeSession", mergeState, StringComparison.Ordinal);
         Assert.Contains("GeneralMergeMode => _generalMergeSession", mergeState, StringComparison.Ordinal);
         Assert.Contains("CtrlRamReplaceMode => _ctrlRamReplaceSession", replaceState, StringComparison.Ordinal);
-        Assert.Contains("GeneralReplaceMode => _generalReplaceSession", replaceState, StringComparison.Ordinal);
         Assert.Contains("context.AcceptedSession", merge, StringComparison.Ordinal);
         Assert.Contains("context.AcceptedSession", replace, StringComparison.Ordinal);
         Assert.Contains("outputBundle: outputBundle", merge, StringComparison.Ordinal);

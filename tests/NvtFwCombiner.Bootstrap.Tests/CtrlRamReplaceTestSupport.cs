@@ -4,6 +4,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -49,7 +50,6 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness),
@@ -75,7 +75,6 @@ internal static class CtrlRamReplaceTestSupport
         return await ExecuteAcceptedWithProcessorAsync(
                 canonical,
                 accepted,
-                slotPaths,
                 build,
                 outputPath,
                 externalProcessor,
@@ -86,12 +85,14 @@ internal static class CtrlRamReplaceTestSupport
     internal static async ValueTask<CompositionRunResult> ExecuteAcceptedWithProcessorAsync(
         CanonicalTestContext canonical,
         ActiveSessionSnapshot accepted,
-        IReadOnlyDictionary<string, string> slotPaths,
         bool build,
         string? outputPath,
         IExternalProcessor? externalProcessor,
         CancellationToken cancellationToken,
-        CompositionOutputBundleIntent? outputBundle = null)
+        CompositionOutputBundleIntent? outputBundle = null,
+        ICompositionExecution? execution = null,
+        bool disableFooter = false,
+        VendorFooterIntent? footerIntent = null)
     {
         CapabilityActionReadinessSnapshot readiness = await ResolveReadinessAsync(
             accepted,
@@ -99,7 +100,7 @@ internal static class CtrlRamReplaceTestSupport
             generation: 1,
             static generation => generation == 1,
             cancellationToken);
-        ICompositionExecution adapter = CompositionExecutionTestSupport.Create(
+        ICompositionExecution adapter = execution ?? CompositionExecutionTestSupport.Create(
             canonical,
             () => new CompositionExternalProcessorLease(
                 1,
@@ -108,11 +109,14 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness,
-                    outputBundle: outputBundle),
+                    outputBundle: outputBundle)
+                {
+                    DisableFooter = disableFooter,
+                    FooterIntent = footerIntent,
+                },
                 new CompositionRunProgressFeed(),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -150,7 +154,6 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    slotPaths,
                     build,
                     outputPath: outputPath,
                     actionReadiness: readiness),

@@ -1,4 +1,6 @@
+using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
@@ -13,6 +15,92 @@ public sealed partial class CompositionRunServiceTests
     private static readonly DateTimeOffset ThirdTimestamp = new(2026, 6, 28, 12, 0, 2, TimeSpan.Zero);
     private static readonly DateTimeOffset FourthTimestamp = new(2026, 6, 28, 12, 0, 3, TimeSpan.Zero);
 
+    /// <summary>Conflicting bytes prevent publication and retain the canonical overlap even with an advisory.</summary>
+    [Fact]
+    public async Task ExclusiveMergeConflictRetainsTypedFailure()
+    {
+        FakeArtifactReader reader = new(new Dictionary<string, byte[]>
+        {
+            ["dp-artifact"] = [1, 2, 3, 4],
+            ["tp-artifact"] = [5, 6, 7, 8],
+        });
+        FakeOutputWriter writer = new();
+        CompositionRunService service = new(reader, new FakeClock([FirstTimestamp, SecondTimestamp]), writer);
+        CompositionRunRequest source = CreateExclusiveMergeRequest();
+        CompositionIssue warning = new("warning", "Input warning", severity: CompositionIssueSeverity.Warning);
+        CompositionRunRequest request = new(source.RunId, source.CompiledComposition, source.ArtifactBindings.Values,
+            source.OutputFileName, advisoryIssues: [warning]);
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        Assert.False(writer.WasCalled);
+        Assert.Contains(warning, result.Report.Issues);
+        CompositionIssue error = Assert.Single(result.Report.Issues, static issue => issue.Severity == CompositionIssueSeverity.Error);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeOverlap, error.Code);
+        Assert.Equal("merge", error.OperationId);
+        ExclusiveMergeOverlapDiagnostic payload = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(error.ExclusiveMergeOverlap);
+        Assert.Same(error, Assert.Single(result.Report.Operations[0].Issues!));
+        Assert.Equal("output-image", payload.MessageArguments["targetSpaceId"]);
+        Assert.Equal("1", payload.MessageArguments["totalRangeCount"]);
+        Assert.Equal(new ByteRange(0, 4), Assert.Single(payload.Ranges).Range);
+        Assert.Equal(["dp", "tp"], payload.Ranges[0].SlotIds);
+    }
+
+    /// <summary>An equal conflict builds the BIN, runs later operations, and preserves the issue throughout the report.</summary>
+    [Fact]
+    public async Task EqualExclusiveMergeBuildPreservesWarningAndReportJson()
+    {
+        FakeArtifactReader reader = new(new Dictionary<string, byte[]>
+        {
+            ["dp-artifact"] = [0, 2, 3, 4],
+            ["tp-artifact"] = [0, 2, 3, 4],
+        });
+        FakeOutputWriter writer = new();
+        CompositionRunService service = new(reader,
+            new FakeClock([FirstTimestamp, SecondTimestamp, ThirdTimestamp, FourthTimestamp]), writer);
+        CompositionRunRequest request = CreateExclusiveMergeRequest();
+
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionIssue issue = Assert.Single(result.Report.Issues);
+        ExclusiveMergeOverlapDiagnostic overlap = Assert.IsType<ExclusiveMergeOverlapDiagnostic>(issue.ExclusiveMergeOverlap);
+        OperationRunSummary operation = result.Report.Operations[0];
+        IReadOnlyList<CompositionIssue> operationIssues = Assert.IsType<IReadOnlyList<CompositionIssue>>(operation.Issues, exactMatch: false);
+        using var json = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
+
+        Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+        Assert.True(writer.WasCalled);
+        Assert.True(result.Report.Output.Committed);
+        Assert.NotNull(result.CommittedOutputId);
+        Assert.Equal<byte>([0, 2, 3, 4, 0xFF, 0xFF, 7, 0xFF], result.OutputBytes.ToArray());
+        Assert.Equal(result.OutputBytes.ToArray(), writer.OutputBytes);
+        Assert.Equal(CompositionIssueCodes.ExecutionExclusiveMergeEqualValues, issue.Code);
+        Assert.Equal(CompositionIssueSeverity.Warning, issue.Severity);
+        Assert.Equal("output-image", overlap.TargetSpaceId);
+        Assert.Equal(new ByteRange(0, 4), Assert.Single(overlap.Ranges).Range);
+        Assert.Equal(["dp", "tp"], overlap.Ranges[0].SlotIds);
+        Assert.Equal("output-image", overlap.MessageArguments["targetSpaceId"]);
+        Assert.Equal("1", overlap.MessageArguments["totalRangeCount"]);
+        Assert.Equal("1", overlap.MessageArguments["reportedRangeCount"]);
+        Assert.Equal("[0x0, 0x4): dp, tp", overlap.MessageArguments["ranges"]);
+        Assert.Contains(overlap.MessageArguments["ranges"], issue.Message, StringComparison.Ordinal);
+        Assert.Equal(OperationRunStatus.Succeeded, operation.Status);
+        Assert.Same(issue, Assert.Single(operationIssues));
+        Assert.Null(result.Report.Operations[1].Issues);
+        Assert.Empty(issue.Arguments);
+        string expectedIssueJson = JsonSerializer.Serialize(new
+        {
+            issue.Code,
+            issue.Message,
+            issue.Severity,
+            issue.OperationId,
+            issue.ExclusiveMergeOverlap,
+            issue.MessageArguments,
+        });
+        Assert.Equal(expectedIssueJson, JsonSerializer.Serialize(json.RootElement.GetProperty("Issues")[0]));
+        Assert.Equal(expectedIssueJson, JsonSerializer.Serialize(json.RootElement.GetProperty("Operations")[0].GetProperty("Issues")[0]));
+    }
+
     /// <summary>Verifies synthetic standard merge preview returns output, hash, operations, and report metadata.</summary>
     [Fact]
     public async Task PreviewRunsSyntheticStandardMergeWithoutCommittingOutput()
@@ -20,10 +108,10 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunService service = CreateService(out _);
         CompositionRunRequest request = CreateRequest();
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4, 9, 8, 7, 6], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([1, 2, 3, 4, 9, 8, 7, 6], result.OutputBytes.ToArray());
         Assert.Null(result.CommittedOutputId);
         Assert.False(result.Report.Output.Committed);
         Assert.Equal("synthetic-standard-merge", result.Report.ProfileId);
@@ -76,11 +164,11 @@ public sealed partial class CompositionRunServiceTests
             [],
             []);
 
-        CompositionRunResult first = await service.PreviewAsync(
-            WithGeneralAdmission(request, firstAdmission),
+        CompositionRunResult first = await service.PreviewOrBuildAsync(
+            WithGeneralAdmission(request, firstAdmission), build: false,
             CancellationToken.None);
-        CompositionRunResult second = await service.PreviewAsync(
-            WithGeneralAdmission(request, secondAdmission),
+        CompositionRunResult second = await service.PreviewOrBuildAsync(
+            WithGeneralAdmission(request, secondAdmission), build: false,
             CancellationToken.None);
 
         Assert.Equal(
@@ -99,18 +187,18 @@ public sealed partial class CompositionRunServiceTests
     {
         CompositionRunService service = CreateService(out FakeOutputWriter writer);
         CompositionRunRequest request = CreateRequest();
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
 
-        CompositionRunResult result = await service.BuildAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal("committed:synthetic-standard-merge.bin", result.CommittedOutputId);
         Assert.True(result.Report.Output.Committed);
         Assert.Equal("synthetic-standard-merge.bin", writer.FileName);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4, 9, 8, 7, 6], writer.OutputBytes, "firmware image");
+        Assert.Equal([1, 2, 3, 4, 9, 8, 7, 6], writer.OutputBytes);
     }
 
     /// <summary>A TP maximum compatibility source reuses source-view snapshots through Preview and Build.</summary>
@@ -120,9 +208,9 @@ public sealed partial class CompositionRunServiceTests
         (CompositionRunService service, CompositionRunRequest request, FakeOutputWriter writer) =
             CreateTpMaximumRun(sourceLength: 0x1004);
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
@@ -145,7 +233,7 @@ public sealed partial class CompositionRunServiceTests
     {
         (CompositionRunService service, CompositionRunRequest request, _) = CreateTpMaximumRun(sourceLength);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         CompositionIssue issue = Assert.Single(result.Report.Issues, issue => issue.Code == expectedIssueCode);
@@ -157,7 +245,7 @@ public sealed partial class CompositionRunServiceTests
             Assert.Equal("tp-input", diagnostic.Evidence.AddressSpaceId);
             Assert.Equal(sourceLength, diagnostic.Evidence.ActualLength);
             Assert.Equal(0x1000, diagnostic.Evidence.RequiredEndExclusive);
-            Assert.Null(diagnostic.Evidence.SourceRange);
+            Assert.Equal(new ByteRange(0, 0x1000), diagnostic.Evidence.SourceRange);
             Assert.Null(diagnostic.Evidence.RepeatedByte);
         }
         else
@@ -182,7 +270,7 @@ public sealed partial class CompositionRunServiceTests
         Assert.Equal("committed:synthetic-standard-merge.bin", result.CommittedOutputId);
         Assert.True(result.Report.Output.Committed);
         Assert.Equal("synthetic-standard-merge.bin", writer.FileName);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4, 9, 8, 7, 6], writer.OutputBytes, "firmware image");
+        Assert.Equal([1, 2, 3, 4, 9, 8, 7, 6], writer.OutputBytes);
     }
 
     /// <summary>Verifies Build revalidates and commits without a preview token.</summary>
@@ -192,7 +280,7 @@ public sealed partial class CompositionRunServiceTests
         CompositionRunService service = CreateService(out FakeOutputWriter writer);
         CompositionRunRequest request = CreateRequest();
 
-        CompositionRunResult result = await service.BuildAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.True(writer.WasCalled);
@@ -272,7 +360,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Contains(result.Report.Inputs, input => input.ArtifactId == "dp-safe");
@@ -292,12 +380,12 @@ public sealed partial class CompositionRunServiceTests
             reader,
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreatePaddedInputRequest(inputPaddingByte: 0xFF, artifactId: "short-artifact"),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreatePaddedInputRequest(inputPaddingByte: 0xFF, artifactId: "short-artifact"), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11, 0x22, 0xFF, 0xFF], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x11, 0x22, 0xFF, 0xFF], result.OutputBytes.ToArray());
         InputArtifactSummary input = Assert.Single(
             result.Report.Inputs,
             static input => input.AddressSpaceId == "short-input");
@@ -317,12 +405,12 @@ public sealed partial class CompositionRunServiceTests
             reader,
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewAsync(
-            CreateCtrlRamReplaceRequest(InputOversizePolicy.TruncateWithWarning, "ctrlram-artifact"),
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            CreateCtrlRamReplaceRequest(InputOversizePolicy.TruncateWithWarning, "ctrlram-artifact"), build: false,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 0xAA, 0xBB, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 0xAA, 0xBB, 0], result.OutputBytes.ToArray());
         Assert.Contains(result.Report.Inputs, input => input.AddressSpaceId == "ctrlram-input" && input.Size == 4);
         CompositionIssue issue = Assert.Single(result.Report.Issues);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceTruncated, issue.Code);
@@ -341,10 +429,10 @@ public sealed partial class CompositionRunServiceTests
         var service = new CompositionRunService(reader, new FakeClock([FirstTimestamp, SecondTimestamp]));
         CompositionRunRequest request = CreateScratchRequest();
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 3, 0, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 3, 0, 0], result.OutputBytes.ToArray());
         Assert.Equal("v2-test-input", Assert.Single(result.Report.Inputs).AddressSpaceId);
     }
 
@@ -365,7 +453,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(2, result.Report.Issues.Count);
@@ -392,13 +480,14 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(1, reader.ReadCount);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[.. sharedBytes, .. sharedBytes], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([.. sharedBytes, .. sharedBytes], result.OutputBytes.ToArray());
         Assert.Equal(["dp-input", "tp-input"], result.Report.Inputs.Select(input => input.AddressSpaceId));
-        _ = Assert.Single(result.Report.Inputs.Select(input => input.Sha256).Distinct(StringComparer.Ordinal));
+        string expectedHash = FileStamp.FromBytes(sharedBytes).Sha256;
+        Assert.All(result.Report.Inputs, input => Assert.Equal(expectedHash, input.Sha256));
     }
 
     /// <summary>A failed shared artifact read is retried so each missing binding keeps its own issue.</summary>
@@ -419,7 +508,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary),
         ]);
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(2, reader.ReadCount);
@@ -440,13 +529,117 @@ public sealed partial class CompositionRunServiceTests
         Assert.Contains("IC number selection", exception.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Only a plain original filename can enter the binding alongside the artifact locator.</summary>
+    [Theory]
+    [InlineData("inputs/dp.bin")]
+    [InlineData("dp\t1.bin")]
+    public void InputBindingRejectsPathOrControlSyntax(string fileName)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new InputArtifactBinding("dp-input", "dp-input", "dp-artifact", fileName));
+
+        Assert.Equal("value", error.ParamName);
+        Assert.Equal(new ArgumentException(
+            "Original file name must be a plain filename without path or control syntax.", error.ParamName).Message,
+            error.Message);
+    }
+
+    /// <summary>Report construction independently rejects paths and control characters in the original name.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("inputs/dp.bin")]
+    [InlineData(@"inputs\dp.bin")]
+    [InlineData("C:dp.bin")]
+    [InlineData("dp\t1.bin")]
+    public void InputSummaryRejectsPathOrControlSyntax(string fileName)
+    {
+        ArgumentException error = Assert.Throws<ArgumentException>(() =>
+            new InputArtifactSummary("dp-input", "dp-artifact", 4, new string('a', 64), fileName));
+
+        Assert.Equal("originalFileName", error.ParamName);
+        Assert.Equal(new ArgumentException(
+            "Original file name must be a plain filename without path or control syntax.", error.ParamName).Message,
+            error.Message);
+    }
+
+    /// <summary>Report construction retains optional original names without normalizing them.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("input.BIN")]
+    [InlineData("source with spaces.bin")]
+    public void InputSummaryRetainsOptionalOriginalName(string? fileName)
+    {
+        InputArtifactSummary summary = new("dp-input", "dp-artifact", 4, new string('a', 64), fileName);
+
+        Assert.Equal(fileName, summary.OriginalFileName);
+    }
+
     /// <summary>Verifies output overrides are validated before a writer can see them.</summary>
     [Fact]
     public void RunRequestRejectsOutputFileNameWithPathSyntax()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => CreateRequest(outputFileName: @"..\escape.bin"));
 
-        Assert.Contains("Output file name", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(new ArgumentException("Output file name must be a plain filename without path syntax.",
+            "outputFileName").Message, exception.Message);
+    }
+
+    /// <summary>Verification keeps the exact evidence class and does not create another policy state.</summary>
+    [Theory]
+    [InlineData(CapabilityEvidenceStatus.DirectGolden, false, "verified")]
+    [InlineData(CapabilityEvidenceStatus.ApprovedAlias, false, "verified")]
+    [InlineData(CapabilityEvidenceStatus.SyntheticOracle, false, "verified")]
+    [InlineData(CapabilityEvidenceStatus.ContractOnly, true, "unverified")]
+    [InlineData(CapabilityEvidenceStatus.Missing, true, "unverified")]
+    public void VerificationIsDerivedFromTheExistingEvidenceClass(
+        CapabilityEvidenceStatus evidence, bool unverified, string status)
+    {
+        var disclosure = new CapabilityWorkflowReadiness(true, true, evidence, "policy", "review");
+        Assert.Equal(evidence, disclosure.EvidenceStatus);
+        Assert.Equal(unverified, disclosure.IsUnverified);
+        Assert.Equal(!unverified, disclosure.HasReviewedEvidence);
+        Assert.Equal(status, CapabilityWorkflowReadinessProjector.GetVerificationStatus(evidence));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            CapabilityWorkflowReadinessProjector.IsUnverified((CapabilityEvidenceStatus)(-1)));
+    }
+
+    /// <summary>Policy disclosure cannot change complete output bytes, names, hashes, or commit behavior.</summary>
+    [Theory]
+    [InlineData(false, CapabilityEvidenceStatus.ContractOnly)]
+    [InlineData(true, CapabilityEvidenceStatus.ContractOnly)]
+    [InlineData(false, CapabilityEvidenceStatus.Missing)]
+    [InlineData(true, CapabilityEvidenceStatus.Missing)]
+    public async Task PreviewAndBuildKeepOutputIdentityWhenDisclosureIsCaptured(
+        bool build, CapabilityEvidenceStatus evidence)
+    {
+        CompositionRunRequest baselineRequest = CreateRequest();
+        CompositionRunRequest disclosedRequest = WithPolicyDisclosure(baselineRequest, evidence);
+        CompositionRunService baselineService = CreateService(out FakeOutputWriter baselineWriter);
+        CompositionRunService disclosedService = CreateService(out FakeOutputWriter disclosedWriter);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        CompositionRunResult baseline = await baselineService.PreviewOrBuildAsync(baselineRequest, build, cancellationToken);
+        CompositionRunResult disclosed = await disclosedService.PreviewOrBuildAsync(disclosedRequest, build, cancellationToken);
+
+        Assert.True(baseline.Succeeded);
+        Assert.True(disclosed.Succeeded);
+        Assert.Equal(baseline.OutputBytes.ToArray(), disclosed.OutputBytes.ToArray());
+        Assert.Equal(baseline.Report.Output.FileName, disclosed.Report.Output.FileName);
+        Assert.Equal(baseline.Report.Output.Size, disclosed.Report.Output.Size);
+        Assert.Equal(baseline.Report.Output.Sha256, disclosed.Report.Output.Sha256);
+        Assert.Equal(build, disclosed.Report.Output.Committed);
+        Assert.Equal(baseline.CommittedOutputId, disclosed.CommittedOutputId);
+        Assert.Equal(baselineWriter.FileName, disclosedWriter.FileName);
+        Assert.Equal(baselineWriter.OutputBytes, disclosedWriter.OutputBytes);
+        Assert.Null(baseline.Report.Capability);
+        CapabilityRunSummary summary = Assert.IsType<CapabilityRunSummary>(disclosed.Report.Capability);
+        Assert.Equal(disclosedRequest.ResolvedCapability!.Identity.RouteId, summary.RouteId);
+        Assert.Equal(disclosedRequest.ResolvedCapability.CapabilityFingerprint, summary.CapabilityFingerprint);
+        Assert.Equal(CapabilityPublicationStatus.Candidate, summary.Publication);
+        Assert.Equal(evidence, summary.Evidence);
+        Assert.Equal("unverified", summary.VerificationStatus);
     }
 
     /// <summary>Verifies run requests snapshot caller-provided binding collections.</summary>

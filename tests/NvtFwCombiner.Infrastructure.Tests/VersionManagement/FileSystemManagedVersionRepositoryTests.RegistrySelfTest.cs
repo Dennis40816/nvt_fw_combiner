@@ -1,9 +1,13 @@
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using VersionEnvironmentSelfTestResult = Nvt.Core.Launcher.Integration.VersionEnvironmentSelfTestResult;
 using System.Text.Json;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -21,7 +25,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken);
         string statePath = workspace.PathFor("state/version-manager.v1.json");
         string launcherStatePath = workspace.PathFor("state/launcher-bootstrap.v1.json");
-        using var experience = new VersionManagementExperience(
+        using Nvt.Core.Launcher.Integration.VersionManagementExperience experience = CoreExperienceDependencies.CreateExperience(
             ManagedAppVersion.Parse("0.10.5"),
             workspace.PathFor("managed-root"),
             new JsonVersionManagerStateStore(statePath),
@@ -51,7 +55,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         string statePath = workspace.PathFor("state/version-manager.v1.json");
         string launcherStatePath = workspace.PathFor("state/launcher-bootstrap.v1.json");
         string stateDirectory = Path.GetDirectoryName(statePath)!;
-        string writerLockPath = FileSystemVersionManagerWriteLease.GetLockPath(statePath);
+        string writerLockPath = Nvt.Core.Launcher.Persistence.FileSystemVersionManagerWriteLease.GetLockPath(statePath);
         string managedRoot = workspace.PathFor("managed-root");
         UpdateCatalogVersionSnapshot package = CreatePackage(original, "0.10.6");
         await WriteCatalogAsync(original, [package]);
@@ -75,7 +79,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 registry,
                 CatalogJsonOptions),
             TestContext.Current.CancellationToken);
-        using var experience = new VersionManagementExperience(
+        using Nvt.Core.Launcher.Integration.VersionManagementExperience experience = CoreExperienceDependencies.CreateExperience(
             ManagedAppVersion.Parse("0.10.5"),
             managedRoot,
             new JsonVersionManagerStateStore(statePath),

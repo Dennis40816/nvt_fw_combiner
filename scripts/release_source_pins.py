@@ -9,11 +9,9 @@ from typing import Mapping
 
 
 POLICY_PATH = "docs/contracts/canonical-capability-policy-v1.json"
-INDEX_PATH = "profiles/built-in/package-trust-index.json"
 GOLDEN_ALLOWLIST_PATH = "testdata/golden/release-canonical-v1.json"
 SOURCE_PIN_SOURCES = (
     POLICY_PATH,
-    INDEX_PATH,
     GOLDEN_ALLOWLIST_PATH,
 )
 SOURCE_PIN_OUTPUTS = (
@@ -41,7 +39,6 @@ def plan_reviewed_source_pins(before: Mapping[str, bytes]) -> dict[str, bytes]:
     for source in SOURCE_PIN_SOURCES:
         json.loads(before[source])
     policy_digest = hashlib.sha256(before[POLICY_PATH]).hexdigest()
-    index_digest = hashlib.sha256(before[INDEX_PATH]).hexdigest()
     golden_digest = hashlib.sha256(before[GOLDEN_ALLOWLIST_PATH]).hexdigest()
     loader_path, package_path, smoke_path, fixture_path = SOURCE_PIN_OUTPUTS
     loader = before[loader_path]
@@ -74,12 +71,6 @@ def plan_reviewed_source_pins(before: Mapping[str, bytes]) -> dict[str, bytes]:
         expected[path] = _replace_named_pin(
             before[path], contract_pattern, policy_digest
         )
-    expected[smoke_path] = _replace_named_pin(
-        expected[smoke_path],
-        rb"(\$PackageTrustIndexPackagePath\s*=\s*'profiles/built-in/package-trust-index\.json'\s*"
-        rb"\$ApprovedPackageTrustIndexSha256\s*=\s*')([0-9a-f]{64})(')",
-        index_digest,
-    )
     for path, source_binding, scalar in (
         (
             package_path,

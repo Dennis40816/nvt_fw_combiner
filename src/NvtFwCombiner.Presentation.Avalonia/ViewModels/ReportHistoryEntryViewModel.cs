@@ -1,6 +1,5 @@
-using System.Text;
 using System.Globalization;
-using System.Text.Json;
+using System.Text;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -8,19 +7,15 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed class ReportHistoryEntryViewModel
 {
     private readonly ReportHistorySnapshot snapshot;
-    private readonly int? _issueCount;
-    private readonly bool? _blocking;
-    private readonly bool? _warnings;
-
-    public ReportHistoryEntryViewModel(int sequence, ReportHistorySnapshot snapshot)
-        : this(sequence, snapshot, reportJsonUtf8ByteCount: null)
-    {
-    }
+    private readonly ShellLanguage _language;
+    private readonly (int? Count, bool? Blocking, bool? Warnings) _issues;
 
     internal ReportHistoryEntryViewModel(
         int sequence,
         ReportHistorySnapshot snapshot,
-        long? reportJsonUtf8ByteCount)
+        long? reportJsonUtf8ByteCount,
+        ShellLanguage language,
+        (int? Count, bool? Blocking, bool? Warnings) legacyIssues = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -31,72 +26,82 @@ internal sealed class ReportHistoryEntryViewModel
         }
 
         this.snapshot = snapshot;
-        (_issueCount, _blocking, _warnings) = (snapshot.Metadata.IssueCount, snapshot.Metadata.HasBlockingIssues, snapshot.Metadata.HasWarnings);
-        if (_issueCount is null)
-        {
-            try
-            {
-                using var document = JsonDocument.Parse(snapshot.ReportJson);
-                (_issueCount, _blocking, _warnings) = ReportReviewViewModel.ReadHistoryIssueFacts(document.RootElement, ShellLanguage.English, CancellationToken.None);
-            }
-            catch (Exception exception) when (exception is JsonException or InvalidOperationException or ArgumentException or FormatException or OverflowException)
-            {
-                // Legacy metadata remains usable even when the raw report shape cannot supply new columns.
-            }
-        }
+        _language = language;
+        _issues = snapshot.Metadata.IssueCount is null ? legacyIssues :
+            (snapshot.Metadata.IssueCount, snapshot.Metadata.HasBlockingIssues, snapshot.Metadata.HasWarnings);
         Sequence = sequence;
-        SequenceLabel = $"#{sequence}";
-        Title = snapshot.Metadata.Title;
-        Status = snapshot.Metadata.Status;
-        Context = snapshot.Metadata.Context;
-        Output = snapshot.Metadata.Output;
-        OutputHash = snapshot.Metadata.OutputHash;
-        CommandSummary = snapshot.Metadata.CommandSummary;
-        IssueSummary = snapshot.Metadata.IssueSummary;
-        EvidenceSummary = snapshot.Metadata.EvidenceSummary;
-        StoredByteCount = (reportJsonUtf8ByteCount ?? Encoding.UTF8.GetByteCount(snapshot.ReportJson)) +
+        var text = ShellTextResources.For(language);
+        Status = text.GetReportActionStatus(hasLoadedReport: true, snapshot.Metadata.Status);
+        // The result column is narrow: a failed load shows a short label there and the full sentence in its tooltip.
+        bool readFailed = snapshot.Metadata.Status == "report-json";
+        bool loadFailed = Status == text.ReportLoadFailedStatus || readFailed;
+        ResultLabel = loadFailed ? text.ReportLoadFailedLabel : Status;
+        ResultDetail = loadFailed ? string.Join("\n", Status, text.Format("ReportSourceFacts", snapshot.SourceName),
+            text.Get(readFailed ? "ReportReadHint" : "ReportLoadHint")) : null;
+        StoredByteCount = GetStoredByteCount(snapshot, reportJsonUtf8ByteCount);
+    }
+
+    internal static long GetStoredByteCount(ReportHistorySnapshot snapshot, long? reportJsonUtf8ByteCount = null)
+    {
+        return (reportJsonUtf8ByteCount ?? Encoding.UTF8.GetByteCount(snapshot.ReportJson)) +
             Encoding.UTF8.GetByteCount(snapshot.OutputArtifactPath);
+    }
+
+    internal ReportHistoryEntryViewModel WithLanguage(ShellLanguage language)
+    {
+        return new(Sequence, snapshot, null, language, _issues);
     }
 
     public int Sequence { get; }
 
-    public string SequenceLabel { get; }
+    public string SequenceLabel => $"#{Sequence}";
 
-    public string Title { get; }
+    public string Title => snapshot.Metadata.Title;
 
     public string Status { get; }
 
-    public DateTimeOffset? StartedAt => DateTimeOffset.TryParse(snapshot.Metadata.StartedAtUtc, CultureInfo.InvariantCulture,
-        DateTimeStyles.None, out DateTimeOffset date) ? date : null;
+    public string ResultLabel { get; }
 
-    public string RunDate => StartedAt?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
+    public string? ResultDetail { get; }
+
+    public DateTimeOffset? StartedAt => ParseStartedAt(snapshot.Metadata.StartedAtUtc);
+
+    public string RunDate => FormatRunDate(snapshot.Metadata.StartedAtUtc);
+
+    internal static string FormatRunDate(string startedAtUtc)
+    {
+        return ParseStartedAt(startedAtUtc)?.ToLocalTime().ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
+    }
+
+    private static DateTimeOffset? ParseStartedAt(string startedAtUtc)
+    {
+        return DateTimeOffset.TryParse(startedAtUtc, CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out DateTimeOffset date) ? date : null;
+    }
 
     public string Ic => string.IsNullOrWhiteSpace(snapshot.Metadata.IcId) ? "—" : snapshot.Metadata.IcId;
 
     public string RunType => ShellTextResources.SupportMatrixWorkflowValue(
         !string.IsNullOrWhiteSpace(snapshot.Metadata.ExperienceId) ? snapshot.Metadata.ExperienceId :
         !string.IsNullOrWhiteSpace(snapshot.Metadata.ModeId) ? snapshot.Metadata.ModeId :
-        !string.IsNullOrWhiteSpace(snapshot.Metadata.CompositionKind) ? snapshot.Metadata.CompositionKind : "—");
+        !string.IsNullOrWhiteSpace(snapshot.Metadata.CompositionKind) ? snapshot.Metadata.CompositionKind : "—", _language);
 
-    public string Issues => _issueCount?.ToString(CultureInfo.InvariantCulture) ?? "—";
+    public string Issues => _issues.Count?.ToString(CultureInfo.InvariantCulture) ?? "—";
 
-    public bool IsSuccess => _blocking == false && _warnings == false;
-    public bool IsWarning => _blocking == false && _warnings == true;
-    public bool IsError => _blocking == true;
+    public bool IsSuccess => _issues is (_, false, false);
+    public bool IsWarning => _issues is (_, false, true);
+    public bool IsError => _issues.Blocking == true;
 
-    public string Context { get; }
+    public string Context => snapshot.Metadata.Context;
 
-    public string Output { get; }
+    public string Output => snapshot.Metadata.Output;
 
-    public string OutputHash { get; }
+    public string OutputHash => snapshot.Metadata.OutputHash;
 
     /// <summary>External processor command summary.</summary>
-    public string CommandSummary { get; }
+    public string CommandSummary => snapshot.Metadata.CommandSummary;
 
-    public string IssueSummary { get; }
-
-    /// <summary>Counts of report evidence sections.</summary>
-    public string EvidenceSummary { get; }
+    public string IssueSummary => snapshot.Metadata.IssueSummary;
 
     public string SourceName => snapshot.SourceName;
 

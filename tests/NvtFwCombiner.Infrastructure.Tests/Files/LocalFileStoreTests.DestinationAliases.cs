@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Nvt.Core.IO;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
@@ -53,8 +54,8 @@ public sealed partial class LocalFileStoreTests
         int error = Marshal.GetLastPInvokeError();
         Assert.Equal(-1, descriptor);
         Assert.Equal(symbolicLinkLoop ? (OperatingSystem.IsLinux() ? 40 : 62) : 20, error);
-        Assert.False(UnixAtomicFileWriteScope.HasExactDirectoryPath(path));
-        _ = Assert.Throws<IOException>(() => UnixAtomicFileWriteScope.Open(Path.Combine(path, "capture.png")));
+        Assert.False(AtomicFileWriteScope.HasExactDirectoryPath(path));
+        _ = Assert.Throws<IOException>(() => AtomicFileWriteScope.Open(Path.Combine(path, "capture.png")));
         _ = Assert.Single(Directory.EnumerateFileSystemEntries(workspace.Root));
     }
 

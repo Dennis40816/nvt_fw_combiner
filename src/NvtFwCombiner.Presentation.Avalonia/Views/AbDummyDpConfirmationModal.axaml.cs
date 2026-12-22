@@ -41,21 +41,24 @@ public sealed partial class AbDummyDpConfirmationModal : UserControl
         else if (DataContext is MergePresentationViewModel viewModel)
         {
             _returnFocusCommand = viewModel.ToggleAbDummyDpCommand;
-            _returnFocusCommand.CanExecuteChanged += OnReturnFocusAvailabilityChanged;
-            QueueReturnFocus();
+            _returnFocusCommand.CanExecuteChanged += QueueReturnFocus;
+            QueueReturnFocus(_returnFocusCommand, EventArgs.Empty);
         }
     }
 
-    private void OnReturnFocusAvailabilityChanged(object? sender, EventArgs e)
-    {
-        QueueReturnFocus();
-    }
-
-    private void QueueReturnFocus()
+    private void FocusCancel()
     {
         Dispatcher.UIThread.Post(() =>
         {
-            if (_returnFocusCommand is null || IsOpen) { return; }
+            if (IsOpen) { _ = CancelButton.Focus(); }
+        }, DispatcherPriority.Input);
+    }
+
+    private void QueueReturnFocus(object? sender, EventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_returnFocusCommand is null) { return; }
             if (TopLevel.GetTopLevel(this) is not Window window ||
                 window.DataContext is not MainWindowViewModel { IsCompositionActionRailVisible: true })
             {
@@ -64,24 +67,15 @@ public sealed partial class AbDummyDpConfirmationModal : UserControl
             }
             CheckBox? option = window.GetVisualDescendants().OfType<CheckBox>()
                 .FirstOrDefault(control => control.Name == "AbDummyDpCheckBox" && control.IsEffectivelyVisible);
-            if (option is null) { ClearReturnFocus(); }
-            else if (option.IsEffectivelyEnabled && option.Focus()) { ClearReturnFocus(); }
+            if (option is null || (option.IsEffectivelyEnabled && option.Focus())) { ClearReturnFocus(); }
         }, DispatcherPriority.Input);
     }
 
     private void ClearReturnFocus()
     {
         if (_returnFocusCommand is null) { return; }
-        _returnFocusCommand.CanExecuteChanged -= OnReturnFocusAvailabilityChanged;
+        _returnFocusCommand.CanExecuteChanged -= QueueReturnFocus;
         _returnFocusCommand = null;
-    }
-
-    private void FocusCancel()
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (IsOpen) { _ = CancelButton.Focus(NavigationMethod.Tab); }
-        }, DispatcherPriority.Input);
     }
 
     private void OnModalKeyDown(object? sender, KeyEventArgs e)

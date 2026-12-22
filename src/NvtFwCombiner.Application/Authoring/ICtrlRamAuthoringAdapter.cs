@@ -1,6 +1,8 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 #pragma warning disable CS1591 // Infrastructure adapter contracts are not end-user API.
 
@@ -9,6 +11,12 @@ namespace NvtFwCombiner.Application.Authoring;
 /// <summary>Host adapter for profile-owned CtrlRAM compilation and display facts.</summary>
 public interface ICtrlRamAuthoringAdapter
 {
+    /// <summary>Recognizes a base footer only through declared CtrlRAM routes and methods.</summary>
+    (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadBaseFooter(string icId, ReadOnlySpan<byte> bytes)
+    {
+        return (VendorFooterReader.Read(bytes, [], new Dictionary<byte, string>()), null);
+    }
+
     CapabilityRouteResolutionResult ResolveAbReferenceRoute(string icId, string number);
 
     /// <summary>Checks captured AB Reference structure through the same trusted guards as execution.</summary>
@@ -29,6 +37,14 @@ public interface ICtrlRamAuthoringAdapter
         IReadOnlyDictionary<string, string> slotPaths,
         CtrlRamAuthoringDraftState? firmwareVersionEdit,
         IReadOnlyDictionary<string, byte[]>? selectedInputBytes = null);
+
+    /// <summary>Compiles captured selections normally, permitting an inspection-only shape for unreadable replacements.</summary>
+    CtrlRamAuthoringCompilation ResolveForInspection(
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths,
+        CtrlRamAuthoringDraftState? firmwareVersionEdit,
+        IReadOnlyDictionary<string, byte[]> selectedInputBytes);
 
     bool IsAcceptedCapability(
         string icId,
@@ -60,7 +76,8 @@ public sealed class CtrlRamAuthoringCompilation
     public CtrlRamAuthoringCompilation(
         ResolvedCapability? capability,
         IReadOnlyDictionary<string, string> expectedPaths,
-        IEnumerable<CompositionIssue> issues)
+        IEnumerable<CompositionIssue> issues,
+        IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
     {
         ArgumentNullException.ThrowIfNull(expectedPaths);
         ArgumentNullException.ThrowIfNull(issues);
@@ -68,7 +85,11 @@ public sealed class CtrlRamAuthoringCompilation
         ExpectedPaths = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(
             new Dictionary<string, string>(expectedPaths, StringComparer.Ordinal));
         Issues = Array.AsReadOnly([.. issues]);
+        Findings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. findings ?? []]);
     }
+
+    /// <summary>Source-specific diagnostics published by the same compilation attempt.</summary>
+    public IReadOnlyList<CompiledInputArtifactInspectionFinding> Findings { get; }
 
     public ResolvedCapability? Capability { get; }
 

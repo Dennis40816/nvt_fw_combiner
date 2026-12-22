@@ -6,7 +6,6 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -24,31 +23,32 @@ public sealed class AbCtrlRamAuthoringTests
         }
         string expectedDirectory = Path.Combine(CanonicalGoldenTestData.Root, "NT51950", "ab-merge",
             "boe-d82t80", "topology-unscoped", "nt51950-ab-boe-d82t80", "expected");
-        byte[] reference = GoldenFileIo.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
+        byte[] reference = File.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = Inputs();
         bytes[CompositionSlotIds.ReplaceBase] = reference;
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-950-normal.bin");
         bytes["replace-ctrlram-normal"] = reference.AsSpan(0x25610, 0x5C00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using var workspace = TempWorkspace.Create("ab-950-single-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation result = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         Assert.Equal("b-bank", Assert.Single(context.Banks).BankId);
         Assert.Equal("nt51950-ctrlram-replace-fw200-single", context.Banks[0].LocalComposition.V2Details.ProfileId);
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-single-build");
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, result.AcceptedSession, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, result.AcceptedSession, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        GoldenAssert.AssertEqualsGolden(reference[..0x40000], built.OutputBytes[..0x40000].ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[bytes["replace-ctrlram-normal"][0]], [built.OutputBytes.Span[0x40000 + 0x25610]], "firmware image");
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x4A100, 4).ToArray(), built.OutputBytes.Slice(0x4A100, 4).ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x4A110, 4).ToArray(), built.OutputBytes.Slice(0x4A110, 4).ToArray(), "firmware image");
+        Assert.Equal(reference[..0x40000], built.OutputBytes[..0x40000].ToArray());
+        Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
+        Assert.Equal(reference.AsSpan(0x4A100, 4).ToArray(), built.OutputBytes.Slice(0x4A100, 4).ToArray());
+        Assert.Equal(reference.AsSpan(0x4A110, 4).ToArray(), built.OutputBytes.Slice(0x4A110, 4).ToArray());
         await AssertMatchesLocalControlsAsync("NT51950", "single", AbCtrlRamBankSelection.B,
-            reference, paths, bytes, built.OutputBytes, 0x40000, 0x40000);
+            reference, bytes, built.OutputBytes, 0x40000, 0x40000);
     }
 
     /// <summary>Single-bank selection changes only that bank; Both uses the same shared source.</summary>
@@ -63,32 +63,33 @@ public sealed class AbCtrlRamAuthoringTests
         }
         string expectedDirectory = Path.Combine(CanonicalGoldenTestData.Root, "NT51950", "ab-merge",
             "boe-d82t80", "topology-unscoped", "nt51950-ab-boe-d82t80", "expected");
-        byte[] reference = GoldenFileIo.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
+        byte[] reference = File.ReadAllBytes(Directory.GetFiles(expectedDirectory, "*.bin").Single());
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = Inputs();
         bytes[CompositionSlotIds.ReplaceBase] = reference;
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-950-normal.bin");
         bytes["replace-ctrlram-normal"] = reference.AsSpan(0x25610, 0x5C00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using var workspace = TempWorkspace.Create("ab-950-selection-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51950", "single", paths, bytes,
             new AbCtrlRamDraftState(selection));
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        using TempWorkspace workspace = TempWorkspace.Create("ab-950-selection-build");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[bytes["replace-ctrlram-normal"][0]], [built.OutputBytes.Span[0x25610]], "firmware image");
+        Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x25610]);
         if (selection == AbCtrlRamBankSelection.A)
         {
-            GoldenAssert.AssertEqualsGolden(reference[0x40000..], built.OutputBytes[0x40000..].ToArray(), "firmware image");
+            Assert.Equal(reference[0x40000..], built.OutputBytes[0x40000..].ToArray());
         }
         else
         {
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[bytes["replace-ctrlram-normal"][0]], [built.OutputBytes.Span[0x40000 + 0x25610]], "firmware image");
+            Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
         }
         await AssertMatchesLocalControlsAsync("NT51950", "single", selection,
-            reference, paths, bytes, built.OutputBytes, 0x40000, 0x40000);
+            reference, bytes, built.OutputBytes, 0x40000, 0x40000);
     }
 
     /// <summary>The remaining exact Partial-family routes build B via their existing local profile.</summary>
@@ -106,7 +107,7 @@ public sealed class AbCtrlRamAuthoringTests
         JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", sourceCase);
         JsonElement artifact = golden.GetProperty("artifacts").EnumerateArray().Single(static item =>
             item.GetProperty("artifactId").GetString() == "expected-output");
-        byte[] source = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
+        byte[] source = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact));
         byte[] bank = new byte[bankLength];
         source.AsSpan(0, localLength).CopyTo(bank);
         if (localLength < bankLength)
@@ -130,24 +131,25 @@ public sealed class AbCtrlRamAuthoringTests
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-partial-normal.bin");
         bytes["replace-ctrlram-normal"] = source.AsSpan(0x25610, 0x5C00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using var workspace = TempWorkspace.Create("ab-partial-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), member, number, paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        using TempWorkspace workspace = TempWorkspace.Create("ab-partial-build");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CompositionRunResult built = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        GoldenAssert.AssertEqualsGolden(reference[..bankLength], built.OutputBytes[..bankLength].ToArray(), "firmware image");
-        GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[bankLength + 0x25610], "firmware field");
+        Assert.Equal(reference[..bankLength], built.OutputBytes[..bankLength].ToArray());
+        Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[bankLength + 0x25610]);
         if (localLength < bankLength)
         {
-            GoldenAssert.AssertEqualsGolden(reference.AsSpan(bankLength + localLength, bankLength - localLength).ToArray(),
-            built.OutputBytes.Slice(bankLength + localLength, bankLength - localLength).ToArray(), "firmware image");
+            Assert.Equal(reference.AsSpan(bankLength + localLength, bankLength - localLength).ToArray(),
+                built.OutputBytes.Slice(bankLength + localLength, bankLength - localLength).ToArray());
         }
         await AssertMatchesLocalControlsAsync(member, number, AbCtrlRamBankSelection.B,
-            reference, paths, bytes, built.OutputBytes, localLength, bankLength);
+            reference, bytes, built.OutputBytes, localLength, bankLength);
     }
 
     /// <summary>A three-IC AB Reference reaches the accepted bank planner for each Perfect-family member.</summary>
@@ -166,9 +168,9 @@ public sealed class AbCtrlRamAuthoringTests
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         CtrlRamAuthoringSessionPreparation result = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             state, member, "cascade_2to8", paths, bytes, new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            result.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         Assert.Equal("b-bank", Assert.Single(context.Banks).BankId);
     }
 
@@ -189,27 +191,28 @@ public sealed class AbCtrlRamAuthoringTests
         paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-cascade-normal.bin");
         bytes["replace-ctrlram-normal"] = original.AsSpan(0x21B90, 0x4A00).ToArray();
         bytes["replace-ctrlram-normal"][0] ^= 0x5A;
+        using var workspace = TempWorkspace.Create("ab-cascade-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51932", "cascade_2to8", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        using TempWorkspace workspace = TempWorkspace.Create("ab-cascade-build");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden(original[..0x40000], result.OutputBytes[..0x40000].ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[bytes["replace-ctrlram-normal"][0]], [result.OutputBytes.Span[0x40000 + 0x21B90]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[bytes["replace-ctrlram-normal"][1]], [result.OutputBytes.Span[0x40000 + 0x21B91]], "firmware image");
-        GoldenAssert.AssertEqualsGolden(original.AsSpan(0x40000 + 0x2D100, 0x1400).ToArray(),
-            result.OutputBytes.Slice(0x40000 + 0x2D100, 0x1400).ToArray(), "firmware image");
+        Assert.Equal(original[..0x40000], result.OutputBytes[..0x40000].ToArray());
+        Assert.Equal(bytes["replace-ctrlram-normal"][0], result.OutputBytes.Span[0x40000 + 0x21B90]);
+        Assert.Equal(bytes["replace-ctrlram-normal"][1], result.OutputBytes.Span[0x40000 + 0x21B91]);
+        Assert.Equal(original.AsSpan(0x40000 + 0x2D100, 0x1400).ToArray(),
+            result.OutputBytes.Slice(0x40000 + 0x2D100, 0x1400).ToArray());
         foreach (int offset in new[] { 0x7164, 0x7168, 0x716C })
         {
-            GoldenAssert.AssertEqualsGolden(original.AsSpan(0x40000 + offset, 4).ToArray(),
-            result.OutputBytes.Slice(0x40000 + offset, 4).ToArray(), "firmware image");
+            Assert.Equal(original.AsSpan(0x40000 + offset, 4).ToArray(),
+                result.OutputBytes.Slice(0x40000 + offset, 4).ToArray());
         }
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(
-            prepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            prepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         CompiledReferenceBank bank = Assert.Single(context.Banks);
         ExternalProcessorInvocation invocation = bank.LocalComposition.Plan.OrderedOperations
             .Single(static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor).ExternalProcessorInvocation!;
@@ -224,7 +227,7 @@ public sealed class AbCtrlRamAuthoringTests
             new ExternalProcessorRequest("cascade-local-control", invocation.ProcessorId, invocation.ToolBindingId,
                 control, invocation.AllowedWriteRanges, IcNumberSelection.FromToken("cascade_2to8"),
                 resolvedIcCount: 3, protocolPlan: invocation.ProtocolPlan), TestContext.Current.CancellationToken);
-        Assert.True(processed.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(processed.Succeeded, string.Join("; ", processed.Issues.Select(static issue => issue.Message)));
         byte[] expectedB = processed.OutputBytes.ToArray();
         foreach (int offset in new[] { 0x7164, 0x7168, 0x716C })
         {
@@ -232,7 +235,7 @@ public sealed class AbCtrlRamAuthoringTests
             BinaryPrimitives.WriteUInt32LittleEndian(expectedB.AsSpan(offset, 4), address + 0x40000);
         }
         byte[] expected = [.. original.AsSpan(0, 0x40000).ToArray(), .. expectedB];
-        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(expected, result.OutputBytes.ToArray());
     }
 
     /// <summary>NT51932 Single copies the exact 4 KiB FWConfig page into B Backup and preserves its adjacent bytes.</summary>
@@ -245,22 +248,23 @@ public sealed class AbCtrlRamAuthoringTests
         }
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = Inputs();
         byte[] original = bytes[CompositionSlotIds.ReplaceBase];
+        using var workspace = TempWorkspace.Create("ab-single-32-backup");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51932", "single", paths, bytes,
             new AbCtrlRamDraftState(AbCtrlRamBankSelection.B));
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        using TempWorkspace workspace = TempWorkspace.Create("ab-single-32-backup");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden(original[..0x40000], result.OutputBytes[..0x40000].ToArray(), "firmware image");
+        Assert.Equal(original[..0x40000], result.OutputBytes[..0x40000].ToArray());
         byte[] expectedBackup = original.AsSpan(0x40000 + 0x1F200, 0x1000).ToArray();
         expectedBackup[0xA00] = bytes["replace-ctrlram-nf"][0];
         "\0NVT"u8.CopyTo(expectedBackup.AsSpan(0xFFC));
-        GoldenAssert.AssertEqualsGolden(expectedBackup, result.OutputBytes.Slice(0x40000 + 0x2E000, 0x1000).ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[original[0x40000 + 0x2DFFF]], [result.OutputBytes.Span[0x40000 + 0x2DFFF]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[original[0x40000 + 0x2F000]], [result.OutputBytes.Span[0x40000 + 0x2F000]], "firmware image");
+        Assert.Equal(expectedBackup, result.OutputBytes.Slice(0x40000 + 0x2E000, 0x1000).ToArray());
+        Assert.Equal(original[0x40000 + 0x2DFFF], result.OutputBytes.Span[0x40000 + 0x2DFFF]);
+        Assert.Equal(original[0x40000 + 0x2F000], result.OutputBytes.Span[0x40000 + 0x2F000]);
     }
 
     /// <summary>Pre-input disclosure uses only the exact AB route and never inherits Standard evidence.</summary>
@@ -292,7 +296,7 @@ public sealed class AbCtrlRamAuthoringTests
     [Fact]
     public async Task AbInspectionRetainsSharedDiscoverySlots()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-discovery");
+        using var workspace = TempWorkspace.Create("ab-discovery");
         (_, Dictionary<string, byte[]> bytes) = Inputs();
         string reference = workspace.Write("reference.bin", bytes[CompositionSlotIds.ReplaceBase]);
         string nf = workspace.Write("nf.bin", bytes["replace-ctrlram-nf"]);
@@ -323,13 +327,14 @@ public sealed class AbCtrlRamAuthoringTests
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = Inputs();
         CtrlRamAuthoringSessionPreparation result = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(state, "NT51929", "single", paths, bytes, draft);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot accepted = result.AcceptedSession!;
         Assert.Equal(draft, accepted.DraftState);
         ResolvedCapability capability = accepted.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection)!;
         Assert.Equal(draft, capability.CtrlRamExecutionPlan!.Draft);
         Assert.Equal(CapabilityPublicationStatus.Candidate, capability.Publication.Value);
-        RuntimeReferenceBankReplaceV2CompilationContext context = Assert.IsType<RuntimeReferenceBankReplaceV2CompilationContext>(capability.CompiledComposition.V2Details.Provenance.Context);
+        IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
+            capability.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
         Assert.Equal(selection == AbCtrlRamBankSelection.Both ? 2 : 1, context.Banks.Count);
         Assert.Equal(selection == AbCtrlRamBankSelection.B ? "b-bank" : "a-bank", context.Banks[0].BankId);
         IReadOnlyList<CompiledReferenceBankObservation> observations = accepted.InputSlotStatuses.Single(
@@ -355,30 +360,31 @@ public sealed class AbCtrlRamAuthoringTests
         byte[] original = bytes[CompositionSlotIds.ReplaceBase];
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         var draft = new AbCtrlRamDraftState(banks, editA ? new(0x21, 0x32) : null, editB ? new(0x29, 0x41) : null);
+        using var workspace = TempWorkspace.Create("ab-authoring-build");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             state, "NT51929", "single", paths, bytes, draft);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        using TempWorkspace workspace = TempWorkspace.Create("ab-authoring-build");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CompositionRunResult output = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, output.Status);
-        GoldenAssert.AssertEqualsGolden(output.OutputBytes.ToArray(), GoldenFileIo.ReadAllBytes(workspace.PathFor("result.bin")), "firmware image");
+        Assert.Equal(output.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor("result.bin")));
         if (banks == AbCtrlRamBankSelection.B)
         {
-            GoldenAssert.AssertEqualsGolden(original[..0x40000], output.OutputBytes[..0x40000].ToArray(), "firmware image");
+            Assert.Equal(original[..0x40000], output.OutputBytes[..0x40000].ToArray());
         }
         if (banks == AbCtrlRamBankSelection.A)
         {
-            GoldenAssert.AssertEqualsGolden(original[0x40000..], output.OutputBytes[0x40000..].ToArray(), "firmware image");
+            Assert.Equal(original[0x40000..], output.OutputBytes[0x40000..].ToArray());
         }
         foreach (int start in new[] { 0, 0x40000 })
         {
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(original.AsSpan(start, 0x40000), out FirmwareConfigMetadata before));
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(output.OutputBytes.Span.Slice(start, 0x40000), out FirmwareConfigMetadata after));
             bool edited = start == 0 ? editA : editB;
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edited ? start == 0 ? 0x21 : 0x29 : before.FirmwareVersion))], [after.FirmwareVersion], "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edited ? start == 0 ? 0x32 : 0x41 : before.FirmwareSubVersion))], [after.FirmwareSubVersion], "firmware image");
+            Assert.Equal(edited ? start == 0 ? 0x21 : 0x29 : before.FirmwareVersion, after.FirmwareVersion);
+            Assert.Equal(edited ? start == 0 ? 0x32 : 0x41 : before.FirmwareSubVersion, after.FirmwareSubVersion);
         }
     }
 
@@ -415,7 +421,7 @@ public sealed class AbCtrlRamAuthoringTests
         ActiveSessionSnapshot isolated = owner.PrepareSession(second, "NT51929", "single", paths, bytes, new AbCtrlRamDraftState()).AcceptedSession!;
         var desired = new AbCtrlRamDraftState(AbCtrlRamBankSelection.B, bVersion: new(0x29, 0x41));
         CtrlRamAuthoringTransitionResult changed = owner.TransitionFirmwareVersionCompilation(first, "NT51929", "single", paths, desired);
-        Assert.True(changed.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(changed.Succeeded, string.Join("; ", changed.Issues.Select(static issue => issue.Message)));
         Assert.Equal(desired, changed.Session!.DraftState);
         Assert.NotEqual(before.AuthoringRevision, changed.Session.AuthoringRevision);
         Assert.False(owner.IsFirmwareVersionConfirmationLeaseCurrent(changed.Session, before));
@@ -437,9 +443,12 @@ public sealed class AbCtrlRamAuthoringTests
         CtrlRamFirmwareVersionDraftState? draft = edit ? new(0x21, 0x32) : null;
         CtrlRamAuthoringSessionPreparation result = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             new(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes, draft);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(static issue => issue.Message)));
         Assert.Equal(draft, result.AcceptedSession!.DraftState);
-        _ = Assert.IsType<RuntimeReferenceReplaceV2CompilationContext>(result.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        IcPhysicalMapCompilationContext context = Assert.IsType<IcPhysicalMapCompilationContext>(
+            result.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
+        Assert.Equal(ExperienceIds.CtrlRamReplace, context.ModeId);
+        Assert.Null(context.BankReference);
     }
 
     /// <summary>Inspection rejects later Reference changes before observing any bank version.</summary>
@@ -455,6 +464,27 @@ public sealed class AbCtrlRamAuthoringTests
             result.AcceptedSession!.ExactCapability!.CompiledComposition, CompositionAddressSpaceIds.ReferenceBase, changed);
         Assert.True(inspection.BlocksBuild);
         Assert.Equal("input.bank-reference.identity-mismatch", inspection.IssueCode);
+    }
+
+    /// <summary>Bank-local placeholder findings identify the correct full Reference range.</summary>
+    [Fact]
+    public void BReferenceDiagnosticUsesOuterCoordinates()
+    {
+        (_, Dictionary<string, byte[]> bytes) = Inputs();
+        byte[] reference = bytes[CompositionSlotIds.ReplaceBase];
+        reference[0x3000] = 1;
+        reference[0x3001] = 2;
+        reference[0x43000] = reference[0x43001] = 0xFF;
+        // Synthetic obligation tests transport only, without changing admitted profile semantics.
+        CompiledComposition composition = AbCtrlRamRuntimeWiringTests.PrepareBankCapability(reference, AbCtrlRamBankSelection.Both,
+            extraValidation: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
+                "test.uniform", "reference-base", [new ByteRange(0x3000, 2)])).CompiledComposition;
+        CompiledInputArtifactInspectionResult result = CompiledInputArtifactInspectionService.Inspect(composition, "reference-base", reference);
+        Assert.True(result.BlocksBuild);
+        Assert.Equal("test.uniform", result.IssueCode);
+        Assert.Equal(new ByteRange(0x43000, 2), result.DiagnosticEvidence!.SourceRange);
+        Assert.Equal((byte)0xFF, result.DiagnosticEvidence.RepeatedByte);
+        Assert.Contains("b-bank", result.AdmissionIssue!.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Adopting an asynchronously inspected batch retains its complete compiled AB draft.</summary>
@@ -483,27 +513,6 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.Equal(draft, result.Snapshot!.DraftState);
     }
 
-    /// <summary>Bank-local placeholder findings identify the correct full Reference range.</summary>
-    [Fact]
-    public void BReferenceDiagnosticUsesOuterCoordinates()
-    {
-        (_, Dictionary<string, byte[]> bytes) = Inputs();
-        byte[] reference = bytes[CompositionSlotIds.ReplaceBase];
-        reference[0x3000] = 1;
-        reference[0x3001] = 2;
-        reference[0x43000] = reference[0x43001] = 0xFF;
-        // Synthetic obligation tests transport only, without changing admitted profile semantics.
-        CompiledComposition composition = AbCtrlRamRuntimeWiringTests.Compile(reference, true, true,
-            extraTestValidation: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
-                "test.uniform", "reference-base", [new ByteRange(0x3000, 2)]));
-        CompiledInputArtifactInspectionResult result = CompiledInputArtifactInspectionService.Inspect(composition, "reference-base", reference);
-        Assert.True(result.BlocksBuild);
-        Assert.Equal("test.uniform", result.IssueCode);
-        Assert.Equal(new ByteRange(0x43000, 2), result.DiagnosticEvidence!.SourceRange);
-        Assert.Equal((byte)0xFF, result.DiagnosticEvidence.RepeatedByte);
-        Assert.Contains("b-bank", result.AdmissionIssue!.Message, StringComparison.Ordinal);
-    }
-
     /// <summary>Editing only a disabled bank is explicitly rejected without replacing accepted state.</summary>
     [Fact]
     public void UnselectedBankVersionTransitionIsExplicitlyRejected()
@@ -520,37 +529,8 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.Same(before, state.CurrentSnapshot);
     }
 
-    /// <summary>A uniform warning must not populate the blocking TP admission channel.</summary>
-    [Fact]
-    public void PositiveCountTpUniformWarningRemainsNonBlocking()
-    {
-        (_, Dictionary<string, byte[]> inputs) = Inputs();
-        byte[] bytes = inputs[CompositionSlotIds.ReplaceBase][..0x40000];
-        bytes[0x3000] = bytes[0x3001] = 0xFF;
-        Assert.True(FirmwareConfigMetadataReader.TryReadBackup(bytes, out FirmwareConfigMetadata metadata));
-        Assert.True(metadata.ChipNumber > 0);
-        TrustedProfileBundleCatalog catalog = V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(
-            "nt51919-nt51929-nt51932-ab-merge", "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39");
-        CompiledComposition original = catalog.Compile("nt51929-ab-merge", "0.4.0", "NT51929", ExperienceIds.AbMerge,
-            0x80000, null, [], selectedInputSlotIds: ["tp-a-input"]).CompiledComposition!;
-        V2CompiledCompositionDetails details = original.V2Details;
-        V2CompilationProvenance p = details.Provenance;
-        CompiledInputSpaceBinding binding = details.InputContract.SpaceBindings.Single(static binding => binding.SlotId == "tp-a-input");
-        var provenance = new V2CompilationProvenance(p.Bundle, p.ProfileEntry, p.Context, p.Promotion, p.ProfileEvidenceRefs,
-            [CompiledValidationRequirements.RejectUniformInputRanges("warning", CompiledValidationSeverity.Warning,
-                "test.uniform-warning", binding.AddressSpaceId, [new ByteRange(0x3000, 2)])], p.RequiredCapabilities);
-        CompiledComposition compiled = CompiledComposition.CreateV2(original.Plan,
-            new V2CompiledCompositionDetails(details.ProfileId, details.ProfileVersion, details.ExperienceId, details.CompositionKind,
-                provenance, details.InputContract, details.RegionAccessContract, details.OutputNamingRequirement, details.IcNumberInputMode));
-        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.Inspect(compiled, binding.AddressSpaceId, bytes);
-        Assert.Equal("test.uniform-warning", inspection.IssueCode);
-        Assert.Equal(CompiledInputArtifactInspectionSeverity.Warning, inspection.Severity);
-        Assert.False(inspection.BlocksBuild);
-        Assert.Null(inspection.AdmissionIssue);
-    }
-
     private static async Task AssertMatchesLocalControlsAsync(string member, string number,
-        AbCtrlRamBankSelection selection, byte[] reference, Dictionary<string, string> paths,
+        AbCtrlRamBankSelection selection, byte[] reference,
         Dictionary<string, byte[]> bytes, ReadOnlyMemory<byte> actual, int localLength, int bankLength)
     {
         byte[] expected = [.. reference];
@@ -572,18 +552,18 @@ public sealed class AbCtrlRamAuthoringTests
                         address - (uint)bankLength);
                 }
             }
-            Dictionary<string, byte[]> localBytes = bytes.ToDictionary(static entry => entry.Key,
+            var localBytes = bytes.ToDictionary(static entry => entry.Key,
                 static entry => entry.Value, StringComparer.Ordinal);
             localBytes[CompositionSlotIds.ReplaceBase] = localReference;
+            using var workspace = TempWorkspace.Create("ab-partial-local-control");
+            Dictionary<string, string> localPaths = CompositionExecutionTestSupport.WriteInputFiles(workspace, localBytes);
             CtrlRamAuthoringSessionPreparation localPrepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
-                new AuthoringSessionState(ExperienceIds.CtrlRamReplace), member, number, paths, localBytes);
+                new AuthoringSessionState(ExperienceIds.CtrlRamReplace), member, number, localPaths, localBytes);
             Assert.True(localPrepared.Succeeded,
-                "Golden assertion condition was not satisfied.");
-            Assert.IsNotType<RuntimeReferenceBankReplaceV2CompilationContext>(
-                localPrepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
-            using TempWorkspace workspace = TempWorkspace.Create("ab-partial-local-control");
+                string.Join("; ", localPrepared.Issues.Select(static issue => issue.Message)));
+            Assert.Null(localPrepared.AcceptedSession!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.BankReference);
             CompositionRunResult local = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-                BootstrapTestHost.Canonical, localPrepared.AcceptedSession, paths, true,
+                BootstrapTestHost.Canonical, localPrepared.AcceptedSession, true,
                 workspace.PathFor("local.bin"), ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor,
                 TestContext.Current.CancellationToken);
             Assert.Equal(CompositionExecutionStatus.Succeeded, local.Status);
@@ -601,14 +581,14 @@ public sealed class AbCtrlRamAuthoringTests
             }
             uint crc = AbMergeGoldenRegressionTests.CalculateCrc32Mpeg2(expected.AsSpan(bankBase + 0xA100, 0x30));
             BinaryPrimitives.WriteUInt32LittleEndian(expected.AsSpan(bankBase + 0xA130, sizeof(uint)), crc);
-            GoldenAssert.AssertValueEqualsGolden(crc, BinaryPrimitives.ReadUInt32LittleEndian(actual.Span.Slice(bankBase + 0xA130, sizeof(uint))), "firmware field");
+            Assert.Equal(crc, BinaryPrimitives.ReadUInt32LittleEndian(actual.Span.Slice(bankBase + 0xA130, sizeof(uint))));
         }
-        GoldenAssert.AssertEqualsGolden(expected, actual.ToArray(), "firmware image");
+        Assert.Equal(expected, actual.ToArray());
     }
 
     internal static (Dictionary<string, string> Paths, Dictionary<string, byte[]> Bytes) Inputs()
     {
-        // Intentionally nonexistent paths: every byte must come from the one captured dictionary.
+        // Authoring-only callers use captured bytes. Build callers write matching input files first.
         return (new(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = Path.Combine(Path.GetTempPath(), "captured-ab-reference.bin"),

@@ -144,6 +144,7 @@ public sealed partial class XamlControlStyleContractTests
             Assert.False(save.IsEnabled);
             Assert.False(discard.IsEnabled);
             Assert.True(restore.IsEnabled);
+            Assert.DoesNotContain(editor.GetVisualDescendants().OfType<Button>(), control => control.Name == "IcFilesEntry");
             Button reload = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.ReloadEventBufferFormatCommand));
             Assert.True(reload.IsEffectivelyEnabled);
@@ -194,6 +195,9 @@ public sealed partial class XamlControlStyleContractTests
             RenderSettingsVersion(window);
             Assert.True(viewModel.IsSettingsModalOpen);
             Assert.True(viewModel.Settings.IsEventBufferFormatCloseConfirmationOpen);
+            _ = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
+                button => button.IsEffectivelyVisible && button.Classes.Contains("primary"));
+
             Button keepEditing = Action(viewModel.Settings.CancelEventBufferFormatCloseCommand);
             Button discardClose = Action(viewModel.Settings.ConfirmEventBufferFormatCloseCommand);
             Assert.Same(keepEditing, window.FocusManager?.GetFocusedElement());

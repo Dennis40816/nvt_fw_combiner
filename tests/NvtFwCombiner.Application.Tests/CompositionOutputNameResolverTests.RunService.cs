@@ -83,8 +83,8 @@ public sealed partial class CompositionOutputNameResolverTests
             outputNamingInspection: accepted,
             outputNamingAdmission: CreateAdmission(composition, fixture));
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(request, CancellationToken.None);
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", preview.Report.Output.FileName);
@@ -306,7 +306,7 @@ public sealed partial class CompositionOutputNameResolverTests
         OutputNamingAdmissionSummary summaryA = Assert.IsType<OutputNamingAdmissionSummary>(
             previewA.Report.OutputNaming?.Admission);
         Assert.Equal(admissionA.RouteId, summaryA.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(admissionA.CompilationFingerprint, summaryA.CompilationFingerprint, "SHA-256");
+        Assert.Equal(admissionA.CompilationFingerprint, summaryA.CompilationFingerprint);
         Assert.Equal(admissionA.ResolutionToken.Value, summaryA.ResolutionToken);
         Assert.Equal(admissionA.AuthoringRevision, summaryA.AuthoringRevision);
 

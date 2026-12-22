@@ -31,8 +31,8 @@ public sealed class TpSvnHeaderCopyReportFallbackTests
             return CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(goldenCase, artifactId));
         }
 
-        byte[] reference = GoldenFileIo.ReadAllBytes(Path("tp-input"));
-        GoldenAssert.AssertEqualsGolden(Convert.FromHexString(Convert.ToHexString(reference, 0x24, 4)), Convert.FromHexString(Convert.ToHexString(reference, HeaderCopyStamp, 4)), GoldenDiagnostics.Label(CaseId));
+        byte[] reference = File.ReadAllBytes(Path("tp-input"));
+        Assert.Equal(Convert.ToHexString(reference, 0x24, 4), Convert.ToHexString(reference, HeaderCopyStamp, 4));
         reference.AsSpan(HeaderCopyStamp, 4).Clear();
         using TempWorkspace workspace = TempWorkspace.Create("nfc-tp-svn-header-copy-report");
         var slotPaths = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -48,7 +48,7 @@ public sealed class TpSvnHeaderCopyReportFallbackTests
             BootstrapTestHost.Canonical, "NT51923", IcNumberSelectionTokens.SingleChip, ExperienceIds.CtrlRamReplace,
             slotPaths, build: false, TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         OutputDifferenceSummary difference = Assert.Single(result.Report.OutputDifferences, static item =>
             item.Range.Start < HeaderCopyStamp + 4 && HeaderCopyStamp < item.Range.EndExclusive);
         Assert.Equal(new ByteRange(HeaderCopyStamp, 4), difference.Range);

@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class RepositoryBoundaryTests
@@ -21,7 +23,9 @@ public sealed partial class RepositoryBoundaryTests
         Assert.NotEmpty(versions);
         Assert.Equal(versions.Length, versions.Distinct().Count());
         Assert.Equal(versions.Order(), versions);
-        Assert.Contains(Version.Parse(ReadText("VERSION").Trim()), versions);
+        AssemblyMetadataAttribute versionCore = Assert.Single(typeof(RepositoryBoundaryTests).Assembly
+            .GetCustomAttributes<AssemblyMetadataAttribute>(), attribute => attribute.Key == "VersionCore");
+        Assert.Contains(Version.Parse(Assert.IsType<string>(versionCore.Value)), versions);
         Assert.Contains("## Explicit owner-unallocated queue", roadmap, StringComparison.Ordinal);
     }
 
@@ -144,14 +148,14 @@ public sealed partial class RepositoryBoundaryTests
                 .Order(StringComparer.Ordinal),
         ];
 
-        Assert.Equal(10, standardMergeIcIds.Length);
+        Assert.Equal(12, standardMergeIcIds.Length);
         Assert.Equal(standardMergeIcIds.Length, standardMergeIcIds.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(["NT51919", "NT51929", "NT51932", "NT51950", "NT51951"], abMergeIcIds);
         Assert.Contains("## Update rule", reference, StringComparison.Ordinal);
-        Assert.Contains("BuiltInV2RegistrationRegistry.cs", reference, StringComparison.Ordinal);
-        Assert.Contains("BuiltInV2Bundle.cs", reference, StringComparison.Ordinal);
-        Assert.Contains("package-trust-index.json", reference, StringComparison.Ordinal);
-        Assert.Contains("runtime admission for Standard Merge", reference, StringComparison.Ordinal);
+        Assert.Contains("IcBuiltInFirmwareSource.cs", reference, StringComparison.Ordinal);
+        Assert.Contains("IcRuleCompiler.cs", reference, StringComparison.Ordinal);
+        Assert.Contains("0088-embedded-ic-file-receipt.md", reference, StringComparison.Ordinal);
+        Assert.Contains("admitted declarations own physical facts", reference, StringComparison.Ordinal);
         Assert.Contains("IcWorkflowFlowchartReferenceCoversBuiltInIcLists", reference, StringComparison.Ordinal);
         Assert.Contains("NT51928 NB is not covered", reference, StringComparison.Ordinal);
         Assert.Contains("0x37000-0x37FFF (len 0x1000)", reference, StringComparison.Ordinal);
@@ -163,20 +167,10 @@ public sealed partial class RepositoryBoundaryTests
         }
     }
 
-    /// <summary>Verifies Replace planning exposes IC number and post-replace combiner readiness in the right surfaces.</summary>
+    /// <summary>Verifies the integrity matrix records the post-replace combiner processing for CtrlRAM Replace.</summary>
     [Fact]
     public void ReplacePlanningRequiresIcNumAndCombinerPostProcessing()
     {
-        string[] replaceRows = ReadPlanningResourceRows("Replace");
-        Assert.Contains(
-            replaceRows,
-            row => row.StartsWith("Device context:", StringComparison.Ordinal)
-                   && row.Contains("Number", StringComparison.Ordinal));
-        Assert.Contains(
-            replaceRows,
-            row => row.StartsWith("CRC/header", StringComparison.Ordinal)
-                   && row.Contains("combiner.exe", StringComparison.Ordinal));
-
         string[] row = FindMarkdownTableRow(
             "docs/architecture/integrity-processing-matrix.md",
             "CtrlRAM Replace priority flows").Cells;

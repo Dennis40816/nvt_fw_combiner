@@ -1,5 +1,23 @@
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using Nvt.Core.Launcher.Persistence;
+using IManagedExecutableLaunchLease = Nvt.Core.Launcher.Contracts.IManagedExecutableLaunchLease;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedExecutableLaunchIssue = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue;
+using ManagedExecutableLaunchLeaseResult = Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionAdmissionState = Nvt.Core.Launcher.Activation.ManagedVersionAdmissionState;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using ManagedVersionInventoryReadResult = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -17,8 +35,7 @@ public sealed partial class ManagedActivationCoordinatorTests
             "managed",
             store,
             new HealthyRepository(),
-            process,
-            TimeSpan.FromSeconds(1));
+            process);
 
         ManagedLauncherResult result = await coordinator.RunAsync(TestContext.Current.CancellationToken);
 
@@ -26,6 +43,7 @@ public sealed partial class ManagedActivationCoordinatorTests
         Assert.Equal("0.10.6", store.State.ActiveVersion?.ToString());
         Assert.Equal("0.10.6", store.State.LastKnownGoodVersion?.ToString());
         Assert.Equal(["0.10.6"], process.Starts);
+        Assert.Equal(TimeSpan.FromSeconds(60), process.ReadyDeadline);
     }
 
     /// <summary>Candidate failure starts the prior last-known-good once and clears pending before fallback.</summary>
@@ -570,6 +588,7 @@ public sealed partial class ManagedActivationCoordinatorTests
     {
         private readonly Queue<ManagedProcessStartOutcome> _outcomes = new(outcomes);
 
+        internal TimeSpan ReadyDeadline { get; private set; }
         internal List<string> Starts { get; } = [];
         internal Queue<ManagedProcessLifetimeStatus> LifetimeStatuses { get; } = [];
 
@@ -591,6 +610,7 @@ public sealed partial class ManagedActivationCoordinatorTests
             TimeSpan readyDeadline,
             CancellationToken cancellationToken)
         {
+            ReadyDeadline = readyDeadline;
             Starts.Add(version.ToString());
             return ValueTask.FromResult(new ManagedProcessStartResult(_outcomes.Dequeue(), null));
         }

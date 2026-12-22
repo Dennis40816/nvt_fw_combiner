@@ -35,29 +35,30 @@ public sealed class AbCtrlRamFullInputCandidateTests
         {
             string path = CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(canonical, artifactId));
             paths[slotId] = path;
-            bytes[slotId] = GoldenFileIo.ReadAllBytes(path);
+            bytes[slotId] = File.ReadAllBytes(path);
         }
 
         byte[] reference = bytes[CompositionSlotIds.ReplaceBase];
         var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
+        using var workspace = TempWorkspace.Create("ab-full-input-candidate");
+        paths = CompositionExecutionTestSupport.WriteInputFiles(workspace, bytes);
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
             state, "NT51929", "single", paths, bytes, new AbCtrlRamDraftState(selection));
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        using TempWorkspace workspace = TempWorkspace.Create("ab-full-input-candidate");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-            BootstrapTestHost.Canonical, prepared.AcceptedSession!, paths, true, workspace.PathFor("result.bin"),
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         byte[] output = result.OutputBytes.ToArray();
         Assert.Equal(0x80000, output.Length);
-        GoldenAssert.AssertEqualsGolden(output, GoldenFileIo.ReadAllBytes(workspace.PathFor("result.bin")), "firmware image");
+        Assert.Equal(output, File.ReadAllBytes(workspace.PathFor("result.bin")));
         if (selection == AbCtrlRamBankSelection.A)
         {
-            GoldenAssert.AssertEqualsGolden(reference[0x40000..], output[0x40000..], "firmware image");
+            Assert.Equal(reference[0x40000..], output[0x40000..]);
         }
         if (selection == AbCtrlRamBankSelection.B)
         {
-            GoldenAssert.AssertEqualsGolden(reference[..0x40000], output[..0x40000], "firmware image");
+            Assert.Equal(reference[..0x40000], output[..0x40000]);
         }
 
         string? evidenceRoot = Environment.GetEnvironmentVariable("NFC_AB_CTRLRAM_FULL_INPUT_DIR");
@@ -96,7 +97,7 @@ public sealed class AbCtrlRamFullInputCandidateTests
             assemblySha256 = Directory.EnumerateFiles(AppContext.BaseDirectory, "NvtFwCombiner*.dll")
                 .OrderBy(static path => path, StringComparer.Ordinal)
                 .ToDictionary(static path => Path.GetFileName(path),
-                    static path => Convert.ToHexStringLower(SHA256.HashData(GoldenFileIo.ReadAllBytes(path))),
+                    static path => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path))),
                     StringComparer.Ordinal),
         }, EvidenceJsonOptions);
         using var reportFile = new FileStream(Path.Combine(destination, "report.json"),

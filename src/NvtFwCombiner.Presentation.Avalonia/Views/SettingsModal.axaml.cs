@@ -20,9 +20,11 @@ public sealed partial class SettingsModal : UserControl
         AvaloniaProperty.Register<SettingsModal, bool>(nameof(IsOpen));
 
     private IInputElement? _returnFocus;
+    private NavigationMethod _returnMethod;
     private TopLevel? _owningTopLevel;
     private SettingsViewModel? _settings;
     private IInputElement? _confirmationReturnFocus;
+    private NavigationMethod _confirmationReturnMethod;
     private readonly HashSet<EventBufferFormatDraftRowViewModel> _observedFormatRows = [];
 
     /// <summary>Initializes the generated view.</summary>
@@ -32,7 +34,7 @@ public sealed partial class SettingsModal : UserControl
         AttachedToVisualTree += SettingsModal_OnAttachedToVisualTree;
         DetachedFromVisualTree += SettingsModal_OnDetachedFromVisualTree;
         PropertyChanged += SettingsModal_OnPropertyChanged;
-        DataContextChanged += (_, _) => ObserveSettings();
+        DataContextChanged += (_, _) => ObserveSettings(VisualRoot is null ? null : DataContext as MainWindowViewModel);
     }
 
     /// <summary>Gets or sets whether the retained modal content is currently active.</summary>
@@ -47,7 +49,7 @@ public sealed partial class SettingsModal : UserControl
     private void SettingsModal_OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         _owningTopLevel = TopLevel.GetTopLevel(this);
-        ObserveSettings();
+        ObserveSettings(DataContext as MainWindowViewModel);
         // Recover before default Tab navigation when removal leaves no modal descendant focused.
         _owningTopLevel?.AddHandler(KeyDownEvent, SettingsModal_OnTabKeyDown, RoutingStrategies.Tunnel);
         // A removed chip can leave no focused descendant to bubble Escape through this modal.
@@ -64,30 +66,11 @@ public sealed partial class SettingsModal : UserControl
         _owningTopLevel?.RemoveHandler(KeyDownEvent, SettingsModal_OnKeyDown);
         _owningTopLevel = null;
         _settings?.InvalidateUpdateSourceBrowse();
-        StopObservingSettings();
-        _settings = null;
+        ObserveSettings(null);
         _confirmationReturnFocus = null;
     }
 
-    private void ObserveSettings()
-    {
-        StopObservingSettings();
-        _settings = VisualRoot is not null ? (DataContext as MainWindowViewModel)?.Settings : null;
-        if (_settings is null)
-        {
-            return;
-        }
-
-        _settings.PropertyChanged += Settings_OnPropertyChanged;
-        _settings.ToolchainBrowseRequested += Settings_ToolchainBrowseRequested;
-        _settings.EventBufferFormatRows.CollectionChanged += FormatRows_OnCollectionChanged;
-        foreach (EventBufferFormatDraftRowViewModel row in _settings.EventBufferFormatRows)
-        {
-            ObserveFormatRow(row);
-        }
-    }
-
-    private void StopObservingSettings()
+    private void ObserveSettings(MainWindowViewModel? viewModel)
     {
         if (_settings is not null)
         {
@@ -95,35 +78,37 @@ public sealed partial class SettingsModal : UserControl
             _settings.ToolchainBrowseRequested -= Settings_ToolchainBrowseRequested;
             _settings.EventBufferFormatRows.CollectionChanged -= FormatRows_OnCollectionChanged;
         }
+        _settings = viewModel?.Settings;
+        if (_settings is not null)
+        {
+            _settings.PropertyChanged += Settings_OnPropertyChanged;
+            _settings.ToolchainBrowseRequested += Settings_ToolchainBrowseRequested;
+            _settings.EventBufferFormatRows.CollectionChanged += FormatRows_OnCollectionChanged;
+        }
+        ResetObservedRows();
+    }
+
+    private void ResetObservedRows()
+    {
         foreach (EventBufferFormatDraftRowViewModel row in _observedFormatRows)
         {
             row.PropertyChanged -= FormatRow_OnPropertyChanged;
         }
-
         _observedFormatRows.Clear();
+        if (_settings is null) { return; }
+        foreach (EventBufferFormatDraftRowViewModel row in _settings.EventBufferFormatRows)
+        {
+            ObserveFormatRow(row);
+        }
     }
 
     private void FormatRows_OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         if (e.Action == NotifyCollectionChangedAction.Reset)
         {
-            foreach (EventBufferFormatDraftRowViewModel row in _observedFormatRows)
-            {
-                row.PropertyChanged -= FormatRow_OnPropertyChanged;
-            }
-
-            _observedFormatRows.Clear();
-            if (_settings is not null)
-            {
-                foreach (EventBufferFormatDraftRowViewModel row in _settings.EventBufferFormatRows)
-                {
-                    ObserveFormatRow(row);
-                }
-            }
-
+            ResetObservedRows();
             return;
         }
-
         if (e.OldItems is not null)
         {
             foreach (EventBufferFormatDraftRowViewModel row in e.OldItems)
@@ -132,24 +117,15 @@ public sealed partial class SettingsModal : UserControl
                 _ = _observedFormatRows.Remove(row);
             }
         }
-
         if (e.NewItems is not null)
         {
-            foreach (EventBufferFormatDraftRowViewModel row in e.NewItems)
-            {
-                ObserveFormatRow(row);
-            }
+            foreach (EventBufferFormatDraftRowViewModel row in e.NewItems) { ObserveFormatRow(row); }
         }
     }
 
     private void ObserveFormatRow(EventBufferFormatDraftRowViewModel row)
     {
-        if (!_observedFormatRows.Add(row))
-        {
-            return;
-        }
-
-        row.PropertyChanged += FormatRow_OnPropertyChanged;
+        if (_observedFormatRows.Add(row)) { row.PropertyChanged += FormatRow_OnPropertyChanged; }
     }
 
     private void FormatRow_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -190,7 +166,9 @@ public sealed partial class SettingsModal : UserControl
             e.PropertyName == nameof(SettingsViewModel.IsToolchainCloseConfirmationOpen);
         bool open = _settings.IsEventBufferFormatCloseConfirmationOpen || _settings.IsToolchainCloseConfirmationOpen;
         IInputElement? returnFocus = _confirmationReturnFocus;
+        NavigationMethod returnMethod = _confirmationReturnMethod;
         _confirmationReturnFocus = open ? _owningTopLevel?.FocusManager?.GetFocusedElement() : null;
+        _confirmationReturnMethod = ModalInitialFocus.ReturnMethod(_confirmationReturnFocus);
         SettingsHeader.IsEnabled = !open;
         Control[] descendants = [.. this.GetVisualDescendants().OfType<Control>()];
         Control? rail = descendants.FirstOrDefault(control => control.Name == "SettingsNavigationRail");
@@ -212,31 +190,21 @@ public sealed partial class SettingsModal : UserControl
             if (open)
             {
                 _ = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(
-                    button => ReferenceEquals(button.Command, toolchain ? _settings.CancelToolchainCloseCommand : _settings.CancelEventBufferFormatCloseCommand))?.Focus(NavigationMethod.Tab);
+                    button => ReferenceEquals(button.Command, toolchain ? _settings.CancelToolchainCloseCommand : _settings.CancelEventBufferFormatCloseCommand))?.Focus();
             }
             else if (returnFocus is not Control { IsEffectivelyVisible: true, IsEffectivelyEnabled: true } control ||
-                !control.Focus(NavigationMethod.Tab))
+                !control.Focus(returnMethod))
             {
-                _ = CloseButton.Focus(NavigationMethod.Tab);
+                _ = CloseButton.Focus(returnMethod);
             }
         }, DispatcherPriority.Input);
     }
 
     private void SettingsModal_OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != IsOpenProperty)
-        {
-            return;
-        }
-
-        if (!IsOpen)
-        {
-            _settings?.InvalidateUpdateSourceBrowse();
-        }
-        if (VisualRoot is null)
-        {
-            return;
-        }
+        if (e.Property != IsOpenProperty) { return; }
+        if (!IsOpen) { _settings?.InvalidateUpdateSourceBrowse(); }
+        if (VisualRoot is null) { return; }
 
         if (IsOpen)
         {
@@ -245,9 +213,7 @@ public sealed partial class SettingsModal : UserControl
         else
         {
             _settings?.InvalidateToolchainOperations();
-            Dispatcher.UIThread.Post(
-                RestoreFocusAfterClose,
-                DispatcherPriority.Input);
+            Dispatcher.UIThread.Post(RestoreFocusAfterClose, DispatcherPriority.Input);
         }
     }
 
@@ -256,16 +222,15 @@ public sealed partial class SettingsModal : UserControl
         if (DataContext is MainWindowViewModel viewModel &&
             viewModel.CanRestoreSettingsFocus)
         {
-            _ = _returnFocus?.Focus();
+            _ = _returnFocus?.Focus(_returnMethod);
         }
     }
 
     private void EnterModal()
     {
         _returnFocus = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        Dispatcher.UIThread.Post(
-            () => _ = CloseButton.Focus(),
-            DispatcherPriority.Input);
+        _returnMethod = ModalInitialFocus.ReturnMethod(_returnFocus);
+        Dispatcher.UIThread.Post(() => _ = CloseButton.Focus(), DispatcherPriority.Input);
     }
 
     private void SettingsModal_OnKeyDown(object? sender, KeyEventArgs e)
@@ -275,25 +240,16 @@ public sealed partial class SettingsModal : UserControl
             return;
         }
 
-        if (_owningTopLevel?.FocusManager?.GetFocusedElement() is Control
-            {
-                DataContext: EventBufferFormatDraftRowViewModel row,
-            } && row.IsAddingRecognitionValue)
+        System.Windows.Input.ICommand command = viewModel switch
         {
-            row.CancelAddRecognitionValueCommand.Execute(null);
-        }
-        else if (viewModel.Settings.IsEventBufferFormatCloseConfirmationOpen)
-        {
-            viewModel.Settings.CancelEventBufferFormatCloseCommand.Execute(null);
-        }
-        else if (viewModel.Settings.IsToolchainCloseConfirmationOpen)
-        {
-            viewModel.Settings.CancelToolchainCloseCommand.Execute(null);
-        }
-        else
-        {
-            viewModel.CloseSettingsCommand.Execute(null);
-        }
+            _ when _owningTopLevel?.FocusManager?.GetFocusedElement() is Control
+            { DataContext: EventBufferFormatDraftRowViewModel { IsAddingRecognitionValue: true } row } =>
+                row.CancelAddRecognitionValueCommand,
+            { Settings.IsEventBufferFormatCloseConfirmationOpen: true } => viewModel.Settings.CancelEventBufferFormatCloseCommand,
+            { Settings.IsToolchainCloseConfirmationOpen: true } => viewModel.Settings.CancelToolchainCloseCommand,
+            _ => viewModel.CloseSettingsCommand,
+        };
+        command.Execute(null);
         e.Handled = true;
     }
 
@@ -321,16 +277,16 @@ public sealed partial class SettingsModal : UserControl
         e.Handled = true;
     }
 
-    private void Settings_ToolchainBrowseRequested(object? sender, EventArgs e)
-    {
-        UiEventAdapter.Run(this, "SettingsModal.ToolchainBrowse", _ => HandleSettings_ToolchainBrowseRequestedAsync(sender, e));
-    }
-
-    private async Task HandleSettings_ToolchainBrowseRequestedAsync(object? sender, EventArgs e)
+    private async void Settings_ToolchainBrowseRequested(object? sender, EventArgs e)
     {
         SettingsViewModel? settings = _settings;
         if (!IsOpen || settings is null || !settings.CanEditToolchain || _owningTopLevel is null) { return; }
         long operation = settings.ToolchainOperationGeneration;
+        bool IsCurrent()
+        {
+            return IsOpen && ReferenceEquals(settings, _settings) && operation == settings.ToolchainOperationGeneration;
+        }
+
         IReadOnlyList<IStorageFile> files = [];
         try
         {
@@ -340,7 +296,7 @@ public sealed partial class SettingsModal : UserControl
                 AllowMultiple = false,
                 FileTypeFilter = [new FilePickerFileType("Runtime DLL") { Patterns = ["*.dll"] }],
             });
-            if (IsOpen && ReferenceEquals(settings, _settings) && operation == settings.ToolchainOperationGeneration &&
+            if (IsCurrent() &&
                 files.Count > 0 && files[0].TryGetLocalPath() is { } path)
             {
                 await settings.InspectToolchainPathAsync(path);
@@ -348,7 +304,7 @@ public sealed partial class SettingsModal : UserControl
         }
         catch (Exception)
         {
-            if (IsOpen && ReferenceEquals(settings, _settings) && operation == settings.ToolchainOperationGeneration)
+            if (IsCurrent())
             {
                 settings.ReportToolchainBrowseFailure();
             }

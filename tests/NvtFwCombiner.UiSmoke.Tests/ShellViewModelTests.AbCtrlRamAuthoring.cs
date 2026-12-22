@@ -24,7 +24,7 @@ public sealed partial class CtrlRamWorkflowTests
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", badSource, TestContext.Current.CancellationToken);
         Assert.False(viewModel.Replace.CanBuildReplace);
         await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output"), TestContext.Current.CancellationToken);
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"), TestContext.Current.CancellationToken);
         Assert.True(viewModel.Replace.IsStandardCtrlRamReference);
         Assert.Equal("Standard FlashCode", viewModel.Replace.ReplaceBaseSlot.DetectedBaseTypeLabel);
         Assert.False(viewModel.Replace.HasCtrlRamBankSettings);
@@ -77,6 +77,12 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Contains("TPB Version", labels);
         Assert.Contains(labels, static label => label.StartsWith("PID", StringComparison.Ordinal));
         Assert.Contains(labels, static label => label.StartsWith("Common FW", StringComparison.Ordinal));
+        IReadOnlyList<FirmwareSlotFactViewModel> facts = viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts;
+        foreach (string bank in new[] { "A", "B" })
+        {
+            Assert.Equal("Common (0x84)", Assert.Single(facts, fact => fact.Label == $"Event Buffer Version ({bank})").Value);
+            Assert.Equal("C0 19 54 17", Assert.Single(facts, fact => fact.Label == $"TP SVN ({bank})").Value);
+        }
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", AbCtrlRamNfPath, TestContext.Current.CancellationToken);
         await viewModel.Replace.SelectCtrlRamBanksCommand.ExecuteAsync(AbCtrlRamBankSelection.A);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
@@ -85,7 +91,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
         Assert.Equal(labels, viewModel.Replace.ReplaceBaseSlot.FirmwareFacts.Select(static fact => fact.Label));
         await viewModel.WorkflowSession.SetSlotFileAsync(CompositionSlotIds.ReplaceBase,
-            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output"), TestContext.Current.CancellationToken);
+            CanonicalGoldenTestData.ArtifactPath("standard-merge", "NT51929", "expected-output", caseId: "nt51929-gen-flash"), TestContext.Current.CancellationToken);
         Assert.True(viewModel.Replace.IsStandardCtrlRamReference);
         Assert.False(viewModel.Replace.HasCtrlRamBankSettings);
         Assert.Equal("Standard FlashCode", viewModel.Replace.ReplaceBaseSlot.DetectedBaseTypeLabel);
@@ -104,9 +110,9 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using TempWorkspace workspace = TempWorkspace.Create("ui-ab-ctrlram-build");
         MainWindowViewModel viewModel = await CreateAbCtrlRamReadyAsync(selection);
-        byte[] reference = GoldenFileIo.ReadAllBytes(AbCtrlRamReferencePath);
-        byte[] nf = GoldenFileIo.ReadAllBytes(AbCtrlRamNfPath);
-        Assert.False(viewModel.Replace.HasMemoryLayoutDisplayError);
+        byte[] reference = File.ReadAllBytes(AbCtrlRamReferencePath);
+        byte[] nf = File.ReadAllBytes(AbCtrlRamNfPath);
+        Assert.NotEqual(OutputLayoutNoticeKind.Unavailable, viewModel.Replace.OutputLayout.Current.Panel?.Notice?.Kind);
         Assert.NotEmpty(viewModel.Replace.ReplaceCoverageSegments);
         Assert.Equal(0x80000, viewModel.Replace.ReplaceCoverageSegments.Max(static segment => segment.RangeEndExclusive));
         Assert.Equal(0, viewModel.Replace.ReplaceCoverageSegments.Min(static segment => segment.RangeStart));
@@ -153,7 +159,7 @@ public sealed partial class CtrlRamWorkflowTests
         await viewModel.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(output));
-        byte[] actual = GoldenFileIo.ReadAllBytes(output);
+        byte[] actual = File.ReadAllBytes(output);
         Assert.Equal(reference.Length, actual.Length);
         foreach (int start in new[] { 0, 0x40000 })
         {
@@ -161,18 +167,19 @@ public sealed partial class CtrlRamWorkflowTests
                 (start == 0 ? selection == AbCtrlRamBankSelection.A : selection == AbCtrlRamBankSelection.B);
             if (!selected)
             {
-                GoldenAssert.AssertEqualsGolden(reference.AsSpan(start, 0x40000).ToArray(), actual.AsSpan(start, 0x40000).ToArray(), "firmware image");
+                Assert.Equal(reference.AsSpan(start, 0x40000).ToArray(), actual.AsSpan(start, 0x40000).ToArray());
             }
             else
             {
-                GoldenAssert.AssertEqualsGolden(nf, actual.AsSpan(start + 0x1FC00, nf.Length).ToArray(), "firmware image");
+                Assert.Equal(nf, actual.AsSpan(start + 0x1FC00, nf.Length).ToArray());
             }
-            GoldenAssert.AssertEqualsGolden(reference.AsSpan(start + 0x7164, 12).ToArray(), actual.AsSpan(start + 0x7164, 12).ToArray(), "firmware image");
+            Assert.Equal(reference.AsSpan(start + 0x7164, 12).ToArray(), actual.AsSpan(start + 0x7164, 12).ToArray());
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference.AsSpan(start, 0x40000), out FirmwareConfigMetadata before));
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(start, 0x40000), out FirmwareConfigMetadata after));
             bool edited = editedBank == (start == 0 ? "a-bank" : "b-bank");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edited ? 0x2A : before.FirmwareVersion))], [after.FirmwareVersion], "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)(edited ? 0x0C : before.FirmwareSubVersion))], [after.FirmwareSubVersion], "firmware image");
+            Assert.Equal(edited ? 0x2A : before.FirmwareVersion, after.FirmwareVersion);
+            Assert.Equal(edited ? 0xD5 : before.FirmwareVersionBar, after.FirmwareVersionBar);
+            Assert.Equal(edited ? 0x0C : before.FirmwareSubVersion, after.FirmwareSubVersion);
         }
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
@@ -185,6 +192,9 @@ public sealed partial class CtrlRamWorkflowTests
         MainWindowViewModel other = PresentationTestHost.CreateViewModel();
         Assert.True(other.Replace.IsStandardCtrlRamReference);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        Assert.Equal([("a-bank", "TPA Version", "05 / 00"), ("b-bank", "TPB Version", "05 / 00")],
+            viewModel.Replace.AbCtrlRamVersionEditors.Select(static editor => (editor.BankId, editor.Title, editor.CurrentValue)));
+        Assert.All(viewModel.Replace.AbCtrlRamVersionEditors, static editor => Assert.True(editor.IsPreserveSelected));
         CtrlRamFirmwareVersionEditorViewModel a = viewModel.Replace.AbCtrlRamVersionEditors[0];
         CtrlRamFirmwareVersionEditorViewModel b = viewModel.Replace.AbCtrlRamVersionEditors[1];
         b.EditCommand.Execute(null);

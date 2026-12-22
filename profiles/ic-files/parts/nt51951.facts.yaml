@@ -1,0 +1,927 @@
+# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
+# Shared records. Includes select named records; no override or deep merge.
+loader-version: 2
+schema-version: 1
+part: "nt51951.facts"
+fact-sets:
+  -
+    id: "shared-regions-and-fields-ab-image"
+    regions:
+      -
+        id: "a-tp-code"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "a-bank"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "ab-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "a-dp-before-tp"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "a-dp-before-cmi"
+        space: "flash"
+        start: "0x0"
+        end: "0x5016"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "a-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x5019"
+        end: "0xA000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-before-tp"
+        access: "hidden"
+        origin: "map"
+    fields:
+      -
+        id: "nt51950-partial-family-ab-event-buffer"
+        definition: "field-nt51950-partial-family-ab-event-buffer"
+        at:
+          kind: "group"
+          locations: []
+        required: true
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-regions-and-fields-and-extents-tp-a-svn"]
+  -
+    id: "shared-inputs-and-integrity-source"
+    inputs:
+      -
+        id: "tp-input"
+        kind: "tp"
+        required: true
+        min-length: "0x37000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 1
+          max: 1
+      -
+        id: "tp-a-input"
+        kind: "tp-a"
+        required: true
+        min-length: "0x37000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 1
+          max: 1
+      -
+        id: "tp-b-input"
+        kind: "tp-b"
+        required: true
+        min-length: "0x37000"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 1
+          max: 1
+      -
+        id: "ctrlram-source"
+        kind: "ctrlram-source"
+        required: true
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "truncate-warning"
+        count:
+          min: 1
+    integrity:
+      -
+        id: "header-crc"
+        kind: "unknown"
+        reason: "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
+        write-locations: []
+      -
+        id: "vendor-footer"
+        run: "vendor-footer-for-nt51951-ab-desay-1024k"
+  -
+    id: "shared-inputs-reference-base"
+    inputs:
+      -
+        id: "reference-base"
+        kind: "reference-base"
+        required: true
+        sizes: ["0x80000"]
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
+  -
+    id: "shared-regions-and-integrity-and-extents-a-bank"
+    regions:
+      -
+        id: "a-bank"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "a-dp-after-tp"
+        space: "flash"
+        start: "0x37000"
+        end: "0x80000"
+        kind: "image"
+        owner: "dp"
+        parent: "a-bank"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "a-customer-info"
+        space: "flash"
+        start: "0x37000"
+        end: "0x38000"
+        kind: "data"
+        owner: "customer"
+        parent: "a-dp-after-tp"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "a-dp-after-customer-info"
+        space: "flash"
+        start: "0x38000"
+        end: "0x40000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "a-dp-header-backup"
+        space: "flash"
+        start: "0x40000"
+        end: "0x41000"
+        kind: "data"
+        owner: "dp"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "a-dp-after-header-backup"
+        space: "flash"
+        start: "0x41000"
+        end: "0x80000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "a-dp-after-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "b-bank"
+        space: "flash"
+        start: "0x80000"
+        end: "0x100000"
+        kind: "image"
+        owner: "system"
+        parent: "ab-image"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "b-dp-before-tp"
+        space: "flash"
+        start: "0x80000"
+        end: "0x8A000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "b-cmi-dp-version"
+        space: "flash"
+        kind: "command"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "explicit"
+        origin: "map"
+        range-from: "dp.initial-code.b"
+      -
+        id: "b-dp-before-cmi"
+        space: "flash"
+        start: "0x80000"
+        end: "0x84016"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "b-dp-after-cmi-before-tp"
+        space: "flash"
+        start: "0x84019"
+        end: "0x8A000"
+        kind: "data"
+        owner: "dp"
+        parent: "b-dp-before-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "b-dp-after-tp"
+        space: "flash"
+        start: "0xB7000"
+        end: "0x100000"
+        kind: "image"
+        owner: "dp"
+        parent: "b-bank"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "b-customer-info"
+        space: "flash"
+        start: "0xB7000"
+        end: "0xB8000"
+        kind: "data"
+        owner: "customer"
+        parent: "b-dp-after-tp"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "b-dp-after-customer-info"
+        space: "flash"
+        start: "0xB8000"
+        end: "0x100000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "b-dp-after-tp"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "b-tp-code"
+        space: "flash"
+        start: "0x8A000"
+        end: "0xB7000"
+        kind: "code"
+        owner: "tp"
+        parent: "b-bank"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-stage-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x0"
+        end: "0x100000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-may-read-ab-image-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x0"
+        end: "0x100000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-may-write-b-tp-code-offset256bytes-length4bytes-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A100"
+        end: "0x8A104"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-may-write-b-tp-code-offset272bytes-length4bytes-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A110"
+        end: "0x8A114"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-may-write-b-tp-code-offset304bytes-length4bytes-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A130"
+        end: "0x8A134"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-artifacts-a-bank-from-output-image"
+        space: "output-image"
+        start: "0x0"
+        end: "0x80000"
+        origin: "operation"
+      -
+        id: "slice-invocation-nt51951-ab-combiner-artifacts-b-bank-from-output-image"
+        space: "output-image"
+        start: "0x80000"
+        end: "0x100000"
+        origin: "operation"
+    integrity:
+      -
+        id: "nt51951-ab-combiner"
+        run: "nt51951-ab-combiner-for-nt51951-ab-merge-1024k-ab-merge-ic-count1-banks"
+    extents:
+      -
+        id: "ab-combiner-work-length"
+        length: "0x100000"
+  -
+    id: "shared-regions-and-fields-tp-svn"
+    regions:
+      -
+        id: "unmapped-prefix"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "dp-container"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "customer-info"
+        space: "flash"
+        start: "0x37000"
+        end: "0x38000"
+        kind: "data"
+        owner: "customer"
+        parent: "dp-container"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "tp-overlay"
+        space: "flash"
+        start: "0xA000"
+        end: "0x37000"
+        kind: "code"
+        owner: "tp"
+        parent: "dp-container"
+        access: "whole"
+        origin: "map"
+      -
+        id: "slice-pre-check-non-uniform-dp-input-from-dp-input"
+        space: "dp-input"
+        start: "0x0"
+        end: "0xA000"
+        origin: "operation"
+      -
+        id: "slice-pre-check-non-uniform-tp-input-from-tp-input"
+        space: "tp-input"
+        start: "0xA000"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "slice-steps-overlay-tp-from-tp-input"
+        space: "tp-input"
+        start: "0xA000"
+        end: "0x37000"
+        origin: "operation"
+      -
+        id: "initial-code-region"
+        space: "flash"
+        start: "0x0"
+        end: "0xA000"
+        kind: "code"
+        owner: "dp"
+        access: "hidden"
+        origin: "operation"
+    fields:
+      -
+        id: "firmware-config-general-parameters"
+        definition: "firmware-config-general-parameters"
+        at:
+          kind: "marker"
+          space: "tp-input"
+          search:
+            space: "tp-input"
+            start: "0x36FFC"
+            end: "0x37000"
+          bytes: "004e5654"
+          offset: -4092
+          length: "0x29"
+          within: "tp-overlay"
+          match: "unique"
+        required: false
+        bindings:
+          -
+            id: "firmware-config-standard-merge-inspection"
+            input: "tp-input"
+            targets:
+              -
+                field: "tp-firmware-version"
+              -
+                field: "tp-firmware-version-complement"
+              -
+                field: "sensor-count-x"
+              -
+                field: "sensor-count-y"
+              -
+                field: "display-resolution-x"
+              -
+                field: "display-resolution-y"
+              -
+                field: "maximum-operable-fingers"
+              -
+                field: "report-irq-type"
+              -
+                field: "tp-firmware-subversion"
+              -
+                field: "tp-resolution-x"
+              -
+                field: "tp-resolution-y"
+              -
+                field: "observed-ic-count"
+              -
+                field: "outermost-ic-master-enable"
+              -
+                field: "common-firmware-major-version"
+              -
+                field: "common-firmware-minor-version"
+              -
+                field: "common-firmware-additional-version"
+              -
+                field: "cascade-enable"
+              -
+                field: "pid"
+            uses: ["validation", "output-naming", "display", "version"]
+        map-selection:
+          -
+            id: "firmware-config-standard-merge-inspection"
+            input: "tp-input"
+            from-fields: ["tp-firmware-version", "tp-firmware-version-complement", "sensor-count-x", "sensor-count-y", "display-resolution-x", "display-resolution-y", "maximum-operable-fingers", "report-irq-type", "tp-firmware-subversion", "tp-resolution-x", "tp-resolution-y", "observed-ic-count", "outermost-ic-master-enable", "common-firmware-major-version", "common-firmware-minor-version", "common-firmware-additional-version", "cascade-enable", "pid"]
+      -
+        id: "firmware-config-dp-replace"
+        definition: "firmware-config-general-parameters"
+        at:
+          kind: "marker"
+          space: "reference-base"
+          search:
+            space: "reference-base"
+            start: "0x36FFC"
+            end: "0x37000"
+          bytes: "004e5654"
+          offset: -4092
+          length: "0x29"
+          within: "tp-overlay"
+          match: "unique"
+        required: false
+      -
+        id: "nt51951-dpcmi-standard-merge"
+        definition: "dpcmi"
+        at:
+          kind: "selected"
+          space: "dp-input"
+          from-fields: "fields.firmware-config-general-parameters.observed-ic-count"
+          length: "0x3"
+          within: "dp-container"
+          cases:
+            -
+              when:
+                fact: "fields.firmware-config-general-parameters.observed-ic-count"
+                kind: "interval"
+                at-least: 1
+                at-most: 255
+              anchor:
+                space: "dp-input"
+                start: "0x5000"
+                end: "0x6000"
+              result:
+                version: "dp.initial-code.a"
+                space: "dp-input"
+        required: false
+        bindings:
+          -
+            id: "nt51951-dpcmi-standard-merge-inspection"
+            input: "dp-input"
+            targets:
+              -
+                field: "jira-low"
+              -
+                field: "dp-major"
+              -
+                field: "dp-minor"
+              -
+                field: "jira-high"
+            uses: ["validation", "output-naming", "display", "version"]
+      -
+        id: "nt51951-dpcmi-dp-replace"
+        definition: "dpcmi"
+        at:
+          kind: "selected"
+          space: "dp-replacement"
+          from-fields: "fields.firmware-config-dp-replace.observed-ic-count"
+          length: "0x3"
+          within: "dp-container"
+          cases:
+            -
+              when:
+                fact: "fields.firmware-config-dp-replace.observed-ic-count"
+                kind: "interval"
+                at-least: 1
+                at-most: 255
+              anchor:
+                space: "dp-replacement"
+                start: "0x5000"
+                end: "0x6000"
+              result:
+                version: "dp.initial-code.a"
+                space: "dp-replacement"
+        required: false
+      -
+        id: "tp-svn"
+        definition: "tp-svn"
+        at:
+          space: "tp-input"
+          region: "tp-overlay"
+          offset: "0x24"
+          length: "0x4"
+        required: false
+        bindings:
+          -
+            id: "tp-svn-display"
+            input: "tp-input"
+            targets:
+              -
+                field: "svn-flags"
+              -
+                field: "svn-revision"
+            uses: ["display"]
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-fields-version-info"]
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-regions-and-fields-gap-a120"]
+    rename:
+      nt51950: "nt51951"
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-regions-nf-ctrlram"]
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-regions-and-inputs-and-integrity-and-extents-diffdlm-input"]
+    rename:
+      nt51950: "nt51951"
+  -
+    id: "shared-inputs-reference-base-for-nt51951-ctrlram-fw1x-cascade-tp-work"
+    inputs:
+      -
+        id: "reference-base"
+        kind: "reference-base"
+        required: true
+        sizes: ["0x37000"]
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
+  -
+    id: "shared-regions-full-flash-tail"
+    regions:
+      -
+        id: "full-flash-tail"
+        space: "flash"
+        start: "0x37000"
+        end: "0x80000"
+        kind: "unmapped"
+        owner: "unknown"
+        access: "hidden"
+        origin: "map"
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-regions-nf-ctrlram-for-nt51950-ctrlram-fw200-single-tp-work"]
+    rename:
+      nt51950: "nt51951"
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "shared-regions-and-integrity-nt51950-fw200-single-combiner"]
+    rename:
+      nt51950: "nt51951"
+  -
+    id: "shared-regions-slice-post-import-postbuild-b-crc-to-output-image"
+    regions:
+      -
+        id: "slice-post-import-postbuild-b-ilm-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A100"
+        end: "0x8A104"
+        origin: "operation"
+      -
+        id: "slice-post-import-postbuild-b-ilm-to-output-image"
+        space: "output-image"
+        start: "0x8A100"
+        end: "0x8A104"
+        origin: "operation"
+      -
+        id: "slice-post-import-postbuild-b-dlm-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A110"
+        end: "0x8A114"
+        origin: "operation"
+      -
+        id: "slice-post-import-postbuild-b-dlm-to-output-image"
+        space: "output-image"
+        start: "0x8A110"
+        end: "0x8A114"
+        origin: "operation"
+      -
+        id: "slice-post-import-postbuild-b-crc-from-ab-combiner-work"
+        space: "ab-combiner-work"
+        start: "0x8A130"
+        end: "0x8A134"
+        origin: "operation"
+      -
+        id: "slice-post-import-postbuild-b-crc-to-output-image"
+        space: "output-image"
+        start: "0x8A130"
+        end: "0x8A134"
+        origin: "operation"
+  -
+    id: "shared-fields-and-inputs-tp-a-svn"
+    fields:
+      -
+        id: "version-info"
+        required: false
+        version: "dp.initial-code"
+        space: "reference-base"
+      -
+        id: "tp-a-primary-firmware-config"
+        definition: "firmware-config-general-parameters"
+        at:
+          space: "reference-base"
+          start: "0x22200"
+          end: "0x22229"
+          within: "a-tp-code"
+        required: false
+        bindings:
+          -
+            id: "tp-a-primary-firmware-config-inspection"
+            input: "reference-base"
+            targets:
+              -
+                field: "tp-firmware-version"
+              -
+                field: "tp-firmware-version-complement"
+              -
+                field: "event-buffer-format-version"
+            uses: ["inspection"]
+      -
+        id: "tp-b-primary-firmware-config"
+        definition: "firmware-config-general-parameters"
+        at:
+          space: "reference-base"
+          start: "0xA2200"
+          end: "0xA2229"
+          within: "b-tp-code"
+        required: false
+        bindings:
+          -
+            id: "tp-b-primary-firmware-config-inspection"
+            input: "reference-base"
+            targets:
+              -
+                field: "tp-firmware-version"
+              -
+                field: "tp-firmware-version-complement"
+              -
+                field: "event-buffer-format-version"
+            uses: ["inspection"]
+      -
+        id: "tp-a-fwconfig-backup"
+        definition: "firmware-config-general-parameters"
+        at:
+          kind: "marker"
+          space: "reference-base"
+          search:
+            space: "reference-base"
+            start: "0x36FFC"
+            end: "0x37000"
+          bytes: "004e5654"
+          offset: -4092
+          length: "0x29"
+          within: "a-tp-code"
+          match: "unique"
+        required: false
+      -
+        id: "tp-b-fwconfig-backup"
+        definition: "firmware-config-general-parameters"
+        at:
+          kind: "marker"
+          space: "reference-base"
+          search:
+            space: "reference-base"
+            start: "0xB6FFC"
+            end: "0xB7000"
+          bytes: "004e5654"
+          offset: -4092
+          length: "0x29"
+          within: "a-tp-code"
+          match: "unique"
+        required: false
+      -
+        id: "tp-a-svn"
+        definition: "tp-svn"
+        at:
+          space: "reference-base"
+          start: "0xA024"
+          end: "0xA028"
+          within: "a-tp-code"
+        required: false
+        bindings:
+          -
+            id: "tp-a-svn-display"
+            input: "reference-base"
+            targets:
+              -
+                field: "svn-flags"
+              -
+                field: "svn-revision"
+            uses: ["display"]
+      -
+        id: "tp-b-svn"
+        definition: "tp-svn"
+        at:
+          space: "reference-base"
+          start: "0x8A024"
+          end: "0x8A028"
+          within: "b-tp-code"
+        required: false
+        bindings:
+          -
+            id: "tp-b-svn-display"
+            input: "reference-base"
+            targets:
+              -
+                field: "svn-flags"
+              -
+                field: "svn-revision"
+            uses: ["display"]
+    inputs:
+      -
+        id: "reference-base"
+        kind: "reference-base"
+        required: true
+        sizes: ["0x100000"]
+        too-short: "reject"
+        too-long: "reject"
+        count:
+          min: 1
+          max: 1
+  -
+    id: "shared-regions-postbuild-nf-ctrlram"
+    regions:
+      -
+        id: "postbuild-nf-ctrlram-bytes"
+        space: "postbuild-nf-ctrlram"
+        start: "0x0"
+        end: "0x2A10"
+        origin: "operation"
+    fields: []
+    inputs: []
+    integrity: []
+    checks: []
+  -
+    copy-from: ["parts/nt51950.facts.yaml", "initial-code-version-regions"]
+  # LDC windows hold BKL segments (0xAC header, big-endian CRC, flag byte).
+  # NFC never computes or rewrites these CRCs; each window keeps its owning
+  # input's bytes. Observed format: docs/references/nt51951-bkl-segment-crc.md
+  -
+    id: "ldc-primary-1ic"
+    regions:
+      -
+        id: "ldc-1ic-lsgn"
+        space: "output-image"
+        start: "0x41000"
+        end: "0x42000"
+        origin: "operation"
+      -
+        id: "ldc-1ic-main"
+        space: "output-image"
+        start: "0x43000"
+        end: "0x5E000"
+        origin: "operation"
+  -
+    id: "ldc-primary-2ic"
+    regions:
+      -
+        id: "ldc-2ic-main"
+        space: "output-image"
+        start: "0x41000"
+        end: "0x5E000"
+        origin: "operation"
+  -
+    id: "ldc-backup"
+    regions:
+      -
+        id: "ldc-bk-main"
+        space: "output-image"
+        start: "0xC0000"
+        end: "0xD8000"
+        origin: "operation"
+      -
+        id: "ldc-bk-lsgn"
+        space: "output-image"
+        start: "0xDF000"
+        end: "0xE1000"
+        origin: "operation"
+  -
+    id: "ldc-version-standard"
+    fields:
+      -
+        id: "ldc-version"
+        definition: "ldc-version"
+        at:
+          kind: "selected"
+          space: "ldc-input"
+          from-fields: "fields.firmware-config-general-parameters.observed-ic-count"
+          length: "0x1"
+          within: "dp-container"
+          cases:
+            -
+              when:
+                fact: "fields.firmware-config-general-parameters.observed-ic-count"
+                kind: "interval"
+                at-least: 1
+                at-most: 1
+              anchor:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+              result:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+            -
+              when:
+                fact: "fields.firmware-config-general-parameters.observed-ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 2
+              anchor:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+              result:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+        required: false
+        bindings:
+          -
+            id: "ldc-version-display"
+            input: "ldc-input"
+            targets:
+              -
+                field: "ldc-version"
+            uses: ["display", "version", "output-naming"]
+  -
+    id: "ldc-version-ab"
+    fields:
+      -
+        id: "ldc-version"
+        definition: "ldc-version"
+        at:
+          kind: "selected"
+          space: "ldc-input"
+          from-fields: "fields.tp-a-fwconfig-backup.observed-ic-count"
+          length: "0x1"
+          within: "ab-image"
+          cases:
+            -
+              when:
+                fact: "fields.tp-a-fwconfig-backup.observed-ic-count"
+                kind: "interval"
+                at-least: 1
+                at-most: 1
+              anchor:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+              result:
+                space: "ldc-input"
+                start: "0x4320A"
+                end: "0x4320B"
+            -
+              when:
+                fact: "fields.tp-a-fwconfig-backup.observed-ic-count"
+                kind: "interval"
+                at-least: 2
+                at-most: 2
+              anchor:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+              result:
+                space: "ldc-input"
+                start: "0x4420A"
+                end: "0x4420B"
+        required: false
+        bindings:
+          -
+            id: "ldc-version-display"
+            input: "ldc-input"
+            targets:
+              -
+                field: "ldc-version"
+            uses: ["display", "version", "output-naming"]

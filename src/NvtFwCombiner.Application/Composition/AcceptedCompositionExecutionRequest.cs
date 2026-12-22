@@ -1,14 +1,14 @@
-using System.Collections.ObjectModel;
+using System.Collections.Frozen;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>One accepted-session execution intent shared by every authoring workflow.</summary>
 public sealed class AcceptedCompositionExecutionRequest(
     ActiveSessionSnapshot acceptedSession,
-    IReadOnlyDictionary<string, string> slotPaths,
     bool build,
     string? outputPath = null,
     string? previewOutputFileName = null,
@@ -18,19 +18,24 @@ public sealed class AcceptedCompositionExecutionRequest(
     string? automaticOutputDirectory = null,
     string? reportPath = null,
     CapabilityActionReadinessSnapshot? actionReadiness = null,
-    CompositionOutputBundleIntent? outputBundle = null)
+    CompositionOutputBundleIntent? outputBundle = null,
+    IEnumerable<string>? allowedScriptHashes = null,
+    long? userScriptSettingsRevision = null,
+    IEnumerable<UserScriptIdentity>? skippedScripts = null)
 {
+    /// <summary>Run-local footer selection, absent for an unchanged output.</summary>
+    public VendorFooterIntent? FooterIntent { get; init; }
+
+    /// <summary>Skips footer finishing, including an explicit intent and the inspected Base footer fallback.</summary>
+    public bool DisableFooter { get; init; }
+
+    /// <summary>Per-Build confirmation of mapping and final script lengths before publication; never persisted.</summary>
+    public Func<long, long, CancellationToken, ValueTask<bool>>? ConfirmScriptOutputLengthAsync { get; init; }
+
     /// <summary>Exact immutable authoring session admitted for this run.</summary>
     public ActiveSessionSnapshot AcceptedSession { get; } = CompositionSummaryValue.NotNull(
         acceptedSession,
         nameof(acceptedSession));
-
-    internal AcceptedCompositionExecutionRoute Route { get; } = AcceptedCompositionExecutionRoutes.Resolve(CompositionSummaryValue.NotNull(
-            acceptedSession,
-            nameof(acceptedSession)).WorkflowId);
-
-    /// <summary>Current host path hints matched against the accepted immutable input identities.</summary>
-    public IReadOnlyDictionary<string, string> SlotPaths { get; } = SnapshotSlotPaths(slotPaths);
 
     /// <summary>Whether the run may commit output through the configured host writer.</summary>
     public bool Build { get; } = build;
@@ -66,36 +71,12 @@ public sealed class AcceptedCompositionExecutionRequest(
     /// <summary>Optional atomic output-and-accepted-sources folder intent.</summary>
     public CompositionOutputBundleIntent? OutputBundle { get; } = outputBundle;
 
-    private static ReadOnlyDictionary<string, string> SnapshotSlotPaths(
-        IReadOnlyDictionary<string, string> slotPaths)
-    {
-        ArgumentNullException.ThrowIfNull(slotPaths);
-        return new ReadOnlyDictionary<string, string>(
-            slotPaths.ToDictionary(
-                static pair => pair.Key,
-                static pair => pair.Value,
-                StringComparer.Ordinal));
-    }
-}
+    /// <summary>Exact consent for this run only; a new Build must collect consent again.</summary>
+    public FrozenSet<string> AllowedScriptHashes { get; } = UserScriptIdentity.OwnAllowedHashes(allowedScriptHashes);
 
-internal delegate ValueTask<CompositionRunResult> AcceptedCompositionExecutionRoute(
-    CompositionExecutionExperience owner,
-    AcceptedCompositionExecutionRequest request,
-    CompositionRunProgressFeed progress,
-    CancellationToken cancellationToken);
+    /// <summary>Global settings revision confirmed for this run; execution must reject a stale revision.</summary>
+    public long? UserScriptSettingsRevision { get; } = userScriptSettingsRevision;
 
-internal static class AcceptedCompositionExecutionRoutes
-{
-    internal static AcceptedCompositionExecutionRoute Resolve(string workflowId)
-    {
-        return workflowId switch
-        {
-            ExperienceIds.StandardMerge => static (owner, request, progress, token) => owner.ExecuteStandardMergeAsync(request, progress, token),
-            ExperienceIds.AbMerge => static (owner, request, progress, token) => owner.ExecuteAbMergeAsync(request, progress, token),
-            ExperienceIds.GeneralMerge => static (owner, request, progress, token) => owner.ExecuteGeneralMergeAsync(request, progress, token),
-            ExperienceIds.CtrlRamReplace => static (owner, request, progress, token) => owner.ExecuteCtrlRamReplaceAsync(request, progress, token),
-            ExperienceIds.GeneralReplace => static (owner, request, progress, token) => owner.ExecuteGeneralReplaceAsync(request, progress, token),
-            _ => throw new InvalidOperationException($"Accepted workflow '{workflowId}' has no execution path."),
-        };
-    }
+    /// <summary>Exact global identities skipped for this run only; a new Build must choose again.</summary>
+    public FrozenSet<UserScriptIdentity> SkippedScripts { get; } = (skippedScripts ?? []).ToFrozenSet();
 }

@@ -1,3 +1,5 @@
+using NvtFwCombiner.Domain.Firmware;
+
 namespace NvtFwCombiner.Application.FlashMaps;
 
 /// <summary>
@@ -9,10 +11,10 @@ namespace NvtFwCombiner.Application.FlashMaps;
 public static class FirmwareConfigLayout
 {
     /// <summary>Offset of <c>u8FWVersion</c> from the start of <c>ST_PUB_FW_CONFIG.gstFwSettings</c>.</summary>
-    public const int FirmwareVersionOffset = 0x000;
+    public const int FirmwareVersionOffset = FirmwareNvtEndFlag.BackupVersionOffset;
 
     /// <summary>Offset of <c>u8FWVersionBar</c>, the bitwise inverse of <c>u8FWVersion</c>.</summary>
-    public const int FirmwareVersionBarOffset = 0x001;
+    public const int FirmwareVersionBarOffset = FirmwareNvtEndFlag.BackupVersionBarOffset;
 
     /// <summary>Offset of <c>u8FWSubVersion</c>.</summary>
     public const int FirmwareSubVersionOffset = 0x011;
@@ -21,7 +23,7 @@ public static class FirmwareConfigLayout
     /// Structure-relative offset of the all-IC <c>u8Chip_Num</c> /
     /// <c>CASCADE_CHIP_NUM</c> source. TP Flash Header fields are unrelated.
     /// </summary>
-    public const int ChipNumberOffset = 0x017;
+    public const int ChipNumberOffset = FirmwareNvtEndFlag.BackupChipCountOffset;
 
     /// <summary>Offset of <c>u8CommonFwMajorVersion</c>.</summary>
     public const int CommonFwMajorVersionOffset = 0x01A;
@@ -102,5 +104,5 @@ public static class FirmwareConfigLayout
     public const int HardwareInfoEndExclusive = 0x07C;
 
     /// <summary>Minimum bytes required from the FWConfig start to read all exposed fields.</summary>
-    public const int RequiredLength = HardwareInfoEndExclusive;
+    public const int RequiredLength = FirmwareNvtEndFlag.BackupReadLength;
 }

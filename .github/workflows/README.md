@@ -1,6 +1,7 @@
 # Active workflow policy
 
-`ci.yml` is active for pull requests and pushes to `main` and the `1.2.x` integration trunk. Branch protection
+`ci.yml` is active for pull requests and for pushes to `main`, the minor-line trunks (`*.*.x`) and the release
+branches (`*.*.*`). Branch protection
 retains three stable required checks:
 
 - `policy / polytail`
@@ -8,8 +9,12 @@ retains three stable required checks:
 - `dotnet / build-test`
 
 The stable .NET verdict is an always-run finalizer over one full Release-build
-producer and the three `bootstrap`, `ui`, and `core` Windows test shards. The
-closed project map, expected counters, commands, manifest validation, coverage
+producer and 17 closed Windows test shards: 13 Bootstrap parts, three UiSmoke
+parts (`ui-part1`, `ui-part2`, `ui-part3`) and `core`. Both test matrices share
+that closed list with fail-fast disabled. The [ADR 0079 amendment](../../docs/adr/0079-test-architecture.md#amendment-2026-12-05-ci-bootstrap-partition)
+lists the merged Bootstrap names and every changed hosted producer check name;
+the three required aggregate names above remain stable. The closed project map,
+discovered counters, commands, manifest validation, coverage
 aggregation, complete discovery-reconciled GoldenRegression execution, and the
 fixture gate remain owned only by
 `scripts/verify.py`; the workflow contains no project list or test filter.
@@ -29,6 +34,19 @@ after the owner adds it to that branch's ruleset (trunk and release branches in
 G1-A, `main` in G2); until then the three checks above stay the required set.
 Procedures: `docs/governance/development-execution-workflow.md`, "Authority
 check".
+
+`visual-baseline.yml` produces the optional check `visual / baseline`. It runs
+on pull requests to `1.3.0` that change the workflow, the two screenshot test
+files (`ReleaseExampleScreenshots.cs`, `ShellScreenInventoryTests.cs`) or the
+screen baseline under `tests/NvtFwCombiner.UiSmoke.Tests/VisualBaseline/`, and
+on manual dispatch. One Windows job with read-only `contents` and no secret
+builds the UiSmoke tests once and runs the two screenshot theories twice, each
+time with its own `NFC_VISUAL_OUTPUT_DIR`. It fails when the two runs differ in
+PNG names, sizes or SHA-256, or when a committed `manifest.json` exists and the
+first run differs from it. It uploads the PNGs and `hashes.json` for 14 days.
+It is not a required check and it is outside `scripts/verify.py`, whose UiSmoke
+lanes still refuse `NFC_VISUAL_OUTPUT_DIR`. The manifest is the `hashes.json`
+of a run whose two captures matched.
 
 `release.yml` is dispatched only from the exact current protected `main` SHA,
 which is also the product source. Its candidate validates the merged release
@@ -61,7 +79,7 @@ publication authority. Ordinary `main` pushes do not package. Draft
 pull requests run policy checks; review-ready PRs and `main` pushes run the
 required CI matrix.
 
-All external actions are pinned to full immutable commit SHAs. Workflow permissions are least-privilege per workflow, checkout credentials are not persisted, and pull-request jobs receive no release environment secrets. The test jobs (`policy / polytail`, `python / repository policy`, `dotnet / test`) run in the `golden-assets` environment and receive only the read-only test-data deploy key `TESTDATA_DEPLOY_KEY`; a fork or Dependabot run has no key and fails with `unverified, cannot merge`. Reviewed policy templates are retained under `docs/ci/workflow-templates/` for change review; the complete executable source of truth remains `.github/workflows/`.
+All external actions are pinned to full immutable commit SHAs. Workflow permissions are least-privilege per workflow, checkout credentials are not persisted, and pull-request jobs receive no release environment secrets. Reviewed policy templates are retained under `docs/ci/workflow-templates/` for change review; the complete executable source of truth remains `.github/workflows/`.
 
 The CI template is an exact-byte generated mirror, maintained with
 `python scripts/sync_derived.py --write --only ci-template-mirror` after approved

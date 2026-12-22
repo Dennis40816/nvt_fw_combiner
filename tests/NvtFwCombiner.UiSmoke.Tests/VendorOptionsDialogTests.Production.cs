@@ -1,0 +1,182 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Text.Json;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Platform.Storage;
+using NvtFwCombiner.Application.UiPorts;
+using NvtFwCombiner.Bootstrap.Tests;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
+using NvtFwCombiner.Presentation.Avalonia;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.UiSmoke.Tests;
+
+public sealed partial class VendorOptionsDialogTests
+{
+    /// <summary>Production confirmation offers the declared footer, sends only the current choice, and forgets it for the next output.</summary>
+    [AvaloniaTheory]
+    [InlineData(ExperienceIds.StandardMerge, "sha256")]
+    [InlineData(ExperienceIds.StandardMerge, null)]
+    [InlineData(ExperienceIds.AbMerge, "checksum32")]
+    [InlineData(ExperienceIds.AbMerge, null)]
+    [InlineData(ExperienceIds.CtrlRamReplace, "sha256")]
+    [InlineData(ExperienceIds.CtrlRamReplace, null)]
+    [InlineData(ExperienceIds.GeneralMerge, "sha256")]
+    [InlineData(ExperienceIds.GeneralMerge, null)]
+    public async Task ProductionOutputUsesOnlyItsOwnFooterChoice(string mode, string? method)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        CliChoiceRecordingExecution? execution = null;
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            executionDecorator: inner => execution = new CliChoiceRecordingExecution(inner));
+        await LoadProductionOutputAsync(host, workspace, mode);
+        await OpenProductionOutputAsync(host.Shell, mode);
+        host.Render();
+        Assert.True(Vm(host).IsOpen);
+        Assert.True(Section(host).IsEffectivelyVisible);
+        Assert.Null(Vm(host).VendorOptions.FooterIntent);
+        if (method is not null)
+        {
+            VendorCombo(host).SelectedItem = Vm(host).VendorOptions.Vendors.Single(entry => entry.Vendor?.Id == "inx");
+            host.Render();
+            VendorControls<ToggleSwitch>(host).Single().IsChecked = true;
+            host.Render();
+            VendorControls<ComboBox>(host).Single().SelectedItem = Vm(host).VendorOptions.Settings
+                .Single(static row => row.IsChoice).Choices.Single(choice => choice.Value == method);
+            host.Render();
+        }
+        Vm(host).SetBundleEnabled(false);
+        await OutputDeliveryConfirmationModal.ConfirmPreparedLooseWithPickersAsync(Vm(host),
+            () => Task.FromResult<string?>(workspace.PathFor("output.bin")),
+            () => Task.FromResult<string?>(null));
+
+        Assert.NotNull(execution);
+        AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
+        Assert.Equal(method is null ? null : new VendorFooterIntent("inx", "inx-footer", method), request.FooterIntent);
+        Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
+        await OpenProductionOutputAsync(host.Shell, mode);
+        host.Render();
+        Assert.True(Vm(host).IsOpen);
+        Assert.Null(Vm(host).VendorOptions.FooterIntent);
+        Assert.Null(Vm(host).VendorOptions.SelectedVendor?.Vendor);
+        Assert.Empty(Vm(host).VendorOptions.Settings);
+        Vm(host).CancelCommand.Execute(null);
+    }
+
+    /// <summary>The confirmed and save-picker names match footer delivery, including a repeated output.</summary>
+    [AvaloniaTheory]
+    [InlineData(ExperienceIds.StandardMerge, false)]
+    [InlineData(ExperienceIds.StandardMerge, true)]
+    [InlineData(ExperienceIds.AbMerge, false)]
+    [InlineData(ExperienceIds.AbMerge, true)]
+    [InlineData(ExperienceIds.CtrlRamReplace, false)]
+    [InlineData(ExperienceIds.CtrlRamReplace, true)]
+    [InlineData(ExperienceIds.GeneralMerge, false)]
+    [InlineData(ExperienceIds.GeneralMerge, true)]
+    public async Task FooterDeliveryUsesTheConfirmedName(string mode, bool bundle)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        CliChoiceRecordingExecution? execution = null;
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace,
+            executionDecorator: inner => execution = new CliChoiceRecordingExecution(inner));
+        await LoadProductionOutputAsync(host, workspace, mode);
+        await OpenProductionOutputAsync(host.Shell, mode);
+        OutputDeliveryConfirmationViewModel vm = Vm(host);
+        vm.SetBundleEnabled(bundle);
+        vm.SetParentDirectory(workspace.Root);
+        vm.SetBundleFolderName("delivery");
+        string plainName = bundle ? "output.bin" : vm.OutputFileName;
+        string markedName = Path.GetFileNameWithoutExtension(plainName) + "_INX" + Path.GetExtension(plainName);
+        vm.BeginOutputFileNameEdit();
+        vm.SetOutputFileName(plainName);
+        vm.CompleteOutputFileNameEdit();
+        host.Render();
+        SelectableTextBlock display = Modal(host).FindControl<SelectableTextBlock>("OutputFileNameDisplay")!;
+        Assert.Equal(plainName, display.Text);
+        VendorCombo(host).SelectedItem = vm.VendorOptions.Vendors.Single(entry => entry.Vendor?.Id == "inx");
+        vm.VendorOptions.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
+        host.Render();
+        Assert.Equal(markedName, display.Text);
+        vm.BeginOutputFileNameEdit();
+        vm.SetOutputFileName(string.Empty);
+        Assert.False(vm.CanConfirm);
+        vm.CompleteOutputFileNameEdit();
+        host.Render();
+        Assert.Equal(markedName, display.Text);
+        vm.VendorOptions.SetChoice("inx-footer", VendorFooterOptionIds.Method, null);
+        host.Render();
+        Assert.Equal(plainName, display.Text);
+        vm.VendorOptions.SetChoice("inx-footer", VendorFooterOptionIds.Method, "sha256");
+        vm.VendorOptions.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
+        host.Render();
+        Assert.Equal(markedName, display.Text);
+        string confirmedPath = workspace.PathFor(bundle ? Path.Combine("delivery", display.Text!) : display.Text!);
+        if (bundle)
+        {
+            await vm.ConfirmBundleAsync();
+        }
+        else
+        {
+            await OutputDeliveryConfirmationModal.ConfirmPreparedLooseWithPickersAsync(vm,
+                () => Task.FromResult<string?>(confirmedPath), () => Task.FromResult<string?>(null));
+        }
+        Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
+        Assert.True(File.Exists(confirmedPath));
+        Assert.NotNull(execution);
+        AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
+        Assert.Equal(markedName, request.OutputBundle?.OutputFileName ?? Path.GetFileName(request.OutputPath));
+        await OpenProductionOutputAsync(host.Shell, mode);
+        vm.BeginOutputFileNameEdit();
+        vm.SetOutputFileName(plainName);
+        vm.CompleteOutputFileNameEdit();
+        VendorCombo(host).SelectedItem = vm.VendorOptions.Vendors.Single(entry => entry.Vendor?.Id == "inx");
+        vm.VendorOptions.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
+        host.Render();
+        Assert.Equal(Path.GetFileName(confirmedPath), display.Text);
+        vm.SetBundleEnabled(false);
+        using IStorageFile renamed = FirmwareBrowseProcessSmokeTests.CreateStorageItem<IStorageFile>(new Uri(workspace.PathFor("renamed.bin")));
+        FirmwareBrowseProcessSmokeTests.StorageProviderProxy picker = FirmwareBrowseProcessSmokeTests.SetFilePicker(host.Window, [renamed]);
+        Assert.True(Confirm(host).Focus());
+        host.Press(PhysicalKey.Enter);
+        Assert.Equal([Path.GetFileName(confirmedPath), "renamed_INX.bin"], picker.SaveRequests.Select(static request => request.SuggestedFileName));
+        Assert.True(File.Exists(confirmedPath));
+        vm.CancelCommand.Execute(null);
+    }
+
+    private static async Task LoadProductionOutputAsync(MergeOutputLayoutTestHost host, TempWorkspace workspace, string mode)
+    {
+        if (mode != ExperienceIds.CtrlRamReplace)
+        {
+            await host.LoadAsync(workspace, mode);
+            return;
+        }
+        JsonElement fixture = CanonicalGoldenTestData.LoadDirectCase(
+            "ctrlram-replace", "nt51950-fw200-single-auto-prj-676-20260717");
+        string Input(string id)
+        {
+            return CanonicalGoldenTestData.ArtifactPath(fixture.GetProperty("artifacts").EnumerateArray()
+                .Single(artifact => artifact.GetProperty("artifactId").GetString() == id));
+        }
+        host.Shell.ShowHomeCommand.Execute(null);
+        UiLaunchOptions options = UiLaunchOptions.Parse(["--workflow", "ctrlram-replace", "--ic", "NT51950", "--ic-num", "single",
+            "--base", Input("expected-output"), "--ctrlram", "replace-ctrlram-nf=" + Input("postbuild-nf-ctrlram")]);
+        await MainWindow.ApplyCtrlRamLaunchAsync(host.Shell, options.CtrlRam!, TestContext.Current.CancellationToken);
+        await host.SettleAsync();
+    }
+
+    private static async Task OpenProductionOutputAsync(MainWindowViewModel shell, string mode)
+    {
+        if (mode == ExperienceIds.CtrlRamReplace)
+        {
+            Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
+            shell.Replace.SelectCtrlRamFirmwareVersionPreserveCommand.Execute(null);
+            return;
+        }
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+    }
+}

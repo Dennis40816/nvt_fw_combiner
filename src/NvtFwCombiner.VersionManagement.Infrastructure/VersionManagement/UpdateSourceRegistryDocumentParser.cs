@@ -1,8 +1,15 @@
+using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
+using UpdateSourceRegistryEntry = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntry;
+using UpdateCatalogPublicationAssertion = Nvt.Core.Launcher.Integration.UpdateCatalogPublicationAssertion;
+using UpdateSourceRegistrySnapshot = Nvt.Core.Launcher.Integration.UpdateSourceRegistrySnapshot;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using Nvt.Core.Launcher.Repository;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Contracts.VersionManagement;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -10,15 +17,7 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 internal static class UpdateSourceRegistryDocumentParser
 {
     internal const int MaximumRegistryBytes = 64 * 1024;
-    internal const int MaximumEntries = 16;
-
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        MaxDepth = 16,
-        PropertyNameCaseInsensitive = false,
-        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-    };
-    private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
+    internal const int MaximumEntries = VersionManagementCoreLimits.MaximumRegistryEntries;
 
     internal static UpdateSourceRegistryLoadResult Parse(byte[] bytes)
     {
@@ -44,7 +43,7 @@ internal static class UpdateSourceRegistryDocumentParser
 
             UpdateSourceRegistryDocument? document = JsonSerializer.Deserialize(
                 bytes,
-                JsonContext.UpdateSourceRegistryDocument);
+                VersionManagementJsonContext.Read.UpdateSourceRegistryDocument);
             if (document?.Entries is not { Count: >= 1 and <= MaximumEntries } entries ||
                 document.SchemaVersion != 1 ||
                 string.IsNullOrWhiteSpace(document.RegistryId) ||
@@ -52,7 +51,7 @@ internal static class UpdateSourceRegistryDocumentParser
                 document.CatalogPublication is not { } catalogPublication ||
                 !ManagedAppVersion.TryParse(catalogPublication.LatestVersion, out _) ||
                 catalogPublication.CatalogSchemaVersion <= 0 ||
-                !UpdateSourceRegistrySnapshot.IsLowerSha256(catalogPublication.CatalogSha256))
+                !ContractValidation.IsLowerHex(catalogPublication.CatalogSha256, 64))
             {
                 return Failure(UpdateSourceRegistryLoadIssue.InvalidManifest);
             }
@@ -64,7 +63,7 @@ internal static class UpdateSourceRegistryDocumentParser
             {
                 if (entry is null ||
                     !TryParseStatus(entry.Status, out UpdateSourceRegistryEntryStatus status) ||
-                    !ManagedPathSafety.TryNormalizeExactAbsolutePath(
+                    !RepositoryPathSafety.TryNormalizeExactAbsolutePath(
                         entry.CatalogPath,
                         out string normalized) ||
                     string.IsNullOrWhiteSpace(Path.GetFileName(normalized)) ||
@@ -74,17 +73,19 @@ internal static class UpdateSourceRegistryDocumentParser
                 {
                     return Failure(UpdateSourceRegistryLoadIssue.InvalidManifest);
                 }
-                projected.Add(new(normalized, status));
+                projected.Add(UpdateSourceRegistryEntry.Create(normalized, status));
             }
 
             try
             {
                 return new(
-                    new(
+                    UpdateSourceRegistrySnapshot.Create(
+                        VersionManagementCoreLimits.Value,
+                        CoreExperienceTranslation.Product,
                         document.RegistryId,
                         document.RegistryRevision,
                         document.PublishedAtUtc,
-                        new(
+                        UpdateCatalogPublicationAssertion.Create(
                             catalogPublication.LatestVersion!,
                             catalogPublication.CatalogSchemaVersion,
                             catalogPublication.CatalogSha256!),

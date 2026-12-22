@@ -1,0 +1,31 @@
+<UserControl x:Class="NvtFwCombiner.Presentation.Avalonia.Views.FolderIcon"
+             xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+             x:Name="Root" x:DataType="views:FolderIcon" Width="24" Height="24" IsHitTestVisible="False" Focusable="False">
+  <UserControl.Styles>
+    <Style Selector="views|FolderIcon">
+      <Setter Property="Foreground" Value="{DynamicResource NfcFolderOutlineBrush}" />
+    </Style>
+    <Style Selector="views|FolderIcon:disabled">
+      <Setter Property="Foreground" Value="{DynamicResource NfcTextDisabledBrush}" />
+    </Style>
+    <Style Selector="Path.back">
+      <Setter Property="Fill" Value="{DynamicResource NfcFolderBackBrush}" />
+    </Style>
+    <Style Selector="Path.front">
+      <Setter Property="Fill" Value="{DynamicResource NfcFolderFrontBrush}" />
+    </Style>
+    <Style Selector="Path.back:disabled">
+      <Setter Property="Fill" Value="{DynamicResource NfcBorderMutedBrush}" />
+    </Style>
+    <Style Selector="Path.front:disabled">
+      <Setter Property="Fill" Value="{DynamicResource NfcSurfaceSubtleBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Canvas Width="24" Height="24">
+    <Path Classes="back" Data="M3 19V5h6l2 2h8v4H7z"
+          Stroke="{Binding Foreground, ElementName=Root}" StrokeThickness="1.5" StrokeJoin="Round" />
+    <Path Classes="front" Data="M6.5 10H22l-3.5 9H3z"
+          Stroke="{Binding Foreground, ElementName=Root}" StrokeThickness="1.5" StrokeJoin="Round" />
+  </Canvas>
+</UserControl>

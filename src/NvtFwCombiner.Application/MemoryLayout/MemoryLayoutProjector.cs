@@ -14,33 +14,22 @@ public static partial class MemoryLayoutProjector
 {
     /// <summary>
     /// Projects exact typed General admission intersections without recomputing
-    /// occupancy or accepting presentation-owned range policy.
+    /// occupancy or accepting presentation-owned range policy. A rejected draft can
+    /// overlap outside the output; the map cannot place that conflict, so none is
+    /// projected and the page reports the admission blocker instead.
     /// </summary>
     public static IReadOnlyList<MemoryLayoutConflict> ProjectAdmissionConflicts(
-        GeneralAuthoringAdmissionResult admission,
+        GeneralAuthoringAdmissionResult? admission,
         long outputCapacity)
     {
-        ArgumentNullException.ThrowIfNull(admission);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(outputCapacity);
         var outputRange = new ByteRange(0, outputCapacity);
-        return Array.AsReadOnly(
-        [
-            .. admission.Issues
-                .Where(static issue => issue.Intersection is not null)
-                .Select(issue =>
-                {
-                    ByteRange range = issue.Intersection!.Value;
-                    return outputRange.Contains(range)
-                        ? new MemoryLayoutConflict(
-                            issue.IssueId,
-                            range,
-                            issue.Message,
-                            issue.MappingIds)
-                        : throw new ArgumentException(
-                            "A General admission conflict must remain inside the projected output.",
-                            nameof(admission));
-                }),
-        ]);
+        GeneralAuthoringAdmissionIssue[] issues = admission is null ? [] :
+            [.. admission.Issues.Where(static issue => issue.Intersection is not null)];
+        return issues.Any(issue => !outputRange.Contains(issue.Intersection!.Value))
+            ? []
+            : Array.AsReadOnly(issues.Select(static issue => new MemoryLayoutConflict(
+                issue.IssueId, issue.Intersection!.Value, issue.Message, issue.MappingIds)).ToArray());
     }
 
     /// <summary>
@@ -62,35 +51,33 @@ public static partial class MemoryLayoutProjector
         V2CompiledCompositionDetails details = composition.V2Details;
         CompositionPlan plan = composition.Plan;
         ImageInitialization initialization = plan.OutputInitialization;
-        FirmwareImageMap? map;
+        FirmwareMapGeometry? map;
         long capacity;
         ProjectionRegion[] primaryRegions;
+        MemoryLayoutBankLocator[] bankLocators = [];
         switch (details.Provenance.Context)
         {
-            case MapBoundV2CompilationContext mapContext:
-                FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap resolvedMap =
-                    mapContext.ResolvedMap;
-                map = resolvedMap.ImageMap;
-                SourceEnvelopeExtent? envelope = mapContext switch
-                {
-                    ResolvedMapV2CompilationContext resolved => resolved.SourceEnvelope,
-                    RuntimeReferenceBankReplaceV2CompilationContext bankContext => bankContext.SourceEnvelope,
-                    RuntimeReferenceReplaceV2CompilationContext runtime => runtime.SourceEnvelope,
-                    _ => null,
-                };
-                capacity = envelope?.ActualOutputLength ?? resolvedMap.CapacityBytes;
+            case IPhysicalCompilationContext mapContext:
+                map = mapContext.Geometry;
+                SourceEnvelopeExtent? envelope = mapContext.SourceEnvelope;
+                capacity = envelope?.ActualOutputLength ?? map.CapacityBytes;
                 if (initialization.Capacity != capacity ||
-                    map.CapacityBytes != resolvedMap.CapacityBytes ||
-                    (envelope is null && map.CapacityBytes != capacity))
+                    (mapContext is MapBoundV2CompilationContext legacy &&
+                        (map.CapacityBytes != legacy.ResolvedMap.CapacityBytes ||
+                         (envelope is null && map.CapacityBytes != capacity))))
                 {
                     throw new ArgumentException(
-                        "Compiled output and resolved physical-map capacities must agree.",
-                        nameof(capability));
+                        "Compiled output and resolved physical-map capacities must agree.", nameof(capability));
                 }
-
-                primaryRegions = mapContext is RuntimeReferenceBankReplaceV2CompilationContext banks
-                    ? SelectBankPrimaryRegions(banks, ctrlRamRegions)
-                    : SelectPrimaryRegions(map, ctrlRamRegions);
+                if (mapContext.BankReference is not null)
+                {
+                    bankLocators = ProjectBankLocators(mapContext, map.AddressSpaceId, capacity);
+                    primaryRegions = SelectBankPrimaryRegions(mapContext, ctrlRamRegions, bankLocators);
+                }
+                else
+                {
+                    primaryRegions = SelectPrimaryRegions(map, ctrlRamRegions);
+                }
                 if (envelope is not null)
                 {
                     primaryRegions = ClipToSourceEnvelope(primaryRegions, envelope);
@@ -101,7 +88,7 @@ public static partial class MemoryLayoutProjector
                     initialization.Kind != ImageInitializationKind.Blank)
                 {
                     throw new ArgumentException(
-                        "Logical memory-layout geometry is reserved for blank-initialized General Merge output.",
+                        "Logical memory-layout geometry is reserved for blank-initialized Customized Merge output.",
                         nameof(capability));
                 }
 
@@ -145,45 +132,33 @@ public static partial class MemoryLayoutProjector
 
         MemoryLayoutPendingItem[] pendingItems =
             ProjectPendingItems(requirementsByStateId, statesById, authoring);
-        MemoryLayoutSegment[] before =
-            CreateInitialCoverage(
-                primaryRegions,
-                map,
-                map?.AddressSpaceId ?? plan.OutputSpaceId,
-                initialization,
-                slotsBySpace,
-                statesById,
-                contentSources);
+        string addressSpaceId = map?.AddressSpaceId ?? plan.OutputSpaceId;
+        string? referenceSlotId = GetAdmittedReferenceSlot(initialization, slotsBySpace, statesById);
+        MemoryLayoutSegment[] before = [.. primaryRegions.Select(region =>
+            CreateInitialSegment(region, map, region.Range, addressSpaceId, initialization, referenceSlotId, contentSources))];
         MemoryLayoutSegment[] after = compiledOverlay is null
             ? before
-            : ApplyOperations(
-                primaryRegions,
-                map,
-                map?.AddressSpaceId ?? plan.OutputSpaceId,
-                composition,
-                slotsBySpace,
-                statesById,
-                contentSources);
+            : ApplyOperations(primaryRegions, map, addressSpaceId, composition, slotsBySpace, statesById,
+                contentSources, referenceSlotId);
 
-        return map is null
-            ? new MemoryLayoutSnapshot(
-                capability,
-                authoring,
-                plan.OutputSpaceId,
-                capacity,
-                before,
-                after,
-                pendingItems)
-            : new MemoryLayoutSnapshot(
-                capability,
-                authoring,
-                map,
-                capacity,
-                before,
-                after,
-                pendingItems,
-                ProjectSections(capability, map.AddressSpaceId, capacity),
-                ProjectBanks(composition, map.AddressSpaceId, capacity));
+        MemoryLayoutProjectedFacts facts = MemoryLayoutFactProjection.CreatePhysical(
+            capability, authoring, map, addressSpaceId, capacity,
+            (sourceSpaceId, range) => contentSources.FindOutputLocations(sourceSpaceId, range, after,
+                compiledOverlay is null ? 0 : plan.OrderedOperations.Count),
+            compiledOverlay,
+            MemoryLayoutOutputWriteProjection.Create(compiledOverlay, addressSpaceId, slotsBySpace, bankLocators),
+            compiledOverlay is null ? null : MemoryLayoutFactProjection.ProjectInputAreas(
+                details.ExperienceId, after, contentSources.Inputs));
+
+        IReadOnlyList<MemoryLayoutSectionLocator> sections = ProjectSections(capability, addressSpaceId, capacity, bankLocators);
+        ContentSourceProjection displaySources = new(composition, slotsBySpace, statesById, declarationsOnly: true);
+        facts = facts with
+        {
+            EndFlags = ProjectEndFlags(composition, authoring, map, addressSpaceId,
+            (space, range) => displaySources.FindOutputLocations(space, range, after, plan.OrderedOperations.Count, sourcePosition: true))
+        };
+        return new MemoryLayoutSnapshot(capability, authoring, capacity, before, after, pendingItems,
+            sections, bankLocators, facts);
     }
 
     private static void ValidateIdentity(
@@ -217,7 +192,7 @@ public static partial class MemoryLayoutProjector
     }
 
     private static ProjectionRegion[] SelectPrimaryRegions(
-        FirmwareImageMap map,
+        FirmwareMapGeometry map,
         IReadOnlyList<CtrlRamRegion>? ctrlRamRegions)
     {
         FirmwareRegion[] roots =
@@ -234,9 +209,10 @@ public static partial class MemoryLayoutProjector
                 nameof(map));
         }
 
-        List<FirmwareRegion> baseRegions = [];
-        foreach (FirmwareRegion root in roots)
+        List<FirmwareRegion> baseRegions = [.. roots];
+        for (int index = 0; index < baseRegions.Count; index++)
         {
+            FirmwareRegion root = baseRegions[index];
             FirmwareRegion[] children =
             [
                 .. map.Regions
@@ -246,7 +222,15 @@ public static partial class MemoryLayoutProjector
                     .OrderBy(static region => region.Range.Start)
                     .ThenBy(static region => region.RegionId, StringComparer.Ordinal),
             ];
-            baseRegions.AddRange(Tiles(children, root.Range) ? children : [root]);
+            // Roots open one level. Below them only the TP container opens; a bank or DP stays one row.
+            if ((root.ParentRegionId is null ||
+                 (root.Kind == FirmwareRegionKind.Image && root.Owner == FirmwareRegionOwner.Tp)) &&
+                Tiles(children, root.Range))
+            {
+                baseRegions.RemoveAt(index);
+                baseRegions.InsertRange(index, children);
+                index--;
+            }
         }
 
         var ctrlRamByRegionId = new Dictionary<string, CtrlRamRegion>(StringComparer.Ordinal);
@@ -257,13 +241,15 @@ public static partial class MemoryLayoutProjector
                 .. map.Regions.Where(region =>
                     region.Kind == FirmwareRegionKind.CtrlRam &&
                     projected.Start == region.Range.Start &&
-                    projected.Length == region.Range.Length),
+                    (projected.Length == region.Range.Length ||
+                        (projected.Role == CtrlRamRegionRole.DiffDlm &&
+                            projected.Length > 0 && projected.Length < region.Range.Length))),
             ];
             if (matches.Length != 1 ||
                 !ctrlRamByRegionId.TryAdd(matches[0].RegionId, projected))
             {
                 throw new MemoryLayoutDisplayProjectionException(
-                    "CtrlRAM display regions must resolve one-to-one to exact canonical map ranges.",
+                    "CtrlRAM display annotations must resolve one-to-one to canonical allocations.",
                     nameof(ctrlRamRegions));
             }
         }
@@ -310,7 +296,7 @@ public static partial class MemoryLayoutProjector
         SourceEnvelopeExtent envelope)
     {
         long actualEnd = envelope.ActualOutputLength;
-        var projected = new List<ProjectionRegion>();
+        List<ProjectionRegion> projected = [];
         foreach (ProjectionRegion region in templateRegions)
         {
             if (region.Range.Start >= actualEnd)
@@ -325,12 +311,23 @@ public static partial class MemoryLayoutProjector
             });
         }
 
-        if (actualEnd > envelope.LayoutTemplateCapacity)
+        long sourceEnd = Math.Max(envelope.LayoutTemplateCapacity, envelope.ActualSourceLength);
+        if (sourceEnd > envelope.LayoutTemplateCapacity)
         {
             projected.Add(new ProjectionRegion(
                 "preserved-dp-tail",
-                ByteRange.FromStartEndExclusive(envelope.LayoutTemplateCapacity, actualEnd),
+                ByteRange.FromStartEndExclusive(envelope.LayoutTemplateCapacity, sourceEnd),
                 MemoryContentRole.Dp,
+                CanonicalRegion: null,
+                ReplaceRegionGroup.Common,
+                CtrlRamRegionRole.Other));
+        }
+        if (actualEnd > sourceEnd)
+        {
+            projected.Add(new ProjectionRegion(
+                "overlay-output-tail",
+                ByteRange.FromStartEndExclusive(sourceEnd, actualEnd),
+                MemoryContentRole.General,
                 CanonicalRegion: null,
                 ReplaceRegionGroup.Common,
                 CtrlRamRegionRole.Other));
@@ -417,49 +414,28 @@ public static partial class MemoryLayoutProjector
         ];
     }
 
-    private static MemoryLayoutSegment[] CreateInitialCoverage(
-        ProjectionRegion[] primaryRegions,
-        FirmwareImageMap? map,
-        string addressSpaceId,
-        ImageInitialization initialization,
-        Dictionary<string, string> slotsBySpace,
-        Dictionary<string, AuthoringSlotState> statesById,
-        ContentSourceProjection contentSources)
+    private static MemoryLayoutSegment CreateInitialSegment(
+        ProjectionRegion region, FirmwareMapGeometry? map, ByteRange range, string addressSpaceId,
+        ImageInitialization initialization, string? referenceSlotId, ContentSourceProjection contentSources,
+        string? retainedCompanionSlotId = null)
     {
-        string? referenceSlotId = GetAdmittedReferenceSlot(
-            initialization,
-            slotsBySpace,
-            statesById);
-        bool referenceAdmitted = referenceSlotId is not null;
-
-        return
-        [
-            .. primaryRegions.Select(region =>
-                CreateSegment(
-                    region,
-                    map,
-                    region.Range,
-                    addressSpaceId,
-                    InitialDisposition(region, initialization.Kind, referenceAdmitted),
-                    referenceAdmitted ? initialization.ReferenceSpaceId : null,
-                    referenceSlotId,
-                    contributingOperations: [],
-                    diagnosticSeverity: MemoryDiagnosticSeverity.None,
-                    selection: MemorySelectionState.NotSelected,
-                    processorEffect: MemoryProcessorEffect.None,
-                    contentSource: contentSources.Initial(region.Range),
-                    initializationFillByte: initialization.Kind == ImageInitializationKind.Blank ? initialization.FillByte : null)),
-        ];
+        return CreateSegment(region, map, range, addressSpaceId,
+            InitialDisposition(region, initialization.Kind, referenceSlotId is not null),
+            referenceSlotId is null ? null : initialization.ReferenceSpaceId, referenceSlotId, [],
+            MemoryDiagnosticSeverity.None, MemorySelectionState.NotSelected, MemoryProcessorEffect.None,
+            retainedCompanionSlotId, contentSources.Initial(range),
+            initialization.Kind == ImageInitializationKind.Blank ? initialization.FillByte : null);
     }
 
     private static MemoryLayoutSegment[] ApplyOperations(
         ProjectionRegion[] primaryRegions,
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         string addressSpaceId,
         CompiledComposition composition,
         Dictionary<string, string> slotsBySpace,
         Dictionary<string, AuthoringSlotState> statesById,
-        ContentSourceProjection contentSources)
+        ContentSourceProjection contentSources,
+        string? referenceSlotId)
     {
         CompositionPlan plan = composition.Plan;
         ProjectedOperation[] planned = ProjectOperations(composition);
@@ -469,10 +445,6 @@ public static partial class MemoryLayoutProjector
             slotsBySpace,
             statesById,
             composition.V2Details.CompositionKind);
-        string? referenceSlotId = GetAdmittedReferenceSlot(
-            plan.OutputInitialization,
-            slotsBySpace,
-            statesById);
         SortedSet<long> boundaries = [0, plan.OutputInitialization.Capacity];
         foreach (ProjectionRegion region in primaryRegions)
         {
@@ -482,7 +454,8 @@ public static partial class MemoryLayoutProjector
 
         foreach (ProjectedOperation operation in planned)
         {
-            foreach (ByteRange range in operation.Ranges)
+            foreach (ByteRange range in operation.Ranges.Concat(operation.Operation.ExclusiveMergeSlots
+                .Select(static slot => slot.DestinationRange)))
             {
                 _ = boundaries.Add(range.Start);
                 _ = boundaries.Add(range.EndExclusive);
@@ -503,44 +476,24 @@ public static partial class MemoryLayoutProjector
             ];
             if (contributors.Length == 0)
             {
-                segments.Add(
-                    CreateSegment(
-                        canonicalRegion,
-                        map,
-                        range,
-                        addressSpaceId,
-                        InitialDisposition(
-                            canonicalRegion,
-                            plan.OutputInitialization.Kind,
-                            referenceSlotId is not null),
-                        referenceSlotId is null
-                            ? null
-                            : plan.OutputInitialization.ReferenceSpaceId,
-                        referenceSlotId,
-                        contributingOperations: [],
-                        diagnosticSeverity: MemoryDiagnosticSeverity.None,
-                        selection: MemorySelectionState.NotSelected,
-                        processorEffect: MemoryProcessorEffect.None,
-                        retainedCompanionSlotId: referenceSlotId is not null &&
-                            retainedCompanionSlots.TryGetValue(
-                                canonicalRegion,
-                                out string? companionSlotId)
-                                ? companionSlotId
-                                : null,
-                        contentSource: contentSources.Initial(range),
-                        initializationFillByte: plan.OutputInitialization.Kind == ImageInitializationKind.Blank ? plan.OutputInitialization.FillByte : null));
+                segments.Add(CreateInitialSegment(canonicalRegion, map, range, addressSpaceId,
+                    plan.OutputInitialization, referenceSlotId, contentSources,
+                    referenceSlotId is null ? null : retainedCompanionSlots.GetValueOrDefault(canonicalRegion)));
                 continue;
             }
 
             CompositionOperation dominant = contributors.LastOrDefault(
-                static operation => operation.SourceSpaceId is not null) ?? contributors[^1];
-            string? sourceSlotId = dominant.SourceSpaceId is not null &&
-                slotsBySpace.TryGetValue(dominant.SourceSpaceId, out string? boundSlot)
+                static operation => operation.SourceSpaceId is not null ||
+                    operation.Kind == CompositionOperationKind.ExclusiveMerge) ?? contributors[^1];
+            MemoryLayoutContentSource? contentSource = contentSources.After(range);
+            string? sourceSpaceId = dominant.Kind == CompositionOperationKind.ExclusiveMerge
+                ? contentSource?.SourceSpaceId : dominant.SourceSpaceId;
+            string? sourceSlotId = sourceSpaceId is not null &&
+                slotsBySpace.TryGetValue(sourceSpaceId, out string? boundSlot)
                     ? boundSlot
                     : null;
-            MemoryLayoutContentSource? contentSource = contentSources.After(range);
             if (dominant.SourceSpaceId is not null &&
-                composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext)
+                composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null })
             {
                 sourceSlotId ??= contentSource?.SourceSlotId;
             }
@@ -559,7 +512,7 @@ public static partial class MemoryLayoutProjector
                     composition.V2Details.CompositionKind == CompositionKind.Merge
                         ? MemoryWorkflowDisposition.WillWrite
                         : MemoryWorkflowDisposition.WillReplace,
-                    dominant.SourceSpaceId,
+                    sourceSpaceId,
                     sourceSlotId,
                     contributors,
                     severity,
@@ -621,7 +574,7 @@ public static partial class MemoryLayoutProjector
 
     private static MemoryLayoutSegment CreateSegment(
         ProjectionRegion canonicalRegion,
-        FirmwareImageMap? map,
+        FirmwareMapGeometry? map,
         ByteRange range,
         string addressSpaceId,
         MemoryWorkflowDisposition disposition,
@@ -637,65 +590,16 @@ public static partial class MemoryLayoutProjector
     {
         string segmentId = FormattableString.Invariant(
             $"{canonicalRegion.RegionId}:{range.Start:x}-{range.EndExclusive:x}");
-        return canonicalRegion.CanonicalRegion is { } physicalRegion
-            ? MemoryLayoutSegment.Create(
-                segmentId,
-                addressSpaceId,
-                range,
-                physicalRegion,
-                canonicalRegion.ContentRole,
-                disposition,
-                MemoryEndpointIdentity.NotApplicable,
-                MemoryBankIdentity.NotApplicable,
-                processorEffect,
-                diagnosticSeverity,
-                MemoryObservedChange.NotObserved,
-                selection,
-                MemoryFocusState.NotFocused,
-                sourceSpaceId,
-                sourceSlotId,
-                contributingOperations,
-                [],
-                ResolveLogicalCoverageGroupId(
-                    map,
-                    range,
-                    sourceSlotId,
-                    segmentId,
-                    retainedCompanionSlotId,
-                    canonicalRegion.BankRegion),
-                canonicalRegion.RegionGroup,
-                canonicalRegion.CtrlRamRegionRole,
-                contentSource,
-                canonicalRegion.BankRegion,
-                initializationFillByte)
-            : MemoryLayoutSegment.CreateLogical(
-                segmentId,
-                addressSpaceId,
-                range,
-                canonicalRegion.RegionId,
-                canonicalRegion.ContentRole,
-                disposition,
-                MemoryEndpointIdentity.NotApplicable,
-                MemoryBankIdentity.NotApplicable,
-                processorEffect,
-                diagnosticSeverity,
-                MemoryObservedChange.NotObserved,
-                selection,
-                MemoryFocusState.NotFocused,
-                sourceSpaceId,
-                sourceSlotId,
-                contributingOperations,
-                [],
-                ResolveLogicalCoverageGroupId(
-                    null,
-                    range,
-                    sourceSlotId,
-                    segmentId,
-                    retainedCompanionSlotId),
-                canonicalRegion.RegionGroup,
-                canonicalRegion.CtrlRamRegionRole,
-                contentSource,
-                initializationFillByte);
+        string groupId = ResolveLogicalCoverageGroupId(
+            canonicalRegion.CanonicalRegion is null ? null : map, range, sourceSlotId, segmentId,
+            retainedCompanionSlotId, canonicalRegion.BankRegion);
+        return new MemoryLayoutSegment(segmentId, addressSpaceId, range, canonicalRegion.RegionId,
+            canonicalRegion.CanonicalRegion, canonicalRegion.ContentRole, disposition,
+            MemoryEndpointIdentity.NotApplicable, MemoryBankIdentity.NotApplicable,
+            processorEffect, diagnosticSeverity, MemoryObservedChange.NotObserved, selection,
+            MemoryFocusState.NotFocused, sourceSpaceId, sourceSlotId, contributingOperations, [], groupId,
+            canonicalRegion.RegionGroup, canonicalRegion.CtrlRamRegionRole, contentSource,
+            canonicalRegion.BankRegion, initializationFillByte);
     }
 
     private static MemoryContentRole ClassifyContent(FirmwareRegion region)

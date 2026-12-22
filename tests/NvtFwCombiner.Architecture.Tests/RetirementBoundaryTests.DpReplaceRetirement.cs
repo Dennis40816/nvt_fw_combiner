@@ -30,9 +30,6 @@ public sealed partial class RetirementBoundaryTests
             Assert.DoesNotContain(retired, production, StringComparison.Ordinal);
         }
         Assert.Equal(1, CountOccurrences(production, "profile.v2.plan.retired-experience"));
-        string compiler = ReadText("src/NvtFwCombiner.Profiles/V2/V2CompositionPlanCompiler.ContractLowering.cs");
-        Assert.Contains("ExperienceIds.DpReplace", compiler, StringComparison.Ordinal);
-        Assert.Contains("profile.v2.plan.retired-experience", compiler, StringComparison.Ordinal);
         Assert.Contains("CompositionEngine", ReadText("src/NvtFwCombiner.Application/Composition/CompositionRunService.ExternalProcessors.cs"), StringComparison.Ordinal);
     }
 

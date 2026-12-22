@@ -203,9 +203,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
 
     private void NotifyActiveRunContextChanged()
     {
-        OnPropertyChanged(nameof(DisplayedDeviceIc));
-        OnPropertyChanged(nameof(DisplayedDeviceNumber));
-        OnPropertyChanged(nameof(DisplayedDeviceContextRefreshSummary));
+        NotifyDisplayedDeviceChanged();
         OnPropertyChanged(nameof(ActiveRunIc));
         OnPropertyChanged(nameof(ActiveRunNumber));
         OnPropertyChanged(nameof(ActiveRunMode));
@@ -230,6 +228,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         CompositionRunProgressFeed? progress = null;
         Task progressObservation = Task.CompletedTask;
         CompositionRunResult? completedResult = null;
+        SelectedFileChangeAttempt? selectedInputs = build ? _stateBindings.SelectedFileChanges?.Invoke().Capture(context) : null;
         try
         {
             progress = new CompositionRunProgressFeed();
@@ -260,14 +259,14 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         catch (CompositionPreRunRefusalException exception)
         {
             string action = build ? "Build" : "Preview";
+            // Clear first: clearing resets the run result, and the refusal must stay visible.
+            if (CanPublish(attempt) && _stateBindings.SelectedFileChanges is { } selectedFileChanges)
+            {
+                await selectedFileChanges().ApplyAsync(selectedInputs, exception.Issues, () => CanPublish(attempt));
+            }
             if (CanPublish(attempt))
             {
-                context.Owner.Publish(new UiRunResultViewModel(
-                    $"{action} blocked",
-                    exception.Message,
-                    "No output",
-                    succeeded: false), context);
-                OnPropertyChanged(nameof(LastRunResult));
+                PublishNoOutput(context, $"{action} blocked", exception.Message);
             }
         }
         catch (Exception exception) when (
@@ -285,12 +284,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             string action = build ? "Build" : "Preview";
             if (CanPublish(attempt))
             {
-                context.Owner.Publish(new UiRunResultViewModel(
-                    $"{action} failed",
-                    exception.Message,
-                    "No output",
-                    succeeded: false), context);
-                OnPropertyChanged(nameof(LastRunResult));
+                PublishNoOutput(context, $"{action} failed", exception.Message);
                 loadErrorReport(action, exception.Message);
                 if (build)
                 {
@@ -350,7 +344,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
 
     /// <summary>
     /// Keeps the committed output receipt and the latest-output shortcut visible when its report cannot be
-    /// delivered, without opening the Build Completed modal.
+    /// delivered, without showing the Build completion notice.
     /// </summary>
     private void PublishCommittedResultWithoutReport(
         CompositionRunContext context,
@@ -359,73 +353,13 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         string reportFailure)
     {
         ShellTextResources text = _stateBindings.Text();
-        context.Owner.Publish(new UiRunResultViewModel(
+        PublishRunResult(context.Owner, new(
             text.CommittedOutputReportUnavailableTitle,
             text.FormatCommittedOutputReportUnavailableDetail(result.OutputSize, result.OutputSha256, reportFailure),
             committedOutputId,
             succeeded: false), context);
-        OnPropertyChanged(nameof(LastRunResult));
         _stateBindings.RetainLatestCommittedOutput(committedOutputId);
         CompositionProgress.MarkReportUnavailable();
-    }
-
-    internal async Task ShowDiagnosticPreviewAsync(CompositionRunContext context, CompositionRunReport report)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-        GeneralReplaceDiagnosticPreviewSummary diagnostic = report.DiagnosticPreview ??
-            throw new ArgumentException(
-                "A plan-only Preview requires its typed diagnostic marker.",
-                nameof(report));
-        RunAttempt? attempt = BeginRun(context, build: false);
-        if (attempt is null)
-        {
-            return;
-        }
-        CancellationTokenSource cancellationSource = attempt.Cancellation;
-        try
-        {
-            await Task.Yield();
-            ReportPresentationViewModel reports = _stateBindings.Reports();
-            long projectionGeneration = reports.BeginReportProjection();
-            Task<string> reportJsonTask = Task.Run(
-                () => CompositionRunReportJson.SerializeDiagnosticPreview(report),
-                cancellationSource.Token);
-            Task<ReportReviewViewModel> projectionTask = reports.ProjectReportAsync(
-                report,
-                suppressOutput: true,
-                "preview report",
-                null,
-                cancellationSource.Token,
-                materializationErrorsAsReport: false,
-                inspectionSnapshot: null);
-            await Task.WhenAll(reportJsonTask, projectionTask);
-            string reportJson = await reportJsonTask;
-            ReportReviewViewModel projected = await projectionTask;
-            cancellationSource.Token.ThrowIfCancellationRequested();
-            if (!CanPublish(attempt))
-            {
-                return;
-            }
-            context.Owner.Publish(new UiRunResultViewModel(
-                "Preview blocked",
-                diagnostic.Message,
-                "No output",
-                succeeded: false), context);
-            OnPropertyChanged(nameof(LastRunResult));
-            if (reports.IsCurrentReportProjection(projectionGeneration))
-            {
-                reports.PublishGeneratedReport(
-                    projected,
-                    reportJson,
-                    "Preview",
-                    show: false);
-                CompositionProgress.MarkReportReady(true);
-            }
-        }
-        finally
-        {
-            CompleteRun(attempt);
-        }
     }
 
     internal void ShowActionReadiness(
@@ -439,12 +373,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         CapabilityActionBlocker? blocker = build
             ? readiness.Build.PrimaryBlocker
             : readiness.Preview.PrimaryBlocker;
-        context.Owner.Publish(new UiRunResultViewModel(
-            $"{action} blocked",
-            blocker?.Message ?? $"{action} is unavailable.",
-            "No output",
-            succeeded: false), context);
-        OnPropertyChanged(nameof(LastRunResult));
+        PublishNoOutput(context, $"{action} blocked", blocker?.Message ?? $"{action} is unavailable.");
     }
 
     /// <summary>Projects one completed run off-dispatcher and publishes it only while its generation is current.</summary>
@@ -504,14 +433,13 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             : result.Succeeded
             ? $"{result.ProfileId} / {result.OutputSize} bytes / {_stateBindings.Text().RunResultReportReadyLabel}"
             : report.Issues.Count == 0 ? result.OutcomeStatus : report.Issues[0].Detail;
-        context.Owner.Publish(new UiRunResultViewModel(
+        PublishRunResult(context.Owner, new(
             result.Succeeded
                 ? deliveryComplete ? $"{action} succeeded" : $"{action} partially delivered"
                 : $"{action} blocked",
             detail,
             result.Succeeded ? result.CommittedOutputId ?? result.OutputFileName : "No output",
             deliveryComplete), context);
-        OnPropertyChanged(nameof(LastRunResult));
         if (publishReport)
         {
             _stateBindings.Reports().PublishGeneratedReport(
@@ -521,7 +449,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
                 show: build && (!deliveryComplete || string.IsNullOrWhiteSpace(result.CommittedOutputId)));
         }
 
-        // A report-publication failure reaches the committed-output fallback before any success modal opens.
+        // A report-publication failure reaches the committed-output fallback before any completion toast is shown.
         _ = _stateBindings.TryShowBuildCompleted(result, build);
     }
 
@@ -541,40 +469,37 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
 
     private void CompositionProgress_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CompositionRunProgressViewModel.HasTypedProgress))
+        string? property = e.PropertyName switch
         {
-            OnPropertyChanged(nameof(HasTypedRunProgress));
-        }
-
-        if (e.PropertyName == nameof(CompositionRunProgressViewModel.AccessibleStatus))
+            nameof(CompositionProgress.HasTypedProgress) => nameof(HasTypedRunProgress),
+            nameof(CompositionProgress.AccessibleStatus) => nameof(RunProgressStatusLabel),
+            nameof(CompositionProgress.CurrentStepLabel) => nameof(RunProgressDisplayLabel),
+            nameof(CompositionProgress.ShouldAnimateActiveStep) => nameof(ShouldAnimateRunProgress),
+            _ => null,
+        };
+        if (property is not null)
         {
-            OnPropertyChanged(nameof(RunProgressStatusLabel));
-        }
-
-        if (e.PropertyName == nameof(CompositionRunProgressViewModel.CurrentStepLabel))
-        {
-            OnPropertyChanged(nameof(RunProgressDisplayLabel));
-        }
-
-        if (e.PropertyName == nameof(CompositionRunProgressViewModel.ShouldAnimateActiveStep))
-        {
-            OnPropertyChanged(nameof(ShouldAnimateRunProgress));
+            OnPropertyChanged(property);
         }
     }
 
     internal void ResetRunResultForContextChange(CompositionRunContext context)
     {
-        context.Owner.Publish(new UiRunResultViewModel(
+        PublishRunResult(context.Owner, new(
             "Context changed",
             $"{context.Ic} / {context.Number}: run Build to validate the latest context.",
             "No output",
             succeeded: false));
-        OnPropertyChanged(nameof(LastRunResult));
     }
 
-    internal void PublishRunResult(WorkflowRunState owner, UiRunResultViewModel result)
+    private void PublishNoOutput(CompositionRunContext context, string title, string detail)
     {
-        owner.Publish(result);
+        PublishRunResult(context.Owner, new(title, detail, "No output", succeeded: false), context);
+    }
+
+    internal void PublishRunResult(WorkflowRunState owner, UiRunResultViewModel result, CompositionRunContext? completedContext = null)
+    {
+        owner.Publish(result, completedContext);
         OnPropertyChanged(nameof(LastRunResult));
     }
 
@@ -588,13 +513,17 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
 
         OnPropertyChanged(nameof(LastRunResult));
         OnPropertyChanged(nameof(RunProgressAccessibleLabel));
-        OnPropertyChanged(nameof(RunProgressStatusLabel));
-        OnPropertyChanged(nameof(RunProgressDisplayLabel));
+        NotifyProgressLabelsChanged();
     }
 
     internal void NotifyContextChanged()
     {
         OnPropertyChanged(nameof(LastRunResult));
+        NotifyDisplayedDeviceChanged();
+    }
+
+    private void NotifyDisplayedDeviceChanged()
+    {
         OnPropertyChanged(nameof(DisplayedDeviceIc));
         OnPropertyChanged(nameof(DisplayedDeviceNumber));
         OnPropertyChanged(nameof(DisplayedDeviceContextRefreshSummary));
@@ -609,8 +538,13 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsRunInProgress));
         OnPropertyChanged(nameof(HasTypedRunProgress));
+        NotifyProgressLabelsChanged();
+        NotifyReducedMotionChanged();
+    }
+
+    private void NotifyProgressLabelsChanged()
+    {
         OnPropertyChanged(nameof(RunProgressStatusLabel));
         OnPropertyChanged(nameof(RunProgressDisplayLabel));
-        OnPropertyChanged(nameof(ShouldAnimateRunProgress));
     }
 }

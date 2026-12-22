@@ -48,7 +48,7 @@
     "embeddedSchemaBundleSha256": { "$ref": "#/$defs/sha256" },
     "files": {
       "type": "array",
-      "minItems": 7,
+      "minItems": 6,
       "items": { "$ref": "#/$defs/file" },
       "allOf": [
         { "contains": { "properties": { "path": { "const": "NvtFwCombiner.exe" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
@@ -56,8 +56,7 @@
         { "contains": { "properties": { "path": { "const": "THIRD-PARTY-NOTICES.txt" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
         { "contains": { "properties": { "path": { "const": "LICENSE.txt" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
         { "contains": { "properties": { "path": { "const": "README.txt" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
-        { "contains": { "properties": { "path": { "const": "docs/contracts/canonical-capability-policy-v1.json" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 },
-        { "contains": { "properties": { "role": { "const": "builtInProfile" } }, "required": ["role"] }, "minContains": 1 }
+        { "contains": { "properties": { "path": { "const": "docs/contracts/canonical-capability-policy-v1.json" } }, "required": ["path"] }, "minContains": 1, "maxContains": 1 }
       ]
     },
     "sbomAsset": { "$ref": "#/$defs/fileName" },
@@ -212,6 +211,7 @@
             { "properties": { "path": { "const": "NvtFwCombiner.exe" }, "role": { "const": "application" } }, "required": ["path", "role"] },
             { "properties": { "path": { "const": "THIRD-PARTY-NOTICES.txt" }, "role": { "const": "notices" } }, "required": ["path", "role"] },
             { "properties": { "path": { "const": "LICENSE.txt" }, "role": { "const": "license" } }, "required": ["path", "role"] },
+            { "properties": { "path": { "const": "licenses/Nvt.Core/LICENSE" }, "role": { "const": "license" } }, "required": ["path", "role"] },
             { "properties": { "path": { "const": "README.txt" }, "role": { "const": "readme" } }, "required": ["path", "role"] },
             {
               "properties": {

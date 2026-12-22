@@ -1,8 +1,10 @@
 using System.Globalization;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Composition;
@@ -19,34 +21,10 @@ internal sealed record ProcessorLeaseAdmission(
 
 /// <summary>
 /// Executes one exact accepted authoring session through the shared composition
-/// service without reopening an operator-selected input path.
+/// service using immutable accepted bytes after any required Build-start identity check.
 /// </summary>
-internal static class AcceptedSessionCompositionExecution
+internal static partial class AcceptedSessionCompositionExecution
 {
-    /// <summary>
-    /// Admits one accepted run at a single point before any destination is prepared (ADR 0072,
-    /// 2026-09-26 amendment). It captures the immutable inputs, requires the catalog to still publish
-    /// the accepted compilation and, for a processor-backed run, requires the lease acquired for this
-    /// admission to be the current runtime its readiness checked. The admitted run carries the inputs
-    /// and the processor; execution uses only them and reads neither the live catalog nor a new lease.
-    /// </summary>
-    internal static AcceptedSessionExecutionInputs Admit(
-        ICanonicalCapabilityQuery capabilities,
-        ActiveSessionSnapshot acceptedSession,
-        ResolvedCapability acceptedCapability,
-        IReadOnlyList<InputArtifactBinding> bindings,
-        IReadOnlyDictionary<string, byte[]> acceptedArtifacts,
-        ProcessorLeaseAdmission? processorLease)
-    {
-        return AcceptedSessionExecutionInputs.Create(
-            capabilities,
-            acceptedSession,
-            acceptedCapability,
-            bindings,
-            acceptedArtifacts,
-            processorLease);
-    }
-
     internal static async ValueTask<CompositionRunResult> ExecuteAsync(
         AcceptedSessionExecutionInputs inputs,
         string runId,
@@ -61,10 +39,18 @@ internal static class AcceptedSessionCompositionExecution
         IReadOnlyList<CompositionIssue>? advisoryIssues,
         GeneralAuthoringAdmissionSummary? generalAdmission,
         GeneralMappingDraftState? acceptedGeneralMappingDraft,
-        CompositionExecutionBundleDelivery? bundleDelivery,
+        CompositionOutputBundleIntent? bundleDelivery,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken,
-        AbMergeFormatRunSummary? abMergeFormat = null)
+        AbMergeFormatRunSummary? abMergeFormat = null,
+        CompositionOutputBundleCommitArtifact? intermediate = null,
+        DateTimeOffset? namingInstant = null,
+        VendorFooterDefinition? footer = null,
+        UserScriptRunPreparationRequest? scriptRequest = null,
+        IUserScriptRunPreparation? scriptPreparation = null,
+        IUserScriptHost? scriptHost = null,
+        IUserScriptLibrary? scriptLibrary = null,
+        Func<long, long, CancellationToken, ValueTask<bool>>? confirmScriptOutputLengthAsync = null)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
@@ -72,7 +58,7 @@ internal static class AcceptedSessionCompositionExecution
         ArgumentNullException.ThrowIfNull(progress);
         AcceptedOutputNamingPublication? outputNaming =
             AcceptedOutputNamingInspection.TryAcceptForCompiledRenderer(inputs.Session);
-        var request = new CompositionRunRequest(
+        CompositionRunRequest request = new(
             runId,
             inputs.Capability.CompiledComposition,
             inputs.Bindings,
@@ -84,22 +70,55 @@ internal static class AcceptedSessionCompositionExecution
             generalAdmission: generalAdmission,
             outputNamingInspection: outputNaming?.Inspection,
             outputNamingAdmission: outputNaming?.Admission,
-            resolvedCapability: inputs.Capability)
+            resolvedCapability: inputs.Capability,
+            userScriptRequest: scriptRequest)
         {
             PreparedOutputName = bundleDelivery?.PreparedOutputName,
             BundleDelivery = bundleDelivery,
+            PreparedIntermediate = intermediate,
+            NamingInstant = namingInstant,
             AcceptedGeneralMappingDraft = acceptedGeneralMappingDraft,
             AbMergeFormat = abMergeFormat,
+            ConfirmScriptOutputLengthAsync = confirmScriptOutputLengthAsync,
+            IssueSnapshotIdentity = new CompositionIssueSnapshotIdentity(
+                inputs.Session.WorkflowId, inputs.Session.SelectedRouteId,
+                inputs.Session.AuthoringRevision, inputs.Session.ResolutionToken,
+                build ? CompositionIssueStage.Build : CompositionIssueStage.Preview, runId),
         };
+        if (footer is not null)
+        {
+            request = request.WithVendorFooter(footer);
+        }
         var service = new CompositionRunService(
             inputs.Reader,
             clock,
             outputWriter,
             inputs.Processor,
-            deliveryWriter);
+            deliveryWriter, scriptPreparation, scriptHost, scriptLibrary);
         return await service
             .PreviewOrBuildAsync(request, build, progress, cancellationToken)
             .ConfigureAwait(false);
+    }
+    internal static CompositionRunRequest BindVendorFooter(CompositionRunRequest request, string compilationRoute,
+        VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
+    {
+        return string.IsNullOrEmpty(compilationRoute)
+            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.host-admission-required",
+                "A vendor footer requires an admitted IC composition.")])
+            : (request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
+            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute)
+            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
+                "The admitted compilation, capability and naming must identify the same route.")])
+            : request.WithVendorFooter(ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler));
+    }
+
+    internal static VendorFooterDefinition ResolveVendorFooter(string routeId, CompiledComposition composition,
+        VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
+    {
+        (VendorFooterDefinition? footer, CompositionIssue? issue) = compiler is null
+            ? (null, new CompositionIssue("rule.vendor-footer.host-admission-required", "A vendor footer requires an admitted IC composition."))
+            : compiler.ResolveVendorFooter(routeId, composition, intent);
+        return footer ?? throw new CompositionPreRunRefusalException([issue!]);
     }
 }
 
@@ -109,7 +128,7 @@ internal static class AcceptedSessionCompositionExecution
 /// </summary>
 internal sealed class AcceptedSessionExecutionInputs
 {
-    private static readonly StringComparer ArtifactLocatorComparer = OperatingSystem.IsWindows()
+    internal static readonly StringComparer ArtifactLocatorComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase
         : StringComparer.Ordinal;
 
@@ -145,119 +164,33 @@ internal sealed class AcceptedSessionExecutionInputs
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession)
     {
-        return CreateBindings(
-            compiledComposition,
-            acceptedSession,
-            status => status.SelectedPathHint ?? throw new InvalidOperationException(
-                $"Input slot '{status.SlotId}' has no accepted selected path."));
-    }
-
-    internal static (
-        InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateBindings(
-        CompiledComposition compiledComposition,
-        ActiveSessionSnapshot acceptedSession,
-        Func<AuthoringInputSlotStatus, string> resolveSelectedPath)
-    {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ArgumentNullException.ThrowIfNull(resolveSelectedPath);
-        var statuses = acceptedSession
-            .InputSlotStatuses
-            .Where(static status => status.AcceptedByteArray is not null)
+        Dictionary<string, AuthoringInputSlotStatus> statuses = acceptedSession.InputSlotStatuses
             .ToDictionary(static status => status.AddressSpaceId, StringComparer.Ordinal);
-        if (!acceptedSession.HasCurrentInputInspection ||
-            compiledComposition.Plan.RequiredInputAddressSpaceIds.Any(
-                addressSpaceId => !CompositionRunService.IsPrivateBankReference(compiledComposition, addressSpaceId) && !statuses.ContainsKey(addressSpaceId)))
-        {
-            throw new InvalidOperationException(
-                "Execution requires one current immutable inspection publication for every required input.");
-        }
-
-        (InputArtifactBinding Binding, byte[] Bytes)[] accepted =
-        [
-            .. compiledComposition.Plan.RequiredInputAddressSpaceIds
-                .Where(addressSpaceId => !CompositionRunService.IsPrivateBankReference(compiledComposition, addressSpaceId))
-                .Order(StringComparer.Ordinal)
-                .Select(addressSpaceId =>
-                {
-                    AuthoringInputSlotStatus status = statuses[addressSpaceId];
-                    return (
-                        CreateBinding(
-                            compiledComposition,
-                            addressSpaceId,
-                            resolveSelectedPath(status),
-                            acceptedSession,
-                            status.SlotId),
-                        status.AcceptedByteArray!);
-                }),
-        ];
-        Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
-        Dictionary<string, FileStamp> stamps = new(ArtifactLocatorComparer);
-        foreach ((InputArtifactBinding binding, byte[] bytes) in accepted)
-        {
-            AddAcceptedArtifact(artifacts, stamps, binding, bytes);
-        }
-
-        return (
-            [.. accepted.Select(static input => input.Binding)],
-            artifacts);
-    }
-
-    internal static (
-        InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateGeneralBindings(
-        CompiledComposition compiledComposition,
-        ActiveSessionSnapshot acceptedSession,
-        IEnumerable<InputArtifactBinding> plannedBindings,
-        IReadOnlyDictionary<string, ReadOnlyMemory<byte>>? virtualArtifacts = null)
-    {
-        ArgumentNullException.ThrowIfNull(compiledComposition);
-        ArgumentNullException.ThrowIfNull(acceptedSession);
-        ArgumentNullException.ThrowIfNull(plannedBindings);
         List<InputArtifactBinding> bindings = [];
         Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
         Dictionary<string, FileStamp> stamps = new(ArtifactLocatorComparer);
-        foreach (InputArtifactBinding planned in plannedBindings)
+        // A Dummy intermediate consumes the same captures under its own input contract.
+        bool sameCompilation = ReferenceEquals(acceptedSession.ExactCapability?.CompiledComposition, compiledComposition);
+        foreach (string id in compiledComposition.Plan.RequiredInputAddressSpaceIds.Order(StringComparer.Ordinal))
         {
-            if (virtualArtifacts?.TryGetValue(
-                    planned.ArtifactId,
-                    out ReadOnlyMemory<byte> virtualBytes) == true)
+            if (CompositionRunService.IsPrivateBankReference(compiledComposition, id))
             {
-                bindings.Add(CreateCompiledBinding(
-                    compiledComposition,
-                    planned.AddressSpaceId,
-                    planned.ArtifactId));
-                artifacts.Add(planned.ArtifactId, virtualBytes.ToArray());
-                stamps.Add(planned.ArtifactId, FileStamp.FromBytes(virtualBytes.Span));
                 continue;
             }
 
-            AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.DefinitionId, planned.BindingId)) ??
-                throw new InvalidOperationException(
-                    $"The accepted session does not contain General input '{planned.BindingId}'.");
-            bool pathMatches = slot.SelectedPath is { } selectedPath &&
-                ArtifactLocatorComparer.Equals(
-                    Path.GetFullPath(selectedPath),
-                    Path.GetFullPath(planned.ArtifactId));
-            if (!pathMatches ||
-                slot.FileStamp is not { } acceptedStamp ||
-                (planned.AcceptedContentStamp is { } plannedStamp &&
-                 plannedStamp != acceptedStamp) ||
-                slot.AcceptedByteArray is null)
+            if (!statuses.TryGetValue(id, out AuthoringInputSlotStatus? status) ||
+                status.AcceptedByteArray is not { } bytes || status.SelectedPathHint is not { } path || status.FileStamp is not { } stamp)
             {
                 throw new InvalidOperationException(
-                    $"General input '{planned.BindingId}' has no current immutable accepted bytes.");
+                    "Execution requires one current immutable inspection publication for every required input.");
             }
 
-            bindings.Add(CreateCompiledBinding(
-                compiledComposition,
-                planned.AddressSpaceId,
-                planned.ArtifactId,
-                acceptedContentStamp: acceptedStamp));
-
-            AddAcceptedArtifact(artifacts, stamps, bindings[^1], slot.AcceptedByteArray);
+            InputArtifactBinding binding = CreateCompiledBinding(
+                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null);
+            AddAcceptedArtifact(artifacts, stamps, binding, bytes);
+            bindings.Add(binding);
         }
 
         return ([.. bindings], artifacts);
@@ -265,65 +198,52 @@ internal sealed class AcceptedSessionExecutionInputs
 
     internal static (
         InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateGeneralReplaceBindings(
+        IReadOnlyDictionary<string, byte[]> Artifacts) CreateGeneralBindings(
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession,
-        IEnumerable<InputArtifactBinding> plannedBindings,
-        IReadOnlyDictionary<string, ReadOnlyMemory<byte>> virtualArtifacts,
-        string referenceAddressSpaceId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(referenceAddressSpaceId);
-        (InputArtifactBinding[] mappings, IReadOnlyDictionary<string, byte[]> accepted) =
-            CreateGeneralBindings(
-                compiledComposition,
-                acceptedSession,
-                plannedBindings,
-                virtualArtifacts);
-        AuthoringSlotState reference = acceptedSession.Slots.SingleOrDefault(candidate =>
-            StringComparer.Ordinal.Equals(candidate.DefinitionId, referenceAddressSpaceId)) ??
-            throw new InvalidOperationException(
-                $"The accepted session does not contain reference input '{referenceAddressSpaceId}'.");
-        string selectedPath = reference.SelectedPath ??
-            throw new InvalidOperationException(
-                "The accepted General Replace reference has no selected path identity.");
-        byte[] referenceBytes = reference.AcceptedByteArray ??
-            throw new InvalidOperationException(
-                "The accepted General Replace reference has no immutable bytes.");
-        InputArtifactBinding referenceBinding = CreateBinding(
-            compiledComposition,
-            referenceAddressSpaceId,
-            selectedPath,
-            acceptedSession,
-            referenceAddressSpaceId);
-        Dictionary<string, byte[]> artifacts = new(accepted, ArtifactLocatorComparer);
-        _ = artifacts.TryAdd(referenceBinding.ArtifactId, referenceBytes) ||
-            artifacts[referenceBinding.ArtifactId].AsSpan().SequenceEqual(referenceBytes)
-                ? true
-                : throw new InvalidOperationException(
-                    "The accepted General Replace reference conflicts with another accepted artifact.");
-
-        return ([referenceBinding, .. mappings], artifacts);
-    }
-
-    internal static string ResolveReferenceImageAddressSpaceId(
-        CompiledComposition compiledComposition)
+        IEnumerable<InputArtifactBinding> plannedBindings)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
-        V2CompiledCompositionDetails details = compiledComposition.V2Details;
-        string[] referenceSlots =
-        [
-            .. details.InputContract.Slots
-                .Where(static slot =>
-                    slot.ArtifactClass == CompiledInputArtifactClass.ReferenceImage)
-                .Select(static slot => slot.SlotId),
-        ];
-        return referenceSlots.Length == 1
-            ? details.InputContract.SpaceBindings.Single(binding =>
-                StringComparer.Ordinal.Equals(
-                    binding.SlotId,
-                    referenceSlots[0])).AddressSpaceId
-            : throw new InvalidOperationException(
-                "General Replace execution requires one compiled reference-image input.");
+        ArgumentNullException.ThrowIfNull(acceptedSession);
+        ArgumentNullException.ThrowIfNull(plannedBindings);
+        GeneralMappingDraftState draft = acceptedSession.DraftState switch
+        {
+            GeneralMergeDraftState merge => merge.Mappings,
+            _ => throw new InvalidOperationException("The accepted General session has no typed mapping draft."),
+        };
+        List<InputArtifactBinding> bindings = [];
+        Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
+        foreach (InputArtifactBinding planned in plannedBindings)
+        {
+            AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
+                StringComparer.Ordinal.Equals(candidate.DefinitionId, planned.BindingId)) ??
+                throw new InvalidOperationException(
+                    $"The accepted session does not contain General input '{planned.BindingId}'.");
+            GeneralMappingDraftRow row = draft.Rows.SingleOrDefault(candidate =>
+                StringComparer.Ordinal.Equals(candidate.MappingId, planned.BindingId)) ??
+                throw new InvalidOperationException(
+                    $"The accepted General draft does not contain file input '{planned.BindingId}'.");
+            InputArtifactBinding binding = CreateBinding(
+                compiledComposition,
+                planned.AddressSpaceId,
+                row.Source.Reference,
+                acceptedSession,
+                planned.BindingId);
+            if ((planned.AcceptedContentStamp is { } plannedStamp &&
+                 plannedStamp != binding.AcceptedContentStamp) ||
+                slot.AcceptedByteArray is null)
+            {
+                throw new InvalidOperationException(
+                    $"General input '{planned.BindingId}' has no current immutable accepted bytes.");
+            }
+
+            bindings.Add(binding);
+            // Mapping captures are independent. The run service checks every binding's
+            // accepted stamp against this one reader snapshot, including cache hits.
+            _ = artifacts.TryAdd(binding.ArtifactId, slot.AcceptedByteArray);
+        }
+
+        return ([.. bindings], artifacts);
     }
 
     internal static ResolvedCapability RequireCapability(
@@ -333,13 +253,15 @@ internal sealed class AcceptedSessionExecutionInputs
         AuthoringDerivedResultKind resultKind)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ResolvedCapability? capability = session.GetAcceptedCapability(resultKind);
+        ResolvedCapability? capability = resultKind == AuthoringDerivedResultKind.Inspection
+            ? session.CurrentInputCapability
+            : session.GetAcceptedCapability(resultKind);
         return capability is not null &&
+            capability.CompiledComposition.Eligibility != CompiledCompositionEligibility.InputInspectionOnly &&
             StringComparer.Ordinal.Equals(session.WorkflowId, workflowId) &&
             StringComparer.Ordinal.Equals(
                 capability.Identity.IcId,
-                NormalizeIcId(icId)) &&
-            (resultKind != AuthoringDerivedResultKind.Inspection || session.HasCurrentInputInspection)
+                IcIdentifier.Normalize(icId))
                 ? capability
                 : throw new InvalidOperationException(
                     "The run requires one exact current accepted authoring compilation.");
@@ -417,7 +339,8 @@ internal sealed class AcceptedSessionExecutionInputs
         CompiledComposition compiledComposition,
         string addressSpaceId,
         string artifactId,
-        FileStamp? acceptedContentStamp = null)
+        FileStamp? acceptedContentStamp = null,
+        AuthoringInputSlotStatus? inspected = null)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -442,7 +365,11 @@ internal sealed class AcceptedSessionExecutionInputs
                 artifactId,
                 originalFileName,
                 slot.ArtifactClass,
-                acceptedContentStamp);
+                acceptedContentStamp)
+            {
+                AcceptedInspection = inspected?.Inspection,
+                InspectedComposition = inspected is null ? null : compiledComposition,
+            };
     }
 
     internal static AcceptedSessionExecutionInputs Create(
@@ -460,30 +387,8 @@ internal sealed class AcceptedSessionExecutionInputs
         ArgumentNullException.ThrowIfNull(acceptedArtifacts);
         CompiledComposition composition = acceptedCapability.CompiledComposition;
 
-        // An invalid or self-contradictory request is an invariant failure and is checked first; the
-        // live catalog and the processor lease are checked only afterwards, together, at this one
-        // admission point (ADR 0072, 2026-09-26 amendment).
-        if (!ReferenceEquals(acceptedSession.ExactCapability, acceptedCapability))
-        {
-            throw new InvalidOperationException(
-                "Execution requires the session to retain the exact accepted capability.");
-        }
-
-        if (!StringComparer.Ordinal.Equals(
-                acceptedSession.CompilationFingerprint,
-                composition.CompilationFingerprint))
-        {
-            throw new InvalidOperationException(
-                "Execution requires the session to retain the exact compilation fingerprint.");
-        }
-
-        bool hasAcceptedPublication = ReferenceEquals(
-                acceptedSession.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection),
-                acceptedCapability) ||
-            ReferenceEquals(
-                acceptedSession.GetAcceptedCapability(AuthoringDerivedResultKind.Validation),
-                acceptedCapability);
-        if (!acceptedSession.ExecutionAdmitted || !hasAcceptedPublication)
+        // RequireCapability selected the workflow-specific publication before acquiring the lease.
+        if (!acceptedSession.ExecutionAdmitted)
         {
             throw new InvalidOperationException(
                 "Execution requires one current admitted inspection or validation publication.");
@@ -586,14 +491,5 @@ internal sealed class AcceptedSessionExecutionInputs
                         artifactId))
                 : ValueTask.FromResult<ReadOnlyMemory<byte>>(bytes);
         }
-    }
-
-    private static string NormalizeIcId(string icId)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        string trimmed = icId.Trim();
-        return trimmed.StartsWith("NT", StringComparison.OrdinalIgnoreCase)
-            ? $"NT{trimmed[2..]}"
-            : $"NT{trimmed}";
     }
 }

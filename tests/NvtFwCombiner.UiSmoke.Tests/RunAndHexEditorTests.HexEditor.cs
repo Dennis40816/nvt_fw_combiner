@@ -24,7 +24,7 @@ public sealed partial class RunAndHexEditorTests
 
         Assert.False(shell.HexEditorWorkspace.HasDocument);
         Assert.Contains(
-            RawBinaryEditorSession.MaximumDocumentLength.ToString(CultureInfo.InvariantCulture),
+            RawBinaryEditorSession.MaximumDocumentLength.ToString("N0", CultureInfo.InvariantCulture),
             shell.HexEditorWorkspace.EditorStatus,
             StringComparison.Ordinal);
     }
@@ -97,8 +97,8 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal(41, editor.TotalRowCount);
         Assert.Equal(29, editor.DocumentScrollMaximum);
         Assert.Equal(source[0], firstRow.Cells[0].ComparisonValue);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xFF], [firstRow.Cells[0].PrimaryValue], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x00], [firstRow.Cells[2].PrimaryValue], "firmware image");
+        Assert.Equal((byte)0xFF, firstRow.Cells[0].PrimaryValue);
+        Assert.Equal((byte)0x00, firstRow.Cells[2].PrimaryValue);
         Assert.False(firstRow.Cells[3].IsDataChanged);
         Assert.True(firstRow.Cells[3].IsStructuralChanged);
         Assert.True(firstRow.Cells[3].IsChanged);
@@ -110,9 +110,9 @@ public sealed partial class RunAndHexEditorTests
         await editor.SaveAsAsync(outputPath, TestContext.Current.CancellationToken);
 
         Assert.False(editor.IsSaveConfirmationOpen);
-        GoldenAssert.AssertEqualsGolden(source, GoldenFileIo.ReadAllBytes(sourcePath), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xFF], [GoldenFileIo.ReadAllBytes(outputPath)[0]], "firmware image");
-        Assert.Equal(source.Length + 1, new FileInfo(outputPath).Length);
+        Assert.Equal(source, File.ReadAllBytes(sourcePath));
+        byte[] expected = [0xFF, source[1], 0x00, .. source[2..]];
+        Assert.Equal(expected, File.ReadAllBytes(outputPath));
     }
 
     /// <summary>Keeps an invalid inline byte active so the user can correct or cancel it.</summary>
@@ -175,6 +175,11 @@ public sealed partial class RunAndHexEditorTests
         await editor.FindAsciiCommand.ExecuteAsync(null);
         Assert.Equal("0x000012", editor.SelectedByteAddress);
         Assert.Equal("2/2", editor.AsciiSearchResultLabel);
+
+        editor.SelectByte(0x14);
+        await editor.FindAsciiCommand.ExecuteAsync(null);
+        Assert.Equal("0x000007", editor.SelectedByteAddress);
+        Assert.Contains(shell.Text.HexEditorAsciiSearchWrappedLabel, editor.EditorStatus, StringComparison.Ordinal);
     }
 
     /// <summary>Labels a structural-edit reference row as mapped source data instead of a false same-address comparison.</summary>
@@ -196,7 +201,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.False(changedRow.Cells[2].IsDataChanged);
         Assert.True(changedRow.Cells[2].IsStructuralChanged);
         Assert.True(changedRow.Cells[2].IsChanged);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x54], [changedRow.Cells[4].PrimaryValue], "firmware image");
+        Assert.Equal((byte)0x54, changedRow.Cells[4].PrimaryValue);
         Assert.Null(changedRow.Cells[4].ComparisonValue);
         Assert.Equal("ABCT ", CreateComparisonAscii(changedRow));
     }
@@ -214,7 +219,7 @@ public sealed partial class RunAndHexEditorTests
         editor.RangeStartAddress = "0x000002";
         editor.RangeEndAddress = "0x000004";
         editor.RangeValue = "AA BB CC";
-        editor.ApplyOverwriteRangeCommand.Execute(null);
+        editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.Equal(1, editor.ChangedBlockCount);
         Assert.True(editor.HasChangedBlocks);
@@ -236,8 +241,8 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(editor.IsFillModeSelected);
         Assert.Equal(editor.Text.HexEditorFillModeLabel, editor.CurrentWriteModeLabel);
         Assert.Equal(editor.Text.HexEditorFillModeTooltip, editor.CurrentWriteModeTooltip);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xEE], [editor.ViewportSnapshot.Rows[0].Cells[6].PrimaryValue], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xEE], [editor.ViewportSnapshot.Rows[0].Cells[7].PrimaryValue], "firmware image");
+        Assert.Equal((byte)0xEE, editor.ViewportSnapshot.Rows[0].Cells[6].PrimaryValue);
+        Assert.Equal((byte)0xEE, editor.ViewportSnapshot.Rows[0].Cells[7].PrimaryValue);
     }
 
     /// <summary>Keeps a fragmented edit navigator bounded instead of projecting every changed block onto the dispatcher.</summary>
@@ -259,7 +264,7 @@ public sealed partial class RunAndHexEditorTests
             Enumerable.Range(0, documentLength).Select(static index => index % 2 == 0 ? "FF" : "00"));
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
         var stopwatch = Stopwatch.StartNew();
-        editor.ApplyOverwriteRangeCommand.Execute(null);
+        editor.ApplyRangeEditCommand.Execute(null);
         stopwatch.Stop();
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
 
@@ -324,20 +329,20 @@ public sealed partial class RunAndHexEditorTests
         Assert.Equal(editor.Text.HexEditorOverwriteGuidance, editor.EditGuidance);
         Assert.Equal(editor.Text.HexEditorOverwriteGuidance, editor.EditNotice);
         Assert.False(editor.HasEditFeedback);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xA5], [editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x20], [editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x30], [editor.ViewportSnapshot.Rows[0].Cells[2].PrimaryValue], "firmware image");
+        Assert.Equal((byte)0xA5, editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue);
+        Assert.Equal((byte)0x20, editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue);
+        Assert.Equal((byte)0x30, editor.ViewportSnapshot.Rows[0].Cells[2].PrimaryValue);
         Assert.Contains("In memory", editor.EditorStatus, StringComparison.Ordinal);
 
         editor.RangeValue = "AA BB CC DD";
         editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.True(editor.HasEditFeedback);
-        Assert.Equal(editor.Text.HexEditorInputExceedsRangeDetail, editor.EditFeedback);
-        Assert.Equal(editor.Text.HexEditorInputExceedsRangeDetail, editor.EditNotice);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xA5], [editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x20], [editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x30], [editor.ViewportSnapshot.Rows[0].Cells[2].PrimaryValue], "firmware image");
+        Assert.Equal(editor.Text.FormatInvariant(nameof(editor.Text.HexEditorInputExceedsRangeDetail), editor.RangeStartAddress, editor.RangeEndAddress), editor.EditFeedback);
+        Assert.Equal(editor.EditFeedback, editor.EditNotice);
+        Assert.Equal((byte)0xA5, editor.ViewportSnapshot.Rows[0].Cells[0].PrimaryValue);
+        Assert.Equal((byte)0x20, editor.ViewportSnapshot.Rows[0].Cells[1].PrimaryValue);
+        Assert.Equal((byte)0x30, editor.ViewportSnapshot.Rows[0].Cells[2].PrimaryValue);
 
         editor.IsFillModeSelected = true;
         Assert.Equal(editor.Text.HexEditorFillGuidance, editor.EditGuidance);
@@ -361,7 +366,7 @@ public sealed partial class RunAndHexEditorTests
             Assert.Single(editor.ChangedBlockPage.Items));
         Assert.Equal("0x000001", block.StartAddress);
         Assert.Equal("0x00003E", block.EndAddress);
-        Assert.Contains("Deleted 1 byte(s) at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
+        Assert.Contains("Deleted bytes: 1 at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
         Assert.False(block.HasDataChanges);
         Assert.True(block.HasStructuralChanges);
         Assert.False(editor.ViewportSnapshot.Rows[0].Cells[1].IsDataChanged);
@@ -406,10 +411,10 @@ public sealed partial class RunAndHexEditorTests
         editor.ConfirmInsertBytesCommand.Execute(null);
 
         Assert.False(editor.IsInsertBytesPromptOpen);
-        Assert.Equal("0x43 bytes", editor.WorkingLengthLabel);
+        Assert.Equal("0x43\u00a0bytes", editor.WorkingLengthLabel);
         HexEditorChangedBlockViewModel block = Assert.IsType<HexEditorChangedBlockViewModel>(
             Assert.Single(editor.ChangedBlockPage.Items));
-        Assert.Contains("Inserted 3 byte(s) at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
+        Assert.Contains("Inserted bytes: 3 at 0x000001", block.ReasonTooltip, StringComparison.Ordinal);
         IReadOnlyList<HexViewportCell> cells = [.. editor.ViewportSnapshot.Rows.SelectMany(row => row.Cells)];
         HexViewportCell start = Assert.Single(cells, cell => cell.IsStructuralBoundaryStart);
         HexViewportCell end = Assert.Single(cells, cell => cell.IsStructuralBoundaryEnd);
@@ -478,7 +483,7 @@ public sealed partial class RunAndHexEditorTests
         editor.RangeStartAddress = "0x000000";
         editor.RangeEndAddress = "0x000000";
         editor.RangeValue = "FF";
-        editor.ApplyOverwriteRangeCommand.Execute(null);
+        editor.ApplyRangeEditCommand.Execute(null);
 
         Assert.Equal(19, editor.VisibleRowCount);
         Assert.Equal(60, editor.DocumentScrollMaximum);

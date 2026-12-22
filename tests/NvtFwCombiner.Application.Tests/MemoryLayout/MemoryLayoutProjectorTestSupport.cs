@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.MemoryLayout;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -12,6 +13,61 @@ internal static class MemoryLayoutProjectorTestSupport
 {
     internal const long Capacity = 16;
     internal static readonly ResolutionToken Token = new("catalog-1");
+
+    internal static void AssertOutputWriteInvariants(MemoryLayoutSnapshot layout, CompositionPlan plan)
+    {
+        Assert.NotEqual(MemoryLayoutFactStatus.Unavailable, layout.OutputWrites.Status);
+        ByteRange output = new(0, layout.Capacity);
+        Assert.All(layout.OutputWrites.Values, write =>
+        {
+            Assert.Equal(layout.AddressSpaceId, write.OutputRange.AddressSpaceId);
+            Assert.True(output.Contains(write.OutputRange.Range));
+            Assert.Contains(plan.OrderedOperations, step => step.OperationId == write.OperationId);
+        });
+        foreach (MemoryLayoutOutputWrite left in layout.OutputWrites.Values)
+        {
+            foreach (MemoryLayoutOutputWrite right in layout.OutputWrites.Values.Where(right =>
+                right.OperationId != left.OperationId && right.OutputRange.Range.Overlaps(left.OutputRange.Range)))
+            {
+                CompositionOperation first = plan.OrderedOperations.First(step => step.OperationId == left.OperationId);
+                CompositionOperation second = plan.OrderedOperations.First(step => step.OperationId == right.OperationId);
+                ByteRange intersection = left.OutputRange.Range.Intersect(right.OutputRange.Range)!.Value;
+                CompositionOperation later = first.Sequence > second.Sequence ? first : second;
+                Assert.True(later.OverlapPolicy is OverlapPolicy.ReplaceExisting or OverlapPolicy.AllowDeclared ||
+                    PlacementAllowsOverlap(plan, first.TargetSpaceId, first.TargetRange, first.Sequence, intersection) ||
+                    PlacementAllowsOverlap(plan, second.TargetSpaceId, second.TargetRange, second.Sequence, intersection),
+                    $"Output writes '{first.OperationId}' and '{second.OperationId}' overlap without a declared overlap policy.");
+            }
+        }
+    }
+
+    private static bool PlacementAllowsOverlap(CompositionPlan plan, string spaceId, ByteRange range,
+        int sequence, ByteRange outputIntersection)
+    {
+        foreach (CompositionOperation copy in plan.OrderedOperations.Where(operation =>
+            operation.Sequence > sequence && operation.SourceSpaceId == spaceId &&
+            operation.Kind is CompositionOperationKind.CopyRange or CompositionOperationKind.ReplaceRange))
+        {
+            if (copy.SourceRange is not { } read || range.Intersect(read) is not { } slice)
+            {
+                continue;
+            }
+            ByteRange placed = new(checked(copy.TargetRange.Start + slice.Start - read.Start), slice.Length);
+            if (copy.TargetSpaceId == plan.OutputSpaceId)
+            {
+                if (placed.Contains(outputIntersection) &&
+                    copy.OverlapPolicy is OverlapPolicy.ReplaceExisting or OverlapPolicy.AllowDeclared)
+                {
+                    return true;
+                }
+            }
+            else if (PlacementAllowsOverlap(plan, copy.TargetSpaceId, placed, copy.Sequence, outputIntersection))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
 
     internal static ProjectionFixture CreateFixture(
         CompositionKind kind,
@@ -72,9 +128,7 @@ internal static class MemoryLayoutProjectorTestSupport
         var route = new CapabilityRouteIdentity(
             "NT-SYNTHETIC",
             workflowId,
-            StringComparer.Ordinal.Equals(workflowId, ExperienceIds.GeneralReplace)
-                ? "1-ic"
-                : "selector-free",
+            "selector-free",
             resolvedMap.ImageMap.MapId);
         ResolvedCapability capability = Capability(route, composition);
         return new ProjectionFixture(
@@ -306,7 +360,9 @@ internal static class MemoryLayoutProjectorTestSupport
 
     internal static ResolvedCapability Capability(
         CapabilityRouteIdentity route,
-        CompiledComposition composition)
+        CompiledComposition composition,
+        MetadataPlanDefinition? metadataPlan = null,
+        CanonicalCapabilityCompilationContract? compilationContract = null)
     {
         const string fingerprint =
             "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
@@ -329,8 +385,9 @@ internal static class MemoryLayoutProjectorTestSupport
                 route,
                 fingerprint,
                 CapabilityEvidenceStatus.SyntheticOracle),
-            MetadataPlanDefinition.Empty.Resolve(Token),
-            Token);
+            (metadataPlan ?? MetadataPlanDefinition.Empty).Resolve(Token),
+            Token,
+            compilationContract);
     }
 
     internal static PinnedCapabilityDecision<T> Decision<T>(
@@ -355,6 +412,23 @@ internal static class MemoryLayoutProjectorTestSupport
         return CreateSession(fixture, fixture.Capability.CapabilityFingerprint, slots);
     }
 
+    internal static ActiveSessionSnapshot CreateInspectedSession(ProjectionFixture fixture)
+    {
+        CompositionPlan plan = fixture.Composition.Plan;
+        ActiveSessionSnapshot session = CreateSession(fixture,
+            Slot("dp-input", AuthoringSlotLifecycle.Verified, plan.OutputInitialization.Capacity),
+            Slot("tp-input", AuthoringSlotLifecycle.Verified, plan.OutputInitialization.Capacity));
+        MetadataInspectionSnapshot inspection = FirmwareMetadataInspector.Inspect(new MetadataInspectionRequest(
+            fixture.Capability.MetadataPlan, session.AuthoringRevision.Value,
+            [new FirmwareArtifactPayload("dp-input", new byte[checked((int)plan.OutputInitialization.Capacity)]),
+             new FirmwareArtifactPayload("tp-input", new byte[checked((int)plan.OutputInitialization.Capacity)])]));
+        return new ActiveSessionSnapshot(session.WorkflowId, session.ResolutionToken, session.AuthoringRevision,
+            session.SelectedRouteId, session.CapabilityFingerprint, session.ExecutionAdmitted, session.SelectedIc,
+            session.SelectedIcCount, session.SelectedMapVariant, session.IcChoices, session.IcCountChoices, session.Slots,
+            session.DraftState, session.DraftCapabilityFingerprint, session.DerivedPublications,
+            fixture.Composition.CompilationFingerprint, fixture.Capability, metadataInspection: inspection);
+    }
+
     internal static ActiveSessionSnapshot CreateSession(
         ProjectionFixture fixture,
         string capabilityFingerprint,
@@ -362,7 +436,7 @@ internal static class MemoryLayoutProjectorTestSupport
     {
         return new ActiveSessionSnapshot(
             fixture.Route.WorkflowId,
-            Token,
+            fixture.Capability.ResolutionToken,
             new AuthoringRevision(3),
             fixture.Route.RouteId,
             capabilityFingerprint,
@@ -413,7 +487,7 @@ internal static class MemoryLayoutProjectorTestSupport
         const string capabilityFingerprint =
             "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd";
         var compilationContract = new CanonicalCapabilityCompilationContract(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             ["generic"],
@@ -495,7 +569,7 @@ internal static class MemoryLayoutProjectorTestSupport
             [],
             []);
         var details = new V2CompiledCompositionDetails(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             ExperienceIds.GeneralMerge,
             CompositionKind.Merge,

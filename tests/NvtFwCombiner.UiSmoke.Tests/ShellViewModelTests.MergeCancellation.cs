@@ -80,7 +80,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task StandardMergeClearPropagatesCallerCancellationToRetainedSlotRefresh()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         string dpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(goldenCase.GetProperty("inputs").GetProperty("tp-input"));
         var inspection = new MergeCancellationProbeFirmwareInspection(
@@ -168,10 +168,10 @@ public sealed partial class FirmwareInspectionSlotTests
                     progress);
             }
 
-            using CancellationTokenRegistration registration = cancellationToken.Register(
-                () => Volatile.Write(ref _observedCancellation, 1));
             _ = Entered.TrySetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            await CancellationProbe.WaitForCancellationAsync(
+                () => Volatile.Write(ref _observedCancellation, 1),
+                cancellationToken);
             throw new InvalidOperationException(
                 "An infinite inspection delay completed without cancellation.");
         }

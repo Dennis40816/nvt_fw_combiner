@@ -177,7 +177,7 @@ public sealed partial class RetirementBoundaryTests
                 .Order(StringComparer.Ordinal),
         ];
         Assert.Equal(
-            ["LegacyCombinerPostbuildPlanCompiler", "V2CompositionPlanCompiler"],
+            ["AbAdditionalDeliveryCompiler", "IcRuleCompiler", "LegacyCombinerPostbuildPlanCompiler"],
             compilerTypes);
 
         Assert.Empty(WorkflowSpecificExecutionTypeRegex().Matches(production));
@@ -205,7 +205,7 @@ public sealed partial class RetirementBoundaryTests
     private static partial System.Text.RegularExpressions.Regex CompilerTypeDeclarationRegex();
 
     [System.Text.RegularExpressions.GeneratedRegex(
-        @"\b(?:class|record|interface)\s+(?<name>(?:StandardMerge|AbMerge|DpReplace|CtrlRamReplace|GeneralMerge|GeneralReplace)[A-Za-z0-9_]*(?:ExecutionService|Compiler))\b",
+        @"\b(?:class|record|interface)\s+(?<name>(?:StandardMerge|AbMerge|DpReplace|CtrlRamReplace|GeneralMerge)[A-Za-z0-9_]*(?:ExecutionService|Compiler))\b",
         System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex WorkflowSpecificExecutionTypeRegex();
 
@@ -216,9 +216,6 @@ public sealed partial class RetirementBoundaryTests
 
     private static string SliceInterface(string source, string startName, string endName)
     {
-        int start = source.IndexOf($"public interface {startName}", StringComparison.Ordinal);
-        int end = source.IndexOf($"public interface {endName}", start, StringComparison.Ordinal);
-        Assert.True(start >= 0 && end > start, $"Could not slice {startName} before {endName}.");
-        return source[start..end];
+        return ApplicationBoundaryTests.Slice(source, $"public interface {startName}", $"public interface {endName}", $"Could not slice {startName} before {endName}.");
     }
 }

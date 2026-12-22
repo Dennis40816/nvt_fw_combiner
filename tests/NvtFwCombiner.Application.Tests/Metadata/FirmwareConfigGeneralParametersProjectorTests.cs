@@ -9,7 +9,7 @@ using ResolvedFirmwareImageMap =
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
 /// <summary>Tests the semantic FirmwareConfig projection independently from built-in profile loading.</summary>
-public sealed class FirmwareConfigGeneralParametersProjectorTests
+public sealed partial class FirmwareConfigGeneralParametersProjectorTests
 {
     private const int CapacityBytes = 0x40;
     private const int StructureLengthBytes = 25;
@@ -54,23 +54,23 @@ public sealed class FirmwareConfigGeneralParametersProjectorTests
             snapshot,
             out FirmwareConfigGeneralParametersFacts facts));
         Assert.Equal((byte)0xA3, facts.EventBufferFormatVersion);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x5A], [facts.TpFirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xA5], [facts.TpFirmwareVersionComplement], "firmware image");
+        Assert.Equal((byte)0x5A, facts.TpFirmwareVersion);
+        Assert.Equal((byte)0xA5, facts.TpFirmwareVersionComplement);
         Assert.True(facts.IsTpFirmwareVersionComplementValid);
         Assert.Equal((byte)18, facts.SensorCountX);
         Assert.Equal((byte)32, facts.SensorCountY);
         Assert.Equal((ushort)1920, facts.DisplayResolutionX);
         Assert.Equal((ushort)1080, facts.DisplayResolutionY);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)10], [facts.MaximumOperableFingers], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x10], [facts.ReportIrqType], "firmware image");
+        Assert.Equal((byte)10, facts.MaximumOperableFingers);
+        Assert.Equal((byte)0x10, facts.ReportIrqType);
         Assert.Equal(FirmwareConfigReportIrqMode.LevelLow, facts.ReportIrqMode);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)3], [facts.TpFirmwareSubVersion], "firmware image");
+        Assert.Equal((byte)3, facts.TpFirmwareSubVersion);
         Assert.Equal((ushort)2880, facts.TpResolutionX);
         Assert.Equal((ushort)1800, facts.TpResolutionY);
         Assert.Equal((byte)3, facts.ObservedIcCount);
         Assert.True(facts.IsOutermostIcMasterEnableValid);
         Assert.True(facts.UseOutermostIcAsMaster);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)1], [facts.CascadeEnable], "firmware image");
+        Assert.Equal((byte)1, facts.CascadeEnable);
         Assert.Equal("4.5.6", facts.CommonFirmwareVersion);
         Assert.Equal((ushort)0x1234, facts.Pid);
     }
@@ -106,7 +106,7 @@ public sealed class FirmwareConfigGeneralParametersProjectorTests
         Assert.True(FirmwareConfigGeneralParametersProjector.TryProject(
             snapshot,
             out FirmwareConfigGeneralParametersFacts facts));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[rawValue], [facts.ReportIrqType], "firmware image");
+        Assert.Equal(rawValue, facts.ReportIrqType);
         Assert.Equal(expectedMode, facts.ReportIrqMode);
     }
 
@@ -121,9 +121,9 @@ public sealed class FirmwareConfigGeneralParametersProjectorTests
         Assert.True(FirmwareConfigGeneralParametersProjector.TryProject(
             snapshot,
             out FirmwareConfigGeneralParametersFacts facts));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xFF], [facts.ReportIrqType], "firmware image");
+        Assert.Equal((byte)0xFF, facts.ReportIrqType);
         Assert.Null(facts.ReportIrqMode);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)2], [facts.OutermostIcMasterEnable], "firmware image");
+        Assert.Equal((byte)2, facts.OutermostIcMasterEnable);
         Assert.False(facts.IsOutermostIcMasterEnableValid);
         Assert.False(facts.UseOutermostIcAsMaster);
     }
@@ -182,7 +182,7 @@ public sealed class FirmwareConfigGeneralParametersProjectorTests
         Assert.True(FirmwareConfigGeneralParametersProjector.TryProject(
             CreateSnapshot(FirmwareConfigGeneralParametersContract.EventBufferFormatVersion), out FirmwareConfigGeneralParametersFacts facts));
         Assert.Null(facts.EventBufferFormatVersion);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x5A], [facts.TpFirmwareVersion], "firmware image");
+        Assert.Equal((byte)0x5A, facts.TpFirmwareVersion);
     }
 
     /// <summary>A widened field cannot become a display byte merely because its numeric value fits.</summary>
@@ -192,7 +192,7 @@ public sealed class FirmwareConfigGeneralParametersProjectorTests
         Assert.True(FirmwareConfigGeneralParametersProjector.TryProject(
             CreateSnapshot(eventFieldWidth: 2), out FirmwareConfigGeneralParametersFacts facts));
         Assert.Null(facts.EventBufferFormatVersion);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0x5A], [facts.TpFirmwareVersion], "firmware image");
+        Assert.Equal((byte)0x5A, facts.TpFirmwareVersion);
     }
 
     private static MetadataInspectionSnapshot CreateSnapshot(

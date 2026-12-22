@@ -51,7 +51,7 @@ public sealed partial class FirmwareInspectionSlotTests
         viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         viewModel.WorkflowSession.SelectedNumber = IcNumberSelectionTokens.Cascade;
-        MemoryMapRowViewModel retainedMemoryRow = viewModel.Merge.MergeMemoryRows.First();
+        MemoryMapRowViewModel retainedMemoryRow = viewModel.Merge.OutputLayout.Current.Rows[0];
         string retainedOutputName = viewModel.Merge.MergeOutputFileName;
 
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
@@ -62,14 +62,14 @@ public sealed partial class FirmwareInspectionSlotTests
 
         Assert.Equal(@"C:\hidden-merge.bin", viewModel.Merge.MergeDpSlot.FilePath);
         Assert.Equal("Merge", Assert.Single(viewModel.Merge.MergeDpSlot.FirmwareFacts).Value);
-        Assert.Contains(retainedMemoryRow, viewModel.Merge.MergeMemoryRows);
+        Assert.Contains(retainedMemoryRow, viewModel.Merge.OutputLayout.Current.Rows);
         Assert.Equal(retainedOutputName, viewModel.Merge.MergeOutputFileName);
 
         viewModel.ShowMergeCommand.Execute(null);
 
         Assert.Equal("NT51950", viewModel.WorkflowSession.SelectedIc);
         Assert.Equal(IcNumberSelectionTokens.Cascade, viewModel.WorkflowSession.SelectedNumber);
-        Assert.Contains(retainedMemoryRow, viewModel.Merge.MergeMemoryRows);
+        Assert.Contains(retainedMemoryRow, viewModel.Merge.OutputLayout.Current.Rows);
     }
 
     /// <summary>A hidden Replace mode change cannot cancel or invalidate the active Merge inspection.</summary>
@@ -401,7 +401,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task ReplaceInspectionCannotPublishAfterConfirmedMergeNavigation()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        string basePath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
+        string basePath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         using var readerEntered = new ManualResetEventSlim();
         using var releaseReader = new ManualResetEventSlim();
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
@@ -507,7 +507,7 @@ public sealed partial class FirmwareInspectionSlotTests
             ItemsControl.ItemsSourceProperty,
             new Binding("WorkflowSession.IcChoices"));
         _ = selector.Bind(
-            ComboBox.SelectedItemProperty,
+            Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty,
             new Binding("WorkflowSession.SelectedIc") { Mode = BindingMode.TwoWay });
         Dispatcher.UIThread.RunJobs();
 
@@ -624,19 +624,6 @@ public sealed partial class FirmwareInspectionSlotTests
             viewModel.Replace.ReplaceOutputFileName);
     }
 
-    private static string GeneralReplaceDraftSignature(MainWindowViewModel viewModel)
-    {
-        GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        return string.Join(
-            '|',
-            viewModel.Replace.SelectedReplaceMode,
-            viewModel.WorkflowSession.GetWorkflowPageIc(WorkflowInspectionOwner.Replace),
-            viewModel.WorkflowSession.GetWorkflowPageNumber(WorkflowInspectionOwner.Replace),
-            mapping.MappingId,
-            mapping.TargetStartAddress,
-            mapping.Length);
-    }
-
     private static string ActiveWorkflowDraftSignature(MainWindowViewModel viewModel)
     {
         return viewModel.IsMergeVisible
@@ -646,8 +633,6 @@ public sealed partial class FirmwareInspectionSlotTests
                 ExperienceIds.GeneralMerge => GeneralMergeDraftSignature(viewModel),
                 _ => StandardMergeDraftSignature(viewModel),
             }
-            : viewModel.Replace.SelectedReplaceMode == ExperienceIds.GeneralReplace
-                ? GeneralReplaceDraftSignature(viewModel)
-                : CtrlRamReplaceDraftSignature(viewModel);
+            : CtrlRamReplaceDraftSignature(viewModel);
     }
 }

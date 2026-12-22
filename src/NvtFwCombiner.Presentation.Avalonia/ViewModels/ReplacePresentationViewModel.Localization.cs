@@ -21,6 +21,12 @@ internal sealed partial class ReplacePresentationViewModel
         {
             slot.ApplyExperienceText(Text);
         }
+        foreach (FirmwareSlotViewModel slot in ReplaceLayoutSlots)
+        {
+            slot.ApplyDisplayText(Text.Get(slot.DeclaredTitle), Text.Get("ReplaceLayoutSlotUnavailable"),
+                Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
+            slot.ApplyExperienceText(Text);
+        }
     }
 
     private void ApplyReplaceSlotText(FirmwareSlotViewModel slot)
@@ -36,8 +42,7 @@ internal sealed partial class ReplacePresentationViewModel
             title,
             description,
             Text.RequiredLabel,
-            Text.OptionalLabel,
-            Text.NoBinSelectedLabel);
+            Text.OptionalLabel, Text.NoBinSelectedLabel);
     }
 
 }

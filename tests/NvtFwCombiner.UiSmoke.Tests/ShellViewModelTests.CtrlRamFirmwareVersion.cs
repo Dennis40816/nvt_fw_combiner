@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -35,7 +36,7 @@ public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture f
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-build-settings-reference");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = await Task.Run(
             async () =>
             {
@@ -145,7 +146,7 @@ public sealed class OutputDeliveryReferenceTests(ShellViewModelTestHostFixture f
             Assert.False(folder.IsVisible);
             Assert.True(parentDisplay.IsVisible);
             Assert.True(chooseParent.IsVisible);
-            Assert.InRange(chooseParent.Bounds.Width, 33.5, 34.5);
+            Assert.Equal(new Size(32, 32), chooseParent.Bounds.Size);
             Assert.False(sources.IsVisible);
             Point sourceToggleOrigin = Assert.IsType<Point>(
                 sourcesToggle.TranslatePoint(new Point(), outputSection));
@@ -219,7 +220,7 @@ public sealed partial class CtrlRamWorkflowTests
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-output-confirmation");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         Assert.True(viewModel.OutputDelivery.IsOpen);
@@ -258,15 +259,20 @@ public sealed partial class CtrlRamWorkflowTests
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-version-choice");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
+        Assert.Equal(viewModel.Text.Get("ReplaceSelectionReady"), viewModel.Replace.ReplaceSelectionStatusLabel);
+        Assert.Equal(viewModel.Text.Get("ReplaceSelectionBuildHint"), viewModel.Replace.ReplaceSelectionRunHint);
 
         Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
         Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionModalOpen);
         Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionPreserveSelected);
         Assert.False(viewModel.Replace.IsCtrlRamFirmwareVersionEditSelected);
         Assert.True(viewModel.Replace.CanEditCtrlRamFirmwareVersion, viewModel.Replace.CtrlRamFirmwareVersionMetadataDetail);
-        Assert.Matches("^[0-9A-F]{2} / [0-9A-F]{2}$", viewModel.Replace.CtrlRamFirmwareVersionCurrentValue);
+        Assert.Equal("01 / 00", viewModel.Replace.CtrlRamFirmwareVersionCurrentValue);
+        Assert.Equal("01", viewModel.Replace.CtrlRamFirmwareVersionText);
+        Assert.Equal("00", viewModel.Replace.CtrlRamFirmwareSubVersionText);
+        Assert.Empty(viewModel.Replace.AbCtrlRamVersionEditors);
         (bool preserveSucceeded, CtrlRamAuthoringDraftState? preserveEdit) =
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(preserveSucceeded);
@@ -280,7 +286,12 @@ public sealed partial class CtrlRamWorkflowTests
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "04";
         (bool invalidSucceeded, _) = await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.False(invalidSucceeded);
-        Assert.Equal(viewModel.Text.CtrlRamFirmwareVersionInvalidByteDetail, viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        Assert.Equal(viewModel.Text.FormatCtrlRamFirmwareVersionInvalidByteDetail("A", "04"), viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        viewModel.SelectedLanguage = "Traditional Chinese";
+        Assert.Equal(viewModel.Text.Format("CtrlRamFirmwareVersionInvalidByteDetail", "A", "04"),
+            viewModel.Replace.CtrlRamFirmwareVersionValidationDetail);
+        Assert.Equal(3, viewModel.Replace.CtrlRamFirmwareVersionValidationDetail.Split('\n').Length);
+        viewModel.SelectedLanguage = "English";
 
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
@@ -303,11 +314,11 @@ public sealed partial class CtrlRamWorkflowTests
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-version-build");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         string outputPath = workspace.PathFor("ctrlram-version-output.bin");
 
-        Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
@@ -315,18 +326,18 @@ public sealed partial class CtrlRamWorkflowTests
             await viewModel.Replace.TryCreateCtrlRamFirmwareVersionEditAsync(cancellationToken);
         Assert.True(editSucceeded);
         Assert.NotNull(edit);
-        viewModel.Replace.CloseCtrlRamFirmwareVersionModal();
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath, edit);
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(outputPath));
+        Assert.True(BuildOutcomeTests.HasCompletionToast(viewModel));
         FirmwareConfigMetadataSnapshot? outputMetadata =
-            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(TestProjection, "NT51926", outputPath);
+            BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", outputPath);
         Assert.NotNull(outputMetadata);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x2A], [outputMetadata.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xD5], [outputMetadata.FirmwareVersionBar], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x0C], [outputMetadata.FirmwareSubVersion], "firmware image");
+        Assert.Equal(0x2A, outputMetadata.FirmwareVersion);
+        Assert.Equal(0xD5, outputMetadata.FirmwareVersionBar);
+        Assert.Equal(0x0C, outputMetadata.FirmwareSubVersion);
         Assert.True(viewModel.Reports.HasLoadedReport);
         using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
         Assert.Empty(report.RootElement.GetProperty("Issues").EnumerateArray());
@@ -335,18 +346,19 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("Passed", validation.GetProperty("Status").GetString());
     }
 
-    /// <summary>Build reuses accepted CtrlRAM bytes even when the selected path changes later.</summary>
+    /// <summary>Build blocks a changed CtrlRAM selection and keeps the previous report.</summary>
     [Fact]
-    public async Task CtrlRamBuildReusesAcceptedBytesAfterSelectedPathChanges()
+    public async Task CtrlRamBuildBlocksAfterSelectedPathChanges()
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-stale-build");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         Assert.True(viewModel.Replace.PreviewReplaceCommand.CanExecute(null));
         await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        string previewSha256 = viewModel.Reports.LoadedReport.OutputSha256;
+        ReportReviewViewModel previousReport = viewModel.Reports.LoadedReport;
+        string previousReportJson = viewModel.Reports.LoadedReportJson;
         FirmwareSlotViewModel replacement = viewModel.Replace.ReplaceSlots.Single(static slot =>
             slot.HasFile && slot.SlotId != CompositionSlotIds.ReplaceBase);
         string replacementPath = Assert.IsType<string>(replacement.FilePath);
@@ -355,11 +367,16 @@ public sealed partial class CtrlRamWorkflowTests
         File.WriteAllBytes(replacementPath, changed);
         string outputPath = workspace.PathFor("accepted-output.bin");
 
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
-        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.True(File.Exists(outputPath));
-        GoldenAssert.AssertHashEqualsGolden(previewSha256, viewModel.Reports.LoadedReport.OutputSha256, "SHA-256");
+        Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
+        Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
+        Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
+        Assert.Contains("input.artifact.content-snapshot-mismatch", viewModel.RunSession.LastRunResult.Detail, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
+        Assert.Same(previousReport, viewModel.Reports.LoadedReport);
+        Assert.Equal(previousReportJson, viewModel.Reports.LoadedReportJson);
     }
 
     /// <summary>IC, number, and slot changes revoke both Preserve and Edit confirmation intent.</summary>
@@ -377,7 +394,7 @@ public sealed partial class CtrlRamWorkflowTests
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create(
             $"nvt-fw-combiner-ui-ctrlram-version-lease-{contextChange}-{selectEdit}");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
 
         Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
@@ -419,21 +436,22 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.False(succeeded);
     }
 
-    /// <summary>Build confirmation and execution retain the immutable bytes accepted by the verified session.</summary>
+    /// <summary>Confirmation retains accepted facts, while Build blocks a changed Base and keeps the previous report.</summary>
     [Fact]
-    public async Task CtrlRamFirmwareVersionBuildConfirmationUsesAcceptedBytesAfterDiskMutation()
+    public async Task CtrlRamFirmwareVersionBuildConfirmationRetainsFactsButBuildBlocksDiskMutation()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-content-lease");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
 
         Assert.True(viewModel.Replace.PreviewReplaceCommand.CanExecute(null));
         await viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        string acceptedOutputSha256 = viewModel.Reports.LoadedReport.OutputSha256;
-        Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
+        ReportReviewViewModel previousReport = viewModel.Reports.LoadedReport;
+        string previousReportJson = viewModel.Reports.LoadedReportJson;
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         string basePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
         byte[] changed = File.ReadAllBytes(basePath);
         changed[^1] ^= 0x01;
@@ -446,11 +464,15 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(succeeded);
 
         string outputPath = workspace.PathFor("accepted-session-output.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
-        Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.True(File.Exists(outputPath));
-        GoldenAssert.AssertHashEqualsGolden(acceptedOutputSha256, viewModel.Reports.LoadedReport.OutputSha256, "SHA-256");
+        Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
+        Assert.Equal("Build blocked", viewModel.RunSession.LastRunResult.Title);
+        Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
+        Assert.Contains("input.artifact.content-snapshot-mismatch", viewModel.RunSession.LastRunResult.Detail, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
+        Assert.Same(previousReport, viewModel.Reports.LoadedReport);
+        Assert.Equal(previousReportJson, viewModel.Reports.LoadedReportJson);
     }
 
     /// <summary>Open and Edit use canonical inspection facts even when the accepted Base path changes or disappears.</summary>
@@ -465,7 +487,7 @@ public sealed partial class CtrlRamWorkflowTests
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create($"nvt-fw-combiner-ui-ctrlram-version-{mutation}");
-        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926"));
+        byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
         MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
         string basePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
         CompiledInputVersionObservation acceptedMetadata = Assert.Single(
@@ -478,7 +500,7 @@ public sealed partial class CtrlRamWorkflowTests
             MutateAcceptedPath(basePath, mutation);
         }
 
-        Assert.True(await viewModel.Replace.TryOpenCtrlRamFirmwareVersionModalAsync(cancellationToken));
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         Assert.Equal(
             FormattableString.Invariant(
                 $"{acceptedMetadata.Major:X2} / {acceptedMetadata.Minor:X2}"),
@@ -498,17 +520,19 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(succeeded);
         Assert.NotNull(edit);
 
+        _ = workspace.Write(Path.GetFileName(basePath), baseBytes);
         string outputPath = workspace.PathFor($"{mutation}-output.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath, edit);
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot outputMetadata = Assert.IsType<FirmwareConfigMetadataSnapshot>(
             BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(
+                CompositionHostServices.CreateBuiltInFirmwareSource(),
                 TestProjection,
                 "NT51926",
                 outputPath));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x2A], [outputMetadata.FirmwareVersion], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x0C], [outputMetadata.FirmwareSubVersion], "firmware image");
+        Assert.Equal(0x2A, outputMetadata.FirmwareVersion);
+        Assert.Equal(0x0C, outputMetadata.FirmwareSubVersion);
     }
 
     private static void MutateAcceptedPath(string path, string mutation)

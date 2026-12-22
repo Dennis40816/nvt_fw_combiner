@@ -76,8 +76,8 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
             artifact => artifact.GetProperty("artifactId").GetString() == "tp-input");
         JsonElement replacementArtifact = fixtureCase.GetProperty("artifacts").EnumerateArray().Single(
             artifact => artifact.GetProperty("originalFileName").GetString() == "NF_Ctrlram.bin");
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(baseArtifact));
-        byte[] replacementBytes = GoldenFileIo.ReadAllBytes(
+        byte[] baseBytes = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(baseArtifact));
+        byte[] replacementBytes = File.ReadAllBytes(
             CanonicalGoldenTestData.ArtifactPath(replacementArtifact));
         const string basePath = "ctrlram-base.bin";
         const string replacementPath = "nf-ctrlram.txt";
@@ -118,10 +118,11 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         Assert.Equal(selectedPath, status.SelectedPathHint);
         Assert.True(status.BlocksBuild);
         Assert.Null(status.FileStamp);
-        Assert.True(status.AcceptedBytes is null, "Expected no accepted firmware content.");
+        Assert.Null(status.AcceptedBytes);
     }
 
-    private static byte[] CreateSingleIcTp()
+    /// <summary>Creates a single-IC TP image with its original marker and count.</summary>
+    internal static byte[] CreateSingleIcTp()
     {
         byte[] tp = new byte[0x40000];
         tp[0] = 0xA7;

@@ -67,6 +67,18 @@ public sealed partial class CompositionRunService
                 continue;
             }
 
+            if (operation.Kind == CompositionOperationKind.ExclusiveMerge)
+            {
+                foreach (ByteRange write in operation.DeclaredWriteRanges)
+                {
+                    yield return new OutputDifferenceExpectation(write,
+                        OutputDifferenceClassifications.DeclaredReplacement, true, operation.OperationId,
+                        "Accepted: exclusive merge writes only its declared destination union.",
+                        operation.Reason, null, null);
+                }
+                continue;
+            }
+
             if (IsReferencePreserveOperation(operation, referenceSpaceId))
             {
                 yield return new OutputDifferenceExpectation(

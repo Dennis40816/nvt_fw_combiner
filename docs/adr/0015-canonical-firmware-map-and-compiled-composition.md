@@ -1,8 +1,8 @@
 # ADR 0015: Use canonical firmware-family maps and one compiled composition boundary
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-11
-- Last amended: 2026-09-23
+- Last amended: 2026-11-27
 - Owners: Product owner + architecture owner + firmware reviewers
 - Supersedes: ADR 0008 catalog-join ownership and the C# catalog ownership in
   ADR 0012/ADR 0013 after #194 compatibility migration; their firmware
@@ -11,6 +11,10 @@
 - Amended by: ADR 0016, ADR 0017, ADR 0018, ADR 0019, ADR 0020, ADR 0023,
   ADR 0024, ADR 0032, ADR 0042, ADR 0045, ADR 0046, and ADR 0076 (NVT end
   flag, proposed)
+
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
 
 ## Context
 
@@ -125,6 +129,133 @@ compiles canonical family/profile definitions. Infrastructure loads and hash-val
 data through ports, while Bootstrap remains dependency injection only. The catalog is a
 read-only query/session snapshot over those compiled results; it does not redefine firmware
 facts, replace `CompiledComposition`, or become a second compiler.
+
+The 2026-11-27 NFC 1.3.0 layout-facts amendment extends the existing
+`MemoryLayoutSnapshot` with typed immutable fact collections. Their states are
+known with values, known empty, and unavailable with a typed reason; absent
+authority never means a known-empty declaration. Existing segments and byte
+execution retain their meanings.
+
+The fourth layout fact exposes `MemoryLayoutSnapshot.Steps` as an immutable
+`MemoryLayoutFactSet<CompositionOperation>` over the exact compiled overlay's
+`CompositionPlan.OrderedOperations`. It retains every operation reference and
+its execution order, including logical-output and scratch-space steps, without
+depending on physical regions or selected display segments. No overlay means
+unavailable with `CompiledPlanNotResolved`; an admitted plan with no operations
+is known empty. Existing `CompositionIssue.OperationId` joins to each step's
+`OperationId` within the snapshot's compilation identity. Source and target
+ranges keep their declared plan address spaces; source-less primitives retain
+their Domain-defined absent source. `DeclaredWriteRanges` remains the authority
+for permitted writes, while an external processor's `TargetRange` is its staging
+extent. These planned facts do not claim execution or observed byte changes.
+Domain/Profile operation and issue semantics, output bytes, and existing
+snapshot members remain unchanged; no migration seam is introduced.
+
+The 2026-11-28 NFC 1.3.0 amendment adds `MemoryLayoutSnapshot.OutputWrites`
+as an immutable `MemoryLayoutFactSet<MemoryLayoutOutputWrite>`. Each entry
+joins to a content step by `OperationId` and carries a half-open range in the
+snapshot's output address space, an input slot and corresponding source slice
+when it copies a bound input, and the containing bank locator's identity when
+one exists. A copy of an input-cloned work image retains that input binding
+on every slice that no earlier step wrote into the clone (copy, fill, patch,
+transform or processor); those written slices are followed under their
+earlier operations' identities. Thus a copy can contain both content-carrying
+and transport slices, while scalar edits and processors remain separate
+source-less declarations. A clone of a space that is not a bound input, for
+example a clone of a clone, makes the collection unavailable with
+`OutputLocationNotResolved`.
+
+Application follows ordered compiled copy/replace source-to-target range
+correspondences, including multiple hops, partial placements and replication.
+It reuses the resolved authoring input bindings and existing bank locators.
+Bank reference seed copies and pure mutable-buffer transport copies are used
+only to locate content writes and are omitted from this collection; `Steps`
+keeps every original operation. A later write that reuses scratch bytes before
+they are published ends the earlier placement chain for those bytes; the
+earlier write stays known and those bytes count as consumed, not unresolved. Scalar and processor
+overlays retain their declared coordinate geometry, without asserting that
+earlier source bytes survive. Each content declaration must have a complete
+proven output placement or the entire collection is unavailable with
+`OutputLocationNotResolved`; no overlay uses `CompiledPlanNotResolved`.
+Direct content writes keep their output coordinates. Processors contribute
+only `DeclaredWriteRanges`, never their staging extent. These are planned
+write declarations, not final byte ownership or execution evidence. Profiles,
+firmware bytes, overlap policy, operation order and Presentation are unchanged.
+
+The A5 amendment on the same date extends this existing projection with
+`SourceSpaceId` and addressed `SourceCoordinates`. A bound input keeps its
+authoring `SourceSlotId`; General inline data keeps its declared immutable
+space and slice with a null slot. An input-cloned buffer names the original
+bound immutable input, not the workspace. Fills, scalar edits and processors
+remain source-less; no scalar read is promoted to input-byte provenance.
+`MemoryLayoutOutputWriteKey(OperationId, OutputRange, SourceCoordinates)` identifies one complete
+declared placement within the layout publication, including repeated copies
+and bank-boundary slices. Source coordinates distinguish different input slices
+copied by the same step to the same output range. It is not a global identity
+or final-byte ownership.
+
+`CompositionIssueSnapshotProjector.Project` can consume that exact layout.
+Workflow, route, catalog publication and authoring revision must agree before
+it joins issue locations to write keys. A location with an operation id joins
+only writes of that exact operation, including when it also has a source or
+output range. A source-range join requires the same space and slot and an
+overlapping declared source slice; an output-range join requires the same
+output space and complete containment in the declared write.
+An output range spanning two bank-split writes receives no key because neither write contains the complete range.
+A range-less operation location joins by its exact operation identity and any
+stated source slot and address space. A stated address space is compared with
+the write's source space, so a location naming an output space without a range
+matches no write. The locator
+retains the original issue ranges and refers to complete existing writes; it
+does not calculate new output coordinates or clamp an issue intersection.
+No location, no proven write set or no match adds no coordinate reference.
+A supplied key absent from a known write set is rejected. Cause/occurrence
+identity, severity, groups, pending state and build admission remain unchanged.
+
+Settings navigation uses typed `CompositionIssueSettingsTarget` records:
+the existing General `CompositionIssueMappingTarget` and
+`CompositionIssueOutputNameTokenTarget`. A naming cause with no input-slot
+target uses its owner-published token key. No target is extracted from an
+issue message. These are runtime Application projections; this amendment does
+not extend the persisted report schema or implement Presentation navigation.
+
+`CompiledRegionAccessContract` owns effective authoring prohibitions and the
+same target-write predicate used by the profile compiler. A prohibited byte
+range is one that no legal authoring target can cover, including default
+denial, access rules, canonical physical constraints, and alignment. Atomic
+whole-region and declared-part grants remain writable through their legal
+complete targets. Application only projects these restrictions into the output
+address space and retains the canonical region and denial provenance.
+Preservation and processor writes do not grant authoring access. A logical
+output has no physical access contract. An AB bank Replace context currently
+carries an AB Merge contract for layout authority only, so its complete active
+authoring policy is unavailable rather than inferred from selected or preserved
+banks.
+
+An actual output extent longer than its canonical access map also leaves the
+complete policy unavailable. A template anchor cannot give the extra tail a
+region identity or access rule; seeded or preserved tail bytes do not supply
+that missing authority.
+
+DP version output locations distinguish metadata fields from canonical
+extractor carriers. Metadata-field locations retain the existing binding,
+structure, and exact version fields. Application requires a current accepted
+metadata resolution and proves each complete byte carrier through the existing
+operation trace. Shifted and duplicated copies retain their actual output
+coordinates; an unproven or overwritten carrier is unavailable. Content-owner
+attribution through a processor does not prove an unchanged version field.
+AB extractor-carrier locations reuse the existing observation owner's exact
+A/B CMI region declarations in the complete output map, including the bank
+Replace layout. Each carrier includes tracker bits as well as version bits;
+known carrier geometry asserts no readable or valid version value. Its bounds
+must fit the actual output extent. This projection adds no version extractor
+or metadata declaration.
+
+Integrity coverage and stored-value locations require canonical declarations.
+The current base has processor integrity dispositions but no coverage contract
+or typed unknown coverage declaration. They cannot stand in for integrity
+ranges, and this amendment does not infer coverage from processor write ranges
+or introduce such a contract.
 
 The 2026-07-28 convergence amendment limits one firmware fact to three
 firmware-semantic forms:
@@ -348,6 +479,32 @@ invalidates the publication; explicit Reload is the only manual reinspection
 trigger. Bootstrap path-based inspection adapters and `WorkbenchFirmwareInspection*`
 models are removed rather than renamed.
 
+The 2026-11-29 TP SVN transport decision retains decoded observations in the
+get-only `AuthoringInputSlotStatus.TpSvnObservations` collection. Standard and AB
+Merge attach observations through their workflow owners after the workflow-neutral
+Application slot inspection; their display fields forward the same observation
+instance. Blocked AB inputs have no TP SVN read. A readable Standard TP rejected by extension admission retains its existing
+same-capture display observation, while its Error, null accepted FileStamp and
+inspection, and absent accepted bytes remain unchanged. The workflow owner binds
+that observation directly to its capture, route, token and authoring revision;
+it grants no content admission. CtrlRAM retains its existing same-capture classification observations,
+after matching the complete Reference stamp and catalog token. Equivalent
+session adoption retains these instances and accepted bytes while rebinding the
+authoring revision. General declares no TP SVN observation. The issue projector
+wraps only an exact accepted inspection publication, including terminal Error
+batches, and rejects mismatched scope, slot, path or content identity.
+General selected-file captures have no TP SVN slot status or producer; that
+shape requires a matching exact capability but does not fabricate a TP SVN
+inspection publication. Any present slot statuses still undergo the complete
+publication and content-identity checks even when observations are empty.
+The optional
+`CompositionIssueTpSvnInput.RegionId` retains the original CtrlRAM `BankId` so
+equal local ranges and anomalies in two banks remain two occurrences. Such a
+range is a coordinate inside that bank: the UI must not use it to mark or find
+a place in the output layout. This transport changes no decoder, anomaly,
+severity, issue code, slot lifecycle, readiness, naming, Build availability or
+firmware byte, and introduces no passive file watcher.
+
 Semantic memory projection likewise has one owner. Application's
 `MemoryLayoutProjector` consumes the exact accepted session and canonical
 capability/compiled composition and returns the typed `MemoryLayoutSnapshot`.
@@ -446,7 +603,8 @@ movement is disclosed as relocation and never counted as deletion.
 Required external-tool compatibility is not confused with the retired host
 architecture. Distinct legacy Combiner.exe wire/argv/staging protocols may keep
 distinct adapters, but every compiled operation enters one `IExternalProcessor`
-route and `ExternalProcessorRouter` selects exactly one adapter. Profiles owns
+route and the staged external processor host selects exactly one adapter
+(`ExternalProcessorRouter` was folded into that host in g.2). Profiles owns
 the compiled command plan; runtime `LegacyCombinerPostbuildPlanner` and
 IC/workflow plan reconstruction are removed. Staging, process execution,
 before/after diff, range enforcement, assertions, cleanup, and audit behavior
@@ -694,6 +852,13 @@ Saved-rule promotion is represented now as a constrained v2 profile overlay boun
 bundle/profile/map hashes and compiled by the same compiler. Future REG Replace is represented as
 a pending capability over canonical Register regions, with no executable profile or UI exposure
 until owner evidence exists. Neither creates a new executor.
+
+**Saved Rule parent binding in 1.3.0.** The 2026-12-12 owner decision (v3 item 19) supersedes
+[ADR 0091](0091-saved-rule-earlier-published-parents.md). Both Saved Rule
+inspection commands require the current exact parent. The built-in registry
+no longer admits the 1.2.1 NT51926 General Replace bundle. General Merge
+Preview and Build take manual mappings only. See the
+[Saved Rule v2 contract](../contracts/saved-composition-rule-v2.md#exact-parent-binding).
 
 The legacy migration covered all 13 then-selectable ICs for evidence/catalog
 resolution. ADR 0042 removes NT51920, NT51925, NT51930, and NT51931 from the

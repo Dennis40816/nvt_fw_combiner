@@ -11,9 +11,19 @@ What changed and why.
 ## Owner search
 
 - Existing semantic owner, callers and typed contract:
-- Search evidence:
-- Disposition: `reuse` / `extend-owner` / `reject-duplicate`
+- searched: <query> → <result>
+- Disposition: <reuse | extend-owner | reject-duplicate>
 - Affected authority and paths:
+
+## Duplication
+
+<!-- Count concepts, not lines: a button, a file row, a name parser, an output layout, a data load.
+     Look for an existing implementation first. Write "none" when a line does not apply. -->
+
+- New copies added: <none, or each concept that now has one more implementation, and why>
+- Copies removed: <none, or each concept and how many implementations remain>
+- Styles or animations removed: <none, or what a user can no longer see; UI changes only>
+- Source size: base <lines>, head <lines>, net <change> <!-- nonblank src/**/*.cs and src/**/*.axaml; "none" without source changes -->
 
 ## Authority (ADR 0080)
 

@@ -41,7 +41,7 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", resolved.FileName);
     }
 
-    /// <summary>Normal FlashCode uses only canonical DPCMI/FirmwareConfig facts and the UTC run date.</summary>
+    /// <summary>Normal FlashCode uses only canonical DPCMI/FirmwareConfig facts and the run date.</summary>
     [Fact]
     public void NormalFlashCodeUsesAcceptedCanonicalFacts()
     {
@@ -192,58 +192,32 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.True(resolved.Summary.IsExplicitOverride);
     }
 
-    /// <summary>A snapshot from different bytes is rejected before any of its values can name output.</summary>
-    [Fact]
-    public void DifferentAcceptedInputIdentityBlocksNameResolution()
+    /// <summary>Neither changed bytes nor metadata beyond the execution prefix can name an output.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StaleInspectionBlocksNameResolution(bool truncated)
     {
         InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
-        var changedSummary = new InputArtifactSummary(
-            ArtifactBindingId,
-            "changed-artifact",
-            fixture.InputSummary.Size,
-            new string('c', 64));
-
-        OutputNameResolution resolved = CompiledOutputNameResolver.ResolveNormal(
-            "NT51929",
-            NormalFlashCodeOutput(),
+        CompiledComposition composition = CreateRuntimeComposition(fixture);
+        CompositionRunRequest request = new("stale-name", composition, [CreateInputBinding()],
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template,
-            isExplicitOverride: false,
-            fixture.AcceptedInspection,
-            [changedSummary],
-            RunTime);
-
-        Assert.Null(resolved.Summary);
-        CompositionIssue issue = Assert.Single(resolved.Issues);
-        Assert.Equal("output-naming.inspection-stale", issue.Code);
-        Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
-    }
-
-    /// <summary>Metadata outside an accepted execution prefix cannot influence a committed name.</summary>
-    [Fact]
-    public void MetadataOutsideAcceptedExecutionPrefixBlocksNameResolution()
-    {
-        InspectionFixture fixture = CreateInspectionFixture(includeDpcmi: true);
+            outputNamingInspection: new AcceptedOutputNamingInspection(
+                OutputNamingRouteId, composition.CompilationFingerprint, fixture.Plan, fixture.Snapshot),
+            outputNamingAdmission: CreateAdmission(composition, fixture));
         const int AcceptedBytes = 4;
-        string acceptedSha256 = Convert.ToHexStringLower(
-            SHA256.HashData(fixture.Bytes.AsSpan(0, AcceptedBytes)));
-        var prefixSummary = new InputArtifactSummary(
+        InputArtifactSummary summary = new(
             ArtifactBindingId,
             "input-artifact",
             fixture.InputSummary.Size,
-            fixture.InputSummary.Sha256,
-            executionSnapshot: new InputArtifactExecutionSnapshotSummary(
+            truncated ? fixture.InputSummary.Sha256 : new string('c', 64),
+            executionSnapshot: truncated ? new InputArtifactExecutionSnapshotSummary(
                 new ByteRange(0, AcceptedBytes),
-                acceptedSha256,
-                new ByteRange(AcceptedBytes, CapacityBytes - AcceptedBytes)));
+                Convert.ToHexStringLower(SHA256.HashData(fixture.Bytes.AsSpan(0, AcceptedBytes))),
+                new ByteRange(AcceptedBytes, CapacityBytes - AcceptedBytes)) : null);
 
-        OutputNameResolution resolved = CompiledOutputNameResolver.ResolveNormal(
-            "NT51929",
-            NormalFlashCodeOutput(),
-            CompiledOutputNamingRequirement.NormalFlashCodeV1Template,
-            isExplicitOverride: false,
-            fixture.AcceptedInspection,
-            [prefixSummary],
-            RunTime);
+        OutputNameResolution resolved = CompiledOutputNameResolver.Resolve(request,
+            new Dictionary<string, byte[]> { [ArtifactBindingId] = fixture.Bytes }, [summary], RunTime, RunTime);
 
         Assert.Null(resolved.Summary);
         CompositionIssue issue = Assert.Single(resolved.Issues);
@@ -284,7 +258,7 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.All(
             resolved.Summary!.Tokens.Where(static token =>
                 token.TokenId is "dp-version" or "tp-version"),
-            token => GoldenAssert.AssertHashEqualsGolden(acceptedSha256, token.AcceptedSnapshotSha256, "SHA-256"));
+            token => Assert.Equal(acceptedSha256, token.AcceptedSnapshotSha256));
     }
 
     /// <summary>A publication token mismatch cannot be wrapped as an accepted naming snapshot.</summary>
@@ -345,9 +319,9 @@ public sealed partial class CompositionOutputNameResolverTests
 
         Assert.NotEqual(capabilityFingerprint, compilationFingerprint);
         Assert.Equal(route.RouteId, accepted.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(compilationFingerprint, accepted.CompilationFingerprint, "SHA-256");
+        Assert.Equal(compilationFingerprint, accepted.CompilationFingerprint);
         Assert.Equal(route.RouteId, admission.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(compilationFingerprint, admission.CompilationFingerprint, "SHA-256");
+        Assert.Equal(compilationFingerprint, admission.CompilationFingerprint);
         Assert.Equal(fixture.Plan.ResolutionToken, admission.ResolutionToken);
         Assert.Equal(7, admission.AuthoringRevision);
         _ = Assert.Throws<ArgumentException>(() =>
@@ -680,7 +654,7 @@ public sealed partial class CompositionOutputNameResolverTests
         Assert.Equal(expectedId, token.TokenId);
         Assert.Equal(expectedValue, token.Value);
         Assert.Equal(known, token.IsKnown);
-        GoldenAssert.AssertHashEqualsGolden(expectedSha256, token.AcceptedSnapshotSha256, "SHA-256");
+        Assert.Equal(expectedSha256, token.AcceptedSnapshotSha256);
     }
 
     private sealed record InspectionFixture(

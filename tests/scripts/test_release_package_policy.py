@@ -42,6 +42,8 @@ sys.path.insert(0, str(SCRIPTS))
 import verify as verify_script  # noqa: E402
 import release_promotion_policy as promotion_policy  # noqa: E402
 
+from scripts.testdata_paths import resolve_testdata_root
+
 PACKAGE_SCRIPT = ROOT / "scripts" / "package.ps1"
 RELEASE_MANIFEST_SCHEMA = ROOT / "docs" / "contracts" / "release-manifest-v1.schema.json"
 RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
@@ -56,7 +58,7 @@ CAPABILITY_POLICY_RELATIVE_PATH = Path(
 )
 CAPABILITY_POLICY_ROLE = "capabilityPolicy"
 CAPABILITY_POLICY_SHA256 = (
-    "a3ad08440076fb6b8b840ba64a6fbe0ccadb4345530ba1db09ab0b4f0fa671d4"
+    "3e1c344750cae1f61f4b4ba1b0f53794ee1445bbfc58daf2502f9b3e49137d12"
 )
 RUNTIME_CAPABILITY_POLICY = (
     ROOT
@@ -69,18 +71,14 @@ APPROVED_EXTERNAL_TOOL_PATHS = (
     "external-tools/README.md",
     "external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe",
     "external-tools/legacy-combiner/README.md",
-    "external-tools/legacy-combiner/1.13.0/Combiner.exe",
-    "external-tools/legacy-combiner/1.13.0/manifest.json",
-    "external-tools/legacy-combiner/1.13.0/vcruntime140.dll",
+    "external-tools/legacy-combiner/1.14.0/Combiner.exe",
+    "external-tools/legacy-combiner/1.14.0/manifest.json",
+    "external-tools/legacy-combiner/1.14.0/vcruntime140.dll",
 )
 HISTORICAL_EXTERNAL_TOOL_PATHS = tuple(
     path for path in APPROVED_EXTERNAL_TOOL_PATHS if not path.endswith("/vcruntime140.dll")
 )
-APPROVED_RUNTIME_CATALOG_PATHS = (
-    "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
-    "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
-)
-RETIRED_PRODUCTION_IC_IDS = ("NT51920", "NT51925", "NT51930", "NT51931")
+RETIRED_PRODUCTION_IC_IDS = ("NT51920", "NT51930", "NT51931")
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 PWSH = shutil.which("pwsh")
 DOTNET = (
@@ -112,7 +110,18 @@ HISTORICAL_VERIFICATION_URLS = (
 )
 LEGACY_PACKAGE_BYTES = 80_000_000
 MAXIMUM_PACKAGE_BYTES = 134_217_728
-MAXIMUM_APPLICATION_BYTES = 80_000_000
+# Temporary owner-approved main executable ceiling (owner decision 2026-12-09
+# 14:22). Ratchet: MAXIMUM_APPLICATION_BYTES may only decrease. Raising it above
+# APPLICATION_CEILING_RATCHET_BYTES fails the ratchet test; lowering it must
+# update both release scripts in the same change. The restore target after the
+# code-size reduction and logic-layer refactoring is
+# APPLICATION_CEILING_RESTORE_BYTES.
+APPLICATION_CEILING_RATCHET_BYTES = 100_000_000
+APPLICATION_CEILING_RESTORE_BYTES = 80_000_000
+MAXIMUM_APPLICATION_BYTES = 100_000_000
+APPLICATION_CEILING_SCRIPT_PATTERN = re.compile(
+    r"^\$MaximumApplicationBytes = (\d+)\s*$", re.MULTILINE
+)
 ANSI_ESCAPE_PATTERN = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 RELEASE_MAIN_SHA = "a" * 40
 RELEASE_REVIEW_HEAD_SHA = "b" * 40
@@ -876,6 +885,24 @@ def literal_run_blocks(workflow: str) -> tuple[str, ...]:
 
 
 class ReleasePackagePolicyTests(unittest.TestCase):
+    def test_core_license_is_in_manifest_closed_allowlist_and_smoke(self) -> None:
+        """Keep the copied license in each existing release inventory owner."""
+
+        source = PACKAGE_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(
+            "$CoreLicensePath = Copy-CorePackageLicense -RepositoryRoot $RepoRoot -DestinationRoot $PackageRoot",
+            source,
+        )
+        file_entries = source.split("$FileEntries = @(", 1)[1].split("if ($IncludeManagedLauncher)", 1)[0]
+        self.assertIn("path = 'licenses/Nvt.Core/LICENSE'", file_entries)
+        self.assertIn("size = (Get-Item $CoreLicensePath).Length", file_entries)
+        self.assertIn("sha256 = (Get-LowerSha256 $CoreLicensePath); role = 'license'", file_entries)
+        expected = source.split("$Expected = (@(", 1)[1].split("$Actual = @(", 1)[0]
+        self.assertIn("'licenses/Nvt.Core/LICENSE'", expected)
+        smoke = SMOKE_SCRIPT.read_text(encoding="utf-8")
+        required = smoke.split("$RequiredPackagePaths = @(", 1)[1].split("foreach ($requiredPath", 1)[0]
+        self.assertIn("'licenses/Nvt.Core/LICENSE'", required)
+
     def test_cleanup_lock_target_retries_transient_access_denied(self) -> None:
         target = Path(tempfile.gettempdir()) / "residual.txt"
         with (
@@ -931,13 +958,18 @@ class ReleasePackagePolicyTests(unittest.TestCase):
     def test_actual_pwsh_request_step_preserves_utc_for_automatic_and_manual(self) -> None:
         request_step = release_workflow_run_block(
             "candidate", "Derive release request from merge commit")
+        request_step = request_step.replace(
+            "python ./scripts/release_promotion_policy.py",
+            f'python "{SCRIPTS / "release_promotion_policy.py"}"',
+        )
         published_at = "2026-09-29T12:34:56Z"
-        version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+        version = "1.1.14"
         for automatic, head_ref, eligible in (("true", version, True),
                                               ("false", version, True),
                                               ("true", "ordinary", False)):
             with self.subTest(automatic=automatic, head_ref=head_ref), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
+                (root / "VERSION").write_text(version + "\n", encoding="utf-8")
                 fixture = root / "gh_fixture.py"
                 pull = {"number": 42, "state": "closed", "merged_at": published_at,
                         "merge_commit_sha": RELEASE_MAIN_SHA, "base": {"ref": "main"},
@@ -963,7 +995,7 @@ class ReleasePackagePolicyTests(unittest.TestCase):
                                "NFC_AUTOMATIC": automatic}
                 result = subprocess.run(
                     ["pwsh", "-NoProfile", "-NonInteractive", "-File", str(script)],
-                    cwd=ROOT, env=environment, capture_output=True, text=True,
+                    cwd=root, env=environment, capture_output=True, text=True,
                     encoding="utf-8", errors="replace")
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
                 lines = output.read_text(encoding="utf-8-sig").splitlines()
@@ -1079,11 +1111,35 @@ foreach ($Path in @(('a' * 141), (('a' * 139) + [char]0xd83d + [char]0xde00))) {
         self.assertIn("package.ps1 -Version", runs)
         self.assertNotIn("-AllowPrerelease", runs)
         self.assertIn("smoke-release.ps1", runs)
+        smoke_index = next(
+            index for index, step in enumerate(steps)
+            if "./scripts/smoke-release.ps1" in step.get("run", "")
+        )
+        launcher_smoke = steps[smoke_index + 1]
+        self.assertEqual("pwsh", launcher_smoke["shell"])
+        self.assertEqual(
+            {"NFC_VERSION": "${{ steps.identity.outputs.version }}",
+             "NFC_TAG": "${{ steps.identity.outputs.tag }}"},
+            launcher_smoke["env"],
+        )
+        self.assertEqual(
+            './scripts/smoke-distribution-launcher.ps1 '
+            '-LauncherPath "./artifacts/release/NvtFwCombiner-Launcher-$env:NFC_TAG-win-x64.exe" '
+            '-PackagePath "./artifacts/release/NvtFwCombiner-$env:NFC_TAG-win-x64.zip" '
+            '-Version $env:NFC_VERSION '
+            '-EvidencePath ./artifacts/distribution-launcher-smoke-evidence.json',
+            launcher_smoke["run"],
+        )
+        self.assertNotIn("if", launcher_smoke)
+        self.assertNotIn("continue-on-error", launcher_smoke)
         self.assertIn("render_release_notes.py", runs)
         self.assertIn("create_update_catalog.py", runs)
         self.assertNotIn("create-manifest", runs)
         self.assertNotIn("gh release", runs)
-        self.assertNotIn("secrets.", rehearsal_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            ["secrets.TESTDATA_DEPLOY_KEY"],
+            re.findall(r"secrets\.\w+", rehearsal_path.read_text(encoding="utf-8")),
+        )
         uploads = [step for step in steps if step.get("uses", "").startswith("actions/upload-artifact@")]
         self.assertEqual(2, len(uploads))
         self.assertTrue(all(step["with"]["retention-days"] == 3 for step in uploads))
@@ -1165,6 +1221,65 @@ foreach ($Path in @(('a' * 141), (('a' * 139) + [char]0xd83d + [char]0xde00))) {
         self.assertLess(manifest_write_index, validation_indexes[0])
         self.assertLess(validation_indexes[0], validation_indexes[1])
         self.assertLess(validation_indexes[1], archive_index)
+
+    @unittest.skipUnless(PWSH, "PowerShell 7 is required")
+    def test_packager_excludes_empty_golden_references_and_preserves_other_bytes(self) -> None:
+        source = PACKAGE_SCRIPT.read_text(encoding="utf-8-sig")
+        copy_start = source.index("    $CanonicalGoldenPaths = Get-DeclaredCanonicalGoldenPaths")
+        copy_end = source.index("\n$SelfTestRequest =", copy_start)
+        with tempfile.TemporaryDirectory(dir=release_test_temp_root()) as temp:
+            root = Path(temp)
+            package = root / "package"
+            driver = root / "golden-copy.ps1"
+            driver.write_text(
+                ". $args[0] -Version '0.0.0' -Commit ('0' * 40) -ExternalToolPolicyDryRun\n"
+                "$PackageRoot = $args[1]\n" + source[copy_start:copy_end],
+                encoding="utf-8",
+            )
+            result = self.run_powershell(driver, str(PACKAGE_SCRIPT), str(package))
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+            projection = json.loads((package / "reference/golden/manifest.json").read_text())
+            self.assertEqual(209, len(projection["files"]))
+            for entry in projection["files"]:
+                payload = (package / entry["packagePath"]).read_bytes()
+                self.assertTrue(payload, entry["packagePath"])
+                self.assertEqual((ROOT / entry["repositoryPath"]).read_bytes(), payload)
+            allowlist = json.loads(
+                (resolve_testdata_root() / "golden/release-canonical-v1.json").read_text()
+            )
+            markers = [
+                artifact for case in allowlist["cases"] for artifact in case["artifacts"]
+                if artifact["size"] == 0
+            ]
+            self.assertEqual(6, len(markers))
+            for artifact in markers:
+                self.assertEqual("private-reference", artifact["storage"])
+                self.assertEqual(
+                    b"", (resolve_testdata_root() / "golden/canonical" / artifact["path"]).read_bytes()
+                )
+
+    @unittest.skipUnless(PWSH, "PowerShell 7 is required")
+    def test_packager_rejects_nonpositive_manifest_sizes_before_writing(self) -> None:
+        source = PACKAGE_SCRIPT.read_text(encoding="utf-8-sig")
+        start = source.index("\nforeach ($FileEntry in $FileEntries) {")
+        guard = source[start:source.index("\n$Manifest = [ordered]@{", start)]
+        with tempfile.TemporaryDirectory(dir=release_test_temp_root()) as temp:
+            driver = Path(temp) / "manifest-size.ps1"
+            driver.write_text(
+                "$ErrorActionPreference = 'Stop'\n"
+                "$FileEntries = @(@{path = 'reference/probe.txt'; size = [long]$args[0]})\n"
+                + guard, encoding="utf-8",
+            )
+            for size in (1, 0, -1):
+                with self.subTest(size=size):
+                    result = self.run_powershell(driver, str(size))
+                    if size > 0:
+                        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                    else:
+                        self.assertNotEqual(0, result.returncode)
+                        output = normalize_console_output(result.stdout + result.stderr)
+                        self.assertIn("reference/probe.txt", output)
+                        self.assertIn("launcher requires size > 0", output)
 
     def test_release_manifest_allows_empty_reference_evidence_only(self) -> None:
         schema = json.loads(RELEASE_MANIFEST_SCHEMA.read_text(encoding="utf-8"))
@@ -1880,7 +1995,7 @@ finally {
     @unittest.skipUnless(
         POWERSHELL, "PowerShell is required for Windows release-policy tests"
     )
-    def test_packager_dry_run_enforces_external_tool_and_profile_allowlists(
+    def test_packager_dry_run_enforces_external_tool_and_capability_policy_allowlists(
         self,
     ) -> None:
         result = self.run_packager_dry_run_with_repository_watcher()
@@ -1890,25 +2005,13 @@ finally {
             "probe excluded from staging and manifest",
             result.stdout,
         )
-        self.assertIn(
-            "manifest-pinned materialized files included, entry hashes closed, and unexpected file rejected",
-            result.stdout,
-        )
         self.assertIn("Package relative-path budget passed: at most 140 UTF-16 code units.", result.stdout)
-        self.assertIn(
-            "Prebuilt catalog package policy dry-run passed: missing, damaged, oversized, stale, and extra pack rejected",
-            result.stdout,
-        )
-        self.assertIn(
-            "Runtime catalog package policy dry-run passed: approved files included and unexpected file rejected",
-            result.stdout,
-        )
         self.assertIn(
             "Retired support publication policy package dry-run passed: no parallel publicationPolicy payload entered staging or manifest",
             result.stdout,
         )
         self.assertIn(
-            "Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 173 public artifact paths, and one private reference selected",
+            "Canonical golden package policy dry-run passed: 25 direct Goldens, three owner-certified input-only evidence cases, twelve self-contained aliases, 177 declarations, 167 public artifact paths, and seven excluded provenance references selected",
             result.stdout,
         )
         self.assertIn(
@@ -1984,8 +2087,7 @@ finally {
         self,
     ) -> None:
         repository_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-        major, minor, patch = (int(value) for value in repository_version.split("."))
-        mismatched_version = f"{major}.{minor}.{patch + 1}"
+        mismatched_version = "0.0.1" if repository_version != "0.0.1" else "0.0.2"
         repository_head = subprocess.run(
             ["git", "rev-parse", "HEAD"],
             cwd=ROOT,
@@ -2034,21 +2136,40 @@ finally {
         POWERSHELL, "PowerShell is required for Windows release-policy tests"
     )
     def test_packager_rejects_commit_that_differs_from_repository_head(self) -> None:
-        repository_version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-
-        result = self.run_powershell(
-            PACKAGE_SCRIPT,
-            "-Version",
-            repository_version,
-            "-Commit",
-            "1" * 40,
-        )
+        with tempfile.TemporaryDirectory(prefix="package-commit-identity-") as temp:
+            root = Path(temp)
+            initialize_minimal_package_repository(root)
+            result = self.run_powershell(
+                root / "scripts" / "package.ps1",
+                "-Version",
+                "1.0.0",
+                "-Commit",
+                "1" * 40,
+            )
 
         self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn(
             "Package commit does not match repository HEAD",
             normalize_console_output(result.stdout + result.stderr),
         )
+
+    @unittest.skipUnless(
+        POWERSHELL, "PowerShell is required for Windows release-policy tests"
+    )
+    def test_stable_packager_rejects_development_repository_version(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="package-development-identity-") as temp:
+            root = Path(temp)
+            (root / "scripts").mkdir()
+            shutil.copy2(PACKAGE_SCRIPT, root / "scripts" / "package.ps1")
+            (root / "VERSION").write_text("1.3.0-g.0\n", encoding="utf-8")
+
+            result = self.run_powershell(
+                root / "scripts" / "package.ps1", "-Version", "1.3.0-g.0", "-Commit", "0" * 40,
+            )
+
+        self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("Stable release packaging requires vX.Y.Z",
+                      normalize_console_output(result.stdout + result.stderr))
 
     @unittest.skipUnless(
         POWERSHELL, "PowerShell is required for Windows release-policy tests"
@@ -2681,6 +2802,15 @@ finally {
                     },
                     snapshot_lock_graph,
                 )
+                # Same step as package-distribution-launcher.ps1: the snapshot has no Core feed yet.
+                fetched = subprocess.run(
+                    [sys.executable, "-B", str(snapshot_root / "scripts/fetch_core_packages.py"),
+                     "--manifest", str(snapshot_root / "core-packages.json")],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(0, fetched.returncode, fetched.stdout + fetched.stderr)
                 for project in (
                     "src/NvtFwCombiner.LauncherBootstrap/NvtFwCombiner.LauncherBootstrap.csproj",
                     "src/NvtFwCombiner.DistributionLauncher/NvtFwCombiner.DistributionLauncher.csproj",
@@ -3184,7 +3314,10 @@ finally {
         verification = next(step for step in steps if step["name"] == "Verify release source")
         self.assertEqual("${{ steps.identity.outputs.version }}",
                          verification["env"]["NFC_SOURCE_VERSION"])
-        self.assertIn("python ./scripts/verify.py --release-golden", verification["run"])
+        self.assertIn(
+            "python ./scripts/verify.py --release-golden --require-private-golden",
+            verification["run"],
+        )
         self.assertNotIn("verify.py --all", verification["run"])
         self.assertIn("if ($LASTEXITCODE -ne 0)", verification["run"])
         admission_index = next(index for index, step in enumerate(steps)
@@ -3193,6 +3326,41 @@ finally {
                              if step["name"] == "Build closed-allowlist release package")
         self.assertLess(admission_index, steps.index(verification))
         self.assertLess(steps.index(verification), package_index)
+
+    def test_release_workflows_run_private_golden_and_remove_test_data_before_packaging(
+        self,
+    ) -> None:
+        eligible = "${{ steps.request.outputs.eligible == 'true' }}"
+        for name, job, condition in (
+            ("release.yml", "candidate", eligible),
+            ("release-rehearsal.yml", "package", None),
+        ):
+            with self.subTest(workflow=name):
+                text = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+                steps = yaml.safe_load(text)["jobs"][job]["steps"]
+                checkout = next(
+                    index for index, step in enumerate(steps)
+                    if step.get("uses") == "./.github/actions/checkout-testdata"
+                )
+                verification, removal, package = steps[checkout + 1:checkout + 4]
+                self.assertEqual(
+                    {"deploy-key": "${{ secrets.TESTDATA_DEPLOY_KEY }}"},
+                    steps[checkout]["with"],
+                )
+                self.assertEqual(1, text.count("secrets.TESTDATA_DEPLOY_KEY"))
+                self.assertIn(
+                    "python ./scripts/verify.py --release-golden --require-private-golden\n",
+                    verification["run"],
+                )
+                self.assertEqual("pwsh", removal["shell"])
+                self.assertEqual(
+                    "Remove-Item -LiteralPath ./nvt-testdata -Recurse -Force",
+                    removal["run"],
+                )
+                self.assertIn("./scripts/package.ps1", package["run"])
+                for step in (steps[checkout], verification, removal, package):
+                    self.assertEqual(condition, step.get("if"))
+                    self.assertNotIn("continue-on-error", step)
 
     def test_stable_release_emits_separate_update_source_handoff(self) -> None:
         release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -3801,8 +3969,11 @@ finally {
         structure = ci[ci.index("  structure:") : ci.index("  python-worker:")]
         python_worker = ci[ci.index("  python-worker:") : ci.index("  dotnet-build:")]
         dotnet_build = ci[ci.index("  dotnet-build:") : ci.index("  dotnet-test:")]
-        dotnet_test = ci[ci.index("  dotnet-test:") : ci.index("  dotnet:")]
-        dotnet_finalizer = ci[ci.index("  dotnet:") :]
+        # Anchor the finalizer job header: the scope job's outputs also
+        # contain an indented "dotnet:" key.
+        dotnet_finalizer_start = ci.index("\n  dotnet:\n") + 1
+        dotnet_test = ci[ci.index("  dotnet-test:") : dotnet_finalizer_start]
+        dotnet_finalizer = ci[dotnet_finalizer_start:]
         candidate = release[release.index("  candidate:") : release.index("  promote:")]
         promote = release[
             release.index("  promote:") : release.index("  published-smoke:")
@@ -3885,7 +4056,7 @@ finally {
     def test_canonical_release_allowlist_is_the_exact_self_contained_scope(
         self,
     ) -> None:
-        allowlist_path = ROOT / "testdata/golden/release-canonical-v1.json"
+        allowlist_path = resolve_testdata_root() / "golden/release-canonical-v1.json"
         allowlist = json.loads(allowlist_path.read_text(encoding="utf-8"))
         publication_text = json.dumps(allowlist, sort_keys=True).upper()
 
@@ -3901,7 +4072,7 @@ finally {
             allowlist["selectionSummary"],
         )
         selected = {case["caseId"]: case for case in allowlist["cases"]}
-        canonical_readme = ROOT / "testdata/golden/canonical/README.md"
+        canonical_readme = resolve_testdata_root() / "golden/canonical/README.md"
         self.assertEqual(
             hashlib.sha256(canonical_readme.read_bytes()).hexdigest(),
             allowlist["canonicalReadmeSha256"],
@@ -3922,7 +4093,7 @@ finally {
         self.assertEqual(2, len(certified["artifacts"]))
         for case in selected.values():
             case_manifest_path = (
-                ROOT / "testdata/golden/canonical" / case["manifestPath"]
+                resolve_testdata_root() / "golden/canonical" / case["manifestPath"]
             )
             self.assertEqual(
                 hashlib.sha256(case_manifest_path.read_bytes()).hexdigest(),
@@ -3967,7 +4138,10 @@ finally {
     ) -> None:
         # The complete fixture includes three aliases of input-only CtrlRAM cases.
         # Reaching the unrelated sidecar gate proves reference admission, not parity.
-        result = self.run_smoke_with_canonical_golden_mutation(lambda _: None)
+        def require_nonempty(golden_entries: dict[str, bytes]) -> None:
+            self.assertTrue(all(golden_entries.values()))
+
+        result = self.run_canonical_golden_admission_with_mutation(require_nonempty)
 
         self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn(
@@ -3991,7 +4165,7 @@ finally {
                 json.dumps(projection, indent=2) + "\n"
             ).encode()
 
-        result = self.run_smoke_with_canonical_golden_mutation(redirect)
+        result = self.run_canonical_golden_admission_with_mutation(redirect)
         output = normalize_console_output(result.stdout + result.stderr)
         self.assertNotEqual(0, result.returncode, output)
         self.assertIn("canonical Golden projection differs for artifact", output)
@@ -4014,7 +4188,7 @@ finally {
                 golden_package_path(allowlist, source, source["artifacts"][0]["path"])
             ]
 
-        result = self.run_smoke_with_canonical_golden_mutation(omit_source)
+        result = self.run_canonical_golden_admission_with_mutation(omit_source)
         output = normalize_console_output(result.stdout + result.stderr)
         self.assertNotEqual(0, result.returncode, output)
         self.assertIn("canonical Golden tree contains omitted or unapproved files", output)
@@ -4039,7 +4213,7 @@ finally {
                 json.dumps(allowlist, indent=2) + "\n"
             ).encode()
 
-        result = self.run_smoke_with_canonical_golden_mutation(substitute)
+        result = self.run_canonical_golden_admission_with_mutation(substitute)
         output = normalize_console_output(result.stdout + result.stderr)
 
         self.assertNotEqual(0, result.returncode, output)
@@ -4067,7 +4241,7 @@ finally {
                 json.dumps(allowlist, indent=2) + "\n"
             ).encode()
 
-        result = self.run_smoke_with_canonical_golden_mutation(substitute)
+        result = self.run_canonical_golden_admission_with_mutation(substitute)
         output = normalize_console_output(result.stdout + result.stderr)
 
         self.assertNotEqual(0, result.returncode, output)
@@ -4101,7 +4275,7 @@ finally {
             del golden_entries[package_path]
             removed.append(package_path)
 
-        result = self.run_smoke_with_canonical_golden_mutation(omit_artifact)
+        result = self.run_canonical_golden_admission_with_mutation(omit_artifact)
         output = normalize_console_output(result.stdout + result.stderr)
 
         self.assertNotEqual(0, result.returncode, output)
@@ -4118,7 +4292,7 @@ finally {
         self,
     ) -> None:
         allowlist = json.loads(
-            (ROOT / "testdata/golden/release-canonical-v1.json").read_text(
+            (resolve_testdata_root() / "golden/release-canonical-v1.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -4270,6 +4444,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4297,8 +4472,33 @@ finally {
 
         self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn(
-            "application size 80000001 exceeds the owner-approved maximum 80000000 bytes",
+            f"application size {MAXIMUM_APPLICATION_BYTES + 1} exceeds the "
+            f"owner-approved maximum {MAXIMUM_APPLICATION_BYTES} bytes",
             normalize_console_output(result.stdout + result.stderr),
+        )
+
+    def test_application_ceiling_is_shared_and_only_decreases(self) -> None:
+        for script in (PACKAGE_SCRIPT, SMOKE_SCRIPT):
+            with self.subTest(script=script.name):
+                values = APPLICATION_CEILING_SCRIPT_PATTERN.findall(
+                    script.read_text(encoding="utf-8")
+                )
+                self.assertEqual(
+                    [str(MAXIMUM_APPLICATION_BYTES)],
+                    values,
+                    f"{script.name} must declare exactly one application ceiling "
+                    "equal to the release-policy value",
+                )
+
+        self.assertLessEqual(
+            MAXIMUM_APPLICATION_BYTES,
+            APPLICATION_CEILING_RATCHET_BYTES,
+            "The main executable ceiling may only decrease; raising it needs a "
+            "new owner decision and a reviewed change to the ratchet value.",
+        )
+        self.assertLessEqual(
+            APPLICATION_CEILING_RESTORE_BYTES,
+            APPLICATION_CEILING_RATCHET_BYTES,
         )
 
     @unittest.skipUnless(
@@ -4439,6 +4639,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4497,6 +4698,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -4544,101 +4746,8 @@ finally {
             result.stdout + result.stderr,
         )
 
-    @unittest.skipUnless(
-        POWERSHELL, "PowerShell is required for Windows release-policy tests"
-    )
-    def test_release_smoke_rejects_mutated_trust_index_with_updated_release_hash(
-        self,
-    ) -> None:
-        trust_index = json.loads(
-            (ROOT / "profiles/built-in/package-trust-index.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        trust_index["executablePath"] = "forbidden.exe"
-        payload = json.dumps(trust_index).encode("utf-8")
 
-        result = self.run_smoke_with_trust_index(payload)
-
-        self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn(
-            "Release package trust index does not match the exact reviewed identity.",
-            result.stdout + result.stderr,
-        )
-
-    @unittest.skipUnless(
-        POWERSHELL, "PowerShell is required for Windows release-policy tests"
-    )
-    def test_release_smoke_rejects_profile_entry_drift_with_updated_release_hash(
-        self,
-    ) -> None:
-        test_area_work = Path(os.environ["NFC_TEST_AREA_ROOT"]) / "work"
-        test_area_work.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(
-            prefix="pc-",
-            dir=test_area_work,
-        ) as temporary_directory:
-            temporary_root = Path(temporary_directory)
-            package_name = "NvtFwCombiner-v0.0.0-win-x64"
-            package_root = temporary_root / package_name
-            package_root.mkdir()
-            for required_file in (
-                "NvtFwCombiner.exe",
-                "external-tools/crc-worker/0.1.0/Nfc.CrcWorker.exe",
-                "SHA256SUMS.txt",
-                "README.txt",
-                "LICENSE.txt",
-                "THIRD-PARTY-NOTICES.txt",
-            ):
-                required_path = package_root / required_file
-                required_path.parent.mkdir(parents=True, exist_ok=True)
-                required_path.write_bytes(b"release-policy fixture\n")
-
-            manifest_entries: list[dict[str, object]] = []
-            self.add_valid_capability_policy(package_root, manifest_entries)
-            for relative_path in HISTORICAL_EXTERNAL_TOOL_PATHS:
-                external_path = package_root / relative_path
-                external_path.parent.mkdir(parents=True, exist_ok=True)
-                external_path.write_bytes(b"external-tool policy fixture\n")
-                manifest_entries.append(
-                    self.manifest_entry(external_path, package_root, "externalTool")
-                )
-
-            profile_paths = self.stage_profile_bundles(package_root)
-            drift_path = next(
-                path for path in profile_paths if "/schemas/" in path.as_posix()
-            )
-            drift_path.write_bytes(drift_path.read_bytes() + b"\n")
-            manifest_entries.extend(
-                self.manifest_entry(path, package_root, "builtInProfile")
-                for path in profile_paths
-            )
-            (package_root / "RELEASE-MANIFEST.json").write_text(
-                json.dumps({"files": manifest_entries}),
-                encoding="utf-8",
-            )
-            package_path = temporary_root / f"{package_name}.zip"
-            with zipfile.ZipFile(
-                package_path, "w", compression=zipfile.ZIP_DEFLATED
-            ) as archive:
-                for path in sorted(package_root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(temporary_root))
-
-            result = self.run_powershell(
-                SMOKE_SCRIPT,
-                "-PackagePath",
-                str(package_path),
-                "-SkipUiLaunch",
-            )
-
-        self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertIn(
-            "Release built-in profile bundle file hash differs",
-            result.stdout + result.stderr,
-        )
-
-    def run_smoke_with_canonical_golden_mutation(
+    def run_canonical_golden_admission_with_mutation(
         self,
         mutate: Callable[[dict[str, bytes]], None],
     ) -> subprocess.CompletedProcess[str]:
@@ -4667,21 +4776,10 @@ finally {
                 manifest_entries.append(
                     self.manifest_entry(destination, package_root, "externalTool")
                 )
-            profile_paths = list(self.stage_profile_bundles(package_root))
-            for relative_path in APPROVED_RUNTIME_CATALOG_PATHS:
-                destination = package_root / relative_path
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes((ROOT / relative_path).read_bytes())
-                profile_paths.append(destination)
-            manifest_entries.extend(
-                self.manifest_entry(path, package_root, "builtInProfile")
-                for path in profile_paths
-            )
-
-            allowlist_source = ROOT / "testdata/golden/release-canonical-v1.json"
+            allowlist_source = resolve_testdata_root() / "golden/release-canonical-v1.json"
             allowlist_payload = allowlist_source.read_bytes()
             allowlist = json.loads(allowlist_payload.decode("utf-8"))
-            canonical_source = ROOT / "testdata/golden/canonical"
+            canonical_source = resolve_testdata_root() / "golden/canonical"
             projected_files = [
                 {
                     "caseId": "",
@@ -4777,9 +4875,11 @@ finally {
             for required_name in (
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_name
+                required_path.parent.mkdir(parents=True, exist_ok=True)
                 required_path.write_bytes(b"release-policy fixture\n")
                 manifest_entries.append(
                     self.manifest_entry(required_path, package_root, "documentation")
@@ -4800,121 +4900,24 @@ finally {
             )
             (package_root / "SHA256SUMS.txt").write_text("", encoding="utf-8")
 
-            package_path = temporary_root / f"{package_name}.zip"
-            with zipfile.ZipFile(package_path, "w", zipfile.ZIP_DEFLATED) as archive:
-                for path in sorted(package_root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(temporary_root))
-                for relative_path, payload in sorted(golden_entries.items()):
-                    archive.writestr(f"{package_name}/{relative_path}", payload)
-            return self.run_powershell(
-                SMOKE_SCRIPT,
-                "-PackagePath",
-                str(package_path),
-                "-SkipUiLaunch",
-            )
-
-    def stage_profile_bundles(self, package_root: Path) -> tuple[Path, ...]:
-        source_index_path = ROOT / "profiles/built-in/package-trust-index.json"
-        source_index = json.loads(source_index_path.read_text(encoding="utf-8"))
-        index_path = package_root / "profiles/built-in/package-trust-index.json"
-        index_path.parent.mkdir(parents=True, exist_ok=True)
-        index_path.write_bytes(source_index_path.read_bytes())
-
-        staged = [index_path]
-        for trust_entry in source_index["bundles"]:
-            bundle_directory = trust_entry["bundleDirectory"]
-            source_bundle_root = ROOT / "profiles/built-in" / bundle_directory
-            bundle_root = package_root / "profiles/built-in" / bundle_directory
-            bundle_root.mkdir(parents=True)
-            source_manifest_path = source_bundle_root / "profile-bundle.json"
-            manifest = json.loads(source_manifest_path.read_text(encoding="utf-8"))
-            manifest_path = bundle_root / "profile-bundle.json"
-            manifest_path.write_bytes(source_manifest_path.read_bytes())
-            staged.append(manifest_path)
-            canonical = trust_entry["materialization"].get("canonicalFirmwareFamily")
-            for entry in manifest["entries"]:
-                relative_path = Path(entry["path"])
-                if entry["path"] == "schemas/composition-profile-v2.schema.json":
-                    source_path = (
-                        ROOT
-                        / "docs/contracts"
-                        / trust_entry["materialization"]["compositionProfileSchemaFile"]
-                    )
-                elif entry["path"] == "schemas/firmware-family-v1.schema.json":
-                    source_path = (
-                        ROOT
-                        / "docs/contracts"
-                        / trust_entry["materialization"]["firmwareFamilySchemaFile"]
-                    )
-                elif canonical and entry["path"] == canonical["destination"]:
-                    source_path = ROOT / "profiles/built-in" / canonical["source"]
-                else:
-                    source_path = source_bundle_root / relative_path
-                destination = bundle_root / relative_path
+            for relative_path, payload in sorted(golden_entries.items()):
+                destination = package_root / relative_path
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes(source_path.read_bytes())
-                staged.append(destination)
-        return tuple(staged)
-
-    def run_smoke_with_trust_index(
-        self,
-        payload: bytes,
-    ) -> subprocess.CompletedProcess[str]:
-        with tempfile.TemporaryDirectory(
-            prefix="nvt-release-trust-index-test-"
-        ) as temporary_directory:
-            temporary_root = Path(temporary_directory)
-            package_name = "NvtFwCombiner-v0.0.0-win-x64"
-            package_root = temporary_root / package_name
-            package_root.mkdir()
-            for required_file in (
-                "NvtFwCombiner.exe",
-                "SHA256SUMS.txt",
-                "README.txt",
-                "LICENSE.txt",
-                "THIRD-PARTY-NOTICES.txt",
-            ):
-                required_path = package_root / required_file
-                required_path.parent.mkdir(parents=True, exist_ok=True)
-                required_path.write_bytes(b"release-policy fixture\n")
-
-            manifest_entries: list[dict[str, object]] = []
-            self.add_valid_capability_policy(package_root, manifest_entries)
-            for relative_path in HISTORICAL_EXTERNAL_TOOL_PATHS:
-                external_path = package_root / relative_path
-                external_path.parent.mkdir(parents=True, exist_ok=True)
-                external_path.write_bytes(b"external-tool policy fixture\n")
-                manifest_entries.append(
-                    self.manifest_entry(external_path, package_root, "externalTool")
-                )
-
-            index_path = package_root / "profiles/built-in/package-trust-index.json"
-            index_path.parent.mkdir(parents=True, exist_ok=True)
-            index_path.write_bytes(payload)
-            manifest_entries.append(
-                self.manifest_entry(index_path, package_root, "builtInProfile")
-            )
-            (package_root / "RELEASE-MANIFEST.json").write_text(
-                json.dumps({"files": manifest_entries}),
+                destination.write_bytes(payload)
+            # Execute the production reference and sidecar owners independently of
+            # historical bundle admission, which belongs to published releases.
+            driver = temporary_root / "canonical-admission.ps1"
+            source = SMOKE_SCRIPT.read_text(encoding="utf-8")
+            owner = source[source.index("Set-StrictMode"):source.index("$fullPackagePath =")]
+            owner = owner.replace("$PSScriptRoot", "'" + SMOKE_SCRIPT.parent.as_posix() + "'")
+            driver.write_text(
+                owner + "\n$Root = $args[0]\n"
+                + "$Manifest = Get-Content -LiteralPath (Join-Path $Root 'RELEASE-MANIFEST.json') -Raw | ConvertFrom-Json -Depth 100\n"
+                + "Assert-CanonicalGoldenReference -PackageRoot $Root -ReleaseManifest $Manifest -ProductVersion ([version]'0.0.0')\n"
+                + "Assert-ReleaseSidecars -PackageRoot $Root -PackageDirectory (Split-Path -Parent $Root) -Manifest $Manifest\n",
                 encoding="utf-8",
             )
-            package_path = temporary_root / f"{package_name}.zip"
-            with zipfile.ZipFile(
-                package_path,
-                "w",
-                compression=zipfile.ZIP_DEFLATED,
-            ) as archive:
-                for path in sorted(package_root.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(temporary_root))
-
-            return self.run_powershell(
-                SMOKE_SCRIPT,
-                "-PackagePath",
-                str(package_path),
-                "-SkipUiLaunch",
-            )
+            return self.run_powershell(driver, str(package_root))
 
     @staticmethod
     def manifest_entry(path: Path, package_root: Path, role: str) -> dict[str, object]:
@@ -4946,6 +4949,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file
@@ -5009,6 +5013,7 @@ finally {
                 "SHA256SUMS.txt",
                 "README.txt",
                 "LICENSE.txt",
+                "licenses/Nvt.Core/LICENSE",
                 "THIRD-PARTY-NOTICES.txt",
             ):
                 required_path = package_root / required_file

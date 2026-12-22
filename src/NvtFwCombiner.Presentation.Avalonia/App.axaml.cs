@@ -26,15 +26,11 @@ public sealed partial class App : global::Avalonia.Application
         StartupTraceSession startupTrace,
         Task<ShellPreferenceSnapshot> startupPreferences)
     {
-        ArgumentNullException.ThrowIfNull(hostServices);
-        ArgumentNullException.ThrowIfNull(startupOptions);
-        ArgumentNullException.ThrowIfNull(startupTrace);
-        ArgumentNullException.ThrowIfNull(startupPreferences);
-
-        HostServices = hostServices;
-        StartupOptions = startupOptions;
-        StartupTrace = startupTrace;
-        _startupPreferences = startupPreferences;
+        (HostServices, StartupOptions, StartupTrace, _startupPreferences) = (
+            hostServices ?? throw new ArgumentNullException(nameof(hostServices)),
+            startupOptions ?? throw new ArgumentNullException(nameof(startupOptions)),
+            startupTrace ?? throw new ArgumentNullException(nameof(startupTrace)),
+            startupPreferences ?? throw new ArgumentNullException(nameof(startupPreferences)));
     }
 
     /// <summary>Loads the compiled Avalonia XAML for the application.</summary>

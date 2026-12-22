@@ -29,17 +29,17 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                     "nt51929-standard-merge-256k"));
 
         Assert.Equal("canonical-capability-policy", policy.CatalogId);
-        Assert.Equal("1.23.0", policy.CatalogVersion);
-        GoldenAssert.AssertHashEqualsGolden(BuiltInCanonicalCapabilityPolicy.ExpectedSha256, policy.SourceSha256, "SHA-256"
-
-);
+        Assert.Equal("1.26.0", policy.CatalogVersion);
+        Assert.Equal(
+            BuiltInCanonicalCapabilityPolicy.ExpectedSha256,
+            policy.SourceSha256);
         Assert.Equal("NT51929", route.Identity.IcId);
         Assert.Equal("standard-merge", route.Identity.WorkflowId);
         Assert.Equal("selector-free", route.Identity.IcCountVariant);
         Assert.Equal("nt51929-standard-merge-256k", route.Identity.MapVariant);
-        GoldenAssert.AssertHashEqualsGolden("6b52a0d6eb109e8b5b56843372a341bff7551da13609c1997d8ac4ad05ab0e65", route.CapabilityFingerprint, "SHA-256"
-
-);
+        Assert.Equal(
+            "2963f9f86fa3f4b227b5af4034992e98408ffb2c2178141d4f9fb6e87b6c2a41",
+            route.CapabilityFingerprint);
         Assert.Equal(CapabilityAuthoringAvailability.Available, route.Authoring.Value);
         Assert.Equal(CapabilityPublicationStatus.Supported, route.Publication.Value);
         Assert.Equal(CapabilityEvidenceStatus.DirectGolden, route.Evidence.Value);
@@ -85,8 +85,8 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 route.Publication.Value == CapabilityPublicationStatus.Supported),
         ];
 
-        Assert.Equal(85, policy.Routes.Count);
-        Assert.Equal(63, formalRoutes.Length);
+        Assert.Equal(95, policy.Routes.Count);
+        Assert.Equal(62, formalRoutes.Length);
         Assert.All(formalRoutes, static route =>
         {
             Assert.True(route.Identity.WorkflowId is "standard-merge" or "ab-merge" or "ctrlram-replace");
@@ -98,7 +98,7 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 route.Publication.Value);
         });
         Assert.Equal(
-            85,
+            95,
             policy.Routes.Count(static route =>
                 route.Authoring.Value == CapabilityAuthoringAvailability.Available));
         Assert.Equal(
@@ -106,11 +106,11 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             policy.Routes.Count(static route =>
                 route.Authoring.Value == CapabilityAuthoringAvailability.Unavailable));
         Assert.Equal(
-            63,
+            62,
             policy.Routes.Count(static route =>
                 route.Publication.Value == CapabilityPublicationStatus.Supported));
         Assert.Equal(
-            10,
+            9,
             policy.Routes.Count(static route =>
                 route.Publication.Value == CapabilityPublicationStatus.Internal));
         _ = Assert.Single(
@@ -122,29 +122,32 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             .. policy.Routes.Where(static route =>
                 route.Publication.Value == CapabilityPublicationStatus.Candidate),
         ];
-        Assert.Equal(11, candidates.Length);
+        Assert.Equal(23, candidates.Length);
         Assert.All(formatCandidateIds, routeId =>
             Assert.Contains(candidates, route => route.Identity.RouteId == routeId));
         Assert.All(candidates, static route =>
         {
             Assert.Equal(CapabilityAuthoringAvailability.Available, route.Authoring.Value);
             Assert.Equal(CapabilityEvidenceStatus.ContractOnly, route.Evidence.Value);
-            Assert.True(route.Identity.WorkflowId is "ab-merge" or "ctrlram-replace");
+            // ADR 0084: NT51925 Standard Merge is a Standard Merge candidate. The three NT51928BT sizes are the others.
+            Assert.True(
+                route.Identity.WorkflowId is "ab-merge" or "ctrlram-replace" ||
+                (route.Identity.IcId is "NT51925" or "NT51928BT" && route.Identity.WorkflowId == "standard-merge"));
         });
         Assert.Equal(
-            26,
+            27,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.DirectGolden));
         Assert.Equal(
-            7,
+            9,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.ApprovedAlias));
         Assert.Equal(
-            4,
+            3,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.SyntheticOracle));
         Assert.Equal(
-            48,
+            56,
             policy.Routes.Count(static route =>
                 route.Evidence.Value == CapabilityEvidenceStatus.ContractOnly));
         string[] tpRoutesAwaitingIndependentExpectedOutput =
@@ -196,10 +199,10 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
                 Path.DirectorySeparatorChar));
 
         Assert.True(File.Exists(deployedPath), deployedPath);
-        GoldenAssert.AssertHashEqualsGolden(BuiltInCanonicalCapabilityPolicy.ExpectedSha256, PinnedJsonCatalogLoader.ComputeSha256(
-                GoldenFileIo.ReadAllBytes(deployedPath)), "SHA-256"
-
-);
+        Assert.Equal(
+            BuiltInCanonicalCapabilityPolicy.ExpectedSha256,
+            PinnedJsonCatalogLoader.ComputeSha256(
+                File.ReadAllBytes(deployedPath)));
         Assert.Equal(
             BuiltInCanonicalCapabilityPolicy.RelativePath,
             NormalizePath((string?)content.Attribute("Link")));
@@ -219,9 +222,9 @@ public sealed class BuiltInCanonicalCapabilityPolicyTests
             RepositoryPaths.FromRepositoryRoot(".gitattributes"));
 
         Assert.Contains("*.json text eol=lf", attributes, StringComparison.Ordinal);
-        GoldenAssert.AssertHashEqualsGolden(BuiltInCanonicalCapabilityPolicy.ExpectedSha256, PinnedJsonCatalogLoader.ComputeSha256(cleanExportBytes), "SHA-256"
-
-);
+        Assert.Equal(
+            BuiltInCanonicalCapabilityPolicy.ExpectedSha256,
+            PinnedJsonCatalogLoader.ComputeSha256(cleanExportBytes));
     }
 
     /// <summary>Raw-byte identity rejects rewriting the reviewed line endings.</summary>

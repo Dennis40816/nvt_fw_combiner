@@ -245,13 +245,6 @@
   <Style Selector="ToggleButton.versionChoice:checked Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="Border.versionValueBadge">
-    <Setter Property="Padding" Value="12,7" />
-    <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
-  </Style>
   <Style Selector="TextBlock.versionValue">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
     <Setter Property="FontWeight" Value="Bold" />
@@ -263,6 +256,20 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="MaxDropDownHeight" Value="{DynamicResource NfcComboBoxPopupMaxHeight}" />
+    <Style.Resources>
+      <StaticResource x:Key="OverlayCornerRadius" ResourceKey="NfcCompactCornerRadius" />
+    </Style.Resources>
+  </Style>
+  <Style Selector="ComboBox /template/ Popup#PART_Popup">
+    <Setter Property="Placement" Value="BottomEdgeAlignedLeft" />
+    <Setter Property="HorizontalOffset" Value="{DynamicResource NfcComboBoxPopupHorizontalOffset}" />
+    <Setter Property="VerticalOffset" Value="{DynamicResource NfcComboBoxPopupVerticalOffset}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Border#PopupBorder">
+    <Setter Property="Margin" Value="{DynamicResource NfcComboBoxPopupShadowMargin}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource NfcComboBoxPopupShadow}" />
+    <Setter Property="MinWidth" Value="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}" />
   </Style>
   <Style Selector="ComboBox:focus-visible">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
@@ -270,8 +277,46 @@
   <Style Selector="ComboBoxItem">
     <Setter Property="FontFamily" Value="{DynamicResource NfcUiFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <Setter Property="Margin" Value="4,1" />
+    <Setter Property="Padding" Value="7,4,32,6" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <ContentPresenter Name="PART_ContentPresenter"
+                            Foreground="{TemplateBinding Foreground}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Content="{TemplateBinding Content}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Padding="{TemplateBinding Padding}" />
+          <Path Name="SelectedCheck"
+                Width="12"
+                Height="12"
+                Margin="0,0,8,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                IsVisible="False"
+                IsHitTestVisible="False"
+                Data="{StaticResource NfcDoneIconGeometry}"
+                Stretch="Uniform"
+                Stroke="{DynamicResource NfcAccentStrongBrush}"
+                StrokeThickness="1.8"
+                StrokeLineCap="Round"
+                StrokeJoin="Round" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
   </Style>
-  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ComboBoxItem:selected /template/ Path#SelectedCheck">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ComboBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
@@ -281,7 +326,7 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ComboBoxItem:selected:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceSubtleBrush}" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
@@ -303,6 +348,11 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="input:InputMethod.IsInputMethodEnabled" Value="False" />
+  </Style>
+  <!-- Customized Merge only: its mapping rows are shared with Replace, so scope them by their list.
+       Same face as TextBlock.firmwareSlotFactValue (technical font, 13, Medium). -->
+  <Style Selector="TextBox.technicalCenteredInput.mergeHexInput, ItemsControl.mergeMappings TextBox.technicalCenteredInput">
+    <Setter Property="FontWeight" Value="Medium" />
   </Style>
   <Style Selector="TextBox.addressInput">
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />

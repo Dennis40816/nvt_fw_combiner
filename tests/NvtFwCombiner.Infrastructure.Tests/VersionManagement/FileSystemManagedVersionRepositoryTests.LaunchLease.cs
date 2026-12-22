@@ -1,6 +1,10 @@
-using NvtFwCombiner.Application.VersionManagement;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -25,17 +29,17 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
                 managedRoot,
                 installed.Admission!,
                 TestContext.Current.CancellationToken);
-        Assert.True(acquired.IsAcquired, "Golden assertion condition was not satisfied.");
+        Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
         string unexpected = Path.Combine(managedRoot, "versions", "0.10.6", "late.dll");
         var process = new AnonymousPipeManagedApplicationProcess(
-            workspace.PathFor("state/version-manager.v1.json"),
-            ManagedProcessTermination.Instance,
-            beforeStartValidation: _ => File.WriteAllText(unexpected, "foreign"));
+            workspace.PathFor("state/version-manager.v1.json"));
 
+        using var validatingLease = new ValidationCallbackExecutableLease(
+            acquired.Lease!, () => File.WriteAllText(unexpected, "foreign"));
         ManagedProcessStartResult started = await process.StartUntilReadyAsync(
             managedRoot,
             installed.Admission!.Version,
-            acquired.Lease!,
+            validatingLease,
             TimeSpan.FromSeconds(1),
             TestContext.Current.CancellationToken);
 
@@ -48,24 +52,25 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task CancellationAfterClosedPackageProofReleasesTreeAndPreservesInventory()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true);
-        var installer = new FileSystemManagedVersionRepository();
+        FileSystemManagedVersionRepository installer = new();
         ManagedVersionInstallResult installed = await installer.InstallAsync(
             managedRoot,
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, "Golden assertion condition was not satisfied.");
-        using var cancellation = new CancellationTokenSource();
-        var repository = new FileSystemManagedVersionRepository(
-            FileSystemManagedVersionRepository.MaximumExpandedBytes,
-            Directory.EnumerateDirectories,
-            Directory.Exists,
-            custodyHook: null,
-            beforeLeaseCreation: cancellation.Cancel);
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
+        using CancellationTokenSource cancellation = new();
+        Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
+            CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
+            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(),
+            new Nvt.Core.Launcher.Repository.RepositoryOperations
+            {
+                BeforeLeaseCreation = cancellation.Cancel,
+            });
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await repository.AcquireApplicationLaunchLeaseAsync(
@@ -90,26 +95,27 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task LateClosedPackageAdditionFailsLeaseAndIsVisibleToInventory()
     {
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true);
-        var installer = new FileSystemManagedVersionRepository();
+        FileSystemManagedVersionRepository installer = new();
         ManagedVersionInstallResult installed = await installer.InstallAsync(
             managedRoot,
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         string unexpected = Path.Combine(managedRoot, "versions", "0.10.6", "unexpected.dll");
-        var repository = new FileSystemManagedVersionRepository(
-            FileSystemManagedVersionRepository.MaximumExpandedBytes,
-            Directory.EnumerateDirectories,
-            Directory.Exists,
-            custodyHook: null,
-            beforeLeaseCreation: () => File.WriteAllText(unexpected, "foreign"));
+        Nvt.Core.Launcher.Repository.FileSystemManagedVersionRepository repository = new(
+            CoreExperienceTranslation.Product, new CoreExperienceDependencies.PackagePolicy(),
+            CoreExperienceTranslation.PackageLimits, new CoreExperienceDependencies.AdmissionCodec(),
+            new Nvt.Core.Launcher.Repository.RepositoryOperations
+            {
+                BeforeLeaseCreation = () => File.WriteAllText(unexpected, "foreign"),
+            });
 
-        ManagedExecutableLaunchLeaseResult acquired = await repository
+        Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchLeaseResult acquired = await repository
             .AcquireApplicationLaunchLeaseAsync(
                 managedRoot,
                 installed.Admission!,
@@ -123,8 +129,51 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             TestContext.Current.CancellationToken));
 
         Assert.Null(acquired.Lease);
-        Assert.Equal(ManagedExecutableLaunchIssue.UnsafePath, acquired.Issue);
+        Assert.Equal(Nvt.Core.Launcher.Contracts.ManagedExecutableLaunchIssue.UnsafePath, acquired.Issue);
         Assert.Equal(1, inventory.DamagedCount);
+    }
+
+    /// <summary>A self-consistent installation is launchable only while its manifest labels the executable as the application.</summary>
+    [Theory]
+    [InlineData("application", ManagedExecutableLaunchIssue.None)]
+    [InlineData("externalTool", ManagedExecutableLaunchIssue.Tampered)]
+    [InlineData("reference", ManagedExecutableLaunchIssue.Tampered)]
+    public async Task RepositoryLeaseRequiresApplicationRoleForExecutable(
+        string role,
+        ManagedExecutableLaunchIssue expected)
+    {
+        using var workspace = TempWorkspace.Create();
+        string sourceRoot = workspace.PathFor("source");
+        string managedRoot = CreateManagedRoot(workspace, "managed");
+        var repository = new FileSystemManagedVersionRepository();
+        ManagedVersionInstallResult installed = await repository.InstallAsync(
+            managedRoot,
+            sourceRoot,
+            CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true),
+            TestContext.Current.CancellationToken);
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
+        string versionRoot = Path.Combine(managedRoot, "versions", "0.10.6");
+        string manifestPath = Path.Combine(versionRoot, "RELEASE-MANIFEST.json");
+        JsonNode manifest = JsonNode.Parse(File.ReadAllBytes(manifestPath))!;
+        manifest["files"]!.AsArray()
+            .Single(file => file!["path"]!.GetValue<string>() == "NvtFwCombiner.exe")!["role"] = role;
+        File.WriteAllText(manifestPath, manifest.ToJsonString());
+        string manifestSha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(manifestPath)));
+        foreach (string name in (string[])["SHA256SUMS.txt", FileSystemManagedVersionRepository.AdmissionFileName])
+        {
+            string path = Path.Combine(versionRoot, name);
+            File.WriteAllText(path, File.ReadAllText(path).Replace(
+                installed.Admission!.ReleaseManifestSha256, manifestSha256, StringComparison.Ordinal));
+        }
+
+        ManagedExecutableLaunchLeaseResult acquired = await repository.AcquireApplicationLaunchLeaseAsync(
+            managedRoot,
+            installed.Admission! with { ReleaseManifestSha256 = manifestSha256 },
+            TestContext.Current.CancellationToken);
+        using IManagedExecutableLaunchLease? lease = acquired.Lease;
+
+        Assert.Equal(expected, acquired.Issue);
+        Assert.Equal(expected == ManagedExecutableLaunchIssue.None, lease is not null);
     }
 
     /// <summary>The repository's real verified lease remains write/delete-denying across the adapter's Process.Start.</summary>
@@ -141,12 +190,12 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
             sourceRoot,
             package,
             TestContext.Current.CancellationToken);
-        Assert.True(installed.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(installed.IsSuccess, $"{installed.Issue}: {installed.FailureDetail}");
         ManagedExecutableLaunchLeaseResult acquired = await repository.AcquireApplicationLaunchLeaseAsync(
             managedRoot,
             installed.Admission!,
             TestContext.Current.CancellationToken);
-        Assert.True(acquired.IsAcquired, "Golden assertion condition was not satisfied.");
+        Assert.True(acquired.IsAcquired, acquired.Issue.ToString());
         string? previousBehavior = Environment.GetEnvironmentVariable("NVT_READY_PROBE_BEHAVIOR");
         string executable = acquired.Lease!.ExecutablePath;
         string displaced = executable + ".displaced";

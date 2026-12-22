@@ -1,25 +1,27 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Infrastructure.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
-
-using NvtFwCombiner.TestSupport;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
 /// <summary>Tests strict loading of the hash-pinned built-in CtrlRAM postbuild profile data.</summary>
 public sealed class BuiltInPostbuildProfileCatalogTests
 {
-    private const string RelativePath = "profiles/built-in/ctrlram-postbuild-v2/catalog.json";
-
     /// <summary>The deployed hash-pinned catalog exposes only runtime-approved profile rows.</summary>
     [Fact]
     public void LoadReadsEveryRuntimeBuiltInProfile()
     {
-        Assert.Equal(11, BuiltInPostbuildProfileCatalog.All.Count);
+        Assert.Same(IcBuiltInFirmwareSource.Instance.Publication.ReadPostbuildProfiles().Require(),
+            BuiltInPostbuildProfileCatalog.All);
+        Assert.Equal(13, BuiltInPostbuildProfileCatalog.All.Count);
         Assert.DoesNotContain(
             BuiltInPostbuildProfileCatalog.All,
-            profile => profile.IcId is "NT51920" or "NT51925" or "NT51930" or "NT51931");
+            profile => profile.IcId is "NT51920" or "NT51930" or "NT51931");
     }
 
     /// <summary>A catalog byte change cannot pass under the release-pinned hash.</summary>
@@ -40,7 +42,7 @@ public sealed class BuiltInPostbuildProfileCatalogTests
         byte[] lfBytes = Encoding.UTF8.GetBytes(lfText);
         byte[] crlfBytes = Encoding.UTF8.GetBytes(lfText.Replace("\n", "\r\n", StringComparison.Ordinal));
 
-        Assert.Equal(11, BuiltInPostbuildProfileCatalog.Load(crlfBytes, Hash(lfBytes)).Count);
+        Assert.Equal(13, BuiltInPostbuildProfileCatalog.Load(crlfBytes, Hash(lfBytes)).Count);
     }
 
     /// <summary>Canonical repository bytes do not create document-sized hash-normalization buffers.</summary>
@@ -86,7 +88,7 @@ public sealed class BuiltInPostbuildProfileCatalogTests
         byte[] bytes = Encoding.UTF8.GetBytes(source);
         byte[] canonicalBytes = Encoding.UTF8.GetBytes(source.ReplaceLineEndings("\n"));
 
-        GoldenAssert.AssertHashEqualsGolden(Hash(canonicalBytes), PinnedJsonCatalogLoader.ComputeCanonicalSha256(bytes), "SHA-256");
+        Assert.Equal(Hash(canonicalBytes), PinnedJsonCatalogLoader.ComputeCanonicalSha256(bytes));
     }
 
     /// <summary>Unknown config fields fail closed after their exact bytes are explicitly trusted.</summary>
@@ -99,6 +101,22 @@ public sealed class BuiltInPostbuildProfileCatalogTests
 
         _ = Assert.Throws<InvalidDataException>(() =>
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
+    }
+
+    /// <summary>The independent NF source keeps its own argument name inside the catalog refusal.</summary>
+    [Fact]
+    public void DiffDlmRejectsAnIndependentNfSourcePath()
+    {
+        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
+        JsonObject policy = Assert.IsType<JsonObject>(root["diffDlmPolicies"]![0]);
+        policy["independentNfSourceFileName"] = "sub/NF_Ctrlram.bin";
+        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
+
+        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
+
+        Assert.Equal(new ArgumentException("Value must be a plain file name.", "independentNfSourceFileName").Message,
+            Assert.IsType<ArgumentException>(error.InnerException).Message);
     }
 
     /// <summary>Config cannot introduce a syntactically valid but unreviewed Combiner mode.</summary>
@@ -127,26 +145,16 @@ public sealed class BuiltInPostbuildProfileCatalogTests
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
-    /// <summary>Every catalog row records an explicit effective version, including evidence-only rows.</summary>
-    [Fact]
-    public void LoadRejectsMissingEffectiveCommonFwVersion()
+    /// <summary>Every catalog profile must explicitly declare its required fields.</summary>
+    [Theory]
+    [InlineData("effectiveCommonFwVersion")]
+    [InlineData("planSelectors")]
+    [InlineData("firmwareConfigWriteRoute")]
+    public void LoadRejectsMissingEffectiveCommonFwVersion(string fieldName)
     {
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
         JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        Assert.True(profile.Remove("effectiveCommonFwVersion"));
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>Every catalog profile must declare its supported plan topology explicitly.</summary>
-    [Fact]
-    public void LoadRejectsMissingPlanSelectors()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        Assert.True(profile.Remove("planSelectors"));
+        Assert.True(profile.Remove(fieldName));
         byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
 
         _ = Assert.Throws<InvalidDataException>(() =>
@@ -185,37 +193,15 @@ public sealed class BuiltInPostbuildProfileCatalogTests
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
-    /// <summary>Runtime intervals for one IC cannot share an effective lower bound.</summary>
-    [Fact]
-    public void LoadRejectsDuplicateRuntimeEffectiveVersion()
+    /// <summary>Runtime profiles reject duplicate or late interval bounds and unknown topology sources.</summary>
+    [Theory]
+    [InlineData("nfc.nt51926.ctrlram-postbuild-v1", "effectiveCommonFwVersion", "1.0.0")]
+    [InlineData("nfc.nt51926.ctrlram-postbuild-fw1.4.1", "effectiveCommonFwVersion", "1.0.1")]
+    [InlineData("nfc.nt51925.ctrlram-postbuild-v1", "topologySource", "filename")]
+    public void LoadRejectsDuplicateRuntimeEffectiveVersion(string processorId, string fieldName, string value)
     {
         JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        FindProfile(root, "nfc.nt51926.ctrlram-postbuild-v1")["effectiveCommonFwVersion"] = "1.0.0";
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>The first runtime interval for every IC begins at the owner-defined 1.0.0 minimum.</summary>
-    [Fact]
-    public void LoadRejectsRuntimeIntervalsStartingAfterMinimum()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        FindProfile(root, "nfc.nt51926.ctrlram-postbuild-fw1.4.1")["effectiveCommonFwVersion"] = "1.0.1";
-        byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
-
-        _ = Assert.Throws<InvalidDataException>(() =>
-            BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
-    }
-
-    /// <summary>Every profile must distinguish a reviewed FWConfig write route from an omitted field.</summary>
-    [Fact]
-    public void LoadRejectsMissingFirmwareConfigWriteRoute()
-    {
-        JsonObject root = Assert.IsType<JsonObject>(JsonNode.Parse(ReadCatalog()));
-        JsonObject profile = Assert.IsType<JsonObject>(root["profiles"]![0]);
-        Assert.True(profile.Remove("firmwareConfigWriteRoute"));
+        FindProfile(root, processorId)[fieldName] = value;
         byte[] bytes = Encoding.UTF8.GetBytes(root.ToJsonString());
 
         _ = Assert.Throws<InvalidDataException>(() =>
@@ -235,9 +221,25 @@ public sealed class BuiltInPostbuildProfileCatalogTests
             BuiltInPostbuildProfileCatalog.Load(bytes, Hash(bytes)));
     }
 
+    /// <summary>Only NT51925 FW2 declares base FWConfig authority; omitted sources retain request selection.</summary>
+    [Fact]
+    public void LoadDeclaresBaseFirmwareConfigOnlyForNt51925Fw2()
+    {
+        LegacyCombinerPostbuildProfile derived = Assert.Single(BuiltInPostbuildProfileCatalog.All,
+            static profile => profile.TopologySource == TopologySelectionSource.Derived);
+
+        Assert.Equal("nfc.nt51925.ctrlram-postbuild-v1", derived.ProcessorId);
+        Assert.Equal("2.0.0", derived.EffectiveCommonFwVersion.ToString());
+        Assert.All(BuiltInPostbuildProfileCatalog.All.Where(profile => !ReferenceEquals(profile, derived)),
+            static profile => Assert.Equal(TopologySelectionSource.Requested, profile.TopologySource));
+    }
+
     private static byte[] ReadCatalog()
     {
-        return File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+        IcRuleCatalog catalog = IcBuiltInFirmwareSource.Instance.Catalog.Require();
+        IcDisclosurePostbuildEnvelope envelope = Assert.Single(catalog.Ics.Values
+            .Select(static ic => ic.DisclosurePostbuild).OfType<IcDisclosurePostbuildEnvelope>());
+        return Encoding.UTF8.GetBytes(envelope.DocumentJson);
     }
 
     private static JsonObject FindProfile(JsonObject root, string processorId)

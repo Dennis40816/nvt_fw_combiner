@@ -18,98 +18,65 @@ public sealed partial class ReplaceCliCommandTests
             "NT51950",
         ], TestContext.Current.CancellationToken);
 
-        Assert.False(GoldenDiagnostics.Contains("dp-replace", help.Output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(help.Output));
+        Assert.DoesNotContain("dp-replace", help.Output, StringComparison.Ordinal);
         Assert.Equal(64, direct.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("cli.retired-experience", direct.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(direct.Error));
-        Assert.False(GoldenDiagnostics.Contains("--ic-num is required", direct.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(direct.Error));
-        Assert.False(GoldenDiagnostics.Contains("--base is required", direct.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(direct.Error));
+        Assert.Contains("cli.retired-experience", direct.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("--ic-num is required", direct.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("--base is required", direct.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Atomically replaces an unrelated existing Replace output.</summary>
     [Fact]
-    public async Task GeneralReplaceBuildReplacesExistingOutputWithoutOverwrite()
+    public async Task CtrlRamReplaceBuildReplacesExistingOutputWithoutOverwrite()
     {
         using var workspace = TempWorkspace.Create();
-        string reference = workspace.Write("reference.bin", GoldenFileIo.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output")));
-        byte[] dpBytes = [0x3C, 0x4D];
-        dpBytes[0] = 0x3C;
-        string dp = workspace.Write("dp.bin", dpBytes);
-        byte[] existingOutput = [0xA5, 0x5A];
-        string output = workspace.Write("out.bin", existingOutput);
+        Nt51926SelectiveVnRegression fixture = LoadNt51926SelectiveVnRegression();
+        string output = workspace.Write("out.bin", [0xA5, 0x5A]);
 
         CliRunResult result = await RunCliAsync([
-            "general-replace",
-            "build",
-            "--profile",
-            "NT51926",
-            "--ic-num",
-            "single",
-            "--base",
-            reference,
-            "--mapping",
-            $"0x3E020+0x2={dp}",
+            .. CreateCtrlRamBuildArguments(CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact), fixture),
             "--output",
             output,
         ]);
 
-        Assert.Equal(0, result.ExitCode);
-        byte[] outputBytes = await GoldenFileIo.ReadAllBytesAsync(output, TestContext.Current.CancellationToken);
-        Assert.Equal(0x40000, outputBytes.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x3C], [outputBytes[0x3E020]], "firmware image");
-        byte[] expected = await GoldenFileIo.ReadAllBytesAsync(reference, TestContext.Current.CancellationToken);
-        dpBytes.CopyTo(expected, 0x3E020);
-        GoldenAssert.AssertEqualsGolden(expected, outputBytes, "firmware image");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
+        Assert.Equal(
+            await File.ReadAllBytesAsync(
+                CanonicalGoldenTestData.ArtifactPath(fixture.ExpectedArtifact),
+                TestContext.Current.CancellationToken),
+            await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects Replace build outputs that would overwrite an input BIN.</summary>
     [Fact]
-    public async Task GeneralReplaceBuildRejectsOutputPathThatAliasesInput()
+    public async Task CtrlRamReplaceBuildRejectsOutputPathThatAliasesInput()
     {
         using var workspace = TempWorkspace.Create();
-        byte[] referenceBytes = GoldenFileIo.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output"));
+        Nt51926SelectiveVnRegression fixture = LoadNt51926SelectiveVnRegression();
+        byte[] referenceBytes = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact));
         string reference = workspace.Write("reference.bin", referenceBytes);
-        string dp = workspace.Write("dp.bin", new byte[2]);
 
         CliRunResult result = await RunCliAsync([
-            "general-replace",
-            "build",
-            "--profile",
-            "NT51926",
-            "--ic-num",
-            "single",
-            "--base",
-            reference,
-            "--mapping",
-            $"0x3E020+0x2={dp}",
+            .. CreateCtrlRamBuildArguments(reference, fixture),
             "--output",
             reference,
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Output path must not overwrite input artifact", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        GoldenAssert.AssertEqualsGolden(referenceBytes, await GoldenFileIo.ReadAllBytesAsync(reference, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Contains("Output path must not overwrite input artifact", result.Error, StringComparison.Ordinal);
+        Assert.Equal(referenceBytes, await File.ReadAllBytesAsync(reference, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects Replace report paths that would overwrite the build output.</summary>
     [Fact]
-    public async Task GeneralReplaceBuildRejectsReportPathThatAliasesOutput()
+    public async Task CtrlRamReplaceBuildRejectsReportPathThatAliasesOutput()
     {
         using var workspace = TempWorkspace.Create();
-        string reference = workspace.Write("reference.bin", GoldenFileIo.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output")));
-        string dp = workspace.Write("dp.bin", new byte[2]);
+        Nt51926SelectiveVnRegression fixture = LoadNt51926SelectiveVnRegression();
         string output = workspace.PathFor("out.bin");
 
         CliRunResult result = await RunCliAsync([
-            "general-replace",
-            "build",
-            "--profile",
-            "NT51926",
-            "--ic-num",
-            "single",
-            "--base",
-            reference,
-            "--mapping",
-            $"0x3E020+0x2={dp}",
+            .. CreateCtrlRamBuildArguments(CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact), fixture),
             "--output",
             output,
             "--report",
@@ -117,7 +84,7 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Report path must not overwrite built firmware output", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Report path must not overwrite built firmware output", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(output));
     }
 
@@ -126,39 +93,52 @@ public sealed partial class ReplaceCliCommandTests
     public async Task ReplacePreviewRejectsMissingIcNumber()
     {
         using var workspace = TempWorkspace.Create();
-        string reference = workspace.Write("reference.bin", GoldenFileIo.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output")));
-        string dp = workspace.Write("dp.bin", new byte[2]);
 
         CliRunResult result = await RunCliAsync([
-            "general-replace",
+            "ctrlram-replace",
             "preview",
             "--profile",
             "NT51926",
             "--base",
-            reference,
-            "--mapping",
-            $"0x3E020+0x2={dp}",
+            workspace.PathFor("unread-base.bin"),
+            "--ctrlram",
+            $"replace-ctrlram-vn={workspace.PathFor("unread-vn.bin")}",
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("--ic-num is required", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("--ic-num is required", result.Error, StringComparison.Ordinal);
     }
 
-    /// <summary>An unavailable General Replace route rejects before request-field validation.</summary>
+    /// <summary>The removed General Replace command is handled exactly like any unknown command.</summary>
     [Fact]
-    public async Task GeneralReplaceRejectsMissingIcNumberBeforeMappingOptions()
+    public async Task GeneralReplaceIsAnUnknownCommand()
+    {
+        CliRunResult help = await RunCliAsync(["--help"]);
+        CliRunResult removed = await RunCliAsync(["general-replace", "preview", "--profile", "NT51926"]);
+        CliRunResult unknown = await RunCliAsync(["not-a-command", "preview", "--profile", "NT51926"]);
+
+        Assert.DoesNotContain("general-replace", help.Output, StringComparison.Ordinal);
+        Assert.Equal(64, removed.ExitCode);
+        Assert.Equal(unknown.ExitCode, removed.ExitCode);
+        Assert.Empty(removed.Output);
+        Assert.Equal(
+            unknown.Error.Replace("not-a-command", "general-replace", StringComparison.Ordinal),
+            removed.Error);
+    }
+
+    /// <summary>Rejects General-only authoring options in CtrlRAM Replace.</summary>
+    [Fact]
+    public async Task CtrlRamReplaceRejectsGeneralAuthoringOptions()
     {
         CliRunResult result = await RunCliAsync([
-            "general-replace",
+            "ctrlram-replace",
             "preview",
-            "--profile",
-            "NT51950",
+            "--fill",
+            "0x100+0x1=FF",
         ]);
 
-        Assert.Equal(1, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("replace.workflow.not-supported", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("--ic-num is required", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("--base is required", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Equal(64, result.ExitCode);
+        Assert.Contains("unknown option '--fill'", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Verifies each Replace workflow rejects firmware options owned by another workflow.</summary>
@@ -173,7 +153,15 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("unknown option '--dp'", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("unknown option '--dp'", result.Error, StringComparison.Ordinal);
     }
 
+    private static string[] CreateCtrlRamBuildArguments(string basePath, Nt51926SelectiveVnRegression fixture)
+    {
+        return
+        [
+            "ctrlram-replace", "build", "--profile", "NT51926", "--ic-num", "cascade", "--base", basePath,
+            "--ctrlram", $"replace-ctrlram-vn={CanonicalGoldenTestData.ArtifactPath(fixture.VnArtifact)}",
+        ];
+    }
 }

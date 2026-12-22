@@ -4,7 +4,6 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal static class SavedRuleSchemaTokens
 {
     internal const string CompositionKindMerge = "merge";
-    internal const string CompositionKindReplace = "replace";
     internal const string PromotionStageExecutableCandidate =
         "executable-candidate";
     internal const string PromotionBlockerGolden = "golden";
@@ -12,5 +11,4 @@ internal static class SavedRuleSchemaTokens
     internal const string InputSlotCardinalityOne = "one";
     internal const string MappingOverlapReject = "reject";
     internal const string OperationKindCopyRange = "copy-range";
-    internal const string OperationKindReplaceRange = "replace-range";
 }

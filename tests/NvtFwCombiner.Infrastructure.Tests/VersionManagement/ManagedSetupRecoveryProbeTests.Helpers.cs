@@ -1,11 +1,13 @@
+using Nvt.Core.Launcher.Setup;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using ManagedVersionSeedPolicy = Nvt.Core.Launcher.Coordination.ManagedVersionSeedPolicy;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
+using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -114,140 +116,46 @@ public sealed partial class ManagedSetupRecoveryProbeTests
 
     private static async Task<byte[]> CaptureMaterializerStagingMarkerAsync()
     {
-        using var temporary = new TemporaryDirectory();
-        using var cancellation = new CancellationTokenSource();
-        string root = Path.Combine(temporary.Path, "NvtFwCombiner");
-        string state = Path.Combine(temporary.Path, "state", "version-manager.v1.json");
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
-        FreshInstallationCandidate candidate = CreateCandidate(temporary.Path);
-        ManagedVersionAdmission admission = new(
-            candidate.Package.Version,
-            candidate.Package.Identity,
-            candidate.Package.ReleaseManifestSha256);
-        var materializer = new FileSystemManagedFirstInstallationRootMaterializer(
-            new RecoveryMaterializingRepository(admission),
-            stagingCustodyAcquired: (_, cancellationToken) =>
-            {
-                cancellation.Cancel();
-                cancellationToken.ThrowIfCancellationRequested();
-                return ValueTask.CompletedTask;
-            });
-        using var payload = new RecoveryPayloadCapture(CreatePayloadIdentity());
-
-        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await materializer.MaterializeAsync(
-                root,
-                state,
-                payload,
-                candidate,
-                ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission),
-                cancellation.Token));
-
-        return File.ReadAllBytes(marker);
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "NvtFwCombiner");
+        string state = Path.Combine(temporary.Root, "state", "version-manager.v1.json");
+        FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Root);
+        File.Delete(Path.Combine(candidate.Identity.SourceRoot, candidate.Package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar)));
+        using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Root);
+        ManagedVersionAdmission admission = new(candidate.Package.Version, candidate.Package.Identity, candidate.Package.ReleaseManifestSha256);
+        ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(
+            root, state, payload, candidate, ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission), TestContext.Current.CancellationToken);
+        Assert.Equal(ManagedFirstInstallationMaterializationIssue.SourceUnavailable, result.Issue);
+        return File.ReadAllBytes(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
     }
 
-    private static async Task<byte[]> CaptureMaterializerPromotedMarkerAsync(
-        bool recordBootstrapLaunch)
+    private static async Task<byte[]> CaptureMaterializerPromotedMarkerAsync(bool recordBootstrapLaunch)
     {
-        using var temporary = new TemporaryDirectory();
-        string root = Path.Combine(temporary.Path, "NvtFwCombiner");
-        string state = Path.Combine(temporary.Path, "state", "version-manager.v1.json");
-        string marker = FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root);
-        FreshInstallationCandidate candidate = CreateCandidate(temporary.Path);
-        ManagedVersionAdmission admission = new(
-            candidate.Package.Version,
-            candidate.Package.Identity,
-            candidate.Package.ReleaseManifestSha256);
-        var materializer = new FileSystemManagedFirstInstallationRootMaterializer(
-            new RecoveryMaterializingRepository(admission));
-        using var payload = new RecoveryPayloadCapture(CreatePayloadIdentity());
-        ManagedFirstInstallationMaterializationResult result = await materializer.MaterializeAsync(
-            root,
-            state,
-            payload,
-            candidate,
-            ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission),
-            TestContext.Current.CancellationToken);
-        Assert.True(result.IsSuccess, "Golden assertion condition was not satisfied.");
-        IManagedPromotedFirstInstallation installation = Assert.IsType<
-            IManagedPromotedFirstInstallation>(result.Installation, exactMatch: false);
+        using TempWorkspace temporary = TempWorkspace.Create("nfc-recovery");
+        string root = Path.Combine(temporary.Root, "NvtFwCombiner");
+        string state = Path.Combine(temporary.Root, "state", "version-manager.v1.json");
+        FreshInstallationCandidate candidate = ManagedDistributionLauncherRuntimeTests.RealPackageCandidate(temporary.Root);
+        using IManagedDistributionPayloadCapture payload = await ManagedDistributionLauncherRuntimeTests.CapturePayloadAsync(temporary.Root);
+        ManagedVersionAdmission admission = new(candidate.Package.Version, candidate.Package.Identity, candidate.Package.ReleaseManifestSha256);
+        ManagedFirstInstallationMaterializationResult result = await new FileSystemManagedFirstInstallationRootMaterializer().MaterializeAsync(
+            root, state, payload, candidate, ManagedVersionSeedPolicy.CreateCanonicalFirstRunSeed(admission), TestContext.Current.CancellationToken);
+        Assert.Equal(ManagedFirstInstallationMaterializationIssue.None, result.Issue);
+        using IManagedPromotedFirstInstallation installation = Assert.IsType<IManagedPromotedFirstInstallation>(result.Installation, exactMatch: false);
         if (recordBootstrapLaunch)
         {
-            ManagedFirstInstallationTransactionIssue advanced = await installation
-                .RecordBootstrapLaunchAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(ManagedFirstInstallationTransactionIssue.None, advanced);
+            Assert.Equal(ManagedFirstInstallationTransactionIssue.None, await installation.RecordBootstrapLaunchAsync(TestContext.Current.CancellationToken));
         }
         installation.Dispose();
-        return File.ReadAllBytes(marker);
-    }
-
-    private static ManagedDistributionPayloadIdentity CreatePayloadIdentity()
-    {
-        ReadOnlySpan<byte> launcher = "distribution-launcher"u8;
-        ReadOnlySpan<byte> bootstrap = "immutable-bootstrap"u8;
-        return new(
-            ManagedAppVersion.Parse("1.0.4"),
-            new string('c', 40),
-            launcher.Length,
-            Hash(launcher),
-            512,
-            new string('a', 64),
-            new ManagedImmutableBootstrapIdentity(
-                FileSystemManagedFirstInstallationRootMaterializer.BootstrapFileName,
-                bootstrap.Length,
-                Hash(bootstrap)));
-    }
-
-    private static FreshInstallationCandidate CreateCandidate(string parent)
-    {
-        string sourceRoot = Path.Combine(parent, "source");
-        _ = Directory.CreateDirectory(sourceRoot);
-        var document = new UpdateCatalogDocument(
-            1,
-            "NVT FW Combiner",
-            "win-x64",
-            [new(
-                "1.0.4",
-                "2026-08-29T00:00:00Z",
-                "packages/NvtFwCombiner-v1.0.4-win-x64.zip",
-                4096,
-                new string('a', 64),
-                new string('b', 64),
-                "Release 1.0.4")]);
-        UpdateCatalogVersionSnapshot package = Assert.IsType<UpdateCatalogSnapshot>(
-            UpdateCatalogValidator.Validate(document).Snapshot).Versions[0];
-        var identity = new FreshInstallationCandidateIdentity(
-            "nvt-fw-combiner-production",
-            1,
-            new string('a', 64),
-            1,
-            package.Version,
-            new string('b', 64),
-            Path.Combine(sourceRoot, "update-catalog.v1.json"),
-            sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
-            package.PackageSize,
-            package.PackageSha256,
-            package.ReleaseManifestSha256);
-        return new(
-            identity,
-            package,
-            new VerifiedUpdateCandidate(package.Version, package.Identity, package.ReleaseNotes));
-    }
-
-    private static string Hash(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
+        return File.ReadAllBytes(FileSystemManagedInstallationRootProbe.GetTransactionMarkerPath(root));
     }
 
     private static string LifetimeSuffix(ManagedProcessLifetimeKind kind)
     {
         return kind switch
         {
-            ManagedProcessLifetimeKind.Bootstrap => ManagedProcessLifetimeLease.BootstrapSuffix,
-            ManagedProcessLifetimeKind.Application => ManagedProcessLifetimeLease.ApplicationSuffix,
-            ManagedProcessLifetimeKind.Launcher => ManagedProcessLifetimeLease.LauncherSuffix,
+            ManagedProcessLifetimeKind.Bootstrap => Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease.BootstrapSuffix,
+            ManagedProcessLifetimeKind.Application => Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease.ApplicationSuffix,
+            ManagedProcessLifetimeKind.Launcher => Nvt.Core.Launcher.Transport.ManagedProcessLifetimeLease.LauncherSuffix,
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
     }
@@ -269,121 +177,4 @@ public sealed partial class ManagedSetupRecoveryProbeTests
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool AssignProcessToJobObjectForTest(nint job, nint process);
 
-    private sealed class RecoveryPayloadCapture(ManagedDistributionPayloadIdentity identity)
-        : IManagedDistributionPayloadCapture, IManagedDistributionPayloadContent
-    {
-        public ManagedDistributionPayloadIdentity Identity => identity;
-
-        public ValueTask CopyBootstrapAsync(string destination, CancellationToken cancellationToken)
-        {
-            return new(File.WriteAllTextAsync(destination, "immutable-bootstrap", cancellationToken));
-        }
-
-        public ValueTask CopyDistributionLauncherAsync(
-            string destination,
-            CancellationToken cancellationToken)
-        {
-            return new(File.WriteAllTextAsync(
-                destination,
-                "distribution-launcher",
-                cancellationToken));
-        }
-
-        public void Dispose()
-        {
-        }
-    }
-
-    private sealed class RecoveryMaterializingRepository(ManagedVersionAdmission admission)
-        : IManagedVersionRepository, IWindowsCustodiedManagedVersionRepository
-    {
-        public ValueTask<ManagedVersionInstallResult> InstallAsync(
-            string managedRoot,
-            string sourceRoot,
-            UpdateCatalogVersionSnapshot package,
-            CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            string versionRoot = Path.Combine(managedRoot, "versions", package.Version.ToString());
-            _ = Directory.CreateDirectory(versionRoot);
-            File.WriteAllText(Path.Combine(versionRoot, "payload.txt"), "installed");
-            return ValueTask.FromResult(new ManagedVersionInstallResult(
-                admission,
-                ManagedVersionInstallIssue.None,
-                WasAlreadyInstalled: false));
-        }
-
-        async ValueTask<ManagedVersionPayloadMaterializationResult>
-            IWindowsCustodiedManagedVersionRepository.MaterializeVerifiedPayloadWithinHeldRootAsync(
-                WindowsStableRelativeWriteRoot writeRoot,
-                string sourceRoot,
-                UpdateCatalogVersionSnapshot package,
-                Action<string>? afterPackageDirectoryCreated,
-                CancellationToken cancellationToken)
-        {
-            ManagedVersionInstallResult result = await InstallAsync(
-                writeRoot.RootPath,
-                sourceRoot,
-                package,
-                cancellationToken);
-            return new(result.Admission, result.Issue, result.WasAlreadyInstalled);
-        }
-
-        public ValueTask<ManagedVersionInventoryReadResult> InventoryAsync(
-            string managedRoot,
-            IReadOnlyList<ManagedVersionAdmission> admissions,
-            ManagedAppVersion? activeVersion,
-            ManagedAppVersion? lastKnownGoodVersion,
-            ManagedAppVersion? failedActivationVersion,
-            CancellationToken cancellationToken)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            ManagedVersionInventory inventory = ManagedVersionInventory.Create(
-                [new(
-                    admission.Version,
-                    admission.AdmissionIdentity,
-                    ManagedVersionIntegrity.Healthy,
-                    DamageReason: null,
-                    IsActive: true,
-                    IsLastKnownGood: true,
-                    ManagedVersionAdmissionState.Admitted,
-                    admission)]);
-            return ValueTask.FromResult(ManagedVersionInventoryReadResult.Success(inventory));
-        }
-
-        public ValueTask<ManagedPackageVerificationResult> VerifyPackageAsync(
-            string sourceRoot,
-            UpdateCatalogVersionSnapshot package,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-
-        public ValueTask<ManagedVersionDeleteIssue> DeleteAsync(
-            string managedRoot,
-            ManagedVersionAdmission target,
-            ManagedAppVersion? activeVersion,
-            CancellationToken cancellationToken)
-        {
-            throw new NotSupportedException();
-        }
-    }
-
-    private sealed class TemporaryDirectory : IDisposable
-    {
-        private readonly TempWorkspace _workspace;
-
-        internal TemporaryDirectory()
-        {
-            _workspace = TempWorkspace.Create("nfc-recovery");
-            Path = _workspace.Root;
-        }
-
-        internal string Path { get; }
-
-        public void Dispose()
-        {
-            _workspace.Dispose();
-        }
-    }
 }

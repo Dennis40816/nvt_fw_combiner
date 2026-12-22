@@ -3,8 +3,6 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class ReplaceCliCommandTests
@@ -21,8 +19,8 @@ public sealed partial class ReplaceCliCommandTests
         ByteRange outputRange = ProjectPublishedRange(publish,
             CliGoldenByteEvidence.Range(replacement.GetProperty("TargetRange")));
         Assert.Equal(sourceRange.Length, outputRange.Length);
-        GoldenAssert.AssertEqualsGolden(source.AsSpan(checked((int)sourceRange.Start), checked((int)sourceRange.Length)).ToArray(),
-            output.AsSpan(checked((int)outputRange.Start), checked((int)outputRange.Length)).ToArray(), "firmware image");
+        Assert.Equal(source.AsSpan(checked((int)sourceRange.Start), checked((int)sourceRange.Length)).ToArray(),
+            output.AsSpan(checked((int)outputRange.Start), checked((int)outputRange.Length)).ToArray());
     }
 
     private static void AssertVersionDifferencesAreDeclared(
@@ -125,9 +123,9 @@ public sealed partial class ReplaceCliCommandTests
         long structureStart = checked(range.Start - (versionAndBar
             ? FirmwareConfigLayout.FirmwareVersionOffset : FirmwareConfigLayout.FirmwareSubVersionOffset));
         Assert.True(FirmwareConfigMetadataReader.TryReadAtAbsoluteAddress(output, structureStart, out FirmwareConfigMetadata metadata));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[expected.FirmwareVersion], [metadata.FirmwareVersion], "firmware image");
+        Assert.Equal(expected.FirmwareVersion, metadata.FirmwareVersion);
         Assert.True(metadata.IsFirmwareVersionBarValid);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[expected.FirmwareSubVersion], [metadata.FirmwareSubVersion], "firmware image");
+        Assert.Equal(expected.FirmwareSubVersion, metadata.FirmwareSubVersion);
     }
 
     private static ByteRange ProjectOperationRange(
@@ -156,16 +154,16 @@ public sealed partial class ReplaceCliCommandTests
             [CompositionSlotIds.ReplaceBase] = basePath,
         };
         Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key,
-            static pair => GoldenFileIo.ReadAllBytes(pair.Value), StringComparer.Ordinal);
+            static pair => File.ReadAllBytes(pair.Value), StringComparer.Ordinal);
         var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
         CtrlRamAuthoringSessionPreparation prepared = host.CtrlRamAuthoring.PrepareSession(
             session, "NT51929", "single", paths, bytes);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
         CtrlRamAuthoringTransitionResult transitioned = host.CtrlRamAuthoring.TransitionFirmwareVersionCompilation(
             session, "NT51929", "single", paths, draft);
-        Assert.True(transitioned.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(transitioned.Succeeded, string.Join("; ", transitioned.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot accepted = transitioned.Session!;
-        GoldenAssert.AssertHashEqualsGolden(report.GetProperty("CompilationFingerprint").GetString(), accepted.CompilationFingerprint, "SHA-256");
+        Assert.Equal(report.GetProperty("CompilationFingerprint").GetString(), accepted.CompilationFingerprint);
         JsonElement naming = report.GetProperty("OutputNaming");
         DateTimeOffset resolvedAtUtc = naming.ValueKind == JsonValueKind.Null
             ? report.GetProperty("StartedAtUtc").GetDateTimeOffset()

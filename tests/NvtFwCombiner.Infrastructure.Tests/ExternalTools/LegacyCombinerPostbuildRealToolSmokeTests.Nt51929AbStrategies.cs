@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
@@ -25,25 +26,25 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         }
 
         string toolRoot = Path.Combine(RepositoryPaths.FindRepositoryRoot(), "external-tools");
-        ExternalCombinerToolManifest manifest = LoadManifest(Path.Combine(toolRoot, "legacy-combiner", "1.13.0", "manifest.json"));
-        GoldenAssert.AssertHashEqualsGolden(manifest.Sha256, Sha256(Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName)), "SHA-256"
-);
-        byte[] reference = GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+        ExternalCombinerToolManifest manifest = LoadManifest(Path.Combine(toolRoot, "legacy-combiner", "1.14.0", "manifest.json"));
+        Assert.Equal(manifest.Sha256,
+            Sha256(Path.Combine(toolRoot, manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName)));
+        byte[] reference = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
             "ab-merge", "NT51929", "expected-output", "t05-d06"));
         byte[] aInput = reference[..0x40000];
-        GoldenAssert.AssertHashEqualsGolden("e257e734a63d0d8a0e471bc7b541366578b9b56c94dd914197508d5af1127c12", Convert.ToHexString(SHA256.HashData(aInput)).ToLowerInvariant(), "SHA-256"
-);
+        Assert.Equal("e257e734a63d0d8a0e471bc7b541366578b9b56c94dd914197508d5af1127c12",
+            Convert.ToHexString(SHA256.HashData(aInput)).ToLowerInvariant());
         byte[] bInput = ShiftNt51929StoredAddresses(aInput, 0x40000);
         byte[] normalizedInput = ShiftNt51929StoredAddresses(bInput, -0x40000);
-        GoldenAssert.AssertEqualsGolden(aInput, normalizedInput, "firmware image");
+        Assert.Equal(aInput, normalizedInput);
 
         Assert.True(LegacyCombinerPostbuildCatalog.TryGetDefaultProfile("NT51929", out LegacyCombinerPostbuildProfile? profile));
         var selection = new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]);
         LegacyCombinerPostbuildCommandPlan plan = profile!.ResolvePlan(selection);
+        Assert.True(BuiltInTpFlashMapCatalog.TryFind("NT51929", out TpFlashMapProfile? map));
         // NF first-byte replacement also propagates to 0x2EA00 outside this plan's
         // authority (retained failed experiment). Use Normal to isolate bank addresses.
-        TpFlashMapRegion region = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegions(
-            "NT51929", selection, profile).Single(item => item.RegionId == "normal");
+        TpFlashMapRegion region = BuiltInTpFlashMapCatalog.GetPostbuildMappedCtrlRamRegionsOf(map!, plan).Single(item => item.RegionId == "normal");
         Assert.True(region.Range.Contains(new ByteRange(0x21B90, 1)));
         byte[] replacement = aInput.AsSpan((int)region.Range.Start, (int)region.Range.Length).ToArray();
         replacement[0] ^= 0x5A;
@@ -65,8 +66,10 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         _ = Directory.CreateDirectory(evidenceRoot);
         List<object> cases = [];
         var runner = new Nt51929EvidenceRunner(evidenceRoot, plan.ProtocolPlan.TargetFileName);
-        var processor = new LegacyCombinerPostbuildProcessor(
-            new ExternalCombinerToolRegistry([manifest]), toolRoot, workspace.PathFor("staging"), runner);
+        var processor = new StagedExternalProcessorHost(
+            new ExternalCombinerToolRegistry([manifest]), toolRoot, workspace.PathFor("staging"), runner,
+            new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
+            runtimeDeployment: null);
 
         async Task<ExternalProcessorResult> RunAsync(string name, byte[] input)
         {
@@ -76,7 +79,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 name, profile.ProcessorId, profile.ToolBindingId, input, allowedWrites, selection,
                 [new ExternalProcessorStagedSource(region.Range, replacement)],
                 protocolPlan: plan.ProtocolPlan), CancellationToken.None);
-            GoldenAssert.AssertEqualsGolden(before, input, "firmware image");
+            Assert.Equal(before, input);
             if (result.Succeeded)
             {
                 File.WriteAllBytes(Path.Combine(evidenceRoot, name + "-output.bin"), result.OutputBytes.ToArray());
@@ -138,18 +141,18 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         }, Nt51929EvidenceJsonOptions));
 
         // These establish the experiment's valid control, not the correctness of a B strategy.
-        Assert.True(a.Succeeded, "Golden assertion condition was not satisfied.");
-        Assert.True(normalized.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(a.Succeeded, string.Join("; ", a.Issues.Select(issue => issue.Message)));
+        Assert.True(normalized.Succeeded, string.Join("; ", normalized.Issues.Select(issue => issue.Message)));
         Assert.Equal(aInput.Length, a.OutputBytes.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[replacement[0]], [a.OutputBytes.Span[(int)region.Range.Start]], "firmware image");
-        GoldenAssert.AssertEqualsGolden(a.OutputBytes.ToArray(), normalized.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(replacement[0], a.OutputBytes.Span[(int)region.Range.Start]);
+        Assert.Equal(a.OutputBytes.ToArray(), normalized.OutputBytes.ToArray());
         if (direct.Succeeded)
         {
             Assert.Equal(bInput.Length, direct.OutputBytes.Length);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[replacement[0]], [direct.OutputBytes.Span[(int)region.Range.Start]], "firmware image");
+            Assert.Equal(replacement[0], direct.OutputBytes.Span[(int)region.Range.Start]);
         }
 
-        GoldenAssert.AssertEqualsGolden(reference[..0x40000], aInput, "firmware image");
+        Assert.Equal(reference[..0x40000], aInput);
     }
 
     private static byte[] ShiftNt51929StoredAddresses(byte[] input, int delta)
@@ -188,10 +191,10 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             string stem = Path.Combine(evidenceRoot,
                 $"{Path.GetFileName(startInfo.WorkingDirectory)}-command-{++_commandNumber}");
             string firmwarePath = Path.Combine(startInfo.WorkingDirectory, "output", targetFileName);
-            byte[] before = GoldenFileIo.ReadAllBytes(firmwarePath);
+            byte[] before = File.ReadAllBytes(firmwarePath);
             File.WriteAllBytes(stem + "-before.bin", before);
             ExternalProcessResult result = await _inner.RunAsync(startInfo, cancellationToken);
-            byte[]? after = File.Exists(firmwarePath) ? GoldenFileIo.ReadAllBytes(firmwarePath) : null;
+            byte[]? after = File.Exists(firmwarePath) ? File.ReadAllBytes(firmwarePath) : null;
             if (after is not null)
             {
                 File.WriteAllBytes(stem + "-after.bin", after);

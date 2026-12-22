@@ -5,11 +5,23 @@ namespace NvtFwCombiner.Infrastructure.ExternalTools;
 /// <summary>Owns cleanup only after atomically creating a previously absent run directory.</summary>
 internal sealed partial class ExternalStagingDirectory : IDisposable
 {
-    private string? _ownedPath;
+    private CleanupOwner? _owner;
 
     private ExternalStagingDirectory(string path)
     {
-        _ownedPath = path;
+        _owner = new CleanupOwner(path);
+    }
+
+    private ExternalStagingDirectory(CleanupOwner owner)
+    {
+        _owner = owner;
+        _ = Interlocked.Increment(ref owner.References);
+    }
+
+    // Retention occurs only on the preparing host, before it can dispose its own reference.
+    internal ExternalStagingDirectory Retain()
+    {
+        return new ExternalStagingDirectory(_owner ?? throw new ObjectDisposedException(nameof(ExternalStagingDirectory)));
     }
 
     internal static ExternalStagingDirectory? TryAcquire(string path)
@@ -44,15 +56,15 @@ internal sealed partial class ExternalStagingDirectory : IDisposable
 
     public void Dispose()
     {
-        string? path = Interlocked.Exchange(ref _ownedPath, null);
-        if (path is null)
+        CleanupOwner? owner = Interlocked.Exchange(ref _owner, null);
+        if (owner is null || Interlocked.Decrement(ref owner.References) != 0)
         {
             return;
         }
 
         try
         {
-            Directory.Delete(path, recursive: true);
+            Directory.Delete(owner.Path, recursive: true);
         }
         catch (IOException)
         {
@@ -60,6 +72,14 @@ internal sealed partial class ExternalStagingDirectory : IDisposable
         catch (UnauthorizedAccessException)
         {
         }
+    }
+
+    private sealed class CleanupOwner(string path)
+    {
+        internal string Path { get; } = path;
+
+        // Each host/artifact reference releases once; the last release owns deletion.
+        internal int References = 1;
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "CreateDirectoryW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]

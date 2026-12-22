@@ -4,12 +4,14 @@ Status: architecture runbook.
 
 This runbook lists the files and review flow for adding one IC to Merge and Replace. It is not a support claim by itself. An IC/mode is releasable only after profile validation, processor diff review, golden regression, and firmware-owner sign-off.
 
-Canonical physical facts are added to a trusted firmware-family document and
-workflow policy to a composition profile. Built-in bundle and executable-route
-admission are declared together in
-`profiles/built-in/package-trust-index.json`; generic C# registries only project
-that immutable package data. Support exposure remains a separately reviewed
-policy and must not be inferred from runtime admission.
+For 1.3.0, canonical physical facts and workflow declarations enter the admitted
+`profiles/ic-files/` tree. `IcBuiltInFirmwareSource` supplies typed products and
+`IcRuleCompiler` lowers them to the shared execution model. The embedded receipt
+in [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces V2 bundles,
+registries and their materializer under [ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md).
+Support exposure remains a separately reviewed policy and must not be inferred
+from runtime admission. The embedded IC tree includes the CtrlRAM postbuild catalog
+and TP `flash-maps` declarations.
 
 ## Non-negotiable model rules
 
@@ -23,8 +25,9 @@ policy and must not be inferred from runtime admission.
 - Section inputs require source-view coverage and may be supplied by a
   compatible same-IC FlashCode. Replace Reference and complete DP AB seeds
   instead require one exact declared container variant.
-- Physical IC facts live in firmware-family documents; workflow semantics live in composition
-  profiles. Do not put them in XAML, ViewModels, CLI routing, Bootstrap joins, or one-off scripts.
+- Physical IC facts and workflow semantics live in their admitted IC declarations.
+  Shared projected family metadata remains read-only. Do not put firmware facts in
+  XAML, ViewModels, CLI routing, Bootstrap joins, or one-off scripts.
 - Experience selects authoring policy only. It must not create a second byte-execution branch.
 - `unknown` integrity behavior is not `none`; it cannot be promoted as supported behavior.
 - External tools may mutate only host-created staging copies, then the host must verify changed bytes against declared write ranges.
@@ -38,9 +41,9 @@ Collect these items before adding a production IC profile:
 | --- | --- | --- |
 | Owner-approved memory map or flash-map source | all workflows | Record source file, sheet/section, revision, owner, and hash when available. |
 | Merge source ranges and output size | Standard Merge | Normalize inclusive legacy ranges into half-open `[start, end)`; record every source/metadata/validation read and expected outer length separately. |
-| Replace base/reference length and mutable regions | DP/CtrlRAM/General Replace | Replace never writes back to the input/base artifact. |
-| Protected ranges | DP/CtrlRAM/General Replace | Header, customer info, TP CRC/header areas, and any no-touch regions must be explicit. |
-| Combiner postbuild command source | CtrlRAM Replace and TP-affecting General Replace | Review owner-approved private postbuild and memory-map evidence. Record its ID and SHA-256 in the [public confidential reference manifest](../references/confidential-references.json). |
+| Replace base/reference length and mutable regions | CtrlRAM Replace | Replace never writes back to the input/base artifact. |
+| Protected ranges | CtrlRAM Replace | Header, customer info, TP CRC/header areas, and any no-touch regions must be explicit. |
+| Combiner postbuild command source | CtrlRAM Replace | Review owner-approved private postbuild and memory-map evidence. Record its ID and SHA-256 in the [public confidential reference manifest](../references/confidential-references.json). |
 | FWConfig layout/version reference | postbuild category selection and UI traceability | Record Common FW version, FW/bar, and PID offsets from reviewed evidence identified as `common-fw-configuration-source` in the public manifest. Keep source bytes in the private asset repository. |
 | External tool identity | any processor stage | Exact version string, manifest id, executable hash, timeout, and argv shape. |
 | Golden fixtures or private golden manifest | promotion | Include input sizes/hashes, expected output hash, source provenance, and owner approval. |
@@ -53,7 +56,7 @@ When the owner supplies a mixed folder of IC evidence, run the intake script bef
 python scripts/intake_ic_reference.py --source <owner-drop-folder> --ic NT51950 --mode ctrlram-replace --case single --owner <owner-or-team> --source-ref <archive-or-ticket>
 ```
 
-Use `--mode standard-merge`, `--mode dp-replace`, `--mode ctrlram-replace`, `--mode general-replace`, or `--mode reference-only`. Use `--case` for branch-specific evidence such as `single`, `cascade`, `2chip`, `3chip`, or `dp-0x40000`.
+Use `--mode standard-merge`, `--mode dp-replace`, `--mode ctrlram-replace`, or `--mode reference-only`. Use `--case` for branch-specific evidence such as `single`, `cascade`, `2chip`, `3chip`, or `dp-0x40000`.
 
 The script stages files under `testdata/golden/owner-handoff/<mode>/<ic>/.../intake/<run-id>/` and writes:
 
@@ -99,16 +102,16 @@ Update only the rows that are relevant to the new IC/mode.
 
 | Area | File | What changes |
 | --- | --- | --- |
-| IC support / exposure policy | `docs/contracts/canonical-capability-policy-v1.{json,md,schema.json}` | Runtime onboarding through the package trust index does not itself expose or promote support. Add or revise an exact route only in its separately approved policy ticket; every authoring/publication/evidence decision must pin the canonical route and capability fingerprint. |
-| V2 family/map/profile facts | `profiles/built-in/<bundle>/{families,maps,profiles}` plus its manifest | Put shared family facts, supported capacities, canonical named ranges, operations, and access rules in the manifest-pinned V2 bundle. Runtime and display projections must consume the resolved map and compiled plan; do not add a companion C# family-fact catalog or duplicate facts in UI/CLI code. |
-| Built-in bundle / deployment / runtime registration | `profiles/built-in/<bundle>/{profile-bundle.json,families,profiles}` plus `profiles/built-in/package-trust-index.json` | Add a manifest-pinned V2 family/profile source bundle. The build materializer injects the selected canonical schemas from `docs/contracts`; do not add source schema snapshots. After evidence review, add one hash-pinned bundle entry and its closed-vocabulary runtime registrations to the package trust index. Existing-vocabulary onboarding requires no IC-specific Domain, Application, Bootstrap, CLI, or Presentation route edit. Candidate-only staging must not enter the package index. |
-| Replace profile / V2 deployment | The same bundle and package trust-index entry | Add an evidence-backed V2 Replace profile and the exact `dp-replace`, `general-replace`, or `ctrlram-replace` data registration before routing an IC. Processor and branch fields are allowed only for CtrlRAM registrations. Synthetic compiler fixtures are test-only under `tests/NvtFwCombiner.TestSupport/` and are never a production fallback. |
-| Profile compiler rules | `src/NvtFwCombiner.Profiles/V2/` | Change only for general validation gaps, not to special-case one IC. The V1 `CompositionProfileCompiler` is retired. |
-| TP/DP/CtrlRAM compatibility catalog | `profiles/built-in/ctrlram-postbuild-v2/flash-map.json` plus `BuiltInTpFlashMapCatalog` | Add reviewed TP/full-Flash shapes and TP Overview rows as hash-pinned config facts. Canonical CtrlRAM eligibility is physical `owner = tp` plus `kind = ctrlram`; do not add a parallel C# or tag authority. |
+| IC support / exposure policy | `docs/contracts/canonical-capability-policy-v1.{json,md,schema.json}` | IC source admission does not itself expose or promote support. Add or revise an exact route only in its separately approved policy ticket; every authoring/publication/evidence decision must pin the canonical route and capability fingerprint. |
+| IC family/map/rule facts | `profiles/ic-files/{ic,parts,definitions,rules}` | Declare reviewed capacities, named ranges, operations and access rules once. Runtime and display consume the admitted projection and compiled plan; do not add a companion C# fact catalog. |
+| Built-in publication and deployment | `profiles/ic-files/catalog/`, the IC lock and embedded receipt | Add exact route/selection declarations and regenerate the existing receipt. No V2 bundle, registry, trust index, prebuilt pack or materializer is admitted. Existing-vocabulary onboarding requires no IC-specific host routing branch. |
+| Replace rule | The same IC declarations and exact `ctrlram-replace` publication | Bind reviewed processor and runtime-reference authority through the existing IC compiler. Synthetic fixtures stay test-only and cannot become a production fallback. |
+| Compiler rules | `src/NvtFwCombiner.Profiles/IcFiles/` and shared `Composition/` owners | Extend the existing semantic owner only for a general validation gap, without an IC-specific compiler branch. |
+| TP/DP/CtrlRAM compatibility catalog | `flash-maps` declarations in `profiles/ic-files/ic/` plus `BuiltInTpFlashMapCatalog` | Add reviewed TP/full-Flash shapes and TP Overview rows through member layouts and region references. Canonical CtrlRAM eligibility is physical `owner = tp` plus `kind = ctrlram`; do not add a parallel C# or tag authority. |
 | TP Header metadata and behavior | Versioned family/profile contracts | Declare the common `tp-flash-header` definition once, then reference exact resolved spans, fields, series, or groups from read-only or execution behavior bindings. Do not add a parallel C# layout or report catalog. |
-| FWConfig metadata reader/catalog | `src/NvtFwCombiner.Application/FlashMaps/FirmwareConfigLayout.cs`, `FirmwareConfigMetadataReader.cs`, and hash-pinned `flash-map.json` | Retain the IC's primary FWConfig flash address only for TP Overview/evidence. Every runtime FWConfig value must come from the unique NVT Backup at terminal `T - 0xFFF`; record it in `docs/references/nvt-fwconfig-copy-validation.md` and cross-check exposed primary/Backup fields in golden tests. Do not add a primary fallback. Change layout offsets only through the reviewed layout catalog. |
-| Output naming metadata | Versioned family/profile metadata bindings plus `src/NvtFwCombiner.Bootstrap/CompositionOutputNaming.cs` and `FirmwareInspectionAdapter.Metadata.cs` | Add DPCMI and FWConfig typed fields, target purposes, and FlashCode naming metadata only from owner-approved evidence. UI passes selected slot roles and paths; it must not decide DP/TP version offsets, CMI branches, metadata priority, or date/name format. |
-| CtrlRAM postbuild catalog | `profiles/built-in/ctrlram-postbuild-v2/catalog.json` plus `BuiltInPostbuildProfileCatalog` | Add structured command sequences, branch rules, staged-file names, firmware block ranges, evidence source, and Common FW rule metadata. Update the pinned SHA-256 and parity tests; never assemble one shell command string. |
+| FWConfig metadata reader/catalog | `src/NvtFwCombiner.Application/FlashMaps/FirmwareConfigLayout.cs`, `FirmwareConfigMetadataReader.cs`, and the embedded IC layouts | Use the layout's primary FWConfig address for TP Overview, evidence and declared version write routes. Runtime FWConfig metadata must come from the unique NVT Backup at terminal `T - 0xFFF`; record it in `docs/references/nvt-fwconfig-copy-validation.md` and cross-check exposed primary/Backup fields in golden tests. Do not add a primary fallback. Change layout offsets only through the reviewed layout catalog. |
+| Output naming metadata | Versioned family/profile metadata bindings plus `src/NvtFwCombiner.Application/Composition/CompositionOutputNamingExperience.cs` | Add DPCMI and FWConfig typed fields, target purposes, and FlashCode naming metadata only from owner-approved evidence. UI passes selected slot roles and paths; it must not decide DP/TP version offsets, CMI branches, metadata priority, or date/name format. |
+| CtrlRAM postbuild catalog | [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml` | Add structured command sequences, branch rules, staged-file names, firmware block ranges, evidence source, and Common FW rule metadata. Update the pinned SHA-256 and parity tests; never assemble one shell command string. |
 | External tool manifest | `external-tools/legacy-combiner/.../manifest.json` | Add or update only when a new exact `combiner.exe` binding/version is approved. |
 | Golden manifest | `testdata/golden/canonical/manifest.json` | Add owner-approved direct cases or explicit fact-scoped aliases only. Keep diagnostics outside canonical expected evidence. |
 | Golden test disposition | canonical case `provenance/case.json` | Declare one typed disposition and exact test-symbol evidence; allowed differences require named, bounded `output-image` half-open ranges. |
@@ -165,9 +168,9 @@ Minimum tests:
 
 ## CtrlRAM Replace steps
 
-1. Add or confirm TP/full-Flash shapes and TP flash-map CtrlRAM rows in hash-pinned `profiles/built-in/ctrlram-postbuild-v2/flash-map.json`.
+1. Add or confirm TP/full-Flash shapes and TP flash-map CtrlRAM rows under `flash-maps` in `profiles/ic-files/ic/`.
 2. Add or reference the canonical TP Header definition and declare exact behavior bindings for header copy, backup, CRC, processor, or report consumers. When the same-IC Standard profile declares report classification, every admitted CtrlRAM runtime registration names that exact map through `reportMetadataMapId`; when it declares none, the field is absent. Do not infer the map from capacity or input length, and do not add a parallel geometry or report authority.
-3. Add postbuild structured commands in `profiles/built-in/ctrlram-postbuild-v2/catalog.json` from owner-approved postbuild/mmap evidence and update its pinned SHA-256.
+3. Use owner-approved postbuild/mmap evidence to update [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml` and refresh the envelope’s `source-content-hash` (SHA-256 of the UTF-8 JSON).
 4. Declare only owner-provided runtime postbuild revisions. One runtime profile covers Common FW
    `[1.0.0, infinity)`; multiple profiles form ordered effective-version intervals whose next entry
    starts the next range. Evidence-only entries create no runtime boundary. Test interval edges and
@@ -188,15 +191,6 @@ Minimum tests:
 - processor/staging tests for command argv, staged-file seed bytes, changed-range verification, and failure cases
 - UI smoke or CLI tests proving Preview/Build records the postbuild sequence and final artifact hash
 - private CtrlRAM golden regression before support promotion
-
-## General Replace steps
-
-1. Define the allowed explicit-mapping envelope and protected ranges in the profile/catalog.
-2. Add the exact `general-replace` IC/profile/version registration to the package trust index; do not add an IC-specific Application, Bootstrap, UI, or CLI branch.
-3. Compile runtime mappings into normal `replace-range` operations; do not generate scripts.
-4. If a General Replace mapping writes any TP/TP-CtrlRAM/CRC-covered range for the selected IC, the profile must declare the same approved post-processing requirement as the normal workflow. The UI must not decide this.
-5. Reject overlap, out-of-bounds, protected-range, and unsupported post-processing cases before execution.
-6. Add exact boundary tests around protected and processor-covered ranges.
 
 ## Documentation update rule
 

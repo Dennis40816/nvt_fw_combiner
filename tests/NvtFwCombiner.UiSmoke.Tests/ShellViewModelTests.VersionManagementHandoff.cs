@@ -1,3 +1,8 @@
+using VersionSourceStatus = Nvt.Core.Launcher.Integration.VersionSourceStatus;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
+using ManagedApplicationStartupResult = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupResult;
+using IManagedApplicationStartupCoordinator = Nvt.Core.Launcher.Coordination.IManagedApplicationStartupCoordinator;
 using Avalonia.Headless.XUnit;
 using Avalonia.Headless;
 using Avalonia.Threading;
@@ -7,11 +12,16 @@ using Avalonia.Automation;
 using Avalonia.VisualTree;
 using System.Reflection;
 using System.Text;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using ApplicationReadySignalOutcome = Nvt.Core.Launcher.Coordination.ApplicationReadySignalOutcome;
+using IStableLauncherHandoff = Nvt.Core.Launcher.Transport.IStableLauncherHandoff;
+using StableLauncherStartOutcome = Nvt.Core.Launcher.Transport.StableLauncherStartOutcome;
+using StableLauncherStartResult = Nvt.Core.Launcher.Transport.StableLauncherStartResult;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -1205,7 +1215,7 @@ public sealed partial class VersionManagementSettingsTests
         UpdateCatalogVersionSnapshot available = CatalogVersion("0.10.6");
         initial = initial with
         {
-            Catalog = new([available]),
+            Catalog = UpdateCatalogFixtures.Catalog([available]),
             VerifiedCandidate = new(available.Version, available.Identity, available.ReleaseNotes),
             SourceStatus = VersionSourceStatus.Connected,
         };
@@ -1470,6 +1480,29 @@ public sealed partial class VersionManagementSettingsTests
         Assert.True(window.IsEnabled);
         MainWindowViewModel viewModel = Assert.IsType<MainWindowViewModel>(window.DataContext);
         Assert.Contains("remains open", viewModel.Settings.VersionOperationStatus, StringComparison.Ordinal);
+    }
+
+    /// <summary>The version page reports a changed or unavailable state in the selected language.</summary>
+    [AvaloniaTheory]
+    [InlineData("English", "Activation could not be prepared because version state is unavailable or changed.")]
+    [InlineData("Traditional Chinese", "版本狀態目前無法使用或已變更，因此無法準備啟用。")]
+    public async Task ActivationPreparationShowsTheLocalizedStateRefusal(string language, string expected)
+    {
+        var experience = new RecordingVersionExperience(Snapshot(retentionReviewDue: false))
+        {
+            FailActivationPreparation = true,
+        };
+        MainWindowViewModel shell = MainWindow.CreateStartupViewModel(
+            PresentationTestHost.CreateServices("0.10.5", experience), ShellPreferenceSnapshot.Default);
+        shell.SelectedLanguage = language;
+        shell.Settings.ApplyVersionSnapshot(experience.Current);
+        SettingsVersionRowViewModel installed = Assert.Single(shell.Settings.VersionRows,
+            row => row.Version == ManagedAppVersion.Parse("0.10.4"));
+
+        shell.Settings.RequestVersionPrimaryActionCommand.Execute(installed);
+        await shell.Settings.ConfirmVersionActionCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, shell.Settings.VersionOperationStatus);
     }
 
     /// <summary>A state-save failure during activation preparation never requests launcher handoff.</summary>

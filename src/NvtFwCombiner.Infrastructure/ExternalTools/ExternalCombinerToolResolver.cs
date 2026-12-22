@@ -70,7 +70,7 @@ internal sealed class ExternalCombinerToolResolver
 
         try
         {
-            resolvedPath = FileSystemPathGuard.ResolveExistingFileUnderRoots(
+            resolvedPath = Nvt.Core.Files.RootedPathGuard.ResolveExistingFileUnderRoots(
                 resolvedPath,
                 [_toolRoot]);
         }

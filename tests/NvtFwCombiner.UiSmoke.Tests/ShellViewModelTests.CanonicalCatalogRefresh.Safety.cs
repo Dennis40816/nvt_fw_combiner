@@ -193,7 +193,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.False(viewModel.WorkflowSession.IsWorkflowContextModalOpen);
         Assert.False(viewModel.BeginCtrlRamReplaceFromHomeCommand.CanExecute(null));
-        Assert.True(viewModel.ShowReplaceCommand.CanExecute(null));
+        Assert.False(viewModel.ShowReplaceCommand.CanExecute(null));
         Assert.True(viewModel.ShowMergeCommand.CanExecute(null));
     }
 
@@ -207,11 +207,9 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(viewModel.ShowMergeCommand.CanExecute(null));
 
         policy.DisableEveryWorkflow(ExperienceIds.CtrlRamReplace);
-        policy.DisableEveryWorkflow(ExperienceIds.GeneralReplace);
         await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
 
         Assert.False(viewModel.BeginCtrlRamReplaceFromHomeCommand.CanExecute(null));
-        Assert.False(viewModel.BeginGeneralReplaceFromHomeCommand.CanExecute(null));
         Assert.False(viewModel.ShowReplaceCommand.CanExecute(null));
         Assert.True(viewModel.BeginNormalMergeFromHomeCommand.CanExecute(null));
         Assert.True(viewModel.BeginAbMergeFromHomeCommand.CanExecute(null));
@@ -278,7 +276,6 @@ public sealed partial class ShellNavigationSystemTests
     [InlineData("Merge", "standard-merge")]
     [InlineData("Merge", "ab-merge")]
     [InlineData("Replace", "ctrlram-replace")]
-    [InlineData("Replace", "general-replace")]
     public async Task LoadedWorkflowZeroGlobalRefreshKeepsBindingsQuerySafe(
         string page,
         string experienceId)
@@ -440,6 +437,7 @@ public sealed partial class ShellNavigationSystemTests
             sentinel.StandardMerge,
             sentinel.AbMerge,
             sentinel.General,
+            current.SavedRuleAuthoring,
             sentinel.CtrlRam,
             current.FirmwareInspection,
             current.OutputNaming,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -30,6 +31,9 @@ from validate_repository import (  # noqa: E402
 
 class ProductionSourceOwnershipTests(unittest.TestCase):
     def setUp(self) -> None:
+        packages_environment = patch.dict(os.environ, {"NUGET_PACKAGES": ""})
+        packages_environment.start()
+        self.addCleanup(packages_environment.stop)
         self.temporary_directory = tempfile.TemporaryDirectory()
         self.project_directory = Path(self.temporary_directory.name) / "Product"
         self.project_directory.mkdir()
@@ -64,50 +68,6 @@ class ProductionSourceOwnershipTests(unittest.TestCase):
             )
         )
 
-    def test_generator_project_is_closed_and_not_a_test_shard(self) -> None:
-        generator = "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj"
-        self.assertIn(generator, repository_validator.EXPECTED_PROJECTS)
-        self.assertEqual({"src/NvtFwCombiner.Infrastructure/NvtFwCombiner.Infrastructure.csproj"},
-                         repository_validator.EXPECTED_PROJECT_REFERENCES[generator])
-        self.assertFalse(is_solution_test_project(generator))
-
-    def test_generator_cannot_link_production_source(self) -> None:
-        errors: list[str] = []
-        validate_evaluated_nonproduction_source_ownership(
-            "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj",
-            {"Compile": [{"FullPath": str(ROOT / "src/NvtFwCombiner.Infrastructure/Bundles/ProfileBundleLoader.cs")}]},
-            ROOT, errors)
-        self.assertEqual(1, len(errors))
-        self.assertIn("duplicate production source", errors[0])
-
-    def test_catalog_probe_is_a_closed_test_only_generator_consumer(self) -> None:
-        probe = "tests/NvtFwCombiner.CatalogProbe/NvtFwCombiner.CatalogProbe.csproj"
-        self.assertFalse(is_solution_test_project(probe))
-        root = element_tree.fromstring('<Project><ItemGroup><ProjectReference Include="../../eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj" /></ItemGroup></Project>')
-        errors: list[str] = []
-        repository_validator.validate_prebuilt_generator_references(probe, root, errors)
-        self.assertEqual([], errors)
-        repository_validator.validate_prebuilt_generator_references(
-            "tests/UnapprovedProbe/UnapprovedProbe.csproj", root, errors)
-        self.assertEqual(1, len(errors))
-
-    def test_bootstrap_generator_reference_must_remain_build_only(self) -> None:
-        root = element_tree.fromstring('<Project><ItemGroup><ProjectReference Include="../../eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj" /></ItemGroup></Project>')
-        errors: list[str] = []
-        repository_validator.validate_prebuilt_generator_references(
-            "src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj", root, errors)
-        self.assertEqual(1, len(errors))
-        reference = next(root.iter("ProjectReference"))
-        reference.set("ReferenceOutputAssembly", "false")
-        reference.set("PrivateAssets", "all")
-        errors.clear()
-        repository_validator.validate_prebuilt_generator_references(
-            "src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj", root, errors)
-        self.assertEqual([], errors)
-        repository_validator.validate_prebuilt_generator_references(
-            "src/NvtFwCombiner.Infrastructure/NvtFwCombiner.Infrastructure.csproj", root, errors)
-        self.assertEqual(1, len(errors))
-
     def test_rejects_external_production_compile_include(self) -> None:
         errors = self.validate(
             "src/Product/Product.csproj",
@@ -116,115 +76,6 @@ class ProductionSourceOwnershipTests(unittest.TestCase):
 
         self.assertEqual(1, len(errors))
         self.assertIn("explicit Compile include", errors[0])
-
-    PRESENTATION_PROJECT = (
-        "src/NvtFwCombiner.Presentation.Avalonia/NvtFwCombiner.Presentation.Avalonia.csproj"
-    )
-    LAUNCHER_PROJECT = (
-        "src/NvtFwCombiner.DistributionLauncher/NvtFwCombiner.DistributionLauncher.csproj"
-    )
-    PINNED_CORE_INCLUDE = (
-        '<Project><ItemGroup><Compile Include="../../Vendor/Core/UiEventRunner.cs" '
-        'Link="Vendor/Core/UiEventRunner.cs" /></ItemGroup></Project>'
-    )
-
-    def test_accepts_the_pinned_core_source_in_the_presentation_project(self) -> None:
-        self.assertEqual([], self.validate(self.PRESENTATION_PROJECT, self.PINNED_CORE_INCLUDE))
-
-    def test_accepts_the_pinned_core_source_in_the_launcher_project(self) -> None:
-        self.assertEqual([], self.validate(self.LAUNCHER_PROJECT, self.PINNED_CORE_INCLUDE))
-
-    def test_rejects_a_property_that_resolves_to_the_pinned_core_source(self) -> None:
-        errors = self.validate(
-            self.PRESENTATION_PROJECT,
-            '<Project><ItemGroup><Compile Include="$(Hidden)/../../../Vendor/Core/UiEventRunner.cs" />'
-            "</ItemGroup></Project>",
-        )
-
-        self.assertEqual(1, len(errors))
-
-    def test_rejects_an_escaped_path_that_resolves_to_the_pinned_core_source(self) -> None:
-        errors = self.validate(
-            self.PRESENTATION_PROJECT,
-            '<Project><ItemGroup><Compile Include="../../%2e%2e/../Vendor/Core/UiEventRunner.cs" />'
-            "</ItemGroup></Project>",
-        )
-
-        self.assertEqual(1, len(errors))
-
-    def test_rejects_an_item_expression_that_names_the_pinned_core_source(self) -> None:
-        errors = self.validate(
-            self.PRESENTATION_PROJECT,
-            '<Project><ItemGroup><Compile Include="@(Hidden)/../../../Vendor/Core/UiEventRunner.cs" />'
-            "</ItemGroup></Project>",
-        )
-
-        self.assertEqual(1, len(errors))
-
-    def test_rejects_a_second_item_hidden_behind_a_separator(self) -> None:
-        errors = self.validate(
-            self.PRESENTATION_PROJECT,
-            '<Project><ItemGroup><Compile Include="../NvtFwCombiner.Cli/Other.cs;g/../../../Vendor/Core/UiEventRunner.cs" />'
-            "</ItemGroup></Project>",
-        )
-
-        self.assertEqual(1, len(errors))
-
-    def test_rejects_a_wildcard_that_resolves_to_the_pinned_core_source(self) -> None:
-        errors = self.validate(
-            self.PRESENTATION_PROJECT,
-            '<Project><ItemGroup><Compile Include="../../**/../Vendor/Core/UiEventRunner.cs" />'
-            "</ItemGroup></Project>",
-        )
-
-        self.assertEqual(1, len(errors))
-
-    def test_evaluated_check_accepts_the_pinned_core_source_in_a_consumer(self) -> None:
-        errors: list[str] = []
-        validate_evaluated_production_source_ownership(
-            self.PRESENTATION_PROJECT,
-            ROOT / "src" / "NvtFwCombiner.Presentation.Avalonia",
-            {
-                "Compile": [{"FullPath": str(ROOT / "Vendor" / "Core" / "UiEventRunner.cs")}],
-                "Analyzer": [],
-            },
-            self.sdks_directory,
-            errors,
-        )
-
-        self.assertEqual([], errors)
-
-    def test_evaluated_check_rejects_the_pinned_core_source_in_another_project(self) -> None:
-        errors: list[str] = []
-        validate_evaluated_production_source_ownership(
-            "src/NvtFwCombiner.Cli/NvtFwCombiner.Cli.csproj",
-            ROOT / "src" / "NvtFwCombiner.Cli",
-            {
-                "Compile": [{"FullPath": str(ROOT / "Vendor" / "Core" / "UiEventRunner.cs")}],
-                "Analyzer": [],
-            },
-            self.sdks_directory,
-            errors,
-        )
-
-        self.assertEqual(1, len(errors))
-        self.assertIn("physical C#", errors[0])
-
-    def test_rejects_the_pinned_core_source_in_any_other_production_project(self) -> None:
-        errors = self.validate(
-            "src/NvtFwCombiner.Cli/NvtFwCombiner.Cli.csproj",
-            '<Project><ItemGroup><Compile Include="../../Vendor/Core/UiEventRunner.cs" /></ItemGroup></Project>',
-        )
-
-        self.assertEqual(1, len(errors))
-
-    def test_rejects_another_vendored_file_in_a_consumer(self) -> None:
-        errors = self.validate(
-            "src/NvtFwCombiner.Presentation.Avalonia/NvtFwCombiner.Presentation.Avalonia.csproj",
-            '<Project><ItemGroup><Compile Include="../../Vendor/Core/Other.cs" /></ItemGroup></Project>',
-        )
-
-        self.assertEqual(1, len(errors))
 
     def test_rejects_source_generating_analyzer_in_production(self) -> None:
         errors = self.validate(
@@ -443,63 +294,6 @@ class ProductionSourceOwnershipTests(unittest.TestCase):
         )
 
         self.assertEqual([], errors)
-
-    def test_accepts_the_pinned_health_gate_analyzers_and_rejects_other_versions(
-        self,
-    ) -> None:
-        root = Path(self.temporary_directory.name)
-        pinned = (
-            (
-                "Microsoft.CodeAnalysis.BannedApiAnalyzers",
-                "3.3.4",
-                "analyzers/dotnet/cs/Microsoft.CodeAnalysis.BannedApiAnalyzers.dll",
-            ),
-            (
-                "Microsoft.CodeAnalysis.BannedApiAnalyzers",
-                "3.3.4",
-                "analyzers/dotnet/cs/Microsoft.CodeAnalysis.CSharp.BannedApiAnalyzers.dll",
-            ),
-            (
-                "Microsoft.VisualStudio.Threading.Analyzers",
-                "17.14.15",
-                "analyzers/cs/Microsoft.VisualStudio.Threading.Analyzers.CSharp.dll",
-            ),
-            (
-                "Microsoft.VisualStudio.Threading.Analyzers",
-                "17.14.15",
-                "analyzers/cs/Microsoft.VisualStudio.Threading.Analyzers.CodeFixes.dll",
-            ),
-            (
-                "Microsoft.VisualStudio.Threading.Analyzers",
-                "17.14.15",
-                "analyzers/cs/Microsoft.VisualStudio.Threading.Analyzers.dll",
-            ),
-        )
-        for package, version, relative_path in pinned:
-            for installed_version, expected_errors in ((version, 0), ("0.0.1", 1)):
-                analyzer = (
-                    root / ".packages" / package.casefold() / installed_version
-                ) / relative_path
-                analyzer.parent.mkdir(parents=True, exist_ok=True)
-                analyzer.write_bytes(b"pinned analyzer")
-                item = {
-                    "Identity": str(analyzer),
-                    "FullPath": str(analyzer),
-                    "NuGetPackageId": package,
-                    "NuGetPackageVersion": installed_version,
-                }
-                errors: list[str] = []
-
-                validate_evaluated_production_source_ownership(
-                    "src/Product/Product.csproj",
-                    self.project_directory,
-                    {"Compile": [], "Analyzer": [item]},
-                    self.sdks_directory,
-                    errors,
-                    root,
-                )
-
-                self.assertEqual(expected_errors, len(errors), (package, installed_version))
 
     def test_rejects_allowlisted_package_analyzer_through_external_link(
         self,

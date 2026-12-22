@@ -1,6 +1,7 @@
 # ADR 0037: Deliver an optional perfect-family A FlashCode with one AB build
 
 - Status: Accepted for `v0.9.15` on 2026-07-24
+- Amended by: [ADR 0098](0098-normal-ab-output-delivery.md) for Normal AB delivery modes and receipts
 - Owners: Product owner, architecture owner, firmware owner
 - Risk: R3
 - Depends on: [ADR 0035](0035-ab-topology-operator-selection.md) and [ADR 0036](0036-output-destination-and-ab-naming-v2.md)
@@ -34,8 +35,17 @@ The derived byte range is `[0, tpa-code.endExclusive)`.  It is calculated from
 the compiled map, not from a UI label, filename, PID, version, whole-file hash,
 or numeric constant in delivery code.  The initial eligibility therefore covers
 the existing NT51919/NT51929/NT51932 perfect-family maps.  NT51950 and NT51951
-do not satisfy this region contract and show no A-only option; their distinct
-layouts remain outside this feature.
+do not satisfy this four-region contract and remain disabled.
+
+N-106 PR 1 (2026-12-16) also allows an explicit
+`additional-deliveries: ["ab-a-flashcode"]` declaration to select the same
+map's named `a-bank` region. The compiler uses that region's exact half-open
+range within the output-image capacity and produces the existing
+`CompiledAdditionalDelivery`. A missing named region is refused; its presence
+alone grants no delivery. Without this opt-in, the four-region rule above
+remains unchanged. This compiler extension enables no IC and changes no
+Normal delivery requirement. Each later IC opt-in requires its own approved
+range and independent firmware evidence.
 
 The desktop keeps the A-only and bundle choices independent.  With bundle mode
 off, choosing the optional A FlashCode opens two native Save dialogs in
@@ -47,8 +57,9 @@ With bundle mode on, ADR 0050 applies: the canonical AB output, an enabled
 A-only artifact, and the accepted immutable sources are staged and promoted as
 one directory transaction.  Bundle mode has no independent A-only Save
 destination, and cancellation or failure publishes no visible partial bundle.
-The CLI exposes A-only delivery only through this bundle mode;
-`--include-a-flashcode` requires `--bundle-parent`.
+The CLI accepts `--include-a-flashcode` in bundle mode and, since 2026-12-12,
+with `--loose-files`: the loose A file is written next to the primary output
+under its prepared name, with the same alias checks as desktop loose delivery.
 
 In both delivery modes, the A artifact is a direct immutable slice of the one
 completed AB output.  It does not invoke Standard Merge, re-read or modify any
@@ -83,15 +94,46 @@ page.  For bundle delivery, one successful atomic receipt records every
 committed artifact; a failed promotion publishes no visible partial bundle and
 cannot show the all-success completion page.
 
+## NT51950 and NT51951: A-code-only is not supported (2026-12-17)
+
+The owner evaluated A-code-only delivery for NT51950 and NT51951 on 2026-12-17
+and decided not to support it. The decision covers 1 IC and 2 IC of both ICs.
+They keep an empty additional-delivery list, and a request for the A file is
+refused.
+
+A standalone A file is only valid where the A part of the AB flash map is the
+same as the Standard Merge flash map.
+
+| Selection | Reason |
+| --- | --- |
+| NT51950, 1 IC | The owner decided not to support NT51950 as a whole. |
+| NT51950, 2 IC (Cascade) | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+| NT51951, 1 IC | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+| NT51951, 2 IC | The A bank layout of the AB flash map differs from the Standard Merge flash map. |
+
+A test that the A file equals its slice of the finished AB output is not a
+basis for enabling a selection. Such a test shows how the file was cut. It
+passes whether or not the A part of the AB flash map matches the Standard Merge
+flash map, so it does not show that the file can be used on its own.
+
+## NT51928BT and NT51928JT: A-code-only only without LDC (2026-12-17)
+
+The owner decided on 2026-12-17 to support A-code-only delivery for NT51928BT
+and NT51928JT only in AB Merge without LDC, for 1 IC and 2 IC. AB Merge with LDC
+will not support it, because the A bank of that AB flash map differs from the
+Standard Merge flash map. This section records the decision. It does not
+implement or enable the delivery.
+
 ## Consequences
 
-- The A-only file is byte-identical to the declared prefix of the one AB image
+- The A-only file is byte-identical to the declared range of the one AB image
   produced by the Build.
 - The feature remains unavailable until a compiled profile explicitly exposes
   the required region contract, preventing accidental extension to a distinct
   DP layout.
-- A future A-only behavior for NT51950 or NT51951 needs its own approved map,
-  delivery contract, and firmware-owner review; it cannot reuse this rule.
+- NT51950 and NT51951 have no A-only delivery. Adding it later needs a new owner
+  decision, an explicit opt-in, an approved range, independent output evidence,
+  and firmware-owner review.
 
 ## Verification
 
@@ -103,7 +145,9 @@ cannot show the all-success completion page.
 - Test loose desktop destination alias rejection before primary commit, plus a
   post-primary A-only I/O failure that remains visible as partial delivery and
   cannot show a successful completion.
-- Test that CLI A-only delivery requires bundle intent and cannot create a
-  loose secondary artifact.
+- Test that CLI loose A-only delivery writes both prepared names, and that an
+  undeclared A-only request is refused.
+- Test synthetic named-region opt-in, missing-region refusal, capacity bounds,
+  and preservation of the existing four-region eligibility rule.
 - Test bundle cancellation and injected I/O failure before promotion, with no
   visible partial folder and all selected sources preserved.

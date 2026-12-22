@@ -6,11 +6,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class MergePresentationViewModel
 {
-    private string? _preparedAbMergeIc;
-    private string? _preparedAbMergeTopology;
-    private bool _hasPreparedAbMergeSnapshot;
-    private CompiledAuthoringSelectionSnapshot? _preparedAbMergeSnapshot;
-
+    private (string Ic, string? Topology, CompiledAuthoringSelectionSnapshot Snapshot)? _preparedAbMerge;
     private CapabilityActionReadinessSnapshot? _abMergeActionReadiness;
     private ActiveSessionSnapshot? _abMergeReadinessSession;
 
@@ -20,123 +16,47 @@ internal sealed partial class MergePresentationViewModel
     internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>
         BeginAbMergeSlotInspections(IEnumerable<FirmwareSlotViewModel> slots)
     {
-        ArgumentNullException.ThrowIfNull(slots);
-        if (!IsAbCodeMergeModeSelected)
-        {
-            return EmptyInspectionLeases();
-        }
-
-        ClearAbMergeActionReadiness();
-        CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot();
-        AuthoringSessionTransitionResult activated =
-            _abMergeSession.Activate(projection.Catalog);
-        ApplyAbMergeReadiness(projection);
-        SyncAbMergeMembership(activated.Snapshot);
-        return !activated.Succeeded
-            ? EmptyInspectionLeases()
-            : BeginInputInspections(
-                _abMergeSession,
-                activated.Snapshot!,
-                slots,
-                static slot => slot.SlotId);
+        return BeginInputInspections(_abMergeSession, slots);
     }
 
     internal bool TryCompleteAbMergeInputBatch(
         IReadOnlyList<FirmwareInspectionItemRequest> items,
         IReadOnlyDictionary<string, FirmwareInspectionSnapshot> inspections)
     {
-        FirmwareInspectionItemRequest[] selected =
-        [
-            .. items.Where(static item => item.AbMergeAddressSpaceId is not null),
-        ];
-        bool completed = TryCompleteInputBatch(
-            _abMergeSession,
-            selected,
-            inspections,
-            static item => item.InspectionLease,
-            out ActiveSessionSnapshot? snapshot,
-            (catalog, leases, statuses) => _compositionServices.AbMergeAuthoring.AdoptInspectedBatch(
-                _abMergeSession, catalog, leases, statuses));
-        if (completed && selected.Length > 0)
-        {
-            SyncAbMergeMembership(snapshot);
-        }
-        return completed;
+        return TryCompleteInputBatch(_abMergeSession, items, inspections);
     }
 
     internal void RefreshAbMergeAuthoringState()
     {
         ClearAbMergeActionReadiness();
-        if (!IsAbCodeMergeModeSelected)
+        if (IsAbCodeMergeModeSelected)
         {
-            return;
+            _ = ActivateMergeInputs(_abMergeSession, ResolveAbMergeAuthoringSnapshot());
         }
-
-        RefreshAbMergeAuthoringState(ResolveAbMergeAuthoringSnapshot());
-    }
-
-    private void RefreshAbMergeAuthoringState(CompiledAuthoringSelectionSnapshot projection)
-    {
-        AuthoringSessionTransitionResult activated =
-            _abMergeSession.Activate(projection.Catalog);
-        ApplyAbMergeReadiness(projection);
-        SyncAbMergeMembership(activated.Snapshot);
     }
 
     private CompiledAuthoringSelectionSnapshot ResolveAbMergeAuthoringSnapshot()
     {
-        return ResolveAbMergeAuthoringSnapshot(
-            SelectedIc,
-            GetSelectedAbMergeTopologyToken());
-    }
-
-    private CompiledAuthoringSelectionSnapshot ResolveAbMergeAuthoringSnapshot(
-        string icId,
-        string? topologyToken)
-    {
-        if (_hasPreparedAbMergeSnapshot &&
-            string.Equals(_preparedAbMergeIc, icId, StringComparison.Ordinal) &&
-            string.Equals(_preparedAbMergeTopology, topologyToken, StringComparison.Ordinal) &&
-            _preparedAbMergeSnapshot is not null)
+        string? topology = GetSelectedAbMergeTopologyToken();
+        if (_preparedAbMerge is { } prepared && prepared.Ic == SelectedIc && prepared.Topology == topology)
         {
-            CompiledAuthoringSelectionSnapshot prepared = _preparedAbMergeSnapshot;
-            _preparedAbMergeIc = null;
-            _preparedAbMergeTopology = null;
-            _hasPreparedAbMergeSnapshot = false;
-            _preparedAbMergeSnapshot = null;
-            return prepared;
+            _preparedAbMerge = null;
+            return prepared.Snapshot;
         }
-
-        return ResolveAbMergeAuthoringSnapshotCore(icId, topologyToken);
+        return ResolveAbMergeAuthoringSnapshotCore(SelectedIc, topology);
     }
 
     private CompiledAuthoringSelectionSnapshot ResolveAbMergeAuthoringSnapshotCore(
         string icId,
         string? topologyToken)
     {
-        string[] selectedSlotIds =
-        [
-            .. AbMergeSlots
-                .Where(static slot => slot.HasFile)
-                .Select(static slot => slot.SlotId),
-        ];
-        Dictionary<string, FileStamp> accepted = AcceptedInputStamps(
-            _abMergeSession,
-            AbMergeSlots,
-            static slot => slot.SlotId);
         return _compositionServices.AbMergeAuthoring.GetAuthoringSnapshot(
-            icId,
-            topologyToken,
-            selectedSlotIds,
-            accepted,
-            AbMergeAuthoringRevision,
-            _abMergeSession.CurrentSnapshot,
-            AbDpMode);
+            icId, topologyToken, SelectedInputIds(_abMergeSession), AcceptedInputStamps(_abMergeSession),
+            AbMergeAuthoringRevision, _abMergeSession.CurrentSnapshot, AbDpMode);
     }
 
-    private void ApplyAbMergeReadiness(CompiledAuthoringSelectionSnapshot projection)
+    private void ApplyBlockedAbInspections()
     {
-        ApplyInputReadiness(AbMergeSlots, projection.Slots, static slot => slot.SlotId);
         if (_abMergeSession.CurrentSnapshot is not { } current) { return; }
         foreach (AuthoringInputSlotStatus status in current.InputSlotStatuses.Where(static status => status.Readiness == ResolvedChildReadiness.Blocked))
         {
@@ -146,11 +66,6 @@ internal sealed partial class MergePresentationViewModel
                 FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
             }
         }
-    }
-
-    private void SyncAbMergeMembership(ActiveSessionSnapshot? snapshot)
-    {
-        SyncInputMembership(snapshot, AbMergeSlots, static slot => slot.SlotId);
     }
 
     internal async Task RefreshAbMergeActionReadinessAsync(
@@ -246,11 +161,17 @@ internal sealed partial class MergePresentationViewModel
                                 InputSlotStatus = blocked ?? previous.InputSlotStatus,
                                 InputSlotCatalog = result.Inspection?.Catalog ?? previous.InputSlotCatalog,
                                 AuthoringCompilationIssues = result.Issues,
+                                AuthoringCompilationFindings = blocked?.InspectionFindings ?? [],
                             });
                         }
                         FirmwareInspectionProjection.ApplyAuthoringIssues(slot, result.Issues, Text);
                     }
                 }
+                string ic = SelectedIc;
+                string?[] paths = [.. AbMergeSlots.Select(static slot => slot.FilePath)];
+                OutputLayout.WithdrawWhile(AbCodeMergeMode, () => !IsAbCodeMergeModeSelected ? null :
+                    SelectedIc == ic && paths.SequenceEqual(AbMergeSlots.Select(static slot => slot.FilePath)), Text);
+                RefreshMergeMemoryMapState(refreshAuthoring: false);
                 await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
                 return false;
             }
@@ -267,12 +188,14 @@ internal sealed partial class MergePresentationViewModel
                     AbMergeFacts = result.AbMergeFacts.GetValueOrDefault(slot.SlotId) ??
                         new(status.AddressSpaceId, status.Observation.Versions),
                     AuthoringCompilationIssues = [],
+                    AuthoringCompilationFindings = [],
                 };
                 slot.SetCurrentInspectionProjection(updated);
                 FirmwareInspectionProjection.ApplyFirmwareFacts(slot, updated, Text);
                 FirmwareInspectionProjection.ApplyInputSlotInspection(slot, status, Text);
             }
-            SyncAbMergeMembership(result.Snapshot);
+            OutputLayout.AcceptInputs(AbCodeMergeMode);
+            SyncInputMembership(_abMergeSession, result.Snapshot);
             if (IsAbCodeMergeModeSelected)
             {
                 RefreshMergeMemoryMapState(refreshAuthoring: false);

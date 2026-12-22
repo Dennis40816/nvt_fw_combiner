@@ -23,7 +23,7 @@ public sealed partial class BuildOutcomeTests
     public async Task StaleCatalogRefusalIsBlockedAndKeepsReportHistory(bool build)
     {
         using var workspace = TempWorkspace.Create("nfc-ui-admission-refusal");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         AcceptedCompositionExecutionRequest request =
             await PrepareAdmissionRequestAsync(host, workspace, build);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
@@ -81,17 +81,17 @@ public sealed partial class BuildOutcomeTests
     public async Task ExecutionInvariantFailureStillOpensFailureReport()
     {
         using var workspace = TempWorkspace.Create("nfc-ui-admission-invariant");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         JsonElement fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase(
             "ctrlram-replace", "nt51927-3chip-self-20260705");
-        Dictionary<string, string> paths = fixture.GetProperty("artifacts").EnumerateArray()
+        var paths = fixture.GetProperty("artifacts").EnumerateArray()
             .ToDictionary(artifact => artifact.GetProperty("slotId").GetString()!, CanonicalGoldenTestData.ArtifactPath);
-        Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key, static pair => GoldenFileIo.ReadAllBytes(pair.Value));
+        var bytes = paths.ToDictionary(static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value));
         CtrlRamAuthoringSessionPreparation prepared = host.CtrlRamAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51927", "3", paths, bytes);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         var request = new AcceptedCompositionExecutionRequest(
-            prepared.AcceptedSession!, paths, build: true, outputPath: workspace.PathFor("output.bin"), actionReadiness: null);
+            prepared.AcceptedSession!, build: true, outputPath: workspace.PathFor("output.bin"), actionReadiness: null);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
 
         _ = await viewModel.RunSession.RunCompositionAsync(
@@ -113,7 +113,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal("Build failed", viewModel.RunSession.LastRunResult.Title);
         Assert.Contains(
             "requires its exact typed action readiness",
-            Assert.Single(viewModel.Reports.LoadedReport.Issues).Detail,
+            Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock,
             StringComparison.Ordinal);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
     }
@@ -145,7 +145,6 @@ public sealed partial class BuildOutcomeTests
         Assert.True(prepared.Succeeded);
         return new AcceptedCompositionExecutionRequest(
             prepared.AcceptedSession!,
-            new Dictionary<string, string>(StringComparer.Ordinal),
             build,
             outputPath: build ? workspace.PathFor("output.bin") : null,
             actionReadiness: prepared.Readiness);

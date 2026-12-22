@@ -51,9 +51,9 @@ public sealed class Nt51929AndesNormalCtrlRamGoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertHashEqualsGolden(OutputSha256, Hash(output), "SHA-256");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(OutputSha256, Hash(output));
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
         CanonicalGoldenDifferenceResult manifestDifferences =
             CanonicalGoldenTestData.AssertAllowedByteDifferences(
@@ -71,7 +71,7 @@ public sealed class Nt51929AndesNormalCtrlRamGoldenTests
             static difference => Assert.True(difference.GetProperty("IsAccepted").GetBoolean()));
         Assert.All(
             ownerCase.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     private static void AssertPhysicalNormalPairs(OwnerCase ownerCase)
@@ -80,10 +80,12 @@ public sealed class Nt51929AndesNormalCtrlRamGoldenTests
         OwnerArtifact control110 = ownerCase.RequireRole("ctrlram-normal-control-110us");
         OwnerArtifact replacement115 = ownerCase.RequireRole("ctrlram-normal-input-115us");
 
-        GoldenAssert.AssertEqualsGolden(control110.Bytes.AsSpan(0, NormalLength).ToArray(),
-            base110.Bytes.AsSpan(NormalStart, NormalLength).ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(replacement115.Bytes.AsSpan(0, NormalLength).ToArray(),
-            ownerCase.Expected.Bytes.AsSpan(NormalStart, NormalLength).ToArray(), "firmware image");
+        Assert.Equal(
+            control110.Bytes.AsSpan(0, NormalLength).ToArray(),
+            base110.Bytes.AsSpan(NormalStart, NormalLength).ToArray());
+        Assert.Equal(
+            replacement115.Bytes.AsSpan(0, NormalLength).ToArray(),
+            ownerCase.Expected.Bytes.AsSpan(NormalStart, NormalLength).ToArray());
         Assert.NotEqual(
             Hash(control110.Bytes.AsSpan(0, NormalLength)),
             Hash(replacement115.Bytes.AsSpan(0, NormalLength)));
@@ -122,7 +124,7 @@ public sealed class Nt51929AndesNormalCtrlRamGoldenTests
             .. goldenCase.GetProperty("artifacts").EnumerateArray().Select(entry =>
             {
                 string path = CanonicalGoldenTestData.ArtifactPath(entry);
-                byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+                byte[] bytes = File.ReadAllBytes(path);
                 return new OwnerArtifact(
                     entry.GetProperty("sourceRole").GetString()!,
                     path,

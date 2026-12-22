@@ -1,8 +1,7 @@
 using System.Security.Cryptography;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
-
-using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.TestSupport.TestByteSequence;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -21,7 +20,7 @@ public sealed class DeclaredPrefixInputInspectorTests
             Sequence(15));
 
         Assert.Equal(15, result.ActualLength);
-        GoldenAssert.AssertHashEqualsGolden(Convert.ToHexStringLower(SHA256.HashData(Sequence(15))), result.ActualSha256, "SHA-256");
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(Sequence(15))), result.ActualSha256);
         Assert.Equal(16, result.RequiredEndExclusive);
         Assert.Equal([16L], result.ExpectedOuterLengths);
         Assert.Null(result.AcceptedSnapshotRange);
@@ -44,32 +43,13 @@ public sealed class DeclaredPrefixInputInspectorTests
             PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
             source);
 
-        GoldenAssert.AssertHashEqualsGolden(result.ActualSha256, result.AcceptedSnapshotSha256, "SHA-256");
+        Assert.Equal(result.ActualSha256, result.AcceptedSnapshotSha256);
         Assert.Equal(new ByteRange(0, 16), result.AcceptedSnapshotRange);
         Assert.Null(result.IgnoredTrailingRange);
         Assert.Equal(CompiledInputArtifactInspectionSeverity.Valid, result.Severity);
         Assert.Equal(InputArtifactInspectionIssueCodes.Ready, result.IssueCode);
         Assert.False(result.BlocksBuild);
         Assert.Equal(CompiledInputArtifactInspectionNextAction.None, result.NextAction);
-    }
-
-    /// <summary>A one-byte unexpected tail is accepted, identified, and reported as half-open.</summary>
-    [Fact]
-    public void OneByteTailProducesWarningAndIgnoredHalfOpenRange()
-    {
-        byte[] source = Sequence(17);
-
-        CompiledInputArtifactInspectionResult result = Inspect(
-            PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
-            source);
-
-        Assert.Equal(new ByteRange(0, 16), result.AcceptedSnapshotRange);
-        Assert.Equal(ByteRange.FromStartEndExclusive(16, 17), result.IgnoredTrailingRange);
-        Assert.Equal(1, result.IgnoredTrailingBytes);
-        Assert.Equal(CompiledInputArtifactInspectionSeverity.Warning, result.Severity);
-        Assert.Equal(OuterLengthCode, result.IssueCode);
-        Assert.False(result.BlocksBuild);
-        Assert.Equal(CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes, result.NextAction);
     }
 
     /// <summary>A large tail cannot influence the accepted snapshot identity.</summary>
@@ -88,11 +68,11 @@ public sealed class DeclaredPrefixInputInspectorTests
             PrefixRequirement(requiredEndExclusive: 16, expectedOuterLengths: [16]),
             tailed);
 
-        GoldenAssert.AssertHashEqualsGolden(Convert.ToHexStringLower(SHA256.HashData(tailed)), tailedResult.ActualSha256, "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(Convert.ToHexStringLower(SHA256.HashData(tailed.AsSpan(0, 16))), tailedResult.AcceptedSnapshotSha256, "SHA-256"
-
-);
-        GoldenAssert.AssertHashEqualsGolden(exactResult.AcceptedSnapshotSha256, tailedResult.AcceptedSnapshotSha256, "SHA-256");
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(tailed)), tailedResult.ActualSha256);
+        Assert.Equal(
+            Convert.ToHexStringLower(SHA256.HashData(tailed.AsSpan(0, 16))),
+            tailedResult.AcceptedSnapshotSha256);
+        Assert.Equal(exactResult.AcceptedSnapshotSha256, tailedResult.AcceptedSnapshotSha256);
         Assert.NotEqual(exactResult.ActualSha256, tailedResult.ActualSha256);
         Assert.Equal(1024 * 1024, tailedResult.IgnoredTrailingBytes);
         Assert.Equal(
@@ -144,9 +124,9 @@ public sealed class DeclaredPrefixInputInspectorTests
         CompiledInputArtifactInspectionResult first = Inspect(requirement, source);
         CompiledInputArtifactInspectionResult second = Inspect(requirement, source);
 
-        GoldenAssert.AssertEqualsGolden(before, source, "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(first.ActualSha256, second.ActualSha256, "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(first.AcceptedSnapshotSha256, second.AcceptedSnapshotSha256, "SHA-256");
+        Assert.Equal(before, source);
+        Assert.Equal(first.ActualSha256, second.ActualSha256);
+        Assert.Equal(first.AcceptedSnapshotSha256, second.AcceptedSnapshotSha256);
         Assert.Equal(first.IssueCode, second.IssueCode);
         Assert.Equal(first.IgnoredTrailingRange, second.IgnoredTrailingRange);
     }
@@ -164,8 +144,8 @@ public sealed class DeclaredPrefixInputInspectorTests
         source[0] ^= 0xFF;
         CompiledInputArtifactInspectionResult buildReinspection = Inspect(requirement, source);
 
-        GoldenAssert.AssertHashEqualsGolden(loadActualHash, loadInspection.ActualSha256, "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(loadAcceptedHash, loadInspection.AcceptedSnapshotSha256, "SHA-256");
+        Assert.Equal(loadActualHash, loadInspection.ActualSha256);
+        Assert.Equal(loadAcceptedHash, loadInspection.AcceptedSnapshotSha256);
         Assert.NotEqual(loadInspection.ActualSha256, buildReinspection.ActualSha256);
         Assert.NotEqual(loadInspection.AcceptedSnapshotSha256, buildReinspection.AcceptedSnapshotSha256);
         Assert.False(buildReinspection.BlocksBuild);
@@ -316,16 +296,5 @@ public sealed class DeclaredPrefixInputInspectorTests
                 CompositionKind.Merge),
             "declared-prefix.bin",
             inputLengthRequirement: requirement);
-    }
-
-    private static byte[] Sequence(int length)
-    {
-        byte[] bytes = new byte[length];
-        for (int index = 0; index < bytes.Length; index++)
-        {
-            bytes[index] = checked((byte)(index % 251));
-        }
-
-        return bytes;
     }
 }

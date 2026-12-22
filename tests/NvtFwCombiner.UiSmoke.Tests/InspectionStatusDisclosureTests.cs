@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -9,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 using static NvtFwCombiner.UiSmoke.Tests.ReportControlTestHost;
 
@@ -23,7 +25,7 @@ public sealed class InspectionStatusDisclosureTests
     [InlineData(true, true, true)]
     [InlineData(false, false, true)]
     [InlineData(false, true, false)]
-    public async Task DisclosurePreservesPageFailureAndRetryWithMouseAndKeyboard(
+    public async Task MainWindowDisclosurePreservesPageFailureAndRetryWithMouseAndKeyboard(
         bool merge, bool chinese, bool keyboard)
     {
         using var workspace = TempWorkspace.Create("inspection-disclosure");
@@ -68,17 +70,27 @@ public sealed class InspectionStatusDisclosureTests
             (merge ? shell.ShowMergeCommand : shell.ShowReplaceCommand).Execute(null);
             Flush();
             string prefix = merge ? "Merge" : "Replace";
-            string otherPrefix = merge ? "Replace" : "Merge";
-            ContentControl card = Assert.IsType<ContentControl>(window.FindControl<Control>($"{prefix}InspectionStatusCard"));
-            Button collapse = Assert.IsType<Button>(window.FindControl<Control>($"{prefix}InspectionCollapseButton"));
-            Button reopen = Assert.IsType<Button>(window.FindControl<Control>($"{prefix}InspectionReopenButton"));
+            ContentControl Card(ForegroundLoadingState loading)
+            {
+                return Assert.Single(window.GetVisualDescendants().OfType<ContentControl>(),
+                    control => control.Name == "InspectionStatusCard" && ReferenceEquals(control.DataContext, loading));
+            }
+
+            Button ActionButton(ICommand command)
+            {
+                return Assert.Single(window.GetVisualDescendants().OfType<Button>(),
+                    button => ReferenceEquals(button.Command, command));
+            }
+
+            ContentControl card = Card(active.Loading);
+            Button collapse = ActionButton(active.Loading.CollapseCommand);
+            Button reopen = ActionButton(active.Loading.ExpandCommand);
             string diagnostic = active.Loading.Detail;
             string otherDiagnostic = other.Loading.Detail;
             Assert.Same(active.Loading, card.Content);
             Assert.True(card.IsEffectivelyVisible);
             Button retry = Assert.Single(card.GetVisualDescendants().OfType<Button>(),
                 button => ReferenceEquals(button.Command, active.Loading.RetryCommand));
-            Assert.True(card.IsEffectivelyVisible);
             Assert.True(retry.IsEffectivelyVisible);
             Assert.Equal(chinese ? "收合檢查狀態" : "Collapse inspection status", AutomationProperties.GetName(collapse));
             Assert.Equal(chinese ? "開啟檢查狀態" : "Open inspection status", AutomationProperties.GetName(reopen));
@@ -87,6 +99,18 @@ public sealed class InspectionStatusDisclosureTests
             var retryBounds = new Rect(Assert.IsType<Point>(retry.TranslatePoint(default, window)), retry.Bounds.Size);
             Assert.False(collapseBounds.Intersects(retryBounds),
                 $"{prefix} ({shell.SelectedLanguage}) Collapse {collapseBounds} must not overlap Retry {retryBounds}.");
+            // Both buttons sit inside the panel border and share one baseline.
+            Border frame = card.GetVisualDescendants().OfType<Border>().First();
+            Rect inside = new Rect(Assert.IsType<Point>(frame.TranslatePoint(default, window)), frame.Bounds.Size)
+                .Deflate(frame.BorderThickness);
+            Assert.True(inside.Contains(collapseBounds), $"{prefix} Collapse {collapseBounds} must stay inside {inside}.");
+            Assert.InRange(collapseBounds.Center.Y - retryBounds.Center.Y, -1, 1);
+            // Both page disclosures retain the Replace rail anchor.
+            OutputLayoutPanel layout = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                static panel => panel.IsEffectivelyVisible);
+            double layoutRight = Assert.IsType<Point>(layout.TranslatePoint(default, window)).X + layout.Bounds.Width;
+            double frameRight = Assert.IsType<Point>(frame.TranslatePoint(default, window)).X + frame.Bounds.Width;
+            Assert.InRange(frameRight - layoutRight, -1, 1);
 
             Activate(window, collapse, keyboard, Key.Enter);
 
@@ -113,8 +137,8 @@ public sealed class InspectionStatusDisclosureTests
             (merge ? shell.ShowReplaceCommand : shell.ShowMergeCommand).Execute(null);
             Flush();
             Assert.False(reopen.IsEffectivelyVisible);
-            Assert.True(window.FindControl<ContentControl>($"{otherPrefix}InspectionStatusCard")!.IsEffectivelyVisible);
-            Assert.False(window.FindControl<Button>($"{otherPrefix}InspectionReopenButton")!.IsEffectivelyVisible);
+            Assert.True(Card(other.Loading).IsEffectivelyVisible);
+            Assert.False(ActionButton(other.Loading.ExpandCommand).IsEffectivelyVisible);
             (merge ? shell.ShowMergeCommand : shell.ShowReplaceCommand).Execute(null);
             Flush();
             Assert.True(reopen.IsEffectivelyVisible);

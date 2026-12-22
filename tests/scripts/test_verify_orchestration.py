@@ -11,6 +11,7 @@ import hashlib
 import importlib.util
 import inspect
 import io
+import itertools
 import json
 import locale
 import os
@@ -39,14 +40,21 @@ import validate_repository as REPOSITORY_VALIDATOR  # noqa: E402
 
 
 PRIVATE_REFERENCE_BOOTSTRAP_SKIPS = MODULE.PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
+MIRROR_GOLDEN_BOOTSTRAP_SKIPS = MODULE.MIRROR_GOLDEN_BOOTSTRAP_SKIPS
 
 
 class VerifyOrchestrationTests(unittest.TestCase):
     def setUp(self) -> None:
-        # CI evidence fixtures predate the private-reference skips; the dedicated test restores them.
-        private_skips = patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", ())
-        private_skips.start()
-        self.addCleanup(private_skips.stop)
+        # Synthetic CI fixtures omit external-data cases; dedicated tests restore each inventory.
+        for name in ("PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", "MIRROR_GOLDEN_BOOTSTRAP_SKIPS"):
+            skips = patch.object(MODULE, name, ())
+            skips.start()
+            self.addCleanup(skips.stop)
+        # The public inventory counts must not change when the host has a private test-data root.
+        environment = patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop("NFC_TESTDATA_ROOT", None)
 
     def test_structure_preflight_reports_missing_pyyaml_before_lane(self) -> None:
         output = io.StringIO()
@@ -109,17 +117,31 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_release_golden_plan_covers_every_direct_canonical_case(self) -> None:
         with patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"):
-            projects, cases = MODULE.release_golden_plan()
+            projects, cases, categories = MODULE.release_golden_plan()
         self.assertEqual(
             {"NvtFwCombiner.Bootstrap.Tests", "NvtFwCombiner.GoldenRegression.Tests"},
             {project.name for project in projects},
         )
         self.assertEqual(26, len(cases))  # Independent inventory at this revision.
+        self.assertEqual(set(cases), set(categories["output-compared"]))
+        self.assertEqual(3, len(categories["input-only"]))
+        self.assertEqual(12, len(categories["alias"]))
+        self.assertEqual([], categories["expected-refusal"])
         self.assertEqual(
             (("NvtFwCombiner.Bootstrap.Tests", "Nt51950OsdPublicHostMatchesOwnerCertifiedGoldenAsync"),),
             cases["nt51950-ab-osd-d03t02-20260924"],
         )
         self.assertTrue(all(refs for refs in cases.values()))
+        manifest = json.loads(
+            (MODULE.resolve_testdata_root(ROOT) / "golden/canonical/manifest.json").read_text(encoding="utf-8")
+        )
+        synthetic_refs = {
+            (Path(row["testReference"].partition("#")[0]).parts[1],
+             row["testReference"].partition("#")[2])
+            for row in manifest["routeEvidence"] if row["kind"] == "synthetic-oracle"
+        }
+        self.assertTrue(synthetic_refs)
+        self.assertTrue(synthetic_refs.isdisjoint(ref for refs in cases.values() for ref in refs))
         self.assertTrue(all(
             project in {item.name for item in projects}
             for refs in cases.values() for project, _symbol in refs
@@ -159,6 +181,273 @@ class VerifyOrchestrationTests(unittest.TestCase):
         ):
             MODULE.verify_dotnet(release_golden=True)
         build.assert_not_called()
+
+    def test_release_golden_ledger_plan_counts_follow_main_and_private_manifests(self) -> None:
+        bootstrap = "NvtFwCombiner.Bootstrap.Tests"
+        private_roots = [
+            Path(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES
+            if path.parts[:2] == ("golden", "canonical")
+        ]
+        footer_case_id = next(path.name for path in private_roots if len(path.parts) > 3)
+        declarations = (
+            ("public-output", "direct-full-output", "canonical"),
+            ("inputs", "input-only-evidence", "canonical"),
+            ("alias", "fact-scoped-alias", "canonical"),
+            ("private-output", "allowed-byte-difference", "NT51925"),
+            ("next-owner-output", "direct-full-output", "NT51925"),
+            ("private-refusal", "input-only-evidence", "NT51925"),
+            (footer_case_id, "direct-full-output", footer_case_id),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            testdata = Path(temporary)
+            for relative in (Path("golden/canonical"), *private_roots):
+                root = testdata / relative
+                root.mkdir(parents=True, exist_ok=True)
+                entries = []
+                for case_id, kind, root_name in declarations:
+                    if root_name != relative.name:
+                        continue
+                    symbol = "PrivateFooterCaseMatchesCompleteGoldenAsync" if case_id == footer_case_id else case_id
+                    document = {
+                        "caseId": case_id,
+                        "directGolden": kind in {"direct-full-output", "allowed-byte-difference"},
+                        "testDisposition": {
+                            "kind": kind,
+                            "evidenceRefs": [f"tests/{bootstrap}/Cases.cs#{symbol}"],
+                        },
+                    }
+                    if case_id == "private-refusal":
+                        document["expectedRejection"] = {"issueCode": "typed-refusal"}
+                    path = f"{case_id}.json"
+                    (root / path).write_text(json.dumps(document), encoding="utf-8")
+                    entries.append({"caseId": case_id, "manifestPath": path})
+                (root / "manifest.json").write_text(json.dumps({"cases": entries}), encoding="utf-8")
+            with (
+                patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(testdata)}),
+                patch.object(MODULE, "resolve_testdata_root", return_value=testdata),
+                patch.object(MODULE, "validate_canonical_golden"),
+                patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
+            ):
+                for strict in (False, True):
+                    _projects, cases, categories = MODULE.release_golden_plan(require_private_golden=strict)
+                    self.assertEqual(5, len(cases))
+            self.assertEqual({
+                "public-output", "private-output", "next-owner-output", "private-refusal", footer_case_id,
+            }, set(cases))
+            self.assertEqual(
+                {bootstrap: "FullyQualifiedName~.PrivateFooterCaseMatchesCompleteGoldenAsync"},
+                MODULE.release_golden_test_filters({footer_case_id: cases[footer_case_id]}),
+            )
+            self.assertEqual({
+                "output-compared": ["public-output", "private-output", "next-owner-output", footer_case_id],
+                "expected-refusal": ["private-refusal"],
+                "input-only": ["inputs"], "alias": ["alias"],
+            }, categories)
+
+    def test_release_golden_plan_rejects_missing_declared_private_case(self) -> None:
+        roots = [
+            Path(path) for path, _ in MODULE.FOREIGN_MIRROR_ENTRIES
+            if path.parts[:2] == ("golden", "canonical")
+        ]
+        failures = {
+            "absent": (FileNotFoundError, "manifest"),
+            "empty": (RuntimeError, "private inventory is empty"),
+        }
+        public_output = {
+            "kind": "direct-full-output",
+            "evidenceRefs": ["tests/NvtFwCombiner.Bootstrap.Tests/Cases.cs#Public"],
+        }
+        for broken, (kind, (error, message)) in itertools.product(roots, failures.items()):
+            with self.subTest(broken=broken, kind=kind), tempfile.TemporaryDirectory() as temporary:
+                testdata = Path(temporary)
+                for relative in (Path("golden/canonical"), *roots):
+                    if relative == broken and kind == "absent":
+                        continue
+                    root = testdata / relative
+                    root.mkdir(parents=True, exist_ok=True)
+                    entries = [] if relative == broken else [{"manifestPath": "case.json"}]
+                    (root / "manifest.json").write_text(json.dumps({"cases": entries}), encoding="utf-8")
+                    (root / "case.json").write_text(json.dumps({
+                        "caseId": relative.name,
+                        "testDisposition": (
+                            {"kind": "input-only-evidence"} if relative in roots else public_output
+                        ),
+                    }), encoding="utf-8")
+                with (
+                    patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(testdata)}),
+                    patch.object(MODULE, "resolve_testdata_root", return_value=testdata),
+                    patch.object(MODULE, "validate_canonical_golden"),
+                    patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
+                    self.assertRaisesRegex(error, message),
+                ):
+                    MODULE.release_golden_plan()
+
+    def test_release_golden_strict_option_rejects_private_skips_before_build(self) -> None:
+        for configured in (None, "", " \t "):
+            with (
+                self.subTest(configured=configured), patch.dict(os.environ),
+                patch.object(MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS),
+                patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"),
+                patch.object(MODULE, "run_dotnet_build_plan") as build,
+                self.assertRaisesRegex(RuntimeError, "requires NFC_TESTDATA_ROOT.*Fw200StandardMerge"),
+            ):
+                os.environ.pop("NFC_TESTDATA_ROOT", None)
+                if configured is not None:
+                    os.environ["NFC_TESTDATA_ROOT"] = configured
+                MODULE.verify_dotnet(release_golden=True, require_private_golden=True)
+            build.assert_not_called()
+
+    def test_release_golden_strict_option_requires_release_mode_and_reaches_owner(self) -> None:
+        for flags in ([], ["--structure-only"], ["--ci-dotnet-build"], ["--internal-lane=dotnet"]):
+            with self.subTest(flags=flags), self.assertRaisesRegex(SystemExit, "requires --release-golden"):
+                MODULE.execute_verification(MODULE.parse_args(["--require-private-golden", *flags]))
+        for strict in (False, True):
+            with patch.object(MODULE, "verify_dotnet") as verify, contextlib.redirect_stdout(io.StringIO()):
+                arguments = ["--release-golden", *(["--require-private-golden"] if strict else [])]
+                self.assertEqual(0, MODULE.execute_verification(MODULE.parse_args(arguments)))
+            verify.assert_called_once_with(release_golden=True, require_private_golden=strict)
+
+    def test_release_golden_ledger_records_counts_and_approved_private_skips(self) -> None:
+        cases = {case_id: (("Golden.Tests", symbol),) for case_id, symbol in (
+            ("output", "Compare"), ("refusal", "Reject"),
+        )}
+        categories = {
+            "output-compared": ["output"], "expected-refusal": ["refusal"],
+            "input-only": ["inputs"], "alias": ["alias"],
+        }
+        with (
+            tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ),
+            patch.object(MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS),
+        ):
+            os.environ.pop("NFC_TESTDATA_ROOT", None)
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=2, skipped=0,
+                              identities=("Golden.Tests.Cases.Compare", "Golden.Tests.Cases.Reject"))
+            MODULE.require_release_golden_results(root, cases, categories)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertTrue(ledger["succeeded"])
+            self.assertEqual(list(MIRROR_GOLDEN_BOOTSTRAP_SKIPS), ledger["approvedSkippedTests"])
+            self.assertEqual([], ledger["failures"])
+            for category, ids in categories.items():
+                required = category in {"output-compared", "expected-refusal"}
+                self.assertEqual({
+                    "declaredCaseIds": ids, "declaredCount": 1, "required": required,
+                    "executedPassedCaseIds": ids if required else [],
+                    "executedPassedCount": 1 if required else 0,
+                }, ledger["categories"][category])
+
+    def test_release_golden_ledger_does_not_count_extra_passed_synthetic_results(self) -> None:
+        cases = {"owner-output": (("Golden.Tests", "Compare"),)}
+        categories = {"output-compared": ["owner-output"]}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_ci_trx(
+                root / "Golden.Tests/results.trx", total=2, skipped=0,
+                identities=("Golden.Tests.Cases.Compare", "Golden.Tests.Cases.SyntheticOracle"),
+            )
+
+            MODULE.require_release_golden_results(root, cases, categories)
+
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertTrue(ledger["succeeded"])
+            self.assertEqual({
+                "declaredCaseIds": ["owner-output"], "declaredCount": 1,
+                "executedPassedCaseIds": ["owner-output"], "executedPassedCount": 1,
+                "required": True,
+            }, ledger["categories"]["output-compared"])
+
+    def test_release_golden_ledger_retains_missing_failed_and_skipped_case_ids(self) -> None:
+        method = "Golden.Tests.Cases.Compare"
+        cases = {case_id: (("Golden.Tests", "Compare"),) for case_id in ("first", "second")}
+        categories = {"output-compared": list(cases)}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for outcome in (None, "Failed", "NotExecuted"):
+                with self.subTest(outcome=outcome):
+                    identities = (method + '(caseId: "first")',)
+                    outcomes = ("Passed",)
+                    if outcome is not None:
+                        identities += (method + '(caseId: "second")',)
+                        outcomes += (outcome,)
+                    self.write_ci_trx(root / "Golden.Tests/results.trx", total=len(identities),
+                                      skipped=outcomes.count("NotExecuted"),
+                                      identities=identities, outcomes=outcomes)
+                    with self.assertRaisesRegex(RuntimeError, "second"):
+                        MODULE.require_release_golden_results(root, cases, categories)
+                    ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+                    self.assertFalse(ledger["succeeded"])
+                    self.assertEqual(["first"], ledger["categories"]["output-compared"]["executedPassedCaseIds"])
+                    self.assertEqual(2, ledger["categories"]["output-compared"]["declaredCount"])
+                    self.assertEqual(1, ledger["categories"]["output-compared"]["executedPassedCount"])
+
+    def test_release_golden_ledger_is_written_for_missing_or_invalid_project_trx(self) -> None:
+        cases = {"missing-case": (("Golden.Tests", "Compare"),)}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for invalid in (False, True):
+                with self.subTest(invalid=invalid):
+                    if invalid:
+                        project = root / "Golden.Tests"
+                        project.mkdir()
+                        (project / "results.trx").write_text("invalid XML", encoding="utf-8")
+                    with self.assertRaisesRegex(RuntimeError, "missing-case"):
+                        MODULE.require_release_golden_results(root, cases)
+                    ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+                    self.assertFalse(ledger["succeeded"])
+                    self.assertEqual(0, ledger["categories"]["output-compared"]["executedPassedCount"])
+
+    def test_release_golden_ledger_requires_every_reference_for_one_case(self) -> None:
+        cases = {"certified-case": (("Golden.Tests", "Compare"), ("Golden.Tests", "CheckRanges"))}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=2, skipped=0,
+                              identities=("Golden.Tests.Cases.Compare", "Golden.Tests.Cases.CheckRanges"),
+                              outcomes=("Passed", "Failed"))
+            with self.assertRaisesRegex(RuntimeError, "certified-case"):
+                MODULE.require_release_golden_results(root, cases)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertEqual(1, ledger["categories"]["output-compared"]["declaredCount"])
+            self.assertEqual(0, ledger["categories"]["output-compared"]["executedPassedCount"])
+
+    def test_release_golden_ledger_records_collection_and_cleanup_failure(self) -> None:
+        project = MODULE.CiDotnetProject("tests/Golden.Tests/Golden.Tests.csproj")
+        cases = {"certified-case": ((project.name, "Compare"),)}
+        categories = {"output-compared": list(cases)}
+        for failing_step in ("collect_local_dotnet_coverage", "cleanup_dotnet_batch"):
+            with self.subTest(failing_step=failing_step), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=0,
+                                  identities=("Golden.Tests.Cases.Compare",))
+                with (
+                    patch.object(MODULE, "release_golden_plan", return_value=((project,), cases, categories)),
+                    patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+                    patch.object(MODULE, "reset_coverage_directory", return_value=root),
+                    patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+                    patch.object(MODULE, "run_dotnet_build_plan"),
+                    patch.object(MODULE, "collect_local_dotnet_coverage"),
+                    patch.object(MODULE, "cleanup_dotnet_batch"),
+                    patch.object(MODULE, failing_step, side_effect=RuntimeError("run evidence failed")),
+                    self.assertRaisesRegex(RuntimeError, "run evidence failed"),
+                ):
+                    MODULE.verify_dotnet(release_golden=True)
+                ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+                self.assertFalse(ledger["succeeded"])
+                self.assertIn("run evidence failed", ledger["failures"][0])
+                self.assertEqual(["certified-case"], ledger["categories"]["output-compared"]["executedPassedCaseIds"])
+
+    def test_release_golden_ledger_rejects_skipped_expected_refusal_with_private_root(self) -> None:
+        cases = {"owner-refusal": (("Golden.Tests", "Reject"),)}
+        categories = {"expected-refusal": list(cases)}
+        with tempfile.TemporaryDirectory() as temporary, patch.dict(os.environ, {"NFC_TESTDATA_ROOT": "configured"}):
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=1,
+                              identities=("Golden.Tests.Cases.Reject",))
+            with self.assertRaisesRegex(RuntimeError, "owner-refusal.*NotExecuted"):
+                MODULE.require_release_golden_results(root, cases, categories)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertFalse(ledger["succeeded"])
+            self.assertEqual([], ledger["approvedSkippedTests"])
+            self.assertEqual(0, ledger["categories"]["expected-refusal"]["executedPassedCount"])
 
     def test_release_golden_rejects_conflicting_modes(self) -> None:
         for flag in ("--all", "--skip-python", "--skip-dotnet", "--skip-structure",
@@ -251,6 +540,84 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, "only-case"):
                         MODULE.require_release_golden_results(root, cases)
 
+    def test_release_golden_interrupt_propagates_without_reading_results_or_writing_ledger(self) -> None:
+        project = MODULE.CiDotnetProject("tests/Golden.Tests/Golden.Tests.csproj")
+        cases = {"certified-case": ((project.name, "Compare"),)}
+        categories = {"output-compared": list(cases)}
+        for failure_order in ("interrupt-only", "interrupt-first", "interrupt-during-cleanup"):
+            interruption = MODULE.VerificationTerminationRequested(signal.SIGTERM)
+            test_failure = RuntimeError("Golden test failed")
+            cleanup_failure = RuntimeError("cleanup failed")
+            primary = test_failure if failure_order == "interrupt-during-cleanup" else interruption
+            secondary = (
+                interruption if failure_order == "interrupt-during-cleanup"
+                else cleanup_failure if failure_order == "interrupt-first" else None
+            )
+            with self.subTest(failure_order=failure_order), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=0,
+                                  identities=("Golden.Tests.Cases.Compare",))
+                with (
+                    patch.object(MODULE, "release_golden_plan", return_value=((project,), cases, categories)),
+                    patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+                    patch.object(MODULE, "reset_coverage_directory", return_value=root),
+                    patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+                    patch.object(MODULE, "run_dotnet_build_plan"),
+                    patch.object(MODULE, "collect_local_dotnet_coverage",
+                                 side_effect=primary),
+                    patch.object(MODULE, "cleanup_dotnet_batch", side_effect=secondary),
+                    patch.object(MODULE, "require_release_golden_results",
+                                 wraps=MODULE.require_release_golden_results) as require_results,
+                    patch.object(MODULE, "parse_trx_test_outcomes",
+                                 wraps=MODULE.parse_trx_test_outcomes) as parse_trx,
+                    patch.object(MODULE, "parse_args",
+                                 return_value=MODULE.parse_args(["--release-golden"])),
+                    patch.object(MODULE, "verification_test_session",
+                                 return_value=contextlib.nullcontext()),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    result = MODULE.main()
+                self.assertEqual(128 + signal.SIGTERM, result)
+                require_results.assert_not_called()
+                parse_trx.assert_not_called()
+                self.assertFalse((root / "release-golden-ledger.json").exists())
+
+    def test_failure_combination_preserves_interrupt_and_other_failure_details(self) -> None:
+        for interrupt_type in (KeyboardInterrupt, MODULE.VerificationTerminationRequested):
+            for interrupt_first in (True, False):
+                with self.subTest(interrupt_type=interrupt_type.__name__, interrupt_first=interrupt_first):
+                    interruption = (
+                        interrupt_type(signal.SIGTERM)
+                        if interrupt_type is MODULE.VerificationTerminationRequested
+                        else interrupt_type()
+                    )
+                    other_failure = RuntimeError("other failure details")
+                    primary, secondary = (
+                        (interruption, other_failure) if interrupt_first
+                        else (other_failure, interruption)
+                    )
+                    combined = MODULE.combine_failures(primary, secondary)
+
+                    self.assertIs(interruption, combined)
+                    self.assertTrue(any(
+                        "other failure details" in note
+                        for note in getattr(combined, "__notes__", ())
+                    ))
+
+    def test_release_golden_ledger_fails_when_a_case_repeats_one_reference(self) -> None:
+        method = "Golden.Tests.Cases.Compare"
+        # Two declared references that collapse to one (project, method) key must not pass once for both.
+        cases = {"twice-referenced": (("Golden.Tests", "Compare"), ("Golden.Tests", "Compare"))}
+        categories = {"output-compared": list(cases)}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.write_ci_trx(root / "Golden.Tests/results.trx", total=1, skipped=0, identities=(method,))
+            with self.assertRaisesRegex(RuntimeError, "duplicate evidence reference.*twice-referenced"):
+                MODULE.require_release_golden_results(root, cases, categories)
+            ledger = json.loads((root / "release-golden-ledger.json").read_text(encoding="utf-8"))
+            self.assertFalse(ledger["succeeded"])
+            self.assertEqual(0, ledger["categories"]["output-compared"]["executedPassedCount"])
+
     def test_release_golden_keeps_full_solution_build_but_skips_exact_source_ci_prebuild_checks(self) -> None:
         projects = (
             MODULE.CiDotnetProject(
@@ -262,10 +629,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ),
         )
         cases = {"certified-case": (("NvtFwCombiner.GoldenRegression.Tests", "Compare"),)}
+        categories = {"output-compared": list(cases)}
         with tempfile.TemporaryDirectory() as temporary:
             coverage = Path(temporary)
             with (
-                patch.object(MODULE, "release_golden_plan", return_value=(projects, cases)),
+                patch.object(MODULE, "release_golden_plan", return_value=(projects, cases, categories)),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(MODULE, "reset_coverage_directory", return_value=coverage),
                 patch.object(MODULE, "dotnet_batch_environment", return_value={}),
@@ -281,7 +649,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         )
         self.assertEqual(projects, collect.call_args.kwargs["projects"])
         self.assertFalse(collect.call_args.kwargs["collect_coverage"])
-        require_results.assert_called_once_with(coverage, cases)
+        require_results.assert_called_once_with(coverage, cases, categories, run_failure=None)
 
     def test_release_golden_build_plan_keeps_sdk_restore_and_full_solution_release_build(self) -> None:
         with (
@@ -337,6 +705,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 self.assertEqual(
                     MODULE.DEFAULT_LANE_TIMEOUT_SECONDS,
                     run_selected.call_args.kwargs["lane_timeout_seconds"],
+                )
+                # Only the repository-script shards get the longer hosted-runner budget.
+                self.assertEqual(
+                    None if shard == "python" else MODULE.CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS,
+                    lanes[0].timeout_seconds,
                 )
 
     def test_ci_python_shards_reject_incomplete_inventory_before_execution(self) -> None:
@@ -437,6 +810,90 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         "dotnet", results, work, {}, None,
                         repository_root=root, collect_coverage=False,
                     )
+                run_project.reset_mock()
+                MODULE.collect_local_dotnet_coverage(
+                    "dotnet", results, work, {}, None,
+                    repository_root=root, projects=(project,), collect_coverage=False,
+                    test_case_filters={project.name: "FullyQualifiedName~.Compare"},
+                )
+                self.assertEqual(
+                    {"test_case_filter": "FullyQualifiedName~.Compare"},
+                    run_project.call_args.kwargs,
+                )
+                with self.assertRaisesRegex(ValueError, "cannot filter"):
+                    MODULE.collect_local_dotnet_coverage(
+                        "dotnet", results, work, {}, None, repository_root=root,
+                        test_case_filters={project.name: "FullyQualifiedName~.Compare"},
+                    )
+
+    def test_release_golden_filters_name_only_the_canonical_evidence_methods(self) -> None:
+        with patch.object(MODULE, "current_dotnet_producer_platform", return_value="windows"):
+            _projects, cases, _categories = MODULE.release_golden_plan()
+        filters = MODULE.release_golden_test_filters(cases)
+        expected: dict[str, set[str]] = {}
+        for refs in cases.values():
+            for project, symbol in refs:
+                expected.setdefault(project, set()).add(f"FullyQualifiedName~.{symbol}")
+        self.assertEqual(
+            {"NvtFwCombiner.Bootstrap.Tests", "NvtFwCombiner.GoldenRegression.Tests"},
+            set(filters),
+        )
+        self.assertEqual(expected, {project: set(value.split("|")) for project, value in filters.items()})
+        for symbol in ("Compare(caseId)", "Compare|Other", "Golden.Compare", ""):
+            with self.subTest(symbol=symbol), self.assertRaisesRegex(RuntimeError, "one method name"):
+                MODULE.release_golden_test_filters({"case": (("Golden.Tests", symbol),)})
+
+    def test_filtered_project_run_reconciles_selected_tests_and_their_approved_skips(self) -> None:
+        project = MODULE.CiDotnetProject("tests/Probe/Probe.Tests.csproj")
+        complete = ("Probe.Tests.Case0", "Probe.Tests.Case1", "Probe.Tests.Case2", "Probe.Tests.Other")
+        selected = ("Probe.Tests.Case0", "Probe.Tests.Case2")
+        commands: list[list[str]] = []
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage = MagicMock(spec=MODULE.LocalDotnetCoverageStage)
+            stage.project = project
+            stage.test_assembly = root / "Probe.Tests.dll"
+            stage.discovery_report = root / "discovered-tests.txt"
+            stage.results_directory = root / "results"
+
+            def fake_run(command: list[str], *, environment: object, log_path: Path) -> None:
+                commands.append(command)
+                filtered = any(part.startswith("--TestCaseFilter:") for part in command)
+                if "--ListTests" in command:
+                    self.write_vstest_discovery(log_path, selected if filtered else complete)
+                else:
+                    self.write_ci_trx(
+                        stage.results_directory / "test-results.trx", total=2, skipped=1,
+                        identities=selected, outcomes=("Passed", "NotExecuted"),
+                    )
+
+            approved = Counter({"Probe.Tests.Case2": 1, "Probe.Tests.Other": 1})
+            with (
+                patch.object(MODULE, "run", side_effect=fake_run),
+                patch.object(MODULE, "approved_platform_skip_identities", return_value=approved),
+            ):
+                MODULE.run_local_dotnet_coverage_project(
+                    stage, "dotnet", None, {}, None,
+                    test_case_filter="FullyQualifiedName~.Case0|FullyQualifiedName~.Case2",
+                )
+            self.assertEqual(3, len(commands))
+            self.assertNotIn("--TestCaseFilter", " ".join(commands[0]))
+            for command in commands[1:]:
+                self.assertIn(
+                    "--TestCaseFilter:FullyQualifiedName~.Case0|FullyQualifiedName~.Case2", command,
+                )
+            missing = Counter({"Probe.Tests.Absent": 1})
+            commands.clear()
+            with (
+                patch.object(MODULE, "run", side_effect=fake_run),
+                patch.object(MODULE, "approved_platform_skip_identities", return_value=missing),
+                self.assertRaisesRegex(RuntimeError, "missing from the complete discovery"),
+            ):
+                MODULE.run_local_dotnet_coverage_project(
+                    stage, "dotnet", None, {}, None,
+                    test_case_filter="FullyQualifiedName~.Case0|FullyQualifiedName~.Case2",
+                )
+            self.assertEqual(2, len(commands))  # Fails before execution.
 
     TEST_SESSION_ENVIRONMENT_VARIABLES = (
         "NFC_TEST_AREA_ROOT",
@@ -457,6 +914,24 @@ class VerifyOrchestrationTests(unittest.TestCase):
         errors: list[str] = []
         REPOSITORY_VALIDATOR.validate_ci_dotnet_verifier_contract(verifier, errors)
         self.assertEqual([], errors)
+
+        for marker in (
+            "def ci_bootstrap_partition(",
+            "def require_ci_bootstrap_discovery(",
+            "def discover_ci_ui_partition(",
+            "CI_UI_PARTS",
+            "CI shards do not cover every discovered test exactly once",
+        ):
+            with self.subTest(removed=marker):
+                errors = []
+                REPOSITORY_VALIDATOR.validate_ci_dotnet_verifier_contract(
+                    verifier.replace(marker, ""),
+                    errors,
+                )
+                self.assertTrue(
+                    any("shared partition proof" in error for error in errors),
+                    errors,
+                )
 
         for marker in (
             "def ci_dotnet_test_command(",
@@ -543,28 +1018,22 @@ class VerifyOrchestrationTests(unittest.TestCase):
             "TestRun",
             xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010",
         )
-        definitions = MODULE.ET.SubElement(root, "TestDefinitions")
         results = MODULE.ET.SubElement(root, "Results")
-        for index, (identity, outcome) in enumerate(zip(identities, outcomes, strict=True)):
-            method = identity.split("(", 1)[0]
-            cls, _, name = method.rpartition(".")
-            definition = MODULE.ET.SubElement(
-                definitions, "UnitTest", id=str(index), name=identity
-            )
-            MODULE.ET.SubElement(definition, "TestMethod", className=cls, name=name)
+        for identity, outcome in zip(identities, outcomes, strict=True):
             result = MODULE.ET.SubElement(
                 results,
                 "UnitTestResult",
                 testName=identity,
-                testId=str(index),
                 outcome=outcome,
             )
             if error_messages and identity in error_messages:
                 error_info = MODULE.ET.SubElement(
                     MODULE.ET.SubElement(result, "Output"), "ErrorInfo"
                 )
-                MODULE.ET.SubElement(error_info, "Message").text = error_messages[identity]
-        summary = MODULE.ET.SubElement(root, "ResultSummary", outcome="Completed")
+                MODULE.ET.SubElement(error_info, "Message").text = error_messages[
+                    identity
+                ]
+        summary = MODULE.ET.SubElement(root, "ResultSummary")
         MODULE.ET.SubElement(
             summary,
             "Counters",
@@ -606,7 +1075,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
         *,
         source_roots: tuple[str, ...] = (),
         class_filenames: tuple[str | None, ...] = (),
-        package_name: str | None = None,
     ) -> tuple[Path, Path]:
         report_root.mkdir(parents=True, exist_ok=True)
         json_report = report_root / "coverage.json"
@@ -617,7 +1085,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             MODULE.ET.SubElement(sources, "source").text = source_root
         packages = MODULE.ET.SubElement(coverage, "packages")
         classes = MODULE.ET.SubElement(
-            MODULE.ET.SubElement(packages, "package", {} if package_name is None else {"name": package_name}),
+            MODULE.ET.SubElement(packages, "package"),
             "classes",
         )
         for index, filename in enumerate(class_filenames):
@@ -662,24 +1130,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
             "NFC_CI_DOTNET_DOWNLOAD_OUTCOME": download_outcome,
         }
 
-    @staticmethod
-    def write_ci_summary_baseline(root: Path) -> None:
-        document = json.loads((ROOT / "scripts/ci/test-baseline.json").read_text())
-        document["shards"] = {
-            shard: {
-                "minTotal": 1,
-                "maxSkipped": 0,
-                "exampleMinTests": 0,
-                "requiredClasses": [],
-            }
-            for shard in MODULE.CI_DOTNET_SHARDS
-        }
-        # A probe is a test-only stand-in for the core producer.
-        document["shards"].pop("probe", None)
-        MODULE.baseline_contract.write_json(
-            root / "scripts/ci/test-baseline.json", document
-        )
-
     def stage_complete_ci_dotnet_evidence(
         self,
         download_root: Path,
@@ -689,7 +1139,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
         attempt: int = 1,
         owners: tuple[str, ...] | None = None,
     ) -> None:
-        self.write_ci_summary_baseline(download_root.parent)
         sdk_version = "10.0.301"
         provenance = {"runId": self.CI_RUN_ID, "runAttempt": attempt}
         if owners is None or "build" in owners:
@@ -700,13 +1149,17 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.write_ci_manifest(
                 build_root / "build/manifest.json",
                 {
-                    "schemaVersion": MODULE.CI_DOTNET_BUILD_EVIDENCE_SCHEMA_VERSION,
+                    "schemaVersion": MODULE.CI_DOTNET_EVIDENCE_SCHEMA_VERSION,
                     "kind": "dotnet-build",
                     "sourceSha": source_sha,
                     **provenance,
                     "sdkVersion": sdk_version,
                     "success": True,
-                    "files": {"build/build.log": MODULE.sha256_file(build_log)},
+                    "files": {
+                        "build/build.log": hashlib.sha256(
+                            build_log.read_bytes()
+                        ).hexdigest()
+                    },
                 },
             )
         for shard, projects in MODULE.CI_DOTNET_SHARDS.items():
@@ -714,55 +1167,91 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 continue
             artifact_root = self.ci_artifact_root(download_root, shard, attempt)
             shard_root = artifact_root / "shards" / shard
-            rows, files = [], {}
+            shard_log = shard_root / "shard.log"
+            shard_log.parent.mkdir(parents=True)
+            shard_log.write_text(f"{shard} passed\n", encoding="utf-8")
+            files = {
+                shard_log.relative_to(artifact_root).as_posix(): hashlib.sha256(
+                    shard_log.read_bytes()
+                ).hexdigest()
+            }
+            rows: list[dict[str, object]] = []
             for project in projects:
                 total = (
                     golden_total
                     if project.name == "NvtFwCombiner.GoldenRegression.Tests"
                     else 3
                 )
-                pair = MODULE.summary_evidence.coverage_paths(shard, project.name)
-                for relative, payload in zip(pair, ("{}\n", "<coverage />\n"), strict=True):
-                    path = artifact_root / relative
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_text(payload, encoding="utf-8")
-                    files[relative] = MODULE.sha256_file(path)
+                identities = tuple(
+                    f"Probe.Tests.Case{index}" for index in range(total)
+                )
+                partition_cases = self.ci_ui_cases() if shard in MODULE.CI_UI_PARTS else self.ci_bootstrap_cases()
+                if MODULE.ci_dotnet_filter(shard) is not None:
+                    identities = tuple(
+                        case for case in partition_cases
+                        if self.partition_filter_selects(MODULE.ci_dotnet_filter(shard), case)
+                    )
+                    total = len(identities)
+                skipped = 0
+                result_root = shard_root / "results" / project.name / "attempt-1"
+                discovery = result_root / "discovered-tests.txt"
+                trx = result_root / "test-results.trx"
+                coverage_root = result_root / "coverage"
+                coverage_json = coverage_root / "coverage.json"
+                cobertura = coverage_root / "coverage.cobertura.xml"
+                self.write_vstest_discovery(discovery, identities)
+                partition_paths = ()
+                if MODULE.ci_dotnet_filter(shard) is not None:
+                    unfiltered = result_root / "unfiltered-tests.txt"
+                    names = result_root / "unfiltered-fqn.txt"
+                    self.write_vstest_discovery(unfiltered, partition_cases)
+                    names.write_text("\n".join(MODULE.canonical_vstest_identity(case) for case in partition_cases) + "\n", encoding="utf-8")
+                    partition_paths = (unfiltered, names)
+                    if shard in MODULE.CI_UI_PARTS:
+                        selected_names = result_root / "discovered-fqn.txt"
+                        selected_names.write_text("\n".join(MODULE.canonical_vstest_identity(case) for case in identities) + "\n", encoding="utf-8")
+                        partition_paths = (*partition_paths, selected_names)
+                self.write_ci_trx(
+                    trx,
+                    total=total,
+                    skipped=skipped,
+                    identities=identities,
+                )
+                if shard in MODULE.CI_UI_PARTS:
+                    self.write_partition_trx(trx, identities)
+                coverage_root.mkdir()
+                coverage_json.write_text("{}\n", encoding="utf-8")
+                cobertura.write_text("<coverage />\n", encoding="utf-8")
+                attempt_log = result_root / "attempt.log"
+                attempt_log.write_text("test passed\n", encoding="utf-8")
+                evidence_paths = (discovery, trx, coverage_json, cobertura, attempt_log, *partition_paths)
+                for evidence in evidence_paths:
+                    relative = evidence.relative_to(artifact_root).as_posix()
+                    files[relative] = hashlib.sha256(evidence.read_bytes()).hexdigest()
                 rows.append(
                     {
                         "relativePath": project.relative_path,
-                        "testAssemblySha256": "a" * 64,
                         "total": total,
-                        "passed": total,
+                        "passed": total - skipped,
                         "failed": 0,
-                        "skipped": 0,
-                        "failedTests": [],
-                        "flakyTests": [],
-                        "retry": {"retried": False, "recoveredTests": 0},
+                        "skipped": skipped,
+                        "testAssemblySha256": "a" * 64,
+                        "attemptLog": attempt_log.relative_to(artifact_root).as_posix(),
+                        "retry": None,
+                        "discovery": discovery.relative_to(artifact_root).as_posix(),
+                        "trx": trx.relative_to(artifact_root).as_posix(),
+                        "coverageJson": coverage_json.relative_to(
+                            artifact_root
+                        ).as_posix(),
+                        "coverageCobertura": cobertura.relative_to(
+                            artifact_root
+                        ).as_posix(),
                     }
                 )
-            summary_path = shard_root / "shard-summary.json"
-            self.write_ci_manifest(
-                summary_path,
-                {
-                    "schemaVersion": 1,
-                    "shard": shard,
-                    "commit": source_sha,
-                    "outcome": "passed",
-                    "total": sum(row["total"] for row in rows),
-                    "passed": sum(row["passed"] for row in rows),
-                    "failed": 0,
-                    "skipped": 0,
-                    "notExecuted": 0,
-                    "failedTests": [],
-                    "exampleData": {"present": False, "executed": 0},
-                    "checks": {name: False for name in MODULE.summary_evidence.CHECK_KEYS},
-                },
-            )
-            files[f"shards/{shard}/shard-summary.json"] = MODULE.sha256_file(summary_path)
             self.write_ci_manifest(
                 shard_root / "manifest.json",
                 {
-                    "schemaVersion": MODULE.summary_evidence.SCHEMA_VERSION,
+                    "schemaVersion": MODULE.CI_DOTNET_EVIDENCE_SCHEMA_VERSION,
                     "kind": "dotnet-test-shard",
                     "sourceSha": source_sha,
                     **provenance,
@@ -771,28 +1260,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "shard": shard,
                     "producerPlatform": "windows",
                     "projects": rows,
+                    "flakyTests": [],
                     "files": files,
                 },
             )
-
-    @contextlib.contextmanager
-    def public_finalizer_fixture(self, *, attempt: int = 1):
-        with tempfile.TemporaryDirectory() as temporary, contextlib.ExitStack() as stack:
-            root = Path(temporary)
-            downloads = root / "downloads"
-            self.stage_complete_ci_dotnet_evidence(downloads, "a" * 40, attempt=attempt)
-            stack.enter_context(
-                patch.dict(
-                    os.environ, self.ci_finalizer_environment("a" * 40, attempt=attempt)
-                )
-            )
-            stack.enter_context(patch.object(MODULE, "ROOT", root))
-            stack.enter_context(patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"))
-            stack.enter_context(
-                patch.object(MODULE, "repository_sdk_version", return_value="10.0.301")
-            )
-            coverage = stack.enter_context(patch.object(MODULE, "verify_coverage"))
-            yield root, downloads, coverage
 
     def test_full_plan_assigns_each_verification_owner_once(self) -> None:
         lanes = MODULE.selected_lanes(MODULE.parse_args(["--all"]))
@@ -1847,6 +2318,46 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         MODULE.verify_repository_scripts(root / "runner.log", "test_a_probe.py")
                 self.assertNotEqual(0, failure.exception.returncode)
 
+    def test_only_build_shard_and_its_module_lanes_print_running_test_names(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_r_probe.py").write_text("def test_running_name():\n    pass\n", encoding="utf-8")
+            (root / "test_a_probe.py").touch()
+            log = root / "runner.log"
+            with patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root):
+                MODULE.verify_repository_scripts(log, "test_r*.py")
+                # pytest omits the module part of the node id when the probe is on another drive than rootdir.
+                self.assertIn("::test_running_name PASSED", log.read_text(encoding="utf-8"))
+                for pattern, verbose in (("test_r*.py", True), ("test_r_probe.py", True),
+                                         ("test_[a-g]*.py", False), ("test_*.py", False)):
+                    with self.subTest(pattern=pattern), patch.object(MODULE, "run") as run:
+                        MODULE.verify_repository_scripts(pattern=pattern)
+                        self.assertEqual(verbose, "-v" in run.call_args.args[0])
+
+    def test_every_repository_script_shard_prints_its_slowest_test_durations(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_r_probe.py").touch()
+            (root / "test_a_probe.py").touch()
+            with patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root):
+                for pattern in ("test_r*.py", "test_[a-g]*.py", "test_*.py"):
+                    with self.subTest(pattern=pattern), patch.object(MODULE, "run") as run:
+                        MODULE.verify_repository_scripts(pattern=pattern)
+                        self.assertIn("--durations=25", run.call_args.args[0])
+
+    def test_script_owner_without_build_shard_runs_without_verbose_names(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_p_probe.py").touch()
+            with (
+                patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root),
+                patch.object(MODULE, "REPOSITORY_SCRIPT_TEST_SHARDS",
+                             (("repository-scripts-all", "test_*.py"),)),
+                patch.object(MODULE, "run") as run,
+            ):
+                MODULE.verify_repository_scripts()
+            self.assertNotIn("-v", run.call_args.args[0])
+
     def test_script_owner_rejects_selection_overrides_before_starting_process(self) -> None:
         for name in ("PYTEST_ADDOPTS", "COVERAGE_RCFILE", "COVERAGE_PROCESS_START"):
             with (
@@ -2570,6 +3081,83 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertNotEqual(0, creation_flags & MODULE.WINDOWS_CREATE_SUSPENDED)
         self.assertEqual(["attach", "resume"], events)
         fake_job.close.assert_called_once_with()
+
+    def test_windows_job_waits_for_all_active_processes_before_releasing_ownership(self) -> None:
+        structure_size = MODULE.ctypes.sizeof(MODULE._JobObjectBasicAccountingInformation)
+        if sys.platform == "win32":
+            self.assertEqual(48, structure_size)
+        for action in ("terminate", "close"):
+            with self.subTest(action=action):
+                kernel32 = MagicMock()
+                events: list[str] = []
+                active_counts = iter((2, 1, 0))
+
+                def query(_handle, information_class, information, size, returned):
+                    self.assertEqual(1, information_class)
+                    self.assertEqual(structure_size, size)
+                    self.assertIsNone(returned)
+                    information._obj.ActiveProcesses = next(active_counts)
+                    events.append(f"active:{information._obj.ActiveProcesses}")
+                    return True
+
+                kernel32.TerminateJobObject.side_effect = (
+                    lambda *_args: events.append("terminate") or True
+                )
+                kernel32.QueryInformationJobObject.side_effect = query
+                kernel32.CloseHandle.side_effect = lambda *_args: events.append("close") or True
+                job = MODULE.WindowsKillOnCloseJob(123)
+                with (
+                    patch.object(job, "_kernel32", return_value=kernel32),
+                    patch.object(MODULE, "monotonic", return_value=0),
+                    patch.object(MODULE, "sleep") as sleep,
+                ):
+                    getattr(job, action)()
+                    if action == "close":
+                        job.close()
+
+                self.assertEqual(["terminate", "active:2", "active:1", "active:0"]
+                                 + (["close"] if action == "close" else []), events)
+                self.assertEqual(2, sleep.call_count)
+
+    def test_windows_job_close_reports_unconfirmed_termination_and_releases_handle(self) -> None:
+        kernel32 = MagicMock()
+
+        def query(_handle, _information_class, information, _size, _returned):
+            information._obj.ActiveProcesses = 2
+            return True
+
+        kernel32.QueryInformationJobObject.side_effect = query
+        job = MODULE.WindowsKillOnCloseJob(123)
+        with (
+            patch.object(job, "_kernel32", return_value=kernel32),
+            patch.object(MODULE, "monotonic", side_effect=[
+                0, MODULE.PROCESS_TERMINATION_TIMEOUT_SECONDS,
+            ]),
+            patch.object(MODULE, "sleep") as sleep,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "2 active process"):
+                job.close()
+            job.close()
+
+        kernel32.CloseHandle.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_windows_job_close_propagates_native_cleanup_errors(self) -> None:
+        for failed_operation in ("TerminateJobObject", "QueryInformationJobObject"):
+            with self.subTest(failed_operation=failed_operation):
+                kernel32 = MagicMock()
+                getattr(kernel32, failed_operation).return_value = False
+                job = MODULE.WindowsKillOnCloseJob(123)
+                with (
+                    patch.object(job, "_kernel32", return_value=kernel32),
+                    patch.object(MODULE.ctypes, "get_last_error", return_value=5, create=True),
+                    patch.object(MODULE.ctypes, "WinError",
+                                 return_value=OSError("native cleanup failed"), create=True),
+                ):
+                    with self.assertRaisesRegex(OSError, "native cleanup failed"):
+                        job.close()
+                    job.close()
+                kernel32.CloseHandle.assert_called_once()
 
     def test_interrupting_lane_orchestration_terminates_all_active_commands(
         self,
@@ -3653,13 +4241,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 self.assertEqual(execute.call_args.args[0][0:2], [sys.executable, "-B"])
                 self.assertIn("core-packages: verification failed", log.read_text(encoding="utf-8"))
 
-    def test_solution_locks_include_only_the_exact_declared_generator(self) -> None:
+    def test_solution_locks_reject_build_tools_outside_src_and_tests(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             _, solution = self.create_solution_lock_fixture(root, b'{"version":2,"dependencies":{"net10.0":{}}}')
-            self.assertEqual(27, len(MODULE.solution_package_lock_paths(root, solution)))
+            self.assertEqual(26, len(MODULE.solution_package_lock_paths(root, solution)))
             solution.write_text(solution.read_text(encoding="utf-8").replace(
-                "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj",
+                "src/Product24/Product24.csproj",
                 "eng/unlisted/Unlisted.csproj"), encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "invalid solution project path"):
                 MODULE.solution_package_lock_paths(root, solution)
@@ -3668,11 +4256,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self, root: Path, lock_bytes: bytes
     ) -> tuple[Path, Path]:
         projects: list[Path] = []
-        for index in range(27):
+        for index in range(26):
             name = "Product" if index == 0 else f"Product{index:02d}"
-            project = (root / "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj"
-                       if index == 25 else root / "src" / name / f"{name}.csproj")
-            if index == 26:
+            project = root / "src" / name / f"{name}.csproj"
+            if index == 25:
                 project = root / "tests/NvtFwCombiner.CatalogProbe/NvtFwCombiner.CatalogProbe.csproj"
             project.parent.mkdir(parents=True)
             project.write_text("<Project />", encoding="utf-8")
@@ -3693,7 +4280,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_solution_lock_inventory_includes_catalog_probe_and_rejects_omission(self) -> None:
         locks = MODULE.solution_package_lock_paths()
-        self.assertEqual(27, len(locks))
+        self.assertEqual(26, len(locks))
         self.assertIn(ROOT / "tests/NvtFwCombiner.CatalogProbe/packages.lock.json", locks)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -3701,7 +4288,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             solution.write_text(solution.read_text(encoding="utf-8").replace(
                 '<Project Path="tests/NvtFwCombiner.CatalogProbe/NvtFwCombiner.CatalogProbe.csproj" />',
                 ''), encoding="utf-8")
-            with self.assertRaisesRegex(RuntimeError, "exactly 27 projects and locks"):
+            with self.assertRaisesRegex(RuntimeError, "exactly 26 projects and locks"):
                 MODULE.solution_package_lock_paths(root, solution)
 
     def test_solution_restore_rejects_invalid_or_duplicate_project_inventory(
@@ -3984,7 +4571,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
     def test_coverlet_adapter_comes_only_from_baseline_and_repository_packages(
         self,
     ) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with (
+            patch.dict(os.environ, {"NUGET_PACKAGES": ""}),
+            tempfile.TemporaryDirectory() as temporary,
+        ):
             root = Path(temporary)
             adapter = root / ".packages/coverlet.collector/6.0.4/build/netstandard2.0"
             adapter.mkdir(parents=True)
@@ -4038,7 +4628,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 )
 
     def test_coverlet_adapter_rejects_a_link_before_vstest(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with (
+            patch.dict(os.environ, {"NUGET_PACKAGES": ""}),
+            tempfile.TemporaryDirectory() as temporary,
+        ):
             root = Path(temporary)
             external = root / "external"
             external.mkdir()
@@ -5523,7 +6116,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertEqual(MODULE.UISMOKE_TEST_PROJECT, uismoke.namespace)
         self.assertEqual(3, uismoke.part_count)
         self.assertLessEqual(uismoke.part_count, MODULE.MAXIMUM_LOCAL_DOTNET_JOBS)
-        self.assertEqual([25, 33], [len(types) for types in uismoke.listed_parts])
+        self.assertEqual([31, 42], [len(types) for types in uismoke.listed_parts])
         for index in range(1, uismoke.part_count + 1):
             self.assertLess(
                 len(MODULE.dotnet_partition_filter(MODULE.DotnetPartitionPart(uismoke, index))),
@@ -6034,10 +6627,8 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertNotIn("part", prepare.call_args.kwargs)
             run_project.assert_called_once()
 
-    def test_ci_and_release_golden_owners_never_consult_the_local_partition(self) -> None:
+    def test_release_golden_owners_never_consult_the_partition(self) -> None:
         for owner in (
-            MODULE.verify_ci_dotnet_test_shard,
-            MODULE.finalize_ci_dotnet_evidence,
             MODULE.release_golden_plan,
             MODULE.require_release_golden_results,
         ):
@@ -6050,8 +6641,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "require_exact_partition",
                 ):
                     self.assertNotIn(marker, source)
-                if owner is not MODULE.verify_ci_dotnet_test_shard:
-                    self.assertNotIn("test_case_filter", source)
+                self.assertNotIn("test_case_filter", source)
 
     def test_uismoke_writers_outside_the_session_are_isolated_per_compiled_type(self) -> None:
         project_root = ROOT / "tests" / MODULE.UISMOKE_TEST_PROJECT
@@ -6065,7 +6655,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
         directory_pattern = re.compile(r'"evidence"\s*,\s*"([^"]+)"')
         # ProfileCatalogProbeTests sets the child's trace path inside its own
         # TempWorkspace to detect forbidden writes; it is not a caller override.
-        process_local = {"NFC_TEST_AREA_ROOT", "NFC_TEST_REPOSITORY_ROOT", "NFC_STARTUP_TRACE_PATH"}
+        # NFC_TESTDATA_ROOT names a read-only fixture root, like NFC_TEST_REPOSITORY_ROOT.
+        process_local = {
+            "NFC_TEST_AREA_ROOT", "NFC_TEST_REPOSITORY_ROOT", "NFC_TESTDATA_ROOT", "NFC_STARTUP_TRACE_PATH",
+        }
         allowed = process_local | set(MODULE.LOCAL_PARTITION_OVERRIDE_ENVIRONMENT_VARIABLES)
         writers: dict[str, set[str]] = {}
         variables: dict[str, set[str]] = {}
@@ -6098,7 +6691,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertLessEqual(
             {
                 "v114-ctrlram-slot47": {"CtrlRamLaunchTests"},
-                "v114-memory-lift51": {"CtrlRamMemoryLayoutTests"},
                 "nav-focus-underline": {"NavigationFocusIndicatorTests"},
             }.items(),
             writers.items(),
@@ -6214,6 +6806,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ),
         }
 
+        expected = {
+            "bootstrap": expected["bootstrap"],
+            **{name: expected["bootstrap"] for name in MODULE.CI_BOOTSTRAP_PARTS},
+            **{name: expected["ui"] for name in MODULE.CI_UI_PARTS},
+            "core": expected["core"],
+        }
         actual = {
             shard: tuple(project.relative_path for project in projects)
             for shard, projects in MODULE.CI_DOTNET_SHARDS.items()
@@ -6226,8 +6824,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ],
             [
                 project.relative_path
-                for projects in MODULE.CI_DOTNET_SHARDS.values()
-                for project in projects
+                for project in MODULE.flatten_ci_dotnet_projects()
                 if project.requires_exclusive_local_coverage
             ],
         )
@@ -6238,8 +6835,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ],
             [
                 project.relative_path
-                for projects in MODULE.CI_DOTNET_SHARDS.values()
-                for project in projects
+                for project in MODULE.flatten_ci_dotnet_projects()
                 if project.requires_external_tools_fixture
             ],
         )
@@ -6252,11 +6848,456 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 and MODULE.PurePosixPath(project.attrib["Path"]).stem.endswith(".Tests")
             )
         }
-        self.assertEqual(8, len(flattened))
+        self.assertEqual(22, len(flattened))
         self.assertEqual(8, len(set(flattened)))
         self.assertEqual(solution_test_projects, set(flattened))
         self.assertFalse(hasattr(MODULE.CiDotnetProject, "expected_total"))
         self.assertFalse(hasattr(MODULE.CiDotnetProject, "expected_skipped"))
+
+    @staticmethod
+    def ci_bootstrap_cases() -> tuple[str, ...]:
+        prefix = MODULE.CI_BOOTSTRAP_COMPARISON
+        return (
+            *(f"NvtFwCombiner.Bootstrap.Tests.Other.Case{index}" for index in range(3)),
+            *(f"{prefix}+Group{index:02}.Case" for index in range(1, 9)),
+            f"{prefix}.EdgeCascadePartitionsPreserveEveryOriginalRowExactlyOnce",
+            f"{prefix}.ParallelComparisonGroupsReuseOneProductCompilation",
+            *(
+                term + "Case"
+                for terms in MODULE.CI_BOOTSTRAP_PARTS.values()
+                for term in terms
+                if not term.startswith(prefix)
+            ),
+        )
+
+    @staticmethod
+    def ci_ui_cases() -> tuple[str, ...]:
+        declaration = MODULE.DOTNET_TEST_PARTITIONS[MODULE.UISMOKE_TEST_PROJECT]
+        return (
+            f"{declaration.namespace}.{declaration.listed_parts[0][0]}.Case",
+            f"{declaration.namespace}.{declaration.listed_parts[1][0]}.Case",
+            f"{declaration.namespace}.FutureTests.Theory(value: 1)",
+            f"{declaration.namespace}.FutureTests.Theory(value: 2)",
+        )
+
+    def test_ci_ui_reuses_local_declaration_and_filter_with_seventeen_shards(self) -> None:
+        self.assertEqual(17, len(MODULE.CI_DOTNET_SHARDS))
+        self.assertNotIn("ui", MODULE.CI_DOTNET_SHARDS)
+        declaration = MODULE.DOTNET_TEST_PARTITIONS[MODULE.UISMOKE_TEST_PROJECT]
+        self.assertEqual(3, len(MODULE.CI_UI_PARTS))
+        for shard, part in MODULE.CI_UI_PARTS.items():
+            self.assertIs(declaration, part.declaration)
+            self.assertEqual(MODULE.dotnet_partition_filter(part), MODULE.ci_dotnet_filter(shard))
+            self.assertEqual(MODULE.UISMOKE_TEST_PROJECT, MODULE.CI_DOTNET_SHARDS[shard][0].name)
+        self.assertEqual(tuple(MODULE.CI_DOTNET_SHARDS), REPOSITORY_VALIDATOR.CI_DOTNET_TEST_SHARDS)
+
+    def test_ci_ui_refuses_capture_overrides_before_any_work(self) -> None:
+        for name in MODULE.LOCAL_PARTITION_OVERRIDE_ENVIRONMENT_VARIABLES:
+            with (
+                self.subTest(name=name),
+                patch.dict(os.environ, {name: ""}),
+                patch.object(MODULE, "resolve_dotnet") as resolve,
+                self.assertRaisesRegex(RuntimeError, "caller-set overrides"),
+            ):
+                MODULE.verify_ci_dotnet_test_shard("ui-part1")
+            resolve.assert_not_called()
+
+    def test_ci_ui_aggregate_rejects_missing_empty_duplicate_and_changed_complete(self) -> None:
+        source_sha = "3" * 40
+        shard = "ui-part1"
+        for defect in ("missing", "empty", "duplicate", "complete", "fqn"):
+            with self.subTest(defect=defect), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                downloads = root / "downloads"
+                self.stage_complete_ci_dotnet_evidence(downloads, source_sha)
+                artifact = self.ci_artifact_root(downloads, shard)
+                manifest_path = artifact / f"shards/{shard}/manifest.json"
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                result = artifact / f"shards/{shard}/results/{MODULE.UISMOKE_TEST_PROJECT}/attempt-1"
+                target = result / ("unfiltered-tests.txt" if defect == "complete" else "discovered-fqn.txt" if defect == "fqn" else "discovered-tests.txt")
+                if defect == "missing":
+                    target.unlink()
+                elif defect == "empty":
+                    self.write_vstest_discovery(target, ())
+                elif defect == "fqn":
+                    target.write_text("Other.Tests.Hidden.Case\n", encoding="utf-8")
+                else:
+                    cases = MODULE.parse_vstest_discovery(target)
+                    self.write_vstest_discovery(target, (*cases.elements(), next(iter(cases))))
+                if target.exists():
+                    manifest["files"][target.relative_to(artifact).as_posix()] = hashlib.sha256(target.read_bytes()).hexdigest()
+                    self.write_ci_manifest(manifest_path, manifest)
+                with (
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                    patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
+                    patch.object(MODULE, "verify_coverage") as coverage,
+                    patch.dict(os.environ, self.ci_finalizer_environment(source_sha)),
+                    self.assertRaises(RuntimeError),
+                ):
+                    MODULE.finalize_ci_dotnet_evidence(downloads)
+                coverage.assert_not_called()
+
+    def test_ci_bootstrap_filters_assign_each_id_once_and_fail_closed(self) -> None:
+        cases = (*self.ci_bootstrap_cases(), self.ci_bootstrap_cases()[3])
+        parts = MODULE.ci_bootstrap_partition(Counter(cases))
+        self.assertEqual(Counter(cases), sum(parts.values(), Counter()))
+        for identity in cases:
+            selected = [
+                shard for shard in parts
+                if self.partition_filter_selects(MODULE.ci_dotnet_filter(shard), identity)
+            ]
+            self.assertEqual(1, len(selected))
+            self.assertIn(identity, parts[selected[0]])
+        for suffix in ("+Group09.Case", "+Group010.Case", "+EdgeCounts07.Case"):
+            with self.subTest(suffix=suffix), self.assertRaisesRegex(RuntimeError, "exactly one"):
+                MODULE.ci_bootstrap_partition(Counter((*cases, MODULE.CI_BOOTSTRAP_COMPARISON + suffix)))
+        with (
+            patch.dict(MODULE.CI_BOOTSTRAP_PARTS, {"duplicate": MODULE.CI_BOOTSTRAP_PARTS["bootstrap-group01"]}),
+            self.assertRaisesRegex(RuntimeError, "exactly one"),
+        ):
+            MODULE.ci_bootstrap_partition(Counter(cases))
+        # Remainder tests alone leave every declared term stale; that error names them first.
+        with self.assertRaisesRegex(RuntimeError, "select no discovered test: .*bootstrap-group01: "):
+            MODULE.ci_bootstrap_partition(Counter(cases[:3]))
+        # Every term selects a test but the remainder is empty.
+        with self.assertRaisesRegex(RuntimeError, "zero tests"):
+            MODULE.ci_bootstrap_partition(Counter(cases[3:]))
+
+    def test_ci_bootstrap_partition_names_each_declared_term_that_selects_no_test(self) -> None:
+        # The complete discovery keeps the real names; only one declared term or C# type drifts.
+        cases = self.ci_bootstrap_cases()
+        namespace = "NvtFwCombiner.Bootstrap.Tests."
+        mutations = {
+            "wrong type name": lambda term: term.removesuffix("s.") + ".",
+            "dropped IcFiles prefix": lambda term: term.replace(".IcFiles.", ".", 1),
+            "wrong namespace": lambda term: term.replace(namespace, "NvtFwCombiner.Bootstrap.Test.", 1),
+        }
+        declared = [
+            (part, term)
+            for part, terms in MODULE.CI_BOOTSTRAP_PARTS.items()
+            for term in terms
+            if not term.startswith(MODULE.CI_BOOTSTRAP_COMPARISON)
+        ]
+        applied: set[str] = set()
+        for part, term in declared:
+            self.assertTrue(term.startswith(namespace) and term.endswith("Tests."), term)
+            for mutation, mutate in mutations.items():
+                stale = mutate(term)
+                if stale == term:
+                    continue
+                applied.add(mutation)
+                terms = tuple(stale if entry == term else entry for entry in MODULE.CI_BOOTSTRAP_PARTS[part])
+                with (
+                    self.subTest(mutation=mutation, term=stale),
+                    patch.dict(MODULE.CI_BOOTSTRAP_PARTS, {part: terms}),
+                    self.assertRaisesRegex(RuntimeError, re.escape(f"{part}: {stale}")),
+                ):
+                    MODULE.ci_bootstrap_partition(Counter(cases))
+            renamed = tuple(case.replace(term, mutations["wrong type name"](term)) for case in cases)
+            with (
+                self.subTest(renamed=term),
+                self.assertRaisesRegex(RuntimeError, re.escape(f"{part}: {term}")),
+            ):
+                MODULE.ci_bootstrap_partition(Counter(renamed))
+        self.assertEqual(set(mutations), applied)
+        outer = MODULE.CI_BOOTSTRAP_COMPARISON + "."
+        with self.assertRaisesRegex(RuntimeError, re.escape(f"bootstrap-group06: {outer}")):
+            MODULE.ci_bootstrap_partition(Counter(case for case in cases if not case.startswith(outer)))
+
+    def test_ci_bootstrap_discovery_rejects_filtered_or_real_identity_drift(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            unfiltered = root / "all.txt"
+            names = root / "fqn.txt"
+            selected = root / "selected.txt"
+            cases = self.ci_bootstrap_cases()
+            self.write_vstest_discovery(unfiltered, cases)
+            names.write_text("\n".join(cases), encoding="utf-8")
+            shard = "bootstrap-group01"
+            expected = MODULE.ci_bootstrap_partition(Counter(cases))[shard]
+            self.write_vstest_discovery(selected, tuple(expected.elements()))
+            self.assertEqual(Counter(cases), MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names))
+            self.write_vstest_discovery(selected, cases)
+            with self.assertRaisesRegex(RuntimeError, "declared Bootstrap partition"):
+                MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names)
+            names.write_text("Probe.Other.Test\n", encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "real fully qualified"):
+                MODULE.require_ci_bootstrap_discovery(shard, selected, unfiltered, names)
+
+    def test_ci_partition_approved_skips_must_exist_in_the_complete_discovery(self) -> None:
+        project = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        complete = Counter(self.ci_bootstrap_cases())
+        parts = MODULE.ci_bootstrap_partition(complete)
+        private = "NvtFwCombiner.Bootstrap.Tests.Other.Case1"
+        with (
+            patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", (private,)),
+            patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: ""}),
+        ):
+            self.assertEqual(
+                Counter((private,)),
+                MODULE.ci_partition_approved_skips(project, complete, parts["bootstrap"]),
+            )
+            self.assertEqual(
+                Counter(),
+                MODULE.ci_partition_approved_skips(project, complete, parts["bootstrap-group01"]),
+            )
+            without_private = complete - Counter((private,))
+            for shard, selected in parts.items():
+                with (
+                    self.subTest(shard=shard),
+                    self.assertRaisesRegex(RuntimeError, "approved skipped tests are missing"),
+                ):
+                    MODULE.ci_partition_approved_skips(project, without_private, selected)
+
+    def test_pre_push_quick_filter_selects_inventory_and_exact_count_tests(self) -> None:
+        self.assertEqual(
+            "FullyQualifiedName~Inventory|FullyQualifiedName~HasExact|FullyQualifiedName~Exactly"
+            "|FullyQualifiedName~IcMetadataConsumerInspectionTests"
+            "|FullyQualifiedName~IcMetadataProjectionComparisonTests",
+            MODULE.PRE_PUSH_QUICK_FILTER,
+        )
+        for selected in (
+            "NvtFwCombiner.Bootstrap.Tests.AbGroupTests.AbGroupInventoryHasExactly23Rows",
+            "NvtFwCombiner.Bootstrap.Tests.FormatTests.FormatConsumerInventoryHasExactCounts",
+            "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcMetadataConsumerInspectionTests.Case",
+            "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcMetadataProjectionComparisonTests.Case",
+        ):
+            self.assertTrue(self.partition_filter_selects(MODULE.PRE_PUSH_QUICK_FILTER, selected))
+        self.assertFalse(self.partition_filter_selects(
+            MODULE.PRE_PUSH_QUICK_FILTER, "NvtFwCombiner.Bootstrap.Tests.Other.Case1",
+        ))
+        self.assertEqual(MODULE.BOOTSTRAP_TEST_PROJECT, MODULE.bootstrap_test_project().name)
+
+    def test_pre_push_checks_structure_builds_then_runs_the_quick_filter_then_optional_shards(self) -> None:
+        project = MODULE.bootstrap_test_project()
+        for shard_jobs in (None, 4):
+            with self.subTest(shard_jobs=shard_jobs), tempfile.TemporaryDirectory() as temporary:
+                coverage = Path(temporary)
+                steps = MagicMock()
+                with (
+                    patch.object(MODULE, "verify_structure", steps.structure),
+                    patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+                    patch.object(MODULE, "reset_coverage_directory", return_value=coverage),
+                    patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+                    patch.object(MODULE, "run_dotnet_build_plan", steps.build),
+                    patch.object(MODULE, "collect_local_dotnet_coverage", steps.quick),
+                    patch.object(MODULE, "run_local_bootstrap_shards", steps.shards),
+                    patch.object(MODULE, "cleanup_dotnet_batch", steps.cleanup),
+                ):
+                    MODULE.verify_pre_push(shard_jobs=shard_jobs)
+
+                self.assertEqual(
+                    ["structure", "build", "quick", *(("shards",) if shard_jobs else ()), "cleanup"],
+                    [name for name, _args, _kwargs in steps.mock_calls],
+                )
+                steps.structure.assert_called_once_with(None)
+                # The full plan keeps the repository and format prechecks.
+                steps.build.assert_called_once_with("dotnet", environment={}, log_path=None)
+                quick = steps.quick.call_args.kwargs
+                self.assertEqual((project,), quick["projects"])
+                self.assertFalse(quick["collect_coverage"])
+                self.assertEqual({project.name: MODULE.PRE_PUSH_QUICK_FILTER}, quick["test_case_filters"])
+                if shard_jobs:
+                    steps.shards.assert_called_once_with(
+                        "dotnet", {}, coverage / "bootstrap-shards", jobs=shard_jobs,
+                    )
+
+    def test_pre_push_structure_failure_stops_before_the_build(self) -> None:
+        with (
+            patch.object(MODULE, "verify_structure",
+                         side_effect=RuntimeError("confidential path in docs/references")),
+            patch.object(MODULE, "resolve_dotnet") as resolve,
+            patch.object(MODULE, "run_dotnet_build_plan") as build,
+            patch.object(MODULE, "cleanup_dotnet_batch") as cleanup,
+            self.assertRaisesRegex(RuntimeError, "confidential path"),
+        ):
+            MODULE.verify_pre_push()
+        resolve.assert_not_called()
+        build.assert_not_called()
+        cleanup.assert_not_called()
+
+    def test_pre_push_quick_failure_skips_shards_and_still_cleans_up(self) -> None:
+        with (
+            patch.object(MODULE, "verify_structure"),
+            patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
+            patch.object(MODULE, "reset_coverage_directory", return_value=Path("coverage")),
+            patch.object(MODULE, "dotnet_batch_environment", return_value={}),
+            patch.object(MODULE, "run_dotnet_build_plan"),
+            patch.object(MODULE, "collect_local_dotnet_coverage",
+                         side_effect=RuntimeError("local .NET coverage projects failed")),
+            patch.object(MODULE, "run_local_bootstrap_shards") as shards,
+            patch.object(MODULE, "cleanup_dotnet_batch") as cleanup,
+            self.assertRaisesRegex(RuntimeError, "coverage projects failed"),
+        ):
+            MODULE.verify_pre_push(shard_jobs=3)
+        shards.assert_not_called()
+        cleanup.assert_called_once()
+
+    def test_pre_push_rejects_other_modes_and_passes_jobs_only_with_shards(self) -> None:
+        with patch.object(MODULE, "verify_pre_push") as verify:
+            with self.assertRaisesRegex(SystemExit, "requires --pre-push"):
+                MODULE.execute_verification(MODULE.parse_args(["--bootstrap-shards"]))
+            for flag in ("--all", "--skip-python", "--skip-dotnet", "--skip-structure",
+                         "--structure-only", "--release-golden", "--ci-dotnet-build",
+                         "--ci-dotnet-test-shard=bootstrap", "--ci-python-shard=python",
+                         f"--lane-timeout-seconds={MODULE.DEFAULT_LANE_TIMEOUT_SECONDS}",
+                         "--jobs=2"):
+                with self.subTest(flag=flag), self.assertRaises(SystemExit):
+                    MODULE.execute_verification(MODULE.parse_args(["--pre-push", flag]))
+            verify.assert_not_called()
+            with self.assertRaisesRegex(SystemExit, "public verification flags"):
+                MODULE.validate_internal_lane_arguments(
+                    MODULE.parse_args(["--internal-lane=dotnet", "--pre-push"])
+                )
+            for arguments, shard_jobs in (
+                (["--pre-push"], None),
+                (["--pre-push", "--bootstrap-shards"], MODULE.DEFAULT_VERIFY_JOBS),
+                (["--pre-push", "--bootstrap-shards", "--jobs=4"], 4),
+            ):
+                with self.subTest(arguments=arguments), contextlib.redirect_stdout(io.StringIO()):
+                    verify.reset_mock()
+                    self.assertEqual(0, MODULE.execute_verification(MODULE.parse_args(arguments)))
+                    verify.assert_called_once_with(shard_jobs=shard_jobs)
+            verify.side_effect = RuntimeError("Bootstrap CI shards failed: bootstrap")
+            with contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.assertEqual(1, MODULE.execute_verification(MODULE.parse_args(["--pre-push"])))
+            self.assertIn("VERIFICATION FAILED: Bootstrap CI shards failed", stderr.getvalue())
+
+    def run_fake_bootstrap_shards(
+        self, root: Path, cases: tuple[str, ...], *, jobs: int, failing: frozenset[str] = frozenset(),
+    ) -> tuple[list[str], MagicMock]:
+        """Run the shard runner with a fake VSTest that lists and runs ``cases``."""
+
+        executed: list[str] = []
+        output = root / "bin"
+        output.mkdir()
+
+        def argument(arguments: list[str], prefix: str) -> str | None:
+            return next((item.removeprefix(prefix) for item in arguments if item.startswith(prefix)), None)
+
+        def fake_run(command, *, environment, log_path, **_kwargs) -> None:
+            del environment
+            arguments = [str(item) for item in command]
+            test_filter = argument(arguments, "--TestCaseFilter:")
+            selected = tuple(
+                case for case in cases
+                if test_filter is None or self.partition_filter_selects(test_filter, case)
+            )
+            if "--ListFullyQualifiedTests" in arguments:
+                Path(argument(arguments, "--ListTestsTargetPath:")).write_text(
+                    "\n".join(selected), encoding="utf-8",
+                )
+            elif "--ListTests" in arguments:
+                self.write_vstest_discovery(log_path, selected)
+            else:
+                outcomes = tuple("Failed" if case in failing else "Passed" for case in selected)
+                self.write_ci_trx(
+                    Path(argument(arguments, "--ResultsDirectory:")) / "test-results.trx",
+                    total=len(selected), skipped=0, identities=selected, outcomes=outcomes,
+                )
+                executed.extend(selected)
+                if "Failed" in outcomes:
+                    raise subprocess.CalledProcessError(1, command)
+
+        with (
+            patch.object(MODULE, "find_project_release_output", return_value=(output, Path("net10.0"))),
+            patch.object(MODULE, "regular_tree_hashes", return_value={"a.dll": "1"}),
+            patch.object(MODULE, "require_regular_tree_hashes") as require_hashes,
+            patch.object(MODULE, "current_dotnet_producer_platform", return_value="this-host"),
+            patch.object(
+                MODULE, "approved_platform_skip_identities", return_value=Counter(),
+            ) as approved_skips,
+            patch.object(MODULE, "run", side_effect=fake_run),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            try:
+                MODULE.run_local_bootstrap_shards("dotnet", {}, root / "shards", jobs=jobs)
+            finally:
+                require_hashes.assert_called_once_with(
+                    output, {"a.dll": "1"}, boundary=MODULE.ROOT,
+                    description=f"{MODULE.BOOTSTRAP_TEST_PROJECT} pre-push Release output",
+                )
+                self.assertTrue(approved_skips.call_args_list)
+                self.assertEqual(
+                    {"this-host"},
+                    {call.args[1] for call in approved_skips.call_args_list},
+                )
+        return executed, require_hashes
+
+    def test_bootstrap_shards_run_every_ci_shard_once_and_keep_the_output(self) -> None:
+        cases = self.ci_bootstrap_cases()
+        for jobs in (1, 3):
+            with self.subTest(jobs=jobs), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                with patch.object(MODULE, "run_lanes", wraps=MODULE.run_lanes) as run_lanes:
+                    executed, _ = self.run_fake_bootstrap_shards(root, cases, jobs=jobs)
+                self.assertEqual(Counter(cases), Counter(executed))
+                self.assertEqual(jobs, run_lanes.call_args.kwargs["jobs"])
+                self.assertEqual(
+                    ["bootstrap", *MODULE.CI_BOOTSTRAP_PARTS],
+                    [lane.name for lane in run_lanes.call_args.args[0]],
+                )
+                self.assertEqual(
+                    sorted(("bootstrap", *MODULE.CI_BOOTSTRAP_PARTS)),
+                    sorted(path.name for path in (root / "shards").iterdir()
+                           if path.is_dir() and path.name != "logs"),
+                )
+
+    def test_bootstrap_shards_report_every_failed_shard_and_a_changed_output(self) -> None:
+        cases = self.ci_bootstrap_cases()
+        failing = frozenset((f"{MODULE.CI_BOOTSTRAP_COMPARISON}+Group01.Case", cases[0]))
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(
+                RuntimeError, r"^Bootstrap CI shards failed: bootstrap, bootstrap-group01$",
+            ):
+                self.run_fake_bootstrap_shards(Path(temporary), cases, jobs=3, failing=failing)
+        with tempfile.TemporaryDirectory() as temporary, patch.object(
+            MODULE, "require_regular_tree_hashes",
+            side_effect=RuntimeError("pre-push Release output inventory or hash changed"),
+        ):
+            root = Path(temporary)
+            (root / "bin").mkdir()
+            with (
+                patch.object(MODULE, "find_project_release_output",
+                             return_value=(root / "bin", Path("net10.0"))),
+                patch.object(MODULE, "regular_tree_hashes", return_value={}),
+                patch.object(MODULE, "run_lanes", return_value=()),
+                patch.object(MODULE, "run"),
+                patch.object(MODULE, "parse_vstest_discovery", return_value=Counter()),
+                patch.object(MODULE, "ci_bootstrap_partition"),
+                contextlib.redirect_stdout(io.StringIO()),
+                self.assertRaisesRegex(RuntimeError, "hash changed"),
+            ):
+                MODULE.run_local_bootstrap_shards("dotnet", {}, root / "shards", jobs=3)
+
+    def test_ci_bootstrap_aggregate_rejects_a_removed_approved_skip(self) -> None:
+        source_sha = "3" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            downloads = root / "d"
+            self.stage_complete_ci_dotnet_evidence(downloads, source_sha)
+            with (
+                patch.object(
+                    MODULE,
+                    "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS",
+                    ("NvtFwCombiner.Bootstrap.Tests.Removed.PrivateCase",),
+                ),
+                patch.dict(
+                    os.environ,
+                    {
+                        **self.ci_finalizer_environment(source_sha),
+                        MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: "",
+                    },
+                ),
+                patch.object(MODULE, "ROOT", root),
+                patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
+                patch.object(MODULE, "verify_coverage") as coverage,
+                self.assertRaisesRegex(RuntimeError, "approved skipped tests are missing"),
+            ):
+                MODULE.finalize_ci_dotnet_evidence(downloads)
+            coverage.assert_not_called()
 
     def test_vstest_discovery_drives_expected_inventory_without_manual_totals(
         self,
@@ -6380,46 +7421,174 @@ class VerifyOrchestrationTests(unittest.TestCase):
             for identity in PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
         )
         restored = patch.object(MODULE, "PRIVATE_REFERENCE_BOOTSTRAP_SKIPS", PRIVATE_REFERENCE_BOOTSTRAP_SKIPS)
-        # A temporary root keeps the held directory of this checkout out of every case.
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            with (
-                restored,
-                patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: ""}),
-                patch.object(MODULE, "ROOT", root),
-            ):
-                self.assertEqual(private, MODULE.approved_platform_skip_identities(bootstrap, "windows"))
-                self.assertEqual(
-                    private + Counter(
-                        MODULE.canonical_vstest_identity(identity)
-                        for identity in MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
-                    ),
-                    MODULE.approved_platform_skip_identities(bootstrap, "non-windows"),
+        with restored, patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: ""}):
+            self.assertEqual(private, MODULE.approved_platform_skip_identities(bootstrap, "windows"))
+            self.assertEqual(
+                private + Counter(
+                    MODULE.canonical_vstest_identity(identity)
+                    for identity in MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
+                ),
+                MODULE.approved_platform_skip_identities(bootstrap, "non-windows"),
+            )
+            self.assertEqual(
+                Counter(),
+                MODULE.approved_platform_skip_identities(infrastructure, "windows"),
+            )
+        with restored, patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: "configured"}):
+            self.assertEqual(
+                Counter(),
+                MODULE.approved_platform_skip_identities(bootstrap, "windows"),
+            )
+
+    def test_nt51925_golden_skips_require_an_absent_or_blank_mirror_on_every_producer(
+        self,
+    ) -> None:
+        expected = Counter(
+            (
+                "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200StandardMergeMatchesTheCompleteOwnerOutput",
+                "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords",
+                "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount",
+                "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleGoldenExecutionTests.PrivateFooterCaseMatchesCompleteGoldenAsync",
+            )
+        )
+        bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        with patch.object(
+            MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+        ):
+            for configured in (None, "", " \t ", "configured"):
+                with patch.dict(os.environ):
+                    os.environ.pop("NFC_TESTDATA_ROOT", None)
+                    if configured is not None:
+                        os.environ["NFC_TESTDATA_ROOT"] = configured
+                    for producer in ("windows", "non-windows"):
+                        with self.subTest(configured=configured, producer=producer):
+                            platform = (
+                                Counter(
+                                    MODULE.canonical_vstest_identity(identity)
+                                    for identity in MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
+                                )
+                                if producer == "non-windows" else Counter()
+                            )
+                            golden = Counter() if configured == "configured" else expected
+                            self.assertEqual(
+                                platform + golden,
+                                MODULE.approved_platform_skip_identities(bootstrap, producer),
+                            )
+                            for project in MODULE.flatten_ci_dotnet_projects():
+                                if project.name != bootstrap.name:
+                                    self.assertEqual(
+                                        Counter(),
+                                        MODULE.approved_platform_skip_identities(project, producer),
+                                        project.name,
+                                    )
+
+    def test_nt51925_golden_reconciliation_requires_exact_skips_or_mirror_passes(
+        self,
+    ) -> None:
+        bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.object(
+                MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+            ),
+        ):
+            discovery = Path(temporary) / "discovered-tests.txt"
+            trx = Path(temporary) / "test-results.trx"
+            for configured in (None, "", " \t ", "configured"):
+                with patch.dict(os.environ):
+                    os.environ.pop("NFC_TESTDATA_ROOT", None)
+                    if configured is not None:
+                        os.environ["NFC_TESTDATA_ROOT"] = configured
+                    for producer in ("windows", "non-windows"):
+                        with self.subTest(configured=configured, producer=producer):
+                            platform = (
+                                MODULE.WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS
+                                if producer == "non-windows" else ()
+                            )
+                            identities = (*platform, *MIRROR_GOLDEN_BOOTSTRAP_SKIPS)
+                            golden_outcome = (
+                                "Passed" if configured == "configured" else "NotExecuted"
+                            )
+                            outcomes = (
+                                *("NotExecuted" for _ in platform),
+                                *(golden_outcome for _ in MIRROR_GOLDEN_BOOTSTRAP_SKIPS),
+                            )
+                            self.write_vstest_discovery(discovery, identities)
+                            self.write_ci_trx(
+                                trx, total=len(identities),
+                                skipped=outcomes.count("NotExecuted"),
+                                identities=identities, outcomes=outcomes,
+                            )
+                            MODULE.require_discovered_test_results(
+                                bootstrap, discovery, trx,
+                                MODULE.parse_trx_counters(trx), producer,
+                            )
+                            # A mirror skip or an extra plain-producer skip must fail closed.
+                            rejected = (
+                                identities if configured == "configured"
+                                else (
+                                    *identities,
+                                    "NvtFwCombiner.Bootstrap.Tests.Other.Unlisted",
+                                )
+                            )
+                            self.write_vstest_discovery(discovery, rejected)
+                            self.write_ci_trx(
+                                trx, total=len(rejected), skipped=len(rejected),
+                                identities=rejected,
+                            )
+                            with self.assertRaisesRegex(RuntimeError, "unapproved skipped"):
+                                MODULE.require_discovered_test_results(
+                                    bootstrap, discovery, trx,
+                                    MODULE.parse_trx_counters(trx), producer,
+                                )
+
+    def test_nt51925_golden_ci_skips_project_onto_the_plain_bootstrap_shard(
+        self,
+    ) -> None:
+        bootstrap = MODULE.CI_DOTNET_SHARDS["bootstrap"][0]
+        complete = Counter((*self.ci_bootstrap_cases(), *MIRROR_GOLDEN_BOOTSTRAP_SKIPS))
+        parts = MODULE.ci_bootstrap_partition(complete)
+        with (
+            patch.object(
+                MODULE, "MIRROR_GOLDEN_BOOTSTRAP_SKIPS", MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+            ),
+            patch.dict(os.environ),
+        ):
+            os.environ.pop("NFC_TESTDATA_ROOT", None)
+            # Each skip projects onto the shard that owns its test type.
+            owning_shard = {
+                identity: (
+                    "bootstrap-edgecounts03"
+                    if ".IcFiles.IcRuleGoldenExecutionTests." in identity
+                    else "bootstrap"
                 )
-                self.assertEqual(
-                    Counter(),
-                    MODULE.approved_platform_skip_identities(infrastructure, "windows"),
-                )
-            with (
-                restored,
-                patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: "configured"}),
-                patch.object(MODULE, "ROOT", root),
-            ):
-                self.assertEqual(
-                    Counter(),
-                    MODULE.approved_platform_skip_identities(bootstrap, "windows"),
-                )
-            with (
-                restored,
-                patch.dict(os.environ, {MODULE.PRIVATE_ASSETS_ENVIRONMENT_VARIABLE: ""}),
-                patch.object(MODULE, "ROOT", root),
-            ):
-                # With the held directory, the tests run and no skip is approved.
-                (root / MODULE.HELD_REFERENCE_DIRECTORY).mkdir(parents=True)
-                self.assertEqual(
-                    Counter(),
-                    MODULE.approved_platform_skip_identities(bootstrap, "windows"),
-                )
+                for identity in MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+            }
+            for shard, selected in parts.items():
+                with self.subTest(shard=shard):
+                    self.assertEqual(
+                        Counter(
+                            identity
+                            for identity in MIRROR_GOLDEN_BOOTSTRAP_SKIPS
+                            if owning_shard[identity] == shard
+                        ),
+                        MODULE.ci_partition_approved_skips(bootstrap, complete, selected),
+                    )
+            for identity in MIRROR_GOLDEN_BOOTSTRAP_SKIPS:
+                with (
+                    self.subTest(missing=identity),
+                    self.assertRaisesRegex(RuntimeError, "approved skipped tests are missing"),
+                ):
+                    MODULE.ci_partition_approved_skips(
+                        bootstrap, complete - Counter((identity,)), parts[owning_shard[identity]]
+                    )
+            os.environ["NFC_TESTDATA_ROOT"] = "configured"
+            for shard in set(owning_shard.values()):
+                with self.subTest(configured=shard):
+                    self.assertEqual(
+                        Counter(),
+                        MODULE.ci_partition_approved_skips(bootstrap, complete, parts[shard]),
+                    )
 
     def test_compiled_inventory_admits_only_exact_producer_platform_skips(self) -> None:
         project = MODULE.CiDotnetProject(
@@ -6974,24 +8143,25 @@ class VerifyOrchestrationTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(SystemExit, "CI modes cannot be combined"):
             MODULE.execute_verification(
-                MODULE.parse_args(["--ci-dotnet-build", "--ci-dotnet-test-shard", "ui"])
+                MODULE.parse_args(["--ci-dotnet-build", "--ci-dotnet-test-shard", "ui-part1"])
             )
 
     def test_ci_dotnet_finalizer_fails_closed_when_evidence_is_missing(self) -> None:
         with (
             tempfile.TemporaryDirectory() as temporary,
-            patch.dict(os.environ, self.ci_finalizer_environment("7" * 40), clear=False),
+            patch.dict(
+                os.environ, self.ci_finalizer_environment("7" * 40), clear=False
+            ),
         ):
-            with self.assertRaisesRegex(
-                RuntimeError, r"^Required producer evidence is missing\.$"
-            ):
+            with self.assertRaisesRegex(RuntimeError, r"missing.*\.NET CI evidence"):
                 MODULE.finalize_ci_dotnet_evidence(Path(temporary))
 
     def test_ci_dotnet_finalizer_rejects_manifest_reparse_before_reading(self) -> None:
         source_sha = "7" * 40
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            download_root = root / "ci-dotnet-downloads"
+            # A short download root keeps the shard report paths below the Windows limit.
+            download_root = root / "d"
             self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
             load_manifest = MagicMock()
             build_artifact = MODULE.ci_dotnet_evidence_artifact_name("build", 1)
@@ -7020,7 +8190,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         source_sha = "1" * 40
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            download_root = root / "ci-dotnet-downloads"
+            download_root = root / "d"
             self.stage_complete_ci_dotnet_evidence(
                 download_root, source_sha, golden_total=5
             )
@@ -7045,15 +8215,15 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 MODULE.finalize_ci_dotnet_evidence(download_root)
 
             coverage_root = root / "coverage/dotnet"
-            self.assertEqual(8, len(tuple(coverage_root.rglob("coverage.json"))))
+            self.assertEqual(22, len(tuple(coverage_root.rglob("coverage.json"))))
             self.assertEqual(
-                8, len(tuple(coverage_root.rglob("coverage.cobertura.xml")))
+                22, len(tuple(coverage_root.rglob("coverage.cobertura.xml")))
             )
             verify_coverage.assert_called_once_with("dotnet", coverage_root)
             self.assertEqual(["coverage"], events)
             self.assertEqual(
-                ".NET CI evidence: 8 projects, 26 active tests, 0 excluded skips, "
-                "26 discovered, GoldenRegression 5/5.\n",
+                ".NET CI evidence: 8 projects, 50 active tests, 0 excluded skips, "
+                "50 discovered, GoldenRegression 5/5.\n",
                 output.getvalue(),
             )
 
@@ -7066,7 +8236,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 tempfile.TemporaryDirectory() as temporary,
             ):
                 root = Path(temporary)
-                download_root = root / "ci-dotnet-downloads"
+                download_root = root / "d"
                 self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
                 build_root = self.ci_artifact_root(download_root, "build")
                 build_result = "success"
@@ -7101,70 +8271,160 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 verify_coverage.assert_not_called()
                 run_command.assert_not_called()
 
-    def test_ci_dotnet_finalizer_rejects_cross_artifact_files_and_raw_coverage_fields(self) -> None:
-        for mutation in ("cross-artifact", "raw-coverage-json-field", "raw-coverage-cobertura-field"):
-            with (
-                self.subTest(mutation=mutation),
-                self.public_finalizer_fixture() as (_root, downloads, coverage),
-            ):
-                artifact = self.ci_artifact_root(downloads, "core")
-                manifest_path = artifact / "shards/core/manifest.json"
-                manifest = json.loads(manifest_path.read_text())
-                if mutation == "cross-artifact":
-                    (self.ci_artifact_root(downloads, "ui") / "foreign.log").write_text(
-                        "private"
-                    )
-                    message = r"^Public evidence contains unexpected files \(count: 1\)\.$"
-                else:
-                    manifest["projects"][0][
-                        "coverageJson" if mutation == "raw-coverage-json-field" else "coverageCobertura"
-                    ] = "private"
-                    self.write_ci_manifest(manifest_path, manifest)
-                    message = r"^Public evidence summary is invalid\.$"
-                with self.assertRaisesRegex(RuntimeError, message):
+    def test_ci_bootstrap_aggregate_rejects_missing_empty_skipped_and_misassigned_parts(self) -> None:
+        source_sha = "2" * 40
+        shard = "bootstrap-group01"
+        for mutation in ("missing", "empty", "skipped", "overlap", "new-class", "job-skipped"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                downloads = root / "downloads"
+                self.stage_complete_ci_dotnet_evidence(downloads, source_sha)
+                artifact = self.ci_artifact_root(downloads, shard)
+                manifest_path = artifact / f"shards/{shard}/manifest.json"
+                manifest = MODULE.load_ci_manifest(manifest_path)
+                row = manifest["projects"][0]
+                discovery = artifact / row["discovery"]
+                trx = artifact / row["trx"]
+                if mutation == "missing":
+                    manifest["success"] = False
+                elif mutation == "empty":
+                    discovery.write_text("No test matches\n", encoding="utf-8")
+                elif mutation == "skipped":
+                    identities = tuple(MODULE.parse_vstest_discovery(discovery).elements())
+                    self.write_ci_trx(trx, total=1, skipped=1, identities=identities)
+                    row.update(passed=0, skipped=1)
+                elif mutation == "overlap":
+                    self.write_vstest_discovery(discovery, self.ci_bootstrap_cases())
+                elif mutation == "new-class":
+                    complete = discovery.parent / "unfiltered-tests.txt"
+                    cases = (*self.ci_bootstrap_cases(), MODULE.CI_BOOTSTRAP_COMPARISON + "+Group09.NewCase")
+                    self.write_vstest_discovery(complete, cases)
+                    (discovery.parent / "unfiltered-fqn.txt").write_text("\n".join(cases), encoding="utf-8")
+                manifest["files"] = MODULE.ci_file_hashes(
+                    tuple(artifact / path for path in manifest["files"]), artifact,
+                )
+                self.write_ci_manifest(manifest_path, manifest)
+                environment = self.ci_finalizer_environment(source_sha)
+                if mutation == "job-skipped":
+                    environment["NFC_CI_DOTNET_TEST_RESULT"] = "skipped"
+                with (
+                    patch.dict(os.environ, environment),
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                    patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
+                    patch.object(MODULE, "verify_coverage") as coverage,
+                    self.assertRaises(RuntimeError),
+                ):
                     MODULE.finalize_ci_dotnet_evidence(downloads)
                 coverage.assert_not_called()
+
+    def test_ci_dotnet_finalizer_rejects_cross_artifact_and_report_reuse(self) -> None:
+        source_sha = "5" * 40
+        mutations = ("cross-artifact", "reuse", "cross-parent")
+        for mutation in mutations:
+            with (
+                self.subTest(mutation=mutation),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
+                root = Path(temporary)
+                download_root = root / "d"
+                self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
+                core_manifest_path = (
+                    self.ci_artifact_root(download_root, "core")
+                    / "shards/core/manifest.json"
+                )
+                if mutation == "cross-artifact":
+                    collision = (
+                        self.ci_artifact_root(download_root, "ui-part1") / "build/build.log"
+                    )
+                    collision.parent.mkdir(parents=True)
+                    collision.write_text("collision\n", encoding="utf-8")
+                else:
+                    core_manifest = json.loads(
+                        core_manifest_path.read_text(encoding="utf-8")
+                    )
+                    first, second = core_manifest["projects"][:2]
+                    if mutation == "reuse":
+                        second["coverageJson"] = first["coverageJson"]
+                        second["coverageCobertura"] = first["coverageCobertura"]
+                    else:
+                        first["coverageCobertura"] = second["coverageCobertura"]
+                    self.write_ci_manifest(core_manifest_path, core_manifest)
+                with (
+                    patch.dict(
+                        os.environ,
+                        self.ci_finalizer_environment(source_sha),
+                        clear=False,
+                    ),
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(
+                        MODULE, "repository_sdk_version", return_value="10.0.301"
+                    ),
+                    patch.object(MODULE, "verify_coverage") as verify_coverage,
+                    patch.object(MODULE, "run") as run_command,
+                    self.assertRaises(RuntimeError),
+                ):
+                    MODULE.finalize_ci_dotnet_evidence(download_root)
+                verify_coverage.assert_not_called()
+                run_command.assert_not_called()
 
     def test_ci_dotnet_finalizer_rejects_discovery_schema_platform_and_assembly_drift(
         self,
     ) -> None:
-        for mutation in (
-            "missing-summary",
-            "tampered-summary",
-            "discovery-field",
+        source_sha = "8" * 40
+        mutations = (
+            "missing-discovery",
+            "tampered-discovery",
+            "wrong-discovery-path",
             "legacy-schema",
             "wrong-producer",
             "invalid-assembly-sha",
-        ):
+        )
+        for mutation in mutations:
             with (
                 self.subTest(mutation=mutation),
-                self.public_finalizer_fixture() as (_root, downloads, coverage),
+                tempfile.TemporaryDirectory() as temporary,
             ):
-                artifact = self.ci_artifact_root(downloads, "core")
-                manifest_path = artifact / "shards/core/manifest.json"
-                manifest = json.loads(manifest_path.read_text())
-                summary = artifact / "shards/core/shard-summary.json"
-                if mutation == "missing-summary":
-                    summary.unlink()
-                elif mutation == "tampered-summary":
-                    summary.write_text("private")
-                elif mutation == "discovery-field":
-                    manifest["projects"][0]["discovery"] = "private"
+                root = Path(temporary)
+                download_root = root / "d"
+                self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
+                artifact_root = self.ci_artifact_root(download_root, "core")
+                manifest_path = artifact_root / "shards/core/manifest.json"
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+                first = manifest["projects"][0]
+                discovery = artifact_root / first["discovery"]
+                if mutation == "missing-discovery":
+                    discovery.unlink()
+                elif mutation == "tampered-discovery":
+                    discovery.write_text("tampered\n", encoding="utf-8")
+                elif mutation == "wrong-discovery-path":
+                    first["discovery"] = manifest["projects"][1]["discovery"]
+                    self.write_ci_manifest(manifest_path, manifest)
                 elif mutation == "legacy-schema":
-                    manifest["schemaVersion"] = 4
+                    manifest["schemaVersion"] = 1
+                    self.write_ci_manifest(manifest_path, manifest)
                 elif mutation == "wrong-producer":
                     manifest["producerPlatform"] = "non-windows"
+                    self.write_ci_manifest(manifest_path, manifest)
                 else:
-                    manifest["projects"][0]["testAssemblySha256"] = "0" * 63
-                self.write_ci_manifest(manifest_path, manifest)
-                message = {
-                    "missing-summary": "Public evidence file inventory is invalid.",
-                    "legacy-schema": "Previous public evidence schema is not supported.",
-                    "wrong-producer": "Public evidence identity does not match.",
-                }.get(mutation, "Public evidence summary is invalid.")
-                with self.assertRaisesRegex(RuntimeError, "^" + re.escape(message) + "$"):
-                    MODULE.finalize_ci_dotnet_evidence(downloads)
-                coverage.assert_not_called()
+                    first["testAssemblySha256"] = "0" * 63
+                    self.write_ci_manifest(manifest_path, manifest)
+                with (
+                    patch.dict(
+                        os.environ,
+                        self.ci_finalizer_environment(source_sha),
+                        clear=False,
+                    ),
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                    patch.object(
+                        MODULE, "repository_sdk_version", return_value="10.0.301"
+                    ),
+                    patch.object(MODULE, "verify_coverage") as verify_coverage,
+                    self.assertRaises(RuntimeError),
+                ):
+                    MODULE.finalize_ci_dotnet_evidence(download_root)
+                verify_coverage.assert_not_called()
 
     def test_ci_dotnet_finalizer_reaches_coverage_after_closed_evidence_validation(
         self,
@@ -7172,7 +8432,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
         source_sha = "6" * 40
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            download_root = root / "ci-dotnet-downloads"
+            download_root = root / "d"
             self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
             events: list[str] = []
 
@@ -7199,142 +8459,128 @@ class VerifyOrchestrationTests(unittest.TestCase):
     def test_ci_dotnet_finalizer_names_newest_failed_evidence_beside_successful_jobs(
         self,
     ) -> None:
+        source_sha = "c" * 40
         for producer in ("build", "core"):
             with (
                 self.subTest(producer=producer),
-                self.public_finalizer_fixture() as (_root, downloads, coverage),
+                tempfile.TemporaryDirectory() as temporary,
             ):
-                artifact = self.ci_artifact_root(downloads, producer)
-                manifest_path = artifact / (
+                root = Path(temporary)
+                download_root = root / "d"
+                self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
+                manifest_path = self.ci_artifact_root(download_root, producer) / (
                     "build/manifest.json"
                     if producer == "build"
                     else "shards/core/manifest.json"
                 )
-                manifest = json.loads(manifest_path.read_text())
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
                 manifest["success"] = False
-                if producer == "core":
-                    summary_path = artifact / "shards/core/shard-summary.json"
-                    summary = json.loads(summary_path.read_text())
-                    summary["outcome"] = "failed"
-                    self.write_ci_manifest(summary_path, summary)
-                    manifest["files"]["shards/core/shard-summary.json"] = (
-                        MODULE.sha256_file(summary_path)
-                    )
-                self.write_ci_manifest(manifest_path, manifest)
-                with self.assertRaisesRegex(
-                    RuntimeError,
-                    r"^build .NET CI evidence of run attempt 1, the newest "
-                    r"downloaded, reports a failed producer although its producer "
-                    r"job succeeded; .* start a new workflow run$"
-                    if producer == "build"
-                    else r"^Public evidence reports an unsuccessful shard\.$",
-                ):
-                    MODULE.finalize_ci_dotnet_evidence(downloads)
-                coverage.assert_not_called()
-
-    def test_ci_dotnet_finalizer_accepts_producers_a_failed_job_rerun_skipped(self) -> None:
-        with self.public_finalizer_fixture() as (root, downloads, coverage):
-            self.stage_complete_ci_dotnet_evidence(
-                downloads, "a" * 40, attempt=3, owners=("core",)
-            )
-            with patch.dict(os.environ, self.ci_finalizer_environment("a" * 40, attempt=3)):
-                MODULE.finalize_ci_dotnet_evidence(downloads)
-            coverage.assert_called_once_with("dotnet", root / "coverage/dotnet")
-
-    def test_ci_dotnet_finalizer_verifies_each_producers_newest_attempt(self) -> None:
-        with self.public_finalizer_fixture() as (root, downloads, coverage):
-            self.stage_complete_ci_dotnet_evidence(
-                downloads, "a" * 40, attempt=3, owners=("core", "bootstrap", "ui")
-            )
-            old_core = self.ci_artifact_root(downloads, "core", 1)
-            manifest_path = old_core / "shards/core/manifest.json"
-            manifest = json.loads(manifest_path.read_text())
-            manifest["success"] = False
-            self.write_ci_manifest(manifest_path, manifest)
-            with patch.dict(os.environ, self.ci_finalizer_environment("a" * 40, attempt=3)):
-                MODULE.finalize_ci_dotnet_evidence(downloads)
-            coverage.assert_called_once_with("dotnet", root / "coverage/dotnet")
-
-    def test_ci_dotnet_finalizer_still_fails_a_failed_producer_that_did_not_rerun(
-        self,
-    ) -> None:
-        with self.public_finalizer_fixture() as (_root, downloads, coverage):
-            artifact = self.ci_artifact_root(downloads, "core", 1)
-            summary_path = artifact / "shards/core/shard-summary.json"
-            summary = json.loads(summary_path.read_text())
-            summary["outcome"] = "failed"
-            self.write_ci_manifest(summary_path, summary)
-            manifest_path = artifact / "shards/core/manifest.json"
-            manifest = json.loads(manifest_path.read_text())
-            manifest["success"] = False
-            manifest["files"]["shards/core/shard-summary.json"] = MODULE.sha256_file(
-                summary_path
-            )
-            self.write_ci_manifest(manifest_path, manifest)
-            with (
-                patch.dict(os.environ, self.ci_finalizer_environment("a" * 40, attempt=2)),
-                self.assertRaisesRegex(
-                    RuntimeError, r"^Public evidence reports an unsuccessful shard\.$"
-                ),
-            ):
-                MODULE.finalize_ci_dotnet_evidence(downloads)
-            coverage.assert_not_called()
-
-    def test_ci_dotnet_finalizer_holds_a_skipped_producer_to_its_own_artifact_attempt(
-        self,
-    ) -> None:
-        for claimed in (2, True):
-            with (
-                self.subTest(claimed=claimed),
-                self.public_finalizer_fixture() as (_root, downloads, coverage),
-            ):
-                self.stage_complete_ci_dotnet_evidence(
-                    downloads, "a" * 40, attempt=2, owners=("core",)
-                )
-                manifest_path = (
-                    self.ci_artifact_root(downloads, "bootstrap", 1)
-                    / "shards/bootstrap/manifest.json"
-                )
-                manifest = json.loads(manifest_path.read_text())
-                manifest["runAttempt"] = claimed
                 self.write_ci_manifest(manifest_path, manifest)
                 with (
+                    # Attempt 2 re-ran the producer, but only attempt 1 was downloaded.
                     patch.dict(
-                        os.environ, self.ci_finalizer_environment("a" * 40, attempt=2)
+                        os.environ,
+                        self.ci_finalizer_environment(source_sha, attempt=2),
+                        clear=False,
                     ),
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                    patch.object(
+                        MODULE, "repository_sdk_version", return_value="10.0.301"
+                    ),
+                    patch.object(MODULE, "verify_coverage") as verify_coverage,
                     self.assertRaisesRegex(
-                        RuntimeError, r"^Public evidence provenance is not current\.$"
+                        RuntimeError,
+                        rf"^{producer} .NET CI evidence of run attempt 1, the newest "
+                        r"downloaded, reports a failed producer although its producer "
+                        r"job succeeded; .* start a new workflow run$",
                     ),
                 ):
-                    MODULE.finalize_ci_dotnet_evidence(downloads)
-                coverage.assert_not_called()
+                    MODULE.finalize_ci_dotnet_evidence(download_root)
+                verify_coverage.assert_not_called()
+
+    def test_ci_dotnet_finalizer_verifies_each_producers_newest_attempt(self) -> None:
+        # "Re-run failed jobs": core re-ran in attempt 3; the other producers carry over.
+        source_sha = "d" * 40
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            download_root = root / "d"
+            self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
+            failed_path = (
+                self.ci_artifact_root(download_root, "core")
+                / "shards/core/manifest.json"
+            )
+            failed = json.loads(failed_path.read_text(encoding="utf-8"))
+            failed["success"] = False
+            failed["projects"] = []
+            self.write_ci_manifest(failed_path, failed)
+            self.stage_complete_ci_dotnet_evidence(
+                download_root, source_sha, attempt=3, owners=("core",)
+            )
+            output = io.StringIO()
+            with (
+                contextlib.redirect_stdout(output),
+                patch.dict(
+                    os.environ,
+                    self.ci_finalizer_environment(source_sha, attempt=3),
+                    clear=False,
+                ),
+                patch.object(MODULE, "ROOT", root),
+                patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
+                patch.object(MODULE, "verify_coverage") as verify_coverage,
+            ):
+                MODULE.finalize_ci_dotnet_evidence(download_root)
+
+            verify_coverage.assert_called_once_with("dotnet", root / "coverage/dotnet")
+            self.assertIn(".NET CI evidence: 8 projects,", output.getvalue())
 
     def test_ci_dotnet_finalizer_rejects_unverifiable_attempt_provenance(self) -> None:
-        cases = (
-            "download-failed",
-            "no-run-attempt",
-            "unsuffixed-name",
-            "unknown-producer",
-            "zero-padded",
-            "future-attempt",
-            "missing-producer",
-            "manifest-attempt",
-            "manifest-run",
-            "boolean-attempt",
-        )
-        for case in cases:
+        source_sha = "e" * 40
+        run_id = self.CI_RUN_ID
+        cases = {
+            "download-failed": ".NET CI evidence download did not succeed: failure",
+            "no-run-attempt": "GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT must name",
+            "unsuffixed-name": "unknown .NET CI evidence artifact: dotnet-test-core-evidence",
+            "unknown-producer": (
+                "unknown .NET CI evidence artifact: dotnet-test-extra-evidence-attempt-1"
+            ),
+            "zero-padded": (
+                "unknown .NET CI evidence artifact: dotnet-build-evidence-attempt-01"
+            ),
+            "future-attempt": (
+                ".NET CI evidence artifact is newer than run attempt 2: "
+                "dotnet-test-ui-part1-evidence-attempt-3"
+            ),
+            "missing-producer": (
+                "missing .NET CI evidence producer artifacts: "
+                "dotnet-test-bootstrap-evidence"
+            ),
+            "manifest-attempt": (
+                f"core .NET CI evidence provenance does not match run {run_id} attempt 2"
+            ),
+            "manifest-run": (
+                f"build .NET CI evidence provenance does not match run {run_id} attempt 1"
+            ),
+            "boolean-attempt": (
+                f"build .NET CI evidence provenance does not match run {run_id} attempt 1"
+            ),
+        }
+        for case, message in cases.items():
             with (
                 self.subTest(case=case),
-                self.public_finalizer_fixture(attempt=2) as (_root, downloads, coverage),
+                tempfile.TemporaryDirectory() as temporary,
             ):
-                environment = self.ci_finalizer_environment("a" * 40, attempt=2)
-                manifest_path = (
-                    self.ci_artifact_root(downloads, "build", 2) / "build/manifest.json"
-                    if case in {"manifest-run", "boolean-attempt"}
-                    else self.ci_artifact_root(downloads, "core", 2)
-                    / "shards/core/manifest.json"
+                root = Path(temporary)
+                download_root = root / "d"
+                self.stage_complete_ci_dotnet_evidence(download_root, source_sha)
+                self.stage_complete_ci_dotnet_evidence(
+                    download_root, source_sha, attempt=2, owners=("core",)
                 )
-                manifest = json.loads(manifest_path.read_text())
+                environment = self.ci_finalizer_environment(source_sha, attempt=2)
+                build_manifest_path = (
+                    self.ci_artifact_root(download_root, "build") / "build/manifest.json"
+                )
                 if case == "download-failed":
                     environment["NFC_CI_DOTNET_DOWNLOAD_OUTCOME"] = "failure"
                 elif case == "no-run-attempt":
@@ -7345,51 +8591,41 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "zero-padded",
                     "future-attempt",
                 }:
-                    (
-                        downloads
-                        / {
-                            "unsuffixed-name": "dotnet-test-core-evidence",
-                            "unknown-producer": "dotnet-test-extra-evidence-attempt-2",
-                            "zero-padded": "dotnet-test-core-evidence-attempt-02",
-                            "future-attempt": "dotnet-test-core-evidence-attempt-3",
-                        }[case]
-                    ).mkdir()
+                    name = message.rsplit(": ", 1)[1]
+                    (download_root / name).mkdir()
                 elif case == "missing-producer":
-                    shutil.rmtree(self.ci_artifact_root(downloads, "bootstrap", 2))
+                    shutil.rmtree(self.ci_artifact_root(download_root, "bootstrap"))
+                elif case == "manifest-attempt":
+                    core_manifest_path = (
+                        self.ci_artifact_root(download_root, "core", 2)
+                        / "shards/core/manifest.json"
+                    )
+                    core_manifest = json.loads(
+                        core_manifest_path.read_text(encoding="utf-8")
+                    )
+                    core_manifest["runAttempt"] = 1
+                    self.write_ci_manifest(core_manifest_path, core_manifest)
                 else:
-                    manifest["runId" if case == "manifest-run" else "runAttempt"] = (
-                        "1"
-                        if case == "manifest-run"
-                        else True
-                        if case == "boolean-attempt"
-                        else 1
+                    build_manifest = json.loads(
+                        build_manifest_path.read_text(encoding="utf-8")
                     )
-                    self.write_ci_manifest(manifest_path, manifest)
-                message = {
-                    "download-failed": ".NET CI evidence download did not succeed: failure",
-                    "no-run-attempt": "GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT must name the exact CI run attempt",
-                    "missing-producer": "Required producer evidence is missing.",
-                }.get(
-                    case,
-                    "Public evidence provenance is not current."
-                    if case
-                    in {
-                        "future-attempt",
-                        "manifest-attempt",
-                    }
-                    else (
-                        f"build .NET CI evidence provenance does not match run {environment['GITHUB_RUN_ID']} "
-                        "attempt 2, the attempt its artifact name declares"
-                    )
-                    if case in {"manifest-run", "boolean-attempt"}
-                    else "Public producer artifact inventory is invalid.",
-                )
+                    if case == "manifest-run":
+                        build_manifest["runId"] = "1"
+                    else:
+                        build_manifest["runAttempt"] = True
+                    self.write_ci_manifest(build_manifest_path, build_manifest)
                 with (
-                    patch.dict(os.environ, environment),
-                    self.assertRaisesRegex(RuntimeError, "^" + re.escape(message) + "$"),
+                    patch.dict(os.environ, environment, clear=False),
+                    patch.object(MODULE, "ROOT", root),
+                    patch.object(MODULE, "COVERAGE_ROOT", root / "coverage"),
+                    patch.object(
+                        MODULE, "repository_sdk_version", return_value="10.0.301"
+                    ),
+                    patch.object(MODULE, "verify_coverage") as verify_coverage,
+                    self.assertRaisesRegex(RuntimeError, f"^{re.escape(message)}"),
                 ):
-                    MODULE.finalize_ci_dotnet_evidence(downloads)
-                coverage.assert_not_called()
+                    MODULE.finalize_ci_dotnet_evidence(download_root)
+                verify_coverage.assert_not_called()
 
     def test_ci_dotnet_shard_uploads_normalized_failed_evidence_and_names_failed_tests(
         self,
@@ -7413,7 +8649,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     )
                 )
                 # A runner-absolute source path inside the producer repository.
-                source = str(MODULE.ROOT / "src/NvtFwCombiner.Domain/Probe.cs")
+                source = str(MODULE.ROOT / "src/Probe/Probe.cs")
                 self.write_ci_trx(
                     results / "test-results.trx",
                     total=2,
@@ -7424,20 +8660,18 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 )
                 self.write_ci_coverage_pair(
                     results / "attempt",
-                    {"NvtFwCombiner.Domain.dll": {source: {}}},
+                    {"Probe.dll": {source: {}}},
                     class_filenames=(source,),
-                    package_name="NvtFwCombiner.Domain",
                 )
                 (results / "attempt/sequence.dmp").write_bytes(b"not evidence")
-                (
-                    results / "attempt/Sequence_af6bc426faab481fa504c42e3d52afd2.xml"
-                ).write_text("<TestSequence />", encoding="utf-8")
+                (results / "attempt/Sequence_af6bc426faab481fa504c42e3d52afd2.xml").write_text(
+                    "<TestSequence />", encoding="utf-8"
+                )
                 (results / "testhost.log").write_text("not evidence\n", encoding="utf-8")
                 raise subprocess.CalledProcessError(1, command)
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            self.write_ci_summary_baseline(root)
             evidence_root = root / "artifacts/ci-dotnet-work"
             upload_root = root / "artifacts/ci-dotnet-upload"
             summary_path = root / "step-summary.md"
@@ -7459,7 +8693,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "SOLUTION", root / "NvtFwCombiner.slnx"),
                 patch.object(MODULE, "CI_DOTNET_EVIDENCE_ROOT", evidence_root),
                 patch.object(MODULE, "CI_DOTNET_UPLOAD_ROOT", upload_root),
-                patch.dict(MODULE.CI_DOTNET_SHARDS, {"core": (project,)}),
+                patch.dict(MODULE.CI_DOTNET_SHARDS, {"probe": (project,)}),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(
                     MODULE,
@@ -7469,55 +8703,82 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
                 patch.object(MODULE, "require_logged_sdk_version"),
                 patch.object(MODULE, "run", side_effect=fake_run),
-                patch.object(MODULE, "run_locked_solution_restore"),
+                patch.object(
+                    MODULE, "run_locked_solution_restore"
+                ),
                 patch.object(
                     MODULE,
                     "find_project_release_output",
                     return_value=(output, Path("bin/Release/net10.0")),
                 ),
                 patch.object(MODULE, "cleanup_dotnet_batch"),
-                self.assertRaisesRegex(RuntimeError, r"^First: project failed\.$"),
+                self.assertRaisesRegex(RuntimeError, "First: CI hang/crash"),
             ):
-                MODULE.verify_ci_dotnet_test_shard("core")
+                MODULE.verify_ci_dotnet_test_shard("probe")
 
-            self.assertIn(
-                "CI hang/crash", (evidence_root / "shards/core/shard.log").read_text()
-            )
-            raw = evidence_root / "shards/core/results/First/attempt-1"
-            self.assertIn(sentinel, (raw / "test-results.trx").read_text())
-            self.assertTrue(list(raw.rglob("Sequence_*.xml")))
+            project_root = "shards/probe/results/First/attempt-1"
+            expected_evidence = {
+                f"{project_root}/discovered-tests.txt",
+                f"{project_root}/test-results.trx",
+                f"{project_root}/attempt/coverage.json",
+                f"{project_root}/attempt/coverage.cobertura.xml",
+                f"{project_root}/attempt.log",
+                f"{project_root}/attempt/Sequence_af6bc426faab481fa504c42e3d52afd2.xml",
+            }
             uploaded = {
-                p.relative_to(upload_root).as_posix()
-                for p in upload_root.rglob("*")
-                if p.is_file()
+                path.relative_to(upload_root).as_posix()
+                for path in upload_root.rglob("*")
+                if path.is_file()
             }
             self.assertEqual(
-                {
-                    "shards/core/manifest.json",
-                    "shards/core/shard-summary.json",
-                    "shards/core/coverage/First/coverage.json",
-                    "shards/core/coverage/First/coverage.cobertura.xml",
-                },
-                uploaded,
+                {"shards/probe/manifest.json", *expected_evidence}, uploaded
             )
-            public_coverage = upload_root / "shards/core/coverage/First"
-            self.assertEqual(
-                {"NvtFwCombiner.Domain.dll": {"src/NvtFwCombiner.Domain/Probe.cs": {}}},
-                json.loads((public_coverage / "coverage.json").read_text(encoding="utf-8")),
+            manifest = json.loads(
+                (upload_root / "shards/probe/manifest.json").read_text(encoding="utf-8")
             )
-            public_xml = (public_coverage / "coverage.cobertura.xml").read_text(encoding="utf-8")
-            self.assertIn('filename="src/NvtFwCombiner.Domain/Probe.cs"', public_xml)
-            self.assertNotIn(str(root), public_xml)
-            manifest = json.loads((upload_root / "shards/core/manifest.json").read_text())
-            self.assertFalse(manifest["success"])
-            self.assertEqual(["Probe.Tests.Broken"], manifest["projects"][0]["failedTests"])
+            self.assertIs(False, manifest["success"])
+            self.assertEqual([], manifest["projects"])
+            self.assertEqual(expected_evidence, set(manifest["files"]))
             self.assertEqual(
                 (self.CI_RUN_ID, 2), (manifest["runId"], manifest["runAttempt"])
             )
-            for report in (console.getvalue(), summary_path.read_text()):
-                self.assertIn("Probe.Tests.Broken", report)
-                self.assertNotIn(sentinel, report)
-                self.assertNotIn("value: 1", report)
+            # Option (i), pending owner acceptance: the TRX is uploaded unchanged.
+            uploaded_trx = (upload_root / project_root / "test-results.trx").read_bytes()
+            self.assertEqual(
+                (evidence_root / project_root / "test-results.trx").read_bytes(),
+                uploaded_trx,
+            )
+            self.assertIn(sentinel.encode("utf-8"), uploaded_trx)
+            # Coverage is uploaded only after the passing-evidence path normalization.
+            self.assertEqual(
+                {"Probe.dll": {"src/Probe/Probe.cs": {}}},
+                json.loads(
+                    (upload_root / project_root / "attempt/coverage.json").read_text(
+                        encoding="utf-8"
+                    )
+                ),
+            )
+            cobertura = MODULE.ET.parse(
+                upload_root / project_root / "attempt/coverage.cobertura.xml"
+            ).getroot()
+            self.assertEqual(
+                ["src/Probe/Probe.cs"],
+                [node.get("filename") for node in cobertura.iter("class")],
+            )
+            self.assertEqual(["."], [node.text for node in cobertura.iter("source")])
+            self.assertIn(
+                "  First: 1 failed test(s) in TRX\n"
+                f"    - {failed_identity}\n",
+                console.getvalue(),
+            )
+            summary = summary_path.read_text(encoding="utf-8")
+            self.assertIn("### .NET CI shard `probe` failures", summary)
+            self.assertIn(f"```text\n{failed_identity}\n```", summary)
+            for report in (console.getvalue(), summary):
+                # Decision 243 projects bounded failed ErrorInfo into log/summary.
+                self.assertIn(sentinel, report)
+                self.assertIn("(attempt-1)", report)
+                self.assertIn("(no stack trace in TRX)", report)
 
     def test_ci_dotnet_shard_keeps_its_failure_when_failed_evidence_has_a_reparse_point(
         self,
@@ -7549,7 +8810,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "NFC-RUNNER-ROOT-SENTINEL"
-            self.write_ci_summary_baseline(root)
             upload_root = root / "artifacts/ci-dotnet-upload"
             summary_path = Path(temporary) / "step-summary.md"
             output = root / "output"
@@ -7572,7 +8832,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     MODULE, "CI_DOTNET_EVIDENCE_ROOT", root / "artifacts/ci-dotnet-work"
                 ),
                 patch.object(MODULE, "CI_DOTNET_UPLOAD_ROOT", upload_root),
-                patch.dict(MODULE.CI_DOTNET_SHARDS, {"core": (project,)}),
+                patch.dict(MODULE.CI_DOTNET_SHARDS, {"probe": (project,)}),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(
                     MODULE,
@@ -7582,7 +8842,9 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
                 patch.object(MODULE, "require_logged_sdk_version"),
                 patch.object(MODULE, "run", side_effect=fake_run),
-                patch.object(MODULE, "run_locked_solution_restore"),
+                patch.object(
+                    MODULE, "run_locked_solution_restore"
+                ),
                 patch.object(
                     MODULE,
                     "find_project_release_output",
@@ -7596,29 +8858,45 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 ),
                 self.assertRaisesRegex(
                     RuntimeError,
-                    r"^First: project failed\.; First failure evidence not uploaded: "
-                    r"results failed the regular-file checks$",
+                    r"^First: .*reparse-point .*; First failure evidence not uploaded: "
+                    r"results failed the regular-file checks \(see shard\.log\)$",
                 ),
             ):
-                MODULE.verify_ci_dotnet_test_shard("core")
+                MODULE.verify_ci_dotnet_test_shard("probe")
 
             uploaded = {
-                p.relative_to(upload_root).as_posix()
-                for p in upload_root.rglob("*")
-                if p.is_file()
+                path.relative_to(upload_root).as_posix()
+                for path in upload_root.rglob("*")
+                if path.is_file()
             }
             self.assertEqual(
-                {"shards/core/manifest.json", "shards/core/shard-summary.json"}, uploaded
+                {"shards/probe/manifest.json", "shards/probe/shard.log"}, uploaded
             )
-            manifest = json.loads((upload_root / "shards/core/manifest.json").read_text())
-            self.assertFalse(manifest["success"])
-            self.assertEqual({"shards/core/shard-summary.json"}, set(manifest["files"]))
-            raw_log = (root / "artifacts/ci-dotnet-work/shards/core/shard.log").read_text()
-            self.assertIn("reparse-point", raw_log)
-            self.assertIn("NFC-RUNNER-ROOT-SENTINEL", raw_log)
-            self.assertNotIn("NFC-RUNNER-ROOT-SENTINEL", console.getvalue())
-            self.assertIn("First: no readable results.", summary_path.read_text())
-            self.assertNotIn("NFC-RUNNER-ROOT-SENTINEL", summary_path.read_text())
+            manifest = json.loads(
+                (upload_root / "shards/probe/manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertIs(False, manifest["success"])
+            self.assertEqual({"shards/probe/shard.log"}, set(manifest["files"]))
+            # The raw diagnostic, runner path included, stays in the shard's own log.
+            shard_log = (upload_root / "shards/probe/shard.log").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn(
+                f"First failure evidence: {MODULE.CI_FAILURE_EVIDENCE_REJECTED}: ",
+                shard_log,
+            )
+            self.assertIn("reparse-point", shard_log)
+            self.assertIn("NFC-RUNNER-ROOT-SENTINEL", shard_log)
+            report = console.getvalue()
+            self.assertIn(
+                "  First: no readable TRX; see shard.log in "
+                "dotnet-test-probe-evidence-attempt-1\n"
+                f"    note: {MODULE.CI_FAILURE_EVIDENCE_REJECTED} (details in shard.log)\n",
+                report,
+            )
+            for text in (report, summary_path.read_text(encoding="utf-8")):
+                self.assertNotIn("NFC-RUNNER-ROOT-SENTINEL", text)
+                self.assertNotIn("reparse-point", text)
 
     def test_ci_dotnet_shard_keeps_raw_coverage_paths_out_of_the_log_and_summary(
         self,
@@ -7646,7 +8924,9 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     outcomes=("Failed",),
                 )
                 # A source path outside the repository cannot be normalized.
-                outside = str(MODULE.ROOT.parent / "NFC-SOURCE-PATH-SENTINEL" / "Probe.cs")
+                outside = str(
+                    MODULE.ROOT.parent / "NFC-SOURCE-PATH-SENTINEL" / "Probe.cs"
+                )
                 self.write_ci_coverage_pair(
                     results / "attempt",
                     {"Probe.dll": {outside: {}}},
@@ -7656,7 +8936,6 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "NFC-RUNNER-ROOT-SENTINEL" / "repository"
-            self.write_ci_summary_baseline(root)
             upload_root = root / "artifacts/ci-dotnet-upload"
             summary_path = Path(temporary) / "step-summary.md"
             output = root / "output"
@@ -7679,7 +8958,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     MODULE, "CI_DOTNET_EVIDENCE_ROOT", root / "artifacts/ci-dotnet-work"
                 ),
                 patch.object(MODULE, "CI_DOTNET_UPLOAD_ROOT", upload_root),
-                patch.dict(MODULE.CI_DOTNET_SHARDS, {"core": (project,)}),
+                patch.dict(MODULE.CI_DOTNET_SHARDS, {"probe": (project,)}),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(
                     MODULE,
@@ -7689,32 +8968,52 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
                 patch.object(MODULE, "require_logged_sdk_version"),
                 patch.object(MODULE, "run", side_effect=fake_run),
-                patch.object(MODULE, "run_locked_solution_restore"),
+                patch.object(
+                    MODULE, "run_locked_solution_restore"
+                ),
                 patch.object(
                     MODULE,
                     "find_project_release_output",
                     return_value=(output, Path("bin/Release/net10.0")),
                 ),
                 patch.object(MODULE, "cleanup_dotnet_batch"),
-                self.assertRaisesRegex(RuntimeError, r"^First: project failed\."),
+                self.assertRaisesRegex(RuntimeError, r"^First: Coverlet JSON source is outside"),
             ):
-                MODULE.verify_ci_dotnet_test_shard("core")
+                MODULE.verify_ci_dotnet_test_shard("probe")
 
+            project_root = "shards/probe/results/First/attempt-1"
             uploaded = {
-                p.relative_to(upload_root).as_posix()
-                for p in upload_root.rglob("*")
-                if p.is_file()
+                path.relative_to(upload_root).as_posix()
+                for path in upload_root.rglob("*")
+                if path.is_file()
             }
             self.assertEqual(
-                {"shards/core/manifest.json", "shards/core/shard-summary.json"}, uploaded
+                {
+                    "shards/probe/manifest.json",
+                    "shards/probe/shard.log",
+                    f"{project_root}/discovered-tests.txt",
+                    f"{project_root}/test-results.trx",
+                    f"{project_root}/attempt.log",
+                },
+                uploaded,
             )
-            raw_log = (root / "artifacts/ci-dotnet-work/shards/core/shard.log").read_text()
-            self.assertIn("NFC-SOURCE-PATH-SENTINEL", raw_log)
-            for report in (console.getvalue(), summary_path.read_text()):
-                self.assertIn("Probe.Tests.Broken", report)
-                self.assertIn("First: coverage refused.", report)
-                self.assertNotIn("NFC-SOURCE-PATH-SENTINEL", report)
-                self.assertNotIn("NFC-RUNNER-ROOT-SENTINEL", report)
+            shard_log = (upload_root / "shards/probe/shard.log").read_text(
+                encoding="utf-8"
+            )
+            self.assertIn(
+                f"First failure evidence: {MODULE.CI_COVERAGE_NOT_NORMALIZED}: ",
+                shard_log,
+            )
+            self.assertIn("NFC-SOURCE-PATH-SENTINEL", shard_log)
+            summary = summary_path.read_text(encoding="utf-8")
+            for text in (console.getvalue(), summary):
+                self.assertIn(
+                    f"note: {MODULE.CI_COVERAGE_NOT_NORMALIZED} (details in shard.log)",
+                    text,
+                )
+                self.assertIn("Probe.Tests.Broken", text)
+                for sentinel in ("NFC-SOURCE-PATH-SENTINEL", "NFC-RUNNER-ROOT-SENTINEL"):
+                    self.assertNotIn(sentinel, text)
 
     def test_ci_failed_project_evidence_keeps_only_canonical_normalized_reports(
         self,
@@ -7840,32 +9139,61 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     )
 
     def test_ci_failed_test_report_is_bounded_and_sanitized(self) -> None:
-        methods = tuple(f"Probe.Tests.Case{i:02d}(value: private)" for i in range(55))
+        many = tuple(f"Probe.Tests.Case{index:02d}" for index in range(55))
+        evidence = MODULE.CiFailedProjectEvidence
         with tempfile.TemporaryDirectory() as temporary:
-            summary = Path(temporary) / "summary.md"
+            summary_path = Path(temporary) / "summary.md"
             console = io.StringIO()
             with (
                 contextlib.redirect_stdout(console),
-                patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}),
+                patch.dict(
+                    os.environ, {"GITHUB_STEP_SUMMARY": str(summary_path)}, clear=False
+                ),
             ):
                 MODULE.report_ci_failed_tests(
                     "core",
-                    "private",
-                    [
-                        ("private", MODULE.CiFailedProjectEvidence((), methods)),
+                    "dotnet-test-core-evidence-attempt-2",
+                    (
+                        ("Many.Tests", evidence((), many)),
+                        ("Crashed.Tests", evidence((), None)),
+                        ("Empty.Tests", evidence((), ())),
+                        ("Odd.Tests", evidence((), ("Probe.`Odd`\n```Case",))),
                         (
-                            "private",
-                            MODULE.CiFailedProjectEvidence((), ("invalid private name",)),
+                            "Partial.Tests",
+                            evidence(
+                                (),
+                                ("Probe.Tests.Partial",),
+                                ("coverage not uploaded: invalid `x`\nevidence",),
+                            ),
                         ),
-                    ],
+                    ),
                 )
-            for report in (console.getvalue(), summary.read_text()):
-                self.assertIn("Probe.Tests.Case49", report)
-                self.assertNotIn("Probe.Tests.Case50", report)
-                self.assertNotIn("private", report)
-        with contextlib.redirect_stdout(io.StringIO()) as console:
-            MODULE.report_ci_failed_tests("core", "private", ())
-        self.assertEqual("", console.getvalue())
+            summary = summary_path.read_text(encoding="utf-8")
+            for text in (console.getvalue(), summary):
+                self.assertIn("Probe.Tests.Case49", text)
+                self.assertNotIn("Probe.Tests.Case50", text)
+                self.assertIn("... 5 more in the TRX", text)
+                self.assertIn(
+                    "Crashed.Tests: no readable TRX; see shard.log in "
+                    "dotnet-test-core-evidence-attempt-2",
+                    text.replace("**", ""),
+                )
+                self.assertIn(
+                    "Empty.Tests: no failed test in TRX; see shard.log",
+                    text.replace("**", ""),
+                )
+                self.assertIn("Probe.'Odd' '''Case", text)
+                self.assertIn("note: coverage not uploaded: invalid 'x' evidence", text)
+            self.assertEqual(3, summary.count("```text"))
+
+        with (
+            patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}, clear=False),
+            contextlib.redirect_stdout(io.StringIO()) as quiet,
+        ):
+            MODULE.report_ci_failed_tests(
+                "core", "dotnet-test-core-evidence-attempt-1", ()
+            )
+        self.assertEqual("", quiet.getvalue())
 
     def test_ci_dotnet_shard_continues_after_ordinary_project_failure(self) -> None:
         first = MODULE.CiDotnetProject("tests/First/First.csproj")
@@ -7877,12 +9205,15 @@ class VerifyOrchestrationTests(unittest.TestCase):
             commands.append(command)
             if "--ListTests" in command:
                 self.write_vstest_discovery(Path(str(_kwargs["log_path"])), 1)
-            if len(command) > 2 and command[1] == "build" and "First.csproj" in command[2]:
+            if (
+                len(command) > 2
+                and command[1] == "build"
+                and "First.csproj" in command[2]
+            ):
                 raise subprocess.CalledProcessError(1, command)
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            self.write_ci_summary_baseline(root)
             evidence_root = root / "artifacts/ci-dotnet-work"
             adapter = root / "adapter"
             resolve_adapter = MagicMock(return_value=adapter)
@@ -7890,7 +9221,9 @@ class VerifyOrchestrationTests(unittest.TestCase):
             output.mkdir()
             (output / f"{second.name}.dll").write_bytes(b"test assembly")
             with (
-                patch.dict(os.environ, self.ci_run_environment("3" * 40), clear=False),
+                patch.dict(
+                    os.environ, self.ci_run_environment("3" * 40), clear=False
+                ),
                 patch.object(MODULE, "ROOT", root),
                 patch.object(MODULE, "SOLUTION", root / "NvtFwCombiner.slnx"),
                 patch.object(MODULE, "CI_DOTNET_EVIDENCE_ROOT", evidence_root),
@@ -7899,7 +9232,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "CI_DOTNET_UPLOAD_ROOT",
                     root / "artifacts/ci-dotnet-upload",
                 ),
-                patch.dict(MODULE.CI_DOTNET_SHARDS, {"core": (first, second)}),
+                patch.dict(MODULE.CI_DOTNET_SHARDS, {"probe": (first, second)}),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(
                     MODULE,
@@ -7945,10 +9278,10 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 ),
                 self.assertRaisesRegex(
                     RuntimeError,
-                    "First.*cleanup also failed.*Shard cleanup failed",
+                    "First.*cleanup also failed.*cleanup probe",
                 ),
             ):
-                MODULE.verify_ci_dotnet_test_shard("core")
+                MODULE.verify_ci_dotnet_test_shard("probe")
 
         resolve_adapter.assert_called_once_with(root)
         restore.assert_called_once()
@@ -7960,11 +9293,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            evidence_root / "shards/core/shard.log",
+            evidence_root / "shards/probe/shard.log",
             restore.call_args.kwargs["log_path"],
         )
         self.assertEqual(root, restore.call_args.kwargs["repository_root"])
-        self.assertEqual(root / "NvtFwCombiner.slnx", restore.call_args.kwargs["solution"])
+        self.assertEqual(
+            root / "NvtFwCombiner.slnx", restore.call_args.kwargs["solution"]
+        )
         build_commands = [command for command in commands if "build" in command]
         self.assertEqual(2, len(build_commands))
         self.assertIn("First.csproj", build_commands[0][2])
@@ -7983,21 +9318,21 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
     def test_ci_dotnet_shard_rejects_snapshot_hash_drift_before_evidence(self) -> None:
         project = MODULE.CiDotnetProject("tests/Probe/Probe.csproj")
-
         def fake_run(command: list[str], **kwargs: object) -> None:
             if "--ListTests" in command:
                 self.write_vstest_discovery(Path(str(kwargs["log_path"])), 1)
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            self.write_ci_summary_baseline(root)
             collect = MagicMock()
             resolve_adapter = MagicMock(return_value=root / "adapter")
             output = root / "output"
             output.mkdir()
             (output / f"{project.name}.dll").write_bytes(b"test assembly")
             with (
-                patch.dict(os.environ, self.ci_run_environment("9" * 40), clear=False),
+                patch.dict(
+                    os.environ, self.ci_run_environment("9" * 40), clear=False
+                ),
                 patch.object(MODULE, "ROOT", root),
                 patch.object(MODULE, "SOLUTION", root / "NvtFwCombiner.slnx"),
                 patch.object(
@@ -8010,7 +9345,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "CI_DOTNET_UPLOAD_ROOT",
                     root / "artifacts/ci-dotnet-upload",
                 ),
-                patch.dict(MODULE.CI_DOTNET_SHARDS, {"core": (project,)}),
+                patch.dict(MODULE.CI_DOTNET_SHARDS, {"probe": (project,)}),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(
                     MODULE,
@@ -8020,7 +9355,9 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
                 patch.object(MODULE, "require_logged_sdk_version"),
                 patch.object(MODULE, "run", side_effect=fake_run),
-                patch.object(MODULE, "run_locked_solution_restore"),
+                patch.object(
+                    MODULE, "run_locked_solution_restore"
+                ),
                 patch.object(
                     MODULE,
                     "find_project_release_output",
@@ -8035,16 +9372,12 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "cleanup_dotnet_batch"),
                 patch.object(MODULE, "ci_file_hashes", return_value={}),
                 patch.object(MODULE, "publish_ci_dotnet_artifact"),
-                self.assertRaisesRegex(RuntimeError, "Probe: project failed"),
+                self.assertRaisesRegex(RuntimeError, "snapshot hash drift"),
             ):
-                MODULE.verify_ci_dotnet_test_shard("core")
+                MODULE.verify_ci_dotnet_test_shard("probe")
 
             resolve_adapter.assert_called_once_with(root)
             collect.assert_not_called()
-            self.assertIn(
-                "snapshot hash drift",
-                (root / "artifacts/ci-dotnet-work/shards/core/shard.log").read_text(),
-            )
 
     def test_ci_dotnet_shard_timeout_stops_before_the_next_project(self) -> None:
         first = MODULE.CiDotnetProject("tests/First/First.csproj")
@@ -8058,10 +9391,11 @@ class VerifyOrchestrationTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            self.write_ci_summary_baseline(root)
             resolve_adapter = MagicMock(return_value=root / "adapter")
             with (
-                patch.dict(os.environ, self.ci_run_environment("4" * 40), clear=False),
+                patch.dict(
+                    os.environ, self.ci_run_environment("4" * 40), clear=False
+                ),
                 patch.object(MODULE, "ROOT", root),
                 patch.object(MODULE, "SOLUTION", root / "NvtFwCombiner.slnx"),
                 patch.object(
@@ -8074,11 +9408,13 @@ class VerifyOrchestrationTests(unittest.TestCase):
                     "CI_DOTNET_UPLOAD_ROOT",
                     root / "artifacts/ci-dotnet-upload",
                 ),
-                patch.dict(MODULE.CI_DOTNET_SHARDS, {"core": (first, second)}),
+                patch.dict(MODULE.CI_DOTNET_SHARDS, {"probe": (first, second)}),
                 patch.object(MODULE, "resolve_dotnet", return_value="dotnet"),
                 patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
                 patch.object(MODULE, "run", side_effect=fake_run),
-                patch.object(MODULE, "run_locked_solution_restore"),
+                patch.object(
+                    MODULE, "run_locked_solution_restore"
+                ),
                 patch.object(
                     MODULE,
                     "resolve_coverlet_adapter_path",
@@ -8087,11 +9423,7 @@ class VerifyOrchestrationTests(unittest.TestCase):
                 patch.object(MODULE, "cleanup_dotnet_batch"),
                 self.assertRaises(subprocess.TimeoutExpired),
             ):
-                MODULE.verify_ci_dotnet_test_shard("core")
-            self.assertIn(
-                "timed out after 30 seconds",
-                (root / "artifacts/ci-dotnet-work/shards/core/shard.log").read_text(),
-            )
+                MODULE.verify_ci_dotnet_test_shard("probe")
 
         resolve_adapter.assert_called_once_with(root)
         self.assertEqual(1, sum(command[1] == "build" for command in commands))

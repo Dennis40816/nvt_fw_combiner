@@ -2,9 +2,9 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
-using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -39,7 +39,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 }),
             new DelegatingContentInspector(static (path, _, _) =>
             {
-                byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+                byte[] bytes = File.ReadAllBytes(path);
                 return ValueTask.FromResult(new SelectedFileContentInspection(
                     FileStamp.FromBytes(bytes),
                     Path.GetFileName(path),
@@ -109,7 +109,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 }),
             new DelegatingContentInspector(static (path, _, _) =>
             {
-                byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+                byte[] bytes = File.ReadAllBytes(path);
                 return ValueTask.FromResult(new SelectedFileContentInspection(
                     FileStamp.FromBytes(bytes),
                     Path.GetFileName(path),
@@ -145,8 +145,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal("D86-00", Assert.IsType<DpVersionMetadata>(inspection.DpVersion).DisplayValue);
         Assert.Equal("8600", Assert.IsType<CmiDpCodeMetadata>(inspection.CmiDpCode).VersionToken);
         Assert.Null(inspection.DpMetadataPrerequisite);
-        FileStamp expectedFileStamp = FileStamp.FromBytes(GoldenFileIo.ReadAllBytes(basePath));
-        Assert.Equal(expectedFileStamp, inspection.FileStamp);
+        Assert.Equal(FileStamp.FromBytes(File.ReadAllBytes(basePath)), inspection.FileStamp);
         Assert.Null(batch.InspectionsById["nf"].DpVersion);
         Assert.Null(batch.InspectionsById["nf"].CmiDpCode);
     }
@@ -164,8 +163,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         string normalPath = CanonicalGoldenTestData.ArtifactPath(artifacts.Single(artifact =>
             artifact.GetProperty("artifactId").GetString() == "postbuild-normal-ctrlram"));
         using var workspace = TempWorkspace.Create("nfc-ctrlram-adoption-path-change");
-        string secondBasePath = workspace.Write("base-b.bin", GoldenFileIo.ReadAllBytes(basePath));
-        string secondNormalPath = workspace.Write("normal-b.bin", GoldenFileIo.ReadAllBytes(normalPath));
+        string secondBasePath = workspace.Write("base-b.bin", File.ReadAllBytes(basePath));
+        string secondNormalPath = workspace.Write("normal-b.bin", File.ReadAllBytes(normalPath));
         var metadataCalls = new List<(
             string IcId,
             string WorkflowId,
@@ -186,7 +185,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 }),
             new DelegatingContentInspector(static (path, _, _) =>
             {
-                byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+                byte[] bytes = File.ReadAllBytes(path);
                 return ValueTask.FromResult(new SelectedFileContentInspection(
                     FileStamp.FromBytes(bytes),
                     Path.GetFileName(path),
@@ -233,6 +232,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
             _ = Assert.IsType<DpVersionMetadata>(baseInspection.DpVersion);
             _ = Assert.IsType<CmiDpCodeMetadata>(baseInspection.CmiDpCode);
             Assert.Null(baseInspection.DpMetadataPrerequisite);
+            AuthoringInputSlotStatus baseStatus = Assert.IsType<AuthoringInputSlotStatus>(baseInspection.InputSlotStatus);
+            Assert.Same(baseInspection.StandardTpSvn, Assert.Single(baseStatus.TpSvnObservations).Observation);
+            Assert.Equal([new AuthoringTpSvnObservation(null, baseInspection.StandardTpSvn!)], baseStatus.TpSvnObservations);
             return (
                 catalog,
                 [.. snapshots.Select(snapshot => Assert.IsType<AuthoringInputSlotStatus>(
@@ -248,11 +250,18 @@ public sealed partial class FirmwareInspectionSnapshotTests
             session,
             firstCatalog,
             firstStatuses);
-        Assert.True(first.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(first.Succeeded, first.Issue?.Message);
         ActiveSessionSnapshot firstSnapshot = first.Snapshot!;
         Assert.Equal(new AuthoringRevision(2), firstSnapshot.AuthoringRevision);
-        Assert.All(firstStatuses, status => Assert.True(ReferenceEquals(status.AcceptedByteArray, firstSnapshot.InputSlotStatuses.Single(adopted =>
-                adopted.SlotId == status.SlotId).AcceptedByteArray), "Expected firmware buffer ownership."));
+        Assert.All(firstStatuses, status => Assert.Same(
+            status.AcceptedByteArray,
+            firstSnapshot.InputSlotStatuses.Single(adopted =>
+                adopted.SlotId == status.SlotId).AcceptedByteArray));
+        AuthoringTpSvnObservation firstObservation = Assert.Single(firstStatuses.SelectMany(static status => status.TpSvnObservations));
+        Assert.Same(firstObservation, Assert.Single(firstSnapshot.InputSlotStatuses.SelectMany(static status => status.TpSvnObservations)));
+        CompositionIssueSnapshotIdentity firstIdentity = new(firstSnapshot.WorkflowId, firstSnapshot.SelectedRouteId,
+            firstSnapshot.AuthoringRevision, firstSnapshot.ResolutionToken, CompositionIssueStage.Authoring);
+        Assert.Same(firstObservation.Observation, Assert.Single(CompositionIssueSnapshotProjector.CreateTpSvnInputs(firstSnapshot, firstIdentity)).Observation);
 
         (AuthoringCapabilityCatalogSnapshot secondCatalog,
             AuthoringInputSlotStatus[] secondStatuses) = await InspectAsync(
@@ -263,15 +272,20 @@ public sealed partial class FirmwareInspectionSnapshotTests
             session,
             secondCatalog,
             secondStatuses);
-        Assert.True(second.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(second.Succeeded, second.Issue?.Message);
         ActiveSessionSnapshot secondSnapshot = second.Snapshot!;
         Assert.Equal(new AuthoringRevision(3), secondSnapshot.AuthoringRevision);
         Assert.Same(firstSnapshot.ExactCapability, secondSnapshot.ExactCapability);
         Assert.Equal(
             [secondBasePath, secondNormalPath],
             secondSnapshot.Slots.Select(static slot => slot.SelectedPath).Order(StringComparer.Ordinal));
-        Assert.All(secondStatuses, status => Assert.True(ReferenceEquals(status.AcceptedByteArray, secondSnapshot.InputSlotStatuses.Single(adopted =>
-                adopted.SlotId == status.SlotId).AcceptedByteArray), "Expected firmware buffer ownership."));
+        Assert.All(secondStatuses, status => Assert.Same(
+            status.AcceptedByteArray,
+            secondSnapshot.InputSlotStatuses.Single(adopted =>
+                adopted.SlotId == status.SlotId).AcceptedByteArray));
+        Assert.Same(Assert.Single(secondStatuses.SelectMany(static status => status.TpSvnObservations)),
+            Assert.Single(secondSnapshot.InputSlotStatuses.SelectMany(static status => status.TpSvnObservations)));
+        _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.CreateTpSvnInputs(secondSnapshot, firstIdentity));
 
         (AuthoringCapabilityCatalogSnapshot concurrentSecondCatalog,
             AuthoringInputSlotStatus[] concurrentSecondStatuses) = await InspectAsync(
@@ -312,6 +326,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         var countingAdapter = new CountingCtrlRamAuthoringAdapter(
             new BuiltInCtrlRamAuthoringAdapter(
+                CompositionHostServices.CreateBuiltInFirmwareSource(),
                 BootstrapTestHost.Canonical.Catalog,
                 BootstrapTestHost.Canonical.Projection));
         var countedAuthoring = new CtrlRamAuthoringExperience(
@@ -335,14 +350,14 @@ public sealed partial class FirmwareInspectionSnapshotTests
                     AuthoringRevision: 1,
                     CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal"),
             ],
-            static path => GoldenFileIo.ReadAllBytes(path));
+            static path => File.ReadAllBytes(path));
         Assert.Equal(1, countingAdapter.ResolveCalls);
         (int Resolve, int IsAccepted) callsAfterInspection = countingAdapter.Counts;
         AuthoringSessionTransitionResult countedAdoption = countedAuthoring.AdoptInspectedBatch(
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace),
             Assert.IsType<AuthoringCapabilityCatalogSnapshot>(countedBatch.Catalog),
             [.. countedBatch.Statuses.Values]);
-        Assert.True(countedAdoption.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(countedAdoption.Succeeded, countedAdoption.Issue?.Message);
         Assert.Equal(callsAfterInspection, countingAdapter.Counts);
     }
 
@@ -352,7 +367,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
     {
         var host = new IsolatedBootstrapTestHost();
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
-        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(host.Canonical.Catalog, host.Canonical.Projection));
+        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection));
         var owner = new CtrlRamAuthoringExperience(adapter, host.Services.ExternalEnvironment,
             new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
@@ -365,11 +380,76 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Null(state.CurrentSnapshot);
     }
 
+    /// <summary>An inspection whose catalog reloads before compilation keeps its slot status and attaches no TP SVN of the old publication.</summary>
+    [Fact]
+    public void CtrlRamInspectionDropsTpSvnWhenThePublicationChangesBeforeCompilation()
+    {
+        var host = new IsolatedBootstrapTestHost();
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection));
+        var owner = new CtrlRamAuthoringExperience(adapter, host.Services.ExternalEnvironment,
+            new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
+        (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        FirmwareInspectionSnapshotInput[] inputs =
+        [
+            new("base", CompositionSlotIds.ReplaceBase + ".bin", CtrlRamRequest: new("single"),
+                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+            new("nf", "replace-ctrlram-nf.bin", CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+        ];
+        FirmwareInspectionStatusBatch current = owner.InspectInputSlots("NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);
+        Assert.Equal(["a-bank", "b-bank"], current.Statuses["base"].TpSvnObservations.Select(static entry => entry.RegionId));
+        adapter.BeforeResolve = () => Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+
+        FirmwareInspectionStatusBatch changed = owner.InspectInputSlots("NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);
+
+        AuthoringInputSlotStatus reference = changed.Statuses["base"];
+        Assert.NotEqual(changed.CtrlRamBaseInspection!.ResolutionToken, reference.ResolutionToken);
+        Assert.Empty(reference.TpSvnObservations);
+        Assert.Equal(current.Statuses["base"].InspectionLifecycle, reference.InspectionLifecycle);
+        Assert.Equal(current.Statuses["base"].FileStamp, reference.FileStamp);
+    }
+
+    /// <summary>PrepareSession refuses an inspection capability even when an adapter returns it beside readable repaired bytes.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CtrlRamPrepareRefusesInspectionOnlyAdapterCompilation(bool ab)
+    {
+        IsolatedBootstrapTestHost host = new();
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+        BuiltInCtrlRamAuthoringAdapter inner = new(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection);
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        bytes[CompositionSlotIds.ReplaceBase] = ab
+            ? bytes[CompositionSlotIds.ReplaceBase]
+            : bytes[CompositionSlotIds.ReplaceBase][..0x40000];
+        CtrlRamAuthoringDraftState? draft = ab ? new AbCtrlRamDraftState() : null;
+        CtrlRamAuthoringCompilation inspection = inner.ResolveForInspection("NT51929", "single", paths, draft,
+            new Dictionary<string, byte[]>(StringComparer.Ordinal)
+            {
+                [CompositionSlotIds.ReplaceBase] = bytes[CompositionSlotIds.ReplaceBase],
+            });
+        ResolvedCapability capability = Assert.IsType<ResolvedCapability>(inspection.Capability);
+        Assert.Equal(CompiledCompositionEligibility.InputInspectionOnly, capability.CompiledComposition.Eligibility);
+        bytes["replace-ctrlram-nf"] = new byte[0x1F90];
+        CountingCtrlRamAuthoringAdapter adapter = new(inner) { CompilationOverride = inspection };
+        CtrlRamAuthoringExperience owner = new(adapter, host.Services.ExternalEnvironment,
+            new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
+        AuthoringSessionState state = new(ExperienceIds.CtrlRamReplace);
+
+        CtrlRamAuthoringSessionPreparation refused = owner.PrepareSession(state, "NT51929", "single", paths, bytes, draft);
+
+        Assert.False(refused.Succeeded);
+        Assert.Null(refused.AcceptedSession);
+        Assert.Null(state.CurrentSnapshot);
+        Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, Assert.Single(refused.Issues).Code);
+    }
+
     private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)
         : ICtrlRamAuthoringAdapter
     {
         internal int ResolveCalls { get; private set; }
         internal Action? BeforeResolve { get; set; }
+        internal CtrlRamAuthoringCompilation? CompilationOverride { get; set; }
 
         internal (int Resolve, int IsAccepted) Counts =>
             (ResolveCalls, IsAcceptedCapabilityCalls);
@@ -410,12 +490,24 @@ public sealed partial class FirmwareInspectionSnapshotTests
         {
             ResolveCalls++;
             BeforeResolve?.Invoke();
-            return inner.Resolve(
+            return CompilationOverride ?? inner.Resolve(
                 icId,
                 number,
                 slotPaths,
                 firmwareVersionEdit,
                 selectedInputBytes);
+        }
+
+        public CtrlRamAuthoringCompilation ResolveForInspection(
+            string icId,
+            string number,
+            IReadOnlyDictionary<string, string> slotPaths,
+            CtrlRamAuthoringDraftState? firmwareVersionEdit,
+            IReadOnlyDictionary<string, byte[]> selectedInputBytes)
+        {
+            ResolveCalls++;
+            BeforeResolve?.Invoke();
+            return inner.ResolveForInspection(icId, number, slotPaths, firmwareVersionEdit, selectedInputBytes);
         }
 
         public bool IsAcceptedCapability(

@@ -1,10 +1,10 @@
-using NvtFwCombiner.Application.Ports;
 using Avalonia.Headless.XUnit;
-using NvtFwCombiner.Application.VersionManagement;
+using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -49,17 +49,16 @@ public sealed partial class BuildOutcomeTests
         await window.CloseAttempt.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(WindowClosePhase.Open, window.ClosePhase);
         Assert.True(window.IsEnabled);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
         await File.WriteAllBytesAsync(outputPath, [0x42, 0x17], TestContext.Current.CancellationToken);
         released.SetResult(CreateRunResult(succeeded: true, outputPath));
         _ = await run.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.True(shell.RunSession.ActiveRunCompletion.IsCompleted);
         Assert.False(shell.RunSession.IsRunInProgress);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
         Assert.False(shell.BuildResult.HasLatestCommittedOutput);
-        GoldenAssert.AssertEqualsGolden((byte[])[0x42, 0x17],
-            await GoldenFileIo.ReadAllBytesAsync(outputPath,
-            TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal([0x42, 0x17], await File.ReadAllBytesAsync(outputPath,
+            TestContext.Current.CancellationToken));
     }
 
     private sealed class FailingReceiptHandoff : IStableLauncherHandoff
@@ -70,9 +69,9 @@ public sealed partial class BuildOutcomeTests
         }
     }
 
-    /// <summary>The normal run-result projection opens the confirmation for its committed output.</summary>
+    /// <summary>The normal run-result projection shows the shared toast for its committed output.</summary>
     [Fact]
-    public async Task CompletedBuildProjectionOpensOutputConfirmation()
+    public async Task CompletedBuildProjectionShowsCompletionToast()
     {
         string outputPath = Path.Combine(Path.GetTempPath(), "output", "firmware.bin");
         CompositionRunResult result = CreateHistoricalReplaceInspectionResult();
@@ -84,8 +83,7 @@ public sealed partial class BuildOutcomeTests
             build: true,
             TestContext.Current.CancellationToken);
 
-        Assert.True(viewModel.BuildResult.IsOpen);
-        Assert.Equal(outputPath, viewModel.BuildResult.OutputPath);
+        Assert.True(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
         Assert.True(viewModel.BuildResult.HasLatestCommittedOutput);
     }
@@ -110,9 +108,9 @@ public sealed partial class BuildOutcomeTests
             TestContext.Current.CancellationToken);
 
         Assert.True(viewModel.Reports.IsReportModalOpen);
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
-        Assert.Contains("Combiner executable is not available", viewModel.RunSession.LastRunResult.Detail, StringComparison.Ordinal);
+        Assert.Contains("Combiner executable is not available", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
     }
 
     /// <summary>A blocked Preview retains the report toast without treating its expected lack of committed output as Build failure.</summary>
@@ -157,7 +155,7 @@ public sealed partial class BuildOutcomeTests
                 new Dictionary<string, string>()));
 
         Assert.True(viewModel.Reports.IsReportModalOpen);
-        Assert.Equal("No exact CtrlRAM route.", Assert.Single(viewModel.Reports.LoadedReport.Issues).Detail);
+        Assert.EndsWith("No exact CtrlRAM route.", Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
     }
 
@@ -194,26 +192,6 @@ public sealed partial class BuildOutcomeTests
         Assert.False(viewModel.RunSession.LastRunResult.Succeeded);
     }
 
-    /// <summary>A committed Build opens one confirmation while OK retains the latest-output shortcut.</summary>
-    [Fact]
-    public void CommittedBuildShowsOutputConfirmation()
-    {
-        string outputPath = Path.Combine(Path.GetTempPath(), "output", "firmware.bin");
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-
-        Assert.True(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: true));
-        Assert.True(viewModel.BuildResult.IsOpen);
-        Assert.Equal(outputPath, viewModel.BuildResult.OutputPath);
-        Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
-
-        viewModel.BuildResult.CloseCommand.Execute(null);
-
-        Assert.False(viewModel.BuildResult.IsOpen);
-        Assert.Equal(string.Empty, viewModel.BuildResult.OutputPath);
-        Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
-        Assert.True(viewModel.BuildResult.HasLatestCommittedOutput);
-    }
-
     /// <summary>Completion shows the already-delivered A FlashCode rather than offering a second post-Build export action.</summary>
     [Fact]
     public void CompletedBuildShowsAlreadyDeliveredAFlashCode()
@@ -234,12 +212,12 @@ public sealed partial class BuildOutcomeTests
             ]);
 
         Assert.True(viewModel.TryShowBuildCompleted(result, build: true));
-        Assert.True(viewModel.BuildResult.HasAdditionalOutput);
-        Assert.Equal(aFlashCodePath, viewModel.BuildResult.AdditionalOutputPath);
-        Assert.Equal("a.bin", viewModel.BuildResult.AdditionalOutputDisplayName);
+        // Previously these names lived only in the panel, not in the shared toast.
+        Assert.Equal(viewModel.Text.BuildCompletedTitle, viewModel.Reports.ShellToastTitle);
+        Assert.Equal("ab.bin" + Environment.NewLine + "a.bin", viewModel.Reports.ReportToastText);
     }
 
-    /// <summary>A failed second delivery keeps the primary artifact discoverable but never opens the all-success completion modal.</summary>
+    /// <summary>A failed second delivery keeps the primary artifact discoverable but never shows the all-success completion toast.</summary>
     [Fact]
     public void PartialDeliveryDoesNotClaimBuildCompletion()
     {
@@ -252,13 +230,13 @@ public sealed partial class BuildOutcomeTests
             deliveryFailureMessage: "A FlashCode delivery failed.");
 
         Assert.False(viewModel.TryShowBuildCompleted(result, build: true));
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.Equal(primaryPath, viewModel.BuildResult.LatestCommittedOutputPath);
     }
 
     /// <summary>Preview, blocked Build, and uncommitted success cannot claim that a BIN is ready.</summary>
     [Fact]
-    public void OutputConfirmationRequiresSuccessfulCommittedBuild()
+    public void CompletionToastRequiresSuccessfulCommittedBuild()
     {
         string outputPath = Path.Combine(Path.GetTempPath(), "output", "firmware.bin");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
@@ -266,7 +244,7 @@ public sealed partial class BuildOutcomeTests
         Assert.False(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: false));
         Assert.False(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: false, outputPath), build: true));
         Assert.False(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath: null), build: true));
-        Assert.False(viewModel.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(viewModel));
         Assert.False(viewModel.BuildResult.HasLatestCommittedOutput);
     }
 
@@ -280,9 +258,10 @@ public sealed partial class BuildOutcomeTests
 
         Assert.False(viewModel.IsLatestOutputActionVisible);
         Assert.True(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: true));
-        Assert.False(viewModel.IsCompositionActionRailVisible);
-        Assert.False(viewModel.IsLatestOutputActionVisible);
-        viewModel.BuildResult.Close();
+        Assert.True(viewModel.IsCompositionActionRailVisible);
+        // Completion must no longer hide the only output-folder action.
+        Assert.True(viewModel.IsLatestOutputActionVisible);
+        viewModel.Reports.DismissReportToastCommand.Execute(null);
 
         Assert.True(viewModel.IsCompositionActionRailVisible);
         Assert.True(viewModel.IsLatestOutputActionVisible);
@@ -299,11 +278,8 @@ public sealed partial class BuildOutcomeTests
     [InlineData("replace-selection")]
     [InlineData("ctrlram-version")]
     [InlineData("workflow-context")]
-    [InlineData("firmware-ic-mismatch")]
-    [InlineData("firmware-number-mismatch")]
     [InlineData("navigation-clear")]
     [InlineData("report")]
-    [InlineData("build-completed")]
     [InlineData("hex-insert")]
     [InlineData("hex-save")]
     public async Task EveryBlockingSurfaceSuppressesAndRestoresTheCompositionActionRail(string surface)
@@ -317,7 +293,7 @@ public sealed partial class BuildOutcomeTests
             : null;
         MainWindowViewModel viewModel = surface == "ctrlram-version"
             ? CreateCtrlRamVersionReadyViewModel(
-                golden!.ReadExpectedOutput(golden.CaseByIc("51926")),
+                golden!.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")),
                 workspace!)
             : PresentationTestHost.CreateViewModel();
         if (surface != "ctrlram-version")
@@ -372,23 +348,12 @@ public sealed partial class BuildOutcomeTests
             case "workflow-context":
                 viewModel.WorkflowSession.IsWorkflowContextModalOpen = true;
                 break;
-            case "firmware-ic-mismatch":
-                viewModel.WorkflowSession.IsFirmwareIcMismatchModalOpen = true;
-                break;
-            case "firmware-number-mismatch":
-                viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen = true;
-                break;
             case "navigation-clear":
                 viewModel.Navigation.IsNavigationClearConfirmationOpen = true;
                 break;
             case "report":
                 viewModel.Reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "rail-blocking-surface"), "report.json");
                 viewModel.Reports.ShowReportCommand.Execute(null);
-                break;
-            case "build-completed":
-                Assert.True(viewModel.TryShowBuildCompleted(
-                    CreateRunResult(succeeded: true, outputPath: "output.bin"),
-                    build: true));
                 break;
             case "hex-insert":
                 viewModel.HexEditorWorkspace.IsInsertBytesPromptOpen = true;
@@ -414,20 +379,11 @@ public sealed partial class BuildOutcomeTests
             case "workflow-context":
                 viewModel.WorkflowSession.CancelWorkflowContextCommand.Execute(null);
                 break;
-            case "firmware-ic-mismatch":
-                viewModel.WorkflowSession.DismissFirmwareIcMismatchCommand.Execute(null);
-                break;
-            case "firmware-number-mismatch":
-                viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null);
-                break;
             case "navigation-clear":
                 viewModel.Navigation.CancelNavigationClearCommand.Execute(null);
                 break;
             case "report":
                 viewModel.Reports.CloseReportCommand.Execute(null);
-                break;
-            case "build-completed":
-                viewModel.BuildResult.Close();
                 break;
             case "hex-insert":
                 viewModel.HexEditorWorkspace.CancelInsertBytesCommand.Execute(null);
@@ -447,11 +403,8 @@ public sealed partial class BuildOutcomeTests
             "replace-selection" => viewModel.Replace.IsReplaceSelectionModalOpen,
             "ctrlram-version" => viewModel.Replace.IsCtrlRamFirmwareVersionModalOpen,
             "workflow-context" => viewModel.WorkflowSession.IsWorkflowContextModalOpen,
-            "firmware-ic-mismatch" => viewModel.WorkflowSession.IsFirmwareIcMismatchModalOpen,
-            "firmware-number-mismatch" => viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen,
             "navigation-clear" => viewModel.Navigation.IsNavigationClearConfirmationOpen,
             "report" => viewModel.Reports.IsReportModalOpen,
-            "build-completed" => viewModel.BuildResult.IsOpen,
             "hex-insert" => viewModel.HexEditorWorkspace.IsInsertBytesPromptOpen,
             "hex-save" => viewModel.HexEditorWorkspace.IsSaveConfirmationOpen,
             _ => throw new ArgumentOutOfRangeException(nameof(surface), surface, "Unknown blocking surface."),
@@ -472,9 +425,9 @@ public sealed partial class BuildOutcomeTests
         Assert.False(string.IsNullOrWhiteSpace(viewModel.Reports.ReportToastText));
     }
 
-    /// <summary>A successful Build-output reveal closes the confirmation after forwarding the exact path.</summary>
+    /// <summary>A successful rail reveal forwards the exact path and retains it for later use.</summary>
     [Fact]
-    public void BuildCompletedRevealSuccessClosesModal()
+    public void BuildCompletedRevealSuccessRetainsLatestOutput()
     {
         const string outputPath = @"C:\output\generated.bin";
         var reveal = new RecordingFileRevealService(result: true);
@@ -484,25 +437,8 @@ public sealed partial class BuildOutcomeTests
         viewModel.BuildResult.RevealOutputCommand.Execute(null);
 
         Assert.Equal([outputPath], reveal.Paths);
-        Assert.False(viewModel.BuildResult.IsOpen);
-        Assert.Equal(string.Empty, viewModel.BuildResult.OutputPath);
-    }
-
-    /// <summary>A failed Build-output reveal keeps the confirmation open with its specific inline error.</summary>
-    [Fact]
-    public void BuildCompletedRevealFailureKeepsModalOpen()
-    {
-        const string outputPath = @"C:\output\generated.bin";
-        var reveal = new RecordingFileRevealService(result: false);
-        MainWindowViewModel viewModel = CreateFileRevealViewModel(reveal);
-        Assert.True(viewModel.TryShowBuildCompleted(CreateRunResult(succeeded: true, outputPath), build: true));
-
-        viewModel.BuildResult.RevealOutputCommand.Execute(null);
-
-        Assert.Equal([outputPath], reveal.Paths);
-        Assert.True(viewModel.BuildResult.IsOpen);
-        Assert.True(viewModel.BuildResult.HasOpenFolderError);
-        Assert.Equal(viewModel.Text.BuildCompletedOpenFolderError, viewModel.BuildResult.OpenFolderError);
+        Assert.Equal(outputPath, viewModel.BuildResult.LatestCommittedOutputPath);
+        Assert.True(HasCompletionToast(viewModel));
     }
 
     private MainWindowViewModel CreateFileRevealViewModel(IFileRevealService fileRevealService)
@@ -518,7 +454,7 @@ public sealed partial class BuildOutcomeTests
         return PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
     }
 
-    private static CompositionRunResult CreateRunResult(
+    internal static CompositionRunResult CreateRunResult(
         bool succeeded,
         string? outputPath,
         IReadOnlyList<CompositionIssue>? issues = null)

@@ -18,13 +18,13 @@ public static partial class MemoryLayoutProjector
         public ContentSourceProjection(
             CompiledComposition composition,
             Dictionary<string, string> slotsBySpace,
-            Dictionary<string, AuthoringSlotState> statesById)
+            Dictionary<string, AuthoringSlotState> statesById, bool declarationsOnly = false)
         {
             _plan = composition.Plan;
             _abMerge = composition.V2Details.ExperienceId == ExperienceIds.AbMerge &&
-                composition.V2Details.Provenance.Context is MapBoundV2CompilationContext;
-            _canonicalRegions = composition.V2Details.Provenance.Context is MapBoundV2CompilationContext map
-                ? map.ResolvedMap.ImageMap.Regions
+                composition.V2Details.Provenance.Context is IPhysicalCompilationContext;
+            _canonicalRegions = composition.V2Details.Provenance.Context is IPhysicalCompilationContext map
+                ? map.Geometry.Regions
                 : [];
             StringComparer pathComparer = OperatingSystem.IsWindows()
                 ? StringComparer.OrdinalIgnoreCase
@@ -32,6 +32,11 @@ public static partial class MemoryLayoutProjector
             var identities = new Dictionary<string, Dictionary<FileStamp, string>>(pathComparer);
             foreach ((string spaceId, string slotId) in slotsBySpace.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
             {
+                if (declarationsOnly)
+                {
+                    _inputs.Add(spaceId, new MemoryLayoutContentSource(spaceId, slotId, slotId));
+                    continue;
+                }
                 AuthoringSlotState state = statesById[slotId];
                 if (!IsAdmitted(state) || state.SelectedPath is null || state.FileStamp is not { } stamp)
                 {
@@ -53,34 +58,71 @@ public static partial class MemoryLayoutProjector
 
                 _inputs.Add(spaceId, new MemoryLayoutContentSource(spaceId, slotId, identity));
             }
-            if (composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext banks &&
+            if (composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } banks } &&
                 _inputs.TryGetValue(banks.Reference.ArtifactId, out MemoryLayoutContentSource? reference))
             {
                 foreach (CompiledReferenceBank bank in banks.Banks)
                 {
-                    _inputs.Add(bank.Reference.ArtifactId, reference);
+                    _inputs.Add(bank.Reference.ArtifactId, declarationsOnly
+                        ? new MemoryLayoutContentSource(bank.Reference.ArtifactId, reference.SourceSlotId, reference.ArtifactIdentity) : reference);
                 }
             }
         }
 
+        public IReadOnlyDictionary<string, MemoryLayoutContentSource> Inputs => _inputs;
+
         public MemoryLayoutContentSource? Initial(ByteRange range)
         {
-            return Resolve(_plan.OutputSpaceId, range, 0, allowRoundTrip: false);
+            return Resolve(_plan.OutputSpaceId, range, 0, allowRoundTrip: false)?.Source;
         }
 
         public MemoryLayoutContentSource? After(ByteRange range)
         {
             return Resolve(_plan.OutputSpaceId, range, _plan.OrderedOperations.Count,
                 allowRoundTrip: _abMerge && _canonicalRegions.Any(region =>
-                    region.Kind == FirmwareRegionKind.Code && region.Range.Contains(range)));
+                    region.Kind == FirmwareRegionKind.Code && region.Range.Contains(range)))?.Source;
         }
 
-        private MemoryLayoutContentSource? Resolve(
-            string spaceId, ByteRange range, int before, bool allowRoundTrip)
+        public System.Collections.ObjectModel.ReadOnlyCollection<ByteRange> FindOutputLocations(
+            string sourceSpaceId, ByteRange sourceRange, IReadOnlyList<MemoryLayoutSegment> segments,
+            int operationCount, bool sourcePosition = false)
+        {
+            List<ByteRange> locations = [];
+            if (sourcePosition)
+            {
+                locations.AddRange(_plan.OrderedOperations.Where(operation => operation.TargetSpaceId == _plan.OutputSpaceId)
+                    .SelectMany(static operation => operation.ExclusiveMergeSlots)
+                    .Where(slot => slot.SourceSpaceId == sourceSpaceId && slot.SourceWindow.Contains(sourceRange))
+                    .Select(slot => new ByteRange(checked(slot.DestinationRange.Start + sourceRange.Start - slot.SourceWindow.Start), sourceRange.Length)));
+            }
+            foreach (MemoryLayoutSegment segment in segments)
+            {
+                ResolvedContentSlice? slice = Resolve(_plan.OutputSpaceId, segment.Range, operationCount,
+                    allowRoundTrip: _abMerge && segment.CanonicalRegion?.Kind == FirmwareRegionKind.Code);
+                if (slice is null || slice.Source.SourceSpaceId != sourceSpaceId || !slice.Range.Contains(sourceRange))
+                {
+                    continue;
+                }
+
+                var outputRange = new ByteRange(
+                    checked(segment.Range.Start + sourceRange.Start - slice.Range.Start), sourceRange.Length);
+                ResolvedContentSlice? exact = Resolve(_plan.OutputSpaceId, outputRange, operationCount,
+                    allowRoundTrip: false, traceKind: sourcePosition ? ContentTraceKind.Provenance : ContentTraceKind.ExactLocation);
+                if (exact is not null && exact.Source.SourceSpaceId == sourceSpaceId && exact.Range == sourceRange)
+                {
+                    locations.Add(outputRange);
+                }
+            }
+            return Array.AsReadOnly(locations.Distinct().OrderBy(static range => range.Start).ToArray());
+        }
+
+        private ResolvedContentSlice? Resolve(
+            string spaceId, ByteRange range, int before, bool allowRoundTrip,
+            ContentTraceKind traceKind = ContentTraceKind.Provenance)
         {
             if (_inputs.TryGetValue(spaceId, out MemoryLayoutContentSource? input))
             {
-                return input;
+                return new ResolvedContentSlice(input, range);
             }
 
             int writerIndex = LastWriter(spaceId, range, before);
@@ -89,15 +131,28 @@ public static partial class MemoryLayoutProjector
                 ImageInitialization? initialization = _plan.Initializations.FirstOrDefault(
                     candidate => candidate.TargetSpaceId == spaceId);
                 return initialization?.ReferenceSpaceId is { } reference && _inputs.TryGetValue(reference, out input)
-                    ? input
+                    ? new ResolvedContentSlice(input, range)
                     : null;
             }
 
             CompositionOperation writer = _plan.OrderedOperations[writerIndex];
+            if (writer.Kind == CompositionOperationKind.ExclusiveMerge)
+            {
+                ExclusiveMergeSlot[] sources = [.. writer.ExclusiveMergeSlots
+                    .Where(slot => _inputs.ContainsKey(slot.SourceSpaceId) && slot.DestinationRange.Overlaps(range))];
+                // Multiple known contributors retain their declarations; none is a winner.
+                return sources.Length == 1 && sources[0].DestinationRange.Contains(range)
+                    ? Resolve(sources[0].SourceSpaceId,
+                        new ByteRange(checked(sources[0].SourceWindow.Start + range.Start - sources[0].DestinationRange.Start), range.Length),
+                        writerIndex, allowRoundTrip: false, traceKind)
+                    : null;
+            }
             if (writer.Kind is CompositionOperationKind.RunExternalProcessor or
                 CompositionOperationKind.PatchScalar or CompositionOperationKind.TransformScalar)
             {
-                return Resolve(spaceId, range, writerIndex, allowRoundTrip);
+                return traceKind == ContentTraceKind.ExactLocation
+                    ? null
+                    : Resolve(spaceId, range, writerIndex, allowRoundTrip, traceKind);
             }
 
             if (!OperationWritesRange(writer, range))
@@ -114,14 +169,15 @@ public static partial class MemoryLayoutProjector
             }
 
             var sourceSlice = new ByteRange(checked(sourceRange.Start + range.Start - writer.TargetRange.Start), range.Length);
-            MemoryLayoutContentSource? source = Resolve(sourceSpace, sourceSlice, writerIndex, allowRoundTrip: false);
+            ResolvedContentSlice? source = Resolve(sourceSpace, sourceSlice, writerIndex, allowRoundTrip: false,
+                traceKind: traceKind);
             return source ?? (allowRoundTrip && spaceId == _plan.OutputSpaceId &&
                 writer.Kind == CompositionOperationKind.CopyRange
                     ? RoundTripOwner(writerIndex, range, sourceSlice)
                     : null);
         }
 
-        private MemoryLayoutContentSource? RoundTripOwner(int importIndex, ByteRange outputSlice, ByteRange workSlice)
+        private ResolvedContentSlice? RoundTripOwner(int importIndex, ByteRange outputSlice, ByteRange workSlice)
         {
             CompositionOperation import = _plan.OrderedOperations[importIndex];
             string workSpace = import.SourceSpaceId!;
@@ -185,6 +241,14 @@ public static partial class MemoryLayoutProjector
             }
 
             return -1;
+        }
+
+        private sealed record ResolvedContentSlice(MemoryLayoutContentSource Source, ByteRange Range);
+
+        private enum ContentTraceKind
+        {
+            Provenance,
+            ExactLocation,
         }
     }
 }

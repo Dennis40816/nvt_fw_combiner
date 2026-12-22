@@ -10,6 +10,11 @@ import xml.etree.ElementTree as element_tree
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterable
 
+if __package__:
+    from .nuget_paths import resolve_nuget_packages_root
+else:
+    from nuget_paths import resolve_nuget_packages_root
+
 APPROVED_SDK_ANALYZER_PATHS = frozenset(
     path.casefold()
     for path in (
@@ -62,31 +67,6 @@ APPROVED_PACKAGE_ANALYZERS = frozenset(
             "Humanizer.Core",
             "3.0.1",
             "analyzers/dotnet/roslyn3.8/cs/Humanizer.Analyzers.dll",
-        ),
-        (
-            "Microsoft.CodeAnalysis.BannedApiAnalyzers",
-            "3.3.4",
-            "analyzers/dotnet/cs/Microsoft.CodeAnalysis.BannedApiAnalyzers.dll",
-        ),
-        (
-            "Microsoft.CodeAnalysis.BannedApiAnalyzers",
-            "3.3.4",
-            "analyzers/dotnet/cs/Microsoft.CodeAnalysis.CSharp.BannedApiAnalyzers.dll",
-        ),
-        (
-            "Microsoft.VisualStudio.Threading.Analyzers",
-            "17.14.15",
-            "analyzers/cs/Microsoft.VisualStudio.Threading.Analyzers.CSharp.dll",
-        ),
-        (
-            "Microsoft.VisualStudio.Threading.Analyzers",
-            "17.14.15",
-            "analyzers/cs/Microsoft.VisualStudio.Threading.Analyzers.CodeFixes.dll",
-        ),
-        (
-            "Microsoft.VisualStudio.Threading.Analyzers",
-            "17.14.15",
-            "analyzers/cs/Microsoft.VisualStudio.Threading.Analyzers.dll",
         ),
     )
 )
@@ -461,11 +441,15 @@ def is_approved_package_analyzer(
     ):
         return False
     try:
-        resolved_repository_root = repository_root.resolve(strict=True)
+        packages_root = resolve_nuget_packages_root(repository_root)
+        # Resolve ancestors without trusting a link at the selected cache root.
+        resolved_packages_root = (
+            packages_root.parent.resolve(strict=True) / packages_root.name
+        )
         package_root = (
-            repository_root / ".packages" / package_id.casefold() / package_version
+            packages_root / package_id.casefold() / package_version
         ).resolve(strict=True)
-        package_root.relative_to(resolved_repository_root)
+        package_root.relative_to(resolved_packages_root)
         analyzer_path = Path(full_path).resolve(strict=True)
         relative_path = analyzer_path.relative_to(package_root).as_posix().casefold()
     except (OSError, RuntimeError, ValueError):

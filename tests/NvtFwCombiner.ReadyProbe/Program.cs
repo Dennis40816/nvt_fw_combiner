@@ -3,8 +3,16 @@ using System.IO.Pipes;
 using System.Text;
 using System.Globalization;
 using Microsoft.Win32.SafeHandles;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
+using VersionManagerState = Nvt.Core.Launcher.Activation.VersionManagerState;
+using VersionManagerStateLoadResult = Nvt.Core.Launcher.Activation.VersionManagerStateLoadResult;
+using ManagedVersionSeedPolicy = Nvt.Core.Launcher.Coordination.ManagedVersionSeedPolicy;
+using IInheritedManagedProcessLifetimeCapture = Nvt.Core.Launcher.Transport.IInheritedManagedProcessLifetimeCapture;
+using ImmutableBootstrapExitCodeCodec = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitCodeCodec;
+using ImmutableBootstrapExitIssue = Nvt.Core.Launcher.Transport.ImmutableBootstrapExitIssue;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedProcessLifetimeKind = Nvt.Core.Launcher.Coordination.ManagedProcessLifetimeKind;
 
 const string handleKey = "NVT_FW_COMBINER_READY_PIPE_HANDLE";
 const string versionKey = "NVT_FW_COMBINER_EXPECTED_VERSION";
@@ -16,6 +24,13 @@ const string bootstrapIdentityKey = "NVT_FW_COMBINER_ROOT_BOOTSTRAP_IDENTITY";
 const string identityMarkerKey = "NVT_READY_PROBE_IDENTITY_MARKER";
 const string bootstrapAdmissionKey = "NVT_FW_COMBINER_BOOTSTRAP_ADMISSION_PIPE_HANDLE";
 string behavior = Environment.GetEnvironmentVariable(behaviorKey) ?? "ready";
+if (string.Equals(behavior, "xunit-assembly-info-output", StringComparison.Ordinal))
+{
+    // Writes through the installed XunitAssemblyInfoOutputGuard and exits without flushing Console.Out.
+    Console.Out.Write(Environment.GetEnvironmentVariable("NVT_READY_PROBE_STANDARD_OUTPUT") ??
+        throw new InvalidOperationException("Missing standard output text."));
+    return 0;
+}
 if (string.Equals(behavior, "probe-ambient-pipe", StringComparison.Ordinal))
 {
     string marker = Environment.GetEnvironmentVariable("NVT_READY_PROBE_HANDLE_MARKER") ??
@@ -81,6 +96,7 @@ bool isBootstrap = string.Equals(
     ManagedProcessLifetimeKind.Bootstrap.ToString(),
     StringComparison.Ordinal);
 bool quietBootstrap = isBootstrap && string.Equals(behavior, "ready", StringComparison.Ordinal);
+bool setupBootstrap = isBootstrap && behavior == "setup-ready";
 string? statePath = null;
 for (int index = 0; index < args.Length; index++)
 {
@@ -89,7 +105,7 @@ for (int index = 0; index < args.Length; index++)
         statePath = Path.GetFullPath(args[++index]);
     }
 }
-if (quietBootstrap || string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
+if (quietBootstrap || setupBootstrap || string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
 {
     string? startContext = Environment.GetEnvironmentVariable(
         "NVT_FW_COMBINER_BOOTSTRAP_START_CONTEXT");
@@ -147,7 +163,7 @@ if (string.Equals(behavior, "identity-context-child", StringComparison.Ordinal))
     string? before = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     ManagedImmutableBootstrapIdentity? authority =
         lifetime.Outcome == InheritedManagedProcessLifetimeOutcome.Captured
-            ? InheritedManagedBootstrapIdentityContext.CaptureAndClear()
+            ? InheritedManagedProcessLifetime.CaptureBootstrapIdentity()
             : null;
     string? after = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     await File.WriteAllLinesAsync(
@@ -212,7 +228,7 @@ if (string.Equals(behavior, "launcher-identity-observation", StringComparison.Or
         throw new InvalidOperationException("Missing identity marker.");
     string? before = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     ManagedImmutableBootstrapIdentity? authority =
-        InheritedManagedBootstrapIdentityContext.CaptureAndClear();
+        InheritedManagedProcessLifetime.CaptureBootstrapIdentity();
     string? after = Environment.GetEnvironmentVariable(bootstrapIdentityKey);
     await File.WriteAllLinesAsync(
         marker,
@@ -225,14 +241,29 @@ if (string.Equals(behavior, "launcher-identity-observation", StringComparison.Or
             authority?.Sha256 ?? "<null>",
         ]);
 }
-if (string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
+if (setupBootstrap)
+{
+    // Stand in for the external Bootstrap at the Setup boundary. Only the host can finish the transaction.
+    LauncherBootstrapLaunchOptions options = LauncherBootstrapLaunchOptions.Parse(args, AppContext.BaseDirectory);
+    string seedPath = Path.Combine(options.ManagedRoot, FileSystemManagedFirstInstallationRootMaterializer.SeedFileName);
+    VersionManagerStateLoadResult loaded = await new JsonVersionManagerStateStore(seedPath).LoadAsync(CancellationToken.None);
+    if (loaded.State is not { } seed || !ManagedVersionSeedPolicy.IsCanonicalFirstRunSeed(seed))
+    {
+        return ImmutableBootstrapExitCodeCodec.EncodeFailure(ImmutableBootstrapExitIssue.InvalidState);
+    }
+    VersionManagerState installed = VersionManagerState.Create(
+        null, seed.ActiveVersion, seed.LastKnownGoodVersion, seed.Admissions,
+        null, null, false, managedRootIdentity: options.ManagedRoot);
+    await new JsonVersionManagerStateStore(options.StatePath).SaveAsync(installed, CancellationToken.None);
+}
+if (setupBootstrap || string.Equals(behavior, "bootstrap-identity-chain-root", StringComparison.Ordinal))
 {
     string admissionHandle = Environment.GetEnvironmentVariable(bootstrapAdmissionKey) ??
         throw new InvalidOperationException("Missing Bootstrap admission pipe.");
     await using var admissionPipe = new AnonymousPipeClientStream(PipeDirection.Out, admissionHandle);
     await admissionPipe.WriteAsync("ADMITTED\n"u8.ToArray());
     await admissionPipe.FlushAsync();
-    return 0;
+    return ImmutableBootstrapExitCodeCodec.Ready;
 }
 string? argumentsPath = Environment.GetEnvironmentVariable("NVT_READY_PROBE_ARGS_PATH");
 if (!string.IsNullOrWhiteSpace(argumentsPath))

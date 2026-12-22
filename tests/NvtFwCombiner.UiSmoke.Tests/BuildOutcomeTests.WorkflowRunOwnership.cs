@@ -1,12 +1,12 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia;
 using Avalonia.Headless.XUnit;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Transport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -80,7 +80,7 @@ public sealed partial class BuildOutcomeTests
 
         Assert.Same(before, context.Owner.LastRunResult);
         Assert.True(File.Exists(output));
-        GoldenAssert.AssertEqualsGolden(new byte[] { 0x13, 0x37 }, GoldenFileIo.ReadAllBytes(output), "firmware image");
+        Assert.Equal(new byte[] { 0x13, 0x37 }, File.ReadAllBytes(output));
     }
 
     /// <summary>Revocation suppresses a late committed receipt while completing run bookkeeping.</summary>
@@ -109,7 +109,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Same(before, context.Owner.LastRunResult);
         Assert.Null(context.Owner.ActiveAttemptId);
         Assert.False(shell.RunSession.IsRunInProgress);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
     }
 
     /// <summary>A reopened window receives idle binding notifications when its revoked run finally settles.</summary>
@@ -201,7 +201,7 @@ public sealed partial class BuildOutcomeTests
         Assert.Contains(nameof(CompositionRunPresentationViewModel.DisplayedDeviceIc), notifications);
         Assert.Same(before, context.Owner.LastRunResult);
         Assert.Null(context.Owner.ActiveAttemptId);
-        Assert.False(shell.BuildResult.IsOpen);
+        Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
     }
 
     private sealed class RunRecoveryHandoff : IStableLauncherHandoff
@@ -338,9 +338,9 @@ public sealed partial class BuildOutcomeTests
             Assert.Same(context, context.Owner.CompletedContext);
             Assert.Equal(outcome == "success", context.Owner.LastRunResult.Succeeded);
             Assert.Equal(outcome != "refusal", shell.Reports.HasLoadedReport);
-            Assert.Equal(outcome == "success", shell.BuildResult.IsOpen);
+            Assert.Equal(outcome == "success", BuildOutcomeTests.HasCompletionToast(shell));
             Assert.False(shell.RunSession.IsRunInProgress);
-            shell.BuildResult.Close();
+            shell.Reports.DismissReportToastCommand.Execute(null);
             shell.Reports.CloseReportCommand.Execute(null);
             shell.ShowMergeCommand.Execute(null);
             Assert.Same(context.Owner.LastRunResult, shell.RunSession.LastRunResult);
@@ -471,9 +471,9 @@ public sealed partial class BuildOutcomeTests
             Assert.Equal(shell.Text.InitialRunTitle, owner.LastRunResult.Title));
     }
 
-    /// <summary>Readiness and asynchronous diagnostic previews retain an explicit hidden-mode owner.</summary>
+    /// <summary>Readiness retains the captured hidden-mode owner.</summary>
     [Fact]
-    public async Task WorkflowRunReadinessAndDiagnosticUseCapturedOwner()
+    public void WorkflowRunReadinessUsesCapturedOwner()
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.ShowMergeCommand.Execute(null);
@@ -487,25 +487,12 @@ public sealed partial class BuildOutcomeTests
             admission.CompilationFingerprint, admission.ResolutionToken, admission.AuthoringRevision,
             1, DateTimeOffset.UnixEpoch, []);
         CapabilityActionReadinessSnapshot readiness = CapabilityActionReadinessResolver.Resolve(admission, [], runtime, 1);
+        ShowBuildToast(shell);
         shell.RunSession.ShowActionReadiness(context, readiness, true);
+        Assert.True(shell.BuildResult.HasLatestCommittedOutput);
         Assert.Equal("Build blocked", context.Owner.LastRunResult.Title);
         Assert.Same(visible, shell.RunSession.LastRunResult);
         Assert.False(shell.Reports.HasLoadedReport);
-
-        CompositionRunReport source = CreateRunResult(false, null).Report;
-        var diagnostic = new GeneralReplaceDiagnosticPreviewSummary(null, readiness.Build.PrimaryBlocker!, []);
-        var report = new CompositionRunReport(source.RunId, source.ProfileId, source.ProfileVersion,
-            source.IcId, ExperienceIds.GeneralReplace, ExperienceIds.GeneralReplace, CompositionKind.Replace,
-            source.StartedAtUtc, source.CompletedAtUtc, [], [], [], [], source.Output, diagnosticPreview: diagnostic);
-        Task projection = shell.RunSession.ShowDiagnosticPreviewAsync(context, report);
-        shell.RunSession.ResetRunResultForContextChange(context);
-        await projection;
-        Assert.Equal("Preview blocked", context.Owner.LastRunResult.Title);
-        Assert.Equal(diagnostic.Message, context.Owner.LastRunResult.Detail);
-        Assert.Same(context, context.Owner.CompletedContext);
-        Assert.Same(visible, shell.RunSession.LastRunResult);
-        Assert.True(shell.Reports.HasLoadedReport);
-        _ = Assert.Single(shell.Reports.ReportHistoryEntries);
     }
 }
 

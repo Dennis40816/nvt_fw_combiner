@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -37,7 +37,7 @@ public sealed class FileSystemVersionManagerWriteLeaseTests
             "..",
             Path.GetFileName(statePath))));
         Assert.False(lease.HoldsStatePath(otherPath));
-        using (var disposable = new DisposableStub())
+        using (VersionManagerWriteLeaseTestSupport.LeaseHandle disposable = new())
         using (var forged = new VersionManagerWriteLeaseResult(
                    VersionManagerWriteLeaseIssue.None,
                    disposable))
@@ -113,25 +113,25 @@ public sealed class FileSystemVersionManagerWriteLeaseTests
         Assert.Equal(VersionManagerWriteLeaseIssue.Busy, contended.Issue);
     }
 
-    /// <summary>Disposing the writer handle makes the exact identity immediately available.</summary>
+    /// <summary>A startup waiter acquires the same file when the current writer releases it.</summary>
     [Fact]
-    public async Task DisposedWriterCanBeAcquiredAgain()
+    public async Task StartupWriterAcquiresFileAfterCurrentWriterReleasesIt()
     {
-        using var workspace = TempWorkspace.Create("nfc-version-lease");
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-version-lease");
         string statePath = Path.Combine(workspace.Root, "state", "version-manager.v1.json");
-        var store = new JsonVersionManagerStateStore(statePath);
+        JsonVersionManagerStateStore store = new(statePath);
+        ValueTask<VersionManagerWriteLeaseResult> waiting;
         using (VersionManagerWriteLeaseResult first = await store.TryAcquireWriteLeaseAsync(
                    TimeSpan.Zero,
                    TestContext.Current.CancellationToken))
         {
             Assert.True(first.IsAcquired);
+            waiting = store.TryAcquireWriteLeaseAsync(Timeout.InfiniteTimeSpan, TestContext.Current.CancellationToken);
+            Assert.False(waiting.IsCompleted);
         }
 
-        using VersionManagerWriteLeaseResult second = await store.TryAcquireWriteLeaseAsync(
-            TimeSpan.Zero,
-            TestContext.Current.CancellationToken);
-
-        Assert.True(second.IsAcquired);
+        using VersionManagerWriteLeaseResult second = await waiting;
+        Assert.True(second.HoldsStatePath(statePath));
     }
 
     /// <summary>A terminated Windows process abandons its file lease for restart convergence.</summary>
@@ -555,13 +555,6 @@ public sealed class FileSystemVersionManagerWriteLeaseTests
                 }
             }
             return text.ToString();
-        }
-    }
-
-    private sealed class DisposableStub : IDisposable
-    {
-        public void Dispose()
-        {
         }
     }
 }

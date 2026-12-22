@@ -12,9 +12,8 @@ internal sealed partial class MainWindowViewModel
     public ShellNavigationViewModel Navigation { get; }
 
     internal bool HasSelectedFiles =>
-        WorkflowSession.HasSelectedInputs(ShellPage.Merge) ||
-        WorkflowSession.HasSelectedInputs(ShellPage.Replace) ||
-        LoadedHexEditorWorkspace?.HasSelectedFile == true ||
+        HasPageSelectedFiles(ShellPage.Merge) || HasPageSelectedFiles(ShellPage.Replace) ||
+        HasPageSelectedFiles(ShellPage.HexEditor) ||
         Reports.HasSelectedReportFile;
 
     private bool HasPageSelectedFiles(ShellPage page)
@@ -24,40 +23,45 @@ internal sealed partial class MainWindowViewModel
             : WorkflowSession.HasSelectedInputs(page);
     }
 
-    public bool IsDeviceContextVisible => RunSession.IsRunInProgress ||
-        SelectedPage is ShellPage.Merge or ShellPage.Replace;
+    private bool IsWorkflowPageVisible => IsMergeVisible || IsReplaceVisible;
 
-    public bool IsCompositionActionRailVisible =>
-        (SelectedPage is ShellPage.Merge or ShellPage.Replace) && !IsBlockingSurfaceOpen;
+    public bool IsDeviceContextVisible => RunSession.IsRunInProgress || IsWorkflowPageVisible;
+
+    public bool IsCompositionActionRailVisible => IsWorkflowPageVisible && IsFreeOfBlockingSurface;
 
     public bool IsLatestOutputActionVisible =>
         IsCompositionActionRailVisible && BuildResult.HasLatestCommittedOutput;
 
+    private bool IsOtherBlockingSurfaceOpen => Reports.IsReportModalOpen || IsNonReportBlockingSurfaceOpen;
+
     /// <summary>Whether a normal Settings close may return focus to its launcher.</summary>
     public bool CanRestoreSettingsFocus => !IsOtherBlockingSurfaceOpen;
 
-    private bool IsBlockingSurfaceOpen =>
-        IsSettingsModalOpen || IsOtherBlockingSurfaceOpen;
-
-    private bool IsOtherBlockingSurfaceOpen => Reports.IsReportModalOpen || IsNonReportBlockingSurfaceOpen;
+    /// <summary>Whether a floating action may be used while the shell is active.</summary>
+    public bool IsFreeOfBlockingSurface => !IsSettingsModalOpen && !IsOtherBlockingSurfaceOpen;
 
     private bool IsNonReportBlockingSurfaceOpen => OutputDelivery.IsOpen ||
         Replace.IsReplaceSelectionModalOpen ||
         Replace.IsCtrlRamFirmwareVersionModalOpen ||
         WorkflowSession.IsWorkflowContextModalOpen ||
-        WorkflowSession.IsFirmwareIcMismatchModalOpen ||
-        WorkflowSession.IsFirmwareNumberMismatchModalOpen ||
         Navigation.IsNavigationClearConfirmationOpen ||
         MessageCenter.IsOpen ||
-        Merge.IsAbSameTpConflictPromptOpen ||
-        Merge.IsAbDummyDpPromptOpen ||
-        BuildResult.IsOpen ||
+        Merge.Issues.IsPageDialogOpen || Replace.Issues.Projection.IsHexDialogOpen ||
         LoadedHexEditorWorkspace?.IsInsertBytesPromptOpen == true ||
         LoadedHexEditorWorkspace?.IsSaveConfirmationOpen == true;
 
     private void MainWindowViewModel_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(IsSettingsModalOpen))
+        {
+            NotifyCompositionActionRailVisibilityChanged();
+        }
+    }
+
+    private void NotifyWorkflowPresentationChanged(string propertyName, bool modalChanged)
+    {
+        PresentationObserver.Invoke(() => OnPropertyChanged(propertyName));
+        if (modalChanged)
         {
             NotifyCompositionActionRailVisibilityChanged();
         }
@@ -71,13 +75,14 @@ internal sealed partial class MainWindowViewModel
         }
 
         Reports.IsOtherModalOpen = IsSettingsModalOpen || IsNonReportBlockingSurfaceOpen;
+        OnPropertyChanged(nameof(IsFreeOfBlockingSurface));
         OnPropertyChanged(nameof(IsCompositionActionRailVisible));
         OnPropertyChanged(nameof(IsLatestOutputActionVisible));
     }
 
     private void OpenSettings()
     {
-        if (IsBlockingSurfaceOpen)
+        if (!IsFreeOfBlockingSurface)
         {
             return;
         }

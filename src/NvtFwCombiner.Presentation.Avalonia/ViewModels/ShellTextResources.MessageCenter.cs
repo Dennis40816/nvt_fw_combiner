@@ -9,76 +9,47 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    public string MessageCenterTitle { get; private init; } = string.Empty;
-
-    public string MessageCenterTooltip { get; private init; } = string.Empty;
-
-    public string RunReportsLabel { get; private init; } = string.Empty;
-
-    public string SystemInformationLabel { get; private init; } = string.Empty;
-
-    public string RefreshDiagnosticsLabel { get; private init; } = string.Empty;
-
-    public string NoActiveDiagnosticsLabel { get; private init; } = string.Empty;
-
-    public string OpenReportHistoryLabel { get; private init; } = string.Empty;
-
-    public string DiagnosticsExportedLabel { get; private init; } = string.Empty;
-
-    public string DiagnosticsExportFailedLabel { get; private init; } = string.Empty;
-
-    public string RefreshingDiagnosticsLabel { get; private init; } = string.Empty;
-
-    public string SystemActivityTitle { get; private init; } = string.Empty;
-
-    public string SystemActivitySubtitle { get; private init; } = string.Empty;
-
-    public string ImportantActivityLabel { get; private init; } = string.Empty;
-
-    public string WarningActivityLabel { get; private init; } = string.Empty;
-
-    public string ErrorActivityLabel { get; private init; } = string.Empty;
-
-    public string ShowDebugActivityLabel { get; private init; } = string.Empty;
-
-    public string HideDebugActivityLabel { get; private init; } = string.Empty;
-
-    public string SessionActivityNotice { get; private init; } = string.Empty;
-
-    public string NoActivityLabel { get; private init; } = string.Empty;
-
-    public string ExportActivityLabel { get; private init; } = string.Empty;
+    public string MessageCenterTitle => Get(nameof(MessageCenterTitle));
+    public string MessageCenterTooltip => Get(nameof(MessageCenterTooltip));
+    public string RunReportsLabel => Get(nameof(RunReportsLabel));
+    public string SystemInformationLabel => Get(nameof(SystemInformationLabel));
+    public string RefreshDiagnosticsLabel => Get(nameof(RefreshDiagnosticsLabel));
+    public string NoActiveDiagnosticsLabel => Get(nameof(NoActiveDiagnosticsLabel));
+    public string DiagnosticsExportedLabel => Get(nameof(DiagnosticsExportedLabel));
+    public string DiagnosticsExportFailedLabel => Get(nameof(DiagnosticsExportFailedLabel));
+    public string RefreshingDiagnosticsLabel => Get(nameof(RefreshingDiagnosticsLabel));
+    public string SystemActivityTitle => Get(nameof(SystemActivityTitle));
+    public string SystemActivitySubtitle => Get(nameof(SystemActivitySubtitle));
+    public string ImportantActivityLabel => Get(nameof(ImportantActivityLabel));
+    public string WarningActivityLabel => Get("WarningsLabel");
+    public string ErrorActivityLabel => Get("ErrorsLabel");
+    public string ShowDebugActivityLabel => Get(nameof(ShowDebugActivityLabel));
+    public string HideDebugActivityLabel => Get(nameof(HideDebugActivityLabel));
+    public string NoActivityLabel => Get(nameof(NoActivityLabel));
+    public string ExportActivityLabel => Get(nameof(ExportActivityLabel));
 
     public string FormatMessageCenterAccessibleName(int activeCount)
     {
         return activeCount == 0
             ? MessageCenterTitle
-            : SelectLanguage(
-                $"{MessageCenterTitle}, {activeCount} active diagnostics",
-                $"{MessageCenterTitle}，{activeCount} 個目前診斷");
+            : Format("MessageCenterAccessibleName", MessageCenterTitle, activeCount);
     }
 
     public string FormatSystemDiagnosticAnnouncement(int activeCount)
     {
         return activeCount == 0
             ? NoActiveDiagnosticsLabel
-            : SelectLanguage(
-                $"{activeCount} active system diagnostics.",
-                $"目前有 {activeCount} 個系統診斷。");
+            : Format("SystemDiagnosticAnnouncement", activeCount);
     }
 
     public string GetCatalogStateLabel(CanonicalSupportMatrixCatalogState state)
     {
         return state switch
         {
-            CanonicalSupportMatrixCatalogState.Loading =>
-                SelectLanguage("Loading", "載入中"),
-            CanonicalSupportMatrixCatalogState.Current =>
-                SelectLanguage("Current", "目前版本"),
-            CanonicalSupportMatrixCatalogState.LastKnownGood =>
-                SelectLanguage("Last-known-good", "最後已知正常版本"),
-            CanonicalSupportMatrixCatalogState.ColdStartBlocked =>
-                SelectLanguage("Unavailable", "無法使用"),
+            CanonicalSupportMatrixCatalogState.Loading => Get("LoadingLabel"),
+            CanonicalSupportMatrixCatalogState.Current => Get("CurrentLabel"),
+            CanonicalSupportMatrixCatalogState.LastKnownGood => Get("LastKnownGoodLabel"),
+            CanonicalSupportMatrixCatalogState.ColdStartBlocked => Get("UnavailableLabel"),
             _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
         };
     }
@@ -88,27 +59,22 @@ internal sealed partial class ShellTextResources
         ArgumentNullException.ThrowIfNull(status);
         string state = status.State switch
         {
-            ExternalProcessorEnvironmentState.NotLoaded => SelectLanguage("Not loaded", "尚未載入"),
-            ExternalProcessorEnvironmentState.Loading => SelectLanguage("Loading", "載入中"),
-            ExternalProcessorEnvironmentState.Current => SelectLanguage("Current", "目前版本"),
-            ExternalProcessorEnvironmentState.LastKnownGood =>
-                SelectLanguage("Last-known-good", "最後已知正常版本"),
-            ExternalProcessorEnvironmentState.Unavailable => SelectLanguage("Unavailable", "無法使用"),
+            ExternalProcessorEnvironmentState.NotLoaded => Get("ExternalToolsNotLoaded"),
+            ExternalProcessorEnvironmentState.Loading => Get("LoadingLabel"),
+            ExternalProcessorEnvironmentState.Current => Get("CurrentLabel"),
+            ExternalProcessorEnvironmentState.LastKnownGood => Get("LastKnownGoodLabel"),
+            ExternalProcessorEnvironmentState.Unavailable => Get("UnavailableLabel"),
             _ => throw new ArgumentOutOfRangeException(nameof(status), status.State, null),
         };
-        return SelectLanguage(
-            $"{state} · {status.ManifestCount} manifests · generation {status.PublicationGeneration}",
-            $"{state} · {status.ManifestCount} 個 manifest · 第 {status.PublicationGeneration} 代");
+        return Format("ExternalEnvironmentSummary", state, status.ManifestCount, status.PublicationGeneration);
     }
 
     public string GetSystemDiagnosticCategory(SystemDiagnosticCategory category)
     {
         return category switch
         {
-            SystemDiagnosticCategory.CapabilityCatalog =>
-                SelectLanguage("Capability catalog", "Capability 目錄"),
-            SystemDiagnosticCategory.ExternalProcessorEnvironment =>
-                SelectLanguage("External tools", "外部工具"),
+            SystemDiagnosticCategory.CapabilityCatalog => Get("SystemDiagnosticCategoryCapabilityCatalog"),
+            SystemDiagnosticCategory.ExternalProcessorEnvironment => Get("ExternalToolsLabel"),
             _ => throw new ArgumentOutOfRangeException(nameof(category), category, null),
         };
     }
@@ -116,88 +82,33 @@ internal sealed partial class ShellTextResources
     public string GetSystemDiagnosticMessage(ActionableSystemDiagnostic diagnostic)
     {
         ArgumentNullException.ThrowIfNull(diagnostic);
-        return SelectLanguage(diagnostic.Message, diagnostic.Code switch
-        {
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => "未使用預建 Profile 目錄；目前使用 JSON admission。",
-            SystemDiagnosticCodes.CapabilityCatalogUnavailable => "Capability 目錄無法使用，因此已停用 Build。",
-            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => "Capability 目錄重新載入失敗；目前仍使用最後已知正常版本。",
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => "外部工具環境無法使用。",
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => "外部工具重新整理失敗；目前仍使用最後已知正常環境。",
-            _ => diagnostic.Message,
-        });
+        return FindSystemDiagnosticMessage(diagnostic) ?? diagnostic.Message;
     }
 
-    public string GetSystemDiagnosticAction(ActionableSystemDiagnostic diagnostic)
+    /// <summary>Returns localized text for a known system code, or null when only producer text is available.</summary>
+    internal string? FindSystemDiagnosticMessage(ActionableSystemDiagnostic diagnostic)
+    {
+        return diagnostic.Code switch
+        {
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable => Get("DiagnosticCapabilityCatalogUnavailable"),
+            SystemDiagnosticCodes.PrebuiltCatalogUnused => Get("DiagnosticPrebuiltCatalogUnused"),
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => Get("DiagnosticCapabilityCatalogLastKnownGood"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => Get("DiagnosticExternalProcessorEnvironmentUnavailable"),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => Get("DiagnosticExternalProcessorEnvironmentLastKnownGood"),
+            _ => null,
+        };
+    }
+
+    public static string GetSystemDiagnosticAction(ActionableSystemDiagnostic diagnostic)
     {
         ArgumentNullException.ThrowIfNull(diagnostic);
-        return SelectLanguage(diagnostic.Action, diagnostic.Code switch
+        return diagnostic.Code switch
         {
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => "請修復或重新安裝套件，然後重新啟動應用程式。",
-            SystemDiagnosticCodes.CapabilityCatalogUnavailable => "請修正目錄來源後重新載入。",
-            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => "請檢查目錄來源後重新載入。",
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable or
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => "請檢查外部工具 manifest 後重新整理。",
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable or SystemDiagnosticCodes.PrebuiltCatalogUnused or
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood or SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable or
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => string.Empty,
             _ => diagnostic.Action,
-        });
-    }
-
-    public string FormatCapabilityActionBlocker(CapabilityActionBlocker blocker)
-    {
-        ArgumentNullException.ThrowIfNull(blocker);
-        string message = blocker.Code switch
-        {
-            "AB_FORMAT_CONFIGURATION_INVALID" => SelectLanguage(
-                "Event Buffer Format configuration is invalid or unreadable.",
-                "Event Buffer Format 設定無效或無法讀取。"),
-            CapabilityActionReadinessIssueCodes.AuthoringUnavailable => SelectLanguage(
-                blocker.Message,
-                $"路由 {blocker.SubjectId} 不允許 authoring。"),
-            CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted => SelectLanguage(
-                blocker.Message,
-                $"編譯後的路由 {blocker.SubjectId} 尚未允許執行。"),
-            CapabilityActionReadinessIssueCodes.PostbuildStageAuthorityMissing => SelectLanguage(
-                blocker.Message,
-                $"{blocker.SubjectId} 缺少必要的 postbuild stage 權限。"),
-            CapabilityActionReadinessIssueCodes.InputPending => SelectLanguage(
-                blocker.Message,
-                $"必要輸入 {blocker.SubjectId} 尚未選擇。"),
-            CapabilityActionReadinessIssueCodes.InputBlocked => SelectLanguage(
-                blocker.Message,
-                $"輸入 {blocker.SubjectId} 未通過檢查。"),
-            CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale => SelectLanguage(
-                blocker.Message,
-                "目前的 runtime dependency 狀態尚未重新整理。"),
-            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked => SelectLanguage(
-                blocker.Message,
-                $"必要的 runtime dependency {blocker.SubjectId} 無法使用。"),
-            _ => blocker.Message,
         };
-        string action = blocker.NextAction switch
-        {
-            CapabilityReadinessNextAction.SelectAvailableRoute => SelectLanguage(
-                "Select an available route.",
-                "請選擇可用路由。"),
-            CapabilityReadinessNextAction.LoadRequiredInput => SelectLanguage(
-                "Load the required input.",
-                "請載入必要輸入。"),
-            CapabilityReadinessNextAction.CorrectInput => SelectLanguage(
-                "Correct or replace the input.",
-                "請修正或更換輸入。"),
-            CapabilityReadinessNextAction.ReviewConfiguration => SelectLanguage(
-                "Open Settings > Config > Event Buffer Format, correct and save the settings, or reload the repaired file.",
-                "請開啟設定 > Config > Event Buffer Format，修正並儲存設定，或重新載入已修復的檔案。"),
-            CapabilityReadinessNextAction.ReviewCompilation => SelectLanguage(
-                "Review the compiled route.",
-                "請檢查編譯後的路由。"),
-            CapabilityReadinessNextAction.RefreshRuntimeDependencies => SelectLanguage(
-                "Refresh runtime dependencies.",
-                "請重新整理 runtime dependencies。"),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(blocker),
-                blocker.NextAction,
-                null),
-        };
-        return $"{message} {action}";
     }
 }
 

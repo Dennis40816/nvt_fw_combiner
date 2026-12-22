@@ -11,7 +11,7 @@ internal sealed partial class MainWindowViewModel
         long milliseconds = checked((long)Math.Round(elapsed.TotalMilliseconds));
         RecordSystemActivity(new SystemActivityDraft(
             SystemActivityCodes.StartupReady,
-            SystemActivityImportance.Important,
+            SystemActivityImportance.Debug,
             SystemActivityCategory.Session,
             SystemActivitySeverity.Success,
             milliseconds.ToString(CultureInfo.InvariantCulture),

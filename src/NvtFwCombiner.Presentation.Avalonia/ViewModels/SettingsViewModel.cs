@@ -1,31 +1,12 @@
+using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Application.VersionManagement;
-using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
-
-internal enum SettingsSection
-{
-    Overview,
-    Preferences,
-    EventBufferFormat,
-    Toolchain,
-    Version,
-    SupportMatrix,
-}
-
-internal sealed partial class SettingChoiceViewModel(string value, string label) : ObservableObject
-{
-    public string Value { get; } = value;
-
-    [ObservableProperty]
-    public partial string Label { get; internal set; } = label;
-}
 
 internal sealed partial class SettingsViewModel : ObservableObject
 {
@@ -101,7 +82,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         Func<ShellTextResources> textProvider,
         IVersionManagementExperience? versionManagement = null,
         Func<CancellationToken, Task<IEventBufferFormatConfigurationSession>>? eventBufferFormatConfigurationSessionFactory = null,
-        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null)
+        Func<CancellationToken, Task<IToolchainRuntimeConfigurationSession>>? toolchainRuntimeConfigurationSessionFactory = null,
+        PresentationHostServices? hostServices = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(appVersion);
         _appVersion = appVersion;
@@ -110,6 +92,10 @@ internal sealed partial class SettingsViewModel : ObservableObject
         _eventBufferFormatConfigurationSessionFactory = eventBufferFormatConfigurationSessionFactory;
         _toolchainSessionFactory = toolchainRuntimeConfigurationSessionFactory;
         SupportMatrix = new SupportMatrixPresentationViewModel(supportMatrixQuery);
+        Scripts = hostServices?.UserScriptCatalog is not { } userScripts ? null
+            : new ScriptSettingsViewModel(userScripts, textProvider,
+                section => SelectedSection = section != SettingsSection.Scripts || IsInterpretersSelected
+                    ? section : SelectedSection, hostServices.UserScriptInterpreterSettings);
     }
 
     public ObservableCollection<SettingSummaryViewModel> OverviewRows { get; } = [];
@@ -118,27 +104,29 @@ internal sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<SettingChoiceViewModel> ThemeChoices { get; } =
     [
-        new("System", "System"),
-        new("Light", "Light"),
-        new("Dark", "Dark"),
+        new("System", ShellTextResources.Neutral.SystemThemeChoiceLabel),
+        new("Light", ShellTextResources.Neutral.LightThemeChoiceLabel),
+        new("Dark", ShellTextResources.Neutral.DarkThemeChoiceLabel),
     ];
 
     public IReadOnlyList<SettingChoiceViewModel> LanguageChoices { get; } =
     [
-        new("English", "English"),
-        new("Traditional Chinese", "Traditional Chinese"),
+        new("English", ShellTextResources.Neutral.EnglishLanguageChoiceLabel),
+        new("Traditional Chinese", ShellTextResources.Neutral.ChineseTraditionalLanguageChoiceLabel),
     ];
 
     /// <summary>Focused immutable Support Matrix disclosure.</summary>
     public SupportMatrixPresentationViewModel SupportMatrix { get; }
+    public ScriptSettingsViewModel? Scripts { get; }
+    public bool HasScripts => Scripts is not null;
+    public bool IsScriptsSelected => SelectedSection == SettingsSection.Scripts;
+    public bool IsInterpretersSelected => SelectedSection == SettingsSection.Interpreters;
+    public bool IsScriptSectionSelected => HasScripts && (IsScriptsSelected || IsInterpretersSelected);
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsOverviewSelected))]
-    [NotifyPropertyChangedFor(nameof(IsPreferencesSelected))]
-    [NotifyPropertyChangedFor(nameof(IsVersionSelected))]
-    [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected))]
-    [NotifyPropertyChangedFor(nameof(IsToolchainSelected))]
-    [NotifyPropertyChangedFor(nameof(IsConfigSelected))]
+    [NotifyPropertyChangedFor(nameof(IsOverviewSelected), nameof(IsPreferencesSelected), nameof(IsVersionSelected))]
+    [NotifyPropertyChangedFor(nameof(IsEventBufferFormatSelected), nameof(IsToolchainSelected), nameof(IsConfigSelected))]
+    [NotifyPropertyChangedFor(nameof(IsScriptsSelected), nameof(IsInterpretersSelected), nameof(IsScriptSectionSelected))]
     [NotifyPropertyChangedFor(nameof(IsSupportMatrixOpen))]
     public partial SettingsSection SelectedSection { get; private set; }
 
@@ -161,94 +149,48 @@ internal sealed partial class SettingsViewModel : ObservableObject
         RefreshVersionLabels();
         RefreshEventBufferFormatLabels();
         RefreshToolchainLabels();
+        Scripts?.RefreshText();
         SupportMatrix.Refresh(text);
-        bool chinese = text.Language == ShellLanguage.ChineseTraditional;
-        SupportMatrixRowViewModel[] authoringAvailableRows =
-        [
-            .. SupportMatrix.Rows.Where(static row => row.IsAuthoringAvailable),
-        ];
-        int catalogIcCount = authoringAvailableRows
-            .Select(static row => row.IcId)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
-        bool hasPublication = SupportMatrix.CatalogState is
-            CanonicalSupportMatrixCatalogState.Current or
+        CapabilityCatalogSummary? summary = SupportMatrix.AuthoringSummary;
+        bool published = SupportMatrix.CatalogState is CanonicalSupportMatrixCatalogState.Current or
             CanonicalSupportMatrixCatalogState.LastKnownGood;
-        string pendingValue = SupportMatrix.CatalogState ==
-            CanonicalSupportMatrixCatalogState.Loading
-                ? chinese ? "載入中…" : "Loading…"
-                : text.NotAvailableLabel;
-        string pendingStatus = SupportMatrix.CatalogState ==
-            CanonicalSupportMatrixCatalogState.Loading
-                ? chinese ? "載入中" : "Loading"
-                : chinese ? "無法使用" : "Unavailable";
-        string CatalogValue(int value, string unit = "")
+        bool loading = SupportMatrix.CatalogState == CanonicalSupportMatrixCatalogState.Loading;
+        string pendingValue = loading ? text.Get("SettingsLoading") : text.NotAvailableLabel;
+        string pendingStatus = loading ? text.SupportMatrixCatalogStateValue(SupportMatrix.CatalogState)
+            : text.Get("UnavailableLabel");
+
+        string CatalogStatus(string status)
         {
-            return hasPublication ? $"{value}{unit}" : pendingValue;
+            return published ? status : pendingStatus;
         }
 
-        string CatalogStatus(string availableStatus)
+        string CatalogIcValue(int count)
         {
-            return hasPublication ? availableStatus : pendingStatus;
-        }
-
-        string CatalogIcValue(int value)
-        {
-            return hasPublication
-                ? chinese ? $"{value} 個 IC" : $"{value} {(value == 1 ? "IC" : "ICs")}"
+            return published
+                ? text.Format(count == 1 ? "SettingsIcCountSingle" : "SettingsIcCount", count)
                 : pendingValue;
         }
 
-        ReplaceRows(
-            OverviewRows,
-            [
-                new SettingSummaryViewModel(
-                    chinese ? "應用程式版本" : "App version",
-                    _appVersion,
-                    chinese ? "目前安裝套件的應用程式版本。" : "Application version in the installed package.",
-                    chinese ? "目前版本" : "Current"),
-                new SettingSummaryViewModel(
-                    chinese ? "IC 目錄" : "IC catalog",
-                    CatalogValue(catalogIcCount),
-                    chinese
-                        ? "至少有一條可編輯路徑的 IC；每個工作流程仍分開判定。"
-                        : "ICs with at least one authoring-available route; workflows remain independent.",
-                    CatalogStatus(chinese ? "目錄" : "Catalog")),
-                new SettingSummaryViewModel(
-                    "Standard Merge",
-                    CatalogIcValue(CountAvailableIcs(
-                        authoringAvailableRows,
-                        ExperienceIds.StandardMerge)),
-                    chinese
-                        ? "至少有一條 Standard Merge 路徑可出現在一般編輯選擇器中的 IC。"
-                        : "ICs with at least one Standard Merge route available to ordinary authoring selectors.",
-                    CatalogStatus(chinese ? "可編輯" : "Authoring available")),
-            ]);
-
-        ReplaceRows(
-            CapabilityRows,
-            [
-                new SettingSummaryViewModel(
-                    chinese ? "CtrlRAM Replace 可用的 IC" : "CtrlRAM Replace available ICs",
-                    CatalogIcValue(CountAvailableIcs(
-                        authoringAvailableRows,
-                        ExperienceIds.CtrlRamReplace)),
-                    chinese
-                        ? "可出現在一般編輯選擇器中；執行、發布與證據狀態請見支援矩陣。"
-                        : "Available to ordinary authoring selectors; see the matrix for execution, publication, and evidence.",
-                    CatalogStatus(chinese ? "可用" : "Available")),
-            ]);
-    }
-
-    private static int CountAvailableIcs(
-        IEnumerable<SupportMatrixRowViewModel> rows,
-        string workflowId)
-    {
-        return rows
-            .Where(row => StringComparer.Ordinal.Equals(row.WorkflowId, workflowId))
-            .Select(static row => row.IcId)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
+        OverviewRows.ReplaceRows(
+        [
+            new(text.Get("SettingsAppVersion"), _appVersion,
+                text.Get("SettingsAppVersionHint"),
+                text.Get("CurrentLabel")),
+            new(text.Get("SettingsCatalogTitle"),
+                published ? $"{summary?.CatalogIcCount ?? 0}" : pendingValue,
+                text.Get("SettingsCatalogHint"),
+                CatalogStatus(text.Get("CatalogLabel"))),
+            new(text.Get("SupportMatrixStandardMerge"), CatalogIcValue(summary?.StandardMergeProfileCount ?? 0),
+                text.Get("SettingsStandardMergeHint"),
+                CatalogStatus(text.Get("SettingsAuthoringAvailable"))),
+        ]);
+        CapabilityRows.ReplaceRows(
+        [
+            new(text.Get("SettingsCtrlRamAvailable"),
+                CatalogIcValue(summary?.CtrlRamReplaceAvailableIcCount ?? 0),
+                text.Get("SettingsCtrlRamHint"),
+                CatalogStatus(text.SupportMatrixAuthoringValue(CapabilityAuthoringAvailability.Available))),
+        ]);
     }
 
     private void ApplyChoiceLabels(ShellTextResources text)
@@ -263,37 +205,29 @@ internal sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void SelectSection(SettingsSection section)
     {
-        if (section == SettingsSection.SupportMatrix)
+        switch (section)
         {
-            SupportMatrix.Refresh(_textProvider());
+            case SettingsSection.SupportMatrix:
+                SupportMatrix.Refresh(_textProvider());
+                break;
+            case SettingsSection.Version:
+                _ = RefreshVersionAsync(isAutomatic: false).ContinueWith(completed =>
+                    Trace.TraceError("Settings version refresh failed: {0}", completed.Exception),
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                break;
+            case SettingsSection.EventBufferFormat:
+                BeginEventBufferFormatLoad();
+                break;
+            case SettingsSection.Toolchain:
+                BeginToolchainLoad();
+                break;
+            case SettingsSection.Scripts or SettingsSection.Interpreters:
+                Scripts?.BeginSectionLoad(section);
+                break;
+            case SettingsSection.Overview or SettingsSection.Preferences:
+            default:
+                break;
         }
-
-        if (section == SettingsSection.Version)
-        {
-            Task refresh = RefreshVersionAsync(isAutomatic: false);
-            _ = refresh.ContinueWith(completed =>
-                Trace.TraceError("Settings version refresh failed: {0}", completed.Exception),
-                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
-        }
-
-        if (section == SettingsSection.EventBufferFormat)
-        {
-            BeginEventBufferFormatLoad();
-        }
-        if (section == SettingsSection.Toolchain)
-        {
-            BeginToolchainLoad();
-        }
-
         SelectedSection = section;
-    }
-
-    private static void ReplaceRows<T>(ObservableCollection<T> target, IEnumerable<T> rows)
-    {
-        target.Clear();
-        foreach (T row in rows)
-        {
-            target.Add(row);
-        }
     }
 }

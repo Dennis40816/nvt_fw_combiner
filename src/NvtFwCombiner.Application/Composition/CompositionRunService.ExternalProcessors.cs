@@ -10,11 +10,11 @@ public sealed partial class CompositionRunService
         BoundInputs boundInputs,
         IDictionary<string, IReadOnlyList<ExternalProcessInvocation>> executedCommandsByOperationId,
         CompositionRunProgressPublisher progressPublisher,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, DateTimeOffset? startedAtLocal = null)
     {
-        var input = new CompositionExecutionInput(boundInputs.InputBytes);
+        CompositionExecutionInput input = new(boundInputs.InputBytes, startedAtLocal);
         return _externalProcessor is null
-            ? CompositionEngine.Execute(request.CompiledComposition.Plan, input)
+            ? await CompositionEngine.ExecuteAsync(request.CompiledComposition.Plan, input, null, cancellationToken).ConfigureAwait(false)
             : await CompositionEngine.ExecuteAsync(
                 request.CompiledComposition.Plan,
                 input,
@@ -28,8 +28,7 @@ public sealed partial class CompositionRunService
                         executedCommandsByOperationId,
                         progressPublisher,
                         token),
-                cancellationToken)
-            .ConfigureAwait(false);
+                cancellationToken).ConfigureAwait(false);
     }
 
     private async ValueTask<CompositionExternalProcessorResult> TransformExternalProcessorAsync(
@@ -47,7 +46,7 @@ public sealed partial class CompositionRunService
         try
         {
             processorRequest = new ExternalProcessorRequest(
-                request.CompiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext
+                request.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null }
                     ? $"{request.RunId}.operation-{operation.Sequence}"
                     : $"{request.RunId}.{operation.OperationId}",
                 invocation.ProcessorId,
@@ -64,7 +63,7 @@ public sealed partial class CompositionRunService
         {
             return CompositionExternalProcessorResult.Failed([
                 new CompositionIssue(
-                    "external-processor.request.invalid",
+                    CompositionRunIssueCodes.ExternalProcessorRequestInvalid,
                     exception.Message,
                     operation.OperationId),
             ]);
@@ -86,8 +85,8 @@ public sealed partial class CompositionRunService
 
     private static int? ResolveExternalProcessorIcCount(CompiledComposition compiledComposition)
     {
-        return compiledComposition.V2Details.Provenance.Context is MapBoundV2CompilationContext mapContext
-            ? mapContext.ResolvedMap.TopologySelection?.ChipCount
+        return compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext mapContext
+            ? mapContext.TopologySelection?.ChipCount
             : null;
     }
 }

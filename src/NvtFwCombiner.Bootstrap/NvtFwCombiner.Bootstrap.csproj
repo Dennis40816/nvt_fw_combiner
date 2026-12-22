@@ -6,22 +6,9 @@
     <InternalsVisibleTo Include="NvtFwCombiner.UiSmoke.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj"
-                      ReferenceOutputAssembly="false" PrivateAssets="all" Private="false"
-                      OutputItemType="_NfcCatalogTool" />
     <ProjectReference Include="..\NvtFwCombiner.Application\NvtFwCombiner.Application.csproj" />
     <ProjectReference Include="..\NvtFwCombiner.Infrastructure\NvtFwCombiner.Infrastructure.csproj" />
     <ProjectReference Include="..\NvtFwCombiner.VersionManagement.Application\NvtFwCombiner.VersionManagement.Application.csproj" />
     <ProjectReference Include="..\NvtFwCombiner.VersionManagement.Infrastructure\NvtFwCombiner.VersionManagement.Infrastructure.csproj" />
   </ItemGroup>
-  <PropertyGroup>
-    <BuiltInProfileSourceRoot>$(MSBuildProjectDirectory)\..\..\profiles\built-in</BuiltInProfileSourceRoot>
-    <ProfileContractRoot>$(MSBuildProjectDirectory)\..\..\docs\contracts</ProfileContractRoot>
-    <BuiltInProfileTrustIndex>$(BuiltInProfileSourceRoot)\package-trust-index.json</BuiltInProfileTrustIndex>
-    <!-- Keep obj paths short for legacy MAX_PATH; Content links retain profiles/built-in. -->
-    <_NfcExpectedMaterializedRoot>$(BaseIntermediateOutputPath)$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\mp</_NfcExpectedMaterializedRoot>
-    <BuiltInProfileMaterializedRoot>$(_NfcExpectedMaterializedRoot)</BuiltInProfileMaterializedRoot>
-  </PropertyGroup>
-  <Import Project="..\..\eng\profile-bundle-materializer\NvtFwCombiner.ProfileBundleMaterializer.targets" />
-  <Import Project="..\..\eng\prebuilt-profile-catalog\NvtFwCombiner.PrebuiltProfileCatalog.targets" />
 </Project>

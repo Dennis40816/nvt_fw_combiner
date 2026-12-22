@@ -1,12 +1,11 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -14,10 +13,6 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>Owner-approved AB fixture evidence for supported and retained candidate profiles.</summary>
 public sealed partial class AbMergeGoldenRegressionTests
 {
-    private const string Nt51929BundleDirectory = "nt51919-nt51929-nt51932-ab-merge";
-    private const string Nt51929BundleContentHash = "f082c1b93f895aedd8b1614c860c7da4d1e93c5a2a91366b9b4348cc71b1ca39";
-    private const string Nt51950BundleDirectory = "nt51950-ab-merge";
-    private const string Nt51950BundleContentHash = "68b3a4d6daa55ba9ac76dc4b1815f744f0f1ff82afa734b24b7a28afae5e677c";
 
     /// <summary>Verifies the supported NT51929 profile reproduces the supplied AB output byte-for-byte.</summary>
     [Fact]
@@ -25,7 +20,6 @@ public sealed partial class AbMergeGoldenRegressionTests
     {
         JsonElement goldenCase = ReadGoldenCase("nt51929-ab-t05-d06");
         CompiledComposition composition = CompileProfile(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(Nt51929BundleDirectory, Nt51929BundleContentHash),
             goldenCase,
             "NT51929");
 
@@ -38,10 +32,11 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertHashEqualsGolden("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(result.OutputBytes.Span), "SHA-256");
-        GoldenAssert.AssertEqualsGolden(inputs["tp-a-input"].AsSpan(0x7000, 0x39000).ToArray(),
-            result.OutputBytes.Span.Slice(0x7000, 0x39000).ToArray(), "firmware image");
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+        Assert.Equal("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(result.OutputBytes.Span));
+        Assert.Equal(
+            inputs["tp-a-input"].AsSpan(0x7000, 0x39000).ToArray(),
+            result.OutputBytes.Span.Slice(0x7000, 0x39000).ToArray());
         Assert.Equal(
             [
                 ("relocate-tpb-ilm", "tp-b-work", new ByteRange(0x7164, sizeof(uint))),
@@ -55,7 +50,7 @@ public sealed partial class AbMergeGoldenRegressionTests
                     mutation.OperationId,
                     mutation.TargetSpaceId,
                     mutation.TargetRange)));
-        GoldenAssert.AssertEqualsGolden(originalTpB, inputs["tp-b-input"], "firmware image");
+        Assert.Equal(originalTpB, inputs["tp-b-input"]);
     }
 
     /// <summary>
@@ -78,10 +73,9 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Empty(applicability.GetProperty("notEstablishedMemberIds").EnumerateArray());
         CanonicalGoldenAlias alias = CanonicalGoldenTestData.LoadWorkflowAliases("ab-merge")
             .Single(item => StringComparer.Ordinal.Equals(item.Ic, icId));
-        Assert.True(StringComparer.Ordinal.Equals("nt51929-ab-t05-d06", alias.SourceCaseId), "Expected canonical alias source.");
+        Assert.Equal("nt51929-ab-t05-d06", alias.SourceCaseId);
         Assert.Equal("NT51929", alias.SourceIc);
         CompiledComposition composition = CompileProfile(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(Nt51929BundleDirectory, Nt51929BundleContentHash),
             goldenCase,
             icId,
             profileId);
@@ -94,8 +88,8 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertHashEqualsGolden("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(result.OutputBytes.Span), "SHA-256");
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+        Assert.Equal("c7e1e263ac8ca70f83a6f66fa268da4aa9be37c2c822a39d58fa9c153d66abe2", Hash(result.OutputBytes.Span));
     }
 
     /// <summary>Every AB alias is explicitly bound to one direct canonical case.</summary>
@@ -114,7 +108,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             CanonicalGoldenTestData.LoadWorkflowAliases("ab-merge");
 
         Assert.Equal(expected.Count, aliases.Count);
-        Assert.True(aliases.All(alias => StringComparer.Ordinal.Equals(expected[alias.CaseId], alias.SourceCaseId)), "Expected canonical alias sources.");
+        Assert.All(aliases, alias => Assert.Equal(expected[alias.CaseId], alias.SourceCaseId));
     }
 
     /// <summary>
@@ -134,7 +128,6 @@ public sealed partial class AbMergeGoldenRegressionTests
         const string expectedSha256 = "cd54e124b02f2a91a5f43836ab49cc28db811a4a8e1ff407eb98e47437de10ce";
 
         CompiledComposition composition = CompileProfile(
-            V2StandardMergeGoldenTestSupport.LoadDeployedCatalog(Nt51929BundleDirectory, Nt51929BundleContentHash),
             profileId,
             "0.4.0",
             icId,
@@ -164,10 +157,10 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        GoldenAssert.AssertHashEqualsGolden(expectedSha256, Hash(pythonReferenceOutput), "SHA-256");
-        GoldenAssert.AssertEqualsGolden(pythonReferenceOutput, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(expectedSha256, Hash(result.OutputBytes.Span), "SHA-256");
-        GoldenAssert.AssertEqualsGolden(originalTpB, tpB, "firmware image");
+        Assert.Equal(expectedSha256, Hash(pythonReferenceOutput));
+        Assert.Equal(pythonReferenceOutput, result.OutputBytes.ToArray());
+        Assert.Equal(expectedSha256, Hash(result.OutputBytes.Span));
+        Assert.Equal(originalTpB, tpB);
     }
 
     /// <summary>Verifies the approved 51950 Combiner command reproduces each owner-approved AB output byte-for-byte.</summary>
@@ -190,7 +183,11 @@ public sealed partial class AbMergeGoldenRegressionTests
                 StringComparer.Ordinal.Equals(item.SourceCaseId, caseId));
         Assert.Equal("NT51950", alias.SourceIc);
         using var workspace = TempWorkspace.Create($"nfc-{caseId}");
-        CompiledComposition composition = CompileProfile(AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(workspace, Nt51950BundleDirectory, Nt51950BundleContentHash), "nt51950-ab-merge", "0.8.0", "NT51950", goldenCase.GetProperty("mapCapacity").GetInt64());
+        CompiledComposition composition = CompileProfile(
+            "nt51950-ab-merge",
+            "0.8.0",
+            "NT51950",
+            goldenCase.GetProperty("mapCapacity").GetInt64());
         Dictionary<string, byte[]> inputs = ReadInputs(goldenCase);
         byte[] expected = ReadExpected(goldenCase);
         byte[] originalTpB = [.. inputs["tp-b-input"]];
@@ -202,50 +199,84 @@ public sealed partial class AbMergeGoldenRegressionTests
             inputs["tp-a-input"],
             inputs["tp-b-input"],
             TestContext.Current.CancellationToken);
-        GoldenAssert.AssertEqualsGolden(expected, pythonReferenceOutput, GoldenDiagnostics.Label(caseId));
+        Assert.Equal(expected, pythonReferenceOutput);
         string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
-        using var stagingWorkspace = TempWorkspace.Create($"nfc-{caseId}");
-        string stagingRoot = stagingWorkspace.Root;
+        string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-{caseId}-{Guid.NewGuid():N}");
         ExternalProcessorResult? externalResult = null;
+
+        try
         {
             ExternalCombinerToolManifest manifest = LoadManifest(
-                Path.Combine(repositoryRoot, "external-tools", "legacy-combiner", "1.13.0", "manifest.json"));
-            GoldenAssert.AssertHashEqualsGolden(manifest.Sha256, Hash(GoldenFileIo.ReadAllBytes(Path.Combine(repositoryRoot, "external-tools", manifest.ToolId, manifest.ToolVersion, manifest.ExecutableName))), "SHA-256");
-            var processor = new ExternalCombinerProcessor(
+                Path.Combine(repositoryRoot, "external-tools", "legacy-combiner", "1.14.0", "manifest.json"));
+            Assert.Equal(
+                manifest.Sha256,
+                Hash(File.ReadAllBytes(Path.Combine(
+                    repositoryRoot,
+                    "external-tools",
+                    manifest.ToolId,
+                    manifest.ToolVersion,
+                    manifest.ExecutableName))));
+            var processor = new StagedExternalProcessorHost(
                 new ExternalCombinerToolRegistry([manifest]),
                 Path.Combine(repositoryRoot, "external-tools"),
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                ExternalCombinerInvocationCatalog.All);
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest),
+                runtimeDeployment: null);
+
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,
                 new CompositionExecutionInput(inputs),
-                new System.Func<CompositionOperation, ReadOnlyMemory<byte>, IReadOnlyList<ExternalProcessorStagedSource>,
-                    IReadOnlyList<ExternalProcessorStagedArtifact>, CancellationToken, ValueTask<CompositionExternalProcessorResult>>(
                 async (operation, inputBytes, stagedSources, stagedArtifacts, cancellationToken) =>
                 {
                     Assert.Empty(stagedSources);
                     ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(
                         operation.ExternalProcessorInvocation);
-                    externalResult = await processor.TransformAsync(new ExternalProcessorRequest($"{caseId}-combiner", invocation.ProcessorId, invocation.ToolBindingId, inputBytes, invocation.AllowedWriteRanges, stagedArtifacts: stagedArtifacts), cancellationToken);
+                    externalResult = await processor.TransformAsync(
+                        new ExternalProcessorRequest(
+                            $"{caseId}-combiner",
+                            invocation.ProcessorId,
+                            invocation.ToolBindingId,
+                            inputBytes,
+                            invocation.AllowedWriteRanges,
+                            stagedArtifacts: stagedArtifacts),
+                        cancellationToken);
                     return externalResult.Succeeded
                         ? CompositionExternalProcessorResult.Success(externalResult.OutputBytes)
                         : CompositionExternalProcessorResult.Failed(externalResult.Issues);
-                }).Invoke,
+                },
                 TestContext.Current.CancellationToken);
+
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Empty(result.Issues);
-            GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray(), GoldenDiagnostics.Label(caseId));
-            GoldenAssert.AssertEqualsGolden(pythonReferenceOutput, result.OutputBytes.ToArray(), GoldenDiagnostics.Label(caseId));
-            GoldenAssert.AssertHashEqualsGolden(ExpectedArtifact(goldenCase).GetProperty("sha256").GetString(), Hash(result.OutputBytes.Span), "SHA-256");
-            GoldenAssert.AssertEqualsGolden(originalTpB, inputs["tp-b-input"], GoldenDiagnostics.Label(caseId));
+            Assert.Equal(expected, result.OutputBytes.ToArray());
+            Assert.Equal(pythonReferenceOutput, result.OutputBytes.ToArray());
+            Assert.Equal(ExpectedArtifact(goldenCase).GetProperty("sha256").GetString(), Hash(result.OutputBytes.Span));
+            Assert.Equal(originalTpB, inputs["tp-b-input"]);
             AssertPostbuildMpeg2Crc(result.OutputBytes.Span, bTpCodeStart: 0x4A000);
+
             ExternalProcessorResult toolResult = Assert.IsType<ExternalProcessorResult>(externalResult);
             Assert.Equal(
                 [new ByteRange(0x4A102, 1), new ByteRange(0x4A112, 1), new ByteRange(0x4A130, 4)],
                 toolResult.ChangedRanges);
             ExternalProcessInvocation command = Assert.Single(toolResult.ExecutedCommands);
-            Assert.Equal(["NT51950BASED_MERGE_AB_MODE", "CRC8", Path.Combine(command.WorkingDirectory, "artifact-a-bank.bin"), Path.Combine(command.WorkingDirectory, "artifact-b-bank.bin"), Path.Combine(command.WorkingDirectory, "output.bin"), "0x40000",], command.Arguments);
+            Assert.Equal(
+                [
+                    "NT51950BASED_MERGE_AB_MODE",
+                    "CRC8",
+                    Path.Combine(command.WorkingDirectory, "artifact-a-bank.bin"),
+                    Path.Combine(command.WorkingDirectory, "artifact-b-bank.bin"),
+                    Path.Combine(command.WorkingDirectory, "output.bin"),
+                    "0x40000",
+                ],
+                command.Arguments);
+        }
+        finally
+        {
+            if (Directory.Exists(stagingRoot))
+            {
+                Directory.Delete(stagingRoot, recursive: true);
+            }
         }
     }
 
@@ -265,10 +296,6 @@ public sealed partial class AbMergeGoldenRegressionTests
 
         using var workspace = TempWorkspace.Create("nfc-nt51951-ab-topology");
         CompiledComposition composition = CompileProfile(
-            AbMergeCandidateTestSupport.LoadSourceCandidateCatalog(
-                workspace,
-                Nt51950BundleDirectory,
-                Nt51950BundleContentHash),
             "nt51951-ab-merge",
             "0.7.0",
             "NT51951",
@@ -290,7 +317,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             tpA,
             tpB,
             TestContext.Current.CancellationToken);
-        GoldenAssert.AssertHashEqualsGolden(expectedSha256, Hash(pythonReferenceOutput), "SHA-256");
+        Assert.Equal(expectedSha256, Hash(pythonReferenceOutput));
 
         string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-nt51951-ab-topology-{Guid.NewGuid():N}");
@@ -298,13 +325,14 @@ public sealed partial class AbMergeGoldenRegressionTests
         try
         {
             ExternalCombinerToolManifest manifest = LoadManifest(
-                Path.Combine(repositoryRoot, "external-tools", "legacy-combiner", "1.13.0", "manifest.json"));
-            var processor = new ExternalCombinerProcessor(
+                Path.Combine(repositoryRoot, "external-tools", "legacy-combiner", "1.14.0", "manifest.json"));
+            var processor = new StagedExternalProcessorHost(
                 new ExternalCombinerToolRegistry([manifest]),
                 Path.Combine(repositoryRoot, "external-tools"),
                 stagingRoot,
                 new SystemExternalProcessRunner(),
-                ExternalCombinerInvocationCatalog.All);
+                new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest),
+                runtimeDeployment: null);
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,
                 new CompositionExecutionInput(new Dictionary<string, byte[]>(StringComparer.Ordinal)
@@ -335,10 +363,10 @@ public sealed partial class AbMergeGoldenRegressionTests
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Empty(result.Issues);
-            GoldenAssert.AssertHashEqualsGolden(expectedSha256, Hash(result.OutputBytes.Span), "SHA-256");
-            GoldenAssert.AssertEqualsGolden(pythonReferenceOutput, result.OutputBytes.ToArray(), "firmware image");
-            GoldenAssert.AssertEqualsGolden(originalTpA, tpA, "firmware image");
-            GoldenAssert.AssertEqualsGolden(originalTpB, tpB, "firmware image");
+            Assert.Equal(expectedSha256, Hash(result.OutputBytes.Span));
+            Assert.Equal(pythonReferenceOutput, result.OutputBytes.ToArray());
+            Assert.Equal(originalTpA, tpA);
+            Assert.Equal(originalTpB, tpB);
             AssertPostbuildMpeg2Crc(result.OutputBytes.Span, bTpCodeStart: 0x8A000);
             ExternalProcessorResult toolResult = Assert.IsType<ExternalProcessorResult>(externalResult);
             Assert.Equal(
@@ -366,23 +394,17 @@ public sealed partial class AbMergeGoldenRegressionTests
     }
 
     private static CompiledComposition CompileProfile(
-        TrustedProfileBundleCatalog catalog,
         JsonElement goldenCase,
         string icId,
         string? profileId = null)
     {
         string requestedProfileId =
             profileId ?? goldenCase.GetProperty("profileId").GetString()!;
-        string requestedProfileVersion = requestedProfileId is
-            "nt51919-ab-merge-alias" or
-            "nt51929-ab-merge" or
-            "nt51932-ab-merge"
-                // The 0.4.0 bump derives symmetric-bank coordinates from
-                // family geometry; the independently owned 0.2.0 bytes remain unchanged.
-                ? "0.4.0"
-                : goldenCase.GetProperty("profileVersion").GetString()!;
+        // The 0.4.0 geometry bump preserves the independently owned 0.2.0 bytes.
+        string requestedProfileVersion = requestedProfileId is "nt51919-ab-merge-alias" or "nt51929-ab-merge" or "nt51932-ab-merge"
+            ? "0.4.0"
+            : goldenCase.GetProperty("profileVersion").GetString()!;
         return CompileProfile(
-            catalog,
             requestedProfileId,
             requestedProfileVersion,
             icId,
@@ -390,29 +412,17 @@ public sealed partial class AbMergeGoldenRegressionTests
     }
 
     private static CompiledComposition CompileProfile(
-        TrustedProfileBundleCatalog catalog,
         string profileId,
         string profileVersion,
         string icId,
         long mapCapacity)
     {
-        V2CompositionPlanCompileResult compilation = StringComparer.Ordinal.Equals(icId, "NT51950")
-            ? catalog.Compile(
-                profileId,
-                profileVersion,
-                icId,
-                ExperienceIds.AbMerge,
-                mapCapacity,
-                new TopologySelection(1, "1 IC", TopologySelectionSource.Requested, "test"),
-                [], selectedInputSlotIds: ["dp-ab-input"])
-            : catalog.Compile(
-                profileId,
-                profileVersion,
-                icId,
-                ExperienceIds.AbMerge,
-                mapCapacity, null, [], selectedInputSlotIds: ["dp-ab-input"]);
-        Assert.True(compilation.IsCompiled, FormatIssues(compilation.Issues));
-        return Assert.IsType<CompiledComposition>(compilation.CompiledComposition);
+        CompiledComposition compiled = BootstrapTestHost.CompileAbDeclaration(icId,
+            icId == "NT51950" ? 1 : 0, mapCapacity, dummy: false).Composition;
+        Assert.Equal(profileId, compiled.V2Details.ProfileId);
+        Assert.Equal(profileVersion, compiled.V2Details.ProfileVersion);
+        Assert.Equal(mapCapacity, compiled.Plan.OutputInitialization.Capacity);
+        return compiled;
     }
 
     private static JsonElement ReadGoldenCase(string caseId)
@@ -449,15 +459,15 @@ public sealed partial class AbMergeGoldenRegressionTests
 
     private static byte[] ReadFixture(JsonElement entry)
     {
-        byte[] bytes = GoldenFileIo.ReadAllBytes(RepositoryPaths.ManifestPath(CanonicalGoldenTestData.Root, entry));
+        byte[] bytes = File.ReadAllBytes(RepositoryPaths.ManifestPath(CanonicalGoldenTestData.Root, entry));
         Assert.Equal(entry.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(entry.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(entry.GetProperty("sha256").GetString(), Hash(bytes));
         return bytes;
     }
 
     private static ExternalCombinerToolManifest LoadManifest(string path)
     {
-        using var document = JsonDocument.Parse(GoldenFileIo.ReadAllText(path));
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
         JsonElement root = document.RootElement;
         return new ExternalCombinerToolManifest(
             root.GetProperty("schemaVersion").GetString()!,
@@ -518,10 +528,9 @@ public sealed partial class AbMergeGoldenRegressionTests
         const int CrcOutputOffset = 0x130;
         uint externalCrc = BinaryPrimitives.ReadUInt32LittleEndian(
             output.Slice(bTpCodeStart + CrcOutputOffset, sizeof(uint)));
-        GoldenAssert.AssertValueEqualsGolden(
+        Assert.Equal(
             externalCrc,
-            CalculateCrc32Mpeg2(output.Slice(bTpCodeStart + CrcInputOffset, CrcInputLength)),
-            "postbuild CRC");
+            CalculateCrc32Mpeg2(output.Slice(bTpCodeStart + CrcInputOffset, CrcInputLength)));
     }
 
     internal static uint CalculateCrc32Mpeg2(ReadOnlySpan<byte> bytes)
@@ -545,13 +554,6 @@ public sealed partial class AbMergeGoldenRegressionTests
     private static string Hash(ReadOnlySpan<byte> bytes)
     {
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-    }
-
-    private static string FormatIssues(IEnumerable<CompositionIssue> issues)
-    {
-        return string.Join(
-        Environment.NewLine,
-        issues.Select(static issue => $"{issue.Code}: {issue.Message}"));
     }
 
 }

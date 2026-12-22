@@ -21,12 +21,12 @@ public sealed partial class CompositionRunRequestV2Tests
                     profileEvidenceReference: "other-evidence")
                 .BindCapabilityFingerprint(capabilityFingerprint);
 
-        GoldenAssert.AssertHashEqualsGolden("eecd905e3d35caee8b93fc268c6a8853b686811186b771b7e98f2ae33553e879", baseline.CompilationFingerprint, "SHA-256"
-
-);
-        GoldenAssert.AssertHashEqualsGolden(baseline.CompilationFingerprint, changedDefinitionProvenance.CompilationFingerprint, "SHA-256"
-
-);
+        Assert.Equal(
+            "015ad60cafd2a07fe76320858a55ed43a2979b0b297269ccc9bd432f5c1fac0f",
+            baseline.CompilationFingerprint);
+        Assert.Equal(
+            baseline.CompilationFingerprint,
+            changedDefinitionProvenance.CompilationFingerprint);
     }
 
     /// <summary>Verifies the narrow logical-output candidate is admitted without admitting map-bound V2 plan candidates.</summary>
@@ -35,7 +35,7 @@ public sealed partial class CompositionRunRequestV2Tests
     {
         CompiledComposition candidate = CreateLogicalOutputCandidate();
         var request = new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
@@ -50,7 +50,7 @@ public sealed partial class CompositionRunRequestV2Tests
     public void RequestRejectsLogicalOutputCandidateBelowExecutableCandidatePromotion()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             CreateLogicalOutputCandidate(CompiledProfilePromotionStage.Compilable),
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin"));
@@ -63,7 +63,7 @@ public sealed partial class CompositionRunRequestV2Tests
     public void RequestRejectsLogicalOutputPlanAtSupportedPromotion()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             CreateLogicalOutputCandidate(CompiledProfilePromotionStage.Supported),
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin"));
@@ -76,7 +76,7 @@ public sealed partial class CompositionRunRequestV2Tests
     public void RequestRejectsLogicalOutputBindingIdentityMismatch()
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             CreateLogicalOutputCandidate(),
             [
                 new InputArtifactBinding(
@@ -98,14 +98,14 @@ public sealed partial class CompositionRunRequestV2Tests
     {
         CompiledComposition candidate = CreateLogicalOutputCandidate();
         ArgumentException missing = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [CreateLogicalBinding("source-a", "source-a.bin")],
             "logical-output.bin"));
         Assert.Contains("exactly match", missing.Message, StringComparison.Ordinal);
 
         ArgumentException extra = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [
                 CreateLogicalBinding("source-a", "source-a.bin"),
@@ -116,7 +116,7 @@ public sealed partial class CompositionRunRequestV2Tests
         Assert.Contains("exactly match", extra.Message, StringComparison.Ordinal);
 
         ArgumentException wrongClass = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [
                 new InputArtifactBinding(
@@ -131,7 +131,7 @@ public sealed partial class CompositionRunRequestV2Tests
         Assert.Contains("compiled input slot contract", wrongClass.Message, StringComparison.Ordinal);
 
         ArgumentException missingName = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [
                 new InputArtifactBinding(
@@ -146,7 +146,7 @@ public sealed partial class CompositionRunRequestV2Tests
         Assert.Contains("compiled input slot contract", missingName.Message, StringComparison.Ordinal);
 
         ArgumentException wrongExtension = Assert.Throws<ArgumentException>(() => new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [CreateLogicalBinding("source-a", "source-a.txt"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin"));
@@ -168,21 +168,21 @@ public sealed partial class CompositionRunRequestV2Tests
             new FakeClock([FirstTimestamp, SecondTimestamp, ThirdTimestamp, FourthTimestamp]),
             writer);
         var request = new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             candidate,
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
 
-        CompositionRunResult preview = await service.PreviewAsync(request, CancellationToken.None);
-        CompositionRunResult build = await service.BuildAsync(
-            request,
+        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult build = await service.PreviewOrBuildAsync(
+            request, build: true,
             CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Null(preview.Report.MapId);
         Assert.Null(build.Report.MapId);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA1, 0xA2, 0x00, 0x00, 0xB1, 0xB2], preview.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0xA1, 0xA2, 0x00, 0x00, 0xB1, 0xB2], preview.OutputBytes.ToArray());
+        Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
         Assert.True(writer.WasCalled);
     }
 
@@ -200,18 +200,18 @@ public sealed partial class CompositionRunRequestV2Tests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
         var request = new CompositionRunRequest(
-            "logical-general-merge",
+            "logical-customized-merge",
             CreateLogicalOutputCandidate(),
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
 
-        CompositionRunResult result = await service.PreviewAsync(request, CancellationToken.None);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.True(result.OutputBytes.IsEmpty);
         Assert.Contains(result.Report.Issues, issue =>
             issue.Code == CompositionIssueCodes.InputAddressSpaceLengthMismatch &&
-            issue.OperationId == "source-a");
+            issue.OperationId == (sourceALength < 2 ? null : "source-a"));
     }
 
     private static CompiledComposition CreateLogicalOutputCandidate(
@@ -267,7 +267,7 @@ public sealed partial class CompositionRunRequestV2Tests
             [],
             []);
         var details = new V2CompiledCompositionDetails(
-            "logical-general-merge",
+            "logical-customized-merge",
             "1.0.0",
             ExperienceIds.GeneralMerge,
             CompositionKind.Merge,

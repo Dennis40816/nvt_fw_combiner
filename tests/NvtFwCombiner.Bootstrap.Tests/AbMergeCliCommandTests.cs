@@ -21,11 +21,30 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains(
-            "ab-merge preview --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ab-topology <single|cascade>]",
+        Assert.Contains(
+            "ab-merge preview --profile <id|ic> (--dp-ab <path> [--dp-mode normal] | --dp-mode dummy --acknowledge-non-tp-ff) --tp-a <path> --tp-b <path> [--ldc <path>] [--fill <0x00..0xFF>] [--ab-topology <single|cascade>]",
             result.Output,
-            StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("--overwrite", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            StringComparison.Ordinal);
+        Assert.DoesNotContain("--overwrite", result.Output, StringComparison.Ordinal);
+    }
+
+    /// <summary>Topology usage errors take precedence over attempts to read the missing input files.</summary>
+    [Theory]
+    [InlineData("NT51950", null, "is required; use single or cascade")]
+    [InlineData("NT51929", "single", "is not used by this AB Merge profile")]
+    [InlineData("NT51950", "dual", "must be single or cascade")]
+    public async Task InvalidTopologyRefusesBeforeReadingInputsAsync(string icId, string? topology, string error)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("ab-cli-topology");
+        string[] selection = topology is null ? [] : ["--ab-topology", topology];
+        CliRunResult result = await CliTestHarness.RunAbAsync(BootstrapTestHost.Services,
+            ["preview", "--profile", icId, .. selection, "--dp-ab", workspace.PathFor("unread-dp.bin"),
+                "--tp-a", workspace.PathFor("unread-a.bin"), "--tp-b", workspace.PathFor("unread-b.bin")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Equal($"error: --ab-topology {error}{Environment.NewLine}", result.Error);
+        Assert.Empty(result.Output);
     }
 
     /// <summary>AB preview routes all three named sources through the supported V2 profile and exports evidence.</summary>
@@ -62,8 +81,8 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Empty(result.Error);
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
@@ -112,7 +131,7 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
+        Assert.Empty(result.Error);
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
@@ -122,7 +141,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal("ab-code-v1", naming.GetProperty("RendererKind").GetString());
         Assert.Equal(outputName, naming.GetProperty("AutomaticFileName").GetString());
         Assert.False(naming.GetProperty("IsExplicitOverride").GetBoolean());
-        Assert.Equal("utc", naming.GetProperty("DateSource").GetString());
+        Assert.Equal("run-date-local", naming.GetProperty("DateSource").GetString());
         Assert.Equal(
             report.RootElement.GetProperty("StartedAtUtc").GetDateTimeOffset(),
             naming.GetProperty("ResolvedAtUtc").GetDateTimeOffset());
@@ -182,11 +201,11 @@ public sealed partial class AbMergeCliCommandTests
             ],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
-        Assert.True(!GoldenDiagnostics.Contains(
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
+        Assert.DoesNotContain(
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
             result.Error,
-            StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            StringComparison.Ordinal);
         using var report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));
@@ -223,7 +242,7 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("--tp-b is required", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("--tp-b is required", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>AB build sends the requested path only to the committed-output policy.</summary>
@@ -240,6 +259,7 @@ public sealed partial class AbMergeCliCommandTests
             [
                 "ab-merge",
                 "build",
+                "--loose-files",
                 "--profile",
                 "NT51929",
                 "--dp-ab",
@@ -254,9 +274,9 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Empty(result.Error);
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
+        Assert.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal);
         Assert.Equal(0x80000, new FileInfo(outputPath).Length);
     }
 
@@ -354,8 +374,8 @@ public sealed partial class AbMergeCliCommandTests
 
         Assert.Equal(1, result.ExitCode);
         Assert.False(File.Exists(reportPath));
-        Assert.True(GoldenDiagnostics.Contains("Issues:", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("Status:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Issues:", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Status:", result.Output, StringComparison.Ordinal);
     }
 
     /// <summary>An oversized sparse AB source is rejected by the compiled slot ceiling before any output is created.</summary>
@@ -398,10 +418,10 @@ public sealed partial class AbMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [dp-ab-input]", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("100000001", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("524288-byte limit", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True((result.Output).Length == 0, "Captured text has an unexpected length.");
+        Assert.Contains("input.artifact.read-failed [dp-ab-input]", result.Error, StringComparison.Ordinal);
+        Assert.Contains("100000001", result.Error, StringComparison.Ordinal);
+        Assert.Contains("524288-byte limit", result.Error, StringComparison.Ordinal);
+        Assert.Empty(result.Output);
         Assert.False(File.Exists(outputPath));
         Assert.False(File.Exists(reportPath));
     }

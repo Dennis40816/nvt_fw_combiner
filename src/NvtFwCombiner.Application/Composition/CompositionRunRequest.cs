@@ -3,13 +3,15 @@ using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Application request for previewing or building a compiled composition profile.</summary>
-public sealed class CompositionRunRequest
+public sealed partial class CompositionRunRequest
 {
     /// <summary>Creates a run request with one compiled composition, input bindings, and runtime output options.</summary>
     public CompositionRunRequest(
@@ -24,7 +26,8 @@ public sealed class CompositionRunRequest
         GeneralAuthoringAdmissionSummary? generalAdmission = null,
         AcceptedOutputNamingInspection? outputNamingInspection = null,
         OutputNamingAdmissionIdentity? outputNamingAdmission = null,
-        ResolvedCapability? resolvedCapability = null)
+        ResolvedCapability? resolvedCapability = null,
+        UserScriptRunPreparationRequest? userScriptRequest = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentNullException.ThrowIfNull(compiledComposition);
@@ -61,6 +64,7 @@ public sealed class CompositionRunRequest
         OutputNamingInspection = outputNamingInspection;
         OutputNamingAdmission = outputNamingAdmission;
         ResolvedCapability = resolvedCapability;
+        UserScriptRequest = userScriptRequest;
     }
 
     /// <summary>Stable run id for reports and diagnostics.</summary>
@@ -101,17 +105,35 @@ public sealed class CompositionRunRequest
     /// <summary>Publication-bound capability that owns report metadata for this exact compilation.</summary>
     public ResolvedCapability? ResolvedCapability { get; }
 
+    /// <summary>Optional globals and run-local consent intent; supported only for Customized Merge.</summary>
+    public UserScriptRunPreparationRequest? UserScriptRequest { get; }
+
+    /// <summary>Per-Build confirmation of mapping and final script lengths; absence refuses resized publication.</summary>
+    public Func<long, long, CancellationToken, ValueTask<bool>>? ConfirmScriptOutputLengthAsync { get; init; }
+
     /// <summary>Prepared canonical bundle name captured from the exact accepted naming publication.</summary>
     internal OutputNameResolution? PreparedOutputName { get; set; }
 
+    /// <summary>The output name user scripts see: the prepared bundle name, including an override, else the run's name.</summary>
+    internal string ScriptOutputFileName => PreparedOutputName?.FileName ?? OutputFileName;
+
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
-    internal CompositionExecutionBundleDelivery? BundleDelivery { get; set; }
+    internal CompositionOutputBundleIntent? BundleDelivery { get; set; }
+
+    /// <summary>Mandatory immutable Dummy output prepared through the shared AB compiler and executor.</summary>
+    internal CompositionOutputBundleCommitArtifact? PreparedIntermediate { get; set; }
+
+    /// <summary>One captured naming instant shared by both outputs of an AB Build.</summary>
+    internal DateTimeOffset? NamingInstant { get; init; }
 
     /// <summary>Exact accepted General draft captured before execution begins.</summary>
     internal GeneralMappingDraftState? AcceptedGeneralMappingDraft { get; init; }
 
     /// <summary>Execution-admitted format capture; absent for routes without format policy.</summary>
     internal AbMergeFormatRunSummary? AbMergeFormat { get; init; }
+
+    /// <summary>Accepted acquisition scope for Build-start owner issues.</summary>
+    internal CompositionIssueSnapshotIdentity? IssueSnapshotIdentity { get; init; }
 
     private static void ValidateResolvedCapability(
         CompiledComposition compiledComposition,
@@ -129,18 +151,8 @@ public sealed class CompositionRunRequest
             return;
         }
 
-        if (resolvedCapability.Authoring.Value !=
-                CapabilityAuthoringAvailability.Available ||
-            !resolvedCapability.ExecutionAdmitted ||
-            !ReferenceEquals(
-                resolvedCapability.CompiledComposition,
-                compiledComposition) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CapabilityFingerprint,
-                compiledComposition.CapabilityFingerprint) ||
-            !StringComparer.Ordinal.Equals(
-                resolvedCapability.CompiledComposition.CompilationFingerprint,
-                compiledComposition.CompilationFingerprint))
+        if (resolvedCapability.Authoring.Value != CapabilityAuthoringAvailability.Available ||
+            !ReferenceEquals(resolvedCapability.CompiledComposition, compiledComposition))
         {
             throw new ArgumentException(
                 "Resolved report capability must own the exact executable compilation.",
@@ -182,9 +194,7 @@ public sealed class CompositionRunRequest
 
     internal static void ValidateOutputFileName(string outputFileName)
     {
-        if (outputFileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            outputFileName is "." or ".." ||
-            Path.GetFileName(outputFileName) != outputFileName)
+        if (FileNameRules.HasPathSyntax(outputFileName))
         {
             throw new ArgumentException("Output file name must be a plain filename without path syntax.", nameof(outputFileName));
         }
@@ -201,19 +211,7 @@ public sealed class CompositionRunRequest
 
     private static void ValidateExecutableComposition(CompiledComposition compiledComposition)
     {
-        if (compiledComposition.IsV2BankReplaceCandidate)
-        {
-            return;
-        }
-        if (compiledComposition.Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable)
-        {
-            return;
-        }
-
-        if (compiledComposition.Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
-            compiledComposition.V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
-            (compiledComposition.V2Details.Provenance.Context is LogicalOutputV2CompilationContext or RuntimeReferenceReplaceV2CompilationContext ||
-             compiledComposition.IsV2AbFunctionOpenCandidate))
+        if (CapabilityPublicationCoherence.IsExecutionAdmitted(compiledComposition))
         {
             return;
         }
@@ -238,8 +236,7 @@ public sealed class CompositionRunRequest
                 nameof(compiledComposition));
         }
 
-        bool isSnapshotRenderedAutomatic = (output.RendererKind is
-                CompiledOutputNameRendererKind.AbCodeV1 or
+        bool isSnapshotRenderedAutomatic = (output.IsAbFlashCode || output.RendererKind is
                 CompiledOutputNameRendererKind.NormalFlashCodeV1 or
                 CompiledOutputNameRendererKind.TpFirmwareV1) &&
             !outputFileNameIsOverride;
@@ -261,6 +258,13 @@ public sealed class CompositionRunRequest
         {
             throw new ArgumentException(
                 "The compiled V2 output policy forbids explicit filename overrides.",
+                nameof(outputFileName));
+        }
+
+        if (outputFileNameIsOverride && UnverifiedCandidateOutputName.Applies(compiledComposition))
+        {
+            throw new ArgumentException(
+                "An unverified candidate output name carries the unverified marker and cannot be overridden.",
                 nameof(outputFileName));
         }
 
@@ -294,7 +298,7 @@ public sealed class CompositionRunRequest
             static slot => slot.SlotId,
             StringComparer.Ordinal);
         bool isLogicalOutput = details.Provenance.Context is LogicalOutputV2CompilationContext;
-        bool isRuntimeReferenceReplace = details.Provenance.Context is RuntimeReferenceReplaceV2CompilationContext or RuntimeReferenceBankReplaceV2CompilationContext;
+        bool isRuntimeReferenceReplace = details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.RuntimeReferenceReplace;
         CompiledInputArtifactClass runtimeReferenceSourceClass =
             isRuntimeReferenceReplace && StringComparer.Ordinal.Equals(details.Provenance.Context.ModeId, ExperienceIds.CtrlRamReplace)
                 ? CompiledInputArtifactClass.CtrlRamReplacement
@@ -342,7 +346,8 @@ public sealed class CompositionRunRequest
 
             string originalFileName = binding.OriginalFileName ?? throw new InvalidOperationException(
                 "A contract-matching V2 binding must retain its original file name.");
-            if (!CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
+            if (binding.InspectionFor(compiledComposition) is null &&
+                !CompiledInputArtifactInspectionService.AcceptsOriginalFileName(
                     compiledComposition,
                     expected.AddressSpaceId,
                     originalFileName))
@@ -363,7 +368,10 @@ public sealed class CompositionRunRequest
             compiledComposition.V2Details.OutputNamingRequirement.RendererKind;
         bool requiresAcceptedInspection = renderer is
             CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-            CompiledOutputNameRendererKind.TpFirmwareV1;
+            CompiledOutputNameRendererKind.TpFirmwareV1 ||
+            (renderer == CompiledOutputNameRendererKind.AbCodeV1 &&
+                compiledComposition.V2Details.InputContract.SpaceBindings.Any(static binding =>
+                    binding.AddressSpaceId == CompositionAddressSpaceIds.LdcInput));
         if (inspection is null)
         {
             if (requiresAcceptedInspection || admission is not null)
@@ -439,7 +447,7 @@ public sealed class CompositionRunRequest
         }
     }
 
-    private static void ValidateAbMergeTopologySelection(
+    internal static void ValidateAbMergeTopologySelection(
         CompiledComposition compiledComposition,
         TopologySelection? selection)
     {
@@ -455,8 +463,9 @@ public sealed class CompositionRunRequest
             return;
         }
 
-        TopologyRequirement requirement = compiledComposition.V2Details
-            .Provenance.ResolvedMap.ImageMap.Applicability.TopologyRequirement;
+        TopologyRequirement requirement = (compiledComposition.V2Details.Provenance.Context as IPhysicalCompilationContext)?.TopologyRequirement ??
+            throw new CompilationContextRefusalException("compilation.context.topology-requirement-missing",
+                "AB topology admission requires an explicitly declared topology requirement.");
         if (requirement.Kind == TopologyRequirementKind.None)
         {
             if (selection is not null)
@@ -508,7 +517,7 @@ public sealed class CompositionRunRequest
                 CompiledBankScopedValidation bank =>
                     bank.Local is CompiledFirmwareConfigBackupVersionValidation or CompiledFirmwareConfigBackupPlacementAuthorityValidation or
                         CompiledFirmwareConfigBackupExpectedAddressValidation or CompiledUniformInputRangeValidation &&
-                    compiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext context &&
+                    compiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } context } &&
                     context.Banks.Contains(bank.Bank) && bank.Bank.LocalComposition.V2Details.Provenance.ValidationRequirements.Contains(bank.Local),
                 _ => false,
             })

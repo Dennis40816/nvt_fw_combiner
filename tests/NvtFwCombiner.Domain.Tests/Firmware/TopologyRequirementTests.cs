@@ -130,7 +130,8 @@ public sealed class TopologyRequirementTests
             " "));
     }
 
-    private static TopologySelection Selection(int chipCount, string label)
+    /// <summary>Creates a topology selection with compile-request provenance.</summary>
+    internal static TopologySelection Selection(int chipCount, string label)
     {
         return new TopologySelection(
             chipCount,

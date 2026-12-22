@@ -1,5 +1,7 @@
+using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 
 using System.Collections.ObjectModel;
 
@@ -35,7 +37,9 @@ public sealed class CompositionRunReport(
     string? resolvedMapId = null,
     IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null,
     AbMergeFormatRunSummary? abMergeFormat = null,
-    SourceEnvelopeRunSummary? sourceEnvelope = null)
+    SourceEnvelopeRunSummary? sourceEnvelope = null,
+    CapabilityRunSummary? capability = null,
+    CompositionUserScriptRunSummary? userScripts = null)
 {
     /// <summary>Stable run id.</summary>
     public string RunId { get; } = CompositionSummaryValue.NotBlank(runId, nameof(runId));
@@ -109,6 +113,14 @@ public sealed class CompositionRunReport(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SourceEnvelopeRunSummary? SourceEnvelope { get; } = sourceEnvelope;
 
+    /// <summary>Execution-captured policy disclosure; absence means not recorded.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CapabilityRunSummary? Capability { get; } = capability;
+
+    /// <summary>Optional global script preparation, terminal code and ordered host audit for this run.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CompositionUserScriptRunSummary? UserScripts { get; } = userScripts;
+
     /// <summary>Compiled validation outcomes retained independently from operation execution.</summary>
     public IReadOnlyList<ValidationRunSummary> Validations { get; } = Array.AsReadOnly(
         validations is null ? Array.Empty<ValidationRunSummary>() : [.. validations]);
@@ -148,11 +160,146 @@ public sealed class CompositionRunReport(
         inputDiagnostics,
         issues);
 
+    internal static CompositionRunReport CreateReport(
+        CompositionRunRequest request,
+        CompositionExecutionResult execution,
+        IReadOnlyList<InputArtifactSummary> inputSummaries,
+        IReadOnlyList<OutputDifferenceSummary> outputDifferences,
+        DateTimeOffset startedAtUtc,
+        DateTimeOffset completedAtUtc,
+        OutputArtifactSummary output,
+        OutputNamingSummary? outputNaming = null,
+        IReadOnlyList<DeliveryArtifactSummary>? deliveryArtifacts = null,
+        IReadOnlyList<CompositionIssue>? additionalIssues = null,
+        IReadOnlyList<ValidationRunSummary>? validations = null,
+        Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>? executedCommandsByOperationId = null,
+        CompositionOutputBundleDeliverySummary? bundleDelivery = null,
+        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues = null,
+        CompositionUserScriptRunSummary? userScripts = null,
+        CompositionExecutionResult? mappingExecution = null)
+    {
+        CompositionExecutionResult operationsExecution = mappingExecution ?? execution;
+        OperationRunSummary[] operations = [
+            .. request.CompiledComposition.Plan.OrderedOperations.Select(operation =>
+            {
+                IReadOnlyList<ExternalProcessInvocation> executedCommands = executedCommandsByOperationId is not null &&
+                    executedCommandsByOperationId.TryGetValue(
+                        operation.OperationId,
+                        out IReadOnlyList<ExternalProcessInvocation>? operationCommands)
+                            ? operationCommands
+                            : [];
+                OperationRunStatus status = operationsExecution.Status == CompositionExecutionStatus.Succeeded ||
+                    operationsExecution.CompletedOperationIds.Contains(operation.OperationId, StringComparer.Ordinal)
+                    ? OperationRunStatus.Succeeded
+                    : executedCommands.Count > 0
+                        ? OperationRunStatus.Failed
+                        : OperationRunStatus.Skipped;
+                return OperationRunSummary.FromDeclaration(operation, status, executedCommands, operationsExecution.Issues);
+            }),
+        ];
+
+        MutationRunSummary[] mutations = [
+            .. operationsExecution.Mutations.Select(ToMutationSummary),
+        ];
+        CompositionIssue[] issues = [
+            .. execution.Issues,
+            .. additionalIssues ?? [],
+        ];
+
+        return new CompositionRunReport(
+            request.RunId,
+            request.CompiledComposition.V2Details.ProfileId,
+            request.CompiledComposition.V2Details.ProfileVersion,
+            request.CompiledComposition.V2Details.Provenance.Context.MemberId,
+            request.CompiledComposition.V2Details.Provenance.Context.ModeId,
+            request.CompiledComposition.V2Details.ExperienceId,
+            request.CompiledComposition.V2Details.CompositionKind,
+            startedAtUtc,
+            completedAtUtc,
+            inputSummaries,
+            operations,
+            mutations,
+            issues,
+            output,
+            outputDifferences,
+            request.CompiledComposition.CompilationFingerprint,
+            validations,
+            outputNaming,
+            deliveryArtifacts,
+            generalAdmission: request.GeneralAdmission,
+            imageInitialization: StringComparer.Ordinal.Equals(
+                request.CompiledComposition.V2Details.ExperienceId,
+                ExperienceIds.GeneralMerge)
+                    ? ImageInitializationSummary.FromCompiled(
+                        request.CompiledComposition.Plan.OutputInitialization)
+                    : null,
+            bundleDelivery: bundleDelivery,
+            inputDiagnostics: CreateInputDiagnostics(issues, inputDiagnosticIssues),
+            abMergeFormat: request.AbMergeFormat,
+            resolvedMapId: request.CompiledComposition.V2Details.Provenance.Context
+                is IPhysicalCompilationContext mapContext
+                    ? mapContext.MapId
+                    : null,
+            sourceEnvelope: request.CompiledComposition.V2Details.Provenance.Context is
+                IPhysicalCompilationContext { SourceEnvelope: { } envelope }
+                    ? new SourceEnvelopeRunSummary(envelope) : null, capability: CapabilityRunSummary.FromResolvedCapability(request.ResolvedCapability),
+            userScripts: userScripts);
+    }
+
+    private static InputDiagnosticSummary[]? CreateInputDiagnostics(
+        CompositionIssue[] issues,
+        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues)
+    {
+        if (inputDiagnosticIssues is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        // Associate diagnostics by issue identity, even when two issue values compare equal.
+        Dictionary<CompositionIssue, int> indexes = new(ReferenceEqualityComparer.Instance);
+        for (int index = 0; index < issues.Length; index++)
+        {
+            if (!indexes.TryAdd(issues[index], index))
+            {
+                indexes[issues[index]] = -1;
+            }
+        }
+
+        var summaries = new InputDiagnosticSummary[inputDiagnosticIssues.Count];
+        for (int index = 0; index < summaries.Length; index++)
+        {
+            InputDiagnosticIssue diagnostic = inputDiagnosticIssues[index];
+            if (!indexes.TryGetValue(diagnostic.Issue, out int issueIndex) || issueIndex < 0)
+            {
+                throw new ArgumentException(
+                    "An input diagnostic issue must occur exactly once in the final report issues.",
+                    nameof(inputDiagnosticIssues));
+            }
+
+            summaries[index] = new InputDiagnosticSummary(issueIndex, diagnostic.SlotId, diagnostic.Evidence);
+        }
+
+        return summaries;
+    }
+
+    private static MutationRunSummary ToMutationSummary(MutationRecord mutation)
+    {
+        long changedByteCount = mutation.ChangedRanges.Sum(range => range.Length);
+        return new MutationRunSummary(
+            mutation.OperationId,
+            mutation.OperationKind,
+            mutation.TargetSpaceId,
+            mutation.TargetRange,
+            changedByteCount,
+            mutation.BeforeSha256.ToLowerInvariant(),
+            mutation.AfterSha256.ToLowerInvariant(),
+            mutation.Reason);
+    }
+
     private static string? RequireCompilationFingerprint(string? compilationFingerprint)
     {
         return compilationFingerprint is null ||
-            (compilationFingerprint.Length == 64 && compilationFingerprint.All(static character =>
-                character is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
+            CanonicalSha256.IsValid(compilationFingerprint)
                 ? compilationFingerprint
                 : throw new ArgumentException(
                     "Compilation fingerprint must be a lowercase SHA-256 value.",
@@ -169,9 +316,10 @@ public sealed class CompositionRunReport(
         }
 
         InputDiagnosticSummary[] snapshot = [.. inputDiagnostics];
+        HashSet<int> indexes = [];
         foreach (InputDiagnosticSummary diagnostic in snapshot)
         {
-            if (diagnostic is null || diagnostic.IssueIndex >= issues.Count)
+            if (diagnostic is null || diagnostic.IssueIndex >= issues.Count || !indexes.Add(diagnostic.IssueIndex))
             {
                 throw new ArgumentException(
                     "Input diagnostics must contain unique in-bounds issue indexes.",
@@ -179,11 +327,7 @@ public sealed class CompositionRunReport(
             }
         }
 
-        return snapshot.Select(static diagnostic => diagnostic.IssueIndex).Distinct().Count() == snapshot.Length
-            ? Array.AsReadOnly(snapshot)
-            : throw new ArgumentException(
-                "Input diagnostics must contain unique in-bounds issue indexes.",
-                nameof(inputDiagnostics));
+        return Array.AsReadOnly(snapshot);
     }
 }
 
@@ -198,11 +342,12 @@ public sealed class SourceEnvelopeRunSummary
         LayoutTemplateMapId = envelope.LayoutTemplateMapId;
         LayoutTemplateCapacity = envelope.LayoutTemplateCapacity;
         ActualOutputLength = envelope.ActualOutputLength;
+        ActualSourceLength = envelope.ActualSourceLength;
         ExpectedOuterLengths = Array.AsReadOnly([.. envelope.ExpectedOuterLengths]);
         UnexpectedLengthIssueCode = envelope.UnexpectedLengthIssueCode;
     }
 
-    /// <summary>Captured DP slot that determined actual output length.</summary>
+    /// <summary>Captured source slot used for the canonical layout template.</summary>
     public string SourceSlotId { get; }
     /// <summary>Canonical full-container region used for template anchors.</summary>
     public string RootRegionId { get; }
@@ -210,10 +355,43 @@ public sealed class SourceEnvelopeRunSummary
     public string LayoutTemplateMapId { get; }
     /// <summary>Canonical layout template capacity in bytes.</summary>
     public long LayoutTemplateCapacity { get; }
-    /// <summary>Actual captured DP and compiled output length in bytes.</summary>
+    /// <summary>Actual captured source length in bytes.</summary>
+    public long ActualSourceLength { get; }
+    /// <summary>Compiled output length in bytes.</summary>
     public long ActualOutputLength { get; }
     /// <summary>Declared standard lengths used only for the advisory.</summary>
     public IReadOnlyList<long> ExpectedOuterLengths { get; }
     /// <summary>Typed nonblocking warning for this unexpected outer length.</summary>
     public string UnexpectedLengthIssueCode { get; }
 }
+
+/// <summary>One run's preparation and sequence evidence, without duplicating output bytes in the report.</summary>
+public sealed record CompositionUserScriptRunSummary(
+    [property: JsonIgnore] UserScriptRunPreparationResult? Preparation,
+    [property: JsonIgnore] UserScriptSequenceResult? Sequence)
+{
+    /// <summary>Exact prepared settings revision, including a complete confirmation response.</summary>
+    public long? SettingsRevision => Preparation switch
+    {
+        UserScriptRunPreparationResult.Ready ready => ready.Preparation.Revision,
+        UserScriptRunPreparationResult.ConfirmationRequired required => required.Preparation.Revision,
+        _ => null,
+    };
+
+    /// <summary>Every missing consent returned by the existing preparation owner.</summary>
+    public UserScriptConfirmations? Confirmation =>
+        (Preparation as UserScriptRunPreparationResult.ConfirmationRequired)?.Confirmation;
+
+    /// <summary>Typed sequence termination; null means no sequence was started.</summary>
+    public UserScriptSequenceCode? Code => Sequence?.Code;
+
+    /// <summary>Typed catalog/source failure, including a stale settings revision.</summary>
+    public UserScriptStoreFailure? StoreFailure =>
+        (Preparation as UserScriptRunPreparationResult.Refused)?.Failure ?? Sequence?.StoreFailure;
+
+    /// <summary>Complete ordered host audit, including any failed or unstarted scripts.</summary>
+    public IReadOnlyList<UserScriptSequenceAudit> Audit => Sequence?.Audit ?? [];
+}
+
+[JsonSerializable(typeof(CompositionUserScriptRunSummary))]
+internal sealed partial class UserScriptRunReportJsonContext : JsonSerializerContext;

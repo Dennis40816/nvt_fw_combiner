@@ -1,10 +1,26 @@
 # Third-Party Notices
 
+## NVT Core 0.9.17
+
+The desktop application includes `Nvt.Core` and `Nvt.Core.Avalonia` 0.9.17.
+Both downloaded packages declare the same file-based `Nvt.Core component license`.
+Part 1 reserves all rights except permission to integrate the covered files into
+NVT FW Combiner, Freeform Helper and NVT FW UTIL, deliver them in those tools'
+releases, and use them within those tools as an end user. No other rights are
+granted; a tool's own license grants no additional rights to Core.
+
+Part 2 licenses the explicitly listed files bearing `SPDX-License-Identifier: MIT`
+under MIT. Part 3 retains the Avalonia MIT notice and the Material Symbols Apache
+2.0 notice, and describes separately licensed font assets. `Nvt.Core.Fonts` is not
+included in this adoption. These component terms do not change the tool's license.
+The complete, unmodified `LICENSE` from the downloaded `Nvt.Core` package is shipped
+as `licenses/Nvt.Core/LICENSE`.
+
 ## Microsoft Visual C++ Runtime
 
 Application packages from 1.1.8 include the unmodified Microsoft Corporation
 `vcruntime140.dll`, x64, version `14.44.35211.0`, copyright Microsoft Corporation.
-It is an app-local dependency of the unchanged Combiner tool, not part of this
+It is an app-local dependency of the bundled Combiner 1.14.0 tool, not part of this
 project's MIT grant. Its 124544-byte SHA-256 is
 `d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066`.
 

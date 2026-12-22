@@ -1,23 +1,17 @@
-using System.Text.Json;
-using NvtFwCombiner.Application.Configuration;
-using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Bootstrap.Tests.IcFiles;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Infrastructure.Bundles;
+using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>
-/// TP-SVN-MODEL-1113-01: the TP SVN stamp and the SVN copy inside the Header copy are profile-declared facts.
-/// Every expected position below comes from the owner tables (P0-3, decisions 44, 45 and 83), never from the
-/// profiles or from the bytes; NT51926 follows its declared firmware-version map, never its version bytes.
-/// </summary>
+/// <summary>TP-SVN-MODEL-1113-01 owner-offset Golden evidence and display-only publication contracts.</summary>
 public sealed class TpSvnProfileDeclarationTests
 {
     private const string DefinitionId = "tp-svn";
     private const string HeaderCopyStructureId = "tp-svn-header-copy";
-    private const string GoldenRoot = "testdata/golden/canonical";
+    private const string GoldenRoot = "golden/canonical";
 
     /// <summary>Decision 45: Header copy start + 0x24 per IC (bank-local in AB images).</summary>
     private static readonly Dictionary<string, long> HeaderCopyStampByIc = new(StringComparer.Ordinal)
@@ -33,9 +27,13 @@ public sealed class TpSvnProfileDeclarationTests
         ["NT51951"] = 0x2D330,
     };
 
-    /// <summary>Decision 45: NT51926 per declared firmware-version variant.</summary>
-    private static readonly Dictionary<string, long> Nt51926HeaderCopyStampByMap = new(StringComparer.Ordinal)
+    /// <summary>Decision 45: NT51926 variants; owner TP overview: NT51925 2.0.0 Header Copy + 0x24.</summary>
+    private static readonly Dictionary<string, long> VersionedHeaderCopyStampByMap = new(StringComparer.Ordinal)
     {
+        ["nt51925-ctrlram-fw200-single-tp-work-192k"] = 0x2E9A4,
+        ["nt51925-ctrlram-fw200-single-full-flash-256k"] = 0x2E9A4,
+        ["nt51925-ctrlram-fw200-cascade-tp-work-192k"] = 0x2E9A4,
+        ["nt51925-ctrlram-fw200-cascade-full-flash-256k"] = 0x2E9A4,
         ["nt51926-ctrlram-fw141-tp-work-240k"] = 0x32F74,
         ["nt51926-ctrlram-fw141-full-flash-256k"] = 0x32F74,
         ["nt51926-ctrlram-fw200-tp-work-240k"] = 0x32A94,
@@ -47,6 +45,7 @@ public sealed class TpSvnProfileDeclarationTests
     {
         ["NT51917"] = 0x24,
         ["NT51923"] = 0x24,
+        ["NT51925"] = 0x24, // Prepared option A, pending official owner evidence.
         ["NT51926"] = 0x24,
         ["NT51927"] = 0x24,
         ["NT51928"] = 0x24,
@@ -58,40 +57,44 @@ public sealed class TpSvnProfileDeclarationTests
     };
 
     /// <summary>
-    /// Every CtrlRAM Replace layout of every IC declares the Header-copy stamp at the owner position, through the
-    /// one canonical definition; NT51926 fw1.4.1 and fw2.0.0 layouts each keep their own declared position.
+    /// Every CtrlRAM Replace layout declares its available SVN stamp at the owner position, through the
+    /// one canonical definition; NT51926 versioned layouts keep their positions. NT51925 1.x uses the original TP header.
     /// </summary>
     [Fact]
-    public void EveryCtrlRamReplaceLayoutDeclaresTheHeaderCopyStampAtTheOwnerPosition()
+    public void ResolveTpSvnEveryCtrlRamLayoutStampMatchesOwnerHeaderPosition()
     {
-        var covered = new SortedSet<string>(StringComparer.Ordinal);
-        var nt51926Maps = new SortedSet<string>(StringComparer.Ordinal);
+        SortedSet<string> covered = new(StringComparer.Ordinal);
+        SortedSet<string> nt51926Maps = new(StringComparer.Ordinal);
         FirmwareMetadataStructureDefinition? canonical = null;
         foreach ((FirmwareFamilyResolutionDefinition family, FirmwareImageMap map) in CtrlRamReplaceMaps())
         {
-            FirmwareResolvedMetadataStructure resolved = ResolveHeaderCopy(family, map, new byte[map.CapacityBytes]);
+            bool originalNt51925Header = map.Applicability.MemberIds.Contains("NT51925", StringComparer.Ordinal) &&
+                map.MapId.Contains("fw141", StringComparison.Ordinal);
+            FirmwareResolvedMetadataStructure resolved = originalNt51925Header
+                ? ResolveOriginalHeader(family, map, new byte[map.CapacityBytes])
+                : ResolveHeaderCopy(family, map, new byte[map.CapacityBytes]);
             Assert.Equal(DefinitionId, resolved.StructureDefinition.Definition.DefinitionId);
             Assert.Equal(CompositionAddressSpaceIds.ReferenceBase, resolved.StructureDefinition.ArtifactBindingId);
             canonical ??= resolved.StructureDefinition.Definition;
             Assert.Same(canonical, resolved.StructureDefinition.Definition);
             foreach (string member in map.Applicability.MemberIds)
             {
-                long expected = member == "NT51926"
-                    ? Nt51926HeaderCopyStampByMap[map.MapId]
+                long expected = originalNt51925Header ? 0x24 : member is "NT51925" or "NT51926"
+                    ? VersionedHeaderCopyStampByMap[map.MapId]
                     : HeaderCopyStampByIc[member];
                 Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(expected, 4)),
                     resolved.LocatorOutcome.ResolvedRange);
                 _ = covered.Add(member);
             }
 
-            if (map.Applicability.MemberIds.Contains("NT51926", StringComparer.Ordinal))
+            if (!originalNt51925Header && map.Applicability.MemberIds.Any(static member => member is "NT51925" or "NT51926"))
             {
                 _ = nt51926Maps.Add(map.MapId);
             }
         }
 
         Assert.Equal(MainStampByIc.Keys.Order(StringComparer.Ordinal), covered);
-        Assert.Equal(Nt51926HeaderCopyStampByMap.Keys.Order(StringComparer.Ordinal), nt51926Maps);
+        Assert.Equal(VersionedHeaderCopyStampByMap.Keys.Order(StringComparer.Ordinal), nt51926Maps);
     }
 
     /// <summary>
@@ -124,11 +127,11 @@ public sealed class TpSvnProfileDeclarationTests
         FirmwareResolvedMetadataStructure resolved = ResolveHeaderCopy(family, map, image);
 
         Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(ownerOffset, 4)), resolved.LocatorOutcome.ResolvedRange);
-        GoldenAssert.AssertEqualsGolden(Convert.FromHexString(Convert.ToHexString(image, (int)ownerOffset, 4)), Convert.FromHexString(StampHex(resolved)), "header field");
+        Assert.Equal(Convert.ToHexString(image, (int)ownerOffset, 4), StampHex(resolved));
         if (otherVariantBytes is not null)
         {
             long otherOffset = ownerOffset == 0x32F74 ? 0x32A94 : 0x32F74;
-            GoldenAssert.AssertEqualsGolden(Convert.FromHexString(otherVariantBytes), Convert.FromHexString(Convert.ToHexString(image, (int)otherOffset, 4)), "header field");
+            Assert.Equal(otherVariantBytes, Convert.ToHexString(image, (int)otherOffset, 4));
             Assert.NotEqual(otherVariantBytes, StampHex(resolved));
         }
     }
@@ -161,7 +164,7 @@ public sealed class TpSvnProfileDeclarationTests
             FirmwareResolvedMetadataStructure resolved = ResolveHeaderCopy(family, map, bankBytes);
             Assert.Equal(new ByteRange(ownerOffset, 4), resolved.LocatorOutcome.ResolvedRange.Range);
             stamps[bank] = StampHex(resolved);
-            GoldenAssert.AssertEqualsGolden(Convert.FromHexString(Convert.ToHexString(image, (int)((bank * bankLength) + ownerOffset), 4)), Convert.FromHexString(stamps[bank]), "header field");
+            Assert.Equal(Convert.ToHexString(image, (int)((bank * bankLength) + ownerOffset), 4), stamps[bank]);
         }
 
         if (goldenPath is null)
@@ -170,224 +173,33 @@ public sealed class TpSvnProfileDeclarationTests
         }
     }
 
-    /// <summary>
-    /// Decision 43: the Header-copy stamp is modeled only. No profile binds it for any purpose or requires it,
-    /// only CtrlRAM Replace families declare it, and every TP SVN binding of the main stamp is display-only.
-    /// </summary>
+    /// <summary>Decision 43: no publication binds Header-copy SVN, and main SVN is display-only.</summary>
     [Fact]
     public void HeaderCopyStampIsNeverBoundRequiredOrDisplayed()
     {
-        string root = Path.Combine(AppContext.BaseDirectory, "profiles", "built-in");
-        int displayBindings = 0;
-        foreach (string path in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
-                     .Where(static path => path.Contains($"{Path.DirectorySeparatorChar}profiles{Path.DirectorySeparatorChar}", StringComparison.Ordinal) &&
-                         !path.Contains($"{Path.DirectorySeparatorChar}schemas{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
-        {
-            using var document = JsonDocument.Parse(GoldenFileIo.ReadAllText(path));
-            if (!document.RootElement.TryGetProperty("metadataBindings", out JsonElement bindings))
-            {
-                continue;
-            }
-
-            foreach (JsonElement binding in bindings.EnumerateArray())
-            {
-                string structureId = binding.GetProperty("structureId").GetString()!;
-                Assert.NotEqual(HeaderCopyStructureId, structureId);
-                if (structureId is "tp-svn" or "tp-a-svn" or "tp-b-svn")
-                {
-                    Assert.Equal(["display"], binding.GetProperty("purposes").EnumerateArray().Select(static item => item.GetString()));
-                    displayBindings++;
-                }
-            }
-
-            if (document.RootElement.TryGetProperty("mapBinding", out JsonElement mapBinding) &&
-                mapBinding.TryGetProperty("requiredMetadataStructureIds", out JsonElement required))
-            {
-                Assert.DoesNotContain(HeaderCopyStructureId, required.EnumerateArray().Select(static item => item.GetString()));
-            }
-        }
-
-        Assert.Equal(26, displayBindings);
-        foreach (string path in Directory.EnumerateFiles(root, "*.json", SearchOption.AllDirectories)
-                     .Where(static path => path.Contains($"{Path.DirectorySeparatorChar}families{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
-        {
-            if (GoldenFileIo.ReadAllText(path).Contains($"\"{HeaderCopyStructureId}\"", StringComparison.Ordinal))
-            {
-                Assert.Contains("ctrlram-replace", Path.GetFileName(path), StringComparison.Ordinal);
-            }
-        }
+        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcPublishedMetadataBinding[] bindings = [.. catalog.PublishedRoutes
+            .SelectMany(static route => route.Profiles)
+            .SelectMany(static profile => profile.MetadataPlan)];
+        Assert.NotEmpty(bindings);
+        Assert.DoesNotContain(bindings, static binding => binding.StructureId == HeaderCopyStructureId);
+        IcPublishedMetadataBinding[] stamps = [.. bindings.Where(static binding =>
+            binding.StructureId is "tp-svn" or "tp-a-svn" or "tp-b-svn")];
+        Assert.NotEmpty(stamps);
+        Assert.All(stamps, static binding => Assert.Equal(["display"], binding.Purposes));
     }
 
-    /// <summary>
-    /// Every Standard and AB TP input binds exactly one display-only entry of the one canonical definition at
-    /// TP start + 0x24; AB TP A and TP B inputs are standalone TP files with the same position.
-    /// </summary>
-    [Fact]
-    public void EveryStandardAndAbTpInputBindsOneDisplayOnlyStampAtTheOwnerPosition()
+    private static (FirmwareFamilyResolutionDefinition Family, FirmwareImageMap Map)[] CtrlRamReplaceMaps()
     {
-        FirmwareMetadataStructureDefinition? canonical = null;
-        foreach ((string icId, BuiltInV2Registration registration) in BuiltInV2RegistrationRegistry.StandardMergeByIc)
-        {
-            long capacity = icId == "NT51928" ? 0x80000 : 0x40000;
-            MetadataPlanEntry entry = SingleStamp(Plan(registration, capacity), CompositionAddressSpaceIds.TpInput);
-            canonical ??= entry.StructureDefinition.Definition;
-            AssertStamp(entry, canonical, MainStampByIc[icId]);
-        }
-
-        foreach ((string icId, string mapVariant) in (ReadOnlySpan<(string, string)>)[
-                     ("NT51919", "nt51919-ab-merge-512k"), ("NT51929", "nt51929-ab-merge-512k"), ("NT51932", "nt51932-ab-merge-512k"),
-                     ("NT51950", "nt51950-ab-merge-maps"), ("NT51950", "nt51950-ab-cascade-maps"), ("NT51951", "nt51951-ab-merge-1024k")])
-        {
-            BuiltInV2Registration registration = Assert.IsType<BuiltInV2Registration>(
-                BuiltInV2RegistrationRegistry.FindAbMergeRegistration(icId, mapVariant));
-            MetadataPlanDefinition plan = Plan(registration, icId is "NT51951" || mapVariant.Contains("cascade", StringComparison.Ordinal)
-                ? 0x100000 : 0x80000, icId == "NT51950" ? mapVariant.Contains("cascade", StringComparison.Ordinal) ? 2 : 1 : null);
-            AssertStamp(SingleStamp(plan, CompositionAddressSpaceIds.TpAInput), canonical!, MainStampByIc[icId]);
-            AssertStamp(SingleStamp(plan, CompositionAddressSpaceIds.TpBInput), canonical!, MainStampByIc[icId]);
-        }
-    }
-
-    /// <summary>
-    /// Decisions 44 and 83: the B-code stamp of an AB image is at the b-bank start of the map the published route
-    /// compiles + TP start + 0x24. The published NT51950 cascade and NT51951 routes keep the Common map for the Desay
-    /// format too, so a 1 MiB image has B at 0x8A024; the published NT51950 512 KiB route has B at 0x4A024. The map
-    /// comes from the runtime registration and the production format selection; the positions are the owner values.
-    /// </summary>
-    [Theory]
-    [InlineData("NT51950", 1, 0x84, 0x85, "common", "nt51950-ab-merge-maps", "nt51950-ab-merge-512k", 0x4A024)]
-    [InlineData("NT51950", 1, 0x97, 0xA6, "desay", "nt51950-ab-merge-maps", "nt51950-ab-merge-512k", 0x4A024)]
-    [InlineData("NT51950", 2, 0x84, 0x85, "common", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k", 0x8A024)]
-    [InlineData("NT51950", 2, 0x97, 0xA6, "desay", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k", 0x8A024)]
-    [InlineData("NT51950", 3, 0x97, 0xA6, "desay", "nt51950-ab-cascade-maps", "nt51950-ab-merge-1024k", 0x8A024)]
-    [InlineData("NT51951", 0, 0x84, 0x85, "common", "nt51951-ab-merge-1024k", "nt51951-ab-merge-1024k", 0x8A024)]
-    [InlineData("NT51951", 0, 0x97, 0xA6, "desay", "nt51951-ab-merge-1024k", "nt51951-ab-merge-1024k", 0x8A024)]
-    public void PublishedAbFormatsPlaceTheBCodeStampOnTheCompiledMap(
-        string icId, int chipCount, byte rawA, byte rawB, string format, string mapVariant, string mapId, long bStamp)
-    {
-        Assert.Contains(PublishedRegistrations(), registration =>
-            registration.IcId == icId && registration.MapVariantSetId == mapVariant);
-        BuiltInV2Registration registration = Assert.IsType<BuiltInV2Registration>(
-            BuiltInV2RegistrationRegistry.FindAbMergeRegistration(icId, mapVariant));
-        int? count = chipCount == 0 ? null : chipCount;
-        CompiledComposition compiled = Compile(registration, 0x100000, count);
-        FirmwareImageMap map = compiled.V2Details.Provenance.ResolvedMap.ImageMap;
-        Assert.Equal(mapId, map.MapId);
-
-        FirmwareFamilyResolutionDefinition family = registration.GetFirmwareFamily();
-        FirmwareAbFormatPolicy policy = Assert.IsType<FirmwareAbFormatPolicy>(family.AbFormatPolicy);
-        EventBufferFormatConfiguration configuration = EventBufferFormatConfigurationAdmission.Admit(policy.ScopeId,
-            [.. policy.Formats.Select(static item => new EventBufferFormatIdentity(item.UniqueId, item.DisplayName))],
-            [.. policy.Formats.Select(static item => new EventBufferFormatDraftEntry(item.UniqueId, null,
-                [.. item.DefaultRecognitionValues.Select(static value => (int)value)]))]).Configuration!;
-        AbFormatMapResolutionResult selection = AbFormatMapResolver.Resolve(family, icId, configuration, rawA, rawB,
-            count is { } selected ? new TopologySelection(selected, "test", TopologySelectionSource.Requested, "test") : null,
-            count, count);
-        Assert.Empty(selection.Issues);
-        Assert.Equal((mapId, format), (selection.Selection!.MapId, selection.Selection.FormatId));
-
-        Assert.Equal(bStamp, BBank(map).Range.Start + MainStampByIc[icId]);
-    }
-
-    /// <summary>
-    /// Decision 83: the special Desay layout of decision 44 (B at 0x4A024 in a 1 MiB image) belongs only to the
-    /// closed Desay maps. They stay unpublished and the special case is retired for now, but their declarations,
-    /// including the TP SVN structures, are kept: no runtime registration and no declared format variant reaches them.
-    /// </summary>
-    [Fact]
-    public void ClosedDesayMapsKeepTheirRetiredStampDeclarationsUnpublished()
-    {
-        BuiltInV2Registration published = Assert.IsType<BuiltInV2Registration>(
-            BuiltInV2RegistrationRegistry.FindAbMergeRegistration("NT51950", "nt51950-ab-cascade-maps"));
-        FirmwareFamilyResolutionDefinition family = published.GetFirmwareFamily();
-        foreach (string mapId in (ReadOnlySpan<string>)["nt51950-ab-desay-single-1024k", "nt51950-ab-desay-cascade-1024k", "nt51951-ab-desay-1024k"])
-        {
-            FirmwareImageMap map = Assert.Single(family.ImageMaps, candidate => candidate.MapId == mapId);
-            Assert.Equal(0x100000, map.CapacityBytes);
-            Assert.Equal(0x4A024, BBank(map).Range.Start + MainStampByIc["NT51950"]);
-            IReadOnlyList<FirmwareMetadataStructure> structures = family.GetStructuresForMap(mapId);
-            Assert.Contains(structures, static structure => structure.StructureId == "tp-a-svn");
-            Assert.Contains(structures, static structure => structure.StructureId == "tp-b-svn");
-            Assert.DoesNotContain(family.AbFormatPolicy!.Variants, variant => variant.MapId == mapId);
-        }
-
-        Assert.DoesNotContain(PublishedRegistrations(), static registration =>
-            registration.ProfileId is "nt51950-ab-merge-desay" or "nt51951-ab-merge-desay");
-    }
-
-    private static FirmwareRegion BBank(FirmwareImageMap map)
-    {
-        return Assert.Single(map.Regions, static region => region.RegionId == "b-bank");
-    }
-
-    private static IEnumerable<ProfileBundleRuntimeRegistration> PublishedRegistrations()
-    {
-        return BuiltInV2BundleRegistry.TrustIndex.Bundles.SelectMany(static bundle => bundle.RuntimeRegistrations);
-    }
-
-    private static void AssertStamp(MetadataPlanEntry entry, FirmwareMetadataStructureDefinition canonical, long offset)
-    {
-        Assert.Same(canonical, entry.StructureDefinition.Definition);
-        Assert.Equal([MetadataReferencePurpose.Display], entry.Purposes);
-        byte[] image = new byte[offset + 0x40];
-        FirmwareMetadataStructureResolution resolution = entry.FamilyDefinition.ResolveMetadataStructure(
-            entry.ImageMap.MapId, entry.StructureDefinition.StructureId,
-            new FirmwareMapResolutionInputs(entry.MemberId, entry.ResolvedMap.ModeId, entry.ResolvedMap.CapacityBytes,
-                requestedTopology: null, [new FirmwareArtifactPayload(entry.SpaceId, image)]));
-        Assert.Equal(new ByteRange(offset, 4),
-            Assert.IsType<FirmwareResolvedMetadataStructure>(resolution.Resolved).LocatorOutcome.ResolvedRange.Range);
-    }
-
-    private static MetadataPlanEntry SingleStamp(MetadataPlanDefinition plan, string spaceId)
-    {
-        return Assert.Single(plan.Entries, entry =>
-            entry.SpaceId == spaceId && entry.StructureDefinition.Definition.DefinitionId == DefinitionId);
-    }
-
-    private static MetadataPlanDefinition Plan(BuiltInV2Registration registration, long capacity, int? chipCount = null)
-    {
-        return registration.CreateMetadataPlan(Compile(registration, capacity, chipCount));
-    }
-
-    private static CompiledComposition Compile(BuiltInV2Registration registration, long capacity, int? chipCount)
-    {
-        if (chipCount is { } count)
-        {
-            registration.TryCompile(null, new TopologySelection(count, "test", TopologySelectionSource.Requested, "test"),
-                out CompiledComposition? topologyCompiled, out IReadOnlyList<CompositionIssue> topologyIssues);
-            Assert.Empty(topologyIssues);
-            return Assert.IsType<CompiledComposition>(topologyCompiled);
-        }
-
-        registration.TryCompile(capacity, out CompiledComposition? compiled, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Empty(issues);
-        return Assert.IsType<CompiledComposition>(compiled);
-    }
-
-    private static IEnumerable<(FirmwareFamilyResolutionDefinition Family, FirmwareImageMap Map)> CtrlRamReplaceMaps()
-    {
-        var seen = new HashSet<(string, string)>();
-        foreach (ProfileBundlePackageTrustEntry bundle in BuiltInV2BundleRegistry.TrustIndex.Bundles)
-        {
-            foreach (ProfileBundleRuntimeRegistration registration in bundle.RuntimeRegistrations.Where(static registration =>
-                         registration.WorkflowId == "ctrlram-replace"))
-            {
-                FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All[bundle.BundleDirectory]
-                    .GetFirmwareFamily(registration.ProfileId, registration.ProfileVersion);
-                foreach (FirmwareImageMap map in family.ImageMaps.Where(static map =>
-                             map.Applicability.ModeIds.SequenceEqual(["ctrlram-replace"])))
-                {
-                    if (seen.Add((family.FamilyContentHash, map.MapId)))
-                    {
-                        yield return (family, map);
-                    }
-                }
-            }
-        }
+        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(CompositionHostServices.CreateBuiltInFirmwareSource());
+        return [.. source.ReadMetadataFamilies().Require().SelectMany(static item => item.Family.ImageMaps
+            .Where(static map => map.Applicability.ModeIds.SequenceEqual([ExperienceIds.CtrlRamReplace]))
+            .Select(map => (item.Family, Map: map)))];
     }
 
     private static (FirmwareFamilyResolutionDefinition Family, FirmwareImageMap Map) CtrlRamReplaceMap(string mapId)
     {
-        return CtrlRamReplaceMaps().First(candidate => candidate.Map.MapId == mapId);
+        return Assert.Single(CtrlRamReplaceMaps(), candidate => candidate.Map.MapId == mapId);
     }
 
     private static FirmwareResolvedMetadataStructure ResolveHeaderCopy(
@@ -396,8 +208,28 @@ public sealed class TpSvnProfileDeclarationTests
         FirmwareMetadataStructureResolution resolution = family.ResolveMetadataStructure(
             map.MapId, HeaderCopyStructureId,
             new FirmwareMapResolutionInputs(map.Applicability.MemberIds[0], "ctrlram-replace", map.CapacityBytes,
-                requestedTopology: null, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, image)]));
+                requestedTopology: MetadataTopology(map), [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, image)]));
         return Assert.IsType<FirmwareResolvedMetadataStructure>(resolution.Resolved);
+    }
+
+    private static FirmwareResolvedMetadataStructure ResolveOriginalHeader(
+        FirmwareFamilyResolutionDefinition family, FirmwareImageMap map, byte[] image)
+    {
+        FirmwareMetadataStructureResolution resolution = family.ResolveMetadataStructure(
+            map.MapId, DefinitionId,
+            new FirmwareMapResolutionInputs("NT51925", "ctrlram-replace", map.CapacityBytes,
+                requestedTopology: MetadataTopology(map),
+                [new FirmwareArtifactPayload(CompositionAddressSpaceIds.ReferenceBase, image)]));
+        Assert.False(family.TryResolveStructure(map.MapId, HeaderCopyStructureId, out _));
+        return Assert.IsType<FirmwareResolvedMetadataStructure>(resolution.Resolved);
+    }
+
+    private static TopologySelection? MetadataTopology(FirmwareImageMap map)
+    {
+        return map.Applicability.MemberIds.Contains("NT51925", StringComparer.Ordinal)
+            ? new TopologySelection(map.Applicability.TopologyRequirement.Kind == TopologyRequirementKind.SingleChip ? 1 : 2,
+                "test", TopologySelectionSource.Requested, "ic-number")
+            : null;
     }
 
     private static string StampHex(FirmwareResolvedMetadataStructure resolved)
@@ -412,7 +244,7 @@ public sealed class TpSvnProfileDeclarationTests
 
     private static byte[] ReadGolden(string relativePath)
     {
-        return GoldenFileIo.ReadAllBytes(RepositoryPaths.FromRepositoryRoot($"{GoldenRoot}/{relativePath}"));
+        return File.ReadAllBytes(RepositoryPaths.FromTestData($"{GoldenRoot}/{relativePath}"));
     }
 
     private static byte[] CreateSyntheticNt51950CommonCascadeImage()

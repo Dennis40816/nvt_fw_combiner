@@ -1,12 +1,11 @@
 using System.Security.Cryptography;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
-
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
@@ -38,7 +37,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             executablePaths.Add(startInfo.ExecutablePath);
             string privateDirectory = Path.GetDirectoryName(startInfo.ExecutablePath)!;
             Assert.True(Directory.Exists(privateDirectory));
-            GoldenAssert.AssertEqualsGolden(runtimeBytes, GoldenFileIo.ReadAllBytes(Path.Combine(privateDirectory, "vcruntime140.dll")), "firmware image");
+            Assert.Equal(runtimeBytes, File.ReadAllBytes(Path.Combine(privateDirectory, "vcruntime140.dll")));
             if (!mutated)
             {
                 byte[] output = File.ReadAllBytes(startInfo.Arguments[1]);
@@ -48,7 +47,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             }
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(
             executableSha256,
             runner,
             runtimeDeployment: deployment);
@@ -57,7 +56,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         ExternalProcessorRequest request = new(
             "run-selected-runtime",
             LegacyCombinerPostbuildCatalog.Nt51926.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(0x32A70, 1)],
             selectionInput,
@@ -65,7 +64,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
         Assert.Equal(2, executablePaths.Count);
         _ = Assert.Single(executablePaths.Distinct(StringComparer.Ordinal));
         Assert.False(Directory.Exists(Path.GetDirectoryName(executablePaths[0])));
@@ -86,7 +85,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             Assert.EndsWith("nt51926_fw.bin", startInfo.Arguments[1], StringComparison.Ordinal);
             string mapPath = Path.Combine(startInfo.WorkingDirectory, "output", "map.txt");
             Assert.True(File.Exists(mapPath));
-            GoldenAssert.AssertEqualsGolden(Array.Empty<byte>(), GoldenFileIo.ReadAllBytes(mapPath), "empty firmware output");
+            Assert.Empty(File.ReadAllBytes(mapPath));
 
             if (startInfo.Arguments.Any(argument =>
                 argument.EndsWith(Path.Combine("BIN", "Normal_Ctrlram.bin"), StringComparison.Ordinal)))
@@ -94,8 +93,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 string normalCtrlRam = Path.Combine(startInfo.WorkingDirectory, "BIN", "Normal_Ctrlram.bin");
                 Assert.True(File.Exists(normalCtrlRam));
                 byte[] stagedNormal = File.ReadAllBytes(normalCtrlRam);
-                GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x22800]], [stagedNormal[0]], "firmware image");
-                GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x22800 + 127]], [stagedNormal[127]], "firmware image");
+                Assert.Equal(firmware[0x22800], stagedNormal[0]);
+                Assert.Equal(firmware[0x22800 + 127], stagedNormal[127]);
                 inspectedNormalCtrlRam = true;
             }
 
@@ -109,11 +108,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51926",
             LegacyCombinerPostbuildCatalog.Nt51926.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(0x32A70, 1)],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -126,7 +125,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         Assert.True(result.Succeeded);
         Assert.True(inspectedNormalCtrlRam);
         Assert.Equal(2, runner.RunCount);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)(firmware[0x32A70] ^ 0x5A)], [result.OutputBytes.Span[0x32A70]], "firmware image");
+        Assert.Equal((byte)(firmware[0x32A70] ^ 0x5A), result.OutputBytes.Span[0x32A70]);
         Assert.Equal(new ByteRange(0x32A70, 1), Assert.Single(result.ChangedRanges));
     }
 
@@ -141,10 +140,10 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         FakeProcessRunner runner = new(startInfo =>
         {
             string firmwarePath = startInfo.Arguments[1];
-            GoldenAssert.AssertEqualsGolden(firmware, GoldenFileIo.ReadAllBytes(firmwarePath), "firmware image");
+            Assert.Equal(firmware, File.ReadAllBytes(firmwarePath));
 
             string replacementPath = Path.Combine(startInfo.WorkingDirectory, "BIN", "Replacement.bin");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xAA, 0xBB], GoldenFileIo.ReadAllBytes(replacementPath), "firmware image");
+            Assert.Equal([0xAA, 0xBB], File.ReadAllBytes(replacementPath));
 
             byte[] output = File.ReadAllBytes(firmwarePath);
             output[1] = 0xAA;
@@ -154,11 +153,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateStagedReplacementProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-staged-source",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(1, 2)],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -169,9 +168,9 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
         Assert.True(inspected);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x10, 0xAA, 0xBB, 0x40], result.OutputBytes.ToArray());
         Assert.Equal(new ByteRange(1, 2), Assert.Single(result.ChangedRanges));
     }
 
@@ -184,15 +183,16 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         LegacyCombinerPostbuildProfile profile = CreateExactStagedFileProfile(sourceOffset: 0);
         FakeProcessRunner runner = new(startInfo =>
         {
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA1, 0xA2],
-            GoldenFileIo.ReadAllBytes(Path.Combine(startInfo.WorkingDirectory, "BIN", "Replacement.bin")), "firmware image");
+            Assert.Equal(
+                [0xA1, 0xA2],
+                File.ReadAllBytes(Path.Combine(startInfo.WorkingDirectory, "BIN", "Replacement.bin")));
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-short-exact-staged-file",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts: [new ExternalProcessorStagedArtifact("replacement", new byte[] { 0xA1, 0xA2 })],
@@ -202,7 +202,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
+        Assert.Equal(request.InputBytes.Span, result.OutputBytes.Span);
         Assert.Equal(1, runner.RunCount);
     }
 
@@ -214,11 +215,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateExactStagedFileProfile(sourceOffset: 1);
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-short-offset-staged-file",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts: [new ExternalProcessorStagedArtifact("replacement", new byte[] { 0xA1, 0xA2, 0xA3, 0xA4 })],
@@ -244,24 +245,22 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         FakeProcessRunner runner = new(startInfo =>
         {
             string firmwarePath = startInfo.Arguments[2];
-            GoldenAssert.AssertEqualsGolden(firmware, GoldenFileIo.ReadAllBytes(firmwarePath), "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA1, 0xA2, 0xA3, 0xA4],
-            GoldenFileIo.ReadAllBytes(
-                Path.Combine(startInfo.WorkingDirectory, "BIN", "ABank.bin")), "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xB1, 0xB2, 0xB3, 0xB4],
-            GoldenFileIo.ReadAllBytes(
-                Path.Combine(startInfo.WorkingDirectory, "BIN", "BBank.bin")), "firmware image");
+            Assert.Equal(firmware, File.ReadAllBytes(firmwarePath));
+            Assert.Equal([0xA1, 0xA2, 0xA3, 0xA4], File.ReadAllBytes(
+                Path.Combine(startInfo.WorkingDirectory, "BIN", "ABank.bin")));
+            Assert.Equal([0xB1, 0xB2, 0xB3, 0xB4], File.ReadAllBytes(
+                Path.Combine(startInfo.WorkingDirectory, "BIN", "BBank.bin")));
 
             byte[] output = File.ReadAllBytes(firmwarePath);
             output[6] = 0xEE;
             File.WriteAllBytes(firmwarePath, output);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-staged-artifacts",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(6, 1)],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -276,8 +275,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)0xEE], [result.OutputBytes.Span[6]], "firmware image");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
+        Assert.Equal<byte>([.. firmware.AsSpan(0, 6), 0xEE, firmware[^1]], result.OutputBytes.Span);
         Assert.Equal(new ByteRange(6, 1), Assert.Single(result.ChangedRanges));
     }
 
@@ -289,11 +288,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceProfile();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-missing-staged-artifact",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts: [new ExternalProcessorStagedArtifact("b-bank", new byte[] { 0xB1, 0xB2, 0xB3, 0xB4 })],
@@ -316,11 +315,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceProfile();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-unused-staged-artifact",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts:
@@ -348,11 +347,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceProfile();
         FakeProcessRunner runner = new(_ => throw new InvalidOperationException("Process should not run."));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-staged-artifact-range",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts:
@@ -386,11 +385,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             File.WriteAllBytes(artifactPath, artifact);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-modified-staged-artifact",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts:
@@ -417,11 +416,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         string sha256 = workspace.CreateToolExecutable();
         LegacyCombinerPostbuildProfile profile = CreateArtifactSourceThenCrcProfile();
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(0, false, string.Empty, string.Empty));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-later-staged-artifact",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             new byte[8],
             [],
             stagedArtifacts:
@@ -435,7 +434,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
         Assert.Equal(2, runner.RunCount);
     }
 
@@ -455,10 +454,10 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
                 byte[] stagedDiff = File.ReadAllBytes(diffDlm);
 
                 Assert.Equal(0x2000, stagedDiff.Length);
-                GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x28800]], [stagedDiff[0]], "firmware image");
-                GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x28800 + 0x0BFF]], [stagedDiff[0x0BFF]], "firmware image");
-                GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x29400]], [stagedDiff[0x1400]], "firmware image");
-                GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x29400 + 0x0BFF]], [stagedDiff[0x1FFF]], "firmware image");
+                Assert.Equal(firmware[0x28800], stagedDiff[0]);
+                Assert.Equal(firmware[0x28800 + 0x0BFF], stagedDiff[0x0BFF]);
+                Assert.Equal(firmware[0x29400], stagedDiff[0x1400]);
+                Assert.Equal(firmware[0x29400 + 0x0BFF], stagedDiff[0x1FFF]);
                 inspected = true;
             }
 
@@ -469,11 +468,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             File.WriteAllBytes(firmwarePath, output);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51923-cascade",
             LegacyCombinerPostbuildCatalog.Nt51923.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(0x30310, 1)],
             new IcNumberSelection(IcNumberInputMode.CascadeSelector, ["cascade"]),
@@ -511,11 +510,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner);
         ExternalProcessorRequest request = new(
             "run-nt51927-2chip",
             LegacyCombinerPostbuildCatalog.Nt51927.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.NumericSelector, ["2"]),
@@ -556,17 +555,17 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             string stagedReplacement = Path.Combine(startInfo.WorkingDirectory, "BIN", "Replacement.bin");
             byte[] staged = File.ReadAllBytes(stagedReplacement);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x99], staged, "staged replacement marker");
+            Assert.Equal(0x99, Assert.Single(staged));
             output[4] = staged[0];
             File.WriteAllBytes(firmwarePath, output);
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateCopyThenRestoreProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-copy-then-restore",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -576,8 +575,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
-        GoldenAssert.AssertEqualsGolden(firmware, result.OutputBytes.ToArray(), "firmware image");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
+        Assert.Equal(firmware, result.OutputBytes.ToArray());
         Assert.Empty(result.ChangedRanges);
         Assert.Equal(2, runner.RunCount);
     }
@@ -599,11 +598,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
         LegacyCombinerPostbuildProfile profile = CreateShortenedOutputProfile();
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-shortened",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(0x12, 1)],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -613,10 +612,10 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
         Assert.Equal(firmware.Length, result.OutputBytes.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)(firmware[0x12] ^ 0x33)], [result.OutputBytes.Span[0x12]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[firmware[0x20]], [result.OutputBytes.Span[0x20]], "firmware image");
+        Assert.Equal((byte)(firmware[0x12] ^ 0x33), result.OutputBytes.Span[0x12]);
+        Assert.Equal(firmware[0x20], result.OutputBytes.Span[0x20]);
         Assert.Equal(new ByteRange(0x12, 1), Assert.Single(result.ChangedRanges));
     }
 
@@ -640,17 +639,17 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         var profile = new LegacyCombinerPostbuildProfile(
             $"nfc.test.{commandCount}-command-pipeline-v1",
             "NTTEST",
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             "counted_pipeline_fw.bin",
             commands,
             commands,
             "test counted sequential pipeline");
         FakeProcessRunner runner = new(_ => new ExternalProcessResult(0, false, string.Empty, string.Empty));
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             $"run-{commandCount}-command-pipeline",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -660,10 +659,10 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
         Assert.Equal(commandCount, runner.RunCount);
         Assert.Equal(commandCount, result.ExecutedCommands.Count);
-        GoldenAssert.AssertEqualsGolden(firmware, result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(firmware, result.OutputBytes.ToArray());
         Assert.Empty(result.ChangedRanges);
     }
 
@@ -696,7 +695,7 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
         var profile = new LegacyCombinerPostbuildProfile(
             "nfc.test.pipeline-shortened-output-v1",
             "NTTEST",
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             "pipeline_shortened_fw.bin",
             [first, second],
             [first, second],
@@ -722,11 +721,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
             return new ExternalProcessResult(0, false, string.Empty, string.Empty);
         });
-        LegacyCombinerPostbuildProcessor processor = workspace.CreateProcessor(sha256, runner, [profile]);
+        StagedExternalProcessorHost processor = workspace.CreateProcessor(sha256, runner, [profile]);
         ExternalProcessorRequest request = new(
             "run-pipeline-shortened",
             profile.ProcessorId,
-            "legacy-combiner-1.13.0",
+            "legacy-combiner-1.14.0",
             firmware,
             [new ByteRange(0x12, 1), new ByteRange(0x30, 1)],
             new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]),
@@ -736,11 +735,11 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         ExternalProcessorResult result = await processor.TransformAsync(request, CancellationToken.None);
 
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => issue.Message)));
         Assert.Equal(2, runner.RunCount);
         Assert.Equal(firmware.Length, result.OutputBytes.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)(firmware[0x12] ^ 0x33)], [result.OutputBytes.Span[0x12]], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[(byte)(firmware[0x30] ^ 0x55)], [result.OutputBytes.Span[0x30]], "firmware image");
+        Assert.Equal((byte)(firmware[0x12] ^ 0x33), result.OutputBytes.Span[0x12]);
+        Assert.Equal((byte)(firmware[0x30] ^ 0x55), result.OutputBytes.Span[0x30]);
         Assert.Equal([new ByteRange(0x12, 1), new ByteRange(0x30, 1)], result.ChangedRanges);
     }
 

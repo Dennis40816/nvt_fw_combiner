@@ -5,8 +5,6 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Localized feedback explains typed findings without changing their authority.</summary>
@@ -14,10 +12,10 @@ public sealed class StandardMergeFeedbackTests
 {
     /// <summary>Focused client codes retain distinct bilingual zero/unreadable blocking feedback.</summary>
     [Theory]
-    [InlineData("firmware-config.chip-count-required", false, "was read as 0")]
-    [InlineData("firmware-config.chip-count-required", true, "讀到 0")]
-    [InlineData("firmware-config.chip-count-unreadable", false, "is unreadable")]
-    [InlineData("firmware-config.chip-count-unreadable", true, "讀不到")]
+    [InlineData("firmware-config.chip-count-required", false, "The TP firmware IC count is zero.")]
+    [InlineData("firmware-config.chip-count-required", true, "TP 韌體的 IC 數量為零。")]
+    [InlineData("firmware-config.chip-count-unreadable", false, "The TP firmware IC count could not be read.")]
+    [InlineData("firmware-config.chip-count-unreadable", true, "無法讀取 TP 韌體的 IC 數量。")]
     public void TpChipCountErrorRetainsDistinctBlockingFeedback(string code, bool chinese, string expected)
     {
         AuthoringInputSlotStatus status = Status(code, AuthoringSlotLifecycle.Error);
@@ -26,10 +24,10 @@ public sealed class StandardMergeFeedbackTests
         Assert.Equal(code, status.InspectionIssueCode);
         Assert.True(slot.IsSemanticStateError);
         Assert.True(slot.BlocksBuild);
-        Assert.Contains(expected, slot.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal(expected, slot.InputInspectionStatus);
     }
 
-    /// <summary>Uniform findings explain the declared range, possible intent, action and non-blocking impact.</summary>
+    /// <summary>A repeated-data finding keeps its localized headline, action and non-blocking impact.</summary>
     [Theory]
     [InlineData("DP", false)]
     [InlineData("TP", false)]
@@ -37,21 +35,15 @@ public sealed class StandardMergeFeedbackTests
     [InlineData("DP", true)]
     [InlineData("TP", true)]
     [InlineData("LDC", true)]
-    public void UniformWarningExplainsMeaningBeforeDiagnosticCode(string input, bool chinese)
+    public void UniformWarningKeepsDiagnosticCodeOnlyInDetails(string input, bool chinese)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string code = $"{input}_UNIFORM_CONTENT_WARNING";
         AuthoringInputSlotStatus status = Status(code, AuthoringSlotLifecycle.Warning);
         string detail = text.GetInputSlotInspectionStatus(status);
 
-        Assert.Contains(chinese ? $"profile 指定的 {input} 範圍" : $"profile-declared {input} range", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "同一個 byte" : "same byte", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "不限於 00/FF" : "not only 00/FF", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "刻意內容" : "intentional", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "請確認來源 BIN" : "Check the source BIN", detail, StringComparison.Ordinal);
-        Assert.Contains(chinese ? "此警告不會阻擋 Build" : "This warning does not block Build", detail, StringComparison.Ordinal);
-        Assert.EndsWith(code, detail, StringComparison.Ordinal);
-        Assert.DoesNotContain(code, detail.Split('\n')[0], StringComparison.Ordinal);
+        Assert.Equal(text.Format("InputIssueRepeatedData", input), detail);
+        Assert.DoesNotContain(code, detail, StringComparison.Ordinal);
 
         FirmwareSlotViewModel slot = Slot(status, chinese);
         Assert.True(slot.IsSemanticStateWarning);
@@ -60,21 +52,23 @@ public sealed class StandardMergeFeedbackTests
         Assert.Equal(detail, slot.InputInspectionStatus);
         Assert.Equal(slot.IssueCard!.AutomationText, slot.SemanticStateAutomationText);
         Assert.DoesNotContain(code, slot.IssueCard.Summary, StringComparison.Ordinal);
+        Assert.EndsWith(text.Get("InputIssueRepeatedDataDetail"), slot.IssueCard.Action, StringComparison.Ordinal);
         Assert.Equal(code, status.InspectionIssueCode);
-        GoldenAssert.AssertEqualsGolden(new byte[] { 0xA5, 0xA5 }, status.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal(new byte[] { 0xA5, 0xA5 }, status.AcceptedBytes!.Value.ToArray());
     }
 
-    /// <summary>Unrelated warnings retain the existing diagnostic fallback.</summary>
+    /// <summary>Unrelated warnings show the approved fallback and retain the code on the input card.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void UnknownWarningRetainsItsDiagnosticCode(bool chinese)
+    public void UnknownWarningKeepsApprovedSentenceAndDiagnosticCode(bool chinese)
     {
         ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         string detail = text.GetInputSlotInspectionStatus(Status("OTHER_WARNING", AuthoringSlotLifecycle.Warning));
         Assert.Equal(chinese
-            ? "警告：profile 內容檢查 OTHER_WARNING；Build 前請確認。"
-            : "Warning: profile content check OTHER_WARNING; review before Build.", detail);
+            ? "所選 BIN 有警告。"
+            : "The selected BIN has a warning.", detail);
+        Assert.Equal("OTHER_WARNING", Slot(Status("OTHER_WARNING", AuthoringSlotLifecycle.Warning), chinese).IssueCard!.DiagnosticCode);
     }
 
     /// <summary>A code alone never changes terminal severity or invents non-blocking treatment.</summary>
@@ -90,7 +84,11 @@ public sealed class StandardMergeFeedbackTests
         FirmwareSlotViewModel verified = Slot(Status(InputArtifactInspectionIssueCodes.Ready, AuthoringSlotLifecycle.Verified), chinese);
         Assert.True(verified.IsSemanticStateVerified);
         Assert.False(verified.BlocksBuild);
-        Assert.Equal(chinese ? "Ready：所選 BIN 符合 compiled input contract。" : "Ready: the selected BIN satisfies the compiled input contract.", verified.InputInspectionStatus);
+        string expected = chinese ? "Ready：所選 BIN 已通過輸入檢查。"
+            : "Ready: the selected BIN has passed the input checks.";
+        Assert.Equal(expected, verified.InputInspectionStatus);
+        Assert.Equal(expected, verified.SemanticStateDetail);
+        Assert.Contains(expected, verified.SemanticStateAutomationText, StringComparison.Ordinal);
     }
 
     internal static FirmwareSlotViewModel Slot(AuthoringInputSlotStatus status, bool chinese)

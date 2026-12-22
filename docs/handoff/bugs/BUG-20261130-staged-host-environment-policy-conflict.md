@@ -1,0 +1,14 @@
+# BUG-20261130-staged-host-environment-policy-conflict: staged host inherits the full environment
+
+Status: fixing
+Severity: P2
+Found: 2026-11-30, Codex, during nfc-script-host protocol preparation, at `feature/1.3.0/script-host`@`fa1795729edf48b57d0326d164cd73e4b91fc4f8`
+Where: `src/NvtFwCombiner.Infrastructure/ExternalTools/SystemExternalProcessRunner.cs:96`; `tests/NvtFwCombiner.Architecture.Tests/HostInfrastructureBoundaryTests.StagedExternalProcessorHost.cs:51`
+Observed: `CreateProcessStartInfo` inherits the full process environment. The architecture test explicitly forbids an environment override. There is no existing staged-host environment allowlist to reuse.
+Expected: ADR 0002's security controls and the user-script brief require an environment allowlist. Legacy characterization tests require inherited environment.
+Evidence: code inspection; `HostLeavesLegacyEnvironmentInheritedAndPreservesManifestTimeout` and `LegacyLaunchRequestHasNoEnvironmentOverride` lock the current behavior. No test was run in this lane.
+Owner: environment decision approved by the owner on 2026-11-30 at 00:30; host owns integration, build/analyzer execution and review.
+Decision: user-script probes and execution receive only existing whitelisted OS values plus NFC-owned runtime values. Legacy retains full inherited environment. The architecture guard has exactly one repository-path exception: `src/NvtFwCombiner.Infrastructure/UserScripts/UserScriptEnvironment.cs`; no filename, folder or wildcard exception is allowed. NFC-owned variables are documented separately from the OS list in draft ADR 0086.
+Resolution: local `nfc-script-env` patch extends the typed command with an optional read-only environment snapshot. Null still means inheritance for every existing non-user-script caller. Only `SystemRoot`, when present, is inherited; TEMP/TMP point at the run directory, and Python receives PYTHONUTF8=1 and PYTHONDONTWRITEBYTECODE=1. The staged adjacent helper needs normal script-directory import, so direct-file `-I` is not used. Launch ownership remains in the shared host and runner.
+New evidence: fake-runner coverage compares complete environments for both languages/all phases with a synthetic host secret; Legacy tests assert a null override; architecture negative controls reject a second file; Windows casing/duplicate and read-only snapshot tests are added. Real-runtime whitelist example/helper tests are written under `tests/scripts/test_user_script_environment.py`.
+Verification gap: the user-level NFC_TEST_AREA_ROOT preflight failed before test execution. No dotnet command, C# test or Python/PowerShell smoke was run in this lane. The minimal whitelist still needs host Windows/runtime evidence; status is fixing, not resolved. This does not enable production routes or accept the rest of ADR 0086.

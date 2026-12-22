@@ -21,17 +21,15 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Empty(viewModel.Merge.MergeSlots);
         Assert.Empty(viewModel.Replace.ReplaceSlots);
         Assert.Empty(viewModel.Merge.GeneralMergeMappings);
-        Assert.Empty(viewModel.Replace.GeneralReplaceMappings);
         Assert.Null(viewModel.LoadedHexEditorWorkspace);
 
         viewModel.ShowMergeCommand.Execute(null);
 
         Assert.NotEmpty(viewModel.WorkflowSession.NumberSelectionChoices);
         Assert.NotEmpty(viewModel.Merge.GeneralMergeOutputLength);
-        Assert.NotEmpty(viewModel.Merge.GeneralMergeOutputFillByte);
+        Assert.Equal("0xFF", viewModel.Merge.GeneralMergeOutputFillByte);
         Assert.NotEmpty(viewModel.Merge.MergeSlots);
         _ = Assert.Single(viewModel.Merge.GeneralMergeMappings);
-        _ = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
     }
 
     /// <summary>Verifies Settings opens as an application modal without becoming workflow navigation.</summary>
@@ -63,12 +61,12 @@ public sealed partial class ShellNavigationSystemTests
         string expectedVersion = File.ReadAllText(RepositoryPaths.FromRepositoryRoot("VERSION")).Trim();
         Assert.Equal(expectedVersion, viewModel.AppVersion);
         Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "App version" && row.Value == expectedVersion);
-        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "IC catalog" && row.Value == "10");
-        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "Standard Merge" && row.Value == "10 ICs");
+        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "IC catalog" && row.Value == "12");
+        Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "Standard Merge" && row.Value == "12 ICs");
         Assert.DoesNotContain(viewModel.Settings.OverviewRows, row => row.Title == "DP Replace");
         SettingSummaryViewModel capability = Assert.Single(viewModel.Settings.CapabilityRows);
-        Assert.Equal("CtrlRAM Replace available ICs", capability.Title);
-        Assert.Equal("10 ICs", capability.Value);
+        Assert.Equal("DP/CtrlRAM Replace available ICs", capability.Title);
+        Assert.Equal("11 ICs", capability.Value);
         Assert.Equal("Available", capability.Status);
         Assert.DoesNotContain(
             viewModel.Settings.OverviewRows.Concat(viewModel.Settings.CapabilityRows),
@@ -98,8 +96,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("尚未選擇 BIN", viewModel.Replace.ReplaceBaseSlot.DisplayName);
         Assert.Contains(viewModel.Settings.OverviewRows, row => row.Title == "IC 目錄" && row.Status == "目錄");
         Assert.Contains(viewModel.Settings.CapabilityRows, row =>
-            row.Title == "CtrlRAM Replace 可用的 IC" &&
-            row.Value == "10 個 IC" &&
+            row.Title == "DP/CtrlRAM Replace 可用的 IC" &&
+            row.Value == "11 個 IC" &&
             row.Status == "可用" &&
             row.Description.Contains("支援矩陣", StringComparison.Ordinal));
 
@@ -136,13 +134,13 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains(
             viewModel.Settings.OverviewRows,
-            row => row.Title == "Standard Merge" && row.Value == "10 ICs");
+            row => row.Title == "Standard Merge" && row.Value == "12 ICs");
         Assert.DoesNotContain(
             viewModel.Settings.OverviewRows,
             row => row.Title == "DP Replace");
         Assert.Contains(
             viewModel.Settings.CapabilityRows,
-            row => row.Title == "CtrlRAM Replace available ICs" && row.Value == "10 ICs");
+            row => row.Title == "DP/CtrlRAM Replace available ICs" && row.Value == "11 ICs");
 
         SupportMatrixRowViewModel[] availableRows =
         [
@@ -160,11 +158,11 @@ public sealed partial class ShellNavigationSystemTests
             static row => row.WorkflowId == ExperienceIds.DpReplace);
     }
 
-    /// <summary>Opening Settings preserves two selected General Merge files, mappings, inspection identity and readiness.</summary>
+    /// <summary>Opening Settings preserves two selected Customized Merge files, mappings, inspection identity and readiness.</summary>
     [Fact]
     public void SettingsModalPreservesGeneralMergeFileIdentitiesAndReadiness()
     {
-        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-settings-general-merge-isolation");
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-settings-customized-merge-isolation");
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -240,7 +238,7 @@ public sealed partial class ShellNavigationSystemTests
     [Fact]
     public void UiLaunchOptionsMigrateSettingsPageToHomeModal()
     {
-        UiLaunchOptions options = UiLaunchOptions.Parse(["--page", "settings"]);
+        var options = UiLaunchOptions.Parse(["--page", "settings"]);
 
         Assert.Equal(ShellPage.Home, options.Page);
         Assert.True(options.OpenSettings);
@@ -357,7 +355,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("NT51926", viewModel.WorkflowSession.SelectedIc);
 
         using var golden = StandardMergeGoldenManifest.Load();
-        string tpPath = golden.ManifestPath(golden.CaseByIc("51926").GetProperty("inputs").GetProperty("tp-input"));
+        string tpPath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         viewModel.SetSlotFile("merge-tp", tpPath);
 
         Assert.False(viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen);

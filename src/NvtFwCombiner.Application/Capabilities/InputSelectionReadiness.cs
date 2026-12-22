@@ -33,11 +33,22 @@ public enum InputSelectionNextActionKind
     CorrectSelection,
 }
 
+/// <summary>What a prerequisite artifact decides, so a client can say why an input waits for it.</summary>
+public enum InputSelectionPrerequisiteReason
+{
+    /// <summary>The compiler names no decision for this prerequisite.</summary>
+    Unspecified,
+
+    /// <summary>The Common FW version in the prerequisite FWConfig selects the map.</summary>
+    CommonFirmwareVersion,
+}
+
 /// <summary>One typed operator action for an unresolved selection result.</summary>
 public sealed record InputSelectionNextAction(
     InputSelectionNextActionKind Kind,
     string SubjectId,
-    string? ArtifactBindingId = null);
+    string? ArtifactBindingId = null,
+    InputSelectionPrerequisiteReason PrerequisiteReason = InputSelectionPrerequisiteReason.Unspecified);
 
 /// <summary>One typed selection issue owned by the Application result.</summary>
 public sealed record InputSelectionReadinessIssue(

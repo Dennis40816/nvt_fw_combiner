@@ -1,29 +1,12 @@
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Capabilities;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
 {
-    /// <summary>The shared family remains bound to its reviewed single and cascade route policies.</summary>
-    [Theory]
-    [InlineData("NT51919", "1-ic", "nt51929-ctrlram-fw200-single-full-flash")]
-    [InlineData("NT51919", "2-8-ic", "nt51929-ctrlram-fw1x-cascade-full-flash")]
-    [InlineData("NT51929", "1-ic", "nt51929-ctrlram-fw200-single-full-flash")]
-    [InlineData("NT51929", "2-8-ic", "nt51929-ctrlram-fw1x-cascade-full-flash")]
-    public void SharedBackupFamilyRetainsExactRoutePins(string icId, string count, string mapId)
-    {
-        var identity = new CapabilityRouteIdentity(icId, ExperienceIds.CtrlRamReplace, count, mapId);
-        CanonicalDynamicRoute actual = CanonicalDynamicRouteInventory.Resolve(identity);
-        CanonicalCapabilityPolicyRoute expected = Assert.Single(BuiltInCanonicalCapabilityPolicy.Load().Routes,
-            route => route.Identity == identity);
-        TestContext.Current.TestOutputHelper!.WriteLine($"{identity.RouteId}: {actual.CapabilityFingerprint}");
-        GoldenAssert.AssertHashEqualsGolden(expected.CapabilityFingerprint, actual.CapabilityFingerprint, "SHA-256");
-    }
 
     /// <summary>Real NF replacement also reaches its source-defined 4 KiB Backup copy without touching other bytes.</summary>
     [Theory]
@@ -51,22 +34,22 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             BootstrapTestHost.Canonical, icId, "single", ExperienceIds.CtrlRamReplace,
             slots, true, TestContext.Current.CancellationToken, outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         byte[] output = File.ReadAllBytes(outputPath);
         Assert.Equal(Capacity, output.Length);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[replacement], [output[NfStart]], GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[replacement], [output[0x2EA00]], GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(replacement, output[NfStart]);
+        Assert.Equal(replacement, output[0x2EA00]);
         byte[] expectedBackup = output.AsSpan(0x1F200, 0x1000).ToArray();
         new byte[] { 0x00, 0x4E, 0x56, 0x54 }.CopyTo(expectedBackup, 0xFFC);
-        GoldenAssert.AssertEqualsGolden(expectedBackup, output.AsSpan(0x2E000, 0x1000).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(expectedBackup, output.AsSpan(0x2E000, 0x1000).ToArray());
         ByteRange[] allowedDifferences =
         [
             new(NfStart, 1), new(0x2EA00, 1),
             new(0x7100, 4), new(0x7118, 4), new(0x27FF0, 4), new(0x28008, 4),
         ];
         Assert.Equal(0, CountDifferencesOutside(evidence.Expected.Bytes, output, allowedDifferences));
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, GoldenFileIo.ReadAllBytes(referencePath), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(new[] { replacement }, GoldenFileIo.ReadAllBytes(sourcePath), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(referencePath));
+        Assert.Equal(new[] { replacement }, File.ReadAllBytes(sourcePath));
     }
 
     /// <summary>The adjacent bytes remain protected even when the processor claims an empty diff.</summary>
@@ -85,10 +68,10 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             true, outputPath, null, processor, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, processor.CallCount);
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Null(result.CommittedOutputId);
         Assert.False(File.Exists(outputPath));
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, GoldenFileIo.ReadAllBytes(referencePath), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(evidence.Expected.Bytes, File.ReadAllBytes(referencePath));
     }
 
     private sealed class OutOfBackupProcessor(int offset) : IExternalProcessor

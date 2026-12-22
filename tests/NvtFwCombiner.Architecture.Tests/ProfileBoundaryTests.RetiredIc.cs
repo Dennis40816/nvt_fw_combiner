@@ -8,26 +8,23 @@ public sealed partial class ProfileBoundaryTests
     [Fact]
     public void RetiredIcCapabilitiesStayOutsideProductionOwners()
     {
-        string[] retiredIds = ["51920", "51925", "51930", "51931"];
+        string[] retiredIds = ["51920", "51930", "51931"];
         string[] productionOwners =
         [
             "src/NvtFwCombiner.Domain/Composition/ExperienceIds.cs",
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2Bundle.cs",
-            "src/NvtFwCombiner.Infrastructure/Composition/BuiltInV2RegistrationRegistry.cs",
-            "src/NvtFwCombiner.Infrastructure/Composition/CtrlRamV2RouteRegistry.cs",
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.cs",
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwarePublication.cs",
+            "src/NvtFwCombiner.Infrastructure/Composition/IcBuiltInFirmwareSource.Runtime.Compiler.cs",
             "src/NvtFwCombiner.Bootstrap/NvtFwCombiner.Bootstrap.csproj",
             "src/NvtFwCombiner.Application/ExternalTools/PostbuildWriteSections.cs",
             "src/NvtFwCombiner.Application/Composition/CompositionRunService.ReportMetadata.cs",
             "src/NvtFwCombiner.Application/ExternalTools/LegacyCombinerPostbuildPlanCompiler.IntegrityRanges.cs",
             "src/NvtFwCombiner.Infrastructure/ExternalTools/BuiltInPostbuildProfileCatalog.cs",
-            "src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog.Loader.cs",
-            "profiles/built-in/ctrlram-postbuild-v2/catalog.json",
-            "profiles/built-in/ctrlram-postbuild-v2/flash-map.json",
+            "src/NvtFwCombiner.Infrastructure/FlashMaps/BuiltInTpFlashMapCatalog.Ic.cs",
         ];
 
-        foreach (string owner in productionOwners)
+        foreach (string source in productionOwners.Select(ReadText).Append(ReadPostbuildCatalog()).Append(ReadFlashMapCatalogPartials()))
         {
-            string source = ReadText(owner);
             Assert.All(retiredIds, retiredId =>
                 Assert.DoesNotContain(retiredId, source, StringComparison.Ordinal));
         }
@@ -45,15 +42,12 @@ public sealed partial class ProfileBoundaryTests
             "FlashMaps",
             "GenFlashVersionCatalog.cs")));
 
-        string builtInRoot = Path.Combine(Root.FullName, "profiles", "built-in");
-        Assert.DoesNotContain(
-            Directory.EnumerateFiles(builtInRoot, "*", SearchOption.AllDirectories),
-            path => retiredIds.Any(retiredId =>
-                Path.GetRelativePath(builtInRoot, path)
-                    .StartsWith($"nt{retiredId}-", StringComparison.Ordinal)));
+        Assert.False(Directory.Exists(Path.Combine(Root.FullName, "profiles", "built-in")));
+        string icRoot = Path.Combine(Root.FullName, "profiles", "ic-files", "ic");
+        Assert.All(retiredIds, retiredId => Assert.False(File.Exists(Path.Combine(icRoot, $"nt{retiredId}.yaml"))));
 
-        Assert.True(Directory.Exists(Path.Combine(builtInRoot, "nt51923-ctrlram-replace-candidate")));
-        Assert.True(Directory.Exists(Path.Combine(builtInRoot, "nt51926-ctrlram-replace-candidate")));
+        Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51923.yaml")));
+        Assert.True(File.Exists(Path.Combine(Root.FullName, "profiles", "ic-files", "ic", "nt51926.yaml")));
 
         string packagePolicy = ReadText("scripts/package.ps1");
         Assert.Contains("$RetiredIcTokens", packagePolicy, StringComparison.Ordinal);
@@ -86,15 +80,13 @@ public sealed partial class ProfileBoundaryTests
 
         foreach (string evidenceRoot in retiredEvidenceRoots)
         {
-            string absoluteRoot = Path.Combine(
-                Root.FullName,
-                evidenceRoot.Replace('/', Path.DirectorySeparatorChar));
+            string absoluteRoot = RepositoryPaths.FromTestData(evidenceRoot["testdata/".Length..]);
             foreach (string path in Directory.EnumerateFiles(
                          absoluteRoot,
                          "*",
                          SearchOption.AllDirectories))
             {
-                string relativePath = Path.GetRelativePath(Root.FullName, path)
+                string relativePath = evidenceRoot + "/" + Path.GetRelativePath(absoluteRoot, path)
                     .Replace(Path.DirectorySeparatorChar, '/');
                 Assert.DoesNotContain(
                     removableEvidenceIds,
@@ -103,7 +95,7 @@ public sealed partial class ProfileBoundaryTests
                         Path.GetExtension(path),
                         StringComparer.OrdinalIgnoreCase))
                 {
-                    string source = GoldenFileIo.ReadAllText(path);
+                    string source = File.ReadAllText(path);
                     if (historicalEvidenceStatements.TryGetValue(
                             relativePath,
                             out string[]? statements))

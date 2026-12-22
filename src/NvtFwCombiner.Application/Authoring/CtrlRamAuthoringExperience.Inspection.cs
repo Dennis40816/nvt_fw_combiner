@@ -19,12 +19,13 @@ internal sealed partial class CtrlRamAuthoringExperience
     {
         ArgumentNullException.ThrowIfNull(slotPaths);
         ArgumentNullException.ThrowIfNull(acceptedSession);
-        ResolvedCapability? capability = acceptedSession.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Inspection);
+        if (acceptedSession.CurrentInputCapability is not { } capability)
+        {
+            return null;
+        }
         IReadOnlyDictionary<string, byte[]> acceptedInputBytes =
             GetAcceptedInputBytes(acceptedSession);
-        if (capability is null ||
-            !StringComparer.Ordinal.Equals(
+        if (!StringComparer.Ordinal.Equals(
                 acceptedSession.WorkflowId,
                 ExperienceIds.CtrlRamReplace) ||
             !_adapter.IsAcceptedCapability(
@@ -112,10 +113,14 @@ internal sealed partial class CtrlRamAuthoringExperience
         {
             throw new InvalidOperationException("CtrlRAM inspection leases disagree on the exact compilation.");
         }
+        if (capability?.CompiledComposition.Eligibility == CompiledCompositionEligibility.InputInspectionOnly)
+        {
+            capability = null;
+        }
         CtrlRamBaseInspection? baseInspection = selectedInputBytes.TryGetValue(CompositionSlotIds.ReplaceBase, out byte[]? referenceBytes)
             ? _artifactClassification.ResolveCtrlRamBase(icId, capability, referenceBytes, reference.CtrlRamRequest!.Draft, _adapter)
             : null;
-        if (baseInspection?.Issues.Count > 0)
+        if (baseInspection?.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) == true)
         {
             return FirmwareInspectionStatusBatch.Empty with { Issues = baseInspection.Issues, CtrlRamBaseInspection = baseInspection };
         }
@@ -125,7 +130,7 @@ internal sealed partial class CtrlRamAuthoringExperience
             draft = baseInspection.EffectiveDraft;
         }
         if (capability is not null &&
-            (capability.CompiledComposition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext) != (draft is AbCtrlRamDraftState))
+            (capability.CompiledComposition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null }) != (draft is AbCtrlRamDraftState))
         {
             capability = null;
         }
@@ -137,6 +142,13 @@ internal sealed partial class CtrlRamAuthoringExperience
                 slotPaths,
                 draft,
                 selectedInputBytes);
+            if (compilation.Capability is null && baseInspection is not null &&
+                slotPaths.Keys.Any(slotId => !selectedInputBytes.ContainsKey(slotId)))
+            {
+                CtrlRamAuthoringCompilation inspection = _adapter.ResolveForInspection(
+                    icId, number, slotPaths, draft, selectedInputBytes);
+                compilation = inspection.Capability is not null ? inspection : compilation;
+            }
             capability = compilation.Capability;
             if (capability is null)
             {
@@ -153,6 +165,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 return FirmwareInspectionStatusBatch.Empty with
                 {
                     Issues = remainingIssues,
+                    Findings = compilation.Findings,
                     CtrlRamBaseInspection = baseInspection,
                     CtrlRamBaseDiscovery = baseOnlyDiscovery
                         ? new CtrlRamBaseDiscoveryResult(
@@ -183,17 +196,37 @@ internal sealed partial class CtrlRamAuthoringExperience
                 selected.ToDictionary(
                     static input => input.CtrlRamReplaceAddressSpaceId!,
                     static input => input.Path,
-                    StringComparer.Ordinal));
+                    StringComparer.Ordinal), selectedSlotIds: null, pair: null, baseInspection);
         return new FirmwareInspectionStatusBatch(
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability!),
             selected.ToDictionary(
                 static input => input.InspectionId,
-                input => statuses[input.CtrlRamReplaceAddressSpaceId!],
+                input => input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                    baseInspection is not null && baseInspection.ResolutionToken == capability!.ResolutionToken &&
+                    statuses[input.CtrlRamReplaceAddressSpaceId!].Inspection is not null
+                    ? RetainCtrlRamTpSvn(statuses[input.CtrlRamReplaceAddressSpaceId!], baseInspection)
+                    : statuses[input.CtrlRamReplaceAddressSpaceId!],
                 StringComparer.Ordinal),
             [])
         {
             CtrlRamBaseInspection = baseInspection,
         };
+    }
+
+    internal static AuthoringInputSlotStatus RetainCtrlRamTpSvn(
+        AuthoringInputSlotStatus referenceStatus, CtrlRamBaseInspection inspection)
+    {
+        bool matches = referenceStatus.WorkflowId == ExperienceIds.CtrlRamReplace &&
+            referenceStatus.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+            referenceStatus.IsTerminal && referenceStatus.CompilationFingerprint is not null &&
+            referenceStatus.FileStamp == inspection.ReferenceStamp &&
+            referenceStatus.ResolutionToken == inspection.ResolutionToken;
+        return matches
+            ? referenceStatus.WithTpSvnObservations(inspection.StandardTpSvn is { } standard
+                ? [new AuthoringTpSvnObservation(null, standard)]
+                : inspection.Banks.Where(static bank => bank.TpSvn is not null)
+                    .Select(static bank => new AuthoringTpSvnObservation(bank.BankId, bank.TpSvn!)))
+            : throw new ArgumentException("TP SVN classification must match the exact Reference inspection capture and publication.", nameof(inspection));
     }
 
     private static bool HasExpectedPaths(
@@ -209,19 +242,11 @@ internal sealed partial class CtrlRamAuthoringExperience
     private static Dictionary<string, byte[]> GetAcceptedInputBytes(
         ActiveSessionSnapshot session)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        return session.HasCurrentInputInspection
-            ? session.InputSlotStatuses.ToDictionary(
-                static status => StringComparer.Ordinal.Equals(
-                        status.AddressSpaceId,
-                        CompositionAddressSpaceIds.ReferenceBase)
-                    ? CompositionSlotIds.ReplaceBase
-                    : status.AddressSpaceId,
-                static status => status.AcceptedByteArray ??
-                    throw new InvalidOperationException(
-                        $"CtrlRAM input '{status.SlotId}' has no accepted immutable bytes."),
-                StringComparer.Ordinal)
-            : throw new InvalidOperationException(
-                "CtrlRAM execution requires one current immutable inspection publication.");
+        return session.InputSlotStatuses.ToDictionary(
+            static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
+                ? CompositionSlotIds.ReplaceBase
+                : status.AddressSpaceId,
+            static status => status.AcceptedByteArray!,
+            StringComparer.Ordinal);
     }
 }

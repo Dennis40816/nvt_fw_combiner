@@ -16,13 +16,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         try
         {
             _merge.NotifyAbDummyDpCommandStateChanged();
-            InvalidateFirmwareInspection(context.Owner, clearBaseProjection: false);
-            InvalidateFirmwareIcMismatch();
-            InvalidateFirmwareNumberMismatch();
+            InvalidateSlotInspection(context, clearsBase: false);
             if (enabled && _merge.AbMergeSlotsByAddressSpace.TryGetValue(
                     CompositionAddressSpaceIds.DpAbInput, out FirmwareSlotViewModel? dp))
             {
-                ClearFirmwareSlot(dp);
+                FirmwareSlotSelection.Clear(dp);
             }
             _merge.ApplyAbDummyDpMode(enabled);
             _merge.RefreshMergeMemoryMapState();

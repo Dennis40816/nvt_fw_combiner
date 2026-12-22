@@ -23,7 +23,6 @@ internal sealed partial class ReportPresentationViewModel
 
     public int ReportHistoryCount => ReportHistoryEntries.Count;
 
-    public string ReportHistorySummary => Text.GetReportHistorySummary(ReportHistoryCount);
     public string RunReportSummary => Text.GetRunReportCount(ReportHistoryCount);
 
     /// <summary>Total in-memory persisted history payload size.</summary>
@@ -51,8 +50,6 @@ internal sealed partial class ReportPresentationViewModel
 
     public IRelayCommand ClearReportHistoryCommand { get; }
 
-    public IRelayCommand<ReportHistoryEntryViewModel> OpenReportHistoryEntryCommand { get; }
-
     /// <summary>Cancellable command used by the UI to reopen a report without blocking the dispatcher.</summary>
     public IAsyncRelayCommand<ReportHistoryEntryViewModel> OpenReportHistoryEntryAsyncCommand { get; }
 
@@ -61,12 +58,8 @@ internal sealed partial class ReportPresentationViewModel
     /// <summary>Exports persistable report history snapshots, newest first.</summary>
     public IReadOnlyList<ReportHistorySnapshot> ExportReportHistory()
     {
-        return
-        [
-            .. ReportHistoryEntries
-                .Where(entry => !string.IsNullOrWhiteSpace(entry.ReportJson))
-                .Select(entry => entry.ToSnapshot()),
-        ];
+        return [.. ReportHistoryEntries.Where(entry => !string.IsNullOrWhiteSpace(entry.ReportJson))
+            .Select(entry => entry.ToSnapshot())];
     }
 
     /// <summary>Loads and prepares persisted history away from the dispatcher, unless a newer report wins.</summary>
@@ -83,189 +76,161 @@ internal sealed partial class ReportPresentationViewModel
             return new(ReportPublicationOutcome.Superseded);
         }
 
-        while (true)
+        PreparedReportHistory prepared = await ProjectReportAsync(
+            language => PrepareReportHistory(snapshots, language, cancellationToken), cancellationToken);
+        if (!IsCurrentReportProjection(generation))
         {
-            ShellLanguage language = Text.Language;
-            PreparedReportHistory prepared = await Task.Run(
-                () => PrepareReportHistory(snapshots, language, cancellationToken),
-                cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!IsCurrentReportProjection(generation))
-            {
-                return new(ReportPublicationOutcome.Superseded);
-            }
-
-            if (language != Text.Language)
-            {
-                continue;
-            }
-
-            ApplyPreparedReportHistory(prepared);
-            return new(ReportPublicationOutcome.Published);
+            return new(ReportPublicationOutcome.Superseded);
         }
-    }
-
-    private static PreparedReportHistory PrepareReportHistory(
-        IEnumerable<ReportHistorySnapshot> snapshots,
-        ShellLanguage language,
-        CancellationToken cancellationToken)
-    {
-        var entries = new List<ReportHistoryEntryViewModel>(MaxReportHistoryEntries);
-        ReportReviewViewModel loadedReport = ReportReviewViewModel.Empty;
-        string loadedReportJson = string.Empty;
-        long retainedBytes = 0;
-        int sequence = 0;
-        foreach (ReportHistorySnapshot snapshot in snapshots.Take(MaxReportHistoryEntries))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            bool materializeAsCurrent = entries.Count == 0;
-            if (!TryPrepareReportHistoryEntry(
-                    snapshot,
-                    language,
-                    materializeAsCurrent,
-                    cancellationToken,
-                    out ReportHistorySnapshot? normalizedSnapshot,
-                    out ReportReviewViewModel? materializedReport) ||
-                normalizedSnapshot is null)
-            {
-                continue;
-            }
-
-            var entry = new ReportHistoryEntryViewModel(
-                sequence + 1,
-                normalizedSnapshot,
-                materializedReport?.ReportJsonUtf8ByteCount);
-            if (entries.Count > 0 && ExceedsReportHistoryStorageBudget(retainedBytes, entry.StoredByteCount))
-            {
-                continue;
-            }
-
-            entries.Add(entry);
-            sequence++;
-            retainedBytes += entry.StoredByteCount;
-            if (materializeAsCurrent && materializedReport is not null)
-            {
-                loadedReport = materializedReport;
-                loadedReportJson = normalizedSnapshot.ReportJson;
-            }
-        }
-
-        return new PreparedReportHistory(entries, sequence, loadedReport, loadedReportJson);
-    }
-
-    private static bool TryPrepareReportHistoryEntry(
-        ReportHistorySnapshot snapshot,
-        ShellLanguage language,
-        bool materializeAsCurrent,
-        CancellationToken cancellationToken,
-        out ReportHistorySnapshot? normalizedSnapshot,
-        out ReportReviewViewModel? materializedReport)
-    {
-        normalizedSnapshot = null;
-        materializedReport = null;
-        if (string.IsNullOrWhiteSpace(snapshot.ReportJson))
-        {
-            return false;
-        }
-
-        try
-        {
-            if (snapshot.Metadata == ReportHistoryMetadataSnapshot.Empty)
-            {
-                materializedReport = ReportReviewViewModel.FromJsonCancellable(
-                    snapshot.ReportJson,
-                    string.IsNullOrWhiteSpace(snapshot.SourceName) ? "persisted report" : snapshot.SourceName,
-                    snapshot.OutputArtifactPath,
-                    inspectionSnapshot: null,
-                    language,
-                    cancellationToken);
-            }
-            else if (!materializeAsCurrent)
-            {
-                using var document = JsonDocument.Parse(snapshot.ReportJson);
-                if (CompositionRunReportJson.AssessReadCompleteness(document.RootElement, cancellationToken) == CompositionRunReportJson.ReadCompleteness.Unknown)
-                {
-                    materializedReport = ReportReviewViewModel.FromJsonCancellable(snapshot.ReportJson,
-                        snapshot.SourceName, outputArtifactPath: null, language, cancellationToken);
-                }
-                cancellationToken.ThrowIfCancellationRequested();
-            }
-            else
-            {
-                try
-                {
-                    materializedReport = ReportReviewViewModel.FromJsonCancellable(
-                        snapshot.ReportJson,
-                        string.IsNullOrWhiteSpace(snapshot.SourceName) ? "persisted report" : snapshot.SourceName,
-                        snapshot.OutputArtifactPath,
-                        inspectionSnapshot: null,
-                        language,
-                        cancellationToken);
-                }
-                catch (Exception exception) when (IsReportMaterializationException(exception))
-                {
-                    using var _ = JsonDocument.Parse(snapshot.ReportJson);
-                    cancellationToken.ThrowIfCancellationRequested();
-                    materializedReport = ReportReviewViewModel.Error(
-                        snapshot.SourceName,
-                        exception.Message,
-                        language: language);
-                }
-            }
-
-            normalizedSnapshot = snapshot.Metadata == ReportHistoryMetadataSnapshot.Empty || materializedReport?.IsOutcomeUnknown == true
-                ? CreateReportHistorySnapshot(materializedReport!, snapshot.ReportJson)
-                : snapshot;
-            return true;
-        }
-        catch (Exception exception) when (IsReportMaterializationException(exception))
-        {
-            return false;
-        }
-    }
-
-    private void ApplyPreparedReportHistory(PreparedReportHistory prepared)
-    {
-        ArgumentNullException.ThrowIfNull(prepared);
 
         PresentationObserver.Invoke(ReportHistoryEntries.Clear);
-        _reportHistorySequence = prepared.Sequence;
+        _reportHistorySequence = prepared.Entries.Count;
         foreach (ReportHistoryEntryViewModel entry in prepared.Entries)
         {
             PresentationObserver.Invoke(() => ReportHistoryEntries.Add(entry));
         }
-
-        if (ReportHistoryEntries.Count == 0)
+        LoadedReport = prepared.LoadedReport;
+        LoadedReportJson = prepared.Entries.Count == 0 ? string.Empty : prepared.Entries[0].ReportJson;
+        if (prepared.Failure is { } failure)
         {
-            LoadedReport = ReportReviewViewModel.Empty;
-            LoadedReportJson = string.Empty;
+            NotifyReportLoadFailed(failure.Reason, failure.Source, fromHistory: true);
         }
-        else
-        {
-            LoadedReport = prepared.LoadedReport;
-            LoadedReportJson = prepared.LoadedReportJson;
-        }
-
         NotifyReportHistoryChanged();
         NotifyReportChanged();
+        return new(ReportPublicationOutcome.Published);
+    }
+
+    private static PreparedReportHistory PrepareReportHistory(
+        IEnumerable<ReportHistorySnapshot> snapshots, ShellLanguage language, CancellationToken cancellationToken)
+    {
+        var entries = new List<ReportHistoryEntryViewModel>(MaxReportHistoryEntries);
+        ReportReviewViewModel? loadedReport = null;
+        (string Source, string Reason)? failure = null;
+        long retainedBytes = 0;
+        foreach (ReportHistorySnapshot snapshot in snapshots.Take(MaxReportHistoryEntries))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ReportHistoryEntryViewModel? entry = TryPrepareReportHistoryEntry(
+                snapshot, entries.Count + 1, language, reason => failure ??= (snapshot.SourceName, reason),
+                cancellationToken, out ReportReviewViewModel? report);
+            if (entry is not null && TryRetainHistoryBytes(ref retainedBytes, entry.StoredByteCount))
+            {
+                entries.Add(entry);
+                loadedReport ??= report;
+            }
+        }
+        return new(entries, loadedReport ?? ReportReviewViewModel.Empty, failure);
+    }
+
+    private static ReportHistoryEntryViewModel? TryPrepareReportHistoryEntry(
+        ReportHistorySnapshot snapshot, int sequence, ShellLanguage language,
+        Action<string> reportFailure, CancellationToken cancellationToken, out ReportReviewViewModel? report)
+    {
+        report = null;
+        // Rebuild pre-rename summaries from the original report, including title and context.
+        bool hasMetadata = snapshot.Metadata != ReportHistoryMetadataSnapshot.Empty &&
+            GeneralMergeIds.ReadPersistedId(snapshot.Metadata.ExperienceId) == snapshot.Metadata.ExperienceId &&
+            GeneralMergeIds.ReadPersistedId(snapshot.Metadata.ModeId) == snapshot.Metadata.ModeId;
+        if (hasMetadata && sequence > 1)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(snapshot.ReportJson);
+                JsonElement root = document.RootElement;
+                if (snapshot.Metadata.IssueCount is null)
+                {
+                    // A v1 row may predate the issue columns. Keep its original metadata for export.
+                    (int? Count, bool? Blocking, bool? Warnings) facts;
+                    try
+                    {
+                        facts = ReportReviewViewModel.ReadHistoryIssueFacts(root, language, cancellationToken);
+                    }
+                    catch (Exception exception) when (IsReportMaterializationException(exception))
+                    {
+                        reportFailure(exception.Message);
+                        // The stored metadata still describes the row when its issue facts cannot be read.
+                        return new(sequence, snapshot, null, language);
+                    }
+
+                    if (facts.Count is not null)
+                    {
+                        return new(sequence, snapshot, null, language, facts);
+                    }
+                }
+                else if (CompositionRunReportJson.AssessReadCompleteness(root, cancellationToken) !=
+                    CompositionRunReportJson.ReadCompleteness.Unknown)
+                {
+                    return new(sequence, snapshot, null, language);
+                }
+            }
+            catch (Exception exception) when (IsReportMaterializationException(exception))
+            {
+                reportFailure(exception.Message);
+                return null;
+            }
+        }
+
+        report = TryReadHistoryReport(snapshot, language, isLatest: sequence == 1, cancellationToken, reportFailure);
+        if (report is null)
+        {
+            return null;
+        }
+
+        if (!hasMetadata || report.IsOutcomeUnknown)
+        {
+            return CreateReportHistoryEntry(sequence, report, snapshot.ReportJson, language);
+        }
+
+        // Only a parsed report can supply missing columns. A load error has no JSON projection.
+        (int? Count, bool? Blocking, bool? Warnings) legacyIssues =
+            snapshot.Metadata.IssueCount is null && report.ReportJsonUtf8ByteCount is not null
+                ? (report.IssueCount, report.HasPrimaryIssue, report.HasWarnings) : default;
+        return new(sequence, snapshot, report.ReportJsonUtf8ByteCount, language, legacyIssues);
+    }
+
+    private static ReportReviewViewModel? TryReadHistoryReport(
+        ReportHistorySnapshot snapshot, ShellLanguage language, bool isLatest, CancellationToken cancellationToken,
+        Action<string>? reportFailure = null)
+    {
+        if (string.IsNullOrWhiteSpace(snapshot.ReportJson))
+        {
+            return null;
+        }
+        try
+        {
+            return ReportReviewViewModel.FromJsonCancellable(snapshot.ReportJson, snapshot.ReviewSourceName,
+                snapshot.OutputArtifactPath, language, cancellationToken);
+        }
+        catch (Exception exception) when (IsReportMaterializationException(exception))
+        {
+            reportFailure?.Invoke(exception.Message);
+            if (!isLatest || snapshot.Metadata == ReportHistoryMetadataSnapshot.Empty)
+            {
+                return null;
+            }
+
+            // A stored summary can still be shown for valid JSON with an unreadable report shape.
+            try
+            {
+                using var document = JsonDocument.Parse(snapshot.ReportJson);
+                cancellationToken.ThrowIfCancellationRequested();
+                return ReportReviewViewModel.Error(snapshot.SourceName, exception.Message, language: language);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
     }
 
     private void ShowReportHistory()
     {
-        if (!CanOpenReportHistory)
+        if (CanOpenReportHistory)
         {
-            return;
+            _beforeOpen();
+            SetReportModalOpen(showHistory: true);
+            NotifyReportModalOpened();
         }
-
-        _beforeOpen();
-        IsReportModalOpen = true;
-        IsReportHistoryViewOpen = true;
-        HasReportToast = false;
-        ReportToastOpacity = 0;
-        OnPropertyChanged(nameof(IsReportModalOpen));
-        NotifyReportViewModeChanged();
-        OnPropertyChanged(nameof(HasReportToast));
-        OnPropertyChanged(nameof(ReportToastOpacity));
     }
 
     private void CloseReportHistory()
@@ -290,27 +255,20 @@ internal sealed partial class ReportPresentationViewModel
         }
 
         long generation = BeginReportProjection(preserveHistoryReopen: true);
-        string sourceName = string.IsNullOrWhiteSpace(entry.SourceName)
-            ? "persisted report"
-            : entry.SourceName;
+        ReportHistorySnapshot snapshot = entry.ToSnapshot();
         ReportReviewViewModel report;
         try
         {
-            report = await ProjectReportAsync(
-                entry.ReportJson,
-                sourceName,
-                entry.ArtifactPath,
-                cancellationToken);
+            report = await ProjectReportAsync(snapshot.ReportJson, snapshot.ReviewSourceName,
+                snapshot.OutputArtifactPath, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return;
         }
 
-        if (WindowPublication is not null &&
-            !await WindowPublication.WaitToPublishAsync(
-                () => IsCurrentReportProjection(generation) && ReportHistoryEntries.Contains(entry),
-                cancellationToken))
+        if (WindowPublication is not null && !await WindowPublication.WaitToPublishAsync(
+                () => IsCurrentReportProjection(generation) && ReportHistoryEntries.Contains(entry), cancellationToken))
         {
             return;
         }
@@ -320,29 +278,21 @@ internal sealed partial class ReportPresentationViewModel
         }
 
         LoadedReport = report;
-        LoadedReportJson = entry.ReportJson;
+        LoadedReportJson = snapshot.ReportJson;
         _beforeOpen();
-        IsReportModalOpen = true;
-        IsReportHistoryViewOpen = false;
-        HasReportToast = false;
-        ReportToastOpacity = 0;
+        SetReportModalOpen(showHistory: false);
         NotifyReportChanged();
-        OnPropertyChanged(nameof(IsReportModalOpen));
-        NotifyReportViewModeChanged();
-        OnPropertyChanged(nameof(HasReportToast));
-        OnPropertyChanged(nameof(ReportToastOpacity));
+        NotifyReportModalOpened();
     }
 
     private void ClearReportHistory()
     {
-        if (!HasReportHistory)
+        if (HasReportHistory)
         {
-            return;
+            CancelReportHistoryReopen();
+            ReportHistoryEntries.Clear();
+            NotifyReportHistoryChanged();
         }
-
-        CancelReportHistoryReopen();
-        ReportHistoryEntries.Clear();
-        NotifyReportHistoryChanged();
     }
 
     private void RemoveReportHistoryEntry(ReportHistoryEntryViewModel? entry)
@@ -359,32 +309,28 @@ internal sealed partial class ReportPresentationViewModel
             IsReportHistoryViewOpen = false;
             NotifyReportViewModeChanged();
         }
-
     }
 
     private void CaptureLoadedReportInHistory()
     {
-        if (!HasLoadedReport)
+        if (HasLoadedReport)
         {
-            return;
+            AddReportHistoryEntry(CreateReportHistoryEntry(LoadedReport, LoadedReportJson));
         }
-
-        AddReportHistoryEntry(CreateReportHistoryEntry(LoadedReport, LoadedReportJson));
     }
 
-    /// <summary>Creates the next history entry for a report without changing the history or its sequence.</summary>
     private ReportHistoryEntryViewModel CreateReportHistoryEntry(ReportReviewViewModel report, string reportJson)
     {
-        return new ReportHistoryEntryViewModel(
-            _reportHistorySequence + 1,
-            CreateReportHistorySnapshot(report, reportJson),
-            report.ReportJsonUtf8ByteCount);
+        return CreateReportHistoryEntry(_reportHistorySequence + 1, report, reportJson, Text.Language);
     }
 
-    /// <summary>
-    /// Adds an entry from <see cref="CreateReportHistoryEntry"/> as the newest report and drops the oldest ones past
-    /// the retention limits; it only updates the history and raises isolated notifications.
-    /// </summary>
+    private static ReportHistoryEntryViewModel CreateReportHistoryEntry(
+        int sequence, ReportReviewViewModel report, string reportJson, ShellLanguage language)
+    {
+        return new(sequence, CreateReportHistorySnapshot(report, reportJson), report.ReportJsonUtf8ByteCount, language);
+    }
+
+    /// <summary>Adds the newest entry, then drops the oldest ones past the retention limits.</summary>
     private void AddReportHistoryEntry(ReportHistoryEntryViewModel entry)
     {
         if (!Persistence.AllowHistoryInsertion)
@@ -404,6 +350,10 @@ internal sealed partial class ReportPresentationViewModel
 
     private void NotifyReportHistoryChanged()
     {
+        if (PendingHistoryDeletion is { } pending)
+        {
+            PendingHistoryDeletion = ReportHistoryEntries.FirstOrDefault(entry => entry.Sequence == pending.Sequence);
+        }
         // Keep the same ItemsSource while opening/closing detail; rebuilding on every
         // binding read recreates rows and resets the list's scroll/focus state.
         RunReportEntries = [.. ReportHistoryEntries.OrderByDescending(entry => entry.StartedAt).ThenByDescending(entry => entry.Sequence)];
@@ -413,7 +363,6 @@ internal sealed partial class ReportPresentationViewModel
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportHistory)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsReportHistoryEmpty)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistoryCount)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistorySummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistoryTotalBytes)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReportHistoryStorageSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReportHistoryStorageWarning)));
@@ -424,11 +373,6 @@ internal sealed partial class ReportPresentationViewModel
         PresentationObserver.Invoke(ClearReportHistoryCommand.NotifyCanExecuteChanged);
         PresentationObserver.Invoke(OpenReportHistoryEntryAsyncCommand.NotifyCanExecuteChanged);
         PresentationObserver.Invoke(RemoveReportHistoryEntryCommand.NotifyCanExecuteChanged);
-    }
-
-    private void OpenReportHistoryEntryAsyncCommand_CanExecuteChanged(object? sender, EventArgs e)
-    {
-        OpenReportHistoryEntryCommand.NotifyCanExecuteChanged();
     }
 
     private void CancelReportHistoryReopen()
@@ -444,42 +388,66 @@ internal sealed partial class ReportPresentationViewModel
         while (true)
         {
             long requestVersion = Volatile.Read(ref _reportRelocalizationRequestVersion);
-            string reportJson = LoadedReportJson;
-            ReportReviewViewModel currentReport = LoadedReport;
             long generation = Volatile.Read(ref _reportProjectionGeneration);
+            string reportJson = LoadedReportJson;
+            ReportReviewViewModel current = LoadedReport;
+            ShellLanguage language = Text.Language;
             if (string.IsNullOrWhiteSpace(reportJson))
             {
+                if (current.RawStatus == "Load failed")
+                {
+                    ReportLineViewModel issue = current.Issues[0];
+                    LoadedReport = ReportReviewViewModel.Error(current.SourceName, issue.CodeBlock,
+                        issue.Title, current.RawStatus, language);
+                    NotifyReportChanged();
+                }
+                ApplyHistoryLanguage(language, null);
                 return;
             }
 
-            using var iterationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            _ = Interlocked.Exchange(
-                ref _reportRelocalizationIterationCancellation,
-                iterationCancellation);
-            ReportReviewViewModel localizedReport;
+            ReportHistoryEntryViewModel[] entries = [.. ReportHistoryEntries];
+            using var iteration = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _ = Interlocked.Exchange(ref _reportRelocalizationIterationCancellation, iteration);
             try
             {
-                localizedReport = await ProjectReportAsync(
-                    reportJson,
-                    currentReport.SourceName,
-                    currentReport.OutputArtifactPath,
-                    iterationCancellation.Token,
-                    materializationErrorsAsReport: false,
-                    inspectionSnapshot: currentReport.InspectionSnapshot);
+                ReportReviewViewModel localized = await ProjectReportAsync(
+                    reportJson, current.SourceName, current.OutputArtifactPath, iteration.Token,
+                    materializationErrorsAsReport: current.ReportJsonUtf8ByteCount is null, inspectionSnapshot: current.InspectionSnapshot);
+                Dictionary<int, ReportHistoryEntryViewModel> translated = await Task.Run(() =>
+                {
+                    var rows = new Dictionary<int, ReportHistoryEntryViewModel>();
+                    foreach (ReportHistoryEntryViewModel entry in entries)
+                    {
+                        iteration.Token.ThrowIfCancellationRequested();
+                        ReportReviewViewModel? report = entry.ReportJson == reportJson && entry.SourceName == current.SourceName &&
+                            entry.ArtifactPath == current.OutputArtifactPath
+                            ? localized : TryReadHistoryReport(entry.ToSnapshot(), language, isLatest: entry.Sequence == 1, iteration.Token);
+                        if (report is not null)
+                        {
+                            rows.Add(entry.Sequence, CreateReportHistoryEntry(entry.Sequence, report, entry.ReportJson, language));
+                        }
+                    }
+                    return rows;
+                }, iteration.Token);
+
+                bool IsCurrent()
+                {
+                    return IsCurrentReportProjection(generation) && LoadedReportJson == reportJson;
+                }
+
+                if ((WindowPublication is null || await WindowPublication.WaitToPublishAsync(IsCurrent, iteration.Token)) &&
+                    IsCurrent())
+                {
+                    LoadedReport = localized;
+                    ApplyHistoryLanguage(language, translated);
+                }
             }
-            catch (OperationCanceledException) when (iterationCancellation.IsCancellationRequested)
+            catch (OperationCanceledException) when (iteration.IsCancellationRequested)
             {
                 if (cancellationToken.IsCancellationRequested)
                 {
                     return;
                 }
-
-                if (requestVersion == Volatile.Read(ref _reportRelocalizationRequestVersion))
-                {
-                    return;
-                }
-
-                continue;
             }
             catch (Exception exception) when (IsReportMaterializationException(exception))
             {
@@ -487,33 +455,7 @@ internal sealed partial class ReportPresentationViewModel
             }
             finally
             {
-                _ = Interlocked.CompareExchange(
-                    ref _reportRelocalizationIterationCancellation,
-                    null,
-                    iterationCancellation);
-            }
-
-            _ = Interlocked.Exchange(ref _reportRelocalizationIterationCancellation, iterationCancellation);
-            try
-            {
-                if (WindowPublication is not null &&
-                    !await WindowPublication.WaitToPublishAsync(
-                        () => IsCurrentReportProjection(generation) &&
-                              string.Equals(LoadedReportJson, reportJson, StringComparison.Ordinal),
-                        iterationCancellation.Token))
-                {
-                    return;
-                }
-                if (IsCurrentReportProjection(generation) &&
-                    string.Equals(LoadedReportJson, reportJson, StringComparison.Ordinal))
-                {
-                    ApplyRelocalizedReport(localizedReport, reportJson);
-                }
-            }
-            finally
-            {
-                _ = Interlocked.CompareExchange(
-                    ref _reportRelocalizationIterationCancellation, null, iterationCancellation);
+                _ = Interlocked.CompareExchange(ref _reportRelocalizationIterationCancellation, null, iteration);
             }
 
             if (requestVersion == Volatile.Read(ref _reportRelocalizationRequestVersion))
@@ -523,25 +465,17 @@ internal sealed partial class ReportPresentationViewModel
         }
     }
 
-    private void ApplyRelocalizedReport(ReportReviewViewModel localizedReport, string reportJson)
+    private void ApplyHistoryLanguage(ShellLanguage language, Dictionary<int, ReportHistoryEntryViewModel>? translated)
     {
-        LoadedReport = localizedReport;
         for (int index = 0; index < ReportHistoryEntries.Count; index++)
         {
             ReportHistoryEntryViewModel entry = ReportHistoryEntries[index];
-            if (!string.Equals(entry.ReportJson, reportJson, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            ReportHistoryEntries[index] = new ReportHistoryEntryViewModel(
-                entry.Sequence,
-                CreateReportHistorySnapshot(LoadedReport, entry.ReportJson),
-                LoadedReport.ReportJsonUtf8ByteCount);
-            break;
+            ReportHistoryEntries[index] = translated?.GetValueOrDefault(entry.Sequence) ?? entry.WithLanguage(language);
         }
-
-        NotifyReportChanged();
+        if (translated is not null)
+        {
+            NotifyReportChanged();
+        }
         NotifyReportHistoryChanged();
     }
 
@@ -555,7 +489,7 @@ internal sealed partial class ReportPresentationViewModel
             report.OutputArtifactPath,
             new ReportHistoryMetadataSnapshot(
                 report.Title,
-                report.Status,
+                report.RawStatus,
                 CreateReportHistoryContext(report),
                 report.IsOutputNotGenerated
                     ? "No output generated"
@@ -588,27 +522,21 @@ internal sealed partial class ReportPresentationViewModel
     {
         var withoutMetadata = new ReportHistorySnapshot(
             snapshot.SourceName, snapshot.ReportJson, snapshot.OutputArtifactPath);
-        return Enum.GetValues<ShellLanguage>().Any(language =>
-                TryPrepareReportHistoryEntry(
-                    withoutMetadata,
-                    language,
-                    materializeAsCurrent: true,
-                    CancellationToken.None,
-                    out ReportHistorySnapshot? normalized,
-                    out _) &&
-                normalized!.Metadata == snapshot.Metadata)
-            ? withoutMetadata
-            : snapshot;
+        foreach (ShellLanguage language in Enum.GetValues<ShellLanguage>())
+        {
+            ReportReviewViewModel? report = TryReadHistoryReport(withoutMetadata, language, isLatest: false, CancellationToken.None);
+            if (report is not null && CreateReportHistorySnapshot(report, snapshot.ReportJson).Metadata == snapshot.Metadata)
+            {
+                return withoutMetadata;
+            }
+        }
+        return snapshot;
     }
 
     private static string CreateReportHistoryContext(ReportReviewViewModel report)
     {
-        string workflow = string.IsNullOrWhiteSpace(report.CompositionKind)
-            ? "Report"
-            : report.CompositionKind;
-        string experience = string.IsNullOrWhiteSpace(report.ExperienceId)
-            ? report.SourceName
-            : report.ExperienceId;
+        string workflow = string.IsNullOrWhiteSpace(report.CompositionKind) ? "Report" : report.CompositionKind;
+        string experience = string.IsNullOrWhiteSpace(report.ExperienceId) ? report.SourceName : report.ExperienceId;
         string ic = string.IsNullOrWhiteSpace(report.IcId) ? "unknown IC" : report.IcId;
         return $"{workflow} / {experience} / {ic}";
     }
@@ -629,15 +557,18 @@ internal sealed partial class ReportPresentationViewModel
                 : $"{byteCount.ToString(CultureInfo.InvariantCulture)} B";
     }
 
-    private static bool ExceedsReportHistoryStorageBudget(long retainedBytes, long candidateBytes)
+    internal static bool TryRetainHistoryBytes(ref long retainedBytes, long candidateBytes)
     {
-        return candidateBytes > MaximumReportHistoryStorageBytes ||
-               retainedBytes > MaximumReportHistoryStorageBytes - candidateBytes;
+        // Always keep the newest report. Older reports must fit the remaining payload budget.
+        if (retainedBytes > 0 && candidateBytes > MaximumReportHistoryStorageBytes - retainedBytes)
+        {
+            return false;
+        }
+        retainedBytes += candidateBytes;
+        return true;
     }
 
     private sealed record PreparedReportHistory(
-        IReadOnlyList<ReportHistoryEntryViewModel> Entries,
-        int Sequence,
-        ReportReviewViewModel LoadedReport,
-        string LoadedReportJson);
+        IReadOnlyList<ReportHistoryEntryViewModel> Entries, ReportReviewViewModel LoadedReport,
+        (string Source, string Reason)? Failure);
 }

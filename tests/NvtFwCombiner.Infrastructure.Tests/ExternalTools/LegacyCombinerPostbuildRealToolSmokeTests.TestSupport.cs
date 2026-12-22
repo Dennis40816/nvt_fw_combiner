@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
@@ -48,7 +47,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
     }
 
     private static async Task<byte[]> RunPostbuildProcessorAsync(
-        LegacyCombinerPostbuildProcessor processor,
+        StagedExternalProcessorHost processor,
         LegacyCombinerPostbuildProfile profile,
         IcNumberSelection selection,
         byte[] postReplacementBytes,
@@ -69,7 +68,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             protocolPlan: profile.ResolvePlan(selection).ProtocolPlan);
 
         ExternalProcessorResult result = await processor.TransformAsync(request, cancellationToken).ConfigureAwait(false);
-        Assert.True(result.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
         if (assertChangedRanges)
         {
             Assert.Equal(expectedChangedRanges, result.ChangedRanges);
@@ -78,14 +77,14 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         return result.OutputBytes.ToArray();
     }
 
-    private static string FindGoldenExpectedOutput(string ic)
+    private static string FindGoldenExpectedOutput(string ic, string caseId)
     {
-        return CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output");
+        return CanonicalGoldenTestData.ArtifactPath("standard-merge", ic, "expected-output", caseId: caseId);
     }
 
     private static ExternalCombinerToolManifest LoadManifest(string path)
     {
-        using var document = JsonDocument.Parse(GoldenFileIo.ReadAllText(path));
+        using var document = JsonDocument.Parse(File.ReadAllText(path));
         JsonElement root = document.RootElement;
         return new ExternalCombinerToolManifest(
             RequiredString(root, "schemaVersion"),
@@ -112,8 +111,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
     private static string Sha256(string path)
     {
-        using FileStream stream = File.OpenRead(path);
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        return ExternalToolTestSupport.Sha256(path);
     }
 
 }

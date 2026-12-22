@@ -1,11 +1,10 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.CliGoldenByteEvidence;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -15,7 +14,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
     private const string CaseId = "nt51951-fw200-single-auto-prj-695-20260718";
     private const string OwnerExpectedSha256 = "c1cd54d93af431727220adc37fec2488765909dc09cb917d1ff69f6087bb6b69";
     private const string CurrentOutputSha256 = "64ffa21a36a3a9560ebe109b9b0c94edcbb37c69a0dcb0aa183da7542694d1ea";
-    private const string RegisteredCombinerSha256 = "ed6b58289cc780f73d36b831f5424cef44ad93187ba7518d36df6a77ad0c76bf";
+    private const string RegisteredCombinerSha256 = "b4934e59aa009d217679dc3c8f2a2c515cbb67f5da02b118410551d45d225445";
     private const int TpPrefixCapacity = 0x37000;
     private const int NfStart = 0x22C00;
     private const int NfMaximumLength = 0x2A10;
@@ -30,7 +29,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
     [Fact]
     public async Task StandardMergeReconstructsOwnerExpectedAndExactFirmwareContextAsync()
     {
-        OwnerCase evidence = ReadOwnerCase();
+        OwnerCase evidence = ReadOwnerCase(CaseId);
         using var workspace = TempWorkspace.Create("nfc-nt51951-fw200-base");
         string outputPath = workspace.PathFor("standard-merge-base.bin");
         CompositionRunResult result = await StandardMergeTestSupport.RunAsync(BootstrapTestHost.Services,
@@ -44,21 +43,21 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        Assert.True(StringComparer.Ordinal.Equals("nt51951-standard-merge-dp-perspective", ReadProfileId(CompositionRunReportJson.Serialize(result))), "Captured text differs from the expected text.");
-        GoldenAssert.AssertHashEqualsGolden(OwnerExpectedSha256, Hash(GoldenFileIo.ReadAllBytes(outputPath)), "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(OwnerExpectedSha256, Hash(evidence.Expected.Bytes), "SHA-256");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal("nt51951-standard-merge-dp-perspective", ReadProfileId(CompositionRunReportJson.Serialize(result)));
+        Assert.Equal(OwnerExpectedSha256, Hash(File.ReadAllBytes(outputPath)));
+        Assert.Equal(OwnerExpectedSha256, Hash(evidence.Expected.Bytes));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(evidence.Expected.Bytes, out FirmwareConfigMetadata metadata));
         Assert.Equal("2.0.0", metadata.CommonFwVersion);
         Assert.Equal(1, metadata.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(0x5901, metadata.ProjectId, "firmware field");
+        Assert.Equal(0x5901, metadata.ProjectId);
 
         FirmwareContextSuggestion suggestion = Assert.IsType<FirmwareContextSuggestion>(
             FirmwareInspectionTestSupport.TryReadFirmwareContextSuggestion("NT51951", outputPath));
         Assert.Equal("single", suggestion.NumberToken);
         Assert.Equal(metadata.CommonFwVersion, suggestion.CommonFwVersion);
         Assert.Equal(metadata.ChipNumber, suggestion.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(metadata.ProjectId, suggestion.ProjectId, "firmware field");
+        Assert.Equal(metadata.ProjectId, suggestion.ProjectId);
     }
 
     /// <summary>Proves the exact V2 route retains the locked output with CRC-only Combiner-version divergence.</summary>
@@ -70,21 +69,21 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
             return;
         }
 
-        OwnerCase evidence = ReadOwnerCase();
+        OwnerCase evidence = ReadOwnerCase(CaseId);
         var immutableHashes = evidence.Artifacts.ToDictionary(
             static artifact => artifact.RelativePath,
             static artifact => Hash(artifact.Bytes),
             StringComparer.Ordinal);
         using var workspace = TempWorkspace.Create("nfc-nt51951-fw200-parity");
-        IReadOnlyDictionary<string, string> slots = CreateSlotPaths(evidence, evidence.Expected.Path);
+        IReadOnlyDictionary<string, string> slots = CreateSlotPaths(evidence.Require, evidence.Expected.Path);
         string v2Path = workspace.PathFor("v2.bin");
         CompositionRunResult v2 = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
             "NT51951", "single", ExperienceIds.CtrlRamReplace, slots, true,
             TestContext.Current.CancellationToken, v2Path);
 
-        Assert.True(v2.Succeeded, $"Composition result: status={v2.Status}, succeeded={v2.Succeeded}.");
-        byte[] v2Bytes = GoldenFileIo.ReadAllBytes(v2Path);
-        GoldenAssert.AssertHashEqualsGolden(CurrentOutputSha256, Hash(v2Bytes), "SHA-256");
+        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        byte[] v2Bytes = File.ReadAllBytes(v2Path);
+        Assert.Equal(CurrentOutputSha256, Hash(v2Bytes));
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
         CanonicalGoldenDifferenceResult manifestDifferences =
             CanonicalGoldenTestData.AssertAllowedByteDifferences(
@@ -92,7 +91,9 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
                 evidence.Expected.Bytes,
                 v2Bytes);
         Assert.Equal(16, manifestDifferences.DifferenceCount);
-        AssertOwnerDifferenceClassification(evidence.Expected.Bytes, v2Bytes);
+        AssertOwnerDifferenceClassification(evidence.Expected.Bytes, v2Bytes,
+            new ByteRange(NfStart, NfMaximumLength), new ByteRange(NormalStart, NormalLength),
+            new ByteRange(VnStart, VnLength), new ByteRange(HeaderCopyStart, HeaderCopyLength));
         AssertPhysicalInputProjection(evidence, v2Bytes);
 
         using var v2Report = JsonDocument.Parse(CompositionRunReportJson.Serialize(v2));
@@ -100,7 +101,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         AssertProcessEvidence(v2Report.RootElement);
         Assert.All(
             evidence.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.RelativePath], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.RelativePath], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>Requested single routing accepts display-only metadata variations.</summary>
@@ -115,7 +116,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         byte chipCount,
         ushort projectId)
     {
-        OwnerCase evidence = ReadOwnerCase();
+        OwnerCase evidence = ReadOwnerCase(CaseId);
         using var workspace = TempWorkspace.Create("nfc-nt51951-fw200-negative-route");
         string referencePath = workspace.PathFor("reference.bin");
         byte[] reference = [.. evidence.Expected.Bytes];
@@ -131,7 +132,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         string outputPath = workspace.PathFor("metadata-variation-output.bin");
         CompositionRunResult result = await RunWithPassThroughAsync(evidence, number, referencePath, outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(File.Exists(outputPath));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51951-ctrlram-replace-fw200-single");
@@ -141,7 +142,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
     [Fact]
     public async Task SameMetadataWithDifferentBaseBytesUsesExactV2RouteAsync()
     {
-        OwnerCase evidence = ReadOwnerCase();
+        OwnerCase evidence = ReadOwnerCase(CaseId);
         using var workspace = TempWorkspace.Create("nfc-nt51951-fw200-base-identity");
         string referencePath = workspace.PathFor("different-variant.bin");
         byte[] reference = [.. evidence.Expected.Bytes];
@@ -153,8 +154,8 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         string outputPath = workspace.PathFor("output.bin");
         CompositionRunResult result = await RunWithPassThroughAsync(evidence, "single", referencePath, outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[reference[0x100]], [GoldenFileIo.ReadAllBytes(outputPath)[0x100]], GoldenDiagnostics.Label(CaseId));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(reference[0x100], File.ReadAllBytes(outputPath)[0x100]);
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51951-ctrlram-replace-fw200-single");
     }
@@ -163,7 +164,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
     [Fact]
     public async Task CascadeSelectorBuildsThroughSharedTpLayoutAsync()
     {
-        OwnerCase evidence = ReadOwnerCase();
+        OwnerCase evidence = ReadOwnerCase(CaseId);
         using var workspace = TempWorkspace.Create("nfc-nt51951-fw200-cascade");
         byte[] cascadeReference = [.. evidence.Expected.Bytes];
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(cascadeReference, out FirmwareConfigMetadata metadata));
@@ -171,7 +172,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         string referencePath = workspace.Write("cascade-reference.bin", cascadeReference);
         byte[] diffBytes = [.. Enumerable.Range(0, 0x1400).Select(static index => unchecked((byte)(index * 19)))];
         string diffPath = workspace.Write("DiffDLM.bin", diffBytes);
-        Dictionary<string, string> slots = CreateSlotPaths(evidence, referencePath);
+        Dictionary<string, string> slots = CreateSlotPaths(evidence.Require, referencePath);
         _ = slots.Remove(DynamicCtrlRamReplacementIds.Create("nf"));
         slots[DynamicCtrlRamReplacementIds.Create("diff")] = diffPath;
 
@@ -180,13 +181,14 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
             "NT51951", "cascade", slots, true, outputPath, null,
             new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(File.Exists(outputPath));
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertEqualsGolden(diffBytes.AsSpan(0, 0x0910).ToArray(), output.AsSpan(0x33200, 0x0910).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(cascadeReference.AsSpan(0x33B10, 0x0AF0).ToArray(),
-            output.AsSpan(0x33B10, 0x0AF0).ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(cascadeReference.AsSpan(0x34600).ToArray(), output.AsSpan(0x34600).ToArray(), GoldenDiagnostics.Label(CaseId));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(diffBytes.AsSpan(0, 0x0910).ToArray(), output.AsSpan(0x33200, 0x0910).ToArray());
+        Assert.Equal(
+            cascadeReference.AsSpan(0x33B10, 0x0AF0).ToArray(),
+            output.AsSpan(0x33B10, 0x0AF0).ToArray());
+        Assert.Equal(cascadeReference.AsSpan(0x34600).ToArray(), output.AsSpan(0x34600).ToArray());
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51951-ctrlram-replace-fw1x-cascade");
     }
@@ -198,13 +200,13 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
     [InlineData(" NT51951 ")]
     public async Task AcceptedIcAliasesSelectExactV2RouteAsync(string icId)
     {
-        OwnerCase evidence = ReadOwnerCase();
+        OwnerCase evidence = ReadOwnerCase(CaseId);
         using var workspace = TempWorkspace.Create("nfc-nt51951-fw200-alias");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.RunWithProcessorAsync(BootstrapTestHost.Canonical,
-            icId, "single", CreateSlotPaths(evidence, evidence.Expected.Path), true,
+            icId, "single", CreateSlotPaths(evidence.Require, evidence.Expected.Path), true,
             workspace.PathFor("alias.bin"), null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51951-ctrlram-replace-fw200-single");
     }
@@ -216,24 +218,8 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         string outputPath)
     {
         return await CtrlRamReplaceTestSupport.RunWithProcessorAsync(BootstrapTestHost.Canonical,
-            "NT51951", number, CreateSlotPaths(evidence, referencePath), true,
+            "NT51951", number, CreateSlotPaths(evidence.Require, referencePath), true,
             outputPath, null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
-    }
-
-    private static void AssertOwnerDifferenceClassification(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
-    {
-        ByteRange[] crcWords = [new(0xA11C, 4), new(0xA130, 4), new(0x2D428, 4), new(0x2D43C, 4)];
-        Assert.Equal(16, CountDifferences(expected, actual));
-        foreach (ByteRange range in crcWords)
-        {
-            Assert.Equal(4, CountDifferences(expected, actual, range));
-        }
-
-        Assert.Equal(0, CountDifferencesOutside(expected, actual, crcWords));
-        Assert.Equal(0, CountDifferences(expected, actual, new ByteRange(NfStart, NfMaximumLength)));
-        Assert.Equal(0, CountDifferences(expected, actual, new ByteRange(NormalStart, NormalLength)));
-        Assert.Equal(0, CountDifferences(expected, actual, new ByteRange(VnStart, VnLength)));
-        Assert.Equal(8, CountDifferences(expected, actual, new ByteRange(HeaderCopyStart, HeaderCopyLength)));
     }
 
     private static void AssertPhysicalInputProjection(OwnerCase evidence, byte[] output)
@@ -241,9 +227,9 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         OwnerArtifact nf = evidence.Require("NF_Ctrlram.bin");
         OwnerArtifact normal = evidence.Require("Normal_Ctrlram.bin");
         OwnerArtifact vn = evidence.Require("VN_Ctrlram.bin");
-        GoldenAssert.AssertEqualsGolden(nf.Bytes, output.AsSpan(NfStart, nf.Bytes.Length).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(normal.Bytes.AsSpan(0, NormalLength).ToArray(), output.AsSpan(NormalStart, NormalLength).ToArray(), GoldenDiagnostics.Label(CaseId));
-        GoldenAssert.AssertEqualsGolden(vn.Bytes, output.AsSpan(VnStart, VnLength).ToArray(), GoldenDiagnostics.Label(CaseId));
+        Assert.Equal(nf.Bytes, output.AsSpan(NfStart, nf.Bytes.Length).ToArray());
+        Assert.Equal(normal.Bytes.AsSpan(0, NormalLength).ToArray(), output.AsSpan(NormalStart, NormalLength).ToArray());
+        Assert.Equal(vn.Bytes, output.AsSpan(VnStart, VnLength).ToArray());
         ReadOnlySpan<byte> header = output.AsSpan(0xA000, HeaderCopyLength);
         ReadOnlySpan<byte> headerCopy = output.AsSpan(HeaderCopyStart, HeaderCopyLength);
         Assert.Equal(8, CountDifferences(header, headerCopy));
@@ -264,7 +250,7 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         ];
         Assert.Equal(expectedWrites, ReadRanges(session, "ProcessorAllowedWriteRanges"));
         string executable = session.GetProperty("ExecutedCommands")[0].GetProperty("ExecutablePath").GetString()!;
-        GoldenAssert.AssertHashEqualsGolden(RegisteredCombinerSha256, Hash(GoldenFileIo.ReadAllBytes(executable)), "SHA-256");
+        Assert.Equal(RegisteredCombinerSha256, Hash(File.ReadAllBytes(executable)));
     }
 
     private static string[][] ExpectedArguments()
@@ -282,43 +268,10 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         ];
     }
 
-    private static JsonElement[] ReadProcessorSessions(JsonElement report)
-    {
-        return [
-            .. report.GetProperty("Operations").EnumerateArray().Where(operation =>
-                StringComparer.Ordinal.Equals(operation.GetProperty("Kind").GetString(), "RunExternalProcessor")),
-        ];
-    }
-
-    private static string[][] ReadNormalizedArguments(JsonElement session)
-    {
-        return [
-            .. session.GetProperty("ExecutedCommands").EnumerateArray().Select(command =>
-            {
-                string workingDirectory = command.GetProperty("WorkingDirectory").GetString()!;
-                return command.GetProperty("Arguments").EnumerateArray()
-                    .Select(argument => argument.GetString()!)
-                    .Select(argument => Path.IsPathRooted(argument)
-                        ? Path.GetRelativePath(workingDirectory, argument).Replace('\\', '/')
-                        : argument.Replace('\\', '/'))
-                    .ToArray();
-            }),
-        ];
-    }
-
-    private static ByteRange[] ReadRanges(JsonElement operation, string propertyName)
-    {
-        return [
-            .. operation.GetProperty(propertyName).EnumerateArray()
-                .Select(range => new ByteRange(range.GetProperty("Start").GetInt64(), range.GetProperty("Length").GetInt64()))
-                .OrderBy(static range => range.Start),
-        ];
-    }
-
     private static void AssertProcessorIdentity(JsonElement session)
     {
         Assert.Equal("nfc.nt51951.ctrlram-postbuild-v1", session.GetProperty("ProcessorId").GetString());
-        Assert.Equal("legacy-combiner-1.13.0", session.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", session.GetProperty("ToolBindingId").GetString());
         Assert.Equal("Succeeded", session.GetProperty("Status").GetString());
     }
 
@@ -331,109 +284,8 @@ public sealed class Nt51951CtrlRamFw200EvidenceTests
         Assert.Equal("Replace", report.GetProperty("CompositionKind").GetString());
     }
 
-    private static string ReadProfileId(string reportJson)
-    {
-        using var report = JsonDocument.Parse(reportJson);
-        return report.RootElement.GetProperty("ProfileId").GetString()!;
-    }
-
-    private static Dictionary<string, string> CreateSlotPaths(OwnerCase evidence, string referencePath)
-    {
-        return new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [CompositionSlotIds.ReplaceBase] = referencePath,
-            ["replace-ctrlram-normal"] = evidence.Require("Normal_Ctrlram.bin").Path,
-            ["replace-ctrlram-vn"] = evidence.Require("VN_Ctrlram.bin").Path,
-            ["replace-ctrlram-nf"] = evidence.Require("NF_Ctrlram.bin").Path,
-        };
-    }
-
-    private static OwnerCase ReadOwnerCase()
-    {
-        string root = CanonicalGoldenTestData.Root;
-        JsonElement caseElement = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
-        OwnerArtifact[] artifacts = [
-            .. caseElement.GetProperty("artifacts").EnumerateArray()
-                .Select(item => ReadArtifact(root, item)),
-        ];
-        return new OwnerCase(
-            artifacts,
-            artifacts.Single(static artifact => artifact.Role == "standard-merge-dp-input"),
-            artifacts.Single(static artifact => artifact.Role == "standard-merge-tp-input"),
-            artifacts.Single(static artifact => artifact.Role == "expected-final-output"));
-    }
-
-    private static OwnerArtifact ReadArtifact(string root, JsonElement entry)
-    {
-        string path = RepositoryPaths.ManifestPath(root, entry);
-        byte[] bytes = GoldenFileIo.ReadAllBytes(path);
-        Assert.Equal(entry.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(entry.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
-        return new(
-            entry.GetProperty("originalFileName").GetString()!,
-            entry.GetProperty("path").GetString()!,
-            entry.GetProperty("sourceRole").GetString()!,
-            path,
-            bytes);
-    }
-
-    private static long CountDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
-    {
-        return CountDifferences(expected, actual, new ByteRange(0, Math.Min(expected.Length, actual.Length))) +
-            Math.Abs(expected.Length - actual.Length);
-    }
-
-    private static long CountDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual, ByteRange range)
-    {
-        long count = 0;
-        for (int index = checked((int)range.Start); index < checked((int)range.EndExclusive); index++)
-        {
-            count += expected[index] == actual[index] ? 0 : 1;
-        }
-
-        return count;
-    }
-
-    private static long CountDifferencesOutside(
-        ReadOnlySpan<byte> expected,
-        ReadOnlySpan<byte> actual,
-        IReadOnlyList<ByteRange> allowed)
-    {
-        long count = 0;
-        for (int index = 0; index < Math.Min(expected.Length, actual.Length); index++)
-        {
-            count += expected[index] != actual[index] && !allowed.Any(range => range.Contains(index)) ? 1 : 0;
-        }
-
-        return count + Math.Abs(expected.Length - actual.Length);
-    }
-
     private static string Hash(ReadOnlySpan<byte> bytes)
     {
         return Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-    }
-
-    private sealed class PassThroughProcessor : IExternalProcessor
-    {
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
-
-    private sealed record OwnerArtifact(string FileName, string RelativePath, string Role, string Path, byte[] Bytes);
-
-    private sealed record OwnerCase(
-        IReadOnlyList<OwnerArtifact> Artifacts,
-        OwnerArtifact Dp,
-        OwnerArtifact Tp,
-        OwnerArtifact Expected)
-    {
-        public OwnerArtifact Require(string fileName)
-        {
-            return Artifacts.Single(artifact => StringComparer.Ordinal.Equals(artifact.FileName, fileName));
-        }
     }
 }

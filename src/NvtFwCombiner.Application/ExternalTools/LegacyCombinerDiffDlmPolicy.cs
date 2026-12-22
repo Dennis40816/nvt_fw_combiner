@@ -322,6 +322,7 @@ public sealed class LegacyCombinerDiffDlmPolicy
     }
 
     /// <summary>Expands one maximum-envelope declaration into exact active DLM scatter blocks.</summary>
+    // Feature: NfcDiffDlmPreservation
     public IReadOnlyList<LegacyCombinerBlockArgument> Expand(
         LegacyCombinerBlockArgument template,
         int icCount)
@@ -396,9 +397,7 @@ public sealed class LegacyCombinerDiffDlmPolicy
     private static void ValidatePlainFileName(string value, string parameterName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
-        if (value.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            value is "." or ".." ||
-            Path.GetFileName(value) != value)
+        if (FileNameRules.HasPathSyntax(value))
         {
             throw new ArgumentException("Value must be a plain file name.", parameterName);
         }

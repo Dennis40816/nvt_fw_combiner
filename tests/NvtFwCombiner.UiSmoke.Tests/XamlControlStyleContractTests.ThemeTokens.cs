@@ -1,5 +1,10 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -62,7 +67,7 @@ public sealed partial class XamlControlStyleContractTests
             static definitions => Assert.Equal(2, definitions.Count()));
         Assert.Equal(9, spacingDefinitions.Length);
         Assert.Equal(6, fontSizeDefinitions.Length);
-        Assert.Equal(2, fontFamilyDefinitions.Length);
+        Assert.Equal(3, fontFamilyDefinitions.Length);
         Assert.Equal(colorDefinitions.Length, tokens.Split("<SolidColorBrush", StringSplitOptions.None).Length - 1);
         Assert.Equal(shadowDefinitions.Length, tokens.Split("<BoxShadows", StringSplitOptions.None).Length - 1);
         Assert.Equal(cornerRadiusDefinitions.Length, tokens.Split("<CornerRadius", StringSplitOptions.None).Length - 1);
@@ -112,16 +117,23 @@ public sealed partial class XamlControlStyleContractTests
                               StringComparer.Ordinal.Equals(value, definition.Groups["value"].Value));
         }
 
+        // The drop-down popup tokens mirror Core values and live in their own file next to the theme tokens.
+        definedKeys.UnionWith(ResourceKeyRegex().Matches(ReadPresentationFile("Styles/ComboBoxPopupTokens.axaml"))
+            .Select(static match => match.Groups["key"].Value)
+            .Where(static key => key.StartsWith("Nfc", StringComparison.Ordinal)));
+
         string[] migratedPaths =
         [
             "MainWindow.axaml",
             "Styles/MainWindowControlStyles.axaml",
-            "Styles/MemoryCoverageStyles.axaml",
+            "Styles/OutputLayoutPanelStyles.axaml",
+            "Styles/OutputLayoutPartsStyles.axaml",
+            "Views/OutputLayoutPanel.axaml",
             "Styles/MainWindowStyles.axaml",
             "Styles/MainWindowButtonStyles.axaml",
             "Styles/MainWindowVisualStyles.axaml",
             "Views/OutputDeliveryConfirmationModal.axaml",
-            "Views/FirmwareIcMismatchModal.axaml",
+            "Views/ToastCard.axaml",
             "Views/ForegroundLoadingSurface.axaml",
             "Views/HexEditorInsertBytesModal.axaml",
             "Views/HexEditorSaveModal.axaml",
@@ -139,7 +151,6 @@ public sealed partial class XamlControlStyleContractTests
             "Resources/MainWindowWorkflowTemplates.axaml",
             "Resources/MainWindowShellPanels.axaml",
             "Views/FirmwareSlotCard.axaml",
-            "Views/GeneralMappingRow.axaml",
             "Views/HexEditorPanel.axaml",
             "Views/ReportCodeBlockView.axaml",
             "Views/ReportModal.axaml",
@@ -173,11 +184,30 @@ public sealed partial class XamlControlStyleContractTests
                 .Select(static reference => reference.Groups["key"].Value))
             .ToHashSet(StringComparer.Ordinal);
 
-        // These custom-drawn controls resolve explicit palettes in C#, not XAML.
-        foreach (string consumer in new[] { "Views/HexViewportControl.Theme.cs", "Views/MemoryCoverageBar.cs" })
+        // Generated panel and parts visuals resolve shared resources in C#.
+        foreach (string consumer in new[]
         {
-            referencedKeys.UnionWith(ViewportThemeBrushRegex().Matches(ReadPresentationFile(consumer))
+            "Views/HexViewportControl.Theme.cs",
+            "Views/OutputLayoutVisuals.cs",
+            "Views/OutputLayoutPanelPresenter.cs",
+            "Views/OutputLayoutRowList.cs",
+            "Views/OutputLayoutBar.cs",
+            "Views/OutputLayoutBankSwitch.cs",
+            "Views/SharedInputHintRow.cs",
+        })
+        {
+            referencedKeys.UnionWith(PresentationThemeResourceRegex().Matches(ReadPresentationFile(consumer))
                 .Select(static reference => reference.Groups["key"].Value));
+        }
+        Assert.DoesNotContain("LayoutPartKeptHatch", ReadPresentationFile("Styles/OutputLayoutPartsStyles.axaml"),
+            StringComparison.Ordinal);
+        foreach (MemoryCoverageFillRole role in Enum.GetValues<MemoryCoverageFillRole>())
+        {
+            string key = $"NfcMemory{role}FillBrush";
+            Assert.Contains(key, themeKeys["Light"]);
+            Assert.Contains(key, themeKeys["Dark"]);
+            // The output layout composes these keys from the fill role in C#.
+            _ = referencedKeys.Add(key);
         }
         Assert.Empty(referencedKeys.Except(definedKeys, StringComparer.Ordinal));
         Assert.Empty(definedKeys.Except(referencedKeys, StringComparer.Ordinal));
@@ -203,77 +233,7 @@ public sealed partial class XamlControlStyleContractTests
                 "Common font-size literals must use the shared NfcFontSize tokens."));
     }
 
-    /// <summary>Shares workflow spacing by role without changing approved values or unrelated spacing.</summary>
-    [Fact]
-    public void WorkflowSpacingRolesPreserveApprovedGeometry()
-    {
-        Match[] spacingDefinitions = ReadThemeSpacingTokenDefinitions();
-        foreach ((string key, string value) in new[]
-                 {
-                     ("NfcFieldSpacing", "3"),
-                     ("NfcWorkflowGroupSpacing", "14"),
-                     ("NfcWorkspaceColumnSpacing", "18"),
-                 })
-        {
-            Match definition = Assert.Single(spacingDefinitions, definition =>
-                StringComparer.Ordinal.Equals(key, definition.Groups["key"].Value));
-            Assert.Equal(value, definition.Groups["value"].Value);
-        }
 
-        foreach ((string path, int fields, int groups, int columns) in new[]
-                 {
-                     ("MainWindow.axaml", 3, 0, 2),
-                     ("Resources/MainWindowWorkflowTemplates.axaml", 9, 5, 0),
-                     ("Resources/MainWindowSharedTemplates.axaml", 1, 0, 0),
-                 })
-        {
-            var document = XDocument.Parse(ReadPresentationFile(path));
-            XElement[] fieldCallers = [.. document.Descendants().Where(element =>
-                (string?)element.Attribute("Spacing") == "{DynamicResource NfcFieldSpacing}")];
-            Assert.Equal(fields, fieldCallers.Length);
-            Assert.All(fieldCallers, static element =>
-            {
-                Assert.Equal("StackPanel", element.Name.LocalName);
-                Assert.Contains(element.Elements(), static child =>
-                    child.Name.LocalName == "TextBlock" &&
-                    (HasClass(child, "fieldLabel") || HasClass(child, "sectionTitle")));
-            });
-            XAttribute[] groupCallers = [.. document.Descendants().Attributes().Where(attribute =>
-                attribute.Value == "{DynamicResource NfcWorkflowGroupSpacing}")];
-            Assert.Equal(groups, groupCallers.Length);
-            Assert.All(groupCallers, static attribute => Assert.Equal(
-                attribute.Parent!.Name.LocalName == "Grid" ? "ColumnSpacing" : "Spacing",
-                attribute.Name.LocalName));
-            XElement[] workspaceCallers = [.. document.Descendants().Where(element =>
-                (string?)element.Attribute("ColumnSpacing") == "{DynamicResource NfcWorkspaceColumnSpacing}")];
-            Assert.Equal(columns, workspaceCallers.Length);
-            Assert.All(workspaceCallers, static element =>
-            {
-                Assert.Equal("Grid", element.Name.LocalName);
-                Assert.Equal("1.15*,430", (string?)element.Attribute("ColumnDefinitions"));
-            });
-        }
-
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var workflow = XDocument.Parse(ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml"));
-        XElement legend = Assert.Single(workflow.Descendants(), element =>
-            (string?)element.Attribute(x + "Name") == "ReplaceCoverageStateLegend");
-        Assert.Equal("14", (string?)legend.Attribute("Spacing"));
-        var shared = XDocument.Parse(ReadPresentationFile("Resources/MainWindowSharedTemplates.axaml"));
-        XElement regionCard = Assert.Single(shared.Descendants(), element =>
-            (string?)element.Attribute(x + "Key") == "MemoryCoverageRegionCardTemplate");
-        XElement preservationDetails = Assert.Single(regionCard.Descendants(), element =>
-            element.Name.LocalName == "DataTemplate" &&
-            (string?)element.Attribute("DataType") == "vm:DiffDlmPreservationDetailViewModel");
-        Assert.Equal("3", (string?)Assert.Single(preservationDetails.Elements()).Attribute("Spacing"));
-        foreach (string key in new[] { "ReplaceMemoryMapRowTemplate", "MergeMemoryMapRowTemplate" })
-        {
-            XElement template = Assert.Single(shared.Descendants(), element =>
-                (string?)element.Attribute(x + "Key") == key);
-            XElement grid = Assert.Single(template.Descendants(), element => element.Name.LocalName == "Grid");
-            Assert.Equal("3", (string?)grid.Attribute("RowSpacing"));
-        }
-    }
 
     /// <summary>Keeps the three Home preview headings on their shared semantic visual role.</summary>
     [Fact]
@@ -284,8 +244,40 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.Contains("Selector=\"TextBlock.previewTitle\"", styles, StringComparison.Ordinal);
         Assert.Contains("<Setter Property=\"FontSize\" Value=\"24\" />", ExtractStyle(styles, "TextBlock.previewTitle"), StringComparison.Ordinal);
-        Assert.Equal(3, pages.Split("Classes=\"previewTitle\"", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain("FontSize=\"25\"", pages, StringComparison.Ordinal);
+    }
+
+    /// <summary>Both live workflow headers follow the window language and keep their titles aligned.</summary>
+    [AvaloniaFact]
+    public async Task HomePageWorkflowHeadersFollowLanguageChangesInMainWindow()
+    {
+        using var workspace = TempWorkspace.Create("home-headers");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
+        host.Shell.ShowHomeCommand.Execute(null);
+        ContentControl home = host.Window.FindControl<ContentControl>("HomePageHost")!;
+        TextBlock[] Headings(string role)
+        {
+            return [.. home.GetVisualDescendants().OfType<TextBlock>()
+                .Where(text => text.IsEffectivelyVisible && text.DataContext is PlanningCardText && text.Classes.Contains(role))
+                .OrderBy(text => host.Bounds(text).X)];
+        }
+
+        foreach (bool chinese in new[] { false, true })
+        {
+            host.Shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
+            host.Render();
+            TextBlock[] kickers = Headings("workflowKicker");
+            TextBlock[] titles = Headings("previewTitle");
+            string kicker = chinese ? "流程" : "WORKFLOW";
+            Assert.Equal([kicker, kicker], kickers.Select(text => text.Text));
+            Assert.Equal([chinese ? "取代" : "Replace", chinese ? "合併" : "Merge"], titles.Select(text => text.Text));
+            Assert.Equal([chinese ? "選擇取代流程。" : "Choose a replacement workflow.",
+                chinese ? "Standard、AB Code 與自訂流程。" : "Standard, AB Code, and Customized workflows."],
+                Headings("pageSubtitle").Select(text => text.Text));
+            Assert.True(host.Bounds(titles[0]).Right < host.Bounds(titles[1]).Left);
+            Assert.Equal(host.Bounds(titles[0]).Y, host.Bounds(titles[1]).Y);
+            Assert.All(kickers.Concat(titles), text => Assert.False(Assert.Single(text.TextLayout.TextLines).HasCollapsed));
+        }
     }
 
     /// <summary>Home typography uses named roles while preserving the approved geometry.</summary>
@@ -297,11 +289,28 @@ public sealed partial class XamlControlStyleContractTests
         XElement home = Assert.Single(pages.Descendants(), element =>
             element.Name.LocalName == "DataTemplate" &&
             (string?)element.Attribute(x + "Key") == "HomePageTemplate");
-        XElement[] textBlocks = [.. home.Descendants().Where(element => element.Name.LocalName == "TextBlock")];
+        XElement card = Assert.Single(pages.Descendants(), element =>
+            element.Name.LocalName == "DataTemplate" &&
+            (string?)element.Attribute(x + "Key") == "WorkflowEntryCardTemplate");
+        XElement header = Assert.Single(pages.Descendants(), element =>
+            (string?)element.Attribute(x + "Key") == "WorkflowPreviewHeaderTemplate");
+        XElement[] hosts = [.. home.Descendants().Where(element =>
+            (string?)element.Attribute("ContentTemplate") == "{StaticResource WorkflowPreviewHeaderTemplate}")];
+        Assert.Equal(["{Binding Replace.ReplacePreview}", "{Binding Merge.MergePreview}"],
+            hosts.Select(host => (string?)host.Attribute("Content")));
+        foreach (XElement host in hosts)
+        {
+            host.ReplaceWith(header.Elements());
+        }
+        XElement[] textBlocks = [.. home.Descendants().Concat(card.Descendants())
+            .Where(element => element.Name.LocalName == "TextBlock")];
 
+        Assert.Equal(3, textBlocks.Count(element => HasClass(element, "previewTitle")));
         Assert.Equal(3, textBlocks.Count(element => HasClass(element, "workflowKicker")));
         Assert.Equal(3, textBlocks.Count(element => HasClass(element, "pageSubtitle")));
-        Assert.Equal(6, textBlocks.Count(element => HasClass(element, "workflowActionText")));
+        _ = Assert.Single(textBlocks, element => HasClass(element, "workflowActionText"));
+        Assert.Equal(5, home.Descendants().Count(element =>
+            (string?)element.Attribute("ContentTemplate") == "{StaticResource WorkflowEntryCardTemplate}"));
         Assert.All(textBlocks, static textBlock =>
         {
             Assert.Null(textBlock.Attribute("FontFamily"));
@@ -321,35 +330,30 @@ public sealed partial class XamlControlStyleContractTests
             element.Name.LocalName == "DataTemplate" &&
             (string?)element.Attribute(x + "Key") == "MergeModeContentTemplate");
 
-        XElement standard = Assert.Single(mergeTemplate.Descendants(), element =>
+        XElement slots = Assert.Single(mergeTemplate.Descendants(), element =>
+            (string?)element.Attribute("ItemsSource") == "{Binding MergeSlots}");
+        Assert.Equal("{StaticResource FirmwareSlotCardTemplate}", (string?)slots.Attribute("ItemTemplate"));
+        XElement shared = slots.Parent!;
+        XElement modes = Assert.Single(shared.Parent!.Descendants(), element => element.Name.LocalName == "MultiBinding");
+        Assert.Equal("{x:Static converters:BoolConverters.Or}", (string?)modes.Attribute("Converter"));
+        Assert.Equal(["IsNormalMergeModeSelected", "IsAbCodeMergeModeSelected"],
+            modes.Elements().Select(binding => (string?)binding.Attribute("Path")));
+        _ = Assert.Single(shared.Elements(), element =>
             (string?)element.Attribute("IsVisible") == "{Binding IsNormalMergeModeSelected}");
+        _ = Assert.Single(shared.Elements(), element =>
+            (string?)element.Attribute("IsVisible") == "{Binding IsAbCodeMergeModeSelected}" &&
+            element.Name.LocalName == "StackPanel");
+        XElement abReadiness = Assert.Single(shared.Descendants(), IsMergeReadinessProjection);
+        Assert.Equal("{Binding IsAbCodeMergeModeSelected}", (string?)abReadiness.Parent!.Attribute("IsVisible"));
         XElement general = Assert.Single(mergeTemplate.Descendants(), element =>
             (string?)element.Attribute("IsVisible") == "{Binding IsGeneralMergeModeSelected}");
-        XElement ab = Assert.Single(mergeTemplate.Descendants(), element =>
-            (string?)element.Attribute("IsVisible") == "{Binding IsAbCodeMergeModeSelected}");
-
-        Assert.DoesNotContain(standard.Descendants(), IsMergeReadinessProjection);
-        Assert.Contains(general.Descendants(), IsMergeReadinessProjection);
-        Assert.Contains(ab.Descendants(), IsMergeReadinessProjection);
+        XElement readiness = Assert.Single(general.Descendants(), IsMergeReadinessProjection);
+        Assert.Equal("{Binding !CanBuildMerge}", (string?)readiness.Parent!.Attribute("IsVisible"));
         Assert.Contains(
-            "DragDrop.AllowDrop=\"{Binding CanSelectFile}\"",
+            "DragDrop.AllowDrop=\"{Binding Display.CanSelectFile, ElementName=Root}\"",
             ReadPresentationFile("Views/FirmwareSlotCard.axaml"),
             StringComparison.Ordinal);
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
-        XElement mergeBlocker = Assert.Single(shell.Descendants(), element =>
-            element.Name.LocalName == "Border" &&
-            (string?)element.Attribute("IsVisible") == "{Binding HasMergeBuildBlocker}");
-        Assert.Equal(
-            "{Binding MergeBuildBlockerText}",
-            mergeBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "AutomationProperties.HelpText").Value);
-        Assert.Equal("{Binding MergeBuildBlockerCard}",
-            Assert.Single(mergeBlocker.Descendants(), element => element.Name.LocalName == "IssueDetailsCard")
-                .Attribute("DataContext")?.Value);
-        Assert.Equal(
-            "True",
-            mergeBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "FocusToolTipBehavior.IsEnabled").Value);
+        AssertHostsSharedBlocker("MainWindow.axaml", "Merge");
     }
 
     /// <summary>Replace output avoids a repeated status row while Build owns an accessible blocker.</summary>
@@ -359,39 +363,48 @@ public sealed partial class XamlControlStyleContractTests
         string workflowSource = ReadPresentationFile("Resources/MainWindowWorkflowTemplates.axaml");
         var templates = XDocument.Parse(workflowSource);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        XElement replaceOutput = Assert.Single(templates.Descendants(), element =>
-            element.Name.LocalName == "DataTemplate" &&
-            (string?)element.Attribute(x + "Key") == "ReplaceOutputLayoutPanelTemplate");
+        XElement replaceOutput = XDocument.Parse(ReadPresentationFile("Views/OutputLayoutPanel.axaml")).Root!;
         XElement replaceMode = Assert.Single(templates.Descendants(), element =>
             element.Name.LocalName == "DataTemplate" &&
             (string?)element.Attribute(x + "Key") == "ReplaceModeContentTemplate");
 
         Assert.DoesNotContain(replaceOutput.Descendants(), IsReplaceReadinessProjection);
-        Assert.Contains(replaceMode.Descendants(), IsReplaceReadinessProjection);
+        Assert.DoesNotContain(replaceMode.Descendants(), IsReplaceReadinessProjection);
+        XElement replaceBuild = Assert.Single(XDocument.Parse(ReadPresentationFile("MainWindow.axaml")).Descendants(),
+            element => element.Name.LocalName == "BuildActions" &&
+                (string?)element.Attribute(x + "Name") == "ReplaceBuildActions");
+        Assert.Equal("{Binding Replace.ReplaceReadinessStatus}", (string?)replaceBuild.Attribute("ReadinessStatus"));
 
-        var shell = XDocument.Parse(ReadPresentationFile("MainWindow.axaml"));
-        XElement replaceBlocker = Assert.Single(shell.Descendants(), element =>
-            element.Name.LocalName == "Border" &&
-            (string?)element.Attribute("IsVisible") == "{Binding HasReplaceBuildBlocker}");
-        Assert.Equal(
-            "{Binding ReplaceBuildBlockerText}",
-            replaceBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "AutomationProperties.HelpText").Value);
-        Assert.Equal(
-            "{Binding ReplaceBuildBlockerText}",
-            replaceBlocker.Attributes().Single(attribute =>
-                attribute.Name.LocalName == "AutomationProperties.Name").Value);
-        Assert.Equal("{Binding ReplaceBuildBlockerCard}",
-            Assert.Single(replaceBlocker.Descendants(), element => element.Name.LocalName == "IssueDetailsCard")
-                .Attribute("DataContext")?.Value);
+        AssertHostsSharedBlocker("MainWindow.axaml", "Replace");
+    }
+
+    private static void AssertHostsSharedBlocker(string hostFile, string page)
+    {
+        XElement host = Assert.Single(XDocument.Parse(ReadPresentationFile(hostFile)).Descendants(),
+            element => element.Name.LocalName == "BuildActions" &&
+                (string?)element.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) == page + "BuildActions");
+        Assert.Equal($"{{Binding Has{page}BuildBlocker}}", (string?)host.Attribute("HasBlocker"));
+        Assert.Equal($"{{Binding {page}BuildBlockerText}}", (string?)host.Attribute("BlockerText"));
+        Assert.Equal($"{{Binding {page}BuildBlockerCard}}", (string?)host.Attribute("BlockerCard"));
+
+        XElement blocker = Assert.Single(XDocument.Parse(ReadPresentationFile("Views/BuildActions.axaml")).Descendants(),
+            element => element.Name.LocalName == "Border" &&
+                (string?)element.Attribute("IsVisible") == "{Binding HasBlocker, ElementName=Root}");
+        Assert.All(["AutomationProperties.HelpText", "AutomationProperties.Name"], name => Assert.Equal(
+            "{Binding BlockerText, ElementName=Root}",
+            blocker.Attributes().Single(attribute => attribute.Name.LocalName == name).Value));
+        _ = Assert.Single(blocker.Descendants(), element => element.Name.LocalName == "IssueDetailsCard");
         Assert.Equal(
             "True",
-            replaceBlocker.Attributes().Single(attribute =>
+            blocker.Attributes().Single(attribute =>
                 attribute.Name.LocalName == "FocusToolTipBehavior.IsEnabled").Value);
     }
 
-    [GeneratedRegex("\"(?<key>Nfc[A-Za-z0-9]+Brush)\"", RegexOptions.CultureInvariant)]
-    private static partial Regex ViewportThemeBrushRegex();
+    [GeneratedRegex("\"(?<key>Nfc[A-Za-z0-9]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex PresentationThemeResourceRegex();
+
+    [GeneratedRegex("x:Key=\"(?<key>[^\"]+)\"", RegexOptions.CultureInvariant)]
+    private static partial Regex ResourceKeyRegex();
 
     private static bool IsMergeReadinessProjection(XElement element)
     {

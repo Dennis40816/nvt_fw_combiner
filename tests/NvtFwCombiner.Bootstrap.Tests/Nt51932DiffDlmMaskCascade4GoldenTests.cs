@@ -41,9 +41,9 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertHashEqualsGolden(ExpectedSha256, Hash(evidence.Expected.Bytes), "SHA-256");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(ExpectedSha256, Hash(evidence.Expected.Bytes));
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
         CanonicalGoldenDifferenceResult manifestDifferences =
             CanonicalGoldenTestData.AssertAllowedByteDifferences(
@@ -52,6 +52,34 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
                 output);
         Assert.InRange(manifestDifferences.DifferenceCount, 0, 40);
         Assert.InRange(AssertOnlyPostbuildCrcDiffers(evidence.Expected.Bytes, output), 0, 40);
+    }
+
+    /// <summary>Real version editing changes only Primary, Backup and the approved CRC words across the complete image.</summary>
+    [Fact]
+    public async Task VersionEditPreservesInactiveDiffDlmOutsideBackup()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "The registered Combiner requires Windows.");
+        OwnerCase evidence = ReadOwnerCase();
+        using TempWorkspace workspace = TempWorkspace.Create("nt51932-version");
+        CompositionRunResult result = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
+            "NT51932", IcNumberSelectionTokens.CascadeTwoToEight, ExperienceIds.CtrlRamReplace, CreateSlotPaths(evidence),
+            true, TestContext.Current.CancellationToken, workspace.PathFor("edited.bin"), new CtrlRamFirmwareVersionDraftState(0x27, 4));
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        ReadOnlySpan<byte> output = result.OutputBytes.Span;
+        Assert.Equal<byte>([0x27, 0xD8], output.Slice(0x1F200, 2));
+        Assert.Equal(4, output[0x1F211]);
+        Assert.Equal<byte>([0x27, 0xD8], output.Slice(ExpectedBackupStart, 2));
+        Assert.Equal(4, output[ExpectedBackupStart + 0x11]);
+        Assert.Equal(evidence.Base.Bytes.AsSpan(0x30D00, 0x300), output[0x30D00..ExpectedBackupStart]);
+        Assert.Equal(evidence.Base.Bytes.AsSpan(0x32000), output[0x32000..]);
+        JsonElement fixture = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
+        ByteRange[] allowed = [
+            new(0x1F200, 2), new(0x1F211, 1), new(ExpectedBackupStart, 2), new(ExpectedBackupStart + 0x11, 1),
+            .. CanonicalGoldenTestData.TestDisposition(fixture).AllowedDifferenceRanges.Select(range => new ByteRange(range.Start, range.Length)),
+        ];
+        Assert.All(ByteDiff.FindChangedRanges(evidence.Expected.Bytes, output),
+            change => Assert.Contains(allowed, range => range.Contains(change)));
     }
 
     /// <summary>Mapping only DLM preserves March DiffNF bytes and differs from Andes output only at postbuild CRC/header bytes.</summary>
@@ -72,15 +100,16 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
         Assert.Equal(40, AssertOnlyPostbuildCrcDiffers(evidence.Expected.Bytes, output));
         AssertDlmMapsAndNfMatchesBase(evidence, evidence.Base.Bytes, output);
         for (int record = 0; record < 3; record++)
         {
             int targetStart = DiffStart + (record * RecordStride);
-            GoldenAssert.AssertEqualsGolden(evidence.Base.Bytes.AsSpan(targetStart + DlmLength, RecordStride - DlmLength).ToArray(),
-            evidence.Expected.Bytes.AsSpan(targetStart + DlmLength, RecordStride - DlmLength).ToArray(), "firmware image");
+            Assert.Equal(
+                evidence.Base.Bytes.AsSpan(targetStart + DlmLength, RecordStride - DlmLength).ToArray(),
+                evidence.Expected.Bytes.AsSpan(targetStart + DlmLength, RecordStride - DlmLength).ToArray());
         }
 
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
@@ -116,9 +145,9 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] output = GoldenFileIo.ReadAllBytes(outputPath);
-        GoldenAssert.AssertEqualsGolden(evidence.Expected.Bytes, output, GoldenDiagnostics.Label(CaseId));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] output = File.ReadAllBytes(outputPath);
+        Assert.Equal(evidence.Expected.Bytes, output);
         AssertDlmMapsAndNfMatchesBase(evidence, evidence.Expected.Bytes, output);
     }
 
@@ -196,7 +225,7 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
             processor,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(1, processor.CallCount);
     }
 
@@ -276,28 +305,40 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
     [Fact]
     public async Task InAuthorityFirmwareConfigBackupPlacementMismatchIsWarningOnlyAsync()
     {
-        CompositionRunResult result = await RunWithMarkerPlacementAsync(
-            replacementBackupStart: 0x32000,
-            preserveExistingMarker: false);
+        CompositionRunResult result = await RunWithPostbuildAsync(static image =>
+        {
+            image.AsSpan(ExpectedBackupStart, 0x1000).CopyTo(image.AsSpan(0x32000));
+            image.AsSpan(ExpectedBackupStart, 0x1000).Clear();
+        });
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement issue = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
             issue => issue.GetProperty("Code").GetString() ==
                      CompositionPlanningIssueCodes.ReplaceCtrlRamFirmwareConfigBackupPlacementUnexpected);
         Assert.Equal("warning", issue.GetProperty("Severity").GetString());
+        ReadOnlySpan<byte> reference = result.InspectionSnapshot!.ReferenceBytes.Span;
+        ReadOnlySpan<byte> output = result.OutputBytes.Span;
+        Assert.Equal(ExpectedSha256, Hash(reference));
+        Assert.Equal(reference[..ExpectedBackupStart], output[..ExpectedBackupStart]);
+        Assert.False(output[ExpectedBackupStart..0x32000].ContainsAnyExcept((byte)0));
+        Assert.Equal(reference[ExpectedBackupStart..0x32000], output[0x32000..0x33000]);
+        Assert.Equal(reference[0x33000..], output[0x33000..]);
     }
 
     /// <summary>A marker-derived Backup envelope outside count-resolved authority fails closed.</summary>
     [Fact]
     public async Task OutOfAuthorityFirmwareConfigBackupPlacementFailsClosedAsync()
     {
-        CompositionRunResult result = await RunWithMarkerPlacementAsync(
-            replacementBackupStart: 0x30000,
-            preserveExistingMarker: false);
+        CompositionRunResult result = await RunWithPostbuildAsync(static image =>
+        {
+            // The marker write is allowed, but the inferred 4 KiB envelope starts in the active record.
+            image.AsSpan(0x31FFC, 4).CopyTo(image.AsSpan(0x30FFC));
+            image.AsSpan(0x31FFC, 4).Clear();
+        });
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Contains(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -309,11 +350,10 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
     [Fact]
     public async Task AmbiguousFirmwareConfigBackupPlacementFailsClosedAsync()
     {
-        CompositionRunResult result = await RunWithMarkerPlacementAsync(
-            replacementBackupStart: 0x32000,
-            preserveExistingMarker: true);
+        CompositionRunResult result = await RunWithPostbuildAsync(static image =>
+            image.AsSpan(0x31FFC, 4).CopyTo(image.AsSpan(0x32FFC)));
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Contains(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -325,11 +365,9 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
     [Fact]
     public async Task MissingFirmwareConfigBackupPlacementFailsClosedAsync()
     {
-        CompositionRunResult result = await RunWithMarkerPlacementAsync(
-            replacementBackupStart: null,
-            preserveExistingMarker: false);
+        CompositionRunResult result = await RunWithPostbuildAsync(static image => image.AsSpan(0x31FFC, 4).Clear());
 
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Contains(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -345,20 +383,9 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
     [InlineData(0x35D00)] // upper placement-extension padding
     public async Task UnrelatedInactiveMutationInsideCandidateAuthorityFailsClosedAsync(int mutationOffset)
     {
-        OwnerCase evidence = ReadOwnerCase();
-        using var workspace = TempWorkspace.Create("nfc-nt51932-dynamic-fwconfig-inactive-mutation");
+        CompositionRunResult result = await RunWithPostbuildAsync(image => image[mutationOffset] ^= 0x01);
 
-        CompositionRunResult result = await CtrlRamReplaceTestSupport.RunWithProcessorAsync(BootstrapTestHost.Canonical,
-            "NT51932",
-            IcNumberSelectionTokens.CascadeTwoToEight,
-            CreateSlotPaths(evidence, basePath: evidence.Expected.Path),
-            build: false,
-            outputPath: null,
-            firmwareVersionEdit: null,
-            new UnauthorizedMutationProcessor(mutationOffset),
-            TestContext.Current.CancellationToken);
-
-        Assert.False(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement issue = Assert.Single(
             report.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -393,20 +420,20 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(historical.Succeeded, $"Composition result: status={historical.Status}, succeeded={historical.Succeeded}.");
-        byte[] rejected = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(historical.Succeeded, CompositionRunReportJson.Serialize(historical));
+        byte[] rejected = File.ReadAllBytes(outputPath);
 
         Assert.Equal(evidence.KnownBadSize, rejected.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(evidence.KnownBadSha256, Hash(rejected), "SHA-256");
+        Assert.Equal(evidence.KnownBadSha256, Hash(rejected));
         Assert.Equal(
             evidence.KnownBadDifferenceBytes,
             rejected.Where((value, index) => value != evidence.Expected.Bytes[index]).Count());
         for (int record = 0; record < 3; record++)
         {
             int nfStart = DiffStart + (record * RecordStride) + DlmLength;
-            Assert.False(
-                evidence.Base.Bytes.AsSpan(nfStart, RecordStride - DlmLength).SequenceEqual(rejected.AsSpan(nfStart, RecordStride - DlmLength)),
-                "Rejected NF record equals the base record.");
+            Assert.NotEqual(
+                evidence.Base.Bytes.AsSpan(nfStart, RecordStride - DlmLength).ToArray(),
+                rejected.AsSpan(nfStart, RecordStride - DlmLength).ToArray());
         }
     }
 
@@ -431,23 +458,18 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
         return issues;
     }
 
-    private static async Task<CompositionRunResult> RunWithMarkerPlacementAsync(
-        int? replacementBackupStart,
-        bool preserveExistingMarker)
+    private static async Task<CompositionRunResult> RunWithPostbuildAsync(Action<byte[]> transform)
     {
         OwnerCase evidence = ReadOwnerCase();
-        using var workspace = TempWorkspace.Create("nfc-nt51932-dynamic-fwconfig-placement");
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-nt51932-dynamic-fwconfig-placement");
         return await CtrlRamReplaceTestSupport.RunWithProcessorAsync(BootstrapTestHost.Canonical,
             "NT51932",
             IcNumberSelectionTokens.CascadeTwoToEight,
             CreateSlotPaths(evidence, basePath: evidence.Expected.Path),
-            build: false,
-            outputPath: null,
+            build: true,
+            outputPath: workspace.PathFor("postbuild.bin"),
             firmwareVersionEdit: null,
-            new MarkerPlacementProcessor(
-                ExpectedBackupStart,
-                replacementBackupStart,
-                preserveExistingMarker),
+            new PostbuildProcessor(transform),
             TestContext.Current.CancellationToken);
     }
 
@@ -473,10 +495,12 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
         {
             int sourceOffset = record * RecordStride;
             int targetStart = DiffStart + sourceOffset;
-            GoldenAssert.AssertEqualsGolden(evidence.DiffDlm.Bytes.AsSpan(sourceOffset, DlmLength).ToArray(),
-            output.Slice(targetStart, DlmLength).ToArray(), "firmware image");
-            GoldenAssert.AssertEqualsGolden(expectedNfBase.Slice(targetStart + DlmLength, RecordStride - DlmLength).ToArray(),
-            output.Slice(targetStart + DlmLength, RecordStride - DlmLength).ToArray(), "firmware image");
+            Assert.Equal(
+                evidence.DiffDlm.Bytes.AsSpan(sourceOffset, DlmLength).ToArray(),
+                output.Slice(targetStart, DlmLength).ToArray());
+            Assert.Equal(
+                expectedNfBase.Slice(targetStart + DlmLength, RecordStride - DlmLength).ToArray(),
+                output.Slice(targetStart + DlmLength, RecordStride - DlmLength).ToArray());
         }
     }
 
@@ -523,9 +547,9 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
     private static OwnerArtifact ReadArtifact(string root, JsonElement entry)
     {
         string path = RepositoryPaths.ManifestPath(root, entry);
-        byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+        byte[] bytes = File.ReadAllBytes(path);
         Assert.Equal(entry.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(entry.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(entry.GetProperty("sha256").GetString(), Hash(bytes));
         return new(entry.GetProperty("artifactId").GetString()!, path, bytes);
     }
 
@@ -545,81 +569,16 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
         long KnownBadSize,
         int KnownBadDifferenceBytes);
 
-    private sealed class PassThroughProcessor : IExternalProcessor
-    {
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
-
-    private sealed class CountingPassThroughProcessor : IExternalProcessor
-    {
-        public int CallCount { get; private set; }
-
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            CallCount++;
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
-
-    private sealed class MarkerPlacementProcessor : IExternalProcessor
-    {
-        private static readonly byte[] NvtMarker = [0x00, (byte)'N', (byte)'V', (byte)'T'];
-        private readonly int _existingBackupStart;
-        private readonly int? _replacementBackupStart;
-        private readonly bool _preserveExistingMarker;
-
-        internal MarkerPlacementProcessor(
-            int existingBackupStart,
-            int? replacementBackupStart,
-            bool preserveExistingMarker)
-        {
-            _existingBackupStart = existingBackupStart;
-            _replacementBackupStart = replacementBackupStart;
-            _preserveExistingMarker = preserveExistingMarker;
-        }
-
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            byte[] output = request.InputBytes.ToArray();
-            var changedRanges = new List<ByteRange>();
-            if (!_preserveExistingMarker)
-            {
-                int existingMarkerStart = checked(_existingBackupStart + 0x0FFC);
-                output.AsSpan(existingMarkerStart, NvtMarker.Length).Clear();
-                changedRanges.Add(new ByteRange(existingMarkerStart, NvtMarker.Length));
-            }
-
-            if (_replacementBackupStart is { } replacementBackupStart)
-            {
-                int replacementMarkerStart = checked(replacementBackupStart + 0x0FFC);
-                NvtMarker.CopyTo(output.AsSpan(replacementMarkerStart, NvtMarker.Length));
-                changedRanges.Add(new ByteRange(replacementMarkerStart, NvtMarker.Length));
-            }
-
-            return ValueTask.FromResult(ExternalProcessorResult.Success(output, changedRanges, []));
-        }
-    }
-
-    private sealed class UnauthorizedMutationProcessor(int mutationOffset) : IExternalProcessor
+    private sealed class PostbuildProcessor(Action<byte[]> transform) : IExternalProcessor
     {
         public ValueTask<ExternalProcessorResult> TransformAsync(
             ExternalProcessorRequest request,
             CancellationToken cancellationToken)
         {
             byte[] output = request.InputBytes.ToArray();
-            output[mutationOffset] ^= 0x01;
+            transform(output);
             return ValueTask.FromResult(ExternalProcessorResult.Success(
-                output,
-                [new ByteRange(mutationOffset, 1)], []));
+                output, ByteDiff.FindChangedRanges(request.InputBytes.Span, output), []));
         }
     }
 }

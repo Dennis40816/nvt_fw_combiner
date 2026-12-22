@@ -12,16 +12,36 @@ All workflows compile to one checked `CompositionEngine`:
 
 - **Merge** initializes a blank image and synthesizes a new output.
 - **Replace** clones one required reference BIN and modifies the clone.
-- **General Merge/Replace** use the same typed explicit-mapping model as fixed profiles; they do not execute arbitrary scripts.
+- **Customized Merge** compiles explicit source-to-target mappings into checked copy operations.
+  Open it from Home or select **Customized** under Merge → Mode.
+  Use `nvt_fw_combiner workflows list --workflow customized-merge` to list eligible ICs.
+  For example, `nvt_fw_combiner customized-merge preview --profile NT51929 --size 0x100 --mapping 0x0+0x0+0x20=source.bin`
+  previews a 32-byte copy into a 256-byte blank image. Use `build` in place of `preview` to write the image.
+  Configured global scripts require `--allow-global-scripts` for each CLI Build.
+  Without it, the command lists their names/hashes and publishes nothing. Scripts
+  that change the output length additionally require `--allow-script-length-change`;
+  otherwise both lengths are reported and nothing is published. Consent is never
+  stored. See the [script protocol](docs/user-scripts/README.md).
 
-Merge experiences are **Standard**, **AB Code**, and **General**. Replace experiences are:
-
-- **Display** — DP whole or declared partitions; TP is one atomic whole when offered.
-- **TP HW** — only named TP CtrlRAM regions/groups; DP is whole-only.
-- **TP FW** — declared non-CtrlRAM TP regions; DP is whole-only and CtrlRAM is blocked by default.
-- **General** — one or more BINs and explicit source-to-target mappings inside a profile-approved safety envelope.
+The three Merge workflows are **Standard Merge**, **AB Merge**, and **Customized Merge**.
+**DP/CtrlRAM Replace** permits only named physical TP CtrlRAM regions and approved groups of those regions.
 
 The canonical specification is [`SPEC.md`](SPEC.md). The access matrix is documented in [`docs/architecture/experience-and-access-policy.md`](docs/architecture/experience-and-access-policy.md).
+
+## Update a flash image in two manual steps (1.3.0)
+
+Use the same IC for both steps:
+
+1. Open **CtrlRAM Replace**, select the existing TP BIN as **Base firmware**,
+   and place the replacement CtrlRAM BINs in their matching slots. Click
+   **Build** to produce the new TP BIN.
+2. Open **Standard Merge**. Select the new TP BIN from step 1 in **TP BIN**
+   and the DP (Initial Code) file in **DP BIN**. Click **Build** to produce
+   the flash image.
+
+For **NT51951**, select the LDC file again in **LDC BIN** during step 2.
+Without this selection, the LDC data from the old image is not carried into
+the new flash image.
 
 ## Bootstrap
 
@@ -72,7 +92,7 @@ verifier derives `RUNNER_TEMP/NvtFwCombiner-TestArea` itself.
 
 ## Open CtrlRAM inputs in the desktop UI
 
-The `1.1.4` development UI can open CtrlRAM Replace and inspect explicitly
+The `1.1.4` development UI can open DP/CtrlRAM Replace and inspect explicitly
 selected files from a command prompt. This loads the existing screen only:
 it does **not** execute Preview, Build, CRC processing, or write an output BIN.
 The IC and IC Number must be available in the current catalog. For example:

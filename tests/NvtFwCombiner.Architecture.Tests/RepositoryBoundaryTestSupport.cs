@@ -13,7 +13,7 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string[] ReadCtrlRamPostbuildIcIds()
     {
-        string source = ReadPostbuildCatalogPartials();
+        string source = ReadPostbuildCatalog();
         return
         [
             .. CtrlRamPostbuildProfileRegex().Matches(source)
@@ -31,13 +31,11 @@ internal static partial class RepositoryBoundaryTestSupport
 
     internal static string[] ReadPackageRegistrationIcIds(string workflowId)
     {
-        using var index = JsonDocument.Parse(
-            ReadText("profiles/built-in/package-trust-index.json"));
+        using JsonDocument index = JsonDocument.Parse(
+            ReadText("docs/contracts/canonical-capability-policy-v1.json"));
         return
         [
-            .. index.RootElement.GetProperty("bundles")
-                .EnumerateArray()
-                .SelectMany(static bundle => bundle.GetProperty("runtimeRegistrations").EnumerateArray())
+            .. index.RootElement.GetProperty("routes").EnumerateArray()
                 .Where(registration => StringComparer.Ordinal.Equals(
                     registration.GetProperty("workflowId").GetString(),
                     workflowId))
@@ -47,7 +45,7 @@ internal static partial class RepositoryBoundaryTestSupport
         ];
     }
 
-    [GeneratedRegex(@"""icId""\s*:\s*""NT(?<ic>\d{5})""")]
+    [GeneratedRegex(@"""icId""\s*:\s*""NT(?<ic>\d{5}(?:[A-Z]{2})?)""")]
     internal static partial Regex CtrlRamPostbuildProfileRegex();
 
     internal static string ReadText(string relativePath)
@@ -126,9 +124,9 @@ internal static partial class RepositoryBoundaryTestSupport
                 .Select(File.ReadAllText));
     }
 
-    internal static string ReadProductionSources()
+    internal static string ReadProductionSources(string project = "")
     {
-        string directory = Path.Combine(Root.FullName, "src");
+        string directory = Path.Combine(Root.FullName, "src", project);
         string binSegment = $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}";
         string objSegment = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
         return string.Join(
@@ -138,6 +136,29 @@ internal static partial class RepositoryBoundaryTestSupport
                 .Where(path => !path.Contains(objSegment, StringComparison.OrdinalIgnoreCase))
                 .Order(StringComparer.Ordinal)
                 .Select(File.ReadAllText));
+    }
+
+    internal static string ReadProjectCode(string project)
+    {
+        return StripCommentsAndLiterals(ReadProductionSources($"NvtFwCombiner.{project}"));
+    }
+
+    internal static string ReadTypeBody(string source, string typeName)
+    {
+        List<string> bodies = [];
+        foreach (Match match in Regex.Matches(source, $@"\b(?:class|record)\s+{Regex.Escape(typeName)}\b"))
+        {
+            int start = source.IndexOf('{', match.Index);
+            int depth = 1;
+            int end = start + 1;
+            for (; end < source.Length && depth > 0; end++)
+            {
+                depth += source[end] == '{' ? 1 : source[end] == '}' ? -1 : 0;
+            }
+            bodies.Add(source[(start + 1)..(end - 1)]);
+        }
+        Assert.NotEmpty(bodies);
+        return string.Join("\n", bodies);
     }
 
     internal static string ReadNonApplicationProductionSources()
@@ -196,28 +217,6 @@ internal static partial class RepositoryBoundaryTestSupport
         return count;
     }
 
-    internal static string[] ReadPlanningResourceRows(string title)
-    {
-        string resources = ReadShellTextResourcesPartials();
-        int titleIndex = resources.IndexOf($"\"{title}\",", StringComparison.Ordinal);
-        if (titleIndex < 0)
-        {
-            throw new InvalidOperationException($"Could not find planning card '{title}'.");
-        }
-
-        int rowsStart = resources.IndexOf('[', titleIndex);
-        int rowsEnd = rowsStart >= 0 ? resources.IndexOf(']', rowsStart) : -1;
-        return rowsStart < 0 || rowsEnd < 0
-            ? throw new InvalidOperationException($"Could not find rows for planning card '{title}'.")
-            :
-            [
-                .. resources[(rowsStart + 1)..rowsEnd]
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(line => line.StartsWith('"'))
-            .Select(line => line.TrimEnd(',').Trim('"'))
-            ];
-    }
-
     internal static string ReadShellTextResourcesPartials()
     {
         string directory = Path.Combine(
@@ -232,14 +231,25 @@ internal static partial class RepositoryBoundaryTestSupport
                 .Select(File.ReadAllText));
     }
 
-    internal static string ReadPostbuildCatalogPartials()
+    internal static string ReadPostbuildCatalog()
     {
-        return ReadText("profiles/built-in/ctrlram-postbuild-v2/catalog.json");
+        const string prefix = "  document-json: ";
+        string document = ReadLines("profiles/ic-files/ic/nt51950.yaml")
+            .SkipWhile(static line => line != "disclosure-postbuild:")
+            .Skip(1)
+            .TakeWhile(static line => line.StartsWith("  ", StringComparison.Ordinal))
+            .Single(line => line.StartsWith(prefix, StringComparison.Ordinal));
+        return JsonSerializer.Deserialize<string>(document[prefix.Length..])!;
     }
 
     internal static string ReadFlashMapCatalogPartials()
     {
-        return ReadText("profiles/built-in/ctrlram-postbuild-v2/flash-map.json");
+        string directory = Path.Combine(Root.FullName, "profiles", "ic-files", "ic");
+        return string.Join(Environment.NewLine, Directory.EnumerateFiles(directory, "*.yaml")
+            .SelectMany(static path => File.ReadLines(path)
+                .SkipWhile(static line => line != "flash-maps:")
+                .Skip(1)
+                .TakeWhile(static line => line.StartsWith("  ", StringComparison.Ordinal))));
     }
 
     internal static (int Line, string[] Cells) FindMarkdownTableRow(string relativePath, string firstCell)

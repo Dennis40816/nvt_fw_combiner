@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
+using P = Nvt.Core.Launcher.Persistence;
 
 namespace NvtFwCombiner.Infrastructure.VersionManagement;
 
@@ -8,6 +10,7 @@ namespace NvtFwCombiner.Infrastructure.VersionManagement;
 internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateStore
 {
     private const int MaximumStateBytes = 64 * 1024;
+    private const string PathSuffix = ".launcher-bootstrap.v1.json";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         MaxDepth = 16,
@@ -16,32 +19,28 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
         WriteIndented = true,
     };
     private static readonly VersionManagementJsonContext JsonContext = new(JsonOptions);
-    private readonly string _path;
+    private readonly P.LauncherBootstrapStateFile _file;
 
     internal JsonLauncherBootstrapStateStore(string versionManagerStatePath)
     {
-        _path = DerivePath(versionManagerStatePath);
+        _file = new(versionManagerStatePath, PathSuffix, MaximumStateBytes);
     }
 
     internal static string DerivePath(string versionManagerStatePath)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(versionManagerStatePath);
-        return Path.GetFullPath(versionManagerStatePath) + ".launcher-bootstrap.v1.json";
+        return P.LauncherBootstrapStateFile.DerivePath(versionManagerStatePath, PathSuffix);
     }
 
     public async ValueTask<LauncherBootstrapStateLoadResult> LoadAsync(
         CancellationToken cancellationToken)
     {
-        if (!File.Exists(_path))
+        if (!File.Exists(_file.StatePathIdentity))
         {
             return Failure(LauncherBootstrapStateLoadIssue.Missing);
         }
         try
         {
-            byte[]? bytes = await ManagedPathSafety.ReadBoundedFileAsync(
-                _path,
-                MaximumStateBytes,
-                cancellationToken).ConfigureAwait(false);
+            byte[]? bytes = await _file.ReadAsync(cancellationToken).ConfigureAwait(false);
             if (bytes is null)
             {
                 return Failure(LauncherBootstrapStateLoadIssue.Invalid);
@@ -83,19 +82,9 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(
                 Project(state),
                 JsonContext.LauncherBootstrapStateDocument);
-            if (bytes.Length > MaximumStateBytes)
-            {
-                return new(LauncherBootstrapStateSaveIssue.Unavailable);
-            }
-            await WriteAtomicallyAsync(_path, bytes, cancellationToken).ConfigureAwait(false);
-            return new(LauncherBootstrapStateSaveIssue.None);
+            return new((await _file.TryWriteAsync(bytes, cancellationToken).ConfigureAwait(false)).Issue);
         }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception) when (
-            exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (InvalidOperationException)
         {
             return new(LauncherBootstrapStateSaveIssue.Unavailable);
         }
@@ -174,6 +163,8 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
         try
         {
             identity = ManagedLauncherIdentity.Create(
+                CoreExperienceTranslation.Product,
+                CoreExperienceTranslation.PackageLimits.MaximumExecutableBytes,
                 ManagedAppVersion.Parse(document.OwnerAppVersion ?? string.Empty),
                 document.OwnerAdmissionIdentity ?? string.Empty,
                 document.OwnerReleaseManifestSha256 ?? string.Empty,
@@ -223,53 +214,6 @@ internal sealed class JsonLauncherBootstrapStateStore : ILauncherBootstrapStateS
             LauncherActivationPhase.ActiveLaunchRecorded => "activeLaunchRecorded",
             _ => throw new InvalidOperationException("Unknown launcher activation phase."),
         };
-    }
-
-    private static async ValueTask WriteAtomicallyAsync(
-        string destination,
-        ReadOnlyMemory<byte> bytes,
-        CancellationToken cancellationToken)
-    {
-        string? directory = Path.GetDirectoryName(destination);
-        if (string.IsNullOrWhiteSpace(directory))
-        {
-            throw new InvalidOperationException("Launcher state has no parent directory.");
-        }
-        _ = Directory.CreateDirectory(directory);
-        string temporary = Path.Combine(directory, $".{Path.GetFileName(destination)}.{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var stream = new FileStream(
-                temporary,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                64 * 1024,
-                FileOptions.Asynchronous | FileOptions.WriteThrough))
-            {
-                await stream.WriteAsync(bytes, cancellationToken).ConfigureAwait(false);
-                await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-                stream.Flush(flushToDisk: true);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            File.Move(temporary, destination, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary))
-            {
-                try
-                {
-                    File.Delete(temporary);
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
-                }
-            }
-        }
     }
 
     private static LauncherBootstrapStateLoadResult Failure(LauncherBootstrapStateLoadIssue issue)

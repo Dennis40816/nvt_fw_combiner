@@ -6,6 +6,10 @@
 - Amends: ADR 0015 and composition-profile-v2
 - Amended by: ADR 0019; `0.10.x` issues #196 and #182/#277
 
+Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
+source custody after its production-switch and delete gates. Retained semantics
+and the exact replaced sections are listed there. Old checks remain during migration.
+
 ## Context
 
 The trusted profile-bundle V2 path can validate schema and trust, normalize one profile, resolve one

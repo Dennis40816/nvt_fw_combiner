@@ -5,177 +5,90 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ShellTextResources
 {
-    public ShellLanguage Language { get; private init; }
-
-    public string ProductTitle { get; private init; } = "NVT FW Combiner";
-
-    public string HomeLabel { get; private init; } = string.Empty;
-
-    public string CatalogLoadingTitle { get; private init; } = string.Empty;
-
-    public string CatalogLoadingDetail { get; private init; } = string.Empty;
-
-    public string CatalogMaterializingDetail { get; private init; } = string.Empty;
-
-    public string CatalogApplyingDetail { get; private init; } = string.Empty;
-
-    public string CatalogLoadingFailedTitle { get; private init; } = string.Empty;
-
-    public string CatalogLoadingFailedDetail { get; private init; } = string.Empty;
-
-    public string RetryLabel { get; private init; } = string.Empty;
-
-    public string CancelStartupLabel { get; private init; } = string.Empty;
-
-    public string PreloadStatusTitle { get; private init; } = string.Empty;
-
-    public string PreloadHistoryTitle { get; private init; } = string.Empty;
-
-    public string PreloadReportTitle { get; private init; } = string.Empty;
-
-    public string PreloadExternalEnvironmentTitle { get; private init; } = string.Empty;
-
-    public string PreloadViewsTitle { get; private init; } = string.Empty;
-
-    public string PreloadPendingDetail { get; private init; } = string.Empty;
-
-    public string PreloadBlockedDetail { get; private init; } = string.Empty;
-
-    public string PreloadRunningDetail { get; private init; } = string.Empty;
-
-    public string PreloadSucceededDetail { get; private init; } = string.Empty;
-
-    public string PreloadFailedDetail { get; private init; } = string.Empty;
-
-    public string PreloadSkippedDetail { get; private init; } = string.Empty;
-
-    public string PreloadCancelledDetail { get; private init; } = string.Empty;
-
-    public string SkipPreloadLabel { get; private init; } = string.Empty;
-
-    public string CancelPreloadLabel { get; private init; } = string.Empty;
-
-    public string LocalStateSaveFailedTitle { get; private init; } = string.Empty;
-
-    public string LocalStateSaveFailedDetailFormat { get; private init; } = string.Empty;
-
-    public string LocalStateSaveAccessDeniedReason { get; private init; } = string.Empty;
-
-    public string LocalStateSaveStorageFullReason { get; private init; } = string.Empty;
-
-    public string LocalStateSaveFileInUseReason { get; private init; } = string.Empty;
-
-    public string LocalStateSaveTooLargeReason { get; private init; } = string.Empty;
-
-    public string LocalStateSaveUnexpectedReason { get; private init; } = string.Empty;
-
-    public string LocalStateSaveRedirectedReason { get; private init; } = string.Empty;
-
-    public string LocalStateSaveDiagnosticFormat { get; private init; } = string.Empty;
-
-    public string LocalStateSaveRetryUnavailableReason { get; private init; } = string.Empty;
-
-    public string LocalStateReportHistoryLabel { get; private init; } = string.Empty;
-
-    public string LocalStatePreferencesLabel { get; private init; } = string.Empty;
-
-    public string WorkspaceTitle { get; private init; } = string.Empty;
-
-    public string WorkspaceSummary { get; private init; } = string.Empty;
-
-    public string BuildActionLabel { get; private init; } = string.Empty;
-
-    public string PreviewRunProgressAccessibleLabel { get; private init; } = string.Empty;
-
-    public string BuildRunProgressAccessibleLabel { get; private init; } = string.Empty;
-
-    public string DeviceContextTitle { get; private init; } = string.Empty;
-
-    public string IcLabel { get; private init; } = string.Empty;
-
-    public string NumberLabel { get; private init; } = string.Empty;
-
-    public string DeviceContextStatus { get; private init; } = string.Empty;
-
-    public PlanningCardText SettingsPreview { get; private init; } = EmptyPlanningCard;
-
-    public PlanningCardText MergePreview { get; private init; } = EmptyPlanningCard;
-
-    public PlanningCardText ReplacePreview { get; private init; } = EmptyPlanningCard;
-
-    public string InitialRunTitle { get; private init; } = string.Empty;
-
-    public string InitialRunDetail { get; private init; } = string.Empty;
-
-    public string NoOutputLabel { get; private init; } = string.Empty;
-
-    public string WaitingForRequiredInputsLabel { get; private init; } = string.Empty;
-
-    public string WorkflowKicker { get; private init; } = string.Empty;
-
-    public string NavigationClearTitle { get; private init; } = string.Empty;
-
-    public string NavigationClearDetail { get; private init; } = string.Empty;
-
-    public string NavigationClearConfirmLabel { get; private init; } = string.Empty;
-
-    public string NavigationClearCancelLabel { get; private init; } = string.Empty;
-
-    public string OpenLabel { get; private init; } = string.Empty;
-
-    public string LoadJsonLabel { get; private init; } = string.Empty;
-
-    public string LoadJsonTooltip { get; private init; } = string.Empty;
-
-    public string BackTooltip { get; private init; } = string.Empty;
-
-    public string ModeLabel { get; private init; } = string.Empty;
-
-    public string TargetsLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryTitle { get; private init; } = string.Empty;
-
-    public string OutputDeliverySummary { get; private init; } = string.Empty;
-
-    public string OutputDeliveryBundleLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliverySectionLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryAdditionalLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryAdditionalInBundleLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryOutputLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryEditOutputNameLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliverySourcesLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliverySourcesSummaryFormat { get; private init; } = string.Empty;
-
-    public string OutputDeliveryFolderNameLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryParentLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryChooseParentLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryEditBundleDestinationLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryDoneEditingLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryDoneOutputNameLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryNameRestored { get; private init; } = string.Empty;
-
-    public string OutputDeliveryConfirmLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryCancelLabel { get; private init; } = string.Empty;
-
-    public string OutputDeliveryReadySummary { get; private init; } = string.Empty;
-
-    public string OutputDeliveryDestinationRequired { get; private init; } = string.Empty;
-
-    public string OutputDeliveryStaleAcceptedSession { get; private init; } = string.Empty;
+    public ShellLanguage Language { get; }
+
+    public string ProductTitle => Get(nameof(ProductTitle));
+    public string HomeLabel => Get(nameof(HomeLabel));
+    public string CatalogLoadingTitle => Get(nameof(CatalogLoadingTitle));
+    public string CatalogLoadingDetail => Get(nameof(CatalogLoadingDetail));
+    public string CatalogMaterializingDetail => Get(nameof(CatalogMaterializingDetail));
+    public string CatalogApplyingDetail => Get(nameof(CatalogApplyingDetail));
+    public string CatalogLoadingFailedTitle => Get(nameof(CatalogLoadingFailedTitle));
+    public string CatalogLoadingFailedDetail => Get(nameof(CatalogLoadingFailedDetail));
+    public string RetryLabel => Get(nameof(RetryLabel));
+    public string CancelStartupLabel => Get(nameof(CancelStartupLabel));
+    public string PreloadStatusTitle => Get(nameof(PreloadStatusTitle));
+    public string PreloadHistoryTitle => Get(nameof(PreloadHistoryTitle));
+    public string PreloadReportTitle => Get(nameof(PreloadReportTitle));
+    public string PreloadExternalEnvironmentTitle => Get("ExternalToolsLabel");
+    public string PreloadViewsTitle => Get(nameof(PreloadViewsTitle));
+    public string PreloadPendingDetail => Get(nameof(PreloadPendingDetail));
+    public string PreloadBlockedDetail => Get(nameof(PreloadBlockedDetail));
+    public string PreloadRunningDetail => Get(nameof(PreloadRunningDetail));
+    public string PreloadSucceededDetail => Get(nameof(PreloadSucceededDetail));
+    public string PreloadFailedDetail => Get("NeedsAttentionLabel");
+    public string PreloadSkippedDetail => Get(nameof(PreloadSkippedDetail));
+    public string PreloadCancelledDetail => Get(nameof(PreloadCancelledDetail));
+    public string SkipPreloadLabel => Get(nameof(SkipPreloadLabel));
+    public string CancelPreloadLabel => Get(nameof(CancelPreloadLabel));
+    public string LocalStateSaveAccessDeniedReason => Get(nameof(LocalStateSaveAccessDeniedReason));
+    public string LocalStateSaveStorageFullReason => Get(nameof(LocalStateSaveStorageFullReason));
+    public string LocalStateSaveFileInUseReason => Get(nameof(LocalStateSaveFileInUseReason));
+    public string LocalStateSaveTooLargeReason => Get(nameof(LocalStateSaveTooLargeReason));
+    public string LocalStateSaveUnexpectedReason => Get(nameof(LocalStateSaveUnexpectedReason));
+    public string LocalStateSaveRedirectedReason => Get(nameof(LocalStateSaveRedirectedReason));
+    public string LocalStateReportHistoryLabel => Get("PreloadHistoryTitle");
+    public string LocalStatePreferencesLabel => Get("SettingsPreferencesTitle");
+    public string BuildActionLabel => Get(nameof(BuildActionLabel));
+    public string PreviewRunProgressAccessibleLabel => Get(nameof(PreviewRunProgressAccessibleLabel));
+    public string BuildRunProgressAccessibleLabel => Get(nameof(BuildRunProgressAccessibleLabel));
+    public string DeviceContextTitle => Get(nameof(DeviceContextTitle));
+    public string IcLabel => Get(nameof(IcLabel));
+    public string NumberLabel => Get(nameof(NumberLabel));
+    public string DeviceContextStatus => Get(nameof(DeviceContextStatus));
+
+    public PlanningCardText SettingsPreview { get; }
+
+    public PlanningCardText MergePreview { get; }
+
+    public PlanningCardText ReplacePreview { get; }
+
+    public string InitialRunTitle => Get(nameof(InitialRunTitle));
+    public string InitialRunDetail => Get(nameof(InitialRunDetail));
+    public string NoOutputLabel => Get(nameof(NoOutputLabel));
+    public string WaitingForRequiredInputsLabel => Get(nameof(WaitingForRequiredInputsLabel));
+    public string WorkflowKicker => Get(nameof(WorkflowKicker));
+    public string NavigationClearTitle => Get(nameof(NavigationClearTitle));
+    public string NavigationClearDetail => Get(nameof(NavigationClearDetail));
+    public string NavigationClearConfirmLabel => Get(nameof(NavigationClearConfirmLabel));
+    public string NavigationClearCancelLabel => Get(nameof(NavigationClearCancelLabel));
+    public string OpenLabel => Get(nameof(OpenLabel));
+    public string LoadJsonLabel => Get(nameof(LoadJsonLabel));
+    public string LoadJsonTooltip => Get(nameof(LoadJsonTooltip));
+    public string BackTooltip => Get(nameof(BackTooltip));
+    public string ModeLabel => Get(nameof(ModeLabel));
+    public string TargetsLabel => Get(nameof(TargetsLabel));
+    public string OutputDeliveryTitle => Get(nameof(OutputDeliveryTitle));
+    public string OutputDeliverySummary => Get(nameof(OutputDeliverySummary));
+    public string OutputDeliveryBundleLabel => Get(nameof(OutputDeliveryBundleLabel));
+    public string OutputDeliverySectionLabel => Get(nameof(OutputDeliverySectionLabel));
+    public string OutputDeliveryAdditionalLabel => Get(nameof(OutputDeliveryAdditionalLabel));
+    public string OutputDeliveryOutputLabel => Get("OutputLabel");
+    public string OutputDeliveryEditOutputNameLabel => Get(nameof(OutputDeliveryEditOutputNameLabel));
+    public string OutputDeliverySourcesLabel => Get(nameof(OutputDeliverySourcesLabel));
+    public string OutputDeliverySourcesSummaryFormat => Get(nameof(OutputDeliverySourcesSummaryFormat));
+    public string OutputDeliveryFolderNameLabel => Get(nameof(OutputDeliveryFolderNameLabel));
+    public string OutputDeliveryParentLabel => Get(nameof(OutputDeliveryParentLabel));
+    public string OutputDeliveryChooseParentLabel => Get(nameof(OutputDeliveryChooseParentLabel));
+    public string OutputDeliveryEditBundleDestinationLabel => Get(nameof(OutputDeliveryEditBundleDestinationLabel));
+    public string OutputDeliveryDoneEditingLabel => Get(nameof(OutputDeliveryDoneEditingLabel));
+    public string OutputDeliveryDoneOutputNameLabel => Get(nameof(OutputDeliveryDoneOutputNameLabel));
+    public string OutputDeliveryNameRestored => Get(nameof(OutputDeliveryNameRestored));
+    public string OutputDeliveryConfirmLabel => Get("ContinueLabel");
+    public string OutputDeliveryCancelLabel => Get("CancelLabel");
+    public string OutputDeliveryReadySummary => Get(nameof(OutputDeliveryReadySummary));
+    public string OutputDeliveryDestinationRequired => Get(nameof(OutputDeliveryDestinationRequired));
+    public string OutputDeliveryStaleAcceptedSession => Get(nameof(OutputDeliveryStaleAcceptedSession));
 }
 
 #pragma warning restore CS1591

@@ -3,8 +3,6 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Infrastructure.Bundles;
-using NvtFwCombiner.Profiles.V2;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -15,75 +13,12 @@ internal static class V2StandardMergeGoldenTestSupport
     private static readonly DateTimeOffset StartedAtUtc = new(2026, 7, 12, 0, 0, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset CompletedAtUtc = new(2026, 7, 12, 0, 0, 1, TimeSpan.Zero);
 
-    internal static TrustedProfileBundleCatalog LoadDeployedCatalog(string bundleDirectory, string bundleContentHash)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(bundleDirectory);
-        ArgumentException.ThrowIfNullOrWhiteSpace(bundleContentHash);
-        string bundleRoot = Path.Combine(AppContext.BaseDirectory, "profiles", "built-in", bundleDirectory);
-        return LoadCatalogRoot(bundleRoot, bundleContentHash);
-    }
-
-    internal static void AssertSourceCatalogIsRejected(string bundleDirectory, string bundleContentHash)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(bundleDirectory);
-        ArgumentException.ThrowIfNullOrWhiteSpace(bundleContentHash);
-        string repositoryRoot = RepositoryPaths.FindRepositoryRoot();
-        string bundleRoot = Path.Combine(repositoryRoot, "profiles", "built-in", bundleDirectory);
-        FileNotFoundException exception = Assert.Throws<FileNotFoundException>(() => LoadBundle(bundleRoot, bundleContentHash));
-        Assert.Contains("schemas/", exception.Message, StringComparison.Ordinal);
-    }
-
-    private static TrustedProfileBundleCatalog LoadCatalogRoot(string bundleRoot, string bundleContentHash)
-    {
-        AssertSchemaSnapshotsMatchManifest(bundleRoot);
-        TrustedProfileBundle bundle = LoadBundle(bundleRoot, bundleContentHash);
-        return TrustedProfileBundleCatalogProjection.Create(
-            bundle.CreateDocumentProjection(),
-            BuiltInCanonicalMetadataDefinitionResolver.Instance);
-    }
-
-    private static TrustedProfileBundle LoadBundle(string bundleRoot, string bundleContentHash)
-    {
-        return ProfileBundleLoader.Load(
-            bundleRoot,
-            "profile-bundle.json",
-            new ProfileBundleTrustAnchor(bundleContentHash, "built-in-profile-bundle-v2"),
-            new ProfileBundleLoadLimits(
-                maximumManifestBytes: 16384,
-                maximumJsonDepth: 32,
-                new ProfileBundleEntrySnapshotLimits(16, 131072, 262144, 8)));
-    }
-
-    internal static CompiledComposition CompileV2(
-        TrustedProfileBundleCatalog catalog,
-        string profileId,
-        string profileVersion,
-        string icId,
-        long? requestedMapCapacity = null,
-        IReadOnlyCollection<string>? selectedInputSlotIds = null)
-    {
-        V2CompositionPlanCompileResult compilation = catalog.Compile(
-            profileId,
-            profileVersion,
-            icId,
-            ExperienceIds.StandardMerge,
-            requestedMapCapacity,
-            [],
-            selectedInputSlotIds);
-        Assert.True(compilation.IsCompiled, FormatIssues(compilation.Issues));
-        CompiledComposition composition = Assert.IsType<CompiledComposition>(compilation.CompiledComposition);
-        Assert.Equal(CompiledCompositionEligibility.V2RuntimeExecutable, composition.Eligibility);
-        return composition;
-    }
-
-    internal static JsonElement ReadGoldenCase(string referenceIc)
+    internal static JsonElement ReadGoldenCase(string referenceIc, string? caseId = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(referenceIc);
-        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest("standard-merge");
-        return manifestDocument.RootElement.GetProperty("cases")
-            .EnumerateArray()
-            .Single(item => StringComparer.Ordinal.Equals(item.GetProperty("ic").GetString(), referenceIc))
-            .Clone();
+        using JsonDocument manifestDocument = CanonicalGoldenTestData.LoadDirectWorkflowManifest(
+            "standard-merge", caseIds: caseId is null ? [] : [caseId]);
+        return CanonicalGoldenTestData.SelectCase(manifestDocument.RootElement.GetProperty("cases"), referenceIc, caseId);
     }
 
     internal static Dictionary<string, byte[]> ReadInputs(JsonElement inputs)
@@ -96,9 +31,9 @@ internal static class V2StandardMergeGoldenTestSupport
 
     internal static byte[] ReadManifestFile(JsonElement manifestFile)
     {
-        byte[] bytes = GoldenFileIo.ReadAllBytes(RepositoryPaths.ManifestPath(GoldenRoot, manifestFile));
+        byte[] bytes = File.ReadAllBytes(RepositoryPaths.ManifestPath(GoldenRoot, manifestFile));
         Assert.Equal(manifestFile.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(manifestFile.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(manifestFile.GetProperty("sha256").GetString(), Hash(bytes));
         return bytes;
     }
 
@@ -115,8 +50,10 @@ internal static class V2StandardMergeGoldenTestSupport
                     item.Value)),
         ];
         var session = new AuthoringSessionState(ExperienceIds.StandardMerge);
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(
+            TestContext.Current.CancellationToken);
         CompiledAuthoringSessionPreparation prepared =
-            BootstrapTestHost.Services.StandardMergeAuthoring.PrepareSession(
+            host.StandardMergeAuthoring.PrepareSession(
                 session,
                 compiledComposition.V2Details.Provenance.Context.MemberId,
                 selectedInputs);
@@ -149,7 +86,10 @@ internal static class V2StandardMergeGoldenTestSupport
             outputNamingInspection: acceptedNaming,
             outputNamingAdmission: namingAdmission,
             resolvedCapability: acceptedCapability);
-        return await service.PreviewAsync(request, CancellationToken.None).ConfigureAwait(false);
+        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false,
+            TestContext.Current.CancellationToken).ConfigureAwait(false);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        return result;
     }
 
     internal static void AssertSuccessfulGoldenOutput(
@@ -162,8 +102,8 @@ internal static class V2StandardMergeGoldenTestSupport
         Assert.Equal(
             expectedIssueCodes ?? [],
             result.Report.Issues.Select(static issue => issue.Code));
-        GoldenAssert.AssertEqualsGolden(expectedOutput, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(Hash(expectedOutput), result.Report.Output.Sha256, "SHA-256");
+        Assert.Equal(expectedOutput, result.OutputBytes.ToArray());
+        Assert.Equal(Hash(expectedOutput), result.Report.Output.Sha256);
         Assert.Equal(compiledComposition.V2Details.ProfileId, result.Report.ProfileId);
         Assert.Equal(compiledComposition.V2Details.ProfileVersion, result.Report.ProfileVersion);
         Assert.Equal(compiledComposition.V2Details.Provenance.Context.MemberId, result.Report.IcId);
@@ -173,32 +113,6 @@ internal static class V2StandardMergeGoldenTestSupport
     }
 
     internal static string GoldenRoot => CanonicalGoldenTestData.Root;
-
-    private static void AssertSchemaSnapshotsMatchManifest(string bundleRoot)
-    {
-        using var manifest = JsonDocument.Parse(GoldenFileIo.ReadAllText(Path.Combine(bundleRoot, "profile-bundle.json")));
-        foreach (JsonElement entry in manifest.RootElement.GetProperty("entries").EnumerateArray().Where(static entry =>
-                     StringComparer.Ordinal.Equals(entry.GetProperty("kind").GetString(), "schema")))
-        {
-            string schemaFileName = Path.GetFileName(entry.GetProperty("path").GetString()!);
-            string contentHash = entry.GetProperty("contentHash").GetString()!;
-            GoldenAssert.AssertEqualsGolden(GoldenFileIo.ReadAllBytes(ResolveContractSchemaPath(schemaFileName, contentHash)),
-            GoldenFileIo.ReadAllBytes(Path.Combine(bundleRoot, "schemas", schemaFileName)), "firmware image");
-        }
-    }
-
-    internal static string ResolveContractSchemaPath(string schemaPath, string contentHash)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(schemaPath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(contentHash);
-        string contractRoot = RepositoryPaths.FromRepositoryRoot("docs", "contracts");
-        string[] matches =
-        [
-            .. Directory.EnumerateFiles(contractRoot, "*.schema.json", SearchOption.TopDirectoryOnly)
-                .Where(path => StringComparer.Ordinal.Equals(Hash(GoldenFileIo.ReadAllBytes(path)), contentHash)),
-        ];
-        return Assert.Single(matches);
-    }
 
     private static string Hash(ReadOnlySpan<byte> bytes)
     {

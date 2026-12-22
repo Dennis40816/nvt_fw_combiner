@@ -8,4 +8,7 @@ public enum CompiledCompositionEligibility
 
     /// <summary>A profile-bundle-v2 compiler proved the closed runtime subset and its supported promotion.</summary>
     V2RuntimeExecutable = 2,
+
+    /// <summary>A complete inspection shape whose declared source lengths never authorize execution.</summary>
+    InputInspectionOnly = 3,
 }

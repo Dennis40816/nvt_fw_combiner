@@ -1,4 +1,6 @@
 using NvtFwCombiner.Application.VersionManagement;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Contracts;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -9,10 +11,10 @@ public sealed class VersionManagementPolicyTests
     [Fact]
     public void DeleteDecisionProtectsActiveAndWarnsForLastKnownGood()
     {
-        ManagedVersionInventory inventory = Inventory(
+        ManagedVersionInventory inventory = ManagedVersionInventory.Create([
             Row("0.10.6", ManagedVersionIntegrity.Healthy, isActive: true),
             Row("0.10.5", ManagedVersionIntegrity.Healthy, isLastKnownGood: true),
-            Row("0.10.4", ManagedVersionIntegrity.Damaged));
+            Row("0.10.4", ManagedVersionIntegrity.Damaged)]);
 
         ManagedVersionDeleteDecision active = VersionManagementPolicy.DecideDelete(
             inventory,
@@ -35,54 +37,51 @@ public sealed class VersionManagementPolicyTests
     [Fact]
     public void RetentionReviewCountsOnlyHealthyVersionsAndNeverSelectsDeletion()
     {
-        ManagedVersionInventory atThreshold = Inventory(
+        ManagedVersionInventory atThreshold = ManagedVersionInventory.Create([
             Row("1.0.0", ManagedVersionIntegrity.Healthy, isActive: true),
             Row("0.10.6", ManagedVersionIntegrity.Healthy),
             Row("0.10.5", ManagedVersionIntegrity.Healthy),
-            Row("0.10.4", ManagedVersionIntegrity.Damaged));
-        ManagedVersionInventory aboveThreshold = Inventory(
+            Row("0.10.4", ManagedVersionIntegrity.Damaged)]);
+        ManagedVersionInventory aboveThreshold = ManagedVersionInventory.Create([
             Row("1.0.0", ManagedVersionIntegrity.Healthy, isActive: true),
             Row("0.10.6", ManagedVersionIntegrity.Healthy),
             Row("0.10.5", ManagedVersionIntegrity.Healthy),
             Row("0.10.4", ManagedVersionIntegrity.Healthy),
-            Row("0.10.3", ManagedVersionIntegrity.Damaged));
+            Row("0.10.3", ManagedVersionIntegrity.Damaged)]);
 
-        Assert.False(VersionManagementPolicy.ShouldOfferRetentionReview(atThreshold, updateSucceeded: true));
-        Assert.False(VersionManagementPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: false));
-        Assert.True(VersionManagementPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: true));
-        Assert.Empty(VersionManagementPolicy.SuggestAutomaticDeletions(aboveThreshold));
+        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(atThreshold, updateSucceeded: true));
+        Assert.False(VersionRetentionPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: false));
+        Assert.True(VersionRetentionPolicy.ShouldOfferRetentionReview(aboveThreshold, updateSucceeded: true));
+        Assert.Empty(VersionRetentionPolicy.SuggestAutomaticDeletions(aboveThreshold));
     }
 
-    /// <summary>A stale generation and a non-newer candidate cannot publish an automatic prompt.</summary>
-    [Fact]
-    public void DiscoverySessionPublishesOneVerifiedNewerPromptForCurrentGeneration()
+    /// <summary>Launcher fences and exact owner admissions retain their deletion protection and rollback warning.</summary>
+    [Theory]
+    [InlineData(LauncherMutationFenceIssue.Invalid, false, false, false, ManagedVersionDeleteBlock.LauncherActivationPending, false)]
+    [InlineData(LauncherMutationFenceIssue.Unavailable, false, false, false, ManagedVersionDeleteBlock.LauncherActivationPending, false)]
+    [InlineData(LauncherMutationFenceIssue.None, true, false, false, ManagedVersionDeleteBlock.LauncherActivationPending, false)]
+    [InlineData(LauncherMutationFenceIssue.None, false, true, false, ManagedVersionDeleteBlock.LauncherOwner, false)]
+    [InlineData(LauncherMutationFenceIssue.None, false, false, true, ManagedVersionDeleteBlock.LauncherOwner, false)]
+    [InlineData(LauncherMutationFenceIssue.None, false, false, false, ManagedVersionDeleteBlock.None, true)]
+    public void DeleteDecisionPreservesLauncherProtection(
+        LauncherMutationFenceIssue issue,
+        bool hasPendingActivation,
+        bool isActiveOwner,
+        bool isPendingOwner,
+        ManagedVersionDeleteBlock expectedBlock,
+        bool expectedWarning)
     {
-        var session = new VersionDiscoverySession();
-        long staleGeneration = session.BeginCheck();
-        long currentGeneration = session.BeginCheck();
-        VerifiedUpdateCandidate newer = Candidate("0.10.6");
+        ManagedVersionAdmission admission = new(ManagedAppVersion.Parse("0.10.5"), "identity-0.10.5", new string('a', 64));
+        ManagedVersionInventory inventory = ManagedVersionInventory.Create([Row("0.10.5", ManagedVersionIntegrity.Healthy)]);
+        LauncherMutationProtection protection = new(
+            issue, hasPendingActivation, isActiveOwner ? admission : null, admission,
+            isPendingOwner ? [admission] : []);
 
-        Assert.False(session.TryPublishAutomaticPrompt(
-            staleGeneration,
-            ManagedAppVersion.Parse("0.10.5"),
-            newer));
-        Assert.False(session.TryPublishAutomaticPrompt(
-            currentGeneration,
-            ManagedAppVersion.Parse("0.10.6"),
-            newer));
-        Assert.True(session.TryPublishAutomaticPrompt(
-            currentGeneration,
-            ManagedAppVersion.Parse("0.10.5"),
-            newer));
-        Assert.False(session.TryPublishAutomaticPrompt(
-            currentGeneration,
-            ManagedAppVersion.Parse("0.10.5"),
-            newer));
-    }
+        ManagedVersionDeleteDecision decision = VersionManagementPolicy.DecideDelete(
+            inventory, admission.Version, protection, admission);
 
-    private static ManagedVersionInventory Inventory(params InstalledVersionSnapshot[] versions)
-    {
-        return ManagedVersionInventory.Create(versions);
+        Assert.Equal(expectedBlock, decision.Block);
+        Assert.Equal(expectedWarning, decision.RequiresRollbackLossWarning);
     }
 
     private static InstalledVersionSnapshot Row(
@@ -98,13 +97,5 @@ public sealed class VersionManagementPolicyTests
             integrity == ManagedVersionIntegrity.Healthy ? null : ManagedVersionDamageReason.ManifestMismatch,
             isActive,
             isLastKnownGood);
-    }
-
-    private static VerifiedUpdateCandidate Candidate(string version)
-    {
-        return new(
-            ManagedAppVersion.Parse(version),
-            $"identity-{version}",
-            $"Release {version}");
     }
 }

@@ -24,7 +24,7 @@ public sealed partial class CtrlRamWorkflowTests
             "postbuild-normal-ctrlram");
         string firstPath = CanonicalGoldenTestData.ArtifactPath(normalArtifact);
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-latest-batch");
-        string secondPath = workspace.Write("normal-b.bin", GoldenFileIo.ReadAllBytes(firstPath));
+        string secondPath = workspace.Write("normal-b.bin", File.ReadAllBytes(firstPath));
         PresentationHostServices services = PresentationTestHost.CreateServices("ui-smoke");
         var authoring = new RecordingCtrlRamAuthoring(services.Composition.CtrlRamAuthoring);
         services = WithCtrlRamAuthoring(services, authoring);
@@ -80,8 +80,10 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(1, authoring.AdoptInspectedBatchCalls);
         (AuthoringInputSlotStatus[] inspected, ActiveSessionSnapshot accepted) =
             authoring.SingleSuccessfulAdoption;
-        Assert.All(inspected, status => Assert.True(ReferenceEquals(status.AcceptedByteArray, accepted.InputSlotStatuses.Single(adopted =>
-                adopted.SlotId == status.SlotId).AcceptedByteArray), "Expected firmware buffer ownership."));
+        Assert.All(inspected, status => Assert.Same(
+            status.AcceptedByteArray,
+            accepted.InputSlotStatuses.Single(adopted =>
+                adopted.SlotId == status.SlotId).AcceptedByteArray));
         Assert.Equal(WorkflowInspectionAttemptState.Succeeded, viewModel.Replace.Inspection.State);
     }
 
@@ -95,6 +97,7 @@ public sealed partial class CtrlRamWorkflowTests
             current.StandardMergeAuthoring,
             current.AbMergeAuthoring,
             current.GeneralAuthoring,
+            current.SavedRuleAuthoring,
             ctrlRamAuthoring,
             current.FirmwareInspection,
             current.OutputNaming,
@@ -234,7 +237,7 @@ public sealed partial class CtrlRamWorkflowTests
         }
     }
 
-    private sealed class DelayedPathFirmwareInspection(
+    internal sealed class DelayedPathFirmwareInspection(
         IFirmwareInspection inner,
         string delayedPath) : IFirmwareInspection
     {

@@ -21,7 +21,7 @@ public sealed class CanonicalInputReadFailureRegressionTests
     [Fact]
     public async Task CanonicalNt51929RunReturnsInjectedArtifactReadFailureWithoutOutputAsync()
     {
-        System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase("51929");
+        System.Text.Json.JsonElement goldenCase = V2StandardMergeGoldenTestSupport.ReadGoldenCase("51929", "nt51929-gen-flash");
         Dictionary<string, byte[]> inputs = V2StandardMergeGoldenTestSupport.ReadInputs(
             goldenCase.GetProperty("inputs"));
         byte[] dp = inputs[CompositionAddressSpaceIds.DpInput];
@@ -37,8 +37,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
         Assert.True(resolution.Succeeded);
         Assert.True(host.Canonical.Compiler.TryCompileStandardMerge(
             "NT51929",
-            dp.LongLength,
-            out CompiledComposition? compiled,
+            dp.LongLength, selectedInputSlotIds: null,
+            out CompiledComposition? compiled, out _,
             out IReadOnlyList<CompositionIssue> compileIssues));
         Assert.Empty(compileIssues);
         ResolvedCapability publishedCapability = Assert.IsType<ResolvedCapability>(resolution.Capability);
@@ -54,7 +54,7 @@ public sealed class CanonicalInputReadFailureRegressionTests
             ]);
         Assert.True(
             prepared.Succeeded,
-            "Golden assertion condition was not satisfied.");
+            string.Join(Environment.NewLine, prepared.Issues.Select(static issue => issue.Message)));
         ActiveSessionSnapshot acceptedSession = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
         ResolvedCapability acceptedCapability = Assert.IsType<ResolvedCapability>(acceptedSession.ExactCapability);
         Assert.Same(compiled, acceptedCapability.CompiledComposition);
@@ -99,8 +99,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
                 acceptedSession.AuthoringRevision.Value),
             resolvedCapability: acceptedCapability);
 
-        CompositionRunResult result = await service.PreviewAsync(
-            request,
+        CompositionRunResult result = await service.PreviewOrBuildAsync(
+            request, build: false,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
@@ -114,8 +114,8 @@ public sealed class CanonicalInputReadFailureRegressionTests
         Assert.Equal([dpArtifactId, tpArtifactId], reader.ReadArtifactIds);
 
         string reportJson = CompositionRunReportJson.Serialize(result);
-        Assert.True(GoldenDiagnostics.Contains("ui-issue-card-injected-io", reportJson, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains(@"D:\\", reportJson, StringComparison.OrdinalIgnoreCase), "Captured text did not match the expected marker check.");
+        Assert.Contains("ui-issue-card-injected-io", reportJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(@"D:\\", reportJson, StringComparison.OrdinalIgnoreCase);
         string? outputPath = Environment.GetEnvironmentVariable(ExportPathEnvironmentVariable);
         if (!string.IsNullOrWhiteSpace(outputPath))
         {
@@ -133,9 +133,9 @@ public sealed class CanonicalInputReadFailureRegressionTests
                 expectedOutputPath,
                 reportJson,
                 TestContext.Current.CancellationToken);
-            Assert.True(StringComparer.Ordinal.Equals(reportJson, await GoldenFileIo.ReadAllTextAsync(
+            Assert.Equal(reportJson, await File.ReadAllTextAsync(
                 expectedOutputPath,
-                TestContext.Current.CancellationToken)), "Captured text differs from the expected text.");
+                TestContext.Current.CancellationToken));
         }
     }
 

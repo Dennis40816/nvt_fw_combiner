@@ -1,4 +1,6 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -13,24 +15,76 @@ internal sealed record IssueCardViewModel(
     string DiagnosticCode = "",
     bool IsBuildStatus = false,
     int AdditionalBlockerCount = 0,
-    string AdditionalBlockerText = "")
+    string AdditionalBlockerText = "",
+    string OutputLayoutText = "")
 {
+    // The output panel keeps its compact label; the card retains the next step.
+    public IssueCardViewModel CompactWhenUnreadable(AuthoringInputSlotStatus status, ShellLanguage language)
+    {
+        bool unreadable = IsError && status.FileStamp is null &&
+            status.InspectionIssueCode == InputArtifactInspectionIssueCodes.SourceUnreadable;
+        return !unreadable ? this : this with
+        {
+            OutputLayoutText = ShellTextResources.For(language).Format("UnreadableInput", Subject),
+        };
+    }
+
     public static IssueCardViewModel FromBuildAvailability(
         CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
-        ShellTextResources text, bool globalBlocked, string globalBlockerText)
+        ShellTextResources text, bool globalBlocked, string globalBlockerText,
+        GeneralAuthoringAdmissionResult? admission = null, bool paused = false)
     {
+        if (!globalBlocked && admission is { IsAdmitted: false, Issues.Count: > 0 })
+        {
+            return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
+                string.Join(Environment.NewLine, admission.Issues
+                    .Select(issue => MergeIssueText.GeneralSentence(issue.Code, text)).Distinct(StringComparer.Ordinal)),
+                string.Empty, string.Empty, IsError: true, DiagnosticCode: admission.Issues[0].Code,
+                IsBuildStatus: true);
+        }
+
         CapabilityActionBlocker? blocker = availability.PrimaryBlocker;
         // Application owns the order and count; Presentation enriches only the exact inspected slot.
         IssueCardViewModel? input = globalBlocked ? null : FindInputCard(blocker, slots);
         int additional = globalBlocked ? 0 : Math.Max(0, availability.Blockers.Count - 1);
-        string next = additional > 0
-            ? FindInputCard(availability.Blockers[1], slots)?.Summary ?? text.FormatCapabilityActionBlocker(availability.Blockers[1])
-            : string.Empty;
-        return new IssueCardViewModel(text.BuildIssueCaption, text.BuildBlockedTitle,
-            input?.Summary ?? (globalBlocked ? globalBlockerText : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker)), string.Empty, input?.Action ?? string.Empty,
+        IssueCardViewModel? nextInput = additional > 0 ? FindInputCard(availability.Blockers[1], slots) : null;
+        string summary = input?.Summary ?? (globalBlocked ? globalBlockerText
+            : blocker is null ? string.Empty : text.FormatCapabilityActionBlocker(blocker));
+        string next = additional == 0 ? string.Empty : AdditionalBlocker(availability.Blockers[1], nextInput, text, summary);
+        string action = paused ? text.Get("BuildPausedAction") : input?.Action ?? string.Empty;
+        string reason = paused || input is not null || globalBlocked || blocker is null
+            ? string.Empty : BlockerDetail(blocker, text);
+        if (reason.Length > 0)
+        {
+            // Same order as an input card: the problem, then the reason before the next step.
+            string[] lines = summary.Split('\n', 2);
+            summary = lines[0];
+            action = reason + Environment.NewLine + lines[1];
+        }
+
+        return new IssueCardViewModel(text.BuildIssueCaption, paused ? text.Get("BuildPausedTitle") : text.BuildBlockedTitle,
+            summary, string.Empty, action,
             IsError: true, DiagnosticCode: input?.DiagnosticCode ?? (globalBlocked ? string.Empty : blocker?.Code ?? string.Empty),
             IsBuildStatus: true, AdditionalBlockerCount: additional,
             AdditionalBlockerText: additional > 0 ? text.FormatAdditionalBuildBlockers(additional, next) : string.Empty);
+    }
+
+    private static string AdditionalBlocker(CapabilityActionBlocker blocker, IssueCardViewModel? input,
+        ShellTextResources text, string primarySummary)
+    {
+        string sentence = input?.Summary ?? text.FormatCapabilityActionBlocker(blocker);
+        string detail = input?.Action ?? BlockerDetail(blocker, text);
+        // An input detail names its BIN, so a repeated sentence adds nothing there.
+        return input is not null && sentence == primarySummary ? detail
+            : detail.Length == 0 ? sentence : sentence + Environment.NewLine + detail;
+    }
+
+    // The localized sentence replaces the message, so keep the reason only these blockers carry.
+    private static string BlockerDetail(CapabilityActionBlocker blocker, ShellTextResources text)
+    {
+        bool specific = blocker.Code is CapabilityActionReadinessIssueCodes.InputBlocked or
+            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked;
+        return specific && text.UseOriginalEnglishText ? blocker.Message : string.Empty;
     }
 
     private static IssueCardViewModel? FindInputCard(CapabilityActionBlocker? blocker, IEnumerable<FirmwareSlotViewModel> slots)
@@ -46,12 +100,27 @@ internal sealed record IssueCardViewModel(
     public bool HasAdditionalBlockers => AdditionalBlockerCount > 0;
     public string AdditionalBlockerBadge => $"+{AdditionalBlockerCount}";
 
-    public string AutomationText => string.Join(" ", new[] { Caption, Subject, Impact, Summary, Action, AdditionalBlockerText, DiagnosticCode }
-        .Where(static value => !string.IsNullOrWhiteSpace(value)));
+    /// <summary>On-screen sentence; the diagnostic code stays in the details card.</summary>
+    public string VisibleText => string.Join(Environment.NewLine,
+        new[] { Summary, Action, AdditionalBlockerText }.Where(static value => !string.IsNullOrWhiteSpace(value)));
 
-    public string IconPath => IsError
-        ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01"
-        : "M12 3L22 20H2L12 3 M12 9V14 M12 17H12.01";
+    public string AutomationText => Join(FullText, DiagnosticCode);
+
+    private string FullText => Join(Caption, Subject, Impact, Summary, Action, AdditionalBlockerText);
+
+    private static string Join(params string[] values)
+    {
+        return string.Join(" ", values.Where(static value => !string.IsNullOrWhiteSpace(value)));
+    }
+
+    public string IconPath => SeverityIconPath(IsError);
+
+    internal static string SeverityIconPath(bool isError)
+    {
+        return isError
+            ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M12 7V13 M12 17H12.01"
+            : "M12 3L22 20H2L12 3 M12 9V14 M12 17H12.01";
+    }
 
     public string ImpactIconPath => IsError
         ? "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3 M7 12H17"

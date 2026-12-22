@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using static NvtFwCombiner.Domain.Firmware.FirmwareFingerprintWriter;
 
@@ -30,6 +29,8 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendField(builder, "family.content-hash", resolvedMap.FamilyContentHash);
             AppendMap(builder, resolvedMap);
             AppendTopology(builder, resolvedMap.TopologySelection);
+            if (resolvedMap.CommonFirmwareVersion is { } commonVersion)
+            { AppendField(builder, "selection.common-firmware-version", commonVersion.ToString()); }
             AppendArtifacts(builder, resolvedMap.ArtifactIdentities);
             AppendMetadataStructures(
                 builder,
@@ -38,8 +39,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendPredicateOutcomes(builder, resolvedMap.PredicateOutcomes);
             AppendFactProvenance(builder, resolvedMap.FactProvenance);
 
-            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())))
-                .ToLowerInvariant();
+            return CanonicalSha256.Compute(Encoding.UTF8.GetBytes(builder.ToString()));
         }
 
         private static void AppendMap(StringBuilder builder, ResolvedFirmwareImageMap resolvedMap)
@@ -48,6 +48,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendField(builder, "map.id", map.MapId);
             AppendField(builder, "map.address-space", map.AddressSpaceId);
             AppendEnum(builder, "map.coverage-policy", map.CoveragePolicy);
+            AppendCommonFirmwareVersionFrom(builder, "map.applicability", map.Applicability.CommonFirmwareVersionFrom);
             AppendStringList(builder, "map.evidence", map.EvidenceRefs);
             AppendField(builder, "selection.member", resolvedMap.MemberId);
             AppendField(builder, "selection.mode", resolvedMap.ModeId);
@@ -75,7 +76,7 @@ public sealed partial class FirmwareFamilyResolutionDefinition
             AppendList(builder, "artifact", identities, AppendArtifactIdentity);
         }
 
-        private static void AppendMetadataStructures(
+        internal static void AppendMetadataStructures(
             StringBuilder builder,
             IReadOnlyList<FirmwareResolvedMetadataStructure> structures,
             bool includeDefinitionIdentity)
@@ -93,6 +94,10 @@ public sealed partial class FirmwareFamilyResolutionDefinition
                 AppendAddressedRange(builder, $"{prefix}.locator.range", locator.ResolvedRange);
                 AppendNullableInteger(builder, $"{prefix}.locator.marker-match-count", locator.MarkerMatchCount);
                 AppendNullableInteger(builder, $"{prefix}.locator.selected-marker-start", locator.SelectedMarkerStart);
+                if (locator.UsesNvtEndFlagFallback)
+                {
+                    AppendField(builder, $"{prefix}.locator.nvt-end-flag-fallback", "true");
+                }
                 if (includeDefinitionIdentity)
                 {
                     AppendField(

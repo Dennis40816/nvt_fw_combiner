@@ -70,12 +70,16 @@ public sealed class CompiledInputArtifactObservationResult
     internal CompiledInputArtifactObservationResult(
         IEnumerable<CompiledInputVersionObservation> versions,
         IEnumerable<CompiledInputArtifactInspectionAdvisory> advisories,
-        IEnumerable<CompiledReferenceBankObservation>? referenceBanks = null)
+        IEnumerable<CompiledReferenceBankObservation>? referenceBanks = null, FirmwareConfigMetadata? backup = null)
     {
+        Backup = backup;
         Versions = Array.AsReadOnly([.. versions]);
         Advisories = Array.AsReadOnly([.. advisories]);
         ReferenceBanks = Array.AsReadOnly([.. referenceBanks ?? []]);
     }
+
+    /// <summary>Backup located by this same Reference observation, in source coordinates.</summary>
+    public FirmwareConfigMetadata? Backup { get; }
 
     /// <summary>No role-specific observations or advisories.</summary>
     public static CompiledInputArtifactObservationResult Empty { get; } = new([], []);
@@ -98,6 +102,25 @@ internal static class CompiledInputArtifactObservationService
     private const string ReferenceBaseRole = "reference-base";
     private const string TpARole = "tp-a";
     private const string TpBRole = "tp-b";
+    private static readonly IReadOnlyList<(CompiledInputVersionKind Kind, string RegionId)> s_dpVersionCarriers =
+        Array.AsReadOnly<(CompiledInputVersionKind Kind, string RegionId)>(
+        [
+            (CompiledInputVersionKind.DpA, "a-cmi-dp-version"),
+            (CompiledInputVersionKind.DpB, "b-cmi-dp-version"),
+        ]);
+
+    /// <summary>Returns exact declared extractor carriers, without asserting readable version values.</summary>
+    internal static IReadOnlyList<(CompiledInputVersionKind Kind, FirmwareRegion? Region)> GetDeclaredDpVersionCarriers(
+        CompiledComposition composition)
+    {
+        CompiledComposition layout = composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank }
+            ? bank.LayoutComposition : composition;
+        return !layout.V2Details.OutputNamingRequirement.IsAbFlashCode ||
+            layout.V2Details.Provenance.Context is not IPhysicalCompilationContext
+            ? []
+            : Array.AsReadOnly(s_dpVersionCarriers.Select(carrier =>
+                (carrier.Kind, Region: FindDpVersionCarrier(layout, carrier.RegionId))).ToArray());
+    }
 
     internal static CompiledInputArtifactObservationResult Observe(
         CompiledComposition composition,
@@ -110,34 +133,34 @@ internal static class CompiledInputArtifactObservationService
         CompiledInputSlotRequirement slot = composition.V2Details.InputContract.Slots.Single(candidate =>
             StringComparer.Ordinal.Equals(candidate.SlotId, binding.SlotId));
         ReadOnlyMemory<byte> acceptedSnapshot = GetAcceptedSnapshot(sourceBytes, inspection);
-        if (slot.Role == ReferenceBaseRole && composition.V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext)
+        if (slot.Role == ReferenceBaseRole && composition.V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: not null })
         {
-            return CompiledReferenceBankInspection.Observe(composition, acceptedSnapshot, inspection);
+            return inspection is { BlocksBuild: false }
+                ? new CompiledInputArtifactObservationResult([], [], inspection.ReferenceBanks)
+                : CompiledInputArtifactObservationResult.Empty;
         }
         // NVT-END-FLAG-1113-01: a Base or TP input is read at the end flag its layout declares, if any.
         FirmwareNvtEndFlagResolution endFlag = DeclaredNvtEndFlag(composition);
         if (slot.Role == ReferenceBaseRole)
         {
-            return new([DecodeTp(CompiledInputVersionKind.TpReferenceFirmwareConfig, acceptedSnapshot, endFlag)], []);
+            CompiledInputVersionObservation version = DecodeTp(CompiledInputVersionKind.TpReferenceFirmwareConfig,
+                acceptedSnapshot, endFlag, out FirmwareConfigMetadata? backup);
+            return new([version], [], backup: backup);
         }
 
         CompiledOutputNamingRequirement naming = composition.V2Details.OutputNamingRequirement;
-        if (naming.RendererKind != CompiledOutputNameRendererKind.AbCodeV1)
+        if (!naming.IsAbFlashCode)
         {
             return CompiledInputArtifactObservationResult.Empty;
         }
 
         CompiledInputVersionObservation[] versions = slot.Role switch
         {
-            DpRole => ObserveDp(composition, sourceBytes, inspection),
-            TpARole => [DecodeTp(
-                CompiledInputVersionKind.TpA,
-                acceptedSnapshot,
-                endFlag)],
-            TpBRole => [DecodeTp(
-                CompiledInputVersionKind.TpB,
-                acceptedSnapshot,
-                endFlag)],
+            DpRole => [.. s_dpVersionCarriers.Select(carrier =>
+                DecodeDpRegion(composition, carrier.Kind, carrier.RegionId, acceptedSnapshot))],
+            "ldc" => [],
+            TpARole => [ProjectTp(CompiledInputVersionKind.TpA, inspection?.Tp?.Metadata)],
+            TpBRole => [ProjectTp(CompiledInputVersionKind.TpB, inspection?.Tp?.Metadata)],
             _ => throw new InvalidOperationException(
                 $"AB Code naming declares unsupported compiled input role '{slot.Role}'."),
         };
@@ -150,25 +173,11 @@ internal static class CompiledInputArtifactObservationService
         return new CompiledInputArtifactObservationResult(versions, advisories);
     }
 
-    private static CompiledInputVersionObservation[] ObserveDp(
-        CompiledComposition composition,
-        ReadOnlyMemory<byte>? sourceBytes,
-        CompiledInputArtifactInspectionResult? inspection)
+    private static FirmwareRegion? FindDpVersionCarrier(CompiledComposition composition, string regionId)
     {
-        ReadOnlyMemory<byte> snapshot = GetAcceptedSnapshot(sourceBytes, inspection);
-        return
-        [
-            DecodeDpRegion(
-                composition,
-                CompiledInputVersionKind.DpA,
-                "a-cmi-dp-version",
-                snapshot),
-            DecodeDpRegion(
-                composition,
-                CompiledInputVersionKind.DpB,
-                "b-cmi-dp-version",
-                snapshot),
-        ];
+        FirmwareRegion? region = composition.V2Details.Provenance.PhysicalContext.Geometry.Regions
+            .SingleOrDefault(candidate => StringComparer.Ordinal.Equals(candidate.RegionId, regionId));
+        return region is { Range.Length: 3 } ? region : null;
     }
 
     internal static CompiledInputVersionObservation DecodeDpRegion(
@@ -177,9 +186,8 @@ internal static class CompiledInputArtifactObservationService
         string regionId,
         ReadOnlyMemory<byte> snapshot)
     {
-        FirmwareRegion? region = composition.V2Details.Provenance.ResolvedMap.ImageMap.Regions
-            .SingleOrDefault(candidate => StringComparer.Ordinal.Equals(candidate.RegionId, regionId));
-        if (region is null || region.Range.Length != 3 || region.Range.Start < 0 ||
+        FirmwareRegion? region = FindDpVersionCarrier(composition, regionId);
+        if (region is null || region.Range.Start < 0 ||
             region.Range.EndExclusive > snapshot.Length || region.Range.Start > int.MaxValue)
         {
             return Unknown(kind);
@@ -199,8 +207,8 @@ internal static class CompiledInputArtifactObservationService
     /// <summary>The NVT end-flag declaration of a map-bound composition; unresolved without a map.</summary>
     internal static FirmwareNvtEndFlagResolution DeclaredNvtEndFlag(CompiledComposition composition)
     {
-        return composition.V2Details.Provenance.Context is MapBoundV2CompilationContext mapBound
-            ? mapBound.ResolvedMap.NvtEndFlagResolution
+        return composition.V2Details.Provenance.Context is IPhysicalCompilationContext mapBound
+            ? mapBound.NvtEndFlagResolution
             : FirmwareNvtEndFlagResolution.Unresolved;
     }
 
@@ -209,10 +217,22 @@ internal static class CompiledInputArtifactObservationService
         ReadOnlyMemory<byte> snapshot,
         FirmwareNvtEndFlagResolution declaredEndFlag)
     {
-        return FirmwareConfigMetadataReader.TryReadBackup(snapshot.Span, declaredEndFlag,
-                out FirmwareConfigMetadata metadata, out _) &&
-            metadata.IsFirmwareVersionBarValid
-                ? new CompiledInputVersionObservation(
+        return DecodeTp(kind, snapshot, declaredEndFlag, out _);
+    }
+
+    private static CompiledInputVersionObservation DecodeTp(CompiledInputVersionKind kind,
+        ReadOnlyMemory<byte> snapshot, FirmwareNvtEndFlagResolution declaredEndFlag, out FirmwareConfigMetadata? backup)
+    {
+        backup = FirmwareConfigMetadataReader.TryReadBackup(snapshot.Span, declaredEndFlag,
+            out FirmwareConfigMetadata metadata, out _) ? metadata : null;
+        return ProjectTp(kind, backup);
+    }
+
+    private static CompiledInputVersionObservation ProjectTp(
+        CompiledInputVersionKind kind, FirmwareConfigMetadata? backup)
+    {
+        return backup is { IsFirmwareVersionBarValid: true } metadata
+            ? new CompiledInputVersionObservation(
                     kind,
                     metadata.FirmwareVersion,
                     metadata.FirmwareSubVersion)

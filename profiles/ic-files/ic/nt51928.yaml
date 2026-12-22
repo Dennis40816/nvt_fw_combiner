@@ -1,0 +1,576 @@
+# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.
+loader-version: 2
+schema-version: 1
+ic: ["NT51928"]
+sizes: ["0x35000", "0x40000", "0x80000"]
+topology:
+  kind: "numeric"
+  min-count: 1
+version-info:
+  dp:
+    initial-code:
+      format: "initial-code-version"
+      at:
+        single:
+          region: "dp-code"
+          offset: "0x1C"
+layouts:
+  -
+    id: "nt51928-ctrlram-fw132-twochip-tp-work-212k"
+    size: "0x35000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-regions-mp-slave-r", "shared-regions-gap-offset28000", "shared-regions-and-integrity-nt51928-fw132-twochip-combiner", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-inputs-reference-base"]
+  -
+    id: "nt51928-ctrlram-fw132-twochip-full-flash-ctrlram-replace"
+    size: "0x80000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-regions-mp-slave-r", "shared-regions-gap-offset28000", "shared-regions-and-integrity-nt51928-fw132-twochip-combiner", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-regions-preserved-non-tp-tail", "shared-inputs-reference-base-for-nt51928-standard-merge-256k"]
+  -
+    id: "nt51928-ctrlram-fw140-threechip-tp-work-212k"
+    size: "0x35000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-mp-slave-r", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-inputs-reference-base", "shared-regions-mp-slave-l", "shared-regions-and-integrity-nt51928-fw140-threechip-combiner"]
+  -
+    id: "nt51928-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+    size: "0x80000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-mp-slave-r", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-regions-preserved-non-tp-tail", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-mp-slave-l", "shared-regions-and-integrity-nt51928-fw140-threechip-combiner"]
+  -
+    id: "nt51928-ctrlram-fw141-single-tp-work-212k"
+    size: "0x35000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-inputs-reference-base", "shared-regions-gap-offset1e3c0", "shared-regions-and-integrity-nt51928-fw141-single-combiner"]
+  -
+    id: "nt51928-ctrlram-fw141-single-full-flash-ctrlram-replace"
+    size: "0x80000"
+    banks: []
+    regions: []
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-regions-and-fields-mp-master", "shared-regions-gap-offset0280", "shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-regions-preserved-non-tp-tail", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-gap-offset1e3c0", "shared-regions-and-integrity-nt51928-fw141-single-combiner"]
+  -
+    id: "nt51928-standard-merge-256k"
+    size: "0x40000"
+    banks: []
+    regions:
+      -
+        id: "flash-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x40000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "unmapped-gap"
+        space: "flash"
+        start: "0x35000"
+        end: "0x3C000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "flash-image"
+        access: "hidden"
+        origin: "map"
+    fields: []
+    inputs:
+      -
+        id: "ldc-input"
+        kind: "ldc"
+        required: false
+        min-length: "0x1"
+        too-short: "reject"
+        too-long: "coverage-warning"
+        count:
+          min: 0
+          max: 1
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51927.dp-code.yaml"
+        region-refs: ["dp-code", "initial-code-region", "dp-region"]
+      -
+        file: "parts/nt51927.tp-code.yaml"
+        region-refs: ["tp-code"]
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-fields-and-inputs-and-integrity-source", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-and-fields-dpcmi"]
+    read-view: "nt51928-standard-merge-256k-full-image-metadata"
+  -
+    id: "nt51928-standard-merge-512k"
+    size: "0x80000"
+    banks: []
+    regions:
+      -
+        id: "flash-image"
+        space: "flash"
+        start: "0x0"
+        end: "0x80000"
+        kind: "image"
+        owner: "system"
+        access: "explicit"
+        origin: "map"
+      -
+        id: "unmapped-gap-before-dp"
+        space: "flash"
+        start: "0x35000"
+        end: "0x3C000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "flash-image"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "ldc-code"
+        space: "flash"
+        start: "0x40000"
+        end: "0x62000"
+        kind: "code"
+        owner: "ldc"
+        parent: "flash-image"
+        access: "whole"
+        origin: "map"
+      -
+        id: "unmapped-tail"
+        space: "flash"
+        start: "0x62000"
+        end: "0x80000"
+        kind: "unmapped"
+        owner: "unknown"
+        parent: "flash-image"
+        access: "hidden"
+        origin: "map"
+      -
+        id: "slice-pre-check-non-uniform-ldc-input-from-ldc-input"
+        space: "ldc-input"
+        start: "0x40000"
+        end: "0x62000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-ldc-from-ldc-input"
+        space: "ldc-input"
+        start: "0x40000"
+        end: "0x62000"
+        origin: "operation"
+      -
+        id: "slice-steps-copy-ldc-to-output-image"
+        space: "output-image"
+        start: "0x40000"
+        end: "0x62000"
+        origin: "operation"
+    fields: []
+    inputs: []
+    checks: []
+    check-order: []
+    integrity: []
+    include:
+      -
+        file: "parts/nt51927.dp-code.yaml"
+        region-refs: ["dp-code", "initial-code-region", "dp-region"]
+      -
+        file: "parts/nt51927.tp-code.yaml"
+        region-refs: ["tp-code"]
+      -
+        file: "parts/nt51928.facts.yaml"
+        fact-sets: ["shared-fields-and-inputs-and-integrity-source", "shared-inputs-ldc-input", "shared-inputs-reference-base-for-nt51928-standard-merge-256k", "shared-regions-and-fields-dpcmi"]
+    read-view: "nt51928-standard-merge-512k-full-image-metadata"
+  -
+    copy-from: ["ic/nt51917.yaml", "logical-output"]
+rules:
+  -
+    copy-from: ["ic/nt51917.yaml", "nt51917-ctrlram-replace-fw132-twochip@nt51927-ctrlram-fw132-twochip-tp-work-212k"]
+    rename:
+      nt51917: "nt51928"
+      nt51927: "nt51928"
+      NT51917: "NT51928"
+  -
+    copy-from: ["ic/nt51917.yaml", "nt51917-ctrlram-replace-fw132-twochip@nt51927-ctrlram-fw132-twochip-full-flash"]
+    rename:
+      nt51917: "nt51928"
+      nt51927: "nt51928"
+      NT51917: "NT51928"
+  -
+    copy-from: ["ic/nt51917.yaml", "nt51917-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-tp-work-212k"]
+    rename:
+      nt51917: "nt51928"
+      nt51927: "nt51928"
+      NT51917: "NT51928"
+  -
+    copy-from: ["ic/nt51917.yaml", "nt51917-ctrlram-replace-fw140-threechip@nt51927-ctrlram-fw140-threechip-full-flash"]
+    rename:
+      nt51917: "nt51928"
+      nt51927: "nt51928"
+      NT51917: "NT51928"
+  -
+    copy-from: ["ic/nt51917.yaml", "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-tp-work-212k"]
+    rename:
+      nt51917: "nt51928"
+      nt51927: "nt51928"
+      NT51917: "NT51928"
+  -
+    copy-from: ["ic/nt51917.yaml", "nt51917-ctrlram-replace-fw141-single@nt51927-ctrlram-fw141-single-full-flash"]
+    rename:
+      nt51917: "nt51928"
+      nt51927: "nt51928"
+      NT51917: "NT51928"
+  -
+    id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k"
+    ic-refs: ["NT51928"]
+    rule: "standard-merge"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ldc-input"
+                kind: "absent"
+              -
+                fact: "tp-input"
+                kind: "present"
+            use: "nt51928-standard-merge-256k"
+    plan-bindings:
+      -
+        layout: "nt51928-standard-merge-256k"
+        plan: "standard-merge-for-nt51928-standard-merge-256k"
+        naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
+    contract: "nt51928-standard-merge-gen-flash"
+  -
+    id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-512k"
+    ic-refs: ["NT51928"]
+    rule: "standard-merge"
+    variants:
+      -
+        id: "layout"
+        cases:
+          -
+            when:
+              -
+                fact: "ldc-input"
+                kind: "present"
+              -
+                fact: "tp-input"
+                kind: "present"
+            use: "nt51928-standard-merge-512k"
+    plan-bindings:
+      -
+        layout: "nt51928-standard-merge-512k"
+        plan: "standard-merge-for-nt51928-standard-merge-512k"
+        naming-ref: "nt51917-standard-merge-gen-flash-alias"
+        integrity:
+          -
+            id: "header-crc"
+            kind: "preserve"
+            reason: "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+            sources: ["tp-input"]
+            processor-stages: []
+            write-locations:
+              -
+                space: "output-image"
+                start: "0x0"
+                end: "0x460"
+    contract: "nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k"
+  -
+    copy-from: ["ic/nt51917.yaml", "customized-merge"]
+    rename:
+      NT51917: "NT51928"
+aliases:
+  -
+    previous-id: "gap-0230"
+    current-id: "gap-offset0230"
+  -
+    previous-id: "gap-0240"
+    current-id: "gap-offset0240"
+  -
+    previous-id: "gap-0250"
+    current-id: "gap-offset0250"
+  -
+    previous-id: "gap-0270"
+    current-id: "gap-offset0270"
+  -
+    previous-id: "gap-0280"
+    current-id: "gap-offset0280"
+  -
+    previous-id: "gap-02a0"
+    current-id: "gap-offset02a0"
+  -
+    previous-id: "gap-02b0"
+    current-id: "gap-offset02b0"
+  -
+    previous-id: "gap-1e3c0"
+    current-id: "gap-offset1e3c0"
+  -
+    previous-id: "gap-28000"
+    current-id: "gap-offset28000"
+  -
+    previous-id: "gap-31000"
+    current-id: "gap-offset31000"
+  -
+    previous-id: "gap-33220"
+    current-id: "gap-offset33220"
+  -
+    previous-id: "gap-prefix-0000"
+    current-id: "gap-prefix-offset0000"
+  -
+    previous-id: "gap-tail-34800"
+    current-id: "gap-tail-offset34800"
+read-views:
+  -
+    id: "nt51928-standard-merge-256k-full-image-metadata"
+    map: "nt51928-standard-merge-256k"
+    members: ["NT51928"]
+    metadata: "none"
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]
+    source:
+      family: "nt51917-nt51927-nt51928-canonical-container"
+      version: "1.5.2"
+      content-hash: "e96791f6f0ed67bcad72869a6e6cc4b038114c5800bfa591d021958d82dffc44"
+    capacity: "0x40000"
+  -
+    id: "nt51928-standard-merge-512k-full-image-metadata"
+    map: "nt51928-standard-merge-512k"
+    members: ["NT51928"]
+    metadata: "none"
+    access: "read-only"
+    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "common-fw-ap-fwconfig-general-parameters", "gen-flash-bin-v2-51927-golden", "gen-flash-bin-v2-51928-golden", "standard-merge-alias-51917-to-51927", "adr-0013-tp-binary-model-owner-gate", "adr-0041-owner-accepted-2026-07-27", "tddi-flash-header-workbook-927"]
+    source:
+      family: "nt51917-nt51927-nt51928-canonical-container"
+      version: "1.5.2"
+      content-hash: "e96791f6f0ed67bcad72869a6e6cc4b038114c5800bfa591d021958d82dffc44"
+    capacity: "0x80000"
+metadata-families:
+  -
+    source-path: "nt51928-ctrlram-replace-candidate/families/nt51928-ctrlram-replace.json"
+    source-content-hash: "f8976ba439b6c0b488395d12fbeaecbd13ee119e88b129108b3c2fcf9dc76cb2"
+    metadata-provider: false
+    disclosure-provider: false
+    configuration-provider: false
+    document-json: "{\n  \"schemaVersion\": \"1.1\",\n  \"familyId\": \"nt51928-ctrlram-replace\",\n  \"familyVersion\": \"0.4.1\",\n  \"members\": [\n    {\n      \"memberId\": \"NT51928\",\n      \"displayName\": \"NT51928\"\n    }\n  ],\n  \"capabilities\": [],\n  \"regionSets\": [\n    {\n      \"regionSetId\": \"nt51928-ctrlram-fw141-single-tp-work\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 217088\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 572\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-023c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 572,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0240\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 576,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-024c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 588,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0250\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 592,\n            \"length\": 28\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-026c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 620,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0270\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 624,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-027c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 636,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0280\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 640,\n            \"length\": 89472\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 90112,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 92160,\n            \"length\": 4048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 96208,\n            \"length\": 12288\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"mp-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 108496,\n            \"length\": 9216\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 117712,\n            \"length\": 5728\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 123440,\n            \"length\": 400\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-1e3c0\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 123840,\n            \"length\": 84480\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"final-header-backup\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 208320,\n            \"length\": 1120\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-33220\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 209440,\n            \"length\": 3552\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-backup-copy\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 212992,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-34800\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 215040,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ]\n    },\n    {\n      \"regionSetId\": \"nt51928-ctrlram-fw132-twochip-tp-work\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 217088\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 572\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-023c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 572,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0240\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 576,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-024c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 588,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0250\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 592,\n            \"length\": 28\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-026c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 620,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0270\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 624,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-027c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 636,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0280\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 640,\n            \"length\": 89472\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 90112,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 92160,\n            \"length\": 4048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 96208,\n            \"length\": 12288\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"mp-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 108496,\n            \"length\": 9216\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 117712,\n            \"length\": 5728\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 123440,\n            \"length\": 400\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-1e3c0\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 123840,\n            \"length\": 3136\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"right-window-prefix\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 126976,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 129024,\n            \"length\": 4048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 133072,\n            \"length\": 12288\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"mp-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 145360,\n            \"length\": 9216\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 154576,\n            \"length\": 5728\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 160304,\n            \"length\": 400\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"right-window-tail\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 160704,\n            \"length\": 3136\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-28000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 163840,\n            \"length\": 44480\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"final-header-backup\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 208320,\n            \"length\": 1120\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-33220\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 209440,\n            \"length\": 3552\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-backup-copy\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 212992,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-34800\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 215040,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ]\n    },\n    {\n      \"regionSetId\": \"nt51928-ctrlram-fw140-threechip-tp-work\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"image\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 217088\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-prefix-0000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 0,\n            \"length\": 556\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-022c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 556,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0230\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 560,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-023c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 572,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0240\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 576,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-024c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 588,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0250\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 592,\n            \"length\": 28\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-026c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 620,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0270\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 624,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-027c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 636,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-0280\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 640,\n            \"length\": 28\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-029c\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 668,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-02a0\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 672,\n            \"length\": 12\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-crc-02ac\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 684,\n            \"length\": 4\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-02b0\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 688,\n            \"length\": 89424\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-source\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"firmware-config\",\n          \"range\": {\n            \"start\": 90112,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 92160,\n            \"length\": 4048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 96208,\n            \"length\": 12288\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"mp-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 108496,\n            \"length\": 9216\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 117712,\n            \"length\": 5728\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy-master\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 123440,\n            \"length\": 400\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-1e3c0\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 123840,\n            \"length\": 3136\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"right-window-prefix\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 126976,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 129024,\n            \"length\": 4048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 133072,\n            \"length\": 12288\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"mp-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 145360,\n            \"length\": 9216\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 154576,\n            \"length\": 5728\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy-slave-r\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 160304,\n            \"length\": 400\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"right-window-tail\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 160704,\n            \"length\": 3136\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"left-window-prefix\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 163840,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"nf-slave-l\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 165888,\n            \"length\": 4048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"normal-slave-l\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 169936,\n            \"length\": 12288\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"mp-slave-l\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 182224,\n            \"length\": 9216\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"vn-slave-l\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"tp\",\n          \"kind\": \"ctrlram\",\n          \"range\": {\n            \"start\": 191440,\n            \"length\": 5728\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"header-copy-slave-l\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 197168,\n            \"length\": 400\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"left-window-tail\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 197568,\n            \"length\": 3136\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-31000\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 200704,\n            \"length\": 7616\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"final-header-backup\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 208320,\n            \"length\": 1120\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-33220\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 209440,\n            \"length\": 3552\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"fw-config-backup-copy\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"system\",\n          \"kind\": \"header\",\n          \"range\": {\n            \"start\": 212992,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"explicit-range\",\n          \"alignment\": 1\n        },\n        {\n          \"regionId\": \"gap-tail-34800\",\n          \"parentRegionId\": \"flash-image\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 215040,\n            \"length\": 2048\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ]\n    },\n    {\n      \"regionSetId\": \"nt51928-full-flash-tail\",\n      \"addressSpaceId\": \"flash\",\n      \"regions\": [\n        {\n          \"regionId\": \"preserved-non-tp-tail\",\n          \"owner\": \"unknown\",\n          \"kind\": \"unmapped\",\n          \"range\": {\n            \"start\": 217088,\n            \"length\": 307200\n          },\n          \"writeConstraint\": \"forbidden\",\n          \"alignment\": 1\n        }\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ]\n    }\n  ],\n  \"metadataSets\": [\n    {\n      \"metadataSetId\": \"nt51928-fwconfig-backup-locator\",\n      \"structures\": [\n        {\n          \"structureId\": \"nt51928-fwconfig-backup-envelope\",\n          \"artifactBindingId\": \"reference-base\",\n          \"length\": 4096,\n          \"locator\": {\n            \"kind\": \"marker-relative\",\n            \"searchRange\": {\n              \"addressSpaceId\": \"flash\",\n              \"start\": 217084,\n              \"length\": 4\n            },\n            \"markerHex\": \"004e5654\",\n            \"selection\": {\n              \"kind\": \"unique\"\n            },\n            \"resultOffset\": -4092,\n            \"allowedResultRegionId\": \"flash-image\"\n          },\n          \"fields\": [\n            {\n              \"fieldId\": \"chip-count\",\n              \"offset\": 23,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-major\",\n              \"offset\": 26,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-minor\",\n              \"offset\": 27,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"common-fw-additional\",\n              \"offset\": 28,\n              \"widthBytes\": 1,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            },\n            {\n              \"fieldId\": \"project-id\",\n              \"offset\": 34,\n              \"widthBytes\": 2,\n              \"encoding\": \"unsigned-integer\",\n              \"byteOrder\": \"little\"\n            }\n          ],\n          \"assertions\": [\n            {\n              \"offset\": 4092,\n              \"expectedHex\": \"004e5654\"\n            }\n          ]\n        }\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ]\n    },\n    {\n      \"metadataSetId\": \"tp-svn-header-copy-metadata\",\n      \"structures\": [\n        {\n          \"structureId\": \"tp-svn-header-copy\",\n          \"artifactBindingId\": \"reference-base\",\n          \"definitionReference\": {\n            \"familyId\": \"nt51929-nt51932\",\n            \"familyVersion\": \"1.4.0\",\n            \"familyContentHash\": \"0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a\",\n            \"structureId\": \"tp-svn\"\n          },\n          \"locator\": {\n            \"kind\": \"region-relative\",\n            \"regionId\": \"final-header-backup\",\n            \"offset\": 36,\n            \"allowedResultRegionId\": \"final-header-backup\"\n          }\n        }\n      ],\n      \"evidenceRefs\": [\n        \"owner-decision-2026-09-26-tp-svn-header-copy\",\n        \"owner-decision-2026-09-25-tp-svn-location-encoding\"\n      ]\n    }\n  ],\n  \"imageMaps\": [\n    {\n      \"mapId\": \"nt51928-ctrlram-fw141-single-tp-work-212k\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51928\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"single\"\n        },\n        \"capacityBytes\": 217088\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51928-ctrlram-fw141-single-tp-work\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51928-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ],\n      \"tpReadArea\": {\n        \"addressSpaceId\": \"flash\",\n        \"start\": 0,\n        \"length\": 217088\n      }\n    },\n    {\n      \"mapId\": \"nt51928-ctrlram-fw141-single-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51928\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"single\"\n        },\n        \"capacityBytes\": 524288\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51928-ctrlram-fw141-single-tp-work\",\n        \"nt51928-full-flash-tail\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51928-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ],\n      \"tpReadArea\": {\n        \"addressSpaceId\": \"flash\",\n        \"start\": 0,\n        \"length\": 217088\n      }\n    },\n    {\n      \"mapId\": \"nt51928-ctrlram-fw132-twochip-tp-work-212k\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51928\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"exact-count\",\n          \"chipCount\": 2\n        },\n        \"capacityBytes\": 217088\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51928-ctrlram-fw132-twochip-tp-work\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51928-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ],\n      \"tpReadArea\": {\n        \"addressSpaceId\": \"flash\",\n        \"start\": 0,\n        \"length\": 217088\n      }\n    },\n    {\n      \"mapId\": \"nt51928-ctrlram-fw132-twochip-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51928\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"exact-count\",\n          \"chipCount\": 2\n        },\n        \"capacityBytes\": 524288\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51928-ctrlram-fw132-twochip-tp-work\",\n        \"nt51928-full-flash-tail\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51928-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ],\n      \"tpReadArea\": {\n        \"addressSpaceId\": \"flash\",\n        \"start\": 0,\n        \"length\": 217088\n      }\n    },\n    {\n      \"mapId\": \"nt51928-ctrlram-fw140-threechip-tp-work-212k\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51928\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"exact-count\",\n          \"chipCount\": 3\n        },\n        \"capacityBytes\": 217088\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51928-ctrlram-fw140-threechip-tp-work\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51928-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ],\n      \"tpReadArea\": {\n        \"addressSpaceId\": \"flash\",\n        \"start\": 0,\n        \"length\": 217088\n      }\n    },\n    {\n      \"mapId\": \"nt51928-ctrlram-fw140-threechip-full-flash\",\n      \"addressSpaceId\": \"flash\",\n      \"applicability\": {\n        \"memberIds\": [\n          \"NT51928\"\n        ],\n        \"modeIds\": [\n          \"ctrlram-replace\"\n        ],\n        \"topologyRequirement\": {\n          \"kind\": \"exact-count\",\n          \"chipCount\": 3\n        },\n        \"capacityBytes\": 524288\n      },\n      \"coveragePolicy\": \"complete-with-explicit-gaps\",\n      \"regionSetIds\": [\n        \"nt51928-ctrlram-fw140-threechip-tp-work\",\n        \"nt51928-full-flash-tail\"\n      ],\n      \"metadataSetIds\": [\n        \"nt51928-fwconfig-backup-locator\",\n        \"tp-svn-header-copy-metadata\"\n      ],\n      \"evidenceRefs\": [\n        \"gen-flash-bin-v2-51928-golden\",\n        \"ctrlram-replace-partial-family-51928-non-nb-to-51927\"\n      ],\n      \"tpReadArea\": {\n        \"addressSpaceId\": \"flash\",\n        \"start\": 0,\n        \"length\": 217088\n      }\n    }\n  ],\n  \"factAliases\": [],\n  \"evidenceRefs\": [\n    \"gen-flash-bin-v2-51928-golden\",\n    \"ctrlram-replace-partial-family-51928-non-nb-to-51927\",\n    \"owner-decision-2026-09-26-tp-svn-header-copy\",\n    \"owner-decision-2026-09-25-tp-svn-location-encoding\"\n  ]\n}\n"
+disclosure:
+  -
+    ic: "NT51928"
+    number-choice-profiles: ["nfc.nt51928.ctrlram-postbuild-v1"]
+    dp-perspective: false
+    profile-summaries:
+      -
+        workflow: "standard-merge"
+        profile-id: "nt51928-standard-merge-gen-flash"
+        route-id: "route-7-nt51928-14-standard-merge-13-selector-free-31-nt51928-dual-capacity-256k-512k"
+        selection-id: "nt51928-standard-merge-gen-flash@nt51928-standard-merge-256k"
+        summary-kind: "compiled"
+flash-maps:
+  -
+    members:
+      -
+        ic: "NT51917"
+        layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        base-shape-evidence: "Owner-declared NT51927 perfect-family alias plus canonical Standard Merge fixture shape."
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51917 follows NT51927."
+      -
+        ic: "NT51927"
+        layout: "nt51927-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+      -
+        ic: "NT51928"
+        layout: "nt51928-ctrlram-fw140-threechip-full-flash-ctrlram-replace"
+        evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. NT51928 non-NB follows NT51927. NT51928 NB is not covered."
+    overview-source: "51927 & 51928 (Not NB)"
+    base-shape-evidence: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+    regions:
+      -
+        at:
+          space: "flash"
+          region: "nf-master"
+        display-name: "NF CtrlRAM (Master)"
+        artifact: "postbuild-nf-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "normal-master"
+        display-name: "Normal CtrlRAM (Master)"
+        artifact: "postbuild-normal-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "mp-master"
+        display-name: "MP CtrlRAM (Master)"
+        artifact: "postbuild-mp-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "vn-master"
+        display-name: "VN CtrlRAM (Master)"
+        artifact: "postbuild-vn-ctrlram"
+      -
+        at:
+          space: "flash"
+          region: "nf-slave-r"
+        display-name: "NF CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-nf-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "normal-slave-r"
+        display-name: "Normal CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-normal-ctrlram-r"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "mp-slave-r"
+        display-name: "MP CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-mp-ctrlram-r"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "vn-slave-r"
+        display-name: "VN CtrlRAM (Slave R)"
+        visibility: "two-chip-and-above"
+        artifact: "postbuild-vn-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "nf-slave-l"
+        display-name: "NF CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-nf-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "normal-slave-l"
+        display-name: "Normal CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-normal-ctrlram-l"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "mp-slave-l"
+        display-name: "MP CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-mp-ctrlram-l"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "vn-slave-l"
+        display-name: "VN CtrlRAM (Slave L)"
+        visibility: "three-chip-and-above"
+        artifact: "postbuild-vn-ctrlram"
+        tags: ["slave"]
+      -
+        at:
+          space: "flash"
+          region: "final-header-backup"
+        alias: "header-backup"
+        display-name: "FW Header Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        at:
+          space: "flash"
+          region: "fw-config-backup-copy"
+        alias: "fw-config-reg-backup"
+        display-name: "FW Config/Reg Backup"
+        kind: "other"
+        tags: ["backup", "postbuild"]
+      -
+        layout: "nt51928-standard-merge-512k"
+        at:
+          space: "flash"
+          region: "unmapped-gap-before-dp"
+          offset: "0x6000"
+        alias: "customer-info"
+        display-name: "Customer information"
+        kind: "customer-info"
+        tags: ["preserve"]
+      -
+        layout: "nt51928-standard-merge-512k"
+        at:
+          space: "flash"
+          region: "dp-code"
+        alias: "dp-initial-code"
+        display-name: "DP Region (Initial Code)"
+        kind: "dp"
+      -
+        layout: "nt51928-standard-merge-512k"
+        at:
+          space: "flash"
+          region: "ldc-code"
+        alias: "dp-ldc-51928"
+        display-name: "DP Region (LDC) - NT51928 only"
+        kind: "dp"

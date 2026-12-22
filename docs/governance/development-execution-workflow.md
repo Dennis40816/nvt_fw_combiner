@@ -74,9 +74,21 @@ owner has made the context required on that branch's ruleset.
 Decisions 225 W1 and 233 make owner approval R3-only after each target's
 trial/cutover: the target base must contain the amended policy, CODEOWNERS,
 checker and workflow, and the owner must verify its effective rulesets.
+On 2026-11-26, the owner decided: 「只有畫面修改和重要演算法改再叫我 approve」
+("Ask me to approve only screen changes and important algorithm changes"),
+where an "important algorithm" change alters the bytes produced by Merge or Replace.
+The R3 path gate retains only output-byte data (profiles, fixtures, reference code,
+Golden tests and canonical validation), the approval gate itself, agent runtime
+permissions (decision 244), and workflows/actions. As supply-chain inputs,
+external tools (they rewrite output bytes), the release packaging, signing,
+publication and promotion scripts, and the Core package manifest and download
+script also stay R3 (Commander choice A, 2026-11-26 21:33).
+Screen changes go to the owner through the Commander procedure without a path
+gate because refactors and visible changes share paths; other changes outside
+the retained groups merge after Commander checks without owner approval.
 Unswitched targets retain their live protections, including `main` or a
 release branch not yet switched. R2 keeps architecture/contract review,
-relevant tests, scoped Polytail and an independent exact-head record.
+relevant tests, scoped Polytail and an independent record valid for the head.
 The check proves presence and form at the time it ran; the owner judges R3
 role evidence, and the procedures below close what the check leaves open (ADR 0080,
 safeguards P1 to P9). Once the context is required, a pull request whose head
@@ -100,7 +112,7 @@ that matches R3 only without case sensitivity fails closed. It fails when
 the block is missing or malformed, the declared risk
 is below the floor, a role the paths, a review record or a classification
 require is not declared, a declared role lacks its entries, any change has no
-valid independent review record on the head, a declared R3 change has no
+valid independent review record for the head, a declared R3 change has no
 classified code-owned path, an R3-source rename has no owned destination,
 a policy is missing or invalid, or an API or Git
 call fails. A required or declared role makes the change R3. The check does
@@ -123,7 +135,7 @@ gh api repos/Dennis40816/nvt_fw_combiner/pulls/<n>/reviews -X POST \
 `codex/gpt-6-astra`), `mode` (`other-runtime` or `same-runtime-fresh-session`),
 `verdict` (`accept`, `accept-with-changes` or `reject`), `openP0P1`, `state`
 (`complete` or `incomplete`) and `addedRoles`. It counts when its `commit_id`
-and `head` equal the head, it is complete and not rejecting, `openP0P1` is 0,
+and `head` equal the reviewed SHA, it is complete and not rejecting, `openP0P1` is 0,
 and its author is on the reviewer list of both policies. A reviewer from
 another runtime uses `other-runtime`; a fresh session of the author's runtime,
 including the same model, uses `same-runtime-fresh-session`. The check compares
@@ -135,7 +147,8 @@ and records both session IDs in the pull request.
 The latest record of each listed principal decides.
 W1 starts a run on review submission, edit or dismissal; posting the COMMENT
 record requires no description edit. Wait for the review-event run, then
-verify the check SHA and live records. A new head needs a new record.
+verify the check SHA and live records. A new head needs a new record unless
+the checker proves [clean base merges](#review-records-after-clean-base-merges).
 The 2026-09-30 #490–#498 post-record body edit was the pre-W1 workaround;
 it is no longer the normal flow. The App still has no Actions write permission.
 An owner's APPROVED review cannot replace the independent COMMENT record.
@@ -149,8 +162,8 @@ policy, author or reviewer requires. The approver must be a code owner other
 than the pusher. Firmware authority retains
 byte and Golden evidence and the exact write-range audit; release authority
 retains release-policy evidence; governance authority retains the statement
-of the affected rule, permission or approval authority. A new head requires a
-new review and, for R3, approval, even if its tree is identical. On switched
+of the affected rule, permission or approval authority. Each new R3 head needs
+fresh owner approval, even if its tree is identical or a review carries. On switched
 targets R0–R2 need no owner approval; their review/test/CI gates remain.
 
 **Pushes after an approval.** The ruleset dismisses an approval when a diff-changing
@@ -195,7 +208,7 @@ every valid review record with its review id, head, verdict and complete body.
    itself needs no body edit. Missing, failed or cancelled checks block merge.
 3. Confirm through the API that this run reports success for the current head
    (`gh api repos/Dennis40816/nvt_fw_combiner/commits/<head>/check-runs`).
-   Recheck the live exact-head review records and their current verdicts.
+   Recheck the live records valid for this head and their current verdicts.
    Where the target requires owner approval, also confirm the owner's
    approving review is on that SHA after its most recent push
    (`gh api repos/Dennis40816/nvt_fw_combiner/pulls/<n>/reviews`).
@@ -213,8 +226,9 @@ every valid review record with its review id, head, verdict and complete body.
    general approval also need the owner's go-ahead. This guard checks the
    head at the call; it does not permanently lock a queued PR's head.
    Before a push or authority/record/evidence change, cancel auto-merge with
-   `gh pr merge <n> --disable-auto`, restart from step 1, renew records and
-   any required R3 approval/snapshot, then re-enable only after the gates pass.
+   `gh pr merge <n> --disable-auto`, restart from step 1, verify or renew the
+   records and renew any required R3 approval/snapshot, then re-enable only
+   after the gates pass.
 
 The pull request records the blob IDs compared in step 1 and the run id and
 head SHA of steps 2 and 3; any owner-approved pull request also records the
@@ -239,6 +253,38 @@ IDs, citing G1-A's review. The owner's approval states that the base has no
 checker, which gates stood in, and that the introduced check was reviewed at
 that head. The check's own result there is informative only.
 
+### Review records after clean base merges
+
+The owner accepted this amendment to [ADR 0080](../adr/0080-governance-reset.md)
+on 2026-12-12 for 1.3.0. It permits one exception to the ban on history walks
+in item 1 and qualifies the review requirements in items 6 and 7 and safeguards
+M5 and M6. Merging the base can change the head SHA without adding any
+reviewable edits.
+
+Starting at the current head, the checker follows at most 20 first-parent
+links. Each commit must have exactly two parents. Its second parent must be
+an ancestor of the live base tip, including the tip itself. The command
+`git merge-tree --write-tree <first> <second>` must exit zero and return
+the commit's tree. Stop at the first unproven link. A record cannot cross
+a non-merge commit, even if the tree stays the same.
+
+For each listed reviewer, use the current head if it has any record from
+that reviewer. Otherwise use the nearest proven head with such a record.
+Apply the same latest-record, role, identity and runtime checks at that SHA.
+A failed record cannot fall back to an older head. Carrying fails closed.
+Find the newest proven head that holds any listed reviewer's record that does
+not count there: a rejection, an open P0/P1, an incomplete or malformed
+record, or a wrong review state, head or mode. Every record counts for this,
+not only each reviewer's latest. No acceptance carries from a head older than
+that head. A further base merge or a later record cannot clear it. An
+acceptance on that head or a newer one still counts, and records on the
+current head keep the exact-head rule. Octopus merges and merges that `merge-tree` reports as conflicting stop
+the walk. The job summary identifies each carried record's reviewed SHA and
+merge count.
+
+The check still runs on the current head using both live policies. Owner
+approvals, approval snapshots and required CI remain bound to the current head.
+
 ## Narrow test selection
 
 Before each verifier or direct test, apply the root
@@ -254,7 +300,7 @@ handoff, workload completion, and exact-session cleanup.
 | Agent config, governance, normative or classifier-governed documents | `python scripts/verify.py --structure-only`, plus tests of any affected executable/contract behavior. |
 | Domain | `dotnet test tests/NvtFwCombiner.Domain.Tests/NvtFwCombiner.Domain.Tests.csproj` |
 | Application | `dotnet test tests/NvtFwCombiner.Application.Tests/NvtFwCombiner.Application.Tests.csproj` |
-| Profile/schema | `dotnet test tests/NvtFwCombiner.ProfileContract.Tests/NvtFwCombiner.ProfileContract.Tests.csproj`; a profile, bundle or catalog change also runs the whole `NvtFwCombiner.Bootstrap.Tests` project before owner approval, because more than one Bootstrap test pins the catalog snapshot digest (`CanonicalCatalogSnapshotDigestTests`, `PrebuiltProfileCatalogEquivalenceTests`; #490, 2026-09-30) |
+| Profile/schema | `dotnet test tests/NvtFwCombiner.ProfileContract.Tests/NvtFwCombiner.ProfileContract.Tests.csproj`; a profile, bundle or catalog change also runs the whole `NvtFwCombiner.Bootstrap.Tests` project before owner approval, because a Bootstrap test pins the catalog snapshot digest (`CanonicalCatalogSnapshotDigestTests`; #490, 2026-09-30; the second pin, `PrebuiltProfileCatalogEquivalenceTests`, was removed with the V2 built-in profile path on 2026-12-15) |
 | Infrastructure/process adapter | `dotnet test tests/NvtFwCombiner.Infrastructure.Tests/NvtFwCombiner.Infrastructure.Tests.csproj` |
 | Bootstrap/CLI | `dotnet test tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj` |
 | Avalonia/ViewModels | `dotnet test tests/NvtFwCombiner.UiSmoke.Tests/NvtFwCombiner.UiSmoke.Tests.csproj` |
@@ -262,10 +308,38 @@ handoff, workload completion, and exact-session cleanup.
 | Golden/byte semantics | `dotnet test tests/NvtFwCombiner.GoldenRegression.Tests/NvtFwCombiner.GoldenRegression.Tests.csproj` |
 | CRC worker | `python -m pytest` from `tools/crc-worker` |
 
-Add broader tests only when the change crosses that boundary. Run
+Add broader tests only when the change crosses that boundary. Do not require
+every R1 edit or each delegated writer to repeat the complete suite, and read
+full-suite wording in a skill under these applicability conditions. Run
 `python scripts/verify.py --all` once on the frozen R1-R3 integration/release
-candidate. Ordinary R0 prose may finish locally after the short path above;
-it does not disable any protected CI or release gate.
+candidate, except for a [tier B pull request](#tier-b-pull-requests). Ordinary
+R0 prose may finish locally after the short path above; it does not disable any
+protected CI or release gate.
+
+## Tier B pull requests
+
+Owner decision, 2026-12-01: 「B 级的测试可以在云端上面跑，没问题」.
+
+A tier B pull request is an R1 or R2 pull request that the commander merges
+without an owner review. A tier A pull request is one the owner reviews. The
+commander states the tier before the pull request opens.
+
+For a tier B pull request:
+
+- Run locally the affected tests and the build. Run `dotnet format
+  NvtFwCombiner.slnx whitespace --verify-no-changes --no-restore` for C#
+  changes, and the Ruff format and lint checks for Python changes.
+- Do not run the full local verifier first. The full run is the CI run of a
+  non-draft pull request on its exact head. Every job of that run must succeed.
+  A skipped job does not count. The commander merges after that.
+- A change that regenerates or lowers a baseline also runs the check of that
+  baseline locally.
+- The author fixes a CI failure before the merge.
+
+Tier A, R3 and release candidates keep the local full run. If a tier B pull
+request becomes tier A, run it before the owner review. A check that CI does not
+run also stays local, such as a private Golden test, and the pull request names
+it. [Test architecture](../../tests/README.md) shows the local and CI runs.
 
 ## Review checkpoints
 
@@ -284,7 +358,8 @@ instead of becoming a serial tail after implementation:
    expand the current task: allocate unrelated improvements to a named later
    ticket.
 3. **Fixed head.** Commit the coherent candidate, review that exact head once,
-   then run the final gate once. A correction invalidates only the affected
+   then run the final gate once. For a [tier B pull request](#tier-b-pull-requests)
+   that gate is the CI run on the head. A correction invalidates only the affected
    review lane and evidence: rerun its narrow gates and exact-head review, not
    unrelated lanes. Completion requires one exact head with no open P0/P1,
    every P2 disposition recorded, applicable tests green, and required human or
@@ -324,9 +399,13 @@ expand the current implementation scope.
 
 ## Retry policy
 
+- For a failed check, distinguish change-related, pre-existing, and environment
+  failures using evidence; do not assume the category.
 - Never rerun the same command with the same environment and inputs unchanged.
 - A new hypothesis, instrumentation, input, code, or environment change permits
   another run; record what changed.
+- Report an unchanged known blocker instead of repeating the same expensive
+  run, and continue independent authorized work.
 - After two or three meaningful attempts at the same failure class without
   progress, narrow the diagnostic or report the common blocker.
 - Never use `python scripts/verify.py --all` as a repeated diagnostic command.
@@ -337,6 +416,7 @@ expand the current implementation scope.
 For R0 documentation, a brief outcome and verification note is sufficient.
 For R1-R3 handoff, report outcome, changed scope, actual checks and remaining
 gates. Include a TODO/owner/blocker/next-action table only when transferring
-unfinished work; use the existing canonical queue, not another report. Include
-the canonical code-size breakdown only when source-size policy is affected or
-the owner requests it. PR bodies record outcomes and gates, not execution logs.
+unfinished work; use the existing canonical queue, not another report. For source
+changes, report the base total, head total and net change
+([ADR 0093](../adr/0093-source-size-shared-evaluation-and-retirement.md)).
+PR bodies record outcomes and gates, not execution logs.

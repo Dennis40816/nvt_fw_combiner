@@ -104,6 +104,7 @@ def inputs(
     base_policy: bytes | None = POLICY,
     head_schema: bytes | None = SCHEMA,
     base_schema: bytes | None = SCHEMA,
+    carried_heads: tuple[str, ...] = (),
 ) -> Any:
     return check.CheckInputs(
         HEAD,
@@ -114,6 +115,7 @@ def inputs(
         base_schema,
         text,
         reviews,
+        carried_heads=carried_heads,
     )
 
 
@@ -132,7 +134,7 @@ PROFILE = "".join(
     for index in range(24)
 ).encode()
 CODE = change("M", "src/NvtFwCombiner.Cli/Program.cs")
-FIRMWARE = change("M", "src/NvtFwCombiner.Domain/Ranges/Range.cs")
+FIRMWARE = change("M", "profiles/ic-files/example/profile.json")
 WORKFLOW = change("A", ".github/workflows/authority.yml")
 PROSE = change("M", "docs/handoff/1.1.13/WS-GOV.md")
 
@@ -148,11 +150,11 @@ class EvaluationTests(unittest.TestCase):
     # Positive cases.
 
     def test_complete_r3_change_passes(self) -> None:
-        text = description(risk="R3", roles=["governance-owner", "release-owner"])
+        text = description(risk="R3", roles=["release-owner"])
         verdict = check.evaluate(inputs([WORKFLOW, CODE], text, (review(),)))
         self.assert_passes(verdict)
         self.assertEqual(verdict.floor, "R3")
-        self.assertEqual(verdict.required_roles, {"governance-owner", "release-owner"})
+        self.assertEqual(verdict.required_roles, {"release-owner"})
 
     def test_prose_only_change_passes_as_r0_with_independent_review(self) -> None:
         verdict = check.evaluate(inputs([PROSE], description(risk="R0"), (review(OWNER),)))
@@ -169,15 +171,19 @@ class EvaluationTests(unittest.TestCase):
         self.assert_passes(check.evaluate(inputs([CODE], description(), (review(OWNER),))))
 
     def test_r2_without_owned_path_passes_with_independent_record(self) -> None:
-        r2_path = change("M", "SECURITY.md")
-        verdict = check.evaluate(inputs([r2_path], description(risk="R2"), (review(OWNER),)))
-        self.assert_passes(verdict)
-        self.assertEqual(verdict.floor, "R2")
+        for path in ("SECURITY.md", "src/NvtFwCombiner.Domain/Ranges/Range.cs"):
+            with self.subTest(path=path):
+                r2_path = change("M", path)
+                verdict = check.evaluate(inputs([r2_path], description(risk="R2"), (review(OWNER),)))
+                self.assert_passes(verdict)
+                self.assertEqual(verdict.floor, "R2")
+                self.assertEqual(verdict.required_roles, frozenset())
 
-    def test_r1_path_with_r3_floor_fails(self) -> None:
+    def test_r1_firmware_source_change_below_r2_floor_fails(self) -> None:
+        source = change("M", "src/NvtFwCombiner.Domain/Ranges/Range.cs")
         self.assert_fails(
-            check.evaluate(inputs([FIRMWARE], description(risk="R1"), (review(OWNER),))),
-            "declared risk R1 is below the floor R3",
+            check.evaluate(inputs([source], description(risk="R1"), (review(OWNER),))),
+            "declared risk R1 is below the floor R2",
         )
 
     def test_self_reported_r2_without_code_owned_path_passes(self) -> None:
@@ -195,6 +201,9 @@ class EvaluationTests(unittest.TestCase):
             change("R", "scripts/collect_review_handoff.py", "scripts/renamed_tool.py"),
             change("M", "src/Foo/Agents.md"),
             change("M", "Security.md"),
+            change("M", "src/NvtFwCombiner.domain/Evil.cs"),
+            change("R", "scripts/verify.py", "scripts/ordinary.py"),
+            change("R", "scripts/ordinary.py", "scripts/Verify.py"),
         ):
             with self.subTest(change=item):
                 verdict = check.evaluate(inputs([item], description(risk="R2"), (review(),)))
@@ -202,21 +211,21 @@ class EvaluationTests(unittest.TestCase):
                 self.assertEqual(verdict.floor, "R2")
 
     def test_r2_to_r3_rename_escalates_and_requires_role_evidence(self) -> None:
-        moved = change("R", "scripts/ordinary.py", "scripts/verify.py")
+        moved = change("R", "scripts/ordinary.py", check.CHECKER_PATH)
         verdict = check.evaluate(inputs([moved], description(risk="R2"), (review(),)))
         self.assert_fails(verdict, "below the floor R3")
         self.assert_fails(verdict, "required roles are not declared: ['governance-owner']")
         text = description(risk="R3", roles=["governance-owner"])
         self.assert_passes(check.evaluate(inputs([moved], text, (review(),))))
 
-    def test_ci_owner_case_only_destination_fails_even_with_an_owned_change(self) -> None:
-        moved = change("R", "scripts/ordinary.py", "scripts/Verify.py")
+    def test_approval_gate_case_only_destination_fails_even_with_an_owned_change(self) -> None:
+        moved = change("R", "scripts/ordinary.py", "scripts/Authority_check.py")
         text = description(risk="R3", roles=["governance-owner"])
         verdict = check.evaluate(inputs([moved, change("M", check.POLICY_PATH)], text, (review(),)))
         self.assert_fails(verdict, "case-sensitive CODEOWNERS")
 
-    def test_r3_ci_owner_rename_to_ordinary_tool_stays_blocked(self) -> None:
-        moved = change("R", "scripts/verify.py", "scripts/ordinary.py")
+    def test_r3_approval_gate_rename_to_ordinary_tool_stays_blocked(self) -> None:
+        moved = change("R", check.CHECKER_PATH, "scripts/ordinary.py")
         text = description(risk="R3", roles=["governance-owner"])
         verdict = check.evaluate(inputs([moved, change("M", check.POLICY_PATH)], text, (review(),)))
         self.assert_fails(verdict, "owner approval or split the rename into deletion and addition")
@@ -224,8 +233,8 @@ class EvaluationTests(unittest.TestCase):
     def test_case_only_matches_of_owned_paths_fail_closed(self) -> None:
         for path in (
             "Profiles/evil.json",
-            "src/NvtFwCombiner.domain/Evil.cs",
-            "scripts/Verify.py",
+            "Testdata/evil.bin",
+            "scripts/Authority_check.py",
         ):
             with self.subTest(path=path):
                 text = description(risk="R3", roles=["governance-owner", "firmware-owner"])
@@ -233,19 +242,19 @@ class EvaluationTests(unittest.TestCase):
                 self.assert_fails(verdict, "case-sensitive CODEOWNERS")
 
     def test_unchanged_copy_source_does_not_make_r1_destination_code_owned(self) -> None:
-        copied = change("C", "profiles/built-in/p.json", "docs/x.json")
+        copied = change("C", "profiles/ic-files/p.json", "docs/x.json")
         text = description(risk="R3", roles=["firmware-owner"])
         verdict = check.evaluate(inputs([copied], text, (review(),)))
         self.assert_fails(verdict, "no code-owned path")
 
     def test_rename_from_owned_path_to_r1_path_needs_owner_approval_or_split(self) -> None:
-        moved = change("R", "profiles/built-in/p.json", "docs/x.json")
+        moved = change("R", "profiles/ic-files/p.json", "docs/x.json")
         text = description(risk="R3", roles=["firmware-owner"])
         verdict = check.evaluate(inputs([moved], text, (review(),)))
         self.assert_fails(verdict, "owner approval or split the rename into deletion and addition")
 
     def test_owned_to_r1_rename_fails_even_with_another_owned_change(self) -> None:
-        moved = change("R", "profiles/built-in/p.json", "docs/x.json")
+        moved = change("R", "profiles/ic-files/p.json", "docs/x.json")
         text = description(risk="R3", roles=["firmware-owner"])
         verdict = check.evaluate(inputs([moved, FIRMWARE], text, (review(),)))
         self.assert_fails(verdict, "owner approval or split the rename into deletion and addition")
@@ -313,7 +322,7 @@ class EvaluationTests(unittest.TestCase):
         verdict = check.evaluate(
             inputs([change("M", "scripts/verify.py")], description(risk="R1"), (review(),))
         )
-        self.assert_fails(verdict, "the declared risk R1 is below the floor R3")
+        self.assert_fails(verdict, "the declared risk R1 is below the floor R2")
 
     def test_unclassified_path_without_governance_role_and_classification_fails(self) -> None:
         verdict = check.evaluate(
@@ -352,23 +361,23 @@ class EvaluationTests(unittest.TestCase):
         text = description(risk="R3", roles=["release-owner"])
         verdict = check.evaluate(inputs([WORKFLOW, FIRMWARE], text, (review(),)))
         self.assert_fails(
-            verdict, "required roles are not declared: ['firmware-owner', 'governance-owner']"
+            verdict, "required roles are not declared: ['firmware-owner']"
         )
 
     def test_rename_from_code_into_firmware_path_needs_the_firmware_role(self) -> None:
-        moved = change("R", "src/NvtFwCombiner.Cli/Range.cs", "src/NvtFwCombiner.Domain/Range.cs")
+        moved = change("R", "src/NvtFwCombiner.Cli/Range.cs", "profiles/ic-files/example/ranges.json")
         verdict = check.evaluate(inputs([moved], description(risk="R3"), (review(),)))
         self.assert_fails(verdict, "required roles are not declared: ['firmware-owner']")
 
     def test_deletion_of_a_firmware_file_needs_the_firmware_role(self) -> None:
-        deleted = change("D", "profiles/built-in/example/profile.json")
+        deleted = change("D", "profiles/ic-files/example/profile.json")
         verdict = check.evaluate(inputs([deleted], description(risk="R3"), (review(),)))
         self.assert_fails(verdict, "required roles are not declared: ['firmware-owner']")
 
     def test_head_policy_lowering_its_own_paths_keeps_the_base_requirement(self) -> None:
         def lower(policy: dict[str, Any]) -> None:
-            entry(policy, "firmware")["floor"] = "R1"
-            entry(policy, "firmware")["roles"] = []
+            entry(policy, "output-byte-data")["floor"] = "R1"
+            entry(policy, "output-byte-data")["roles"] = []
 
         verdict = check.evaluate(
             inputs(
@@ -488,6 +497,152 @@ class EvaluationTests(unittest.TestCase):
             with self.subTest(principal=principal):
                 verdict = check.evaluate(inputs([CODE], description(), (review(principal),)))
                 self.assert_fails(verdict, "no listed reviewer posted a record")
+
+    def test_current_rejection_blocks_an_earlier_acceptance(self) -> None:
+        rejected = review(number=2, body=record_body(verdict="reject"))
+        for principal in (BOT, OWNER):
+            with self.subTest(principal=principal):
+                accepted = review(principal, commit=OLDER, body=record_body(head=OLDER))
+                verdict = check.evaluate(
+                    inputs([CODE], description(), (accepted, rejected), carried_heads=(OLDER,))
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
+    def test_rejection_on_a_carried_head_blocks_older_acceptances(self) -> None:
+        oldest = "c" * 40
+        rejected = review(number=2, commit=OLDER, body=record_body(head=OLDER, verdict="reject"))
+        accepted = review(OWNER, number=3, commit=oldest, body=record_body(head=oldest))
+        verdict = check.evaluate(
+            inputs([CODE], description(), (rejected, accepted), carried_heads=(OLDER, oldest))
+        )
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_later_record_on_a_newer_head_does_not_clear_a_rejection(self) -> None:
+        middle, oldest = "c" * 40, "d" * 40
+        rejected = review(number=2, commit=middle, body=record_body(head=middle, verdict="reject"))
+        accepted = review(OWNER, number=3, commit=oldest, body=record_body(head=oldest))
+        for body in (
+            record_body(state="incomplete"),
+            record_body(openP0P1=1),
+            record_body(head=middle, verdict="reject"),
+        ):
+            with self.subTest(body=body):
+                later = review(number=4, body=body, at="2026-09-27T11:00:00Z")
+                verdict = check.evaluate(
+                    inputs(
+                        [CODE],
+                        description(),
+                        (rejected, accepted, later),
+                        carried_heads=(OLDER, middle, oldest),
+                    )
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
+    def test_acceptance_newer_than_a_rejection_still_carries(self) -> None:
+        oldest = "c" * 40
+        accepted = review(OWNER, number=2, commit=OLDER, body=record_body(head=OLDER))
+        rejected = review(number=3, commit=oldest, body=record_body(head=oldest, verdict="reject"))
+        verdict = check.evaluate(
+            inputs([CODE], description(), (accepted, rejected), carried_heads=(OLDER, oldest))
+        )
+        self.assert_passes(verdict)
+        self.assertIn(OLDER, verdict.valid_records[0])
+
+    def test_rejection_in_any_review_state_blocks_carrying(self) -> None:
+        for state in ("CHANGES_REQUESTED", "APPROVED"):
+            with self.subTest(state=state):
+                rejected = review(number=2, state=state, body=record_body(verdict="reject"))
+                accepted = review(OWNER, commit=OLDER, body=record_body(head=OLDER))
+                verdict = check.evaluate(
+                    inputs([CODE], description(), (accepted, rejected), carried_heads=(OLDER,))
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
+
+    def test_each_reviewer_uses_the_latest_record_on_the_nearest_head(self) -> None:
+        oldest = "c" * 40
+        reviews = (
+            review(number=2, commit=OLDER, body=record_body(head=OLDER)),
+            review(number=3, commit=OLDER, body=record_body(head=OLDER), at="2026-09-27T10:30:00Z"),
+            review(OWNER, number=4, commit=oldest, body=record_body(head=oldest)),
+            review(
+                number=5, commit=oldest, body=record_body(head=oldest), at="2026-09-27T11:00:00Z"
+            ),
+        )
+        verdict = check.evaluate(
+            inputs([CODE], description(), reviews, carried_heads=(OLDER, oldest))
+        )
+        self.assert_passes(verdict)
+        self.assertEqual(len(verdict.valid_records), 2)
+        bot = next(note for note in verdict.valid_records if "review 3" in note)
+        owner = next(note for note in verdict.valid_records if OWNER[0] in note)
+        self.assertIn(OLDER, bot)
+        self.assertIn(oldest, owner)
+        self.assertNotIn("review 5", " ".join(verdict.valid_records))
+
+    def test_any_record_that_does_not_count_blocks_older_acceptances(self) -> None:
+        oldest = "c" * 40
+        accepted = review(OWNER, number=2, commit=oldest, body=record_body(head=oldest))
+        cases = {
+            "rejection then incomplete on the same head": (
+                review(number=3, commit=OLDER, body=record_body(head=OLDER, verdict="reject")),
+                review(
+                    number=4,
+                    commit=OLDER,
+                    body=record_body(head=OLDER, state="incomplete"),
+                    at="2026-09-27T11:00:00Z",
+                ),
+            ),
+            "rejection then acceptance on the same head": (
+                review(number=3, commit=OLDER, body=record_body(head=OLDER, verdict="reject")),
+                review(
+                    number=4,
+                    commit=OLDER,
+                    body=record_body(head=OLDER),
+                    at="2026-09-27T11:00:00Z",
+                ),
+            ),
+            "malformed record": (
+                review(number=3, commit=OLDER, body=record_body(head=OLDER, openP0P1="1")),
+            ),
+            "acceptance with an open P1 on the current head": (
+                review(number=3, body=record_body(openP0P1=1)),
+            ),
+        }
+        for name, others in cases.items():
+            with self.subTest(name):
+                verdict = check.evaluate(
+                    inputs(
+                        [CODE],
+                        description(),
+                        (accepted, *others),
+                        carried_heads=(OLDER, oldest),
+                    )
+                )
+                self.assertNotIn(oldest, " ".join(verdict.valid_records))
+
+    def test_acceptance_on_a_head_with_a_rejection_still_carries(self) -> None:
+        rejected = review(number=2, commit=OLDER, body=record_body(head=OLDER, verdict="reject"))
+        accepted = review(OWNER, number=3, commit=OLDER, body=record_body(head=OLDER))
+        verdict = check.evaluate(
+            inputs([CODE], description(), (rejected, accepted), carried_heads=(OLDER,))
+        )
+        self.assert_passes(verdict)
+        self.assertEqual(len(verdict.valid_records), 1)
+        self.assertIn(OWNER[0], verdict.valid_records[0])
+
+    def test_carried_record_must_match_its_head_and_runtime_mode(self) -> None:
+        for body in (record_body(), record_body(head=OLDER, mode="same-runtime-fresh-session")):
+            with self.subTest(body=body):
+                stale = review(commit=OLDER, body=body)
+                verdict = check.evaluate(
+                    inputs([CODE], description(), (stale,), carried_heads=(OLDER,))
+                )
+                self.assertFalse(verdict.passed)
+                self.assertFalse(verdict.valid_records)
 
     def test_record_with_open_p0_p1_fails(self) -> None:
         verdict = check.evaluate(
@@ -646,10 +801,11 @@ def repo_url(path: str) -> str:
     return f"{API}/repos/{REPOSITORY}/{path}"
 
 
-class GitHubAdapterTests(unittest.TestCase):
-    def api(self, routes: dict[str, Any]) -> Any:
-        return check.GitHubApi(REPOSITORY, token="t", api_url=API, transport=FakeTransport(routes))
+def fake_api(routes: dict[str, Any]) -> Any:
+    return check.GitHubApi(REPOSITORY, token="t", api_url=API, transport=FakeTransport(routes))
 
+
+class GitHubAdapterTests(unittest.TestCase):
     def test_reads_every_review_page(self) -> None:
         first = [api_review(number) for number in range(1, 101)]
         routes = {
@@ -658,7 +814,7 @@ class GitHubAdapterTests(unittest.TestCase):
             ),
             repo_url("pulls/7/reviews?per_page=100&page=2"): Response.ok([api_review(101)]),
         }
-        self.assertEqual([item.id for item in self.api(routes).reviews(7)], list(range(1, 102)))
+        self.assertEqual([item.id for item in fake_api(routes).reviews(7)], list(range(1, 102)))
 
     def test_incomplete_page_before_the_last_fails(self) -> None:
         routes = {
@@ -667,7 +823,7 @@ class GitHubAdapterTests(unittest.TestCase):
             ),
         }
         with self.assertRaisesRegex(check.AuthorityError, "incomplete page"):
-            self.api(routes).reviews(7)
+            fake_api(routes).reviews(7)
 
     def test_pagination_that_leaves_the_api_fails(self) -> None:
         first = [api_review(number) for number in range(1, 101)]
@@ -677,7 +833,7 @@ class GitHubAdapterTests(unittest.TestCase):
             )
         }
         with self.assertRaisesRegex(check.AuthorityError, "pagination left"):
-            self.api(routes).reviews(7)
+            fake_api(routes).reviews(7)
 
     def test_api_error_rate_limit_and_malformed_responses_fail(self) -> None:
         url = repo_url("pulls/7")
@@ -694,7 +850,7 @@ class GitHubAdapterTests(unittest.TestCase):
         for fragment, response in cases.items():
             with self.subTest(fragment=fragment):
                 with self.assertRaisesRegex(check.AuthorityError, fragment.strip()):
-                    self.api({url: response}).pull_request(7)
+                    fake_api({url: response}).pull_request(7)
 
     def test_transport_timeout_fails(self) -> None:
         opener = mock.Mock()
@@ -706,9 +862,9 @@ class GitHubAdapterTests(unittest.TestCase):
     def test_branch_head_must_name_a_commit(self) -> None:
         url = repo_url("git/ref/heads/1.1.x")
         good = {"ref": "refs/heads/1.1.x", "object": {"type": "commit", "sha": OLDER}}
-        self.assertEqual(self.api({url: Response.ok(good)}).branch_head("1.1.x"), OLDER)
+        self.assertEqual(fake_api({url: Response.ok(good)}).branch_head("1.1.x"), OLDER)
         with self.assertRaisesRegex(check.AuthorityError, "does not name a commit"):
-            self.api(
+            fake_api(
                 {url: Response.ok({**good, "object": {"type": "tag", "sha": OLDER}})}
             ).branch_head("1.1.x")
 
@@ -734,7 +890,7 @@ class GitRunTests(unittest.TestCase):
         self.write(check.POLICY_PATH, POLICY)
         self.write(check.SCHEMA_PATH, SCHEMA)
         self.write("src/NvtFwCombiner.Cli/Range.cs", b"class Range {}\n")
-        self.write("profiles/built-in/p.json", PROFILE)
+        self.write("profiles/ic-files/p.json", PROFILE)
         self.base = self.commit("base")
         self.git("checkout", "-q", "-b", "feature/x")
 
@@ -789,18 +945,128 @@ class GitRunTests(unittest.TestCase):
         value.update(commit_id=head, body=record_body(head=head))
         return [value]
 
+    def commit_feature(self) -> str:
+        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Other {}\n")
+        return self.commit("code")
+
+    def merge_update(self, name: str, *, hand_edit: bool = False) -> str:
+        self.git("checkout", "-q", "1.1.x")
+        self.write(f"src/NvtFwCombiner.Cli/{name}.cs", f"class {name} {{}}\n".encode())
+        self.base = self.commit(name)
+        self.git("checkout", "-q", "feature/x")
+        self.git("merge", "--no-commit", self.base)
+        if hand_edit:
+            self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Edited {}\n")
+        return self.commit("merge update")
+
+    def evaluate_review(self, head: str, reviewed: str) -> Any:
+        routes = self.routes(head, description(), self.reviewed(reviewed))
+        inputs = check.collect(check.Git(self.repo), fake_api(routes), check.RunContext(7))
+        return check.evaluate(inputs)
+
+    def test_clean_base_merge_returns_its_first_parent(self) -> None:
+        first = self.commit_feature()
+        head = self.merge_update("Update")
+        self.assertEqual(check.Git(self.repo).clean_base_merge_parent(head, self.base), first)
+
+    def test_review_carries_across_one_clean_base_merge(self) -> None:
+        reviewed = self.commit_feature()
+        head = self.merge_update("Update")
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertTrue(verdict.passed, verdict.errors)
+        self.assertIn(reviewed, verdict.valid_records[0])
+        self.assertIn("1 merge", verdict.valid_records[0])
+        summary = check.render_summary(check.RunContext(7, head=head), verdict, verdict.errors)
+        self.assertIn(verdict.valid_records[0], summary)
+
+    def test_review_carries_across_two_clean_base_merges(self) -> None:
+        reviewed = self.commit_feature()
+        self.merge_update("First")
+        head = self.merge_update("Second")
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertTrue(verdict.passed, verdict.errors)
+        self.assertIn(reviewed, verdict.valid_records[0])
+        self.assertIn("2 merges", verdict.valid_records[0])
+
+    def test_non_merge_commit_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Revised {}\n")
+        head = self.commit("revise feature")
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_hand_edited_merge_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        head = self.merge_update("Update", hand_edit=True)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_merge_from_outside_the_live_base_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        live_base = self.base
+        head = self.merge_update("Unrelated")
+        self.base = live_base
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_octopus_merge_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        self.merge_update("Update")
+        earlier_base = self.git("rev-parse", f"{self.base}~1")
+        tree = self.git("merge-tree", "--write-tree", reviewed, self.base)
+        head = self.git(
+            "commit-tree", tree, "-p", reviewed, "-p", self.base, "-p", earlier_base, "-m", "octopus"
+        )
+        self.git("reset", "-q", "--hard", head)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_conflicting_merge_stops_review_carry(self) -> None:
+        reviewed = self.commit_feature()
+        self.git("checkout", "-q", "1.1.x")
+        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class BaseOther {}\n")
+        self.base = self.commit("base edits the same file")
+        self.git("checkout", "-q", "feature/x")
+        # Commit the tree that merge-tree writes, conflict markers included, so only its
+        # non-zero exit can stop the carry.
+        conflicted = subprocess.run(
+            ["git", "merge-tree", "--write-tree", reviewed, self.base],
+            cwd=self.repo,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(conflicted.returncode, 1)
+        tree = conflicted.stdout.splitlines()[0]
+        head = self.git("commit-tree", tree, "-p", reviewed, "-p", self.base, "-m", "conflicted")
+        self.git("reset", "-q", "--hard", head)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
+    def test_review_carries_across_at_most_twenty_base_merges(self) -> None:
+        reviewed = self.commit_feature()
+        merges = [self.merge_update(f"Update{index}") for index in range(21)]
+        head = merges[-1]
+        self.assertTrue(self.evaluate_review(head, merges[0]).passed)
+        verdict = self.evaluate_review(head, reviewed)
+        self.assertFalse(verdict.passed)
+        self.assertFalse(verdict.valid_records)
+
     def test_rename_into_and_deletion_of_firmware_paths_are_both_checked(self) -> None:
-        (self.repo / "src/NvtFwCombiner.Domain").mkdir(parents=True)
-        self.git("mv", "src/NvtFwCombiner.Cli/Range.cs", "src/NvtFwCombiner.Domain/Range.cs")
-        self.git("rm", "-q", "profiles/built-in/p.json")
+        self.git("mv", "src/NvtFwCombiner.Cli/Range.cs", "profiles/ranges.json")
+        self.git("rm", "-q", "profiles/ic-files/p.json")
         head = self.commit("move")
         changes = check.Git(self.repo).changes(self.base, head)
         paths = {path for item in changes for path in item.paths}
         self.assertTrue(
             {
                 "src/NvtFwCombiner.Cli/Range.cs",
-                "src/NvtFwCombiner.Domain/Range.cs",
-                "profiles/built-in/p.json",
+                "profiles/ranges.json",
+                "profiles/ic-files/p.json",
             }
             <= paths
         )
@@ -811,8 +1077,7 @@ class GitRunTests(unittest.TestCase):
         self.assertIn("required roles are not declared: ['firmware-owner']", summary)
 
     def test_passing_run_records_the_authority_blob_ids(self) -> None:
-        self.write("src/NvtFwCombiner.Cli/Other.cs", b"class Other {}\n")
-        head = self.commit("code")
+        head = self.commit_feature()
         code, summary = self.run_main(self.routes(head, description(), self.reviewed(head)))
         self.assertEqual(code, 0, summary)
         blob = self.git("rev-parse", f"{head}:{check.POLICY_PATH}")
@@ -842,13 +1107,13 @@ class GitRunTests(unittest.TestCase):
         head = self.commit("copy")
         changes = check.Git(self.repo).changes(self.base, head)
         self.assertIn(
-            ("profiles/built-in/p.json", "src/NvtFwCombiner.Cli/regions.json"),
+            ("profiles/ic-files/p.json", "src/NvtFwCombiner.Cli/regions.json"),
             [item.paths for item in changes if item.status == "C"],
         )
         code, summary = self.run_main(self.routes(head, description(), self.reviewed(head)))
         self.assertEqual(code, 1)
         self.assertIn("required roles are not declared: ['firmware-owner']", summary)
-        self.assertIn("paths: profiles/built-in/p.json", summary)
+        self.assertIn("paths: profiles/ic-files/p.json", summary)
 
     def test_changed_submodule_commit_is_reported_whatever_the_submodule_settings(self) -> None:
         # A head that sets "ignore = all" in .gitmodules, or a runner with
@@ -874,7 +1139,7 @@ class GitRunTests(unittest.TestCase):
     def test_added_and_removed_submodules_are_reported_under_an_ignoring_configuration(self) -> None:
         # The configuration alone hides them too, with no "ignore" entry in .gitmodules.
         self.git("config", "diff.ignoreSubmodules", "all")
-        removed, added = "third-party/removed", "profiles/built-in/added"
+        removed, added = "third-party/removed", "profiles/ic-files/added"
         self.git("update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},{removed}")
         self.git("commit", "-q", "-m", "submodule")
         base = self.git("rev-parse", "HEAD")

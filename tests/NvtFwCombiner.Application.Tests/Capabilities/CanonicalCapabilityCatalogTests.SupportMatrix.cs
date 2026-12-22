@@ -1,8 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 public sealed partial class CanonicalCapabilityCatalogTests
@@ -37,7 +35,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
         Assert.Empty(result.ReloadIssues);
         CanonicalSupportMatrixSnapshot matrix = Assert.IsType<CanonicalSupportMatrixSnapshot>(result.Matrix);
         Assert.Equal("2.0.0", matrix.CatalogVersion);
-        GoldenAssert.AssertHashEqualsGolden(new string('b', 64), matrix.SourceSha256, "SHA-256");
+        Assert.Equal(new string('b', 64), matrix.SourceSha256);
         Assert.Equal(reload.Snapshot!.ResolutionToken, matrix.ResolutionToken);
         Assert.Equal(2, matrix.Rows.Count);
 
@@ -76,7 +74,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
             CapabilityWorkflowReadinessProjector.Project(
                 matrix,
                 "NT51950",
-                "general-replace",
+                "ctrlram-replace",
                 authoringExposed: true,
                 "Unsupported.",
                 "Review.");
@@ -89,7 +87,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
             CapabilityWorkflowReadinessProjector.Project(
                 matrix: null,
                 "NT51950",
-                "general-replace",
+                "ctrlram-replace",
                 authoringExposed: false,
                 "Unsupported.",
                 "Review.");

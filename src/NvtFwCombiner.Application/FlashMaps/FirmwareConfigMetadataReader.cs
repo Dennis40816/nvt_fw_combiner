@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 
@@ -7,9 +8,38 @@ namespace NvtFwCombiner.Application.FlashMaps;
 /// <summary>Extracts stable display facts from the FWConfig structure embedded in a flash image.</summary>
 public static class FirmwareConfigMetadataReader
 {
-    private const int NvtBackupMarkerLength = 4;
-    private const int NvtBackupTerminalOffset = NvtBackupMarkerLength - 1;
-    private const int NvtBackupStartDistanceBeforeTerminal = 0xFFF;
+    /// <summary>Stable nonblocking diagnostic for read evidence found away from the declared flag.</summary>
+    public const string FallbackNoticeCode = "firmware-config.end-flag-fallback";
+
+    /// <summary>A read fallback cannot relocate any declared Backup-derived write.</summary>
+    public const string FallbackWriteRefusalCode = FirmwareNvtEndFlag.FallbackWriteRefusalCode;
+
+    /// <summary>Reports one bank-local fallback observation; a declared hit emits no notice.</summary>
+    public static CompositionIssue? CreateFallbackNotice(FirmwareConfigMetadata metadata, string bank)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(bank);
+        return metadata.UsesNvtEndFlagFallback
+            ? CreateFallbackNoticeAt(checked(metadata.StructureStart - FirmwareNvtEndFlag.BackupStartOffsetFromMarker), bank)
+            : null;
+    }
+
+    internal static CompositionIssue CreateFallbackNoticeAt(long markerStart, string bank)
+    {
+        return new CompositionIssue(FallbackNoticeCode,
+            $"{bank}: NVT end flag found by TP-area fallback at 0x{markerStart:X} (artifact-local coordinates).",
+            bank, CompositionIssueSeverity.Warning);
+    }
+
+    /// <summary>Preserves declared write authority when metadata is read through a fallback.</summary>
+    public static CompositionIssue? CreateFallbackWriteRefusal(FirmwareConfigMetadata metadata, string operationId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operationId);
+        return metadata.UsesNvtEndFlagFallback
+            ? new CompositionIssue(FallbackWriteRefusalCode,
+                "A fallback NVT end flag supplies read evidence only; Backup-derived writes require an authorized layout and processor declaration.",
+                operationId)
+            : null;
+    }
 
     /// <summary>
     /// Reads FWConfig facts from an absolute address for evidence and inspection only.
@@ -21,6 +51,12 @@ public static class FirmwareConfigMetadataReader
         long structureStart,
         out FirmwareConfigMetadata metadata)
     {
+        return TryDecode(image, structureStart, null, out metadata);
+    }
+
+    private static bool TryDecode(ReadOnlySpan<byte> image, long structureStart,
+        FirmwareConfigGeneralParametersFacts? facts, out FirmwareConfigMetadata metadata)
+    {
         metadata = default;
         if (structureStart < 0 ||
             structureStart > int.MaxValue ||
@@ -30,13 +66,8 @@ public static class FirmwareConfigMetadataReader
         }
 
         int start = (int)structureStart;
-        byte firmwareVersion = image[start + FirmwareConfigLayout.FirmwareVersionOffset];
-        byte firmwareVersionBar = image[start + FirmwareConfigLayout.FirmwareVersionBarOffset];
-        byte commonFwMajorVersion = image[start + FirmwareConfigLayout.CommonFwMajorVersionOffset];
-        byte commonFwMinorVersion = image[start + FirmwareConfigLayout.CommonFwMinorVersionOffset];
-        byte commonFwAdditionalVersion = image[start + FirmwareConfigLayout.CommonFwAdditionalVersionOffset];
-        ushort projectId = BinaryPrimitives.ReadUInt16LittleEndian(
-            image[(start + FirmwareConfigLayout.ProjectIdOffset)..]);
+        byte firmwareVersion = facts?.TpFirmwareVersion ?? image[start + FirmwareConfigLayout.FirmwareVersionOffset];
+        byte firmwareVersionBar = facts?.TpFirmwareVersionComplement ?? image[start + FirmwareConfigLayout.FirmwareVersionBarOffset];
         FirmwareConfigHardwareMetadata hardware = new(
             image[start + FirmwareConfigLayout.FreeRunModeOffset],
             image[start + FirmwareConfigLayout.SyncTypeOffset],
@@ -60,13 +91,13 @@ public static class FirmwareConfigMetadataReader
             structureStart,
             firmwareVersion,
             firmwareVersionBar,
-            unchecked((byte)~firmwareVersion) == firmwareVersionBar,
-            image[start + FirmwareConfigLayout.FirmwareSubVersionOffset],
-            image[start + FirmwareConfigLayout.ChipNumberOffset],
-            commonFwMajorVersion,
-            commonFwMinorVersion,
-            commonFwAdditionalVersion,
-            projectId,
+            facts?.IsTpFirmwareVersionComplementValid ?? (unchecked((byte)~firmwareVersion) == firmwareVersionBar),
+            facts?.TpFirmwareSubVersion ?? image[start + FirmwareConfigLayout.FirmwareSubVersionOffset],
+            facts?.ObservedIcCount ?? image[start + FirmwareConfigLayout.ChipNumberOffset],
+            facts?.CommonFirmwareMajorVersion ?? image[start + FirmwareConfigLayout.CommonFwMajorVersionOffset],
+            facts?.CommonFirmwareMinorVersion ?? image[start + FirmwareConfigLayout.CommonFwMinorVersionOffset],
+            facts?.CommonFirmwareAdditionalVersion ?? image[start + FirmwareConfigLayout.CommonFwAdditionalVersionOffset],
+            facts?.Pid ?? BinaryPrimitives.ReadUInt16LittleEndian(image[(start + FirmwareConfigLayout.ProjectIdOffset)..]),
             hardware);
         return true;
     }
@@ -92,15 +123,14 @@ public static class FirmwareConfigMetadataReader
         out FirmwareConfigMetadata metadata,
         out int markerCount)
     {
-        return TryReadBackupWithin(image, 0, image.Length, out metadata, out markerCount);
+        long? marker = FirmwareNvtEndFlag.LocateCompatibility(image, out markerCount);
+        return TryReadLocated(image, marker, false, null, out metadata);
     }
 
     /// <summary>
-    /// NVT-END-FLAG-1113-01 (ADR 0076): reads the canonical FWConfig Backup of a layout through its resolved end-flag
-    /// declaration, in the image's own coordinates (a Base, a TP input or one bank). Declared: only the marker at the
-    /// end flag counts, so <paramref name="markerCount"/> is 0 or 1 and markers elsewhere are neither counted nor
-    /// rejected. Migration-inventory layout without a declaration: the existing compatibility read. Failed
-    /// resolution: unreadable, never a whole-image search.
+    /// Reads the canonical Backup through the shared Domain locator. The declared position wins unchanged;
+    /// a missing marker falls back only inside a declared TP area, with unique-marker and Backup validity checks.
+    /// Migration-inventory layouts retain their compatibility read; unresolved declarations remain unreadable.
     /// </summary>
     public static bool TryReadBackup(
         ReadOnlySpan<byte> image,
@@ -108,64 +138,61 @@ public static class FirmwareConfigMetadataReader
         out FirmwareConfigMetadata metadata,
         out int markerCount)
     {
-        ArgumentNullException.ThrowIfNull(resolution);
-        if (!resolution.Succeeded)
-        {
-            metadata = default;
-            markerCount = 0;
-            return false;
-        }
-
-        if (resolution.EndFlag is not { } declaredEndFlag)
-        {
-            return TryReadBackupWithin(image, 0, image.Length, out metadata, out markerCount);
-        }
-
-        ByteRange position = declaredEndFlag.Position.Range;
-        if (position.EndExclusive > image.Length)
-        {
-            metadata = default;
-            markerCount = 0;
-            return false;
-        }
-
-        return TryReadBackupWithin(image, checked((int)position.Start), checked((int)position.EndExclusive),
-            out metadata, out markerCount);
+        long? marker = FirmwareNvtEndFlag.Locate(image, resolution, out markerCount, out bool usedFallback);
+        return TryReadLocated(image, marker, usedFallback, null, out metadata);
     }
 
-    private static bool TryReadBackupWithin(
-        ReadOnlySpan<byte> image,
-        int searchStart,
-        int searchEndExclusive,
-        out FirmwareConfigMetadata metadata,
-        out int markerCount)
+    /// <summary>
+    /// Reads the Backup and declared general parameters from the same capture. Only the same NVT declaration
+    /// can supply the Backup location. A different search policy must independently select the same start.
+    /// </summary>
+    public static bool TryReadBackup(ReadOnlyMemory<byte> image, FirmwareNvtEndFlagResolution resolution,
+        ResolvedMetadataPlan? plan, out FirmwareConfigMetadata metadata, out int markerCount,
+        out FirmwareConfigGeneralParametersFacts? facts, MetadataInspectionSnapshot? inspection = null)
     {
-        metadata = default;
-        int? markerStart = null;
-        markerCount = 0;
-        for (int offset = searchStart; offset <= searchEndExclusive - NvtBackupMarkerLength; offset++)
+        ArgumentNullException.ThrowIfNull(resolution);
+        if (plan is null || image.IsEmpty || !resolution.Succeeded)
         {
-            if (image[offset] != 0x00 ||
-                image[offset + 1] != (byte)'N' ||
-                image[offset + 2] != (byte)'V' ||
-                image[offset + 3] != (byte)'T')
-            {
-                continue;
-            }
-
-            markerCount++;
-            markerStart ??= offset;
+            facts = null;
+            return TryReadBackup(image.Span, resolution, out metadata, out markerCount);
         }
 
-        if (markerCount != 1 || markerStart is not { } start)
+        FirmwareConfigGeneralParametersFacts? declared = FirmwareConfigGeneralParametersProjector.ReadFacts(
+            plan, image, null, out _, out FirmwareResolvedMetadataStructure? resolved, inspection);
+        FirmwareMetadataLocatorOutcome? location = resolved?.LocatorOutcome;
+        long? marker;
+        bool usedFallback;
+        if (location?.EndFlag is { } flag && flag == resolution.EndFlag)
+        {
+            marker = location.SelectedMarkerStart;
+            markerCount = location.MarkerMatchCount!.Value;
+            usedFallback = location.UsesNvtEndFlagFallback;
+        }
+        else
+        {
+            marker = FirmwareNvtEndFlag.Locate(image.Span, resolution, out markerCount, out usedFallback);
+        }
+        if (marker is not { } found ||
+            location?.ResolvedRange.Range.Start != checked(found + FirmwareNvtEndFlag.BackupStartOffsetFromMarker))
+        {
+            declared = null;
+        }
+        bool readable = TryReadLocated(image.Span, marker, usedFallback, declared, out metadata);
+        facts = readable ? declared : null;
+        return readable;
+    }
+
+    private static bool TryReadLocated(ReadOnlySpan<byte> image, long? marker, bool usedFallback,
+        FirmwareConfigGeneralParametersFacts? facts, out FirmwareConfigMetadata metadata)
+    {
+        metadata = default;
+        if (marker is not { } found ||
+            !TryDecode(image, checked(found + FirmwareNvtEndFlag.BackupStartOffsetFromMarker), facts, out metadata))
         {
             return false;
         }
-
-        long backupStart = start + NvtBackupTerminalOffset - NvtBackupStartDistanceBeforeTerminal;
-        return backupStart >= 0 &&
-            backupStart + FirmwareConfigLayout.RequiredLength <= image.Length &&
-            TryReadAtAbsoluteAddress(image, backupStart, out metadata);
+        metadata = metadata with { UsesNvtEndFlagFallback = usedFallback };
+        return true;
     }
 
     private static FirmwareConfigGipTable ReadGipTable(ReadOnlySpan<byte> image, int start)
@@ -192,6 +219,9 @@ public readonly record struct FirmwareConfigMetadata(
     ushort ProjectId,
     FirmwareConfigHardwareMetadata Hardware)
 {
+    /// <summary>Read evidence came from a moved flag; it cannot authorize a Backup-derived write.</summary>
+    public bool UsesNvtEndFlagFallback { get; init; }
+
     /// <summary>Common FW semantic version bytes.</summary>
     public string CommonFwVersion =>
         FormattableString.Invariant(

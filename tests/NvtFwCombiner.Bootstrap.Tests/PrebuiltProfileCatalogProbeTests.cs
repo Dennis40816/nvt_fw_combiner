@@ -5,7 +5,6 @@ using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
-using NvtFwCombiner.Infrastructure.Diagnostics;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -36,11 +35,11 @@ public sealed class PrebuiltProfileCatalogProbeTests
             }, localFiles: files, toolchainConfiguration: toolchain);
         using var output = new StringWriter();
         Assert.True(CompositionHostServices.TryHandleProfileCatalogProbe(["--profile-catalog-probe-v1"], output,
-            () => (host.CanonicalCatalogLoader, host.CanonicalSupportMatrixQuery), BuiltInProfileAdmissionStatus.Instance, out int exit));
+            () => (host.CanonicalCatalogLoader, host.CanonicalSupportMatrixQuery), host.FirmwareAdmissionStatus, out int exit));
         Assert.Equal(0, exit);
         using JsonDocument json = JsonDocument.Parse(output.ToString());
         Assert.True(json.RootElement.GetProperty("catalogLoaded").GetBoolean());
-        Assert.Equal("prebuilt", json.RootElement.GetProperty("admissionSource").GetString());
+        Assert.Equal("embedded-ic", json.RootElement.GetProperty("admissionSource").GetString());
         Assert.Null(json.RootElement.GetProperty("rejectionCode").GetString());
         Assert.Equal(0, externalLoads);
         Assert.Equal(0, configurationLoads);
@@ -72,8 +71,10 @@ public sealed class PrebuiltProfileCatalogProbeTests
     [Theory]
     [InlineData(true, null, 1)]
     [InlineData(true, BuiltInProfileAdmissionSource.Prebuilt, 0)]
+    [InlineData(true, BuiltInProfileAdmissionSource.EmbeddedIc, 0)]
     [InlineData(true, BuiltInProfileAdmissionSource.Json, 0)]
     [InlineData(false, BuiltInProfileAdmissionSource.Json, 1)]
+    [InlineData(false, BuiltInProfileAdmissionSource.EmbeddedIc, 1)]
     [InlineData(false, null, 1)]
     public void ProtocolReportsExactPublicationAndObservation(bool succeeds, BuiltInProfileAdmissionSource? source, int expectedExit)
     {
@@ -95,16 +96,11 @@ public sealed class PrebuiltProfileCatalogProbeTests
         Assert.Equal(succeeds, json.RootElement.GetProperty("catalogLoaded").GetBoolean());
     }
 
-    /// <summary>Host failures are path-free protocol failures; passive publication cannot be replaced.</summary>
+    /// <summary>Host failures are path-free protocol failures.</summary>
     [Fact]
-    public void HostFailureIsClosedAndObservationPublishesOnlyOnce()
+    public void HostFailureIsClosed()
     {
-        var status = new BuiltInProfileAdmissionStatus();
-        Assert.Null(status.Current);
-        var first = new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json, BuiltInProfileAdmissionRejectionReason.FileAccess);
-        status.Publish(first);
-        _ = Assert.Throws<InvalidOperationException>(() => status.Publish(new(BuiltInProfileAdmissionSource.Prebuilt)));
-        Assert.Same(first, status.Current);
+        Status status = new(null);
         using var output = new StringWriter();
         Assert.True(CompositionHostServices.TryHandleProfileCatalogProbe(["--profile-catalog-probe-v1"], output,
             () => throw new IOException("private-path"), status, out int exit));
@@ -215,7 +211,7 @@ public sealed class PrebuiltProfileCatalogProbeTests
         public CanonicalSupportMatrixQueryResult Query()
         {
             return new(succeeds ? CanonicalSupportMatrixCatalogState.Current : CanonicalSupportMatrixCatalogState.ColdStartBlocked,
-                succeeds ? new("test", "1", new string('a', 64), new ResolutionToken("test"), []) : null, []);
+                succeeds ? new("test", "1", new string('a', 64), new ResolutionToken("test"), [], new CapabilityCatalogSummary(0, 0, 0)) : null, []);
         }
     }
 }

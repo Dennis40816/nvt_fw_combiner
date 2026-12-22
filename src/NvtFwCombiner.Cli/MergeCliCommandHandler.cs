@@ -1,127 +1,124 @@
+using System.Collections.Immutable;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
+using static NvtFwCombiner.Cli.CliApplication;
+
 namespace NvtFwCombiner.Cli;
 
 internal static partial class MergeCliCommandHandler
 {
-    private const int Success = 0;
-    private const int CompositionFailed = 1;
-    private const int UsageError = 64;
+    internal const string AllowGlobalScriptsOption = "--allow-global-scripts";
+    internal const string AllowScriptLengthChangeOption = "--allow-script-length-change";
+    internal const string SkipGlobalScriptOption = "--skip-global-script";
+
     internal static async Task<int> RunAsync(
         CliCompositionServices services,
+        IUserScriptRunPreparation scriptPreparation,
         string[] args,
         TextWriter output,
         TextWriter error,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(services);
-        if (args.Length == 0 || args[0] is "--help")
+        (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
+            ExperienceIds.GeneralMerge, args, ["--size", "--fill"],
+            args.FirstOrDefault() == "build" ? ["--mapping", SkipGlobalScriptOption] : ["--mapping"],
+            args.FirstOrDefault() == "build" ? [AllowGlobalScriptsOption, AllowScriptLengthChangeOption] : [],
+            output, error).ConfigureAwait(false);
+        if (options is null)
         {
-            await WriteUsageAsync(output).ConfigureAwait(false);
-            return args.Length == 0 ? UsageError : Success;
+            return exitCode;
         }
-
-        string action = args[0];
-        if (action is not ("preview" or "build"))
-        {
-            await error.WriteLineAsync($"error: unknown general-merge command '{action}'").ConfigureAwait(false);
-            return UsageError;
-        }
-
-        if (!TryParseOptions(args[1..], action == "build", error, out ParsedOptions options))
+        if (!options.RequireOption("--profile", error, out string? profileSelector, allowBlank: false))
         {
             return UsageError;
         }
 
-        if (!CliBundleOptions.TryValidateCombination(action, options.Values, error))
+        string? icId = ResolveIc(services.Capabilities.GetIcIds(), profileSelector);
+        if (icId is null)
         {
+            await error.WriteLineAsync($"error: Customized Merge profile '{profileSelector}' is not available").ConfigureAwait(false);
             return UsageError;
         }
 
-        if (!RequireOption(options, "--profile", error, out string? profileSelector))
-        {
-            return UsageError;
-        }
+        return !TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft)
+            ? UsageError
+            : await ExecuteDraftAsync(services, scriptPreparation, icId, draft, options, args[0] == "build", rulePath: null,
+                output, error, cancellationToken).ConfigureAwait(false);
+    }
 
-        if (!TryResolveIc(
-                services.Capabilities,
-                profileSelector,
-                out string? icId))
+    internal static async Task<int> ExecuteDraftAsync(
+        CliCompositionServices services, IUserScriptRunPreparation scriptPreparation, string icId,
+        GeneralMergeDraftState draft,
+        ParsedCliOptions options, bool build, string? rulePath,
+        TextWriter output, TextWriter error, CancellationToken cancellationToken)
+    {
+        UserScriptRunPreparationRequest? scripts = null;
+        if (build)
         {
-            await error.WriteLineAsync($"error: General Merge profile '{profileSelector}' is not available").ConfigureAwait(false);
-            return UsageError;
+            if (!TryReadSkippedScripts(options, error, out List<UserScriptIdentity> skipped))
+            {
+                return UsageError;
+            }
+            UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(
+                new(skippedScripts: skipped), cancellationToken).ConfigureAwait(false);
+            if (preparation is UserScriptRunPreparationResult.Refused refused)
+            {
+                await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
+                    "composition.script.preparation-required", $"Global script preparation failed: {refused.Failure}.")])
+                    .ConfigureAwait(false);
+                return CompositionFailed;
+            }
+            ImmutableArray<UserScriptSequenceStep> configuredGlobals = preparation switch
+            {
+                UserScriptRunPreparationResult.Ready r => r.Preparation.Globals,
+                UserScriptRunPreparationResult.ConfirmationRequired c => c.Preparation.Globals,
+                _ => [],
+            };
+            if (await ReportUnmatchedSkipAsync(skipped, configuredGlobals, error).ConfigureAwait(false))
+            {
+                return UsageError;
+            }
+            if (preparation is UserScriptRunPreparationResult.ConfirmationRequired confirmation)
+            {
+                if (!options.Flags.Contains(AllowGlobalScriptsOption))
+                {
+                    await CliCompositionRunSupport.PrintIssuesAsync(error,
+                        [.. confirmation.Confirmation.Confirmations.Select(item => new CompositionIssue(item.Code,
+                            $"Global script '{item.Subject}' (SHA-256 {item.Sha256}) requires {AllowGlobalScriptsOption} for this invocation."))])
+                        .ConfigureAwait(false);
+                    return CompositionFailed;
+                }
+                scripts = new(confirmation.Preparation.Revision, confirmation.Confirmation.Confirmations.Select(static item => item.Sha256!),
+                    skipped);
+            }
         }
-
-        bool usesSavedRule = options.Values.ContainsKey("--rule");
-        if (usesSavedRule && options.Values.ContainsKey("--size"))
-        {
-            await error.WriteLineAsync(
-                "error: --size cannot override a saved-rule initializer")
-                .ConfigureAwait(false);
-            return UsageError;
-        }
-
-        if (usesSavedRule && options.Values.ContainsKey("--fill"))
-        {
-            await error.WriteLineAsync(
-                "error: --fill cannot override a saved-rule initializer")
-                .ConfigureAwait(false);
-            return UsageError;
-        }
-
-        if (!TryCreateGeneralMergeDraft(
-                options,
-                services.SavedRuleAuthoring,
-                icId,
-                error,
-                out GeneralMergeDraftState? draft,
-                out GeneralSavedRuleResourcePolicy? savedRulePolicy))
-        {
-            return UsageError;
-        }
-        if (savedRulePolicy is not null)
-        {
-            draft = new GeneralMergeDraftState(
-                draft!.OutputInitializer,
-                draft.Mappings.WithSavedRuleResourcePolicy(savedRulePolicy));
-        }
-
-        bool bundleBuild = CliBundleOptions.IsEnabled(options.Values);
-        bool hasExplicitOutput = options.Values.ContainsKey("--output");
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(
-            options.Values.GetValueOrDefault("--output"),
-            GeneralMergeAuthoringUseCase.GetDefaultOutputFileName(icId));
-        string? outputPath = action == "build" && hasExplicitOutput
-            ? outputTarget.FullPath
-            : null;
+            options.Values.GetValueOrDefault("--output"), GeneralMergeAuthoringUseCase.GetDefaultOutputFileName(icId));
         List<ProtectedPathGuard.ProtectedPath> protectedPaths =
         [
             .. draft.Mappings.Rows.Select(mapping => new ProtectedPathGuard.ProtectedPath(
                 Path.GetFullPath(mapping.Source.Reference),
                 $"input mapping '{mapping.MappingId}'")),
         ];
-        if (options.Values.TryGetValue("--rule", out string? savedRulePath))
+        if (rulePath is not null)
         {
-            protectedPaths.Add(new ProtectedPathGuard.ProtectedPath(
-                Path.GetFullPath(savedRulePath),
-                "saved-rule input"));
+            protectedPaths.Add(new(ProtectedPathGuard.CombineFullPath(".", rulePath), "input Saved Rule"));
         }
 
-        if (action == "build" && !bundleBuild)
-        {
-            ProtectedPathGuard.EnsureDoesNotAlias(
-                outputTarget.FullPath,
-                "Output path",
+        bool outputIdentityVerified = build && !CliBundleOptions.IsEnabled(options.Values) &&
+            CliCompositionRunSupport.EnsureOutputDoesNotAlias(
+                outputTarget,
                 protectedPaths,
                 "--output");
-        }
 
         if (options.Values.TryGetValue("--report", out string? reportPath))
         {
             ProtectedPathGuard.EnsureDoesNotAlias(
                 reportPath,
                 "Report path",
-                action == "build" && !bundleBuild
+                outputIdentityVerified
                     ? [.. protectedPaths, new ProtectedPathGuard.ProtectedPath(outputTarget.FullPath, "built firmware output")]
                     : protectedPaths,
                 "--report");
@@ -132,60 +129,20 @@ internal static partial class MergeCliCommandHandler
             await services.GeneralAuthoring.PrepareMergeSessionAsync(
                     session,
                     icId,
-                    draft!,
+                    draft,
                     cancellationToken)
                 .ConfigureAwait(false);
         if (!prepared.Succeeded)
         {
-            await PrintPreparationIssuesAsync(prepared.Issues, error).ConfigureAwait(false);
+            await PrintFailureAsync(prepared.Issues, error).ConfigureAwait(false);
             return CompositionFailed;
         }
 
-        if (!CliBundleOptions.TryCreateIntent(
-                services.OutputNaming,
-                prepared.AcceptedSession!,
-                options.Values,
-                error,
-                out CompositionOutputBundleIntent? outputBundle))
-        {
-            return UsageError;
-        }
-
-        CompositionRunResult result;
-        try
-        {
-            result = await services.Execution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(
-                    prepared.AcceptedSession!,
-                    new Dictionary<string, string>(StringComparer.Ordinal),
-                    action == "build",
-                    outputPath: bundleBuild ? null : outputPath,
-                    automaticOutputDirectory:
-                        action == "build" && !hasExplicitOutput && !bundleBuild
-                            ? outputTarget.OutputDirectory
-                            : null,
-                    reportPath: action == "build"
-                        ? options.Values.GetValueOrDefault("--report")
-                        : null,
-                    outputBundle: outputBundle),
-                new CompositionRunProgressFeed(),
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal)
-        {
-            await CliCompositionRunSupport.PrintIssuesAsync(error, refusal.Issues).ConfigureAwait(false);
-            return CompositionFailed;
-        }
-        bool reportWritten = options.Values.TryGetValue("--report", out string? requestedReportPath);
-        await CliCompositionRunSupport.WriteReportJsonAsync(
-                result,
-                requestedReportPath,
-                ensureReportPathAllowed: null,
-                () => PrintResultAsync(result, icId, output, error, reportWritten),
-                output,
-                error,
-                cancellationToken)
-            .ConfigureAwait(false);
-        return result.Succeeded ? Success : CompositionFailed;
+        return !CliBundleOptions.TryCreateIntent(services.OutputNaming, prepared.AcceptedSession!, options.Values, error,
+                out CompositionOutputBundleIntent? bundle)
+            ? UsageError
+            : await CliCompositionRunSupport.ExecuteAsync(services, prepared.AcceptedSession!,
+            options, build, outputTarget, bundle, bindings: null,
+            output, error, cancellationToken, scripts: scripts).ConfigureAwait(false);
     }
 }

@@ -1,0 +1,217 @@
+{
+  "schema-version": 1,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NFC IC source part v1",
+  "description": "Version 1 IC source. Serialized declarations only; no firmware/support/Golden promotion.",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "schema-version": {
+          "const": 1,
+          "description": "IC source format version. Dispatch by version before schema validation. Future readers migrate vN to vN+1; do not guess missing versions."
+        },
+        "part": {
+          "type": "string",
+          "minLength": 1
+        },
+        "regions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/region"
+          }
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "previous-id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "current-id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "previous-id",
+              "current-id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Explicit historical source identities in this document. Resolve previous-id to current-id. No implicit aliases, counters or content hashes define a current identity."
+        }
+      },
+      "required": [
+        "schema-version",
+        "part",
+        "regions"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "schema-version": {
+          "const": 1,
+          "description": "IC source format version. Dispatch by version before schema validation. Future readers migrate vN to vN+1; do not guess missing versions."
+        },
+        "part": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fact-sets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "regions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/region"
+                }
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/located"
+                }
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/input"
+                }
+              },
+              "integrity": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/integrityFact"
+                }
+              },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/check"
+                }
+              },
+              "extents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "length": {
+                      "type": "string",
+                      "pattern": "^0x[0-9A-Fa-f]+$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "length"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "previous-id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "current-id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "previous-id",
+              "current-id"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Explicit historical source identities in this document. Resolve previous-id to current-id. No implicit aliases, counters or content hashes define a current identity."
+        }
+      },
+      "required": [
+        "schema-version",
+        "part",
+        "fact-sets"
+      ],
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "binding": {
+      "$ref": "ic.schema.json#/$defs/binding"
+    },
+    "check": {
+      "$ref": "ic.schema.json#/$defs/check"
+    },
+    "condition": {
+      "$ref": "ic.schema.json#/$defs/condition"
+    },
+    "endpoint": {
+      "$ref": "ic.schema.json#/$defs/endpoint"
+    },
+    "input": {
+      "$ref": "ic.schema.json#/$defs/input"
+    },
+    "integrityFact": {
+      "$ref": "ic.schema.json#/$defs/integrityFact"
+    },
+    "located": {
+      "$ref": "ic.schema.json#/$defs/located"
+    },
+    "locator": {
+      "$ref": "ic.schema.json#/$defs/locator"
+    },
+    "range": {
+      "$ref": "ic.schema.json#/$defs/range"
+    },
+    "region": {
+      "$ref": "ic.schema.json#/$defs/region"
+    },
+    "regionEndpoint": {
+      "$ref": "ic.schema.json#/$defs/regionEndpoint"
+    },
+    "targetRef": {
+      "$ref": "ic.schema.json#/$defs/targetRef"
+    },
+    "when": {
+      "$ref": "ic.schema.json#/$defs/when"
+    },
+    "versionPosition": {
+      "$ref": "ic.schema.json#/$defs/versionPosition"
+    },
+    "versionBanks": {
+      "$ref": "ic.schema.json#/$defs/versionBanks"
+    },
+    "versionSource": {
+      "$ref": "ic.schema.json#/$defs/versionSource"
+    },
+    "versionReference": {
+      "$ref": "ic.schema.json#/$defs/versionReference"
+    }
+  }
+}

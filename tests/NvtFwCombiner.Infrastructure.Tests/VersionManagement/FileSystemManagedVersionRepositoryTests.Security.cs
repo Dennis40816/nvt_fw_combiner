@@ -1,7 +1,19 @@
 using System.IO.Compression;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Coordination;
+using InstalledVersionSnapshot = Nvt.Core.Launcher.Activation.InstalledVersionSnapshot;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionDamageReason = Nvt.Core.Launcher.Activation.ManagedVersionDamageReason;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionIntegrity = Nvt.Core.Launcher.Activation.ManagedVersionIntegrity;
+using ManagedVersionInventory = Nvt.Core.Launcher.Activation.ManagedVersionInventory;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -132,51 +144,6 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Assert.Equal(ManagedVersionInstallIssue.UnsafeArchive, result.Issue);
     }
 
-    /// <summary>Actual decompressed bytes, not a declared length hint, stop an entry immediately.</summary>
-    [Fact]
-    public async Task ActualEntryBytesCannotExceedDeclaredLength()
-    {
-        await using var source = new MemoryStream(new byte[1024]);
-        var budget = new ExpandedByteBudget(maximumBytes: 2048);
-
-        BoundedArchiveReadResult result = await BoundedArchiveReader.ReadAndHashAsync(
-            source,
-            declaredLength: 8,
-            budget,
-            TestContext.Current.CancellationToken);
-
-        Assert.False(result.IsSuccess);
-        Assert.Equal(BoundedArchiveReadIssue.EntryLengthExceeded, result.Issue);
-        Assert.Equal(9, budget.ConsumedBytes);
-        Assert.Equal(9, source.Position);
-    }
-
-    /// <summary>The aggregate limit is enforced by the same actual-byte counter across entries.</summary>
-    [Fact]
-    public async Task ActualExpandedBytesShareOneAggregateBudget()
-    {
-        var budget = new ExpandedByteBudget(maximumBytes: 10);
-        await using var first = new MemoryStream(new byte[6]);
-        await using var second = new MemoryStream(new byte[1024]);
-
-        BoundedArchiveReadResult accepted = await BoundedArchiveReader.ReadAndHashAsync(
-            first,
-            declaredLength: 6,
-            budget,
-            TestContext.Current.CancellationToken);
-        BoundedArchiveReadResult rejected = await BoundedArchiveReader.ReadAndHashAsync(
-            second,
-            declaredLength: 1024,
-            budget,
-            TestContext.Current.CancellationToken);
-
-        Assert.True(accepted.IsSuccess);
-        Assert.False(rejected.IsSuccess);
-        Assert.Equal(BoundedArchiveReadIssue.AggregateLengthExceeded, rejected.Issue);
-        Assert.Equal(11, budget.ConsumedBytes);
-        Assert.Equal(5, second.Position);
-    }
-
     /// <summary>Inner-manifest length is bounded before JSON parsing or payload trust.</summary>
     [Fact]
     public async Task OversizedInnerManifestNeverVerifies()
@@ -254,7 +221,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6");
-        string packagePath = Path.Combine(sourceRoot, package.PackagePath.Value.Replace('/', Path.DirectorySeparatorChar));
+        string packagePath = Path.Combine(sourceRoot, package.PackagePath.Value!.Replace('/', Path.DirectorySeparatorChar));
         if (mutation == "length")
         {
             await File.AppendAllTextAsync(packagePath, "x", TestContext.Current.CancellationToken);
@@ -393,6 +360,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
         Assert.True(second.IsSuccess);
         Assert.True(second.WasAlreadyInstalled);
         Assert.Equal(ManagedVersionInstallIssue.IdentityConflict, conflict.Issue);
+        Assert.Equal("admission-comparison", conflict.FailureDetail);
         Assert.Equal(first.Admission, second.Admission);
     }
 

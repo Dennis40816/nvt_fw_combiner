@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
@@ -12,6 +13,7 @@ namespace NvtFwCombiner.Application.Authoring;
 /// </summary>
 public sealed class AuthoringInputSlotStatus
 {
+    private readonly CapabilityRouteIdentity _identity;
     private readonly CompiledInputArtifactInspectionAdvisory[] _inspectionAdvisories;
 
     internal AuthoringInputSlotStatus(
@@ -31,7 +33,9 @@ public sealed class AuthoringInputSlotStatus
         (string IssueCode, CompiledInputArtifactInspectionNextAction NextAction)?
             preContentIssue = null,
         SelectedFileContentInspection? capturedSource = null,
-        CapabilityActionBlocker? configurationBlocker = null)
+        CapabilityActionBlocker? configurationBlocker = null,
+        IEnumerable<AuthoringTpSvnObservation>? tpSvnObservations = null,
+        IEnumerable<CompiledInputArtifactInspectionFinding>? preCompilationFindings = null)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(selectionReadiness);
@@ -42,8 +46,7 @@ public sealed class AuthoringInputSlotStatus
                 "Selected-artifact inspection health requires one exact compilation fingerprint.",
                 nameof(compilationFingerprint));
         }
-        WorkflowId = identity.WorkflowId;
-        RouteId = identity.RouteId;
+        _identity = identity;
         ResolutionToken = resolutionToken;
         AuthoringRevision = authoringRevision;
         CapabilityFingerprint = capabilityFingerprint;
@@ -111,6 +114,30 @@ public sealed class AuthoringInputSlotStatus
                 ? CompiledInputArtifactInspectionNextAction.SelectReadableInput
                 : _inspectionAdvisories.FirstOrDefault()?.NextAction ??
                     inspection?.NextAction ?? CompiledInputArtifactInspectionNextAction.None);
+        InspectionFindings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. CreateInspectionFindings(), .. preCompilationFindings ?? []]);
+        TpSvnObservations = Array.AsReadOnly<AuthoringTpSvnObservation>([.. tpSvnObservations ?? []]);
+    }
+
+    private CompiledInputArtifactInspectionFinding[] CreateInspectionFindings()
+    {
+        List<CompiledInputArtifactInspectionFinding> findings =
+        [
+            .. (Inspection?.Findings ?? []).Select(finding => finding with
+            {
+                Identity = finding.Identity with { SlotId = SlotId },
+            }),
+        ];
+        if (Inspection is null && InspectionLifecycle == AuthoringSlotLifecycle.Error &&
+            InspectionIssueCode is { } code)
+        {
+            findings.Add(new CompiledInputArtifactInspectionFinding(
+                new CompiledInputArtifactFindingIdentity(SlotId, AddressSpaceId, code, null, SlotId),
+                CompositionIssueSeverity.Error, InspectionNextAction, null));
+        }
+        findings.AddRange(InspectionAdvisories.Select(advisory => new CompiledInputArtifactInspectionFinding(
+            new CompiledInputArtifactFindingIdentity(SlotId, AddressSpaceId, advisory.IssueCode, null, SlotId),
+            CompositionIssueSeverity.Warning, advisory.NextAction, null)));
+        return [.. findings];
     }
 
     /// <summary>Rebinds one typed result to an equivalent exact capability and revision.</summary>
@@ -119,41 +146,51 @@ public sealed class AuthoringInputSlotStatus
         AuthoringRevision authoringRevision)
     {
         ArgumentNullException.ThrowIfNull(capability);
-        if (InspectionLifecycle is not { } lifecycle ||
-            CompilationFingerprint is null ||
-            SelectedPathHint is null)
-        {
-            throw new InvalidOperationException(
+        return InspectionLifecycle is { } lifecycle && CompilationFingerprint is not null && SelectedPathHint is not null
+            ? new AuthoringInputSlotStatus(
+                capability.Identity,
+                capability.ResolutionToken,
+                authoringRevision,
+                capability.CapabilityFingerprint,
+                capability.CompiledComposition.CompilationFingerprint,
+                SelectionReadiness,
+                AddressSpaceId,
+                lifecycle,
+                FileStamp,
+                Inspection,
+                SelectedPathHint,
+                Observation,
+                acceptedBytes: null,
+                PreContentIssue,
+                tpSvnObservations: TpSvnObservations)
+            {
+                AcceptedByteArray = AcceptedByteArray,
+            }
+            : throw new InvalidOperationException(
                 "Only one terminal exact inspection may be rebound for session adoption.");
-        }
+    }
 
-        (string, CompiledInputArtifactInspectionNextAction)? preContentIssue =
-            lifecycle == AuthoringSlotLifecycle.Error &&
-            Inspection is null &&
-            FileStamp is null &&
-            AcceptedByteArray is null
-                ? (InspectionIssueCode ?? InputArtifactInspectionIssueCodes.SourceUnreadable,
-                    InspectionNextAction)
-                : null;
+    internal AuthoringInputSlotStatus WithTpSvnObservations(
+        IEnumerable<AuthoringTpSvnObservation> observations)
+    {
+        ArgumentNullException.ThrowIfNull(observations);
         return new AuthoringInputSlotStatus(
-            capability.Identity,
-            capability.ResolutionToken,
-            authoringRevision,
-            capability.CapabilityFingerprint,
-            capability.CompiledComposition.CompilationFingerprint,
-            SelectionReadiness,
-            AddressSpaceId,
-            lifecycle,
-            FileStamp,
-            Inspection,
-            SelectedPathHint,
-            Observation,
-            acceptedBytes: null,
-            preContentIssue)
+            _identity, ResolutionToken, AuthoringRevision,
+            CapabilityFingerprint, CompilationFingerprint, SelectionReadiness, AddressSpaceId,
+            InspectionLifecycle, FileStamp, Inspection, SelectedPathHint, Observation,
+            acceptedBytes: null, preContentIssue: PreContentIssue, capturedSource: CapturedSource,
+            configurationBlocker: ConfigurationBlocker, tpSvnObservations: observations,
+            preCompilationFindings: InspectionFindings.Skip(CreateInspectionFindings().Length))
         {
             AcceptedByteArray = this.AcceptedByteArray,
         };
     }
+
+    private (string, CompiledInputArtifactInspectionNextAction)? PreContentIssue =>
+        InspectionLifecycle == AuthoringSlotLifecycle.Error && Inspection is null &&
+        FileStamp is null && AcceptedByteArray is null
+            ? (InspectionIssueCode ?? InputArtifactInspectionIssueCodes.SourceUnreadable, InspectionNextAction)
+            : null;
 
     /// <summary>Stable-read source retained for reinspection, not firmware admission or executable accepted bytes.</summary>
     internal SelectedFileContentInspection? CapturedSource { get; }
@@ -162,10 +199,10 @@ public sealed class AuthoringInputSlotStatus
     public CapabilityActionBlocker? ConfigurationBlocker { get; }
 
     /// <summary>Canonical workflow owning this slot.</summary>
-    public string WorkflowId { get; }
+    public string WorkflowId => _identity.WorkflowId;
 
     /// <summary>Exact selected route identity.</summary>
-    public string RouteId { get; }
+    public string RouteId => _identity.RouteId;
 
     /// <summary>Catalog publication that owns this projection.</summary>
     public ResolutionToken ResolutionToken { get; }
@@ -222,8 +259,17 @@ public sealed class AuthoringInputSlotStatus
     /// <summary>Typed observations decoded by the same canonical inspection.</summary>
     public CompiledInputArtifactObservationResult Observation { get; }
 
+    /// <summary>
+    /// Read-only TP SVN observations from this exact capture; never slot health or Build admission.
+    /// A readable Standard extension-error capture retains its display observation without accepting a file stamp or bytes.
+    /// </summary>
+    public IReadOnlyList<AuthoringTpSvnObservation> TpSvnObservations { get; }
+
     /// <summary>Stable non-blocking advisories attached to otherwise accepted input bytes.</summary>
     public IReadOnlyList<CompiledInputArtifactInspectionAdvisory> InspectionAdvisories { get; }
+
+    /// <summary>Complete evaluated findings followed by the existing observation advisories.</summary>
+    public IReadOnlyList<CompiledInputArtifactInspectionFinding> InspectionFindings { get; }
 
     /// <summary>Stable terminal issue code, including source-access failures.</summary>
     public string? InspectionIssueCode { get; }
@@ -269,7 +315,7 @@ public static class AuthoringInputSlotInspectionService
                 "Selection readiness must identify the compiler-owned discovery binding.",
                 nameof(selectionReadiness));
 
-        return Create(
+        return new AuthoringInputSlotStatus(
             route.Identity,
             route.ResolutionToken,
             authoringRevision,
@@ -305,6 +351,15 @@ public static class AuthoringInputSlotInspectionService
         string addressSpaceId,
         ReadOnlyMemory<byte>? sourceBytes,
         string? selectedPathHint = null)
+    {
+        return Inspect(capability, authoringRevision, selectionReadiness, addressSpaceId, sourceBytes, selectedPathHint, null);
+    }
+
+    private static AuthoringInputSlotStatus Inspect(
+        ResolvedCapability capability, AuthoringRevision authoringRevision,
+        InputSelectionMemberReadiness selectionReadiness, string addressSpaceId,
+        ReadOnlyMemory<byte>? sourceBytes, string? selectedPathHint,
+        TpPairInspection? pair, CtrlRamBaseInspection? baseInspection = null)
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(selectionReadiness);
@@ -343,11 +398,24 @@ public static class AuthoringInputSlotInspectionService
                 selectedPathHint, unreadableObservation);
         }
 
+        ReadOnlyMemory<byte> inspectedBytes = addressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+            baseInspection?.VendorFooter is { } footer
+                ? sourceBytes.Value[..checked((int)footer.PayloadRange.Length)] : sourceBytes.Value;
         CompiledInputArtifactInspectionResult inspection =
             CompiledInputArtifactInspectionService.Inspect(
                 capability.CompiledComposition,
                 addressSpaceId,
-                sourceBytes.Value);
+                inspectedBytes, pair);
+        if (inspectedBytes.Length != sourceBytes.Value.Length)
+        {
+            inspection = inspection with
+            {
+                ActualLength = sourceBytes.Value.Length,
+                ActualSha256 = baseInspection!.ReferenceStamp.Sha256,
+                IgnoredTrailingRange = ByteRange.FromStartEndExclusive(inspectedBytes.Length, sourceBytes.Value.Length),
+                ReferenceFooter = baseInspection.VendorFooter!.Value.Intent,
+            };
+        }
         var fileStamp = new FileStamp(
             inspection.ActualLength,
             inspection.ActualSha256);
@@ -376,6 +444,16 @@ public static class AuthoringInputSlotInspectionService
         IReadOnlyDictionary<string, ReadOnlyMemory<byte>?> sourceBytesByAddressSpaceId,
         IReadOnlyDictionary<string, string>? selectedPathsByAddressSpaceId = null,
         IReadOnlyCollection<string>? selectedSlotIds = null)
+    {
+        return InspectBatch(capability, authoringRevision, sourceBytesByAddressSpaceId, selectedPathsByAddressSpaceId,
+            selectedSlotIds, null);
+    }
+
+    internal static IReadOnlyDictionary<string, AuthoringInputSlotStatus> InspectBatch(
+        ResolvedCapability capability, AuthoringRevision authoringRevision,
+        IReadOnlyDictionary<string, ReadOnlyMemory<byte>?> sourceBytesByAddressSpaceId,
+        IReadOnlyDictionary<string, string>? selectedPathsByAddressSpaceId, IReadOnlyCollection<string>? selectedSlotIds,
+        TpPairInspection? pair, CtrlRamBaseInspection? baseInspection = null)
     {
         ArgumentNullException.ThrowIfNull(capability);
         ArgumentNullException.ThrowIfNull(sourceBytesByAddressSpaceId);
@@ -408,7 +486,7 @@ public static class AuthoringInputSlotInspectionService
                 member.IsSelected && member.Readiness == ResolvedChildReadiness.Ready
                     ? Inspect(
                         capability, authoringRevision, member, addressSpaceId, sourceBytes,
-                        selectedPathsByAddressSpaceId?.GetValueOrDefault(addressSpaceId))
+                        selectedPathsByAddressSpaceId?.GetValueOrDefault(addressSpaceId), pair, baseInspection)
                     : ProjectReadiness(capability, authoringRevision, member, addressSpaceId));
         }
 
@@ -428,7 +506,7 @@ public static class AuthoringInputSlotInspectionService
             discoveryBinding.SlotId, true, ResolvedChildReadiness.Blocked, false, reason,
             new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, discoveryBinding.SlotId),
             issueCode);
-        return Create(discoveryCapability.Identity, discoveryCapability.ResolutionToken, authoringRevision,
+        return new AuthoringInputSlotStatus(discoveryCapability.Identity, discoveryCapability.ResolutionToken, authoringRevision,
             discoveryCapability.CapabilityFingerprint, compilationFingerprint: null, readiness, discoveryBinding.AddressSpaceId,
             inspectionLifecycle: null, fileStamp: null, inspection: null);
     }
@@ -460,7 +538,7 @@ public static class AuthoringInputSlotInspectionService
                 InputSelectionNextActionKind.CorrectSelection,
                 slotId),
             issueCode);
-        return Create(
+        return new AuthoringInputSlotStatus(
             discoveryCapability.Identity,
             discoveryCapability.ResolutionToken,
             authoringRevision,
@@ -479,7 +557,8 @@ public static class AuthoringInputSlotInspectionService
         ResolvedCapabilityRoute route, AuthoringRevision authoringRevision,
         string slotId, string addressSpaceId, string issueCode, string reason,
         FileStamp? fileStamp, string selectedPathHint, SelectedFileContentInspection? capturedSource = null,
-        CapabilityActionBlocker? configurationBlocker = null)
+        CapabilityActionBlocker? configurationBlocker = null,
+        IEnumerable<CompiledInputArtifactInspectionFinding>? findings = null)
     {
         ArgumentNullException.ThrowIfNull(route);
         ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
@@ -489,9 +568,10 @@ public static class AuthoringInputSlotInspectionService
         ArgumentException.ThrowIfNullOrWhiteSpace(selectedPathHint);
         var readiness = new InputSelectionMemberReadiness(slotId, true, ResolvedChildReadiness.Blocked,
             false, reason, new InputSelectionNextAction(InputSelectionNextActionKind.CorrectSelection, slotId), issueCode);
-        return Create(route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
+        return new AuthoringInputSlotStatus(route.Identity, route.ResolutionToken, authoringRevision, route.CapabilityFingerprint,
             compilationFingerprint: null, readiness, addressSpaceId, inspectionLifecycle: null, fileStamp,
-            inspection: null, selectedPathHint, capturedSource: capturedSource, configurationBlocker: configurationBlocker);
+            inspection: null, selectedPathHint, capturedSource: capturedSource, configurationBlocker: configurationBlocker,
+            preCompilationFindings: findings);
     }
 
     private static AuthoringInputSlotStatus Create(
@@ -508,48 +588,11 @@ public static class AuthoringInputSlotInspectionService
         (string IssueCode, CompiledInputArtifactInspectionNextAction NextAction)?
             preContentIssue = null)
     {
-        return Create(
+        return new AuthoringInputSlotStatus(
             capability.Identity, capability.ResolutionToken, authoringRevision,
             capability.CapabilityFingerprint, capability.CompiledComposition.CompilationFingerprint,
             selectionReadiness, addressSpaceId, inspectionLifecycle, fileStamp, inspection,
             selectedPathHint, observation, acceptedBytes, preContentIssue);
-    }
-
-    private static AuthoringInputSlotStatus Create(
-        CapabilityRouteIdentity identity,
-        ResolutionToken resolutionToken,
-        AuthoringRevision authoringRevision,
-        string capabilityFingerprint,
-        string? compilationFingerprint,
-        InputSelectionMemberReadiness selectionReadiness,
-        string addressSpaceId,
-        AuthoringSlotLifecycle? inspectionLifecycle,
-        FileStamp? fileStamp,
-        CompiledInputArtifactInspectionResult? inspection,
-        string? selectedPathHint = null,
-        CompiledInputArtifactObservationResult? observation = null,
-        ReadOnlyMemory<byte>? acceptedBytes = null,
-        (string IssueCode, CompiledInputArtifactInspectionNextAction NextAction)?
-            preContentIssue = null,
-        SelectedFileContentInspection? capturedSource = null,
-        CapabilityActionBlocker? configurationBlocker = null)
-    {
-        return new AuthoringInputSlotStatus(
-            identity,
-            resolutionToken,
-            authoringRevision,
-            capabilityFingerprint,
-            compilationFingerprint,
-            selectionReadiness,
-            addressSpaceId,
-            inspectionLifecycle,
-            fileStamp,
-            inspection,
-            selectedPathHint,
-            observation,
-            acceptedBytes,
-            preContentIssue,
-            capturedSource, configurationBlocker);
     }
 
     private static void ValidateInspectable(

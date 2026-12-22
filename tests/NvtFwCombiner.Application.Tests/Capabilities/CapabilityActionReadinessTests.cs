@@ -3,15 +3,48 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
-
-using NvtFwCombiner.TestSupport;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 /// <summary>Tests the shared headless Preview/Build readiness projection.</summary>
-public sealed class CapabilityActionReadinessTests
+public sealed partial class CapabilityActionReadinessTests
 {
     private static readonly ResolutionToken Token = new("catalog:1");
+
+    /// <summary>Dependency causes survive the shared blocker projection without changing action policy.</summary>
+    [Theory]
+    [InlineData(ExternalProcessorEnvironmentIssueCodes.EnvironmentUnavailable)]
+    [InlineData("external-tool.executable.missing")]
+    [InlineData("external-tool.executable-sha.mismatch")]
+    public void BlockedRuntimeDependencyPreservesItsOriginalIssueCode(string issueCode)
+    {
+        RuntimeDependencyEntry dependency = RuntimeDependencyEntry.Blocked(
+            "processor", "tool", issueCode, "An operator-safe dependency diagnostic.");
+
+        CapabilityActionReadinessSnapshot result = CapabilityActionReadinessResolver.Resolve(
+            Admission(),
+            [Child("base", ResolvedChildReadiness.Ready)],
+            Runtime(dependency),
+            currentRuntimeDependencyGeneration: 1);
+
+        CapabilityActionBlocker blocker = Assert.Single(result.Build.Blockers);
+        Assert.Equal(new CapabilityActionBlocker(
+            CapabilityActionReadinessIssueCodes.RuntimeDependencyBlocked,
+            CapabilityReadinessDimension.RuntimeDependency,
+            "processor:tool",
+            dependency.Message!,
+            CapabilityReadinessNextAction.RefreshRuntimeDependencies)
+        {
+            RuntimeDependencyIssueCode = issueCode,
+            DependencyReadiness = ResolvedChildReadiness.Blocked,
+        }, blocker);
+        Assert.True(result.Preview.IsAvailable);
+        Assert.False(result.Build.IsAvailable);
+        CapabilityActionReadinessSnapshot requiredPreview =
+            CapabilityActionReadinessResolver.RequireRuntimeDependenciesForPreview(result);
+        Assert.Same(blocker, Assert.Single(requiredPreview.Preview.Blockers));
+    }
 
     /// <summary>Cold external generation zero yields typed blocked readiness until publication.</summary>
     [Fact]
@@ -50,7 +83,7 @@ public sealed class CapabilityActionReadinessTests
             evidence: CapabilityEvidenceStatus.Missing,
             publication: CapabilityPublicationStatus.Candidate);
         RuntimeDependencyReadinessSnapshot runtime = Runtime(
-            RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.13.0"));
+            RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0"));
 
         CapabilityActionReadinessSnapshot result = CapabilityActionReadinessResolver.Resolve(
             admission,
@@ -77,7 +110,7 @@ public sealed class CapabilityActionReadinessTests
             ],
             Runtime(RuntimeDependencyEntry.Blocked(
                 "legacy-combiner",
-                "legacy-combiner-1.13.0",
+                "legacy-combiner-1.14.0",
                 "external-tool.executable.missing",
                 "External processor is unavailable.")),
             currentRuntimeDependencyGeneration: 1);
@@ -104,7 +137,7 @@ public sealed class CapabilityActionReadinessTests
             [Child("base", ResolvedChildReadiness.Ready)],
             Runtime(RuntimeDependencyEntry.Blocked(
                 "legacy-combiner",
-                "legacy-combiner-1.13.0",
+                "legacy-combiner-1.14.0",
                 "external-tool.executable-sha.mismatch",
                 "External processor identity is invalid.")),
             currentRuntimeDependencyGeneration: 1);
@@ -122,7 +155,7 @@ public sealed class CapabilityActionReadinessTests
     public void PreviewDistinguishesBlockedInputFromPendingInput()
     {
         RuntimeDependencyReadinessSnapshot runtime = Runtime(
-            RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.13.0"));
+            RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0"));
 
         CapabilityActionReadinessSnapshot blocked = CapabilityActionReadinessResolver.Resolve(
             Admission(),
@@ -159,7 +192,7 @@ public sealed class CapabilityActionReadinessTests
             admission.AuthoringRevision,
             generation: 2,
             DateTimeOffset.UnixEpoch,
-            [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.13.0")]);
+            [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0")]);
 
         CapabilityActionReadinessSnapshot result = CapabilityActionReadinessResolver.Resolve(
             admission,
@@ -172,6 +205,7 @@ public sealed class CapabilityActionReadinessTests
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
             result.Build.PrimaryBlocker!.Code);
+        Assert.Null(result.Build.PrimaryBlocker!.RuntimeDependencyIssueCode);
     }
 
     /// <summary>A result for an earlier authoring edit cannot enable the current Build.</summary>
@@ -187,7 +221,7 @@ public sealed class CapabilityActionReadinessTests
             new AuthoringRevision(1),
             generation: 3,
             DateTimeOffset.UnixEpoch,
-            [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.13.0")]);
+            [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0")]);
 
         CapabilityActionReadinessSnapshot result = CapabilityActionReadinessResolver.Resolve(
             admission,
@@ -215,7 +249,7 @@ public sealed class CapabilityActionReadinessTests
             admission.AuthoringRevision,
             generation: 7,
             DateTimeOffset.UnixEpoch,
-            [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.13.0")]);
+            [RuntimeDependencyEntry.Ready("legacy-combiner", "legacy-combiner-1.14.0")]);
 
         CapabilityActionReadinessSnapshot result = CapabilityActionReadinessResolver.Resolve(
             admission,
@@ -256,7 +290,7 @@ public sealed class CapabilityActionReadinessTests
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,
             result.Build.PrimaryBlocker!.Code);
-        GoldenAssert.AssertHashEqualsGolden(admission.CompilationFingerprint, result.CompilationFingerprint, "SHA-256");
+        Assert.Equal(admission.CompilationFingerprint, result.CompilationFingerprint);
     }
 
     /// <summary>Exact execution blockers survive projection while non-applicable work stays ignored.</summary>
@@ -305,6 +339,7 @@ public sealed class CapabilityActionReadinessTests
         Assert.Equal(
             "Refresh the required runtime dependency.",
             runtimeBlocker.Message);
+        Assert.Null(runtimeBlocker.RuntimeDependencyIssueCode);
     }
 
     /// <summary>An exact route with no child or runtime work remains immediately actionable.</summary>
@@ -334,6 +369,28 @@ public sealed class CapabilityActionReadinessTests
                 ResolvedChildReadiness.Ready,
             ],
             Enum.GetValues<ResolvedChildReadiness>());
+    }
+
+    /// <summary>Admission rejects inspection-only execution and undefined compilation eligibility.</summary>
+    [Theory]
+    [InlineData(CompiledCompositionEligibility.InputInspectionOnly, true)]
+    [InlineData((CompiledCompositionEligibility)int.MaxValue, false)]
+    public void AdmissionRejectsInvalidCompilationEligibility(
+        CompiledCompositionEligibility eligibility, bool executionAdmitted)
+    {
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => new CapabilityAdmissionSnapshot(
+            "route-ctrlram",
+            new string('a', 64),
+            new string('b', 64),
+            Token,
+            new AuthoringRevision(0),
+            CapabilityAuthoringAvailability.Available,
+            executionAdmitted,
+            CapabilityEvidenceStatus.DirectGolden,
+            CapabilityPublicationStatus.Supported,
+            compilationEligibility: eligibility));
+
+        Assert.Equal("compilationEligibility", exception.ParamName);
     }
 
     /// <summary>Invalid admission identities and child states fail before action projection.</summary>

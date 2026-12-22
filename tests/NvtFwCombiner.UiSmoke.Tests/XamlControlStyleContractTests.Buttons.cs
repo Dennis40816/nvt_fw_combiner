@@ -10,6 +10,9 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
+using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -40,7 +43,7 @@ public sealed partial class XamlControlStyleContractTests
             styles,
             StringComparison.Ordinal);
         Assert.Contains(
-            "CornerRadius\" Value=\"{DynamicResource NfcPillCornerRadius}",
+            "CornerRadius\" Value=\"{DynamicResource NfcCompactCornerRadius}",
             ExtractStyle(styles, "Button.browseAction /template/ ContentPresenter#PART_ContentPresenter"),
             StringComparison.Ordinal);
         string browseHover = ExtractStyle(
@@ -50,7 +53,7 @@ public sealed partial class XamlControlStyleContractTests
             "Background\" Value=\"{DynamicResource NfcAccentBrush}",
             browseHover,
             StringComparison.Ordinal);
-        Assert.DoesNotContain(
+        Assert.Contains(
             "Button.browseAction:pointerover",
             styles,
             StringComparison.Ordinal);
@@ -117,7 +120,7 @@ public sealed partial class XamlControlStyleContractTests
         {
             string[] classes = ((string?)action.Attribute("Classes") ?? string.Empty)
                 .Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            Assert.Contains("secondary", classes);
+            Assert.Contains(classes.Contains("textAction") ? "neutral" : "secondary", classes);
             Assert.DoesNotContain("primary", classes);
         });
         Assert.Contains(
@@ -163,6 +166,7 @@ public sealed partial class XamlControlStyleContractTests
         string[] ownedRoles =
         [
             "semanticAction",
+            "textAction",
             "command",
             "fileRevealAction",
             "railAction",
@@ -195,7 +199,7 @@ public sealed partial class XamlControlStyleContractTests
                     element.Name.LocalName == "RadioButton" &&
                     ((string?)element.Attribute("Classes"))?.Split(' ').Contains("settingsNavItem") == true),
         ];
-        Assert.Equal(5, settingsNavigationItems.Length);
+        Assert.Equal(6, settingsNavigationItems.Length);
         Assert.All(settingsNavigationItems, static item =>
         {
             Assert.Null(item.Attribute("Theme"));
@@ -250,8 +254,8 @@ public sealed partial class XamlControlStyleContractTests
 
         Assert.NotNull(navigationItem.Theme);
         Assert.Null(navigationItem.FocusAdorner);
-        Assert.Equal(64, navigationItem.MinHeight);
-        Assert.Equal(new Thickness(16, 12), navigationItem.Padding);
+        Assert.Equal(40, navigationItem.MinHeight);
+        Assert.Equal(new Thickness(16, 6), navigationItem.Padding);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalAlignment);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalContentAlignment);
         ISelectionItemProvider selectionItem = Assert.IsType<ISelectionItemProvider>(
@@ -311,6 +315,160 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(
             Assert.IsType<SolidColorBrush>(openBorder).Color,
             Assert.IsType<ISolidColorBrush>(ordinaryPresenter.BorderBrush, exactMatch: false).Color);
+    }
+
+    /// <summary>Secondary, destructive and inline actions use their existing role without competing aliases.</summary>
+    [Theory]
+    [InlineData("Views/HexEditorPanel.axaml", "Click", "OpenHexEditorSourceButton_OnClick", "semanticAction secondary")]
+    [InlineData("Views/FirmwareSlotCard.axaml", "Name", "BrowseButton", "semanticAction browseAction")]
+    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding Settings.ConfirmEventBufferFormatCloseCommand}", "semanticAction secondary")]
+    [InlineData("Resources/SettingsToolchainPageTemplate.axaml", "Command", "{Binding Settings.ConfirmToolchainCloseCommand}", "semanticAction secondary")]
+    [InlineData("Views/AbSameTpConflictModal.axaml", "Command", "{Binding KeepTpBForAbSameTpCommand}", "semanticAction secondary")]
+    [InlineData("Resources/SettingsVersionPageTemplate.axaml", "Command", "{Binding Settings.BeginEditUpdateSourceCommand}", "semanticAction inlineEdit sourceEditButton")]
+    [InlineData("MainWindow.axaml", "Name", "LocalStateSaveRetryButton", "semanticAction inlineEdit iconButton")]
+    [InlineData("Views/ReportCodeBlockView.axaml", "ReportCopyAction.Text", "{Binding Text, ElementName=Root}", "semanticAction secondary iconButton codeBlockCopy")]
+    [InlineData("Resources/MainWindowReportAuditTemplates.axaml", "Name", "RawReportCopyButton", "semanticAction secondary iconButton codeBlockCopy")]
+    [InlineData("Resources/MainWindowShellPanels.axaml", "Command", "{Binding GoBackCommand}", "semanticAction iconButton shellBack")]
+    [InlineData("Resources/MainWindowPageTemplates.axaml", "Command", "{ReflectionBinding $parent[Window].DataContext.Settings.RequestVersionPrimaryActionCommand}", "semanticAction secondary")]
+    [InlineData("Resources/SettingsEventBufferFormatPageTemplate.axaml", "Command", "{Binding $parent[ItemsControl].DataContext.RemoveRecognitionValueCommand}", "semanticAction danger")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding GoToCommand}", "semanticAction inlineEdit iconButton hexGoToAddress")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding FindAsciiCommand}", "semanticAction inlineEdit iconButton hexAsciiSearch")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding UndoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RedoCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
+    [InlineData("Views/HexEditorPanel.axaml", "Command", "{Binding RequestSaveCommand}", "semanticAction inlineEdit iconButton hexInspectorAction")]
+    public void ButtonActionsDeclareTheirExistingRole(string path, string attribute, string value, string expectedClasses)
+    {
+        var document = XDocument.Parse(ReadPresentationFile(path));
+        XElement button = Assert.Single(document.Descendants(), element =>
+            element.Name.LocalName == "Button" && element.Attributes().Any(candidate =>
+                candidate.Name.LocalName == attribute && candidate.Value == value));
+
+        Assert.Equal(expectedClasses, (string?)button.Attribute("Classes"));
+    }
+
+    /// <summary>Real windows retain icon hit sizes and expose the previously uncaptured role states in both themes.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ButtonRolesPreserveHitSizesAndRenderMissingStates(bool dark)
+    {
+        using var workspace = TempWorkspace.Create("button-role-captures");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: dark);
+        MainWindowViewModel shell = host.Shell;
+        string theme = dark ? "dark" : "light";
+        shell.ShowHexEditorCommand.Execute(null);
+        await shell.HexEditorWorkspace.LoadAsync(workspace.Write("buttons.bin", new byte[256]), TestContext.Current.CancellationToken);
+        host.Render();
+        HexEditorPanel editor = Assert.Single(host.Window.GetVisualDescendants().OfType<HexEditorPanel>(),
+            control => control.IsEffectivelyVisible);
+        Button[] icons = [.. editor.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("iconButton"))];
+        Assert.Equal(5, icons.Length);
+        foreach (Button icon in icons)
+        {
+            Size hitSize = icon.Bounds.Size;
+            _ = icon.Classes.Remove("inlineEdit");
+            host.Render();
+            Assert.Equal(hitSize, icon.Bounds.Size);
+            icon.Classes.Add("inlineEdit");
+            host.Render();
+            Avalonia.Controls.Shapes.Path glyph = Assert.Single(icon.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+            Assert.True(glyph.IsEffectivelyVisible && glyph.Bounds.Width > 0 && glyph.Bounds.Height > 0);
+            Assert.True(Assert.IsType<ISolidColorBrush>(glyph.Stroke, exactMatch: false).Color.A > 0);
+        }
+        _ = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
+            button => button.IsEffectivelyVisible && button.Classes.Contains("primary"));
+        host.Capture($"button-roles-hex-{theme}");
+
+        shell.Navigation.RequestExitConfirmation(static () => { });
+        host.Render();
+        Button navigate = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == shell.Navigation.ConfirmNavigationAndClearCommand);
+        Assert.True(navigate.IsEffectivelyVisible);
+        string[] navigationRoles = [.. navigate.Classes.Where(role => role is "primary" or "danger")];
+        Assert.Equal(["danger"], navigationRoles);
+        shell.Navigation.CancelNavigationClearCommand.Execute(null);
+        foreach ((ShellPage Target, string Role, string State) transition in new[]
+        {
+            (ShellPage.Merge, "primary", "leave-editor"),
+            (ShellPage.Home, "danger", "clear"),
+        })
+        {
+            if (transition.Target == ShellPage.Home) { await host.LoadGeneralAsync(workspace); }
+            shell.Navigation.NavigateToPage(transition.Target);
+            host.Render();
+            Assert.True(navigate.IsEffectivelyVisible);
+            navigationRoles = [.. navigate.Classes.Where(role => role is "primary" or "danger")];
+            Assert.Equal([transition.Role], navigationRoles);
+            host.Capture($"button-roles-navigation-{transition.State}-{theme}");
+            shell.Navigation.ConfirmNavigationAndClearCommand.Execute(null);
+            Assert.Equal(transition.Target, shell.SelectedPage);
+            Assert.True(shell.HexEditorWorkspace.HasDocument);
+        }
+
+        shell.OpenSettingsCommand.Execute(null);
+        shell.Settings.ApplyVersionSnapshot(CreateApprovedSettingsReferenceSnapshot());
+        shell.Settings.SelectSectionCommand.Execute(SettingsSection.Version);
+        host.Render();
+        Button sourceEdit = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
+            button => button.Command == shell.Settings.BeginEditUpdateSourceCommand);
+        Size sourceHitSize = sourceEdit.Bounds.Size;
+        _ = sourceEdit.Classes.Remove("inlineEdit");
+        sourceEdit.Classes.Add("command");
+        host.Render();
+        Assert.Equal(sourceHitSize, sourceEdit.Bounds.Size);
+        _ = sourceEdit.Classes.Remove("command");
+        sourceEdit.Classes.Add("inlineEdit");
+        host.Render();
+        Avalonia.Controls.Shapes.Path sourceGlyph = Assert.Single(sourceEdit.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>());
+        Assert.True(sourceGlyph.IsEffectivelyVisible && sourceGlyph.Bounds.Width > 0 && sourceGlyph.Bounds.Height > 0);
+        Assert.True(Assert.IsType<ISolidColorBrush>(sourceGlyph.Stroke, exactMatch: false).Color.A > 0);
+        foreach (bool destructive in new[] { false, true })
+        {
+            if (destructive)
+            {
+                shell.Settings.RequestDeleteVersionCommand.Execute(shell.Settings.VersionRows.First(row => row.CanDelete));
+            }
+            else
+            {
+                shell.Settings.RequestVersionPrimaryActionCommand.Execute(shell.Settings.VersionRows[0]);
+            }
+            host.Render();
+            Button confirm = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
+                button => button.Command == shell.Settings.ConfirmVersionActionCommand);
+            Assert.True(confirm.IsEffectivelyVisible);
+            string[] confirmRoles = [.. confirm.Classes.Where(role => role is "primary" or "danger")];
+            Assert.Equal([destructive ? "danger" : "primary"], confirmRoles);
+            if (destructive)
+            {
+                // Opening Settings applies the saved theme preference, so set the captured theme again.
+                host.Window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+                host.Render();
+                host.Capture($"button-roles-version-delete-{theme}");
+            }
+            shell.Settings.CancelVersionConfirmationCommand.Execute(null);
+        }
+    }
+
+    /// <summary>File names on reveal buttons keep their underscores instead of losing them as access keys.</summary>
+    [AvaloniaFact]
+    public void FileRevealActionShowsUnderscoresInFileNames()
+    {
+        var reveal = new Button { Content = "dp_table.bin" };
+        reveal.Classes.Add("fileRevealAction");
+        var host = new Window { Content = reveal };
+        host.Styles.Add(new StyleInclude(ProductionButtonStylesUri)
+        {
+            Source = ProductionButtonStylesUri,
+        });
+        host.Measure(new Size(188, 100));
+        host.Arrange(new Rect(0, 0, 188, 100));
+
+        ContentPresenter presenter = Assert.Single(
+            reveal.GetVisualDescendants().OfType<ContentPresenter>(),
+            static candidate => candidate.Name == "PART_ContentPresenter");
+        // An AccessText child would hide the underscore, so the child must be a plain TextBlock.
+        TextBlock name = Assert.IsType<TextBlock>(presenter.Child);
+        Assert.Equal("dp_table.bin", name.Text);
     }
 
     /// <summary>Report-history rows use the shared command theme rather than the Fluent fallback template.</summary>

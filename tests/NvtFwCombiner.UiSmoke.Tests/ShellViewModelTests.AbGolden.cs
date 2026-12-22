@@ -32,9 +32,9 @@ public sealed partial class MergeWorkflowTests
         string canonicalDpPath = CanonicalGoldenTestData.ArtifactPath(dpArtifact);
         string canonicalTpAPath = CanonicalGoldenTestData.ArtifactPath(tpAArtifact);
         string canonicalTpBPath = CanonicalGoldenTestData.ArtifactPath(tpBArtifact);
-        Assert.True(StringComparer.Ordinal.Equals(canonicalTpAPath, canonicalTpBPath), "Expected one shared TP artifact path.");
-        byte[] originalDp = GoldenFileIo.ReadAllBytes(canonicalDpPath);
-        byte[] originalTp = GoldenFileIo.ReadAllBytes(canonicalTpAPath);
+        Assert.Equal(canonicalTpAPath, canonicalTpBPath);
+        byte[] originalDp = File.ReadAllBytes(canonicalDpPath);
+        byte[] originalTp = File.ReadAllBytes(canonicalTpAPath);
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-nt51929-ab-direct-golden");
         string selectedDpPath = workspace.Write("inputs/dp-ab.bin", originalDp);
         string selectedTpPath = workspace.Write("inputs/shared-tp.bin", originalTp);
@@ -57,28 +57,34 @@ public sealed partial class MergeWorkflowTests
             TestContext.Current.CancellationToken);
 
         Assert.All(viewModel.Merge.MergeSlots, static slot => Assert.True(slot.HasFile));
-        Assert.Equal(
-            selectedTpPath,
-            viewModel.Merge.MergeSlots.Single(static slot =>
-                slot.SlotId == CompositionAddressSpaceIds.TpAInput).FilePath);
-        Assert.Equal(
-            selectedTpPath,
-            viewModel.Merge.MergeSlots.Single(static slot =>
-                slot.SlotId == CompositionAddressSpaceIds.TpBInput).FilePath);
+        foreach ((string slotId, string svnLabel) in new[]
+        {
+            (CompositionAddressSpaceIds.TpAInput, "TP SVN (A)"),
+            (CompositionAddressSpaceIds.TpBInput, "TP SVN (B)"),
+        })
+        {
+            FirmwareSlotViewModel slot = Assert.Single(viewModel.Merge.MergeSlots, candidate => candidate.SlotId == slotId);
+            Assert.Equal(selectedTpPath, slot.FilePath);
+            Assert.Equal("Common (0x84)", Assert.Single(slot.PrimaryFirmwareFacts,
+                static fact => fact.Label == "Event Buffer Version").Value);
+            Assert.Equal("C0 19 54 17", Assert.Single(slot.PrimaryFirmwareFacts, fact => fact.Label == svnLabel).Value);
+        }
         Assert.True(viewModel.Merge.CanBuildMerge);
         Assert.True(viewModel.Merge.BuildMergeCommand.CanExecute(null));
 
         string outputPath = workspace.PathFor("nt51929-ab-output.bin");
-        await viewModel.Merge.BuildMergeAsync(outputPath);
+        await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        await viewModel.ConfirmLooseBuildAsync(outputPath);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.Equal(outputPath, viewModel.RunSession.LastRunResult.Output);
-        GoldenAssert.AssertEqualsGolden(GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(expectedArtifact)),
-            GoldenFileIo.ReadAllBytes(outputPath), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalDp, GoldenFileIo.ReadAllBytes(selectedDpPath), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalTp, GoldenFileIo.ReadAllBytes(selectedTpPath), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalDp, GoldenFileIo.ReadAllBytes(canonicalDpPath), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalTp, GoldenFileIo.ReadAllBytes(canonicalTpAPath), "firmware image");
+        Assert.Equal(
+            File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(expectedArtifact)),
+            File.ReadAllBytes(outputPath));
+        Assert.Equal(originalDp, File.ReadAllBytes(selectedDpPath));
+        Assert.Equal(originalTp, File.ReadAllBytes(selectedTpPath));
+        Assert.Equal(originalDp, File.ReadAllBytes(canonicalDpPath));
+        Assert.Equal(originalTp, File.ReadAllBytes(canonicalTpAPath));
         using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
         Assert.Equal("NT51929", report.RootElement.GetProperty("IcId").GetString());
         Assert.Equal("nt51929-ab-merge", report.RootElement.GetProperty("ProfileId").GetString());

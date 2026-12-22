@@ -4,9 +4,9 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Architecture.Tests;
 
 /// <summary>Architecture boundary tests for project references and source inclusion.</summary>
-public sealed class ProjectDependencyTests
+public sealed partial class ProjectDependencyTests
 {
-    private static readonly string[] _sourceRoots = ["src", "tests"];
+    private static readonly string[] SourceRoots = ["src", "tests"];
 
     /// <summary>Verifies that the domain project remains free of project references.</summary>
     [Fact]
@@ -27,6 +27,7 @@ public sealed class ProjectDependencyTests
     [Fact]
     public void CoreCompositionProjectsKeepVersionBoundedContextSeparate()
     {
+        Assert.DoesNotContain("NvtFwCombiner.Profiles", ProjectReferences("NvtFwCombiner.Cli"));
         Assert.Empty(ProjectReferences("NvtFwCombiner.Platform"));
         Assert.Equal(
             ["NvtFwCombiner.Contracts", "NvtFwCombiner.Domain"],
@@ -51,7 +52,6 @@ public sealed class ProjectDependencyTests
             [
                 "NvtFwCombiner.Application",
                 "NvtFwCombiner.Infrastructure",
-                "NvtFwCombiner.PrebuiltProfileCatalogGenerator",
                 "NvtFwCombiner.VersionManagement.Application",
                 "NvtFwCombiner.VersionManagement.Infrastructure",
             ],
@@ -91,14 +91,14 @@ public sealed class ProjectDependencyTests
     {
         string[] consumerProjects =
         [
-            .. _sourceRoots
+            .. SourceRoots
                 .SelectMany(directory => Directory.EnumerateFiles(
                     Path.Combine(root.FullName, directory),
                     "*.cs",
                     SearchOption.AllDirectories))
                 .Where(path => !path.Split(Path.DirectorySeparatorChar)
                     .Any(part => part is "bin" or "obj"))
-                .Where(path => ReadSourceText(path).Contains(
+                .Where(path => File.ReadAllText(path).Contains(
                     ownedNamespace,
                     StringComparison.Ordinal))
                 .Select(FindOwningProject)
@@ -135,6 +135,7 @@ public sealed class ProjectDependencyTests
                 "NvtFwCombiner.Bootstrap.Tests",
                 "NvtFwCombiner.CatalogProbe",
                 "NvtFwCombiner.Infrastructure",
+                "NvtFwCombiner.Infrastructure.Tests",
                 "NvtFwCombiner.ProfileContract.Tests",
             ],
             FriendAssemblies("NvtFwCombiner.Profiles"));
@@ -178,7 +179,7 @@ public sealed class ProjectDependencyTests
         }
     }
 
-    /// <summary>Architecture tests source-link their root helper and keep production references build-only.</summary>
+    /// <summary>Architecture tests reuse the shared root helper without a project dependency.</summary>
     [Fact]
     public void ArchitectureTestsSourceLinkSharedRepositoryPathsWithoutProjectReference()
     {
@@ -196,20 +197,19 @@ public sealed class ProjectDependencyTests
                 element.Attribute("Link")?.Value,
                 "RepositoryPaths.cs",
                 StringComparison.Ordinal));
-        EvaluatedProjectGraphTests.AssertArchitectureReferences(project);
+        Assert.Empty(project.Descendants("ProjectReference"));
     }
 
     /// <summary>An unset configured root preserves direct-local upward discovery.</summary>
     [Fact]
     public void SharedRepositoryPathsPreservesUnsetUpwardDiscovery()
     {
-        string owner = Directory.CreateTempSubdirectory("nvt-fw-combiner-architecture-root-").FullName;
+        string owner = Path.Combine(
+            Path.GetTempPath(),
+            $"nvt-fw-combiner-architecture-root-{Guid.NewGuid():N}");
         string nested = Path.Combine(owner, "nested", "output");
         _ = Directory.CreateDirectory(nested);
-        using (File.Create(Path.Combine(owner, "NvtFwCombiner.slnx")))
-        {
-        }
-
+        File.WriteAllText(Path.Combine(owner, "NvtFwCombiner.slnx"), string.Empty);
         try
         {
             Assert.Equal(
@@ -311,25 +311,20 @@ public sealed class ProjectDependencyTests
             "CompositionHostServices.ResolveCurrentUserLocalStateDirectory,",
             application,
             StringComparison.Ordinal);
-        string bootstrap = File.ReadAllText(Path.Combine(
-            root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CompositionHostServices.cs"));
+        string[] bootstrapPaths =
+        [
+            Path.Combine(root.FullName, "src", "NvtFwCombiner.Bootstrap", "CompositionHostServices.cs"),
+            Path.Combine(root.FullName, "src", "NvtFwCombiner.Bootstrap", "CompositionHostServices.FirmwareSource.cs"),
+        ];
+        string bootstrap = string.Join(Environment.NewLine, bootstrapPaths.Select(File.ReadAllText));
         Assert.Contains(
-            "return Create(BuiltInCanonicalCapabilityPolicy.Load, localStateDirectory);",
+            "return CreateWithPolicy(loadPolicy: null, localStateDirectory);",
             bootstrap,
             StringComparison.Ordinal);
         Assert.Contains(
             "return Create(new ExternalProcessorEnvironmentLoader(session), loadPolicy, localStateDirectory,",
             bootstrap,
             StringComparison.Ordinal);
-    }
-
-    private static string ReadSourceText(string path)
-    {
-        using StreamReader reader = File.OpenText(path);
-        return reader.ReadToEnd();
     }
 
     private static DirectoryInfo FindRepositoryRoot()

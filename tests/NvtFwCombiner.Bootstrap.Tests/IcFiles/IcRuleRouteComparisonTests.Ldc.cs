@@ -1,0 +1,191 @@
+// Copyright (c) 2026. All rights reserved.
+
+using System.Collections.Immutable;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
+
+namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
+
+/// <summary>Exercises optional NT51951 pastes and published AB selections through the shared compiler.</summary>
+public sealed partial class IcRuleRouteComparisonTests
+{
+    private const string LdcStandard512Layout = "nt51951-standard-merge-512k";
+    private const string LdcStandard1024Layout = "nt51951-standard-merge-1024k";
+    private const string LdcAbLayout = "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks";
+
+    /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
+    public sealed partial class Group06
+    {
+        /// <summary>Different Standard LDC values replace DP inside primary windows.</summary>
+        [Theory]
+        [InlineData(LdcStandard512Layout, true)]
+        [InlineData(LdcStandard1024Layout, true)]
+        public void LdcPasteReplacesDifferentDpValues(string layout, bool includeDp)
+        {
+
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, includeDp);
+            IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
+            Dictionary<string, byte[]> inputs = LdcCompatibleInputs(request);
+            inputs["dp-input"][0x41000] = 0x71;
+            inputs["ldc-input"][0x41000] = 0x29;
+
+            CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
+
+            Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+            Assert.Equal(0x29, result.OutputBytes.Span[0x41000]);
+            Assert.Equal(4, compiled.Plan.OrderedOperations.Count);
+            Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+        }
+
+        /// <summary>Omitting LDC preserves its absent slot and complete DP and TP output.</summary>
+        [Theory]
+        [InlineData(LdcStandard512Layout)]
+        [InlineData(LdcStandard1024Layout)]
+        public void LdcAbsentPreservesPublishedPlan(string layout)
+        {
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, false);
+            IcCompiledRulePlan candidate = Comparison.CompileLdcCase(rule, request);
+            Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);
+            byte[] expected = [.. inputs["dp-input"]];
+            inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
+
+            CompositionExecutionResult result = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
+
+            Assert.Equal(expected, result.OutputBytes.ToArray());
+            Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
+            Assert.Equal(2, candidate.Plan.OrderedOperations.Count);
+            Assert.All(candidate.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
+            Assert.DoesNotContain(candidate.Plan.AddressSpaces, static space => space.AddressSpaceId == "ldc-input");
+            Assert.DoesNotContain(candidate.Validations, static validation => validation.IssueCode == "LDC_UNIFORM_CONTENT_WARNING");
+        }
+
+        /// <summary>A selected empty or short LDC is a typed structural failure rather than an absent optional input.</summary>
+        [Theory]
+        [InlineData(LdcStandard512Layout, 0)]
+        [InlineData(LdcStandard512Layout, 0x5DFFF)]
+        [InlineData(LdcStandard1024Layout, 0)]
+        [InlineData(LdcStandard1024Layout, 0x5DFFF)]
+        [InlineData(LdcAbLayout, 0)]
+        [InlineData(LdcAbLayout, 0x5DFFF)]
+        public void LdcShortSelectionIsRefused(string layout, int length)
+        {
+
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true, ldcLength: length);
+
+            IcFileError failure = Assert.IsType<IcFileResult<IcCompiledRulePlan>.Failure>(
+                IcRuleCompiler.Compile(Comparison.Products.Catalog, rule, request)).Error;
+
+            Assert.Equal(IcFileErrorCode.InvalidField, failure.Code);
+            Assert.Equal("ldc-input", failure.Subject);
+        }
+
+        /// <summary>Long Standard LDC containers neither warn nor extend output or paste their tail.</summary>
+        [Theory]
+        [InlineData(LdcStandard512Layout)]
+        [InlineData(LdcStandard1024Layout)]
+        public void LdcLongInputKeepsDpExtentAndIgnoresItsTail(string layout)
+        {
+            (IcRuleSelection rule, IcRuleCompileRequest exactRequest) = Comparison.LdcCase(layout, true);
+            (IcRuleSelection _, IcRuleCompileRequest longRequest) = Comparison.LdcCase(layout, true, ldcLength: 0x110001);
+            IcCompiledRulePlan exact = Comparison.CompileLdcCase(rule, exactRequest);
+            IcCompiledRulePlan longer = Comparison.CompileLdcCase(rule, longRequest);
+            Dictionary<string, byte[]> exactInputs = LdcCompatibleInputs(exactRequest);
+            Dictionary<string, byte[]> longInputs = LdcCompatibleInputs(longRequest);
+            longInputs["ldc-input"][^1] = 0x73;
+
+            CompositionExecutionResult exactResult = CompositionEngine.Execute(exact.Plan, new CompositionExecutionInput(exactInputs));
+            CompositionExecutionResult longResult = CompositionEngine.Execute(longer.Plan, new CompositionExecutionInput(longInputs));
+
+            Assert.Equal(CompositionExecutionStatus.Succeeded, exactResult.Status);
+            Assert.Equal(CompositionExecutionStatus.Succeeded, longResult.Status);
+            Assert.Empty(longResult.Issues);
+            Assert.Equal(exactResult.OutputBytes.ToArray(), longResult.OutputBytes.ToArray());
+        }
+
+        /// <summary>Standard Merge pastes uniform LDC bytes without a plausibility warning; AB is unchanged.</summary>
+        [Theory]
+        [InlineData(LdcStandard512Layout)]
+        [InlineData(LdcStandard1024Layout)]
+        public void LdcUniformBytesHaveNoStandardPlausibilityCheck(string layout)
+        {
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcCase(layout, true);
+            IcCompiledRulePlan compiled = Comparison.CompileLdcCase(rule, request);
+            Assert.DoesNotContain(compiled.Validations, static validation => validation.IssueCode == "LDC_UNIFORM_CONTENT_WARNING");
+        }
+
+        /// <summary>Desay with LDC has no admitted variant; without LDC the existing selection remains available.</summary>
+        [Fact]
+        public void LdcDesaySelectionIsRefusedBeforeCompilation()
+        {
+            const string binding = "nt51951-ab-merge@nt51951-ab-merge-1024k@format=desay";
+            IcRuleInventorySelection inventory = Assert.Single(IcRuleRouteComparisonFixture.LoadRoutes()
+                .Where(static route => route.IcId == "NT51951").SelectMany(static route => route.Selections),
+                static selection => selection.Binding == binding);
+            IcRuleSelection absent = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+                IcRuleSelector.Select(Comparison.Products.Catalog, "NT51951", binding, inventory.Facts)).Value;
+
+            IcFileError refusal = Assert.IsType<IcFileResult<IcRuleSelection>.Failure>(IcRuleSelector.Select(
+                Comparison.Products.Catalog, "NT51951", binding, inventory.Facts.SetItem("ldc-input", IcFactValue.String("selected")))).Error;
+
+            Assert.Equal(LdcAbLayout, absent.Layout.Id);
+            Assert.Equal(IcFileErrorCode.NoVariant, refusal.Code);
+        }
+
+    }
+
+    private (IcRuleSelection Rule, IcRuleCompileRequest Request) LdcCase(
+        string layout, bool includeLdc, bool includeDp = true, int? ldcLength = null)
+    {
+        (IcRuleCatalog catalog, IcRuleSelection seed) = EnvelopeSelection("NT51951", layout);
+        ImmutableDictionary<string, IcFactValue> facts = includeLdc
+            ? seed.Facts.SetItem("ldc-input", IcFactValue.String("selected")) : seed.Facts.Remove("ldc-input");
+        facts = includeDp ? facts : facts.Remove("dp-ab-input");
+        facts = includeLdc
+            ? facts.SetItem("tp-ic-count", IcFactValue.Integer(1)) : facts;
+        IcRuleSelection rule = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(
+            IcRuleSelector.Select(catalog, "NT51951", seed.Binding.Id, facts)).Value;
+        IcRuleCompileRequest request = layout == LdcAbLayout
+            ? AbEnvelopeRequest(catalog, rule, 0x100000)
+            : new IcRuleCompileRequest([new IcResolvedInput("dp-input", "dp-input", layout == LdcStandard512Layout ? 0x80000 : 0x100000),
+                new IcResolvedInput("tp-input", "tp-input", 0x37000)], [], []);
+        ImmutableArray<IcResolvedInput> inputs = [.. request.Inputs.Where(static input => input.SlotId != "ldc-input")];
+        int length = ldcLength ?? (layout == LdcAbLayout ? 0xE1000 : 0x5E000);
+        return (rule, request with { Inputs = includeLdc ? [.. inputs, new IcResolvedInput("ldc-input", "ldc-input", length)] : inputs });
+    }
+
+    private IcCompiledRulePlan CompileLdcCase(IcRuleSelection rule, IcRuleCompileRequest request)
+    {
+        return Assert.IsType<IcFileResult<IcCompiledRulePlan>.Success>(IcRuleCompiler.Compile(products.Catalog, rule, request)).Value;
+    }
+
+    private static Dictionary<string, byte[]> LdcCompatibleInputs(IcRuleCompileRequest request)
+    {
+        Dictionary<string, byte[]> inputs = LdcSyntheticInputs(request);
+        foreach (byte[] bytes in inputs.Values)
+        {
+            Array.Fill(bytes, (byte)0xFF);
+        }
+        inputs["dp-input"][0] = 0;
+        inputs["tp-input"][0xA000] = 1;
+        inputs["ldc-input"][0x41000] = 2;
+        return inputs;
+    }
+
+    private static Dictionary<string, byte[]> LdcSyntheticInputs(IcRuleCompileRequest request)
+    {
+        Dictionary<string, byte[]> inputs = new(StringComparer.Ordinal);
+        foreach (IcResolvedInput input in request.Inputs)
+        {
+            byte[] bytes = new byte[checked((int)input.Length)];
+            Array.Fill(bytes, (byte)0x12);
+            if (input.SlotId == "ldc-input")
+            {
+                bytes.AsSpan(0x41000, 0x1C000).Fill(0xA5);
+                bytes[0x41000] = 0x31;
+                bytes[0x5DFFF] = 0x73;
+            }
+            inputs.Add(input.BindingId, bytes);
+        }
+        return inputs;
+    }
+}

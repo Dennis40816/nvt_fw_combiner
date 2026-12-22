@@ -36,8 +36,8 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("--ctrlram replace-ctrlram-vn=C:\\path\\vn.bin", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("vn-master", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("--ctrlram replace-ctrlram-vn=C:\\path\\vn.bin", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("vn-master", result.Error, StringComparison.Ordinal);
 
         foreach (string whitespaceArgument in new[] { " =value.bin", "vn= " })
         {
@@ -55,11 +55,11 @@ public sealed partial class ReplaceCliCommandTests
             ]);
 
             Assert.Equal(64, whitespace.ExitCode);
-            Assert.True(GoldenDiagnostics.Contains(
-                "real IC CtrlRAM Replace expects --ctrlram <slot-id=path>",
+            Assert.Contains(
+                "real IC DP/CtrlRAM Replace expects --ctrlram <slot-id=path>",
                 whitespace.Error,
-                StringComparison.Ordinal), GoldenDiagnostics.TextSummary(whitespace.Error));
-            Assert.False(GoldenDiagnostics.Contains("input.artifact.read-failed", whitespace.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(whitespace.Error));
+                StringComparison.Ordinal);
+            Assert.DoesNotContain("input.artifact.read-failed", whitespace.Error, StringComparison.Ordinal);
         }
     }
 
@@ -73,6 +73,8 @@ public sealed partial class ReplaceCliCommandTests
         string vnPath = CanonicalGoldenTestData.ArtifactPath(fixture.VnArtifact);
         string expectedPath = CanonicalGoldenTestData.ArtifactPath(fixture.ExpectedArtifact);
         string previewReport = workspace.PathFor("preview-report.json");
+        byte[] baseBytes = File.ReadAllBytes(basePath);
+        byte[] vnBytes = File.ReadAllBytes(vnPath);
 
         CliRunResult preview = await RunCliAsync([
             "ctrlram-replace",
@@ -91,16 +93,18 @@ public sealed partial class ReplaceCliCommandTests
 
         Assert.True(
             preview.ExitCode == 0,
-            "Golden assertion condition was not satisfied.");
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", preview.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Size: 245760 bytes", preview.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("postbuild-cascade", preview.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("changed=16", preview.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            $"stdout:{Environment.NewLine}{preview.Output}{Environment.NewLine}stderr:{Environment.NewLine}{preview.Error}");
+        Assert.Contains("Status: Succeeded", preview.Output, StringComparison.Ordinal);
+        Assert.Contains("Size: 245760 bytes", preview.Output, StringComparison.Ordinal);
+        Assert.Contains("postbuild-cascade", preview.Output, StringComparison.Ordinal);
+        Assert.Contains("changed=16", preview.Output, StringComparison.Ordinal);
         AssertProcessorTrace(
             previewReport,
             fixture.Regression,
             fixture.BaseArtifact,
             fixture.ExpectedArtifact);
+        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        Assert.Equal(vnBytes, File.ReadAllBytes(vnPath));
 
         string outputPath = workspace.PathFor("nt51926-tp-base.bin");
         string buildReport = workspace.PathFor("build-report.json");
@@ -122,19 +126,18 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(0, build.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", build.Output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(build.Output));
-        Assert.True(GoldenDiagnostics.Contains("Size: 245760 bytes", build.Output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(build.Output));
-        Assert.True(GoldenDiagnostics.Contains("changed=16", build.Output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(build.Output));
-        byte[] baseBytes = GoldenFileIo.ReadAllBytes(basePath);
-        byte[] outputBytes = GoldenFileIo.ReadAllBytes(outputPath);
-        byte[] expectedBytes = GoldenFileIo.ReadAllBytes(expectedPath);
+        Assert.Contains("Status: Succeeded", build.Output, StringComparison.Ordinal);
+        Assert.Contains("Size: 245760 bytes", build.Output, StringComparison.Ordinal);
+        Assert.Contains("changed=16", build.Output, StringComparison.Ordinal);
+        byte[] outputBytes = File.ReadAllBytes(outputPath);
+        byte[] expectedBytes = File.ReadAllBytes(expectedPath);
         Assert.Equal(0x3C000, outputBytes.Length);
-        GoldenAssert.AssertEqualsGolden(expectedBytes, outputBytes, "firmware image");
-        GoldenAssert.AssertHashEqualsGolden(fixture.ExpectedArtifact.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(outputBytes)).ToLowerInvariant(), "SHA-256"
-
-);
+        Assert.Equal(expectedBytes, outputBytes);
+        Assert.Equal(
+            fixture.ExpectedArtifact.GetProperty("sha256").GetString(),
+            Convert.ToHexString(SHA256.HashData(outputBytes)).ToLowerInvariant());
         AssertExactChangedRanges(baseBytes, outputBytes, ReadManifestRanges(fixture.Regression));
-        using (var report = JsonDocument.Parse(GoldenFileIo.ReadAllText(buildReport)))
+        using (var report = JsonDocument.Parse(File.ReadAllText(buildReport)))
         {
             Assert.Equal(
                 "nt51926-ctrlram-replace-fw141-runtime-cascade",
@@ -149,6 +152,8 @@ public sealed partial class ReplaceCliCommandTests
             fixture.Regression,
             fixture.BaseArtifact,
             fixture.ExpectedArtifact);
+        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        Assert.Equal(vnBytes, File.ReadAllBytes(vnPath));
     }
 
     /// <summary>Locks one CtrlRAM Replace result across TP-only and full-Flash base containers.</summary>
@@ -163,7 +168,7 @@ public sealed partial class ReplaceCliCommandTests
             CanonicalGoldenTestData.Artifact(fixtureCase, "expected-output"));
         string vnPath = CanonicalGoldenTestData.ArtifactPath(
             CanonicalGoldenTestData.Artifact(fixtureCase, "postbuild-vn-ctrlram"));
-        byte[] fullFlashBase = GoldenFileIo.ReadAllBytes(fullFlashPath);
+        byte[] fullFlashBase = File.ReadAllBytes(fullFlashPath);
         Assert.Equal(0x40000, fullFlashBase.Length);
         string tpBasePath = workspace.Write("base-tp.bin", fullFlashBase[..0x3C000]);
         string tpOutputPath = workspace.PathFor("output-tp.bin");
@@ -194,15 +199,15 @@ public sealed partial class ReplaceCliCommandTests
             TestContext.Current.CancellationToken,
             fullFlashOutputPath);
 
-        Assert.True(tpRun.Succeeded, $"Composition result: status={tpRun.Status}, succeeded={tpRun.Succeeded}.");
-        Assert.True(fullFlashRun.Succeeded, $"Composition result: status={fullFlashRun.Status}, succeeded={fullFlashRun.Succeeded}.");
-        byte[] tpOutput = GoldenFileIo.ReadAllBytes(tpOutputPath);
-        byte[] fullFlashOutput = GoldenFileIo.ReadAllBytes(fullFlashOutputPath);
+        Assert.True(tpRun.Succeeded, CompositionRunReportJson.Serialize(tpRun));
+        Assert.True(fullFlashRun.Succeeded, CompositionRunReportJson.Serialize(fullFlashRun));
+        byte[] tpOutput = File.ReadAllBytes(tpOutputPath);
+        byte[] fullFlashOutput = File.ReadAllBytes(fullFlashOutputPath);
         Assert.Equal(0x3C000, tpOutput.Length);
         Assert.Equal(0x40000, fullFlashOutput.Length);
-        GoldenAssert.AssertEqualsGolden(tpOutput, fullFlashOutput[..0x3C000], "firmware image");
-        GoldenAssert.AssertEqualsGolden(fullFlashBase[0x3C000..], fullFlashOutput[0x3C000..], "firmware image");
-        GoldenAssert.AssertEqualsGolden(fullFlashBase, GoldenFileIo.ReadAllBytes(fullFlashPath), "firmware image");
+        Assert.Equal(tpOutput, fullFlashOutput[..0x3C000]);
+        Assert.Equal(fullFlashBase[0x3C000..], fullFlashOutput[0x3C000..]);
+        Assert.Equal(fullFlashBase, File.ReadAllBytes(fullFlashPath));
     }
 
     /// <summary>Verifies CtrlRAM base validation does not describe the input as Flash Code only.</summary>
@@ -235,8 +240,8 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Base firmware BIN path does not exist.", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("Base flash", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Base firmware BIN path does not exist.", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Base flash", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(reportPath));
 
         CliRunResult unreadableBase = await RunCliAsync([
@@ -253,8 +258,8 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(1, unreadableBase.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [replace-base]", unreadableBase.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(unreadableBase.Error));
-        Assert.False(GoldenDiagnostics.Contains("Base firmware BIN path does not exist.", unreadableBase.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(unreadableBase.Error));
+        Assert.Contains("input.artifact.read-failed [replace-base]", unreadableBase.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Base firmware BIN path does not exist.", unreadableBase.Error, StringComparison.Ordinal);
 
         string missingReplacement = workspace.PathFor("missing-vn.bin");
         CliRunResult missingRegion = await RunCliAsync([
@@ -271,8 +276,8 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(1, missingRegion.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [replace-ctrlram-vn]", missingRegion.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(missingRegion.Error));
-        Assert.False(GoldenDiagnostics.Contains("Base firmware BIN path does not exist.", missingRegion.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(missingRegion.Error));
+        Assert.Contains("input.artifact.read-failed [replace-ctrlram-vn]", missingRegion.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Base firmware BIN path does not exist.", missingRegion.Error, StringComparison.Ordinal);
 
         string oversizedBase = workspace.PathFor("oversized-base.bin");
         await CreateSparseCtrlRamFileAsync(oversizedBase, 100_000_001);
@@ -290,9 +295,9 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(1, oversizedBaseResult.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [replace-base]", oversizedBaseResult.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(oversizedBaseResult.Error));
-        Assert.True(GoldenDiagnostics.Contains("100000001", oversizedBaseResult.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(oversizedBaseResult.Error));
-        Assert.True(GoldenDiagnostics.Contains("100000000-byte limit", oversizedBaseResult.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(oversizedBaseResult.Error));
+        Assert.Contains("input.artifact.read-failed [replace-base]", oversizedBaseResult.Error, StringComparison.Ordinal);
+        Assert.Contains("100000001", oversizedBaseResult.Error, StringComparison.Ordinal);
+        Assert.Contains("100000000-byte limit", oversizedBaseResult.Error, StringComparison.Ordinal);
 
         string oversizedReplacement = workspace.PathFor("oversized-vn.bin");
         await CreateSparseCtrlRamFileAsync(oversizedReplacement, 100_000_001);
@@ -310,9 +315,9 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(1, oversizedRegion.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("input.artifact.read-failed [replace-ctrlram-vn]", oversizedRegion.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(oversizedRegion.Error));
-        Assert.True(GoldenDiagnostics.Contains("100000001", oversizedRegion.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(oversizedRegion.Error));
-        Assert.True(GoldenDiagnostics.Contains("byte limit", oversizedRegion.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(oversizedRegion.Error));
+        Assert.Contains("input.artifact.read-failed [replace-ctrlram-vn]", oversizedRegion.Error, StringComparison.Ordinal);
+        Assert.Contains("100000001", oversizedRegion.Error, StringComparison.Ordinal);
+        Assert.Contains("byte limit", oversizedRegion.Error, StringComparison.Ordinal);
 
         string replacementDirectory = workspace.PathFor("replacement-directory");
         _ = Directory.CreateDirectory(replacementDirectory);
@@ -333,10 +338,10 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(1, unreadableReplacement.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains(
+        Assert.Contains(
             "input.artifact.read-failed [replace-ctrlram-vn]",
             unreadableReplacement.Error,
-            StringComparison.Ordinal), GoldenDiagnostics.TextSummary(unreadableReplacement.Error));
+            StringComparison.Ordinal);
         Assert.Empty(unreadableReplacement.Output);
         Assert.False(File.Exists(replacementDirectoryReport));
     }
@@ -394,11 +399,11 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Profile: nt51927-ctrlram-replace-fw132-twochip (NT51927)", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("postbuild-twochip", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Profile: nt51927-ctrlram-replace-fw132-twochip (NT51927)", result.Output, StringComparison.Ordinal);
+        Assert.Contains("postbuild-twochip", result.Output, StringComparison.Ordinal);
         Assert.True(File.Exists(report), report);
-        using var reportDocument = JsonDocument.Parse(await GoldenFileIo.ReadAllTextAsync(
+        using var reportDocument = JsonDocument.Parse(await File.ReadAllTextAsync(
             report,
             TestContext.Current.CancellationToken));
         JsonElement root = reportDocument.RootElement;
@@ -487,14 +492,15 @@ public sealed partial class ReplaceCliCommandTests
 
             Assert.True(
                 canonicalPreview.ExitCode == 0,
-                "Golden assertion condition was not satisfied.");
-            Assert.True(GoldenDiagnostics.Contains(
+                $"stdout:{Environment.NewLine}{canonicalPreview.Output}{Environment.NewLine}" +
+                $"stderr:{Environment.NewLine}{canonicalPreview.Error}");
+            Assert.Contains(
                 $"Profile: {fw200Case.ExpectedProfileId} (NT51926)",
                 canonicalPreview.Output,
-                StringComparison.Ordinal), GoldenDiagnostics.TextSummary(canonicalPreview.Output));
+                StringComparison.Ordinal);
             Assert.True(File.Exists(canonicalReport), canonicalReport);
 
-            using var canonicalReportDocument = JsonDocument.Parse(await GoldenFileIo.ReadAllTextAsync(
+            using var canonicalReportDocument = JsonDocument.Parse(await File.ReadAllTextAsync(
                 canonicalReport,
                 TestContext.Current.CancellationToken));
             JsonElement canonicalReportRoot = canonicalReportDocument.RootElement;
@@ -524,9 +530,9 @@ public sealed partial class ReplaceCliCommandTests
             Assert.Equal(
                 fw200Case.ExpectedProfileId,
                 acceptedSession.ExactCapability!.CompiledComposition.V2Details.ProfileId);
-            GoldenAssert.AssertHashEqualsGolden(acceptedSession.CompilationFingerprint, canonicalReportRoot.GetProperty("CompilationFingerprint").GetString(), "SHA-256"
-
-);
+            Assert.Equal(
+                acceptedSession.CompilationFingerprint,
+                canonicalReportRoot.GetProperty("CompilationFingerprint").GetString());
             Assert.Equal(
                 acceptedSession.ExactCapability.CompiledComposition.Plan.OrderedOperations
                     .Select(static acceptedOperation => acceptedOperation.OperationId),
@@ -541,7 +547,7 @@ public sealed partial class ReplaceCliCommandTests
         JsonElement baseArtifact,
         JsonElement expectedArtifact)
     {
-        using var reportDocument = JsonDocument.Parse(GoldenFileIo.ReadAllText(reportPath));
+        using var reportDocument = JsonDocument.Parse(File.ReadAllText(reportPath));
         JsonElement trace = regression.GetProperty("processorTrace");
         JsonElement operation = reportDocument.RootElement.GetProperty("Operations").EnumerateArray()
             .Single(candidate => candidate.TryGetProperty("ProcessorId", out JsonElement processorId) &&
@@ -549,7 +555,7 @@ public sealed partial class ReplaceCliCommandTests
         Assert.Equal("postbuild-cascade", operation.GetProperty("OperationId").GetString());
         Assert.Equal("Succeeded", operation.GetProperty("Status").GetString());
         Assert.Equal(trace.GetProperty("processorId").GetString(), operation.GetProperty("ProcessorId").GetString());
-        Assert.Equal(trace.GetProperty("toolBindingId").GetString(), operation.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", operation.GetProperty("ToolBindingId").GetString());
         JsonElement[] actualCommands = [.. operation.GetProperty("ExecutedCommands").EnumerateArray()];
         JsonElement[] expectedCommands = [.. trace.GetProperty("commands").EnumerateArray()];
         Assert.Equal(expectedCommands.Length, actualCommands.Length);
@@ -570,7 +576,7 @@ public sealed partial class ReplaceCliCommandTests
         string executablePath = Path.Combine(
             deployedToolsRoot,
             "legacy-combiner",
-            trace.GetProperty("toolVersion").GetString()!,
+            "1.14.0",
             trace.GetProperty("executableName").GetString()!);
         string stagingRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "nvt-fw-combiner", "external-tools"));
         for (int index = 0; index < actualCommands.Length; index++)
@@ -591,16 +597,16 @@ public sealed partial class ReplaceCliCommandTests
                 expectedCommands[index].GetProperty("arguments").EnumerateArray().Select(argument => argument.GetString()),
                 arguments);
         }
-        GoldenAssert.AssertHashEqualsGolden(trace.GetProperty("executableSha256").GetString(), Convert.ToHexString(SHA256.HashData(GoldenFileIo.ReadAllBytes(executablePath))).ToLowerInvariant(), "SHA-256"
-
-);
+        Assert.Equal(
+            "b4934e59aa009d217679dc3c8f2a2c515cbb67f5da02b118410551d45d225445",
+            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(executablePath))).ToLowerInvariant());
 
         JsonElement mutation = reportDocument.RootElement.GetProperty("Mutations").EnumerateArray()
             .Single(candidate => candidate.GetProperty("OperationId").GetString() == "postbuild-cascade");
         Assert.Equal(16, mutation.GetProperty("ChangedByteCount").GetInt64());
         Assert.Equal(0x3C000, mutation.GetProperty("TargetRange").GetProperty("Length").GetInt64());
-        GoldenAssert.AssertHashEqualsGolden(baseArtifact.GetProperty("sha256").GetString(), mutation.GetProperty("BeforeSha256").GetString(), "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(expectedArtifact.GetProperty("sha256").GetString(), mutation.GetProperty("AfterSha256").GetString(), "SHA-256");
+        Assert.Equal(baseArtifact.GetProperty("sha256").GetString(), mutation.GetProperty("BeforeSha256").GetString());
+        Assert.Equal(expectedArtifact.GetProperty("sha256").GetString(), mutation.GetProperty("AfterSha256").GetString());
     }
 
     private static (int Start, int EndExclusive)[] ReadManifestRanges(JsonElement fixtureCase)

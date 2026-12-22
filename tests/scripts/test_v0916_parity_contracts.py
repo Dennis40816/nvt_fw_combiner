@@ -542,6 +542,8 @@ class V0916ParityContractTests(V0916ParityTestBase):
             self.assertEqual(
                 native_destination, validator_spy.call_args.args[0]
             )
+            # The pinned commit predates the current synthetic sample rule.
+            self.assertEqual({"pinned_snapshot": True}, validator_spy.call_args.kwargs)
             self.assertEqual(authority["manifestRawSha256"], materialized.manifest_sha256)
             self.assertNotEqual(
                 materialized.manifest_sha256,

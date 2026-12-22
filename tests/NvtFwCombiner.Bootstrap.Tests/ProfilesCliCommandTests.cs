@@ -1,46 +1,8 @@
-using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Domain.Composition;
-
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>CLI tests for stable profile catalog projections.</summary>
 public sealed class ProfilesCliCommandTests
 {
-    /// <summary>A failed Replace summary preserves its declared IC-number mode.</summary>
-    [Fact]
-    public void FailedReplaceProfilePreservesDeclaredIcNumberMode()
-    {
-        var profile = new CapabilityProfileSummary(
-            "profile",
-            "NT51950",
-            CompositionKind.Replace,
-            [],
-            "output.bin",
-            IcNumberInputMode.SingleSelector,
-            CompileSucceeded: false,
-            ["profile.compile.failed"]);
-
-        Assert.Equal("SingleSelector", CliApplication.FormatIcNumberPolicy(profile));
-    }
-
-    /// <summary>An invalid projected IC-number mode remains fail-closed at the CLI boundary.</summary>
-    [Fact]
-    public void ProfileFormatterRejectsUnknownIcNumberMode()
-    {
-        var profile = new CapabilityProfileSummary(
-            "profile",
-            "NT51950",
-            CompositionKind.Replace,
-            [],
-            "output.bin",
-            (IcNumberInputMode)99,
-            CompileSucceeded: false,
-            ["profile.compile.failed"]);
-
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            CliApplication.FormatIcNumberPolicy(profile));
-    }
-
     /// <summary>The profiles list command preserves profile order and compiled display facts.</summary>
     [Fact]
     public async Task ProfilesListOutputRemainsStable()
@@ -54,9 +16,11 @@ public sealed class ProfilesCliCommandTests
             "nt51917-standard-merge-gen-flash-alias  ic=NT51917  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51919-standard-merge-gen-flash-alias  ic=NT51919  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51923-standard-merge-gen-flash  ic=NT51923  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
+            "nt51925-standard-merge-gen-flash  ic=NT51925  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin  status=pending-input",
             "nt51926-standard-merge-gen-flash  ic=NT51926  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51927-standard-merge-gen-flash  ic=NT51927  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51928-standard-merge-gen-flash  ic=NT51928  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
+            "nt51928bt-standard-merge  ic=NT51928BT  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51929-standard-merge-gen-flash  ic=NT51929  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51932-standard-merge-gen-flash  ic=NT51932  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin",
             "nt51950-standard-merge-dp-perspective  ic=NT51950  inputs=dp-input, tp-input  default-output={ic}_FlashCode_D{dp-version}T{tp-version}_{date}.bin  status=pending-input",
@@ -72,7 +36,7 @@ public sealed class ProfilesCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True((result.Error).Length == 0, "Captured text has an unexpected length.");
-        Assert.True(StringComparer.Ordinal.Equals(expected, result.Output), "Captured text differs from the expected text.");
+        Assert.Empty(result.Error);
+        Assert.Equal(expected, result.Output);
     }
 }

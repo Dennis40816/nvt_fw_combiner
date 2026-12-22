@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -38,9 +38,8 @@ public sealed class BootstrapProgramSeedExitTests
         Assert.Equal(10, exitCode);
         if (malformedState)
         {
-            GoldenAssert.AssertEqualsGolden(invalidBytes,
-            await GoldenFileIo.ReadAllBytesAsync(
-                statePath, TestContext.Current.CancellationToken), "firmware image");
+            Assert.Equal(invalidBytes, await File.ReadAllBytesAsync(
+                statePath, TestContext.Current.CancellationToken));
         }
         else
         {
@@ -48,9 +47,8 @@ public sealed class BootstrapProgramSeedExitTests
         }
         if (malformedSeed)
         {
-            GoldenAssert.AssertEqualsGolden(invalidBytes,
-            await GoldenFileIo.ReadAllBytesAsync(
-                seedPath, TestContext.Current.CancellationToken), "firmware image");
+            Assert.Equal(invalidBytes, await File.ReadAllBytesAsync(
+                seedPath, TestContext.Current.CancellationToken));
         }
         else
         {
@@ -86,12 +84,10 @@ public sealed class BootstrapProgramSeedExitTests
         int exitCode = await RunBootstrapAsync(workspace.Root, managedRoot, statePath);
 
         Assert.Equal(11, exitCode);
-        GoldenAssert.AssertEqualsGolden(stateBefore,
-            await GoldenFileIo.ReadAllBytesAsync(
-            statePath, TestContext.Current.CancellationToken), "firmware image");
-        GoldenAssert.AssertEqualsGolden(seedBefore,
-            await GoldenFileIo.ReadAllBytesAsync(
-            seedPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(stateBefore, await File.ReadAllBytesAsync(
+            statePath, TestContext.Current.CancellationToken));
+        Assert.Equal(seedBefore, await File.ReadAllBytesAsync(
+            seedPath, TestContext.Current.CancellationToken));
         Assert.False(File.Exists(JsonLauncherBootstrapStateStore.DerivePath(statePath)));
     }
 
@@ -116,15 +112,15 @@ public sealed class BootstrapProgramSeedExitTests
         startInfo.ArgumentList.Add(statePath);
         foreach (string key in new[]
         {
-            ManagedProcessLifetimeLease.ContextEnvironment,
-            ManagedProcessLifetimeLease.HandleEnvironment,
-            ManagedProcessLifetimeLease.JobEnvironment,
-            ManagedProcessLifetimeLease.StatePathEnvironment,
-            ManagedProcessLifetimeLease.KindEnvironment,
-            BootstrapStartGate.ContextEnvironment,
-            BootstrapStartGate.HandleEnvironment,
-            AnonymousPipeManagedLauncherProcess.BootstrapAdmissionPipeHandleEnvironment,
-            InheritedManagedBootstrapIdentityContext.EnvironmentName,
+            InheritedManagedProcessLifetime.ContextEnvironment,
+            InheritedManagedProcessLifetime.HandleEnvironment,
+            InheritedManagedProcessLifetime.JobEnvironment,
+            InheritedManagedProcessLifetime.StatePathEnvironment,
+            InheritedManagedProcessLifetime.KindEnvironment,
+            InheritedManagedProcessLifetime.BootstrapStartContextEnvironment,
+            InheritedManagedProcessLifetime.BootstrapStartHandleEnvironment,
+            InheritedManagedProcessLifetime.BootstrapAdmissionPipeHandleEnvironment,
+            InheritedManagedProcessLifetime.BootstrapIdentityEnvironment,
         })
         {
             _ = startInfo.Environment.Remove(key);

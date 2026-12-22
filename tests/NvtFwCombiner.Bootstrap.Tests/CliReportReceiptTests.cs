@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -8,14 +9,13 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>CLI regressions proving that a requested report never hides a committed Build receipt.</summary>
 public sealed class CliReportReceiptTests
 {
-    /// <summary>Every live CLI route that can commit one composition output; General Replace leaves in step 2.</summary>
+    /// <summary>Every live CLI route that can commit one composition output.</summary>
     public static TheoryData<string> BuildCommands =>
     [
         "standard-merge",
         "ab-merge",
-        "general-merge",
+        "customized-merge",
         "ctrlram-replace",
-        "general-replace",
     ];
 
     /// <summary>A successful committed Build writes the same report after its complete receipt.</summary>
@@ -29,18 +29,31 @@ public sealed class CliReportReceiptTests
         string reportPath = workspace.PathFor("committed-report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
-            [.. CreateArguments(command, "build", workspace), "--output", outputPath, "--report", reportPath],
+            [.. CreateArguments(command, "build", workspace), .. CreateExplicitOutput(command, outputPath), "--report", reportPath],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         string sha256 = await AssertCommittedReceiptAsync(result.Output, outputPath);
-        using JsonDocument report = JsonDocument.Parse(
-            await GoldenFileIo.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
-        GoldenAssert.AssertHashEqualsGolden(sha256, report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString(), "SHA-256");
+        using var report = JsonDocument.Parse(
+            await File.ReadAllTextAsync(reportPath, TestContext.Current.CancellationToken));
+        Assert.Equal(sha256, report.RootElement.GetProperty("Output").GetProperty("Sha256").GetString());
+        if (command == "ab-merge")
+        {
+            JsonElement intermediate = Assert.Single(report.RootElement.GetProperty("BundleDelivery")
+                .GetProperty("Artifacts").EnumerateArray(), static artifact => artifact.GetProperty("Role").GetString() == "intermediate");
+            string path = workspace.PathFor(intermediate.GetProperty("DeliveredFileName").GetString()!);
+            Assert.Equal(path, ReadReceiptArtifactFileName(result.Output, "intermediate"));
+            Assert.DoesNotContain("Bundle:", result.Output, StringComparison.Ordinal);
+            byte[] bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
+            Assert.Equal(CliGoldenByteEvidence.Hash(bytes), intermediate.GetProperty("Sha256").GetString());
+        }
         int committedLine = result.Output.IndexOf($"Committed: {outputPath}", StringComparison.Ordinal);
         int reportLine = result.Output.IndexOf($"Report: {reportPath}", StringComparison.Ordinal);
-        Assert.True(committedLine >= 0 && reportLine > committedLine, "Golden assertion condition was not satisfied.");
-        Assert.True(!GoldenDiagnostics.Contains(CliCompositionRunSupport.CommittedReportFailedIssueCode, result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
+        Assert.True(committedLine >= 0 && reportLine > committedLine, result.Output);
+        Assert.DoesNotContain(
+            CliCompositionRunSupport.CommittedReportFailedIssueCode,
+            result.Error,
+            StringComparison.Ordinal);
     }
 
     /// <summary>A report that cannot be written after commit leaves the committed receipt and reports a partial success.</summary>
@@ -55,15 +68,16 @@ public sealed class CliReportReceiptTests
         string reportPath = Path.Combine(blockingFile, "report.json");
 
         CliRunResult result = await CliTestHarness.RunAsync(
-            [.. CreateArguments(command, "build", workspace), "--output", outputPath, "--report", reportPath],
+            [.. CreateArguments(command, "build", workspace), .. CreateExplicitOutput(command, outputPath), "--report", reportPath],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         _ = await AssertCommittedReceiptAsync(result.Output, outputPath);
         AssertReportFailedAfterCommit(result.Output, result.Error, reportPath);
         Assert.False(File.Exists(reportPath));
-        GoldenAssert.AssertEqualsGolden((byte[])[0x42],
-            await GoldenFileIo.ReadAllBytesAsync(blockingFile, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(
+            [0x42],
+            await File.ReadAllBytesAsync(blockingFile, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Cancellation after commit stops only the report; the committed receipt is still printed.</summary>
@@ -81,14 +95,14 @@ public sealed class CliReportReceiptTests
         using var error = new StringWriter();
 
         int exitCode = await CliApplication.RunAsync(
-            [.. CreateArguments(command, "build", workspace), "--output", outputPath, "--report", reportPath],
+            [.. CreateArguments(command, "build", workspace), .. CreateExplicitOutput(command, outputPath), "--report", reportPath],
             output,
             error,
             () => workspace.PathFor("local-state"),
             cancellation.Token);
 
         Assert.True(cancellation.IsCancellationRequested);
-        Assert.True(exitCode == 0, GoldenDiagnostics.TextSummary(error + Environment.NewLine + output));
+        Assert.True(exitCode == 0, error + Environment.NewLine + output);
         _ = await AssertCommittedReceiptAsync(output.ToString(), outputPath);
         AssertReportFailedAfterCommit(output.ToString(), error.ToString(), reportPath);
         Assert.False(File.Exists(reportPath));
@@ -116,12 +130,12 @@ public sealed class CliReportReceiptTests
             ],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         string bundleDirectory = Path.Combine(bundleParent, "receipt_bundle");
         Assert.True(Directory.Exists(bundleDirectory));
-        Assert.True(GoldenDiagnostics.Contains("Committed: ", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains($"Bundle: {bundleDirectory}", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Bundle artifacts:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Committed: ", result.Output, StringComparison.Ordinal);
+        Assert.Contains($"Bundle: {bundleDirectory}", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Bundle artifacts:", result.Output, StringComparison.Ordinal);
         AssertReportFailedAfterCommit(result.Output, result.Error, reportPath);
     }
 
@@ -130,9 +144,8 @@ public sealed class CliReportReceiptTests
     /// created its bundle folder, is refused; the BIN keeps the printed bytes and SHA-256.
     /// </summary>
     [Theory]
-    [InlineData("general-merge", "nt51950-general-merge.bin")]
+    [InlineData("customized-merge", "nt51950-customized-merge.bin")]
     [InlineData("ctrlram-replace", "nt51926-ctrlram-replace.bin")]
-    [InlineData("general-replace", "nt51926-general-replace.bin")]
     public async Task ReportNamingAutomaticCommittedOutputDoesNotOverwriteIt(
         string command,
         string automaticFileName)
@@ -156,10 +169,13 @@ public sealed class CliReportReceiptTests
             ],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         _ = await AssertCommittedReceiptAsync(result.Output, committedPath);
         AssertReportFailedAfterCommit(result.Output, result.Error, committedPath);
-        Assert.True(GoldenDiagnostics.Contains("Report path must not overwrite committed firmware output.", result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
+        Assert.Contains(
+            "Report path must not overwrite committed firmware output.",
+            result.Error,
+            StringComparison.Ordinal);
     }
 
     /// <summary>A report naming the DP source copy inside the committed bundle is refused; the copy keeps its receipt SHA-256.</summary>
@@ -183,12 +199,16 @@ public sealed class CliReportReceiptTests
             ],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         await AssertBundleArtifactMatchesReceiptAsync(result.Output, "source", sourceCopyPath);
-        GoldenAssert.AssertEqualsGolden(CreateStandardMergeDp(),
-            await GoldenFileIo.ReadAllBytesAsync(sourceCopyPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(
+            CreateStandardMergeDp(),
+            await File.ReadAllBytesAsync(sourceCopyPath, TestContext.Current.CancellationToken));
         AssertReportFailedAfterCommit(result.Output, result.Error, sourceCopyPath);
-        Assert.True(GoldenDiagnostics.Contains("Report path must not overwrite committed bundle source artifact 'dp.bin'.", result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
+        Assert.Contains(
+            "Report path must not overwrite committed bundle source artifact 'dp.bin'.",
+            result.Error,
+            StringComparison.Ordinal);
     }
 
     /// <summary>A report naming the bundled A-bank FlashCode additional delivery is refused; the file keeps its receipt SHA-256.</summary>
@@ -208,7 +228,7 @@ public sealed class CliReportReceiptTests
         CliRunResult probe = await CliTestHarness.RunAsync(
             [.. arguments, "--bundle-name", "probe_bundle"],
             TestContext.Current.CancellationToken);
-        Assert.True(probe.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(probe.ExitCode == 0, probe.Error + Environment.NewLine + probe.Output);
         string deliveryFileName = ReadReceiptArtifactFileName(probe.Output, "additional-delivery");
         string deliveryPath = Path.Combine(bundleParent, "guarded_bundle", deliveryFileName);
 
@@ -216,10 +236,83 @@ public sealed class CliReportReceiptTests
             [.. arguments, "--bundle-name", "guarded_bundle", "--report", deliveryPath],
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == 0, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         await AssertBundleArtifactMatchesReceiptAsync(result.Output, "additional-delivery", deliveryPath);
         AssertReportFailedAfterCommit(result.Output, result.Error, deliveryPath);
-        Assert.True(GoldenDiagnostics.Contains($"Report path must not overwrite committed bundle additional-delivery artifact '{deliveryFileName}'.", result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
+        Assert.Contains(
+            $"Report path must not overwrite committed bundle additional-delivery artifact '{deliveryFileName}'.",
+            result.Error,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>Real Standard and Replace inputs and the primary are protected before the CLI starts delivery.</summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ReportAliasesAreRejectedBeforeCommitAsync(bool replace, bool aliasOutput)
+    {
+        using var workspace = TempWorkspace.Create("cli-report-preflight");
+        JsonElement fixture = replace
+            ? CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", "nt51927-2chip-self-20260705")
+            : CanonicalGoldenTestData.LoadDirectCase("standard-merge", "nt51923-gen-flash");
+        string source = CliGoldenByteEvidence.ArtifactPath(fixture, replace ? "replace-ctrlram-vn" : "dp-input");
+        byte[] original = await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken);
+        string input = workspace.Write(Path.GetFileName(source), original);
+        string primary = workspace.PathFor("primary.bin");
+        string[] arguments = replace
+            ? ["ctrlram-replace", "build", "--profile", "NT51927", "--ic-num", "2",
+                "--base", CliGoldenByteEvidence.ArtifactPath(fixture, "reference-base"), "--ctrlram", $"replace-ctrlram-vn={input}"]
+            : ["standard-merge", "build", "--profile", "NT51923",
+                "--dp", input, "--tp", CliGoldenByteEvidence.ArtifactPath(fixture, "tp-input")];
+
+        CliRunResult result = await CliTestHarness.RunAsync(
+            [.. arguments, "--output", primary, "--report", aliasOutput ? primary : input], TestContext.Current.CancellationToken);
+
+        Assert.Equal(70, result.ExitCode);
+        Assert.Contains(aliasOutput ? "Report path must not overwrite built firmware output" : "Report path must not overwrite input artifact",
+            result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Committed:", result.Output, StringComparison.Ordinal);
+        Assert.False(File.Exists(primary));
+        Assert.Equal(original, await File.ReadAllBytesAsync(input, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Execution refuses a report that names the loose A before commit and commits the A beside its primary.</summary>
+    [Fact]
+    public async Task CliOutputAndReportProtectionParity()
+    {
+        using var workspace = TempWorkspace.Create("ab-loose-report");
+        JsonElement golden = CanonicalGoldenTestData.LoadDirectCase("ab-merge", "nt51929-ab-t05-d06");
+        string tp = CliGoldenByteEvidence.ArtifactPath(golden, CompositionAddressSpaceIds.TpAInput);
+        Dictionary<string, string> inputs = new(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = CliGoldenByteEvidence.ArtifactPath(golden, CompositionAddressSpaceIds.DpAbInput),
+            [CompositionAddressSpaceIds.TpAInput] = tp,
+            [CompositionAddressSpaceIds.TpBInput] = tp,
+        };
+        string primary = workspace.PathFor("normal.bin");
+        string additional = workspace.PathFor("a.bin");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        ArgumentException refusal = await Assert.ThrowsAsync<ArgumentException>(() =>
+            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", inputs, true, token,
+                outputPath: primary, aFlashCodeOutputPath: additional, reportPath: additional).AsTask());
+        Assert.Contains("A FlashCode output path must not overwrite CLI report.", refusal.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+
+        CompositionRunResult run = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", inputs,
+            true, token, outputPath: primary, aFlashCodeOutputPath: additional);
+        Assert.True(run.Succeeded && run.IsDeliveryComplete, CompositionRunReportJson.Serialize(run));
+        CompositionDeliveryArtifact delivered = Assert.Single(run.DeliveryArtifacts);
+        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivered.DeliveryKind);
+        Assert.Equal(additional, delivered.OutputPath);
+        byte[] expected = await File.ReadAllBytesAsync(primary, token);
+        CliGoldenByteEvidence.EqualGolden(golden, expected);
+        byte[] actual = await File.ReadAllBytesAsync(additional, token);
+        Assert.Equal(expected[..0x40000], actual);
+        Assert.Equal(actual.LongLength, delivered.OutputSize);
+        Assert.Equal(CliGoldenByteEvidence.Hash(actual), delivered.Sha256);
+        Assert.Equal(3, Directory.EnumerateFiles(workspace.Root).Count());
     }
 
     /// <summary>Without a committed output the report still precedes the result and its failure keeps the existing software-error exit.</summary>
@@ -235,9 +328,20 @@ public sealed class CliReportReceiptTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(GoldenDiagnostics.StartsWith("error: ", result.Error, StringComparison.Ordinal), "Captured text did not match the expected boundary check.");
-        Assert.True(!GoldenDiagnostics.Contains("Status:", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains(CliCompositionRunSupport.CommittedReportFailedIssueCode, result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
+        Assert.StartsWith("error: ", result.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Status:", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            CliCompositionRunSupport.CommittedReportFailedIssueCode,
+            result.Error,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>Normal AB Merge delivers a bundle by default; an explicit output path requires loose files (ADR 0050).</summary>
+    private static string[] CreateExplicitOutput(string command, string outputPath)
+    {
+        return command == "ab-merge"
+            ? ["--loose-files", "--output", outputPath]
+            : ["--output", outputPath];
     }
 
     private static string[] CreateArguments(string command, string action, TempWorkspace workspace)
@@ -257,20 +361,12 @@ public sealed class CliReportReceiptTests
                 "--tp-a", workspace.Write("tp-a.bin", CreateAbTp()),
                 "--tp-b", workspace.Write("tp-b.bin", CreateAbTp()),
             ],
-            "general-merge" =>
+            "customized-merge" =>
             [
                 command, action, "--profile", "NT51950", "--size", "0x4",
                 "--mapping", $"0x0+0x1+0x2={workspace.Write("source.bin", [0x10, 0x11])}",
             ],
             "ctrlram-replace" => CreateCtrlRamArguments(action),
-            "general-replace" =>
-            [
-                command, action, "--profile", "NT51926", "--ic-num", "single",
-                "--base", workspace.Write(
-                    "reference.bin",
-                    GoldenFileIo.ReadAllBytes(BootstrapTestData.GoldenArtifactPath("51926", "expected-output"))),
-                "--mapping", $"0x3E020+0x2={workspace.Write("source.bin", [0xBE, 0xEF])}",
-            ],
             _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown build command."),
         };
     }
@@ -289,26 +385,26 @@ public sealed class CliReportReceiptTests
 
     private static async Task<string> AssertCommittedReceiptAsync(string output, string outputPath)
     {
-        byte[] committed = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] committed = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         string sha256 = Convert.ToHexStringLower(SHA256.HashData(committed));
         Assert.NotEmpty(committed);
-        Assert.True(GoldenDiagnostics.Contains($"Output: {Path.GetFileName(outputPath)}", output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output));
-        Assert.True(GoldenDiagnostics.Contains($"Size: {committed.LongLength.ToString(CultureInfo.InvariantCulture)} bytes", output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output)
-
-
-);
-        Assert.True(GoldenDiagnostics.Contains($"SHA256: {sha256}", output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output));
-        Assert.True(GoldenDiagnostics.Contains($"Committed: {outputPath}", output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output));
+        Assert.Contains($"Output: {Path.GetFileName(outputPath)}", output, StringComparison.Ordinal);
+        Assert.Contains(
+            $"Size: {committed.LongLength.ToString(CultureInfo.InvariantCulture)} bytes",
+            output,
+            StringComparison.Ordinal);
+        Assert.Contains($"SHA256: {sha256}", output, StringComparison.Ordinal);
+        Assert.Contains($"Committed: {outputPath}", output, StringComparison.Ordinal);
         return sha256;
     }
 
     private static async Task AssertBundleArtifactMatchesReceiptAsync(string output, string role, string artifactPath)
     {
-        byte[] delivered = await GoldenFileIo.ReadAllBytesAsync(artifactPath, TestContext.Current.CancellationToken);
-        Assert.True(GoldenDiagnostics.Contains($"  {role}: {Path.GetFileName(artifactPath)} ({Convert.ToHexStringLower(SHA256.HashData(delivered))})", output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output)
-
-
-);
+        byte[] delivered = await File.ReadAllBytesAsync(artifactPath, TestContext.Current.CancellationToken);
+        Assert.Contains(
+            $"  {role}: {Path.GetFileName(artifactPath)} ({Convert.ToHexStringLower(SHA256.HashData(delivered))})",
+            output,
+            StringComparison.Ordinal);
     }
 
     private static string ReadReceiptArtifactFileName(string output, string role)
@@ -322,13 +418,13 @@ public sealed class CliReportReceiptTests
 
     private static void AssertReportFailedAfterCommit(string output, string error, string reportPath)
     {
-        Assert.True(GoldenDiagnostics.Contains($"  {CliCompositionRunSupport.CommittedReportFailedIssueCode}: Partial success: ", error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error)
-
-
-);
-        Assert.True(GoldenDiagnostics.Contains($"'{reportPath}'", error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error));
-        Assert.False(GoldenDiagnostics.Contains("error:", error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error));
-        Assert.False(GoldenDiagnostics.Contains("Report:", output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(output));
+        Assert.Contains(
+            $"  {CliCompositionRunSupport.CommittedReportFailedIssueCode}: Partial success: ",
+            error,
+            StringComparison.Ordinal);
+        Assert.Contains($"'{reportPath}'", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("error:", error, StringComparison.Ordinal);
+        Assert.DoesNotContain("Report:", output, StringComparison.Ordinal);
     }
 
     private static byte[] CreateStandardMergeDp()

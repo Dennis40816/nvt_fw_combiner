@@ -1,5 +1,10 @@
 # Composition Report Contract 1.0
 
+New Customized Merge reports use `customized-merge`. When opening an existing
+report, review and history interpret `general-merge` in `ModeId` and
+`ExperienceId` and display the corresponding current logical profile ID.
+The original JSON, paths and recorded fingerprints remain audit evidence.
+
 ## Purpose
 
 The report is an immutable audit record for UI, CLI, CI, regression, and release evidence. It explains composition kind, experience, initialization, inputs, normalized mappings, operations, processors, validations, and exact byte mutations.
@@ -27,7 +32,82 @@ Canonical schema: [`composition-report-v1.schema.json`](composition-report-v1.sc
 
 ## Application Run Report Semantic Extension
 
+### Customized Merge selected-file warnings (1.3.0)
+
+Under the owner decision of 2026-11-30 16:27, Customized Merge
+checks each distinct selected path's length and SHA-256 once at Build start,
+through the selected-file inspector in identity-only mode. Current bytes never
+enter composition. Each affected mapping row has its own warning in `Issues`,
+even when rows share a path. Preview and preparation add no identity check.
+Cancellation creates no warning result.
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `authoring.general.selected-file-changed` | `warning` | Stable current length or SHA differs from the accepted identity. |
+| `authoring.general.selected-file-unavailable` | `warning` | No stable current identity is available: missing, unreadable or unstable path. |
+
+`OperationId` is the mapping row id. `Arguments` is an immutable ordered array:
+`[rowId, fileName, acceptedShaPrefix, currentShaPrefix]`. The filename has no
+directory. SHA prefixes contain 12 lowercase hexadecimal characters; unavailable
+current SHA is an empty string. Issues with empty arguments omit `Arguments`
+from serialized JSON, preserving the previous issue shape in normal reports,
+diagnostic Preview reports, and CLI report files. Nonempty arguments retain
+their order and values. Existing issues have empty arguments in memory. These
+additive Application fields do not change the frozen canonical report-v1 schema.
+
+Input summaries, output hash, naming and write ranges still describe accepted
+bytes. Warnings never block output or replace accepted content. Every Build
+checks afresh; restored accepted content or explicit reselection clears the
+warning. `CompositionRunResult.IssueSnapshot` binds warnings to the accepted
+revision/publication and exact run, retaining the original issue in
+`CompositionIssueSelectedFileDetail`. The shared projector accepts scoped issues
+for the screen's combined list. CLI prints successful warnings even when JSON
+was written. Other workflows retain their present behavior.
+
+
+### Saved Rule executing parent (historical reports)
+
+In 1.3.0, `run` reports bound Saved Rule 3.0 copies exactly like manual
+Customized Merge mappings.
+`GeneralAdmission.SavedRuleId` and `GeneralAdmission.SavedRule` remain null,
+and `GeneralAdmission.ExecutingParent` is omitted. In historical reports,
+`SavedRule.Parent` identifies the recorded parent and an optional
+`ExecutingParent` identifies the current parent used for that run. Missing
+evidence stays absent. The canonical report schema and hash definitions are unchanged.
+
+### Execution-captured capability verification (1.2.2)
+
+The Application run report optionally includes `Capability`, containing
+`RouteId`, `CapabilityFingerprint`, `Publication`, `Evidence`, and
+`VerificationStatus` from the exact resolved capability admitted for that run.
+Publication and evidence retain their existing enum names. Verification is
+always derived by the shared capability disclosure owner: `ContractOnly` and
+`Missing` produce `unverified`; `DirectGolden`, `ApprovedAlias`, and
+`SyntheticOracle` produce `verified`, retaining the exact evidence class rather
+than asserting independent Golden output. For NT51951 Standard Merge with a
+selected LDC, execution evidence is `ContractOnly`: the route's existing no-LDC
+Golden does not certify that input. Every canonical route evidence, including
+NT51951 without LDC, remains intact.
+Save/load retains the captured execution evidence and never consults newer policy.
+The whole summary is omitted, not null, for policy-absent legacy runs. An older
+report without it displays **not recorded**, never inferred verification or
+support. The focused summary uses source-generated metadata through the existing
+Application JSON resolver chain. It changes neither read completeness nor the
+frozen `composition-report-v1.schema.json`, firmware bytes, naming, or Build admission.
+
 ### Captured DP source envelope (1.1.10 candidate)
+
+The 1.3.0 IC-source absolute/replace plans and interim NT51951 256k exclusive plan add `ActualSourceLength` to this
+Application summary, copied from the compiled `SourceEnvelopeExtent`. It is
+the captured DP length; `ActualOutputLength` is the independently compiled
+output extent and may be larger when TP or the selected whole-file NT51951
+256k LDC is longer. An exact-capacity DP can therefore still have an envelope
+when output is extended.
+No consumer may infer that DP bytes were padded or that the DP owns that extra
+tail. Legacy contexts default the source length to the output length, retaining
+their existing semantics. This additive DTO field changes no frozen report
+schema or public route gate. Adoption and complete output evidence remain
+separate gates under [ADR 0090](../adr/0090-nt51951-separate-ldc-slot.md).
 
 For a Standard Merge compiled from a nonstandard captured DP length, the
 Application run report adds optional `SourceEnvelope`. It records
@@ -59,6 +139,15 @@ input identities, then retains `FormatId`, captured `DisplayName`,
 the observed numeric `FormatByte`. The range is the canonical resolved primary
 structure range `[Start, EndExclusive)`, not the single format field or an output
 write range. The binding id references the parent report's input evidence.
+
+On the IC path, the format-policy family's `FamilyContentHash` is the SHA-256
+of the exact UTF-8 bytes of its embedded `metadata-families.document-json`
+string, computed during family projection. `FamilyId` and `FamilyVersion`
+come from that document through the shared family normalizer. The tree digest,
+unit hash and migration `source-content-hash` are not this family content hash.
+IC source custody remains in the parent compilation provenance. The same exact
+map, family, canonical primary definition, member and accepted input checks
+apply to IC and V2 captures.
 
 The parent report remains the owner of profile/map/compilation fingerprint and
 complete input size/SHA. This extension contains no source/config paths, source
@@ -137,10 +226,8 @@ two replay-plane hashes, changed-range hashes, and observed changed-byte count
 must match the row; otherwise Diff preview fails closed without fabricating
 bytes.
 
-For an explicit General Replace Preview blocked by unavailable required
-POSTBUILD, that Application projection may instead carry `DiagnosticPreview`,
-but only after the exact canonical route has produced the one accepted
-`CompiledComposition` and its compilation-bound readiness snapshot.
+Readers continue to accept `DiagnosticPreview` from historical General Replace
+reports. Current workflows do not produce these plan-only previews.
 `Mode = diagnostic-plan-only`, `OutputProduced = false`, and
 `ClaimsFinalIntegrity = false` distinguish it from executable Preview. It
 retains the shared Build-readiness blocker, accepted mapping operations,
@@ -148,11 +235,6 @@ projected complete `Kept`/`Changed` coverage, and the compiled required stage
 id when one exists. Its `Output` projection is `null`, so no filename
 or empty-content SHA-256 can be mistaken for a produced artifact. The canonical
 report-v1 schema is unchanged.
-A disabled General Replace Build action returns only the shared typed readiness
-snapshot; it creates neither `CompositionRunReport` nor report JSON/file. Only
-an explicit coherent, exactly compiled Preview may create the diagnostic
-plan-only report. Route-unavailable targets fail admission before runtime
-inspection and create no report.
 
 `Validations[]` is another optional projection field. Each immutable row contains `RuleId`, `Stage`, `Status`, `Severity`, and the requirement's declared or emitted `IssueCode`. `Passed` and `Failed` mean the rule evaluated against the completed image; an `Error`-severity failure blocks publication. `Skipped` means an earlier stage produced no image suitable for that rule, so it neither passes nor fails. Older report JSON that lacks `Semantic` or `Validations` is interpreted as an empty collection for the absent field.
 

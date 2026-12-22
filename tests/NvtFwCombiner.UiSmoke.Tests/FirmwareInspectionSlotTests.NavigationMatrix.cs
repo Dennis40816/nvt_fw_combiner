@@ -45,7 +45,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal(abSignature, AbMergeDraftSignature(viewModel));
     }
 
-    /// <summary>AB and General Merge keep independent mode-specific authoring drafts.</summary>
+    /// <summary>AB and Customized Merge keep independent mode-specific authoring drafts.</summary>
     [Fact]
     public async Task PairwiseNavigationAbAndGeneralMergePreservesEachModeDraft()
     {
@@ -74,33 +74,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal(generalSignature, GeneralMergeDraftSignature(viewModel));
     }
 
-    /// <summary>CtrlRAM and General Replace keep independent mode-specific authoring state.</summary>
-    [Fact]
-    public void PairwiseNavigationCtrlRamAndGeneralReplacePreservesEachModeDraft()
-    {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
-        OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
-        viewModel.WorkflowSession.SelectedIc = "NT51927";
-        viewModel.WorkflowSession.SelectedNumber = "3";
-        string ctrlRamSignature = CtrlRamReplaceDraftSignature(viewModel);
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-        GeneralReplaceMappingViewModel mapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        mapping.TargetStartAddress = "0x18000";
-        mapping.Length = "0x00800";
-        string generalSignature = GeneralReplaceDraftSignature(viewModel);
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.CtrlRamReplace;
-
-        Assert.Equal(ctrlRamSignature, CtrlRamReplaceDraftSignature(viewModel));
-        Assert.True(viewModel.IsReplaceVisible);
-
-        viewModel.Replace.SelectedReplaceMode = ExperienceIds.GeneralReplace;
-
-        Assert.Equal(generalSignature, GeneralReplaceDraftSignature(viewModel));
-    }
-
-    /// <summary>General Merge and General Replace retain separate page-owned drafts and device contexts.</summary>
+    /// <summary>Customized Merge and CtrlRAM Replace retain separate page-owned drafts and device contexts.</summary>
     [Fact]
     public void PairwiseNavigationGeneralMergeAndReplacePreservesIndependentPageDrafts()
     {
@@ -116,13 +90,10 @@ public sealed partial class FirmwareInspectionSlotTests
         mergeMapping.Length = "0x02000";
         string mergeSignature = GeneralMergeDraftSignature(viewModel);
 
-        OpenReplace(viewModel, ExperienceIds.GeneralReplace);
+        OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         viewModel.WorkflowSession.SelectedIc = "NT51927";
         viewModel.WorkflowSession.SelectedNumber = "2";
-        GeneralReplaceMappingViewModel replaceMapping = Assert.Single(viewModel.Replace.GeneralReplaceMappings);
-        replaceMapping.TargetStartAddress = "0x31000";
-        replaceMapping.Length = "0x00400";
-        string replaceSignature = GeneralReplaceDraftSignature(viewModel);
+        string replaceSignature = CtrlRamReplaceDraftSignature(viewModel);
 
         viewModel.ShowMergeCommand.Execute(null);
 
@@ -131,7 +102,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
         viewModel.ShowReplaceCommand.Execute(null);
 
-        Assert.Equal(replaceSignature, GeneralReplaceDraftSignature(viewModel));
+        Assert.Equal(replaceSignature, CtrlRamReplaceDraftSignature(viewModel));
         Assert.Equal("NT51927", viewModel.WorkflowSession.SelectedIc);
         Assert.Equal("2", viewModel.WorkflowSession.SelectedNumber);
     }
@@ -140,7 +111,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Theory]
     [InlineData("settings-over-ab")]
     [InlineData("system-information-over-ctrlram")]
-    [InlineData("report-over-general-merge")]
+    [InlineData("report-over-customized-merge")]
     public async Task PairwiseNavigationOverlayPreservesActiveWorkflowDraft(string scenario)
     {
         ArgumentNullException.ThrowIfNull(scenario);
@@ -180,7 +151,7 @@ public sealed partial class FirmwareInspectionSlotTests
                 Assert.False(viewModel.MessageCenter.IsOpen);
                 break;
 
-            case "report-over-general-merge":
+            case "report-over-customized-merge":
                 viewModel.ShowMergeCommand.Execute(null);
                 viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
                 GeneralMergeMappingViewModel mapping = Assert.Single(viewModel.Merge.GeneralMergeMappings);

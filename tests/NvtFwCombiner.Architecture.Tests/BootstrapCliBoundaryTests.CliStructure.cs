@@ -2,120 +2,74 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class BootstrapCliBoundaryTests
 {
-    /// <summary>Verifies Replace CLI dispatch stays split from parsing, usage, and Workbench reporting.</summary>
+    /// <summary>All four commands delegate accepted execution, report protection and delivery to one owner.</summary>
     [Fact]
-    public void ReplaceCliCommandHandlerConcernsStaySplit()
+    public void CommandsShareRunLifecycle()
     {
-        string dispatch = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.cs");
-        string options = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Options.cs");
-        string optionParser = ReadText("src/NvtFwCombiner.Cli/CliOptionParser.cs");
-        string result = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Result.cs");
-        string usage = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Usage.cs");
-        string workbenchReport = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.Report.cs");
-
-        Assert.Contains("RunAsync", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryCreateBindings", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private const string GeneralReplaceInputAddressSpaceId", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private const string GeneralReplaceOperationId", dispatch, StringComparison.Ordinal);
-        Assert.Contains("CliOptionParser.TryParse", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task PrintRunResultAsync", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task WriteUsageAsync", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private sealed record ParsedOptions", dispatch, StringComparison.Ordinal);
-        Assert.Contains("private static bool RequireOption", options, StringComparison.Ordinal);
-        Assert.DoesNotContain("TryParse", options, StringComparison.Ordinal);
-        Assert.Contains("internal static bool TryParse", optionParser, StringComparison.Ordinal);
-        Assert.Contains("internal sealed record ParsedCliOptions", optionParser, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task PrintRunResultAsync", result, StringComparison.Ordinal);
-        Assert.Contains("private static async Task<int> UnknownReplaceProfileAsync", result, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintCompositionRunResultAsync", workbenchReport, StringComparison.Ordinal);
-        Assert.Contains("private static async Task WriteUsageAsync", usage, StringComparison.Ordinal);
-        Assert.DoesNotContain("synthetic-", usage, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies every Replace command shares one CLI run lifecycle.</summary>
-    [Fact]
-    public void ReplaceCommandsShareRunLifecycle()
-    {
-        string support = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.RunSupport.cs");
-        string ctrlRam = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.CtrlRam.cs");
-        string general = ReadText("src/NvtFwCombiner.Cli/ReplaceCliCommandHandler.General.cs");
-
-        Assert.Contains("private static async Task<int> CompleteReplaceRunAsync", support, StringComparison.Ordinal);
-        Assert.Contains("EnsureOutputDoesNotAliasInputs", support, StringComparison.Ordinal);
-        Assert.Contains("EnsureReportDoesNotAliasProtectedPaths", support, StringComparison.Ordinal);
-        Assert.Contains("CliCompositionRunSupport.WriteReportJsonAsync", support, StringComparison.Ordinal);
-        Assert.Contains("PrintCompositionRunResultAsync", support, StringComparison.Ordinal);
-        foreach (string workflow in new[] { ctrlRam, general })
+        string cli = ReadProjectCode("Cli");
+        foreach (string type in new[] { "CliApplication", "AbMergeCliCommandHandler", "MergeCliCommandHandler", "ReplaceCliCommandHandler" })
         {
-            Assert.Equal(1, CountOccurrences(workflow, "CompleteReplaceRunAsync("));
-            Assert.DoesNotContain("EnsureOutputDoesNotAliasInputs", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("output file already exists", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("WriteWorkbenchReportFileIfRequestedAsync", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("PrintCompositionRunResultAsync", workflow, StringComparison.Ordinal);
+            string command = ReadTypeBody(cli, type);
+            AssertContainsAll(command, "CliOptionParser.ParseCommandAsync(", "ParsedCliOptions", "options.RequireOption(");
+            Assert.Equal(1, CountOccurrences(command, "CliCompositionRunSupport.ExecuteAsync("));
+            AssertDoesNotContainAny(command, "TryParseOptions(", "record ParsedOptions", "private static bool RequireOption",
+                "private static bool TryResolveIc", "private static bool TryFindProfile", "new AcceptedCompositionExecutionRequest",
+                "services.Execution.ExecuteAsync", "WriteReportJsonAsync(", "await PrintRunResultAsync(", "CompleteReplaceRunAsync(");
+            Assert.DoesNotMatch(@"\bnew\s+ParsedCliOptions\b|\b(?:File|CompositionRunReportJson)\s*\.", command);
         }
 
-        Assert.DoesNotContain("EnsureReportDoesNotAliasProtectedPaths", ctrlRam, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(general, "EnsureReportDoesNotAliasProtectedPaths("));
+        string support = ReadTypeBody(cli, "CliCompositionRunSupport");
+        Assert.Equal(1, CountOccurrences(support, "new AcceptedCompositionExecutionRequest("));
+        AssertContainsAll(support, "services.Execution.ExecuteAsync(", "EnsureOutputDoesNotAlias(",
+            "EnsureReportDoesNotAliasProtectedPaths(", "await WriteReportJsonAsync(", "await PrintRunResultAsync(",
+            "CompositionAddressSpaceIds.ReferenceBase");
+    }
 
-        Assert.Contains("services.CtrlRamAuthoring.PrepareSession", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains("services.Execution", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains(".ExecuteAsync(", ctrlRam, StringComparison.Ordinal);
-        Assert.Contains(
-            "services.GeneralAuthoring.PrepareReplaceSessionAsync",
-            general,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "services.Execution.ExecuteAsync",
-            general,
-            StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(general, "services.Execution.ExecuteAsync"));
-        foreach (string workflow in new[] { ctrlRam, general })
+    /// <summary>Commands share option parsing and fixed input reads. Capabilities supply profile summaries.</summary>
+    [Fact]
+    public void CliCommandsUseSharedParsingAndDelivery()
+    {
+        string cli = ReadProjectCode("Cli");
+        string root = ReadTypeBody(cli, "CliApplication");
+        string ab = ReadTypeBody(cli, "AbMergeCliCommandHandler");
+        string merge = ReadTypeBody(cli, "MergeCliCommandHandler");
+        string replace = ReadTypeBody(cli, "ReplaceCliCommandHandler");
+        AssertContainsAll(ReadTypeBody(cli, "CliOptionParser"), "ParseCommandAsync(", "TryParse(", "TrySplitAssignment(", "WriteUsageAsync(");
+        Assert.Contains("bool RequireOption(", ReadTypeBody(cli, "ParsedCliOptions"), StringComparison.Ordinal);
+        AssertContainsAll(root, "GetStandardMergeProfileSummaries", "ResolveIc(", "FindProfile(");
+        AssertDoesNotContainAny(root, "GetDpReplaceProfileSummaries", "BuiltInStandardMergeProfiles",
+            "BuiltInReplaceProfiles", "CompositionProfileDefinition", "CompositionProfileCompiler");
+        Assert.Contains("FindProfile(", ab, StringComparison.Ordinal);
+        foreach (string command in new[] { merge, replace })
         {
-            Assert.Contains("ResolveAcceptedOutput", workflow, StringComparison.Ordinal);
-            Assert.DoesNotContain("GetReplaceDefaultOutputFileName", workflow, StringComparison.Ordinal);
+            AssertContainsAll(command, "ResolveIc(", "CliOptionParser.TrySplitAssignment(");
         }
-        Assert.Contains("AcceptedCompositionExecutionRequest", general, StringComparison.Ordinal);
+        AssertDoesNotContainAny(merge, "CompositionRunService", "CompositionRunRequest", "CompileLogicalOutput");
+
+        string reader = ReadTypeBody(cli, "CliFixedWorkflowInputReader");
+        Assert.Contains("ILocalFileStore.ReadSnapshotBytesAsync", reader, StringComparison.Ordinal);
+        Assert.DoesNotContain("File.Exists(", reader, StringComparison.Ordinal);
+        AssertContainsAll(ReadTypeBody(cli, "CliFixedWorkflowInputReadException"),
+            "LocalFileNotFoundException", "CompositionPlanningIssueCodes.InputArtifactReadFailed");
+        foreach (string command in new[] { root, ab, replace })
+        {
+            AssertContainsAll(command, "CliCompositionRunSupport.CheckFixedPaths(", "exception.ToIssue(");
+        }
+        AssertContainsAll(root, "CliFixedWorkflowInputReader.ReadSlotAsync(", "CliFixedWorkflowInputReader.ReadAsync(");
+        Assert.Contains("CliFixedWorkflowInputReader.ReadAsync(", ab, StringComparison.Ordinal);
+        AssertContainsAll(replace, "CliFixedWorkflowInputReader.ReadSlotAsync(", "GetDiscoveryDisplayFromAcceptedBase",
+            "slot.SlotId", "slot.RegionId", "ResolveAcceptedOutput");
+        Assert.DoesNotMatch(@"\b(?:GetDiscoveryDisplay|GetAuthoringCatalog)\b", replace);
+        AssertDoesNotContainAny(replace, "GetReplaceDefaultOutputFileName", "EnsureOutputDoesNotAliasInputs",
+            "WriteWorkbenchReportFileIfRequestedAsync", "EnsureReportDoesNotAliasProtectedPaths");
     }
 
-    /// <summary>Verifies General Merge CLI dispatch stays split from parsing, mapping adaptation, usage text, and result printing.</summary>
+    /// <summary>Verifies v2 rule inspection admits the complete canonical contract before draft projection.</summary>
     [Fact]
-    public void MergeCliCommandHandlerConcernsStaySplit()
+    public void SavedRuleV2InspectionUsesCanonicalSchemaBeforeMaterialization()
     {
-        string dispatch = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.cs");
-        string manualMappings = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.ManualMappings.cs");
-        string options = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.Options.cs");
-        string result = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.Result.cs");
-        string usage = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.Usage.cs");
-        string savedRules = ReadText("src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs");
-
-        Assert.Contains("RunAsync", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryCreateMappings", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryParseMappingValue", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryParseOptions", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task PrintResultAsync", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static Task WriteUsageAsync", dispatch, StringComparison.Ordinal);
-        Assert.DoesNotContain("private sealed record ParsedOptions", dispatch, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryCreateGeneralMergeDraft", manualMappings, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryParseMappingValue", manualMappings, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryResolveIc", manualMappings, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryCreateDraftFromSavedRule", savedRules, StringComparison.Ordinal);
-        Assert.Contains("authoring.LoadGeneralMergeSavedRule", savedRules, StringComparison.Ordinal);
-        Assert.Contains("private static bool TryParseOptions", options, StringComparison.Ordinal);
-        Assert.Contains("private static bool RequireOption", options, StringComparison.Ordinal);
-        Assert.Contains("private sealed record ParsedOptions", options, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintResultAsync", result, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintReportIssuesAsync", result, StringComparison.Ordinal);
-        Assert.DoesNotContain("WriteReportAsync", result, StringComparison.Ordinal);
-        Assert.Contains("CliCompositionRunSupport.WriteReportJsonAsync", dispatch, StringComparison.Ordinal);
-        Assert.Contains("private static Task WriteUsageAsync", usage, StringComparison.Ordinal);
-    }
-
-    /// <summary>Verifies normal v2 rule execution admits the complete canonical contract before draft projection.</summary>
-    [Fact]
-    public void SavedRuleV2ExecutionUsesCanonicalSchemaBeforeMaterialization()
-    {
-        string handler = ReadText(
-            "src/NvtFwCombiner.Cli/MergeCliCommandHandler.SavedRules.cs");
+        string inspector = ReadText(
+            "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2Inspector.cs");
         string draftLoader = ReadText(
             "src/NvtFwCombiner.Infrastructure/Composition/SavedRuleV2GeneralMergeDraftLoader.cs");
         string admission = ReadText(
@@ -126,14 +80,14 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Infrastructure/NvtFwCombiner.Infrastructure.csproj");
 
         Assert.Contains(
-            "authoring.LoadGeneralMergeSavedRule",
-            handler,
+            "SavedRuleV2GeneralMergeDraftLoader.Load(",
+            inspector,
             StringComparison.Ordinal);
         int admissionIndex = draftLoader.IndexOf(
             "SavedCompositionRuleV2Admission.ValidateGeneralMerge",
             StringComparison.Ordinal);
         int materializationIndex = draftLoader.IndexOf(
-            "new GeneralMergeDraftState",
+            "new GeneralMappingDraftState",
             StringComparison.Ordinal);
         Assert.True(admissionIndex >= 0);
         Assert.True(materializationIndex > admissionIndex);
@@ -159,45 +113,6 @@ public sealed partial class BootstrapCliBoundaryTests
             StringComparison.Ordinal);
     }
 
-    /// <summary>Verifies the root CLI entry point stays split from command-specific handlers and formatting helpers.</summary>
-    [Fact]
-    public void CliApplicationConcernsStaySplit()
-    {
-        string root = ReadText("src/NvtFwCombiner.Cli/CliApplication.cs");
-        string optionParser = ReadText("src/NvtFwCombiner.Cli/CliOptionParser.cs");
-        string profiles = ReadText("src/NvtFwCombiner.Cli/CliApplication.Profiles.cs");
-        string result = ReadText("src/NvtFwCombiner.Cli/CliApplication.Result.cs");
-        string standardMerge = ReadText("src/NvtFwCombiner.Cli/CliApplication.StandardMerge.cs");
-        string usage = ReadText("src/NvtFwCombiner.Cli/CliApplication.Usage.cs");
-
-        Assert.Contains("RunAsync", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task<int> RunStandardMergeAsync", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task<int> RunProfilesAsync", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static bool TryParseOptions", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task PrintRunResultAsync", root, StringComparison.Ordinal);
-        Assert.DoesNotContain("private static async Task WriteUsageAsync", root, StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(
-            Root.FullName,
-            "src",
-            "NvtFwCombiner.Bootstrap",
-            "CliApplication.Options.cs")));
-        Assert.Contains("CliOptionParser.TryParse", standardMerge, StringComparison.Ordinal);
-        Assert.Contains("internal static bool TryParse", optionParser, StringComparison.Ordinal);
-        Assert.Contains("internal sealed record ParsedCliOptions", optionParser, StringComparison.Ordinal);
-        Assert.Contains("private static async Task<int> RunProfilesAsync", profiles, StringComparison.Ordinal);
-        Assert.Contains("GetStandardMergeProfileSummaries", profiles, StringComparison.Ordinal);
-        Assert.DoesNotContain("GetDpReplaceProfileSummaries", profiles, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileDefinition", profiles, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuiltInStandardMergeProfiles", profiles, StringComparison.Ordinal);
-        Assert.DoesNotContain("BuiltInReplaceProfiles", profiles, StringComparison.Ordinal);
-        Assert.DoesNotContain("CompositionProfileCompiler", profiles, StringComparison.Ordinal);
-        Assert.Contains("private static async Task PrintRunResultAsync", result, StringComparison.Ordinal);
-        Assert.Contains("internal static async Task<int> RunStandardMergeAsync", standardMerge, StringComparison.Ordinal);
-        Assert.Contains("exception.IsMissing", standardMerge, StringComparison.Ordinal);
-        Assert.DoesNotContain("File.Exists(exception.Path)", standardMerge, StringComparison.Ordinal);
-        Assert.Contains("private static async Task WriteUsageAsync", usage, StringComparison.Ordinal);
-    }
-
     /// <summary>Verifies Replace CLI no longer owns a legacy profile compiler or selector adapter.</summary>
     [Fact]
     public void ReplaceCliUsesWorkbenchCompiledArtifactsOnly()
@@ -206,7 +121,6 @@ public sealed partial class BootstrapCliBoundaryTests
 
         Assert.DoesNotContain("RunDpReplaceAsync", handler, StringComparison.Ordinal);
         Assert.Contains("RunCtrlRamReplaceAsync", handler, StringComparison.Ordinal);
-        Assert.Contains("RunGeneralReplaceAsync", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("RunWorkbench", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileProfile", handler, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCreateIcNumberSelection", handler, StringComparison.Ordinal);
@@ -262,7 +176,7 @@ public sealed partial class BootstrapCliBoundaryTests
         Assert.Contains("services.StandardMergeAuthoring.PrepareSession(", cli, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMerge(", run, StringComparison.Ordinal);
         Assert.Contains("ExecuteAcceptedCompositionAsync(", run, StringComparison.Ordinal);
-        Assert.Equal(2, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
+        Assert.Equal(1, CountOccurrences(sharedRun, "AcceptedSessionExecutionInputs.CreateBindings("));
         Assert.Equal(1, CountOccurrences(generalMergeProfile, "TryCompileStandardMerge("));
         Assert.Contains("out CompiledComposition? composition", resolver, StringComparison.Ordinal);
         Assert.Contains("services.StandardMergeAuthoring.GetInputAddressSpaces", cli, StringComparison.Ordinal);
@@ -285,18 +199,13 @@ public sealed partial class BootstrapCliBoundaryTests
             "src/NvtFwCombiner.Application/Authoring/CompiledAuthoringWorkflow.cs");
         string authoringAdapter = ReadText(
             "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.cs");
-        string inspectionAdapter = ReadText(
-            "src/NvtFwCombiner.Application/Authoring/StandardMergeAuthoringExperience.InputInspection.cs");
         string presentation = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/ViewModels/MergePresentationViewModel.StandardMergeAuthoring.cs");
 
         Assert.Contains("new InputSelectionMemberReadiness", application, StringComparison.Ordinal);
         Assert.Contains("new InputSelectionNextAction", application, StringComparison.Ordinal);
-        foreach (string adapter in new[] { authoringAdapter, inspectionAdapter })
-        {
-            Assert.DoesNotContain("new InputSelectionMemberReadiness", adapter, StringComparison.Ordinal);
-            Assert.DoesNotContain("new InputSelectionNextAction", adapter, StringComparison.Ordinal);
-        }
+        Assert.DoesNotContain("new InputSelectionMemberReadiness", authoringAdapter, StringComparison.Ordinal);
+        Assert.DoesNotContain("new InputSelectionNextAction", authoringAdapter, StringComparison.Ordinal);
 
         Assert.DoesNotContain("File.Exists", presentation, StringComparison.Ordinal);
         Assert.DoesNotContain("FileInfo", presentation, StringComparison.Ordinal);

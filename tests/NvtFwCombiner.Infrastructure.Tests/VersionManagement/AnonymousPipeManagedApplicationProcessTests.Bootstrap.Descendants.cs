@@ -1,9 +1,19 @@
+using CoreTransport = Nvt.Core.Launcher.Transport;
 using System.IO.Pipes;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using IImmutableBootstrapLaunch = Nvt.Core.Launcher.Transport.IImmutableBootstrapLaunch;
+using ImmutableBootstrapAdmissionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionOutcome;
+using ImmutableBootstrapAdmissionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapAdmissionResult;
+using ImmutableBootstrapCompletionOutcome = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionOutcome;
+using ImmutableBootstrapCompletionResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapCompletionResult;
+using ImmutableBootstrapStartResult = Nvt.Core.Launcher.Transport.ImmutableBootstrapStartResult;
+using InheritedManagedProcessLifetimeOutcome = Nvt.Core.Launcher.Transport.InheritedManagedProcessLifetimeOutcome;
+using ManagedImmutableBootstrapIdentity = Nvt.Core.Launcher.Contracts.ManagedImmutableBootstrapIdentity;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -18,7 +28,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             return;
         }
 
-        using var workspace = TempWorkspace.Create();
+        using TempWorkspace workspace = TempWorkspace.Create();
         string probeRoot = Path.Combine(AppContext.BaseDirectory, "ready-probe");
         string probe = Path.Combine(probeRoot, "NvtFwCombiner.ReadyProbe.exe");
         string bootstrap = Path.Combine(workspace.Root, "NvtFwCombiner.Bootstrap.exe");
@@ -36,7 +46,8 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         byte[] bytes = await File.ReadAllBytesAsync(
             bootstrap,
             TestContext.Current.CancellationToken);
-        var identity = new ManagedImmutableBootstrapIdentity(
+        ManagedImmutableBootstrapIdentity identity = ManagedImmutableBootstrapIdentity.Create(
+            CoreExperienceTranslation.Product,
             "NvtFwCombiner.Bootstrap.exe",
             bytes.LongLength,
             Convert.ToHexStringLower(SHA256.HashData(bytes)));
@@ -50,7 +61,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         {
             Environment.SetEnvironmentVariable(BehaviorEnvironment, "bootstrap-identity-chain-root");
             Environment.SetEnvironmentVariable("NVT_READY_PROBE_IDENTITY_MARKER", managedMarker);
-            var handoff = new StableLauncherHandoff(
+            StableLauncherHandoff handoff = new(
                 workspace.Root,
                 workspace.PathFor("state/version-manager.v1.json"));
 
@@ -62,10 +73,10 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 started.Launch,
                 exactMatch: false);
             ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-                AdmissionBudget,
+                StartupBudget,
                 TestContext.Current.CancellationToken);
             ImmutableBootstrapCompletionResult completion = await launch.WaitForCompletionAsync(
-                CompletionBudget,
+                StartupBudget,
                 TestContext.Current.CancellationToken);
 
             Assert.True(started.IsStarted);
@@ -85,7 +96,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 ],
                 managed);
 
-            var manualInfo = new ProcessStartInfo
+            ProcessStartInfo manualInfo = new()
             {
                 FileName = probe,
                 UseShellExecute = false,
@@ -131,142 +142,17 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
         }
     }
 
-    /// <summary>Admission cancellation terminates both Root Bootstrap and a real descendant.</summary>
-    [Fact]
-    public async Task BootstrapAdmissionCancellationTerminatesOuterJobDescendant()
-    {
-        using var workspace = TempWorkspace.Create();
-        string marker = workspace.PathFor("bootstrap-admission-cancel/grandchild.txt");
-        using StableLauncherHandoff.ImmutableBootstrapProcessLaunch launch = StartBootstrapTree(
-            workspace.Root,
-            marker,
-            "tree-root-wait",
-            out AnonymousPipeClientStream client,
-            out int rootId);
-        await using (client)
-        {
-            int childId = await WaitForProcessMarkerAsync(marker);
-            using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-
-            ImmutableBootstrapAdmissionResult result =
-                await launch.WaitForAdmissionAsync(AdmissionBudget, cancellation.Token);
-
-            Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, result.Outcome);
-            Assert.False(IsRunning(rootId));
-            Assert.False(IsRunning(childId));
-        }
-    }
-
-    /// <summary>An exit before ADMITTED cannot strand a descendant outside cleanup custody.</summary>
-    [Fact]
-    public async Task BootstrapExitBeforeAdmissionTerminatesOuterJobDescendant()
-    {
-        using var workspace = TempWorkspace.Create();
-        string marker = workspace.PathFor("bootstrap-exit-before-admission/grandchild.txt");
-        using StableLauncherHandoff.ImmutableBootstrapProcessLaunch launch =
-            StartBootstrapTreeWithoutAdmissionWriter(
-            workspace.Root,
-            marker,
-            "tree-root-exit",
-            out int rootId);
-        int childId = await WaitForProcessMarkerAsync(marker);
-
-        ImmutableBootstrapAdmissionResult result = await launch.WaitForAdmissionAsync(
-            AdmissionBudget,
-            TestContext.Current.CancellationToken);
-
-        Assert.Equal(ImmutableBootstrapAdmissionOutcome.HealthUnavailable, result.Outcome);
-        Assert.False(IsRunning(rootId));
-        Assert.False(IsRunning(childId));
-    }
-
-    /// <summary>Completion timeout terminates the admitted Root Bootstrap and its descendant.</summary>
-    [Fact]
-    public async Task BootstrapCompletionTimeoutTerminatesOuterJobDescendant()
-    {
-        using var workspace = TempWorkspace.Create();
-        string marker = workspace.PathFor("bootstrap-completion-timeout/grandchild.txt");
-        using StableLauncherHandoff.ImmutableBootstrapProcessLaunch launch = StartBootstrapTree(
-            workspace.Root,
-            marker,
-            "tree-root-wait",
-            out AnonymousPipeClientStream client,
-            out int rootId);
-        await using (client)
-        {
-            int childId = await WaitForProcessMarkerAsync(marker);
-            await client.WriteAsync("ADMITTED\n"u8.ToArray(), TestContext.Current.CancellationToken);
-            await client.FlushAsync(TestContext.Current.CancellationToken);
-            ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-                AdmissionBudget,
-                TestContext.Current.CancellationToken);
-            using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
-
-            ImmutableBootstrapCompletionResult completion =
-                await launch.WaitForCompletionAsync(CompletionBudget, cancellation.Token);
-
-            Assert.Equal(ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);
-            Assert.Equal(ImmutableBootstrapCompletionOutcome.Unavailable, completion.Outcome);
-            Assert.False(IsRunning(rootId));
-            Assert.False(IsRunning(childId));
-        }
-    }
-
-    /// <summary>Successful exit zero or rollback one releases the accepted outer job tree.</summary>
-    [Theory]
-    [InlineData("tree-root-exit", ImmutableBootstrapCompletionOutcome.Ready, 0)]
-    [InlineData("tree-root-rollback", ImmutableBootstrapCompletionOutcome.RolledBack, 1)]
-    public async Task BootstrapSuccessReleasesAcceptedOuterJobDescendant(
-        string behavior,
-        ImmutableBootstrapCompletionOutcome expected,
-        int exitCode)
-    {
-        using var workspace = TempWorkspace.Create();
-        string marker = workspace.PathFor($"bootstrap-accepted-{exitCode}/grandchild.txt");
-        int childId = 0;
-        try
-        {
-            using StableLauncherHandoff.ImmutableBootstrapProcessLaunch launch = StartBootstrapTree(
-                workspace.Root,
-                marker,
-                behavior,
-                out AnonymousPipeClientStream client,
-                out _);
-            await using (client)
-            {
-                childId = await WaitForProcessMarkerAsync(marker);
-                await client.WriteAsync("ADMITTED\n"u8.ToArray(), TestContext.Current.CancellationToken);
-                await client.FlushAsync(TestContext.Current.CancellationToken);
-
-                ImmutableBootstrapAdmissionResult admission = await launch.WaitForAdmissionAsync(
-                    AdmissionBudget,
-                    TestContext.Current.CancellationToken);
-                ImmutableBootstrapCompletionResult completion = await launch.WaitForCompletionAsync(
-                    CompletionBudget,
-                    TestContext.Current.CancellationToken);
-
-                Assert.Equal(ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);
-                Assert.Equal(expected, completion.Outcome);
-                Assert.Equal(exitCode, completion.ExitCode);
-                Assert.True(IsRunning(childId));
-            }
-        }
-        finally
-        {
-            TerminateProcess(childId);
-        }
-    }
-
     /// <summary>A later failed invocation cannot recapture an earlier accepted Desktop tree.</summary>
     [Fact]
     public async Task SequentialBootstrapFailurePreservesPriorAcceptedDescendant()
     {
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = TempWorkspace.Create();
         int acceptedChildId = 0;
+        ExceptionDispatchInfo? failure = null;
         try
         {
             string acceptedMarker = workspace.PathFor("bootstrap-first-accepted/grandchild.txt");
-            using (StableLauncherHandoff.ImmutableBootstrapProcessLaunch accepted = StartBootstrapTree(
+            using (CoreTransport.ImmutableBootstrapProcessLaunch accepted = StartBootstrapTree(
                        workspace.Root,
                        acceptedMarker,
                        "tree-root-exit",
@@ -280,20 +166,20 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                     TestContext.Current.CancellationToken);
                 await acceptedClient.FlushAsync(TestContext.Current.CancellationToken);
 
-                ImmutableBootstrapAdmissionResult admission = await accepted.WaitForAdmissionAsync(
-                    AdmissionBudget,
+                CoreTransport.ImmutableBootstrapAdmissionResult admission = await accepted.WaitForAdmissionAsync(
+                    CoreStartupBudget,
                     TestContext.Current.CancellationToken);
-                ImmutableBootstrapCompletionResult completion = await accepted.WaitForCompletionAsync(
-                    CompletionBudget,
+                CoreTransport.ImmutableBootstrapCompletionResult completion = await accepted.WaitForCompletionAsync(
+                    CoreStartupBudget,
                     TestContext.Current.CancellationToken);
 
-                Assert.Equal(ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);
-                Assert.Equal(ImmutableBootstrapCompletionOutcome.Ready, completion.Outcome);
+                Assert.Equal(CoreTransport.ImmutableBootstrapAdmissionOutcome.Admitted, admission.Outcome);
+                Assert.Equal(CoreTransport.ImmutableBootstrapCompletionOutcome.Ready, completion.Outcome);
                 Assert.True(IsRunning(acceptedChildId));
             }
 
             string failedMarker = workspace.PathFor("bootstrap-second-failed/grandchild.txt");
-            using StableLauncherHandoff.ImmutableBootstrapProcessLaunch failed = StartBootstrapTree(
+            using CoreTransport.ImmutableBootstrapProcessLaunch failed = StartBootstrapTree(
                 workspace.Root,
                 failedMarker,
                 "tree-root-wait",
@@ -302,23 +188,51 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             await using (failedClient)
             {
                 int failedChildId = await WaitForProcessMarkerAsync(failedMarker);
-                using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+                using CancellationTokenSource cancellation = new();
 
-                ImmutableBootstrapAdmissionResult failedAdmission = await failed.WaitForAdmissionAsync(
-                    AdmissionBudget,
-                    cancellation.Token);
+                Task<CoreTransport.ImmutableBootstrapAdmissionResult> waiting = failed.WaitForAdmissionAsync(
+                    CoreStartupBudget, cancellation.Token).AsTask();
+                cancellation.Cancel();
+                CoreTransport.ImmutableBootstrapAdmissionResult failedAdmission = await waiting;
 
                 Assert.Equal(
-                    ImmutableBootstrapAdmissionOutcome.HealthUnavailable,
+                    CoreTransport.ImmutableBootstrapAdmissionOutcome.HealthUnavailable,
                     failedAdmission.Outcome);
                 Assert.False(IsRunning(failedRootId));
                 Assert.False(IsRunning(failedChildId));
                 Assert.True(IsRunning(acceptedChildId));
+                await failed.WaitForCleanupAsync().WaitAsync(
+                    ManagedLauncherEntryCoordinator.StartupHangGuard, TestContext.Current.CancellationToken);
             }
+        }
+        catch (Exception exception)
+        {
+            failure = ExceptionDispatchInfo.Capture(exception);
         }
         finally
         {
             TerminateProcess(acceptedChildId);
         }
+        DisposeWorkspaceAfter(workspace, failure);
+    }
+
+    /// <summary>A workspace cleanup failure keeps the test's own failure visible.</summary>
+    [Fact]
+    public void WorkspaceCleanupFailureKeepsTheEarlierTestFailure()
+    {
+        TempWorkspace workspace = TempWorkspace.Create();
+        string lockPath = workspace.Write("held.lock", [1]);
+        Xunit.Sdk.XunitException assertion = new("lease still active");
+        using (new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            AggregateException reported = Assert.Throws<AggregateException>(
+                () => DisposeWorkspaceAfter(workspace, ExceptionDispatchInfo.Capture(assertion)));
+
+            Assert.Same(assertion, reported.InnerExceptions[0]);
+            _ = Assert.IsType<IOException>(reported.InnerExceptions[1]);
+            _ = Assert.Throws<IOException>(() => DisposeWorkspaceAfter(workspace, failure: null));
+        }
+        DisposeWorkspaceAfter(workspace, failure: null);
+        Assert.False(Directory.Exists(workspace.Root));
     }
 }

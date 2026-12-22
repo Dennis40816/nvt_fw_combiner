@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Diagnostics;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -8,16 +9,18 @@ internal sealed partial class MainWindowViewModel
     private void ApplySelectedPage(ShellPage page)
     {
         ShellPage previousPage = SelectedPage;
-        PageActivationRollback rollback =
-            WorkflowSession.CapturePageActivationRollback();
+        PageActivationRollback rollback = WorkflowSession.CapturePageActivationRollback();
         bool pageChanged = SelectedPage != page;
         try
         {
-            if (pageChanged)
+            if (pageChanged || page == ShellPage.Replace)
             {
                 WorkflowSession.ValidatePageActivation(page);
-                WorkflowSession.RememberCurrentWorkflowContext();
-                SelectedPage = page;
+                if (pageChanged)
+                {
+                    WorkflowSession.RememberCurrentWorkflowContext();
+                    SelectedPage = page;
+                }
                 WorkflowSession.ActivateWorkflowPageContext(page);
             }
 
@@ -40,7 +43,9 @@ internal sealed partial class MainWindowViewModel
 
         if (pageChanged)
         {
-            Merge.CancelAbDummyDpCommand.Execute(null);
+            Merge.Issues.OnPageLeaving();
+            Replace.Issues.OnPageLeaving();
+            OnPropertyChanged(nameof(IssueProjection));
             OnPropertyChanged(nameof(SelectedPage));
             OnPropertyChanged(nameof(IsDeviceContextVisible));
             OnPropertyChanged(nameof(IsCompositionActionRailVisible));
@@ -61,52 +66,21 @@ internal sealed partial class MainWindowViewModel
         }
     }
 
-    private bool CanRequestHexEditorSave()
+    private RelayCommand CreateHexEditorShortcut(Func<HexEditorWorkspaceViewModel, IRelayCommand> command)
     {
-        return IsHexEditorVisible &&
-               !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive &&
-               HexEditorWorkspace.CanSave;
-    }
-
-    private void RequestHexEditorSave()
-    {
-        if (CanRequestHexEditorSave())
+        bool CanExecute()
         {
-            HexEditorWorkspace.RequestSaveCommand.Execute(null);
+            return IsHexEditorVisible && !HexEditorWorkspace.IsTextEntryFocused &&
+            !HexEditorWorkspace.IsInlineEditActive && command(HexEditorWorkspace).CanExecute(null);
         }
-    }
 
-    private bool CanRequestHexEditorUndo()
-    {
-        return IsHexEditorVisible &&
-               !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive &&
-               HexEditorWorkspace.UndoCommand.CanExecute(null);
-    }
-
-    private void RequestHexEditorUndo()
-    {
-        if (CanRequestHexEditorUndo())
+        return new RelayCommand(() =>
         {
-            HexEditorWorkspace.UndoCommand.Execute(null);
-        }
-    }
-
-    private bool CanRequestHexEditorRedo()
-    {
-        return IsHexEditorVisible &&
-               !HexEditorWorkspace.IsTextEntryFocused &&
-               !HexEditorWorkspace.IsInlineEditActive &&
-               HexEditorWorkspace.RedoCommand.CanExecute(null);
-    }
-
-    private void RequestHexEditorRedo()
-    {
-        if (CanRequestHexEditorRedo())
-        {
-            HexEditorWorkspace.RedoCommand.Execute(null);
-        }
+            if (CanExecute())
+            {
+                command(HexEditorWorkspace).Execute(null);
+            }
+        }, CanExecute);
     }
 
     private void HexEditorWorkspace_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -153,12 +127,7 @@ internal sealed partial class MainWindowViewModel
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsDeviceContextVisible)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Merge.CanBuildMerge)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(Merge.MergeReadinessStatus)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasMergeBuildBlocker)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MergeBuildBlockerText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MergeBuildBlockerCard)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasReplaceBuildBlocker)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReplaceBuildBlockerText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ReplaceBuildBlockerCard)));
+        NotifyBuildBlockerStateChanged();
     }
 
 }

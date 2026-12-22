@@ -4,7 +4,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Infrastructure.Files;
 
 /// <summary>Creates path-protected atomic filesystem destinations for composition output.</summary>
-internal sealed class ProtectedCompositionDestinationProvider :
+internal sealed partial class ProtectedCompositionDestinationProvider :
     ICompositionExecutionDestinationProvider
 {
     public CompositionExecutionDestination Prepare(
@@ -22,15 +22,15 @@ internal sealed class ProtectedCompositionDestinationProvider :
             new ProtectedPathGuard.ProtectedPath(path.Path, path.Description)));
         if (request.BundleDelivery is null && !request.OutputPathUsesAutomaticName)
         {
-            ProtectedPathGuard.EnsureDoesNotAlias(
+            EnsurePrimaryDoesNotAlias(
                 ProtectedPathGuard.CombineFullPath(
                     request.OutputDirectory,
                     request.OutputFileName),
-                "Output path",
                 protectedPaths,
                 nameof(request.OutputFileName));
         }
 
+        string? intermediatePath = EnsureIntermediateDestination(request, protectedPaths);
         ICompositionOutputWriter outputWriter = request.BundleDelivery is { } bundle
             ? new AtomicBundleCompositionOutputWriter(
                 bundle.ParentDirectory,
@@ -40,21 +40,18 @@ internal sealed class ProtectedCompositionDestinationProvider :
                     source.Summary.OriginalFileName,
                     source.AcceptedIdentity,
                     source.Bytes.Span)),
-                additionalArtifacts: bundle.AdditionalDelivery is null
-                    ? []
-                    :
-                    [
-                        new AtomicBundlePlannedArtifact(
-                            "additional-delivery",
-                            bundle.AdditionalDelivery.DeliveryKind,
-                            bundle.AdditionalDelivery.FileName),
-                    ])
+                additionalArtifacts: CreatePlannedArtifacts(request),
+                additionalProtectedPaths: protectedPaths)
             : new ProtectedCompositionOutputWriter(
                 new AtomicFileCompositionOutputWriter(
                     request.OutputDirectory,
                     overwrite: true),
                 request.OutputDirectory,
                 protectedPaths);
+        if (intermediatePath is not null && request.AdditionalDelivery is not null)
+        {
+            protectedPaths.Add(new(intermediatePath, "mandatory intermediate"));
+        }
         ICompositionDeliveryWriter? deliveryWriter = request.AdditionalDelivery is null
             ? null
             : new ProtectedCompositionDeliveryWriter(
@@ -64,16 +61,16 @@ internal sealed class ProtectedCompositionDestinationProvider :
         return new CompositionExecutionDestination(outputWriter, deliveryWriter);
     }
 
-    private sealed class ProtectedCompositionOutputWriter :
-        ICompositionOutputWriter,
+    private sealed partial class ProtectedCompositionOutputWriter :
+        ICompositionOutputBundleWriter,
         ICompositionOutputCommitPreflight
     {
-        private readonly ICompositionOutputWriter _inner;
+        private readonly ICompositionOutputBundleWriter _inner;
         private readonly string _outputDirectory;
         private readonly IReadOnlyList<ProtectedPathGuard.ProtectedPath> _protectedPaths;
 
         internal ProtectedCompositionOutputWriter(
-            ICompositionOutputWriter inner,
+            ICompositionOutputBundleWriter inner,
             string outputDirectory,
             IEnumerable<ProtectedPathGuard.ProtectedPath> protectedPaths)
         {
@@ -107,9 +104,8 @@ internal sealed class ProtectedCompositionDestinationProvider :
             string outputPath = ProtectedPathGuard.CombineFullPath(
                 _outputDirectory,
                 fileName);
-            ProtectedPathGuard.EnsureDoesNotAlias(
+            EnsurePrimaryDoesNotAlias(
                 outputPath,
-                "Output path",
                 _protectedPaths,
                 nameof(fileName));
             return outputPath;
@@ -165,12 +161,6 @@ internal sealed class ProtectedCompositionDestinationProvider :
             string outputFileName = Path.GetFileName(deliveryOutputPath);
             AtomicBundlePathRules.EnsureWindowsName(
                 outputFileName, "Additional delivery filename", nameof(suggestedDeliveryFileName));
-            if (string.IsNullOrWhiteSpace(Path.GetDirectoryName(deliveryOutputPath)) ||
-                string.IsNullOrWhiteSpace(outputFileName))
-            {
-                throw new ArgumentException(
-                    "An additional delivery requires one concrete output file path.");
-            }
 
             ProtectedPathGuard.EnsureDoesNotAlias(
                 deliveryOutputPath,
@@ -190,7 +180,7 @@ internal sealed class ProtectedCompositionDestinationProvider :
             return outputFileName;
         }
 
-        public ValueTask<string> CommitAsync(
+        public async ValueTask<string> CommitAsync(
             string deliveryFileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
@@ -205,18 +195,7 @@ internal sealed class ProtectedCompositionDestinationProvider :
                     "Additional delivery filename changed after output-target preflight.");
             }
 
-            var writer = new AtomicFileCompositionOutputWriter(
-                Path.GetDirectoryName(outputPath)!,
-                overwrite: true);
-            return CommitDeliveryAsync(writer, deliveryFileName, outputBytes, cancellationToken);
-        }
-
-        private static async ValueTask<string> CommitDeliveryAsync(
-            AtomicFileCompositionOutputWriter writer,
-            string deliveryFileName,
-            ReadOnlyMemory<byte> outputBytes,
-            CancellationToken cancellationToken)
-        {
+            AtomicFileCompositionOutputWriter writer = new(Path.GetDirectoryName(outputPath)!, overwrite: true);
             CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
                     deliveryFileName,
                     outputBytes,

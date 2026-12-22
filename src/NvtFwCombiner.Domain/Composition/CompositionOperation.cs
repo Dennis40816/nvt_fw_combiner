@@ -1,7 +1,7 @@
 namespace NvtFwCombiner.Domain.Composition;
 
 /// <summary>One deterministic byte operation in a composition plan.</summary>
-public sealed class CompositionOperation
+public sealed partial class CompositionOperation
 {
     private readonly byte[] _patchBytes;
 
@@ -57,7 +57,7 @@ public sealed class CompositionOperation
     /// <summary>Mutable target address space.</summary>
     public string TargetSpaceId { get; }
 
-    /// <summary>Target range written by this operation.</summary>
+    /// <summary>Descriptive target envelope; DeclaredWriteRanges owns the exact write authority.</summary>
     public ByteRange TargetRange { get; }
 
     /// <summary>Declared policy for overlaps with earlier writes.</summary>
@@ -83,13 +83,15 @@ public sealed class CompositionOperation
 
     /// <summary>
     /// Exact half-open target ranges this operation is authorized to write.
-    /// External processors expose their constrained allowed ranges; every
-    /// other primitive exposes its single target range.
+    /// External processors expose their constrained allowed ranges; exclusive
+    /// merge exposes the union of slot destinations; other primitives expose one range.
     /// </summary>
     public IReadOnlyList<ByteRange> DeclaredWriteRanges =>
         Kind == CompositionOperationKind.RunExternalProcessor
             ? ExternalProcessorInvocation!.AllowedWriteRanges
-            : [TargetRange];
+            : Kind == CompositionOperationKind.ExclusiveMerge
+                ? _exclusiveMergeWriteRanges ??= ByteRange.Union(ExclusiveMergeSlots.Select(static slot => slot.DestinationRange)).AsReadOnly()
+                : [TargetRange];
 
     internal bool DeclaredWritesOverlap(CompositionOperation other)
     {
@@ -115,7 +117,8 @@ public sealed class CompositionOperation
         }
 
         bool fullyCovered = Kind is CompositionOperationKind.CopyRange or CompositionOperationKind.RunExternalProcessor or
-            CompositionOperationKind.ReplaceRange or CompositionOperationKind.PatchScalar or CompositionOperationKind.TransformScalar &&
+            CompositionOperationKind.ReplaceRange or CompositionOperationKind.PatchScalar or CompositionOperationKind.TransformScalar or
+            CompositionOperationKind.ExclusiveMerge &&
             DeclaredWriteRanges.All(writeRange => overlaps.Any(candidate =>
                 candidate.DeclaredWriteRanges.Any(candidateRange => candidateRange.Contains(writeRange))));
         return fullyCovered
@@ -135,23 +138,8 @@ public sealed class CompositionOperation
         string reason,
         OperationProvenance? provenance = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(sourceSpaceId);
-        EnsureEqualLength(sourceRange, targetRange, nameof(targetRange));
-        return new CompositionOperation(
-            operationId,
-            sequence,
-            CompositionOperationKind.CopyRange,
-            sourceSpaceId,
-            sourceRange,
-            targetSpaceId,
-            targetRange,
-            overlapPolicy,
-            null,
-            [],
-            null,
-            null,
-            reason,
-            provenance);
+        return CreateRangeTransfer(operationId, sequence, CompositionOperationKind.CopyRange,
+            sourceSpaceId, sourceRange, targetSpaceId, targetRange, overlapPolicy, reason, provenance);
     }
 
     /// <summary>Creates a replace-range operation.</summary>
@@ -166,23 +154,19 @@ public sealed class CompositionOperation
         string reason,
         OperationProvenance? provenance = null)
     {
+        return CreateRangeTransfer(operationId, sequence, CompositionOperationKind.ReplaceRange,
+            sourceSpaceId, sourceRange, targetSpaceId, targetRange, overlapPolicy, reason, provenance);
+    }
+
+    private static CompositionOperation CreateRangeTransfer(
+        string operationId, int sequence, CompositionOperationKind kind,
+        string sourceSpaceId, ByteRange sourceRange, string targetSpaceId, ByteRange targetRange,
+        OverlapPolicy overlapPolicy, string reason, OperationProvenance? provenance)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceSpaceId);
         EnsureEqualLength(sourceRange, targetRange, nameof(targetRange));
-        return new CompositionOperation(
-            operationId,
-            sequence,
-            CompositionOperationKind.ReplaceRange,
-            sourceSpaceId,
-            sourceRange,
-            targetSpaceId,
-            targetRange,
-            overlapPolicy,
-            null,
-            [],
-            null,
-            null,
-            reason,
-            provenance);
+        return new CompositionOperation(operationId, sequence, kind, sourceSpaceId, sourceRange,
+            targetSpaceId, targetRange, overlapPolicy, null, [], null, null, reason, provenance);
     }
 
     /// <summary>Creates a fill-range operation.</summary>

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
+using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -19,13 +20,15 @@ public sealed partial class AbMergeCliCommandTests
         CompositionHostServices host = await CreateFormatCliHostAsync(workspace);
         string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x97);
         args[0] = build ? "build" : "preview";
+        args = build ? [.. args, "--loose-files"] : args;
         int acquisitions = 0;
-        var destinations = new CliRefusalDestinations();
+        CliRefusalDestinations destinations = new("Rejected configuration must not prepare a destination.");
         var execution = new CompositionExecutionExperience(host.Catalog, destinations, () =>
         {
             acquisitions++;
             throw new InvalidOperationException("Rejected configuration must not acquire a processor.");
-        }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+        }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
         var changingExecution = new BeforeCliExecution(execution, async () =>
         {
             if (change == "invalid") { _ = workspace.Write("format.json", "invalid json"u8.ToArray()); }
@@ -40,7 +43,7 @@ public sealed partial class AbMergeCliCommandTests
         });
         var services = new CliCompositionServices(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,
             host.StandardMergeAuthoring, host.AbMergeAuthoring, host.CtrlRamAuthoring,
-            host.GeneralAuthoring, host.CompositionOutputNaming, changingExecution);
+            host.GeneralAuthoring, host.CompositionOutputNaming, changingExecution, host.ReadVendorOptions);
         using var output = new StringWriter();
         using var error = new StringWriter();
         int exitCode = await AbMergeCliCommandHandler.RunAsync(services, host.LocalFiles, args,
@@ -48,8 +51,8 @@ public sealed partial class AbMergeCliCommandTests
 
         Assert.Equal(1, exitCode);
         Assert.Equal(1, changingExecution.Calls);
-        Assert.True(GoldenDiagnostics.Contains(change == "invalid" ? "AB_FORMAT_CONFIGURATION_INVALID" : "AB_FORMAT_MISMATCH",
-            error.ToString(), StringComparison.Ordinal), GoldenDiagnostics.TextSummary(error.ToString()));
+        Assert.Contains(change == "invalid" ? "AB_FORMAT_CONFIGURATION_INVALID" : "AB_FORMAT_MISMATCH",
+            error.ToString(), StringComparison.Ordinal);
         Assert.Equal(0, acquisitions);
         Assert.Equal(0, destinations.Calls);
         Assert.Empty(output.ToString());
@@ -71,14 +74,17 @@ public sealed partial class AbMergeCliCommandTests
         }
     }
 
-    private sealed class CliRefusalDestinations : ICompositionExecutionDestinationProvider
+    /// <summary>Counts and rejects destination preparation for refused execution.</summary>
+    internal sealed class CliRefusalDestinations(string message) : ICompositionExecutionDestinationProvider
     {
+        /// <summary>Gets the number of destination preparation attempts.</summary>
         internal int Calls { get; private set; }
 
+        /// <summary>Counts and rejects a destination preparation attempt.</summary>
         public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
         {
             Calls++;
-            throw new InvalidOperationException("Rejected configuration must not prepare a destination.");
+            throw new InvalidOperationException(message);
         }
     }
 
@@ -101,17 +107,17 @@ public sealed partial class AbMergeCliCommandTests
         string[] args = CreateFormatCliArguments(workspace, selector, format);
         CliRunResult result = await CliTestHarness.RunAbAsync(host, args, TestContext.Current.CancellationToken);
 
-        Assert.True(result.ExitCode == expectedExit, "Golden assertion condition was not satisfied.");
+        Assert.True(result.ExitCode == expectedExit, result.Error + result.Output);
         if (expectedExit == 0)
         {
-            Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
             Assert.True(File.Exists(workspace.PathFor("report.json")));
         }
         else
         {
-            Assert.True(GoldenDiagnostics.Contains(selector, result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-            if (expectedExit == 1) { Assert.True(GoldenDiagnostics.Contains("nt51950-ab-merge-cascade", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check."); }
-            Assert.True(!GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+            Assert.Contains(selector, result.Error, StringComparison.Ordinal);
+            if (expectedExit == 1) { Assert.Contains("nt51950-ab-merge-cascade", result.Error, StringComparison.Ordinal); }
+            Assert.DoesNotContain("Status: Succeeded", result.Output, StringComparison.Ordinal);
             Assert.False(File.Exists(workspace.PathFor("report.json")));
         }
         Assert.False(File.Exists(workspace.PathFor("output.bin")));

@@ -163,7 +163,7 @@ public sealed class CompiledReferenceBank
 }
 
 /// <summary>Candidate CtrlRAM composition over an immutable AB layout; the source map keeps its original mode.</summary>
-public sealed class RuntimeReferenceBankReplaceV2CompilationContext : MapBoundV2CompilationContext
+public sealed partial class RuntimeReferenceBankReplaceV2CompilationContext : MapBoundV2CompilationContext, IReferenceBankCompilationContext
 {
     internal RuntimeReferenceBankReplaceV2CompilationContext(CompiledComposition layout, FirmwareArtifactIdentity reference,
         BankReferenceReplaceDefinition definition, CompositionPlan checkedPlan, IEnumerable<CompiledReferenceBank> banks)
@@ -195,7 +195,7 @@ public sealed class RuntimeReferenceBankReplaceV2CompilationContext : MapBoundV2
     /// <summary>AB Merge compilation used only for layout and relocation authority.</summary>
     public CompiledComposition LayoutComposition { get; }
     /// <summary>Actual immutable source extent retained by the compiled AB layout, when declared.</summary>
-    public SourceEnvelopeExtent? SourceEnvelope =>
+    public override SourceEnvelopeExtent? SourceEnvelope =>
         (LayoutComposition.V2Details.Provenance.Context as ResolvedMapV2CompilationContext)?.SourceEnvelope;
     /// <summary>Full Reference identity checked before deriving any private bank input.</summary>
     public FirmwareArtifactIdentity Reference { get; }

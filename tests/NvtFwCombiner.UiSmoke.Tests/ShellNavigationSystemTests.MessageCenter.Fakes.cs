@@ -126,7 +126,7 @@ public sealed partial class ShellNavigationSystemTests
                         "1.5.0",
                         new string('a', 64),
                         new ResolutionToken("catalog:ui-test"),
-                        []))
+                        [], new CapabilityCatalogSummary(0, 0, 0)))
                 : new CanonicalSupportMatrixQueryResult(
                     CanonicalSupportMatrixCatalogState.ColdStartBlocked,
                     matrix: null,
@@ -138,19 +138,6 @@ public sealed partial class ShellNavigationSystemTests
             cancellationToken.ThrowIfCancellationRequested();
             _reloaded = true;
         }
-    }
-
-    private sealed class StubRuntimeProbe : ISystemRuntimeProbe
-    {
-        public SystemRuntimeFacts Probe()
-        {
-            return new SystemRuntimeFacts(".NET test", "Windows test", "x64");
-        }
-    }
-
-    private sealed class StubClock : ISystemClock
-    {
-        public DateTimeOffset UtcNow => DateTimeOffset.UnixEpoch;
     }
 
     private sealed class CapturingDiagnosticsExporter : ISystemDiagnosticsExporter

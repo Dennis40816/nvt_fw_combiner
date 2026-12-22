@@ -1,53 +1,58 @@
-using System.Globalization;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Cli;
 
 public static partial class CliApplication
 {
-    private static async Task PrintRunResultAsync(
-        CompositionRunResult result,
-        string icId,
-        TextWriter output,
-        TextWriter error)
+    internal static async Task PrintRunResultAsync(
+        AcceptedCompositionExecutionRequest request, CompositionRunResult result, TextWriter output, TextWriter error,
+        bool reportRequested)
     {
+        string workflow = request.AcceptedSession.WorkflowId;
         await output.WriteLineAsync($"Status: {result.OutcomeStatus}").ConfigureAwait(false);
-        await output.WriteLineAsync($"Profile: {result.ProfileId} ({icId})").ConfigureAwait(false);
-        await output.WriteLineAsync($"Output: {result.OutputFileName}").ConfigureAwait(false);
-        await output.WriteLineAsync(
-                $"Size: {result.OutputSize.ToString(CultureInfo.InvariantCulture)} bytes")
-            .ConfigureAwait(false);
-        await output.WriteLineAsync($"SHA256: {result.OutputSha256}").ConfigureAwait(false);
-        if (result.CommittedOutputId is not null)
+        await output.WriteLineAsync($"Profile: {result.ProfileId} ({request.IcId})").ConfigureAwait(false);
+        if (workflow != ExperienceIds.StandardMerge)
         {
-            await output.WriteLineAsync($"Committed: {result.CommittedOutputId}").ConfigureAwait(false);
+            await output.WriteLineAsync($"Experience: {workflow}").ConfigureAwait(false);
         }
 
-        if (result.Report.Mutations.Count > 0)
+        await CliCompositionRunSupport.PrintOutputSummaryAsync(result, output).ConfigureAwait(false);
+        if (workflow == ExperienceIds.GeneralMerge)
         {
-            await output.WriteLineAsync("Mutations:").ConfigureAwait(false);
-            foreach (MutationRunSummary mutation in result.Report.Mutations)
+            await MergeCliCommandHandler.PrintResultAsync(result, error, reportRequested).ConfigureAwait(false);
+        }
+        else
+        {
+            if (workflow != ExperienceIds.AbMerge)
             {
-                await output.WriteLineAsync(
-                        string.Create(
-                            CultureInfo.InvariantCulture,
-                            $"  {mutation.OperationId}: {mutation.TargetSpaceId} {CliCompositionRunSupport.FormatRange(mutation.TargetRange)} changed={mutation.ChangedByteCount}"))
-                    .ConfigureAwait(false);
+                await CliCompositionRunSupport.PrintMutationsAsync(result.Report.Mutations, output).ConfigureAwait(false);
+            }
+            if (result.Report.Issues.Count > 0)
+            {
+                await CliCompositionRunSupport.PrintIssuesAsync(error, result.Report.Issues).ConfigureAwait(false);
             }
         }
 
-        if (result.Report.Issues.Count == 0)
+        // A loose Normal AB pair also has a manifest. Its optional A is committed separately.
+        CompositionOutputBundleDeliverySummary? manifest = result.Report.BundleDelivery;
+        if (manifest?.Artifacts is [{ Role: "output" }, { Role: "intermediate" } intermediate])
         {
+            string path = Path.Combine(manifest.ResolvedDirectory, intermediate.DeliveredFileName);
+            await output.WriteLineAsync($"  intermediate: {path} ({intermediate.Sha256})").ConfigureAwait(false);
+        }
+        else if (manifest is not null)
+        {
+            await CliBundleOptions.PrintReceiptAsync(manifest, output).ConfigureAwait(false);
             return;
         }
 
-        await error.WriteLineAsync("Issues:").ConfigureAwait(false);
-        foreach (Domain.Composition.CompositionIssue issue in result.Report.Issues)
+        if (request.AdditionalDeliveryOutputPath is not null)
         {
-            await error.WriteLineAsync(
-                    string.IsNullOrWhiteSpace(issue.OperationId)
-                        ? $"  {issue.Code}: {issue.Message}"
-                        : $"  {issue.Code} [{issue.OperationId}]: {issue.Message}")
-                .ConfigureAwait(false);
+            foreach (CompositionDeliveryArtifact artifact in result.DeliveryArtifacts)
+            {
+                await output.WriteLineAsync($"  additional-delivery: {artifact.OutputPath} ({artifact.Sha256})")
+                    .ConfigureAwait(false);
+            }
         }
     }
 

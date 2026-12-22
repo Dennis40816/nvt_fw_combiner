@@ -148,6 +148,25 @@ host's thread cannot promise a bounded completion.
     separate warning for incomplete cleanup after cancellation is not part of
     this ADR.
 
+## 2026-12-13 Core execution and artifact custody
+
+The owner adopted Nvt.Core.Processes.SystemExternalProcessRunner 0.9.13 for
+the terminal phase above, including the shared capacity, signal ordering and
+deadline. NFC maps the typed results to its existing diagnostics. Core's
+ProcessLaunchGate serializes ordinary and contained launches together under
+[ADR 0064](0064-windows-child-handle-containment.md). NFC supplies the exact
+handle list and final validation. Core terminates a failed suspended start and
+confirms exit on the original handle before releasing duplicates. NFC retains
+the failure and physical pipe tests.
+
+A script invocation must keep its staging lease and verified files until
+actual child exit, even after the bounded caller wait ends. The public 0.9.13
+runner does not expose child exit. StagedArtifactFileLease binds the pinned
+runner's per-invocation exit observer to a non-cancellable wait. It shares the
+same capacity and cleanup machinery. A failed launch leaves custody with the
+caller. Replace this binding when Core exposes a public child-exit hook.
+The catalog remains dormant.
+
 ## Accepted limitation
 
 A descendant that holds neither redirected stream (for example one started

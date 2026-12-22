@@ -29,9 +29,12 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xFF, 0xFF, 20, 30, 0xFF, 0xFF], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0xFF, 0xFF, 20, 30, 0xFF, 0xFF], result.OutputBytes.ToArray());
         MutationRecord mutation = Assert.Single(result.Mutations);
+        Assert.Equal(CompositionOperationKind.CopyRange, mutation.OperationKind);
         Assert.Equal([new ByteRange(2, 2)], mutation.ChangedRanges);
+        Assert.Equal("ca2fd00fa001190744c15c317643ab092e7048ce086a243e2be9437c898de1bb", mutation.BeforeSha256);
+        Assert.Equal("080b7f877def42fe9073128915bafb704d3620139e2783c66457a582a0329b42", mutation.AfterSha256);
     }
 
     /// <summary>Verifies reference initialization clones the base image and leaves caller-owned input bytes unchanged.</summary>
@@ -60,8 +63,11 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 9, 8, 4], result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3, 4], reference, "firmware image");
+        Assert.Equal([1, 9, 8, 4], result.OutputBytes.ToArray());
+        Assert.Equal([1, 2, 3, 4], reference);
+        MutationRecord mutation = Assert.Single(result.Mutations);
+        Assert.Equal(CompositionOperationKind.ReplaceRange, mutation.OperationKind);
+        Assert.Equal([new ByteRange(1, 2)], mutation.ChangedRanges);
     }
 
     /// <summary>Verifies profile-declared input padding extends shorter inputs before copy operations read them.</summary>
@@ -88,7 +94,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11, 0x22, 0xFF, 0xFF], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x11, 0x22, 0xFF, 0xFF], result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies profile-declared allowed input lengths reject unexpected source artifact sizes.</summary>
@@ -186,6 +192,29 @@ public sealed partial class CompositionEngineTests
         Assert.Contains("declared 2 bytes", issue.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>All input errors precede normalization, even when an earlier input would truncate.</summary>
+    [Fact]
+    public void InvalidInputsFailTogetherWithoutTruncationWarnings()
+    {
+        CompositionPlan plan = CreateBlankPlan(2,
+            new AddressSpace("prefix", 2, AddressSpaceMutability.Immutable, inputOversizePolicy: InputOversizePolicy.TruncateWithWarning),
+            new AddressSpace("exact", 2, AddressSpaceMutability.Immutable),
+            new AddressSpace("missing", 2, AddressSpaceMutability.Immutable));
+        CompositionExecutionInput input = new(new Dictionary<string, byte[]>
+        {
+            ["prefix"] = [1, 2, 3],
+            ["exact"] = [4, 5, 6],
+        });
+
+        CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
+
+        Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
+        Assert.Equal([CompositionIssueCodes.InputAddressSpaceLengthMismatch, CompositionIssueCodes.InputAddressSpaceMissing],
+            result.Issues.Select(static issue => issue.Code));
+        Assert.Empty(result.Mutations);
+        Assert.Empty(result.OutputBytes.ToArray());
+    }
+
     /// <summary>Verifies approved DP range extraction accepts a sufficient nonstandard artifact and reports a warning.</summary>
     [Fact]
     public void DeclaredRangeExtractionUsesOnlyRequiredBytesAndWarnsForUnexpectedLength()
@@ -215,7 +244,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11, 0x22], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x11, 0x22], result.OutputBytes.ToArray());
         CompositionIssue issue = Assert.Single(result.Issues);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthUnexpected, issue.Code);
         Assert.Equal(CompositionIssueSeverity.Warning, issue.Severity);
@@ -252,7 +281,7 @@ public sealed partial class CompositionEngineTests
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["input"] = [0x11] }));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, expected.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11, 0x22], expected.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x11, 0x22], expected.OutputBytes.ToArray());
         Assert.Empty(expected.Issues);
         Assert.Equal(CompositionExecutionStatus.Failed, tooShort.Status);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceLengthMismatch, Assert.Single(tooShort.Issues).Code);
@@ -286,7 +315,7 @@ public sealed partial class CompositionEngineTests
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["input"] = [0x11, 0x22, 0x33] }));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11, 0x22], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x11, 0x22], result.OutputBytes.ToArray());
         CompositionIssue issue = Assert.Single(result.Issues);
         Assert.Equal("DP_SIZE_WARNING", issue.Code);
         Assert.Equal(CompositionIssueSeverity.Warning, issue.Severity);
@@ -344,7 +373,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, input);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0, 0xAA, 0xBB, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0, 0xAA, 0xBB, 0], result.OutputBytes.ToArray());
         CompositionIssue issue = Assert.Single(result.Issues);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceTruncated, issue.Code);
         Assert.Equal(CompositionIssueSeverity.Warning, issue.Severity);
@@ -422,7 +451,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, EmptyInput());
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xFF, 0xAA, 0xBB, 0xFF], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0xFF, 0xAA, 0xBB, 0xFF], result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies mutation hashes use lowercase hex for report contract compatibility.</summary>
@@ -443,8 +472,8 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, EmptyInput());
 
         MutationRecord mutation = Assert.Single(result.Mutations);
-        GoldenAssert.AssertHashEqualsGolden(mutation.BeforeSha256, mutation.BeforeSha256.ToLowerInvariant(), "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(mutation.AfterSha256, mutation.AfterSha256.ToLowerInvariant(), "SHA-256");
+        Assert.Equal(mutation.BeforeSha256, mutation.BeforeSha256.ToLowerInvariant());
+        Assert.Equal(mutation.AfterSha256, mutation.AfterSha256.ToLowerInvariant());
     }
 
     /// <summary>Verifies missing immutable source bytes return a structured issue instead of a partial output.</summary>
@@ -469,7 +498,7 @@ public sealed partial class CompositionEngineTests
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         CompositionIssue issue = Assert.Single(result.Issues);
         Assert.Equal(CompositionIssueCodes.InputAddressSpaceMissing, issue.Code);
-        GoldenAssert.AssertEqualsGolden(Array.Empty<byte>(), result.OutputBytes.ToArray(), "empty firmware output");
+        Assert.Empty(result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies non-output mutable spaces are initialized by the engine before operations.</summary>
@@ -511,7 +540,7 @@ public sealed partial class CompositionEngineTests
         CompositionExecutionResult result = CompositionEngine.Execute(plan, EmptyInput());
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x5A, 0x5A, 0, 0], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x5A, 0x5A, 0, 0], result.OutputBytes.ToArray());
         Assert.Equal(["output-image", "scratch"], result.Mutations.Select(item => item.TargetSpaceId));
     }
 

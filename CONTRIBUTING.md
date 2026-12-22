@@ -25,9 +25,9 @@ For R1-R3 implementation:
 1. Use the owner-approved task or issue and its acceptance criteria; do not create a duplicate issue solely for ceremony.
 2. Use the appropriate branch under branch governance and complete the [admission fields](.github/pull_request_template.md), including owner search and the single writer's owned paths.
 3. Read root and applicable nested `AGENTS.md`; update an ADR when an architectural decision changes.
-4. Implement a coherent change and run the relevant behavioral tests. Reuse an existing regression when it covers the change.
+4. Implement a coherent change and run the relevant behavioral tests. Reuse an existing regression when it covers the change. Before each push, run `python scripts/verify.py --pre-push`: it runs the structure lane first and stops if that fails (the CI failures on #936 and #948 were confidential-path findings this lane reports in seconds), then builds the solution and runs the Bootstrap inventory and exact-count tests. Add `--bootstrap-shards` to also run every CI Bootstrap shard locally, `--jobs` at a time. Neither replaces CI or `--all`.
 5. At an authorized, tested checkpoint, review the exact staged files and create a Conventional Commit. Do not stage unrelated work or require a commit per paragraph/test correction.
-6. Run `python scripts/verify.py --all` once on the frozen R1-R3 integration/release candidate; root risk rules control interim local checks.
+6. Run `python scripts/verify.py --all` once on the frozen R1-R3 integration/release candidate; root risk rules control interim local checks. A [tier B pull request](docs/governance/development-execution-workflow.md#tier-b-pull-requests) uses CI as this full run.
 7. Open the pull request to the target set by branch governance, with the exact-head review and each required role's approval. Use a Conventional Commit style title.
 
 ## Current test-platform scope
@@ -48,9 +48,56 @@ It does not waive final release verification or complete certified Golden output
 execution. A possible future Linux CLI requires a separate support decision and
 appropriate real-platform evidence; no version or date is committed here.
 
+`NFC_TESTDATA_ROOT` points to the `nfc/` directory in the private `nvt-testdata`
+repository, which mirrors this repository's `testdata/` tree. When unset, tests
+and migrated scripts use the repository copy for now. A set value must name a
+fully qualified, existing directory; an empty, relative or missing directory
+fails instead of falling back.
+
+CI also runs against the nvt-testdata commit pinned in
+`testdata/nvt-testdata.json`. The `testdata-mirror` job checks out that commit
+with the `TESTDATA_DEPLOY_KEY` secret and sets `NFC_TESTDATA_ROOT`. It requires
+the same files with the same SHA-256 as the repository copy, then runs the .NET
+test shards against it. The existing jobs keep testing the repository copy. A
+run without the key fails, and fork or dependabot pull requests are reported as
+unverified. Bump the pin in the same change that updates the mirror.
+`scripts/testdata_mirror_check.py` owns the documented `FOREIGN_MIRROR_ENTRIES` exceptions, including exactly three private NT51929 footer-case firmware files pending public approval; only those mirror paths are skipped, their repository names remain reserved, and each declaration must be removed when its file is approved and added to the repository copy.
+
+## Changing repository test data
+
+A pull request that changes a file below `testdata/` must also change
+`testdata/nvt-testdata.json`. Otherwise the `scope / changed paths` check fails
+the pull request. A change to the pin file alone passes, and so does a file
+copied from `testdata/` to another place. Do these steps in the same pull request:
+
+1. In `nvt-testdata`, create a branch from the commit that the pin names.
+2. Copy each added or changed file to the same relative path below `nfc/`.
+   Delete each file that the pull request deletes.
+3. Push the branch and open an `nvt-testdata` pull request.
+4. Set `commit` in `testdata/nvt-testdata.json` to the new `nvt-testdata` commit.
+5. Set `NFC_TESTDATA_ROOT` to the `nfc/` folder of that commit and run
+   `python scripts/testdata_mirror_check.py`. It must report no difference.
+   The check hashes every file below `testdata/`, untracked and ignored files
+   too, so run it in a checkout that has no such files there.
+
+Do not delete an `nvt-testdata` branch while a pin names one of its commits.
+
 ## Fixed test area
 
 Run `python -B scripts/fetch_core_packages.py` before a manual `dotnet restore`.
+
+To share one NuGet package cache across worktrees, set `NUGET_PACKAGES` to an
+absolute directory in the developer or host environment before restoring and
+verifying. For example, PowerShell can use
+`$env:NUGET_PACKAGES = Join-Path $env:LOCALAPPDATA 'NuGet/shared-packages'`.
+Unset it to keep the repository's `.packages` default; CI needs no change.
+Restore remains locked (`dotnet restore NvtFwCombiner.slnx --locked-mode`).
+The predecessor comparator deliberately removes this override from child
+processes: its contract requires a fresh `.packages` restore in each worktree.
+On older branches, NuGet still honors the variable, but verification tools
+that assume repository-local `.packages` may fail; unset it on those branches
+or apply the shared-cache tooling change before verifying. Older predecessor
+comparators also inherit the override, so unset it before running them.
 
 Create one absolute test root outside the repository once and persist it as the
 user-level `NFC_TEST_AREA_ROOT`. On Windows the canonical local root is

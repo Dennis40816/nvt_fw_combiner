@@ -12,11 +12,14 @@ using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
+/// <summary>Exercises Message Center diagnostics and typed Build availability.</summary>
 public sealed partial class ShellNavigationSystemTests
 {
     /// <summary>A diagnostics picker from a closed and reopened Message Center cannot export.</summary>
-    [AvaloniaFact]
-    public async Task DiagnosticsPickerRejectsClosedAndReopenedContext()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DiagnosticsPickerRejectsClosedAndReopenedContext(bool chinese)
     {
         StubCatalog catalog = new();
         SystemInformationService diagnostics = new(
@@ -30,11 +33,20 @@ public sealed partial class ShellNavigationSystemTests
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: exporter);
         MessageCenterViewModel viewModel = shell.MessageCenter;
+        shell.SelectedLanguage = chinese ? "Traditional Chinese" : "English";
         viewModel.OpenCommand.Execute(null);
         var picker = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var modal = new MessageCenterModal { DataContext = viewModel };
 
-        Task exporting = modal.ExportWithPickerAsync(() => picker.Task);
+        string? pickerLabel = null;
+        Task exporting = modal.ExportWithPickerAsync(text =>
+        {
+            pickerLabel = text.ExportActivityLabel;
+            return picker.Task;
+        });
+        // The old callback receives no language resources. Assert outside it: the export path catches
+        // every exception from the picker.
+        Assert.Equal(chinese ? "匯出" : "Export", pickerLabel);
         viewModel.CloseCommand.Execute(null);
         viewModel.OpenCommand.Execute(null);
         picker.SetResult("stale-diagnostics.json");
@@ -43,7 +55,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Null(exporter.Bundle);
         Assert.Equal(string.Empty, viewModel.ExportStatus);
 
-        await modal.ExportWithPickerAsync(() => Task.FromResult<string?>("current-diagnostics.json"));
+        await modal.ExportWithPickerAsync(_ => Task.FromResult<string?>("current-diagnostics.json"));
         Assert.NotNull(exporter.Bundle);
         Assert.Equal(viewModel.Text.DiagnosticsExportedLabel, viewModel.ExportStatus);
     }
@@ -57,10 +69,10 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.OpenCommand.Execute(null);
         var modal = new MessageCenterModal { DataContext = viewModel };
 
-        await modal.ExportWithPickerAsync(() => Task.FromException<string?>(new IOException("picker failed")));
+        await modal.ExportWithPickerAsync(_ => Task.FromException<string?>(new IOException("picker failed")));
 
         Assert.Equal(viewModel.Text.DiagnosticsExportFailedLabel, viewModel.ExportStatus);
-        await modal.ExportWithPickerAsync(() => Task.FromResult<string?>(null));
+        await modal.ExportWithPickerAsync(_ => Task.FromResult<string?>(null));
         Assert.Equal(viewModel.Text.DiagnosticsExportFailedLabel, viewModel.ExportStatus);
     }
 
@@ -68,9 +80,9 @@ public sealed partial class ShellNavigationSystemTests
     [AvaloniaFact]
     public async Task DiagnosticsExportCompletionRejectsReopenedContext()
     {
-        StubCatalog catalog = new();
+        var reload = new BlockingReloadCatalog();
         SystemInformationService diagnostics = new(
-            "0.10.3-test", catalog, catalog, CreateExternalEnvironmentLoader(),
+            "0.10.3-test", new StubCatalog(), reload, CreateExternalEnvironmentLoader(),
             new StubRuntimeProbe(), new StubClock());
         var exporter = new DelayedDiagnosticsExporter();
         MainWindowViewModel shell = new(
@@ -82,27 +94,51 @@ public sealed partial class ShellNavigationSystemTests
         MessageCenterViewModel viewModel = shell.MessageCenter;
         viewModel.OpenCommand.Execute(null);
 
-        Task exporting = viewModel.ExportAsync("diagnostics.json", TestContext.Current.CancellationToken);
-        await exporter.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-        viewModel.CloseCommand.Execute(null);
-        viewModel.OpenCommand.Execute(null);
-        exporter.Release.SetResult();
-        await exporting;
+        Task refresh = viewModel.RefreshCommand.ExecuteAsync(null);
+        try
+        {
+            await reload.ReloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            MessageCenterActivityItem warning = Assert.Single(viewModel.ActivityItems);
+            viewModel.ShowWarningActivityCommand.Execute(null);
+            Assert.Equal(warning, Assert.Single(viewModel.ActivityItems));
+            viewModel.ShowErrorActivityCommand.Execute(null);
+            Assert.Empty(viewModel.ActivityItems);
 
-        Assert.True(exporter.Completed);
-        Assert.Equal(string.Empty, viewModel.ExportStatus);
+            Task exporting = viewModel.ExportAsync("diagnostics.json", TestContext.Current.CancellationToken);
+            SystemDiagnosticsBundle bundle = await exporter.Entered.Task.WaitAsync(
+                TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.Equal(["catalog.invalid"], bundle.Current.CatalogIssueCodes);
+            Assert.Equal(Assert.Single(bundle.Current.ActiveDiagnostics),
+                Assert.Single(bundle.Activities, entry => entry.Code == SystemActivityCodes.DiagnosticActivated).Diagnostic);
+            Assert.Contains(bundle.Activities, entry => entry.Code == SystemActivityCodes.DiagnosticsRefreshRequested);
+
+            viewModel.CloseCommand.Execute(null);
+            viewModel.OpenCommand.Execute(null);
+            viewModel.ShowImportantActivityCommand.Execute(null);
+            exporter.Release.SetResult();
+            await exporting;
+            Assert.True(exporter.Completed);
+            Assert.Equal(string.Empty, viewModel.ExportStatus);
+            Assert.DoesNotContain(diagnostics.Activity, entry => entry.Code == SystemActivityCodes.DiagnosticsExported);
+        }
+        finally
+        {
+            reload.ReleaseReload.SetResult();
+            await refresh;
+        }
+        _ = Assert.Single(viewModel.ActivityItems);
     }
 
-    private sealed class DelayedDiagnosticsExporter : NvtFwCombiner.Application.Ports.ISystemDiagnosticsExporter
+    private sealed class DelayedDiagnosticsExporter : Application.Ports.ISystemDiagnosticsExporter
     {
-        internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<SystemDiagnosticsBundle> Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal bool Completed { get; private set; }
 
         public async ValueTask ExportAsync(SystemDiagnosticsBundle bundle, string destinationPath,
             CancellationToken cancellationToken)
         {
-            Entered.SetResult();
+            Entered.SetResult(bundle);
             await Release.Task.WaitAsync(cancellationToken);
             Completed = true;
         }
@@ -236,7 +272,8 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(1, viewModel.MessageCenter.ActiveBadgeCount);
         Assert.NotNull(viewModel.MessageCenter.GlobalBuildBlocker);
         Assert.Empty(viewModel.Reports.ReportHistoryEntries);
-        Assert.Contains("Build is disabled", viewModel.MergeBuildBlockerText, StringComparison.Ordinal);
+        Assert.Contains("The capability catalog is unavailable.", viewModel.MergeBuildBlockerText,
+            StringComparison.Ordinal);
 
         viewModel.MessageCenter.OpenCommand.Execute(null);
         viewModel.MessageCenter.ShowRunReportsCommand.Execute(null);
@@ -347,7 +384,7 @@ public sealed partial class ShellNavigationSystemTests
             activity.ContextId == "NT51927");
     }
 
-    /// <summary>Blocker navigation selects the exact localized System Information surface.</summary>
+    /// <summary>Build and catalog projections use approved localized instructions without changing availability.</summary>
     [Fact]
     public async Task BuildBlockerAndDiagnosticsUseLocalizedUiProjections()
     {
@@ -377,15 +414,17 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(viewModel.MessageCenter.IsSystemInformationSelected);
         Assert.Equal("無法使用", viewModel.MessageCenter.CatalogSummary);
         MessageCenterDiagnosticItem item = Assert.Single(viewModel.MessageCenter.ActiveDiagnostics);
-        Assert.Contains("已停用 Build", item.Message, StringComparison.Ordinal);
-        Assert.Contains("重新載入", item.Action, StringComparison.Ordinal);
+        Assert.Equal("無法取得功能目錄。\n請在訊息中心的「系統活動」按「重新整理」。", item.Message);
+        Assert.Empty(item.Action);
+        Assert.Equal(SystemDiagnosticSeverity.Blocking, item.Severity);
         Assert.Contains("1 個目前診斷", viewModel.MessageCenter.MessageCenterAccessibleName,
             StringComparison.Ordinal);
 
         await viewModel.MessageCenter.RefreshCommand.ExecuteAsync(null);
 
-        Assert.Contains("必要輸入", viewModel.MergeBuildBlockerText, StringComparison.Ordinal);
-        Assert.Contains("請載入必要輸入", viewModel.MergeBuildBlockerText, StringComparison.Ordinal);
+        Assert.Contains("Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
+            StringComparison.Ordinal);
+        Assert.False(viewModel.Merge.CanBuildMerge);
 
         var changed = new List<string?>();
         viewModel.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
@@ -394,7 +433,8 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains(nameof(MainWindowViewModel.MergeBuildBlockerText), changed);
         Assert.Contains(nameof(MainWindowViewModel.ReplaceBuildBlockerText), changed);
-        Assert.Contains("必要輸入", viewModel.MergeBuildBlockerText, StringComparison.Ordinal);
+        Assert.Contains("Build 所需條件尚未就緒。\n請確認工作流程選擇及必要輸入。", viewModel.MergeBuildBlockerText,
+            StringComparison.Ordinal);
     }
 
     /// <summary>Only a changed publication token requests structured-session rebinding.</summary>
@@ -421,7 +461,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task SameTokenLkgReloadRetainsVerifiedStandardMergeSession()
     {
         using var golden = StandardMergeGoldenManifest.Load();
-        JsonElement goldenCase = golden.CaseByIc("51926");
+        JsonElement goldenCase = golden.CaseByIc("51926", "nt51926-gen-flash");
         CanonicalSupportMatrixSnapshot current = Matrix("catalog:retained");
         var catalog = new SequencedCatalog(
             Result(CanonicalSupportMatrixCatalogState.Current, current),
@@ -433,7 +473,7 @@ public sealed partial class ShellNavigationSystemTests
             (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience);
         MainWindowViewModel viewModel = CreateDiagnosticsViewModel(
             catalog,
-            reader.Read);
+            (_, inputs) => reader.ObserveBatch(inputs));
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -520,7 +560,7 @@ public sealed partial class ShellNavigationSystemTests
         var catalog = new BlockingReloadCatalog();
         MainWindowViewModel viewModel = CreateDiagnosticsViewModel(
             catalog,
-            ReadBuiltInFirmwareInspectionBatch);
+            firmwareInspectionObserver: null);
         viewModel.PropertyChanged +=
             static (_, _) => throw new InvalidOperationException("Shell observer failed.");
         viewModel.MessageCenter.PropertyChanged +=
@@ -611,12 +651,11 @@ public sealed partial class ShellNavigationSystemTests
         return [.. callbacks];
     }
 
-    private MainWindowViewModel CreateDiagnosticsViewModel(
+    private static MainWindowViewModel CreateDiagnosticsViewModel(
         ICanonicalSupportMatrixQuery catalog,
-        Func<
+        Action<
             string,
-            IReadOnlyList<FirmwareInspectionSnapshotInput>,
-            IReadOnlyList<FirmwareInspectionSnapshotResult>> firmwareInspectionReader)
+            IReadOnlyList<FirmwareInspectionSnapshotInput>>? firmwareInspectionObserver)
     {
         ICanonicalCapabilityCatalogReloader reloader = catalog as ICanonicalCapabilityCatalogReloader ??
             throw new ArgumentException("The diagnostic test catalog must support reload.", nameof(catalog));
@@ -634,21 +673,11 @@ public sealed partial class ShellNavigationSystemTests
             ShellLanguage.English,
             services,
             new DelegatingFirmwareInspection(
-                TestHost.FirmwareInspectionExperience,
-                batchReader: firmwareInspectionReader),
+                services.Composition.FirmwareInspection,
+                batchStarted: firmwareInspectionObserver),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: new CapturingDiagnosticsExporter());
         return PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
-    }
-
-    private IReadOnlyList<FirmwareInspectionSnapshotResult> ReadBuiltInFirmwareInspectionBatch(
-        string icId,
-        IReadOnlyList<FirmwareInspectionSnapshotInput> inputs)
-    {
-        return BuiltInFirmwareInspection.InspectFirmwareBatch(
-            (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-            icId,
-            inputs);
     }
 
     private static ExternalProcessorEnvironmentLoader CreateExternalEnvironmentLoader()
@@ -673,7 +702,7 @@ public sealed partial class ShellNavigationSystemTests
             "1.5.0",
             new string('a', 64),
             new ResolutionToken(token),
-            []);
+            [], new CapabilityCatalogSummary(0, 0, 0));
     }
 
 }

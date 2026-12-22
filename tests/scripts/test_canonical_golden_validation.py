@@ -11,6 +11,8 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 
+from scripts.testdata_paths import resolve_testdata_root
+
 VALIDATOR_PATH = (
     Path(__file__).resolve().parents[2] / "scripts" / "canonical_golden_validation.py"
 )
@@ -29,45 +31,6 @@ def load_validator_module() -> ModuleType:
 
 VALIDATOR = load_validator_module()
 REPOSITORY_ROOT = VALIDATOR_PATH.parents[1]
-
-
-class CanonicalGoldenDecodeDiagnosticsTests(unittest.TestCase):
-    """A decode failure names the kind of file and a byte offset, never a path, label or content."""
-
-    def test_json_decode_failure_reports_only_offset(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            path = root / "synthetic-private.json"
-            path.write_bytes(b"prefix\xffSYNTHETIC_SECRET")
-            errors = []
-            self.assertIsNone(VALIDATOR._load_object(path, root, "private label", errors))
-            self.assertEqual(["Cannot decode UTF-8 of canonical JSON file at offset 6."], errors)
-
-    def test_test_reference_decode_failure_reports_only_offset(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            path = root / "tests/synthetic.py"
-            path.parent.mkdir()
-            path.write_bytes(b"prefix\xffSYNTHETIC_SECRET")
-            errors = []
-            VALIDATOR._validate_test_evidence_refs(
-                root, ["tests/synthetic.py#synthetic_test"], "private label", errors
-            )
-            self.assertEqual(["Cannot decode UTF-8 of test evidence reference at offset 6."], errors)
-
-    def test_synthetic_hash_binding_decode_failure_reports_only_offset(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            path = root / "tests/synthetic.py"
-            path.parent.mkdir()
-            path.write_bytes(b"prefix\xffSYNTHETIC_SECRET")
-            errors = []
-            VALIDATOR._validate_synthetic_hash_binding(
-                root, "tests/synthetic.py#synthetic_test", "a" * 64, "private label", errors
-            )
-            self.assertEqual(
-                ["Cannot decode UTF-8 of synthetic hash binding reference at offset 6."], errors
-            )
 
 
 class CanonicalGoldenValidationTests(unittest.TestCase):
@@ -158,6 +121,27 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
             {"nt51951-fw200-cascade2-auto-prj-599-20260731": frozenset({"postbuild-script-reference"})},
             VALIDATOR.CERTIFIED_IMPLICIT_PRIVATE_ARTIFACTS,
         )
+
+    def test_release_only_storage_preserves_empty_canonical_provenance(self) -> None:
+        path = self.case_directory / "provenance/marker.txt"
+        path.write_bytes(b"")
+        artifact = self.artifact(
+            "project-marker", "provenance", path, "testdata/golden/legacy/provenance/marker.txt"
+        )
+        self.case_manifest["artifacts"].append(artifact)
+        self.rewrite_case()
+        self.validate_release_allowlist()
+        self.release_allowlist["selectionSummary"].update(artifactDeclarationCount=3, uniqueArtifactPathCount=3)
+        self.release_allowlist["cases"][0]["artifacts"][-1]["storage"] = "private-reference"
+        self.write_json(self.root / "testdata/golden/release-canonical-v1.json", self.release_allowlist)
+        errors: list[str] = []
+        VALIDATOR.validate_canonical_release_allowlist(
+            self.root, errors, expected_summary=self.release_allowlist["selectionSummary"]
+        )
+        self.assertEqual([], errors)
+        self.assertEqual([], self.validate())
+        self.assertEqual(b"", path.read_bytes())
+        self.assertNotIn("storage", artifact)
 
     @patch.dict(os.environ, {"NVT_PRIVATE_ASSETS": ""})
     def test_inventory_private_provenance_rejects_returned_public_payload(self) -> None:
@@ -637,12 +621,13 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
         return evidence
 
     def use_synthetic_route_evidence(self) -> None:
-        oracle = self.root / "testdata/public-synthetic/oracle.json"
+        oracle = self.root / "testdata/public-synthetic/synthetic-oracle.json"
         oracle.parent.mkdir(parents=True)
         oracle.write_text('{"oracle":"test"}\n', encoding="utf-8")
         expected_sha256 = "3" * 64
         self.disposition_test.write_text(
-            f"def direct_full_output():\n    expected_sha256 = '{expected_sha256}'\n",
+            "def direct_full_output():\n    pass\n"
+            f"def oracle_result():\n    expected_sha256 = '{expected_sha256}'\n",
             encoding="utf-8",
         )
         self.root_manifest["routeEvidence"] = [
@@ -651,13 +636,25 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
                 "kind": "synthetic-oracle",
                 "routeId": self.route_id,
                 "capabilityFingerprint": self.route_fingerprint,
-                "oracleReference": "testdata/public-synthetic/oracle.json",
+                "oracleReference": "testdata/public-synthetic/synthetic-oracle.json",
                 "expectedSha256": expected_sha256,
-                "testReference": "tests/golden_runner.py#direct_full_output",
+                "testReference": "tests/golden_runner.py#oracle_result",
             }
         ]
         self.rewrite_root()
         self.rewrite_policy_from_route_evidence()
+
+    def test_accepts_ic_id_with_two_letter_suffix(self) -> None:
+        errors: list[str] = []
+        case = {
+            "ic": "NT51928BT",
+            "workflow": "standard-merge",
+            "variantOrVersion": "gen-flash",
+            "topology": "topology-unscoped",
+            "caseId": "case",
+        }
+        VALIDATOR._case_directory(case, "case", errors)
+        self.assertEqual([], errors)
 
     def test_accepts_hash_pinned_direct_case(self) -> None:
         self.assertEqual([], self.validate())
@@ -736,6 +733,97 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
         self.use_synthetic_route_evidence()
 
         self.assertEqual([], self.validate())
+
+    def test_rejects_unnamed_synthetic_oracle(self) -> None:
+        self.use_synthetic_route_evidence()
+        source = self.root / self.root_manifest["routeEvidence"][0]["oracleReference"]
+        source.rename(source.with_name("oracle.json"))
+        self.root_manifest["routeEvidence"][0]["oracleReference"] = (
+            "testdata/public-synthetic/oracle.json"
+        )
+        self.rewrite_root()
+
+        self.assertTrue(any("synthetic name" in error for error in self.validate()))
+
+    def test_rejects_synthetic_oracle_under_golden(self) -> None:
+        self.use_synthetic_route_evidence()
+        source = self.root / self.root_manifest["routeEvidence"][0]["oracleReference"]
+        target = self.root / "testdata/golden/synthetic-oracle.json"
+        source.rename(target)
+        self.root_manifest["routeEvidence"][0]["oracleReference"] = target.relative_to(self.root).as_posix()
+        self.rewrite_root()
+
+        self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_rejects_classified_synthetic_sample_under_golden(self) -> None:
+        self.write_json(self.root / "testdata/golden/sample.json", {
+            "classification": "public-synthetic", "caseId": "synthetic-sample",
+        })
+
+        self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_rejects_synthetic_payload_under_golden_without_a_manifest(self) -> None:
+        (self.root / "testdata/golden/synthetic-sample.bin").write_bytes(b"sample")
+
+        self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_rejects_each_unnamed_synthetic_case(self) -> None:
+        directory = self.root / "testdata/public-synthetic"
+        directory.mkdir(parents=True)
+        self.write_json(directory / "sample.json", {
+            "classification": "public-synthetic",
+            "cases": [{"caseId": "synthetic-named"}, {"caseId": "unnamed"}],
+        })
+
+        self.assertTrue(any("synthetic name" in error for error in self.validate()))
+
+    def test_pinned_snapshot_keeps_the_rules_of_its_own_commit(self) -> None:
+        directory = self.root / "testdata/public-synthetic"
+        directory.mkdir(parents=True)
+        self.write_json(directory / "sample.json", {
+            "classification": "public-synthetic", "cases": [{"caseId": "unnamed"}],
+        })
+        errors: list[str] = []
+
+        VALIDATOR.validate_canonical_golden(self.root, errors, pinned_snapshot=True)
+
+        self.assertEqual([], errors)
+        self.assertTrue(any("synthetic name" in error for error in self.validate()))
+
+    def test_accepts_synthetic_case_names_without_renaming_the_file(self) -> None:
+        directory = self.root / "testdata/public-synthetic"
+        directory.mkdir(parents=True)
+        self.write_json(directory / "sample.json", {
+            "classification": "public-synthetic",
+            "cases": [{"caseId": "synthetic-first"}, {"caseId": "synthetic-second"}],
+        })
+
+        self.assertEqual([], self.validate())
+
+    def test_rejects_synthetic_result_as_a_golden_case_runner(self) -> None:
+        self.use_synthetic_route_evidence()
+        self.case_manifest["testDisposition"]["evidenceRefs"] = [
+            self.root_manifest["routeEvidence"][0]["testReference"]
+        ]
+        self.rewrite_case()
+        # All paths and hashes remain valid; only the evidence boundary is violated.
+        self.assertTrue(any("synthetic result cannot count as Golden" in error for error in self.validate()))
+
+    def test_rejects_synthetic_sample_in_external_golden_mirror(self) -> None:
+        mirror = self.root / "mirror"
+        (mirror / "golden").mkdir(parents=True)
+        self.write_json(mirror / "golden/sample.json", {
+            "classification": "public-synthetic", "caseId": "synthetic-mirror",
+        })
+
+        with patch.dict(os.environ, {"NFC_TESTDATA_ROOT": str(mirror)}):
+            self.assertTrue(any("synthetic sample under Golden" in error for error in self.validate()))
+
+    def test_repository_synthetic_samples_are_separated(self) -> None:
+        errors: list[str] = []
+        VALIDATOR.validate_synthetic_evidence_separation(REPOSITORY_ROOT, errors)
+
+        self.assertEqual([], errors)
 
     def test_rejects_synthetic_hash_not_pinned_by_referenced_test(self) -> None:
         self.use_synthetic_route_evidence()
@@ -1049,13 +1137,12 @@ class CanonicalGoldenValidationTests(unittest.TestCase):
 
     def test_nt51929_certified_dpcmi_observations_are_input_only_and_exact(self) -> None:
         case_path = (
-            REPOSITORY_ROOT
-            / "testdata/golden/canonical/NT51929/standard-merge/"
+            resolve_testdata_root() / "golden/canonical/NT51929/standard-merge/"
             "certified-metadata-inputs/topology-unscoped/"
             "nt51929-certified-metadata-inputs-20260904/provenance/case.json"
         )
         case = json.loads(case_path.read_text(encoding="utf-8"))
-        canonical_root = REPOSITORY_ROOT / "testdata/golden/canonical"
+        canonical_root = resolve_testdata_root() / "golden/canonical"
         roles = [artifact["role"] for artifact in case["artifacts"]]
 
         errors: list[str] = []

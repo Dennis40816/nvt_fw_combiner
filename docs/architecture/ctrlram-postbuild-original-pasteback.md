@@ -28,7 +28,7 @@ It covers:
 
 Affected layers:
 
-- `profiles/built-in/ctrlram-postbuild-v2/catalog.json`: hash-pinned structured command data.
+- [`disclosure-postbuild.document-json`](../../profiles/ic-files/ic/nt51950.yaml) in `profiles/ic-files/ic/nt51950.yaml` contains the hash-pinned structured commands.
 - `NvtFwCombiner.Infrastructure`: strict command-data loading, staged real-tool execution, output-length normalization, and byte diff validation.
 - Golden evidence: owner-approved direct Standard Merge expected outputs indexed by `testdata/golden/canonical/manifest.json`.
 
@@ -362,8 +362,8 @@ The owner-approved conditional invariant is recorded in
 [ADR 0024](../adr/0024-ctrlram-tp-and-flash-base-convergence.md#ab-ctrlram-conditional-invariant--2026-09-21).
 
 The new Infrastructure test
-`Nt51929AbSameContentControlsPreserveRealToolStrategyEvidence` uses the existing
-`LegacyCombinerPostbuildProcessor`, staged replacement sources, profile command
+`Nt51929AbSameContentControlsPreserveRealToolStrategyEvidence` uses the production
+`StagedExternalProcessorHost` with the compiled-postbuild adapter, staged replacement sources, profile command
 plan and host write audit. It does not modify the catalog or add a byte-execution
 path. Windows is required; other platforms explicitly skip the real-tool test.
 

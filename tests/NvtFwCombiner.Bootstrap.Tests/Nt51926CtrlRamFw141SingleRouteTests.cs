@@ -34,7 +34,7 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             .Where(static artifact => artifact.GetProperty("role").GetString() == "input")
             .ToDictionary(
                 static artifact => artifact.GetProperty("artifactId").GetString()!,
-                artifact => Hash(GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact))),
+                artifact => Hash(File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact))),
                 StringComparer.Ordinal);
 
         using var workspace = TempWorkspace.Create("nfc-nt51926-fw141-single-route");
@@ -49,7 +49,8 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             build: true,
             TestContext.Current.CancellationToken,
             referencePath);
-        Assert.True(reference.Succeeded, $"Composition result: status={reference.Status}, succeeded={reference.Succeeded}.");
+        Assert.True(reference.Succeeded, CompositionRunReportJson.Serialize(reference));
+        File.WriteAllBytes(referencePath, StandardMergeTestSupport.PreviousBlankFill("NT51926", File.ReadAllBytes(referencePath)));
 
         string outputPath = workspace.PathFor("single-output.bin");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
@@ -68,13 +69,13 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] expected = GoldenFileIo.ReadAllBytes(PathFor("expected-output"));
-        byte[] actual = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] expected = File.ReadAllBytes(PathFor("expected-output"));
+        byte[] actual = File.ReadAllBytes(outputPath);
         int[] differences = [
             .. Enumerable.Range(0, expected.Length).Where(index => expected[index] != actual[index]),
         ];
-        GoldenAssert.AssertHashEqualsGolden("30de4735472950e3e7b22e941cc0ae080f393b2b6e601e82b7b1b767b7c56e7a", Hash(actual), "SHA-256");
+        Assert.Equal("30de4735472950e3e7b22e941cc0ae080f393b2b6e601e82b7b1b767b7c56e7a", Hash(actual));
         CanonicalGoldenDifferenceResult manifestDifferences =
             CanonicalGoldenTestData.AssertAllowedByteDifferences(evidence, expected, actual);
         Assert.Equal(16, manifestDifferences.DifferenceCount);
@@ -92,7 +93,7 @@ public sealed class Nt51926CtrlRamFw141SingleRouteTests
             report.RootElement.GetProperty("ProfileId").GetString());
         Assert.All(
             immutableHashes,
-            pair => GoldenAssert.AssertHashEqualsGolden(pair.Value, Hash(GoldenFileIo.ReadAllBytes(PathFor(pair.Key))), "SHA-256"));
+            pair => Assert.Equal(pair.Value, Hash(File.ReadAllBytes(PathFor(pair.Key)))));
     }
 
     private static string Hash(ReadOnlySpan<byte> bytes)

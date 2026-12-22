@@ -18,7 +18,9 @@ and branch counts, not test counts.
   identity; if a future reviewed build emits a standalone production PDB, the
   verifier requires the copied DLL/PDB pair and both hashes to match.
   The collector adapter is resolved only from this baseline's version below the
-  repository-pinned `.packages` root. One unfiltered `dotnet vstest` producer
+  NuGet package root (`NUGET_PACKAGES` when set, otherwise the repository's
+  `.packages` default), with the same link and hash checks. One unfiltered
+  `dotnet vstest` producer
   per exact project runs with unique log, TRX, result, and shadow paths. The
   Avalonia UI Smoke producer runs alone; after it completes, the other seven
   projects run with at most three workers. VSTest's hash-identical duplicate

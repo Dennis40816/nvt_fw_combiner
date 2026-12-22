@@ -1,20 +1,21 @@
+using Nvt.Core.Launcher.Setup;
+using Nvt.Core.Launcher.Recovery;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using System.Diagnostics.CodeAnalysis;
-using Nvt.Core.Threading;
 using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
+using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
 
 namespace NvtFwCombiner.DistributionLauncher;
 
 internal sealed partial class LauncherWindow : Window, IDisposable
 {
     private readonly Action<int> _complete;
-    private readonly UiEventRunner _uiEvents;
     private ManagedDistributionLauncherRecoverySession? _recovery;
-    private ManagedFirstInstallationExperience? _setup;
+    private IManagedFirstInstallationExperience? _setup;
     private readonly CancellationTokenSource _lifetime = new();
     private string _candidateRoot;
     private bool _disposed;
@@ -23,32 +24,20 @@ internal sealed partial class LauncherWindow : Window, IDisposable
     private ManagedSetupRecoveryPlan? _recoveryPlan;
 
     internal LauncherWindow()
-        : this(startup: null, Path.Combine(Path.GetTempPath(), "NvtFwCombiner"), _ => { }, testOnly: true)
+        : this(startup: null, Path.Combine(Path.GetTempPath(), "NvtFwCombiner"), _ => { })
     {
     }
 
     internal LauncherWindow(
-        ManagedDistributionLauncherHostResult startup,
-        string initialRoot,
-        Action<int> complete)
-        : this((ManagedDistributionLauncherHostResult?)startup, initialRoot, complete, testOnly: false)
-    {
-    }
-
-    private LauncherWindow(
         ManagedDistributionLauncherHostResult? startup,
         string initialRoot,
-        Action<int> complete,
-        bool testOnly)
+        Action<int> complete)
     {
         InitializeComponent();
         _complete = complete ?? throw new ArgumentNullException(nameof(complete));
-        var eventFailures = new LauncherUiEventFailureReporter(message => OutcomeText.Text = message);
-        _uiEvents = new UiEventRunner(eventFailures.Report, LauncherUiEventFailureReporter.ReportEmergency);
         _candidateRoot = Path.GetFullPath(initialRoot);
         _setup = startup?.Setup;
         _recovery = startup?.Recovery;
-        _ = testOnly;
         InstallLocationText.Text = _candidateRoot;
         RecoveryRootText.Text = _recovery?.ManagedRoot ?? _candidateRoot;
         SetupPanel.IsVisible = _recovery is null;
@@ -58,12 +47,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         Closed += Window_Closed;
     }
 
-    private void Window_Opened(object? sender, EventArgs e)
-    {
-        _uiEvents.Run("LauncherWindow.Opened", _ => OpenAsync());
-    }
-
-    private async Task OpenAsync()
+    private async void Window_Opened(object? sender, EventArgs e)
     {
         try
         {
@@ -135,12 +119,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             : string.Empty;
     }
 
-    private void EditLocation_Click(object? sender, RoutedEventArgs e)
-    {
-        _uiEvents.Run("LauncherWindow.EditLocation", _ => EditLocationAsync());
-    }
-
-    private async Task EditLocationAsync()
+    private async void EditLocation_Click(object? sender, RoutedEventArgs e)
     {
         try
         {
@@ -164,12 +143,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         }
     }
 
-    private void Primary_Click(object? sender, RoutedEventArgs e)
-    {
-        _uiEvents.Run("LauncherWindow.Primary", _ => PrimaryAsync());
-    }
-
-    private async Task PrimaryAsync()
+    private async void Primary_Click(object? sender, RoutedEventArgs e)
     {
         try
         {
@@ -197,7 +171,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                     .ExecuteAsync(
                         recovery,
                         recovery.Action,
-                        ManagedFirstInstallationExperience.WriterLeaseTimeout,
+                        TimeSpan.FromSeconds(5),
                         _lifetime.Token);
                 if (result.Execution.Outcome == ManagedSetupRecoveryExecutionOutcome.Completed)
                 {
@@ -313,7 +287,6 @@ internal sealed partial class LauncherWindow : Window, IDisposable
         return outcome switch
         {
             ManagedFirstInstallationOutcome.ReadyToInstall => "Ready to install.",
-            ManagedFirstInstallationOutcome.Installing => "Installing verified version…",
             ManagedFirstInstallationOutcome.Completed => "Installation completed.",
             ManagedFirstInstallationOutcome.PayloadUnavailable => "The setup payload is unavailable.",
             ManagedFirstInstallationOutcome.PayloadInvalid => "The setup payload did not pass verification.",
@@ -418,8 +391,6 @@ internal sealed partial class LauncherWindow : Window, IDisposable
                 "the process result could not be observed safely.",
             ManagedFirstInstallationLaunchIssue.RecoveryRequired =>
                 "the installed state requires recovery.",
-            ManagedFirstInstallationLaunchIssue.LaunchFailed =>
-                "Bootstrap could not start the exact version Launcher.",
             ManagedFirstInstallationLaunchIssue.HealthUnavailable =>
                 "pre-launch health could not be observed safely.",
             ManagedFirstInstallationLaunchIssue.InvalidState =>

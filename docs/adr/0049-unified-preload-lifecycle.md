@@ -1,6 +1,6 @@
 # ADR 0049: Unify observable preload lifecycle without unifying feature semantics
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-08-13
 - Accepted: 2026-08-13 by the product and architecture owner; the owner
   explicitly delegated routine roadmap decisions and continuation to the agent
@@ -325,6 +325,13 @@ contract and owner-approved selector architecture standard supersede that
 fixed-workflow behavior. ADR 0044's separate General Merge/Replace reopen
 contract remains unchanged.
 
+**Dated clarification (2026-11-29; decisions 203 and 311):** This clarification
+supersedes "performs no path read" above for one identity check at Build start.
+Before admission,
+Standard Merge, AB Merge and CtrlRAM Replace Build read each selected path again
+only to check its identity. Execution still uses the accepted bytes. The dated
+clarification in `SPEC.md` defines the check.
+
 ADR 0027's restart-only external-environment boundary is superseded for
 `v0.10.5`. Explicit refresh materializes a candidate behind that one
 Infrastructure owner. A successful candidate atomically publishes the next
@@ -430,3 +437,13 @@ later growth allowance.
 - The release remains support-neutral. Any firmware, support, trust-source,
   network, signing, or update-policy change is outside this ADR and stops for
   its normal owner gate.
+
+## Dated clarification (2026-11-30, owner decision 16:27)
+
+General Merge's references above to ADR 0044's reopen/refusal policy are
+superseded by that ADR's dated clarification: Build performs one identity-only
+check per distinct selected path and emits per-row nonblocking changed or
+unavailable warnings while executing accepted bytes. Preview adds no identity
+check. General Replace and all other workflows keep their present behavior.
+See [the report contract](../contracts/composition-report-v1.md#general-merge-selected-file-warnings-130)
+for typed warning fields and transport.

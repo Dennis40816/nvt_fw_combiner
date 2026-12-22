@@ -18,10 +18,11 @@
         <TextBlock Classes="mutedText" Text="{Binding HistoryDeletionDetail}" TextWrapping="Wrap" />
       </StackPanel>
       <Border Grid.Row="1" Classes="insetSurface" Padding="10,8" IsVisible="{Binding !IsClearAllHistoryDeletionPending}">
-        <StackPanel Spacing="3">
-          <TextBlock Classes="captionText" Text="{Binding PendingHistoryDeletion.SequenceLabel}" />
-          <TextBlock Classes="detailText" Text="{Binding PendingHistoryDeletion.Title}" TextWrapping="Wrap" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="3">
+          <TextBlock Grid.ColumnSpan="2" Classes="captionText" Text="{Binding PendingHistoryDeletion.RunDate}" />
+          <TextBlock Grid.Row="1" Classes="detailText" Text="{Binding PendingHistoryDeletion.RunType}" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" Grid.Column="1" Classes="technicalValue" Text="{Binding PendingHistoryDeletion.Ic}" />
+        </Grid>
       </Border>
       <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
         <Button x:Name="CancelButton" Classes="semanticAction secondary"

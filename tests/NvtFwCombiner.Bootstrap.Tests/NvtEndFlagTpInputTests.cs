@@ -15,7 +15,7 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// input without any marker, even when a complete Backup ends elsewhere. The AB TP A/B cases are in
 /// <see cref="AbMergeGoldenRegressionTests"/> (they reuse its Combiner harness).
 /// </summary>
-public sealed class NvtEndFlagTpInputTests
+public sealed partial class NvtEndFlagTpInputTests
 {
     private const int EndFlagStart = 0x36FFC;
     private const int BackupStart = 0x36000;
@@ -32,11 +32,11 @@ public sealed class NvtEndFlagTpInputTests
     /// from the end flag, and the complete output is the owner Golden with only the copied TP byte change.
     /// </summary>
     [Theory]
-    [MemberData(nameof(StandardMergeTpMarkerAwayFromTheEndFlagIsNeitherCountedNorRejectedAsyncCases))]
-
-    public async Task StandardMergeTpMarkerAwayFromTheEndFlagIsNeitherCountedNorRejectedAsync(GoldenCaseId caseId, string icId)
+    [InlineData("51950-dp-256k", "NT51950")]
+    [InlineData("51951-dp-512k", "NT51951")]
+    public async Task StandardMergeTpMarkerAwayFromTheEndFlagIsNeitherCountedNorRejectedAsync(string caseId, string icId)
     {
-        (byte[] dp, byte[] tp, byte[] expected) = ReadStandardCase(caseId.Value);
+        (byte[] dp, byte[] tp, byte[] expected) = ReadStandardCase(caseId);
         byte[] tpWithMarkers = [.. tp];
         Marker.CopyTo(tpWithMarkers.AsSpan(UncopiedTpMarker));
         Marker.CopyTo(tpWithMarkers.AsSpan(CopiedTpMarker));
@@ -61,8 +61,8 @@ public sealed class NvtEndFlagTpInputTests
         (CompositionRunResult baseline, byte[] baselineOutput) = await BuildStandardAsync(workspace, icId, dp, tp, "baseline");
         (CompositionRunResult result, byte[] output) = await BuildStandardAsync(workspace, icId, dp, tpWithMarkers, "markers");
 
-        GoldenAssert.AssertEqualsGolden(expected, baselineOutput, GoldenDiagnostics.Label(caseId.Value));
-        GoldenAssert.AssertEqualsGolden(expectedWithMarker, output, GoldenDiagnostics.Label(caseId.Value));
+        Assert.Equal(expected, baselineOutput);
+        Assert.Equal(expectedWithMarker, output);
         Assert.Equal(NamingTokens(baseline), NamingTokens(result));
         Assert.Contains(NamingTokens(result), static token => token.TokenId == "tp-version" && token.IsKnown);
     }
@@ -72,11 +72,11 @@ public sealed class NvtEndFlagTpInputTests
     /// without it, although a complete Backup ending at 0x1FFC is what the previous whole-image rule accepted.
     /// </summary>
     [Theory]
-    [MemberData(nameof(StandardMergeTpWithoutTheEndFlagMarkerIsRejectedEvenWithABackupElsewhereCases))]
-
-    public void StandardMergeTpWithoutTheEndFlagMarkerIsRejectedEvenWithABackupElsewhere(GoldenCaseId caseId, string icId)
+    [InlineData("51950-dp-256k", "NT51950")]
+    [InlineData("51951-dp-512k", "NT51951")]
+    public void StandardMergeTpWithoutTheEndFlagMarkerIsRejectedEvenWithABackupElsewhere(string caseId, string icId)
     {
-        (byte[] dp, byte[] tp, _) = ReadStandardCase(caseId.Value);
+        (byte[] dp, byte[] tp, _) = ReadStandardCase(caseId);
         byte[] missing = [.. tp];
         missing[EndFlagStart + 1] ^= 0xFF;
         byte[] moved = [.. missing];
@@ -96,36 +96,6 @@ public sealed class NvtEndFlagTpInputTests
         Assert.Equal(IssueCodes(missingResult.Issues), IssueCodes(movedResult.Issues));
     }
 
-    /// <summary>
-    /// The retired DP Replace Reference locator resolves only the declared end flag: beside an extra marker it
-    /// resolves at 0x36000 with one match; with only a misplaced marker it has no match.
-    /// </summary>
-    [Theory]
-    [MemberData(nameof(RetiredDpReplaceReferenceLocatorReadsOnlyTheDeclaredEndFlagCases))]
-
-    public void RetiredDpReplaceReferenceLocatorReadsOnlyTheDeclaredEndFlag(GoldenCaseId caseId, string icId, string mapId)
-    {
-        (_, _, byte[] reference) = ReadStandardCase(caseId.Value);
-        FirmwareFamilyResolutionDefinition family = BuiltInV2BundleRegistry.All["nt51950-nt51951-standard-merge"]
-            .GetFirmwareFamily($"nt{icId[2..]}-standard-merge-dp-perspective", "0.8.0");
-        byte[] withExtraMarker = [.. reference];
-        Marker.CopyTo(withExtraMarker.AsSpan(CopiedTpMarker));
-
-        FirmwareMetadataStructureResolution resolved = ResolveDpReplaceReference(family, icId, mapId, withExtraMarker);
-
-        FirmwareResolvedMetadataStructure structure = Assert.IsType<FirmwareResolvedMetadataStructure>(resolved.Resolved);
-        Assert.Equal(BackupStart, structure.LocatorOutcome.ResolvedRange.Range.Start);
-        Assert.Equal(1, structure.LocatorOutcome.MarkerMatchCount);
-
-        byte[] misplacedOnly = [.. withExtraMarker];
-        misplacedOnly[EndFlagStart + 1] ^= 0xFF;
-        FirmwareMetadataStructureResolution rejected = ResolveDpReplaceReference(family, icId, mapId, misplacedOnly);
-
-        Assert.Null(rejected.Resolved);
-        Assert.Equal(FirmwareMetadataStructureResolutionFailure.MarkerCardinalityMismatch, rejected.Failure);
-        Assert.Equal(0, rejected.ObservedMarkerMatchCount);
-    }
-
     /// <summary>DP Replace stays retired for both members after the declared locator change.</summary>
     [Theory]
     [InlineData("NT51950")]
@@ -142,7 +112,7 @@ public sealed class NvtEndFlagTpInputTests
         ], TestContext.Current.CancellationToken);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("cli.retired-experience", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("cli.retired-experience", result.Error, StringComparison.Ordinal);
         Assert.False(File.Exists(outputPath));
     }
 
@@ -154,7 +124,8 @@ public sealed class NvtEndFlagTpInputTests
     public async Task SavedGeneralMergeRuleBoundToThePreviousFamilyNoLongerAdmitsAsync()
     {
         using var workspace = TempWorkspace.Create("nfc-nvt-end-flag-saved-rule");
-        JsonObject current = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
+        JsonObject current = SavedRuleCliCommandTests.WithCurrentGeneralMergeParent(
+            SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject());
         JsonObject previous = SavedRuleCliCommandTests.ValidGeneralMergeV2RuleObject();
         JsonObject parent = previous["parentBinding"]!.AsObject();
         parent["bundleVersion"] = "1.1.10-full-image-metadata.1";
@@ -162,15 +133,13 @@ public sealed class NvtEndFlagTpInputTests
         parent["profileContentHash"] = "af9b5f2d3270cbcd920b69dca30361f2509587d33b26070f301419dab5b3d795";
         parent["familyVersion"] = "1.4.1";
         parent["familyContentHash"] = "17b04684520efb5297e8096dec5fe20e57532e1ae1cc80ac26d6b86c27cdfb54";
-        string source = workspace.Write("source.bin", [0x10]);
 
-        CliRunResult stale = await PreviewSavedRuleAsync(workspace.Write("previous.json", Json(previous)), source);
-        CliRunResult admitted = await PreviewSavedRuleAsync(workspace.Write("current.json", Json(current)), source);
+        CliRunResult stale = await ValidateSavedRuleAsync(workspace.Write("previous.json", Json(previous)));
+        CliRunResult admitted = await ValidateSavedRuleAsync(workspace.Write("current.json", Json(current)));
 
-        Assert.Equal(64, stale.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("saved-rule.v2.parent-narrowing-invalid", stale.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(stale.Error));
-        Assert.False(GoldenDiagnostics.Contains("saved-rule.v2.parent-narrowing-invalid", admitted.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(admitted.Error));
-        Assert.True(GoldenDiagnostics.Contains("saved-rule.lifecycle.execution-not-trusted-published", admitted.Error, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(admitted.Error));
+        Assert.Equal(1, stale.ExitCode);
+        Assert.Equal(0, admitted.ExitCode);
+        Assert.Contains("saved-rule.v2.parent-narrowing-invalid", stale.Error, StringComparison.Ordinal);
     }
 
     private static (byte[] Dp, byte[] Tp, byte[] Expected) ReadStandardCase(string caseId)
@@ -178,7 +147,7 @@ public sealed class NvtEndFlagTpInputTests
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(ExperienceIds.StandardMerge, caseId);
         byte[] Read(string artifactId)
         {
-            return GoldenFileIo.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
+            return File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
                 CanonicalGoldenTestData.Artifact(goldenCase, artifactId)));
         }
 
@@ -204,8 +173,8 @@ public sealed class NvtEndFlagTpInputTests
         string outputPath = workspace.PathFor($"{name}-output.bin");
         CompositionRunResult result = await StandardMergeTestSupport.RunAsync(
             BootstrapTestHost.Services, icId, paths, build: true, TestContext.Current.CancellationToken, outputPath);
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        return (result, GoldenFileIo.ReadAllBytes(outputPath));
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        return (result, File.ReadAllBytes(outputPath));
     }
 
     private static (string TokenId, string Value, bool IsKnown)[] NamingTokens(CompositionRunResult result)
@@ -218,30 +187,16 @@ public sealed class NvtEndFlagTpInputTests
         ];
     }
 
-    private static FirmwareMetadataStructureResolution ResolveDpReplaceReference(
-        FirmwareFamilyResolutionDefinition family, string icId, string mapId, byte[] reference)
-    {
-        return family.ResolveMetadataStructure(
-            mapId,
-            "firmware-config-dp-replace",
-            new FirmwareMapResolutionInputs(
-                icId,
-                ExperienceIds.DpReplace,
-                reference.LongLength,
-                requestedTopology: null,
-                [new FirmwareArtifactPayload("reference-base", reference)]));
-    }
-
     private static string[] IssueCodes(IEnumerable<CompositionIssue> issues)
     {
         return [.. issues.Select(static issue => issue.Code).Order(StringComparer.Ordinal)];
     }
 
-    private static Task<CliRunResult> PreviewSavedRuleAsync(string rulePath, string sourcePath)
+    private static Task<CliRunResult> ValidateSavedRuleAsync(string rulePath)
     {
         return CliTestHarness.RunAsync(
         [
-            "general-merge", "preview", "--profile", "NT51950", "--rule", rulePath, "--slot", $"source-bin={sourcePath}",
+            "saved-rule", "validate", rulePath,
         ], TestContext.Current.CancellationToken);
     }
 
@@ -249,25 +204,4 @@ public sealed class NvtEndFlagTpInputTests
     {
         return System.Text.Encoding.UTF8.GetBytes(json.ToJsonString());
     }
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string> StandardMergeTpMarkerAwayFromTheEndFlagIsNeitherCountedNorRejectedAsyncCases() => new()
-    {
-        { new GoldenCaseId("51950-dp-256k"), "NT51950" },
-        { new GoldenCaseId("51951-dp-512k"), "NT51951" },
-    };
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string> StandardMergeTpWithoutTheEndFlagMarkerIsRejectedEvenWithABackupElsewhereCases() => new()
-    {
-        { new GoldenCaseId("51950-dp-256k"), "NT51950" },
-        { new GoldenCaseId("51951-dp-512k"), "NT51951" },
-    };
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string, string> RetiredDpReplaceReferenceLocatorReadsOnlyTheDeclaredEndFlagCases() => new()
-    {
-        { new GoldenCaseId("51950-dp-256k"), "NT51950", "nt51950-standard-merge-256k" },
-        { new GoldenCaseId("51951-dp-512k"), "NT51951", "nt51951-standard-merge-512k" },
-    };
 }

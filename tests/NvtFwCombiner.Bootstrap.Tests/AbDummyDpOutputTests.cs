@@ -1,8 +1,5 @@
 using System.Buffers.Binary;
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
-
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -17,12 +14,7 @@ public sealed class AbDummyDpOutputTests
     public void DummyOutputMatchesIndependentTwoBankMap(string icId)
     {
         ArgumentNullException.ThrowIfNull(icId);
-        var adapter = new BuiltInV2DynamicCompilationAdapter();
-        adapter.Compile(new CapabilityRouteIdentity(icId, ExperienceIds.AbMerge,
-            "selector-free", $"{icId.ToLowerInvariant()}-ab-merge-512k"), null, [],
-            out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues);
-        Assert.Empty(issues);
-        Assert.NotNull(composition);
+        CompiledComposition composition = BootstrapTestHost.CompileAbDeclaration(icId, 0, 0x80000, dummy: true).Composition;
 
         // Constants come from the accepted map, not candidate operations or output.
         byte[] tpA = [.. Enumerable.Range(0, 0x40000).Select(index => (byte)(((index * 17) + (index >> 8) + 0x23) & 0xFF))];
@@ -51,8 +43,8 @@ public sealed class AbDummyDpOutputTests
             }));
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalTpB, tpB, "firmware image");
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+        Assert.Equal(originalTpB, tpB);
         Assert.Equal(
             [new ByteRange(0x7164, 4), new ByteRange(0x7168, 4), new ByteRange(0x716C, 4)],
             result.Mutations.Where(mutation => mutation.OperationKind == CompositionOperationKind.TransformScalar)

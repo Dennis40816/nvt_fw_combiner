@@ -1,0 +1,1394 @@
+{
+  "schema-version": 1,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NFC IC source rule v1",
+  "description": "Version 1 IC source. Serialized declarations only; no firmware/support/Golden promotion.",
+  "type": "object",
+  "properties": {
+    "schema-version": {
+      "const": 1,
+      "description": "IC source format version. Dispatch by version before schema validation. Future readers migrate vN to vN+1; do not guess missing versions."
+    },
+    "ic-refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Source ICs represented by this extracted rule. This is provenance, not a support allowlist. New IC documents reuse it through explicit bindings."
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 1
+    },
+    "integrity": {
+      "type": "array",
+      "description": "Rule-scoped preservation; locations and bank processor provenance are inherited from the bound layout. Raw layout integrity is unchanged.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "const": "preserve" },
+          "reason": { "type": "string", "minLength": 1 },
+          "sources": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": ["id", "kind", "reason", "sources"],
+        "additionalProperties": false
+      }
+    },
+    "naming": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "template": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "tokens": {
+            "type": "array",
+            "description": "Declaration order is the required token order passed unchanged to Domain; it is not inferred from template occurrence order.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "fact": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "from-fields": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "formatter": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "source-kind": {
+                  "const": "unspecified",
+                  "description": "Explicit legacy Domain source authority; fact still declares the execution fact. Never promotes a legacy bank token to a typed metadata source."
+                },
+                "metadata-bindings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "description": "Explicit binding alternatives for this shared naming declaration. Exactly one must exist in the selected layout with output-naming use."
+                },
+                "metadata-space": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "missing": {
+                  "oneOf": [
+                    {
+                      "const": "reject"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "cases": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "when": {
+                        "$ref": "#/$defs/when"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "when",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "missing"
+              ],
+              "additionalProperties": false,
+              "oneOf": [
+                {
+                  "required": [
+                    "fact"
+                  ],
+                  "not": {
+                    "required": [
+                      "from-fields"
+                    ]
+                  }
+                },
+                {
+                  "required": [
+                    "from-fields"
+                  ],
+                  "not": {
+                    "required": [
+                      "fact"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rule-id": {
+            "enum": [
+              null,
+              "normal-flashcode-v1",
+              "tp-firmware-v1"
+            ]
+          },
+          "artifact-type": {
+            "enum": [
+              "unspecified",
+              "flash-code",
+              "tp-firmware"
+            ]
+          },
+          "invalid-characters": {
+            "enum": [
+              "reject",
+              "replace-underscore"
+            ]
+          }
+        },
+        "required": [
+          "template",
+          "locked",
+          "tokens",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/plan"
+      },
+      "minItems": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "previous-id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "current-id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "previous-id",
+          "current-id"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Explicit historical source identities in this document. Resolve previous-id to current-id. No implicit aliases, counters or content hashes define a current identity."
+    },
+    "contracts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/viewContract"
+      }
+    },
+    "default-contract": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "schema-version",
+    "rule",
+    "ic-refs",
+    "naming",
+    "plans"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "condition": {
+      "type": "object",
+      "properties": {
+        "fact": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "equals",
+            "interval",
+            "present",
+            "absent"
+          ]
+        },
+        "equals": {
+          "type": [
+            "integer",
+            "string",
+            "boolean"
+          ]
+        },
+        "at-least": {
+          "type": [
+            "integer",
+            "string"
+          ]
+        },
+        "at-most": {
+          "type": "integer"
+        },
+        "below": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "fact",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "extent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "inputs": { "const": "longest" } },
+          "required": ["inputs"],
+          "additionalProperties": false
+        },
+        {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]+$"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "extent": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "extent"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "initial": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "blank"
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]{1,2}$"
+            },
+            "length": {
+              "$ref": "#/$defs/extent"
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "root": {
+              "type": "string",
+              "minLength": 1
+            },
+            "size-without-source": {
+              "$ref": "#/$defs/extent"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "clone"
+            },
+            "input": {
+              "type": "string",
+              "minLength": 1
+            },
+            "length": {
+              "$ref": "#/$defs/extent"
+            }
+          },
+          "required": [
+            "kind",
+            "input"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "mappings": {
+      "type": "object",
+      "properties": {
+        "input": {
+          "type": "string",
+          "minLength": 1
+        },
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "allowed-regions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "overlap": {
+          "enum": [
+            "reject",
+            "replace-existing"
+          ]
+        },
+        "length-policy": {
+          "enum": [
+            "exact",
+            "padding-explicit"
+          ]
+        },
+        "on-protected": {
+          "enum": [
+            "warn",
+            "enforce"
+          ]
+        }
+      },
+      "required": [
+        "input",
+        "root",
+        "overlap",
+        "length-policy",
+        "on-protected"
+      ],
+      "additionalProperties": false
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "standard-merge",
+            "ctrlram-replace",
+            "ab-merge",
+            "customized-merge"
+          ]
+        },
+        "uses-inputs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "initial": {
+          "$ref": "#/$defs/initial"
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          }
+        },
+        "user-mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mappings"
+          }
+        },
+        "option-defaults": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/setting"
+          }
+        },
+        "pre": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "post": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "require-addend-source": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "uses-inputs",
+        "initial",
+        "settings",
+        "user-mappings",
+        "option-defaults",
+        "pre",
+        "steps",
+        "post"
+      ],
+      "additionalProperties": false
+    },
+    "regionEndpoint": {
+      "type": "object",
+      "properties": {
+        "space": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "offset": {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]+$"
+        },
+        "length": {
+          "type": "string",
+          "pattern": "^0x[0-9A-Fa-f]+$"
+        }
+      },
+      "required": [
+        "space",
+        "region"
+      ],
+      "additionalProperties": false
+    },
+    "setting": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": { "const": "requested-fill-byte" },
+            "type": { "const": "fill-byte" }
+          },
+          "required": ["id", "type"],
+          "additionalProperties": false,
+          "description": "Customized Merge blank initializer request fact: integer 0..255. The Domain initializer owns the default; publication inherits it through the selected rule."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "const": "boolean"
+            },
+            "default": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "default"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "const": "choice"
+            },
+            "default": {
+              "type": "string",
+              "minLength": 1
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1,
+              "uniqueItems": true,
+              "description": "Source ICs represented by this extracted rule. This is provenance, not a support allowlist. New IC documents reuse it through explicit bindings."
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "default",
+            "values"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "const": "requested-output-length"
+            },
+            "type": {
+              "const": "hex-length"
+            },
+            "min-length": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "max-length": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            }
+          },
+          "required": [
+            "id",
+            "type",
+            "min-length",
+            "max-length"
+          ],
+          "additionalProperties": false,
+          "description": "Owner approved 2026-11-28 01:19: user-requested hexadecimal byte length, independently chosen from mapping ends. No implicit default; require min-length <= request <= max-length."
+        }
+      ]
+    },
+    "step": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "copy"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "from": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "to": {
+              "$ref": "#/$defs/regionEndpoint"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "replace"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "from": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "to": {
+              "$ref": "#/$defs/regionEndpoint"
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "fill"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "to": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "fill": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]{1,2}$"
+            }
+          },
+          "required": [
+            "kind",
+            "to",
+            "fill",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "patch"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "to": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "scalar": {
+              "oneOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^0x[0-9A-Fa-f]+$"
+                }
+              ]
+            },
+            "encoding": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "to",
+            "scalar",
+            "encoding",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "transform"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "from": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "to": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "addend": {
+              "type": "integer"
+            },
+            "encoding": {
+              "type": "string",
+              "minLength": 1
+            },
+            "addend-source": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "region-instance-delta"
+                },
+                "source-region-instance": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target-region-instance": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "source-region-instance",
+                "target-region-instance"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "addend",
+            "encoding",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "integrity"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "run": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "run"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "initialize"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1
+            },
+            "initial": {
+              "$ref": "#/$defs/initial"
+            }
+          },
+          "required": [
+            "kind",
+            "to",
+            "initial"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "overlay"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "from": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  { "$ref": "#/$defs/regionEndpoint" },
+                  {
+                    "type": "object",
+                    "properties": { "space": { "type": "string", "minLength": 1 } },
+                    "required": ["space"],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1
+            },
+            "to": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "from-fields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "from",
+            "to",
+            "from-fields",
+            "overlap"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "check-non-uniform"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "when": {
+              "$ref": "#/$defs/when"
+            },
+            "overlap": {
+              "enum": [
+                "reject",
+                "replace-existing"
+              ]
+            },
+            "from": {
+              "$ref": "#/$defs/regionEndpoint"
+            },
+            "diagnostic": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "from",
+            "diagnostic"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "when": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/condition"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "viewContract": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contract-inputSlot"
+          }
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "space": {
+                "type": "string",
+                "minLength": 1
+              },
+              "input": {
+                "type": "string",
+                "minLength": 1
+              },
+              "policy": {
+                "enum": [
+                  "singleton",
+                  "per-binding"
+                ]
+              },
+              "source-input": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "space",
+              "input",
+              "policy"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              },
+              "min": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "applicable": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "inputs",
+              "min",
+              "max",
+              "applicable"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "access": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "minLength": 1
+              },
+              "access": {
+                "enum": [
+                  "hidden",
+                  "read-only",
+                  "whole",
+                  "parts",
+                  "explicit-range"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "allowed-regions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "region",
+              "access",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "space": {
+                "type": "string",
+                "minLength": 1
+              },
+              "region": {
+                "type": "string",
+                "minLength": 1
+              },
+              "offset": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "length": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              },
+              "end": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              }
+            },
+            "required": [
+              "id",
+              "space"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "extends": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "contract-inputSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot-id",
+        "role",
+        "artifact-class",
+        "required",
+        "cardinality",
+        "accepted-extensions",
+        "acceptance"
+      ],
+      "properties": {
+        "slot-id": {
+          "$ref": "#/$defs/contract-id"
+        },
+        "role": {
+          "$ref": "#/$defs/contract-id"
+        },
+        "artifact-class": {
+          "enum": [
+            "tp-firmware",
+            "dp-firmware",
+            "reference-image",
+            "ctrlram-replacement",
+            "auxiliary"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "cardinality": {
+          "enum": [
+            "exactly-one",
+            "zero-or-one",
+            "one-or-more"
+          ]
+        },
+        "accepted-extensions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^\\.[A-Za-z0-9]+$"
+          }
+        },
+        "acceptance": {
+          "$ref": "#/$defs/contract-inputAcceptance"
+        },
+        "not-applicable-reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "description": "Shape admission only. The existing canonical profile normalizer owns cross-field input policy validation."
+    },
+    "contract-id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+    },
+    "contract-inputAcceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "length-rule",
+        "normalization"
+      ],
+      "properties": {
+        "length-rule": {
+          "$ref": "#/$defs/contract-lengthRule"
+        },
+        "normalization": {
+          "$ref": "#/$defs/contract-inputNormalization"
+        }
+      }
+    },
+    "contract-lengthRule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "bytes"
+          ],
+          "properties": {
+            "kind": {
+              "const": "exact-bytes"
+            },
+            "bytes": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "exact-resolved-map-capacity"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "minimum-bytes",
+            "maximum-bytes"
+          ],
+          "properties": {
+            "kind": {
+              "const": "bounded"
+            },
+            "minimum-bytes": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "maximum-bytes": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "dependentRequired": {
+            "expected-outer-lengths": [
+              "unexpected-outer-length-issue-code"
+            ],
+            "unexpected-outer-length-issue-code": [
+              "expected-outer-lengths"
+            ]
+          },
+          "properties": {
+            "kind": {
+              "const": "source-view-coverage"
+            },
+            "expected-outer-lengths": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]+$"
+              }
+            },
+            "unexpected-outer-length-issue-code": {
+              "$ref": "#/$defs/contract-issueCode"
+            }
+          }
+        }
+      ]
+    },
+    "contract-issueCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]+$"
+    },
+    "contract-inputNormalization": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "warning-issue-code",
+            "evidence-ref"
+          ],
+          "properties": {
+            "kind": {
+              "const": "truncate-ctrlram"
+            },
+            "warning-issue-code": {
+              "$ref": "#/$defs/contract-issueCode"
+            },
+            "evidence-ref": {
+              "$ref": "#/$defs/contract-id"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

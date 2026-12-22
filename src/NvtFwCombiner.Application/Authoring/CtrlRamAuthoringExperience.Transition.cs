@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
@@ -23,8 +24,7 @@ internal sealed partial class CtrlRamAuthoringExperience
         ArgumentNullException.ThrowIfNull(slotPaths);
 
         ActiveSessionSnapshot? current = session.CurrentSnapshot;
-        ResolvedCapability? accepted = current?.GetAcceptedCapability(
-            AuthoringDerivedResultKind.Inspection);
+        ResolvedCapability? accepted = current?.CurrentInputCapability;
         if (current is null ||
             accepted is null ||
             !StringComparer.Ordinal.Equals(
@@ -32,14 +32,13 @@ internal sealed partial class CtrlRamAuthoringExperience
                 ExperienceIds.CtrlRamReplace) ||
             !StringComparer.Ordinal.Equals(
                 accepted.Identity.IcId,
-                IcIdentifier.Normalize(icId)) ||
-            !current.HasCurrentInputInspection)
+                IcIdentifier.Normalize(icId)))
         {
             return Failed([new CompositionIssue(
                 AuthoringSessionIssueCodes.StaleInspection,
                 "CtrlRAM requires one exact current accepted authoring compilation.")]);
         }
-        IReadOnlyDictionary<string, byte[]> acceptedInputBytes = GetAcceptedInputBytes(current);
+        Dictionary<string, byte[]> acceptedInputBytes = GetAcceptedInputBytes(current);
         bool acceptedCapability = _adapter.IsAcceptedCapability(
             icId,
             number,
@@ -79,7 +78,7 @@ internal sealed partial class CtrlRamAuthoringExperience
         var selectedPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (AuthoringInputSlotStatus status in current.InputSlotStatuses)
         {
-            inputBytes[status.AddressSpaceId] = status.AcceptedByteArray;
+            inputBytes[status.AddressSpaceId] = status.AcceptedBytes;
             selectedPaths[status.SlotId] = status.SelectedPathHint ??
                 throw new InvalidOperationException(
                     $"CtrlRAM input '{status.SlotId}' omitted its accepted path identity.");
@@ -106,35 +105,31 @@ internal sealed partial class CtrlRamAuthoringExperience
                 "The CtrlRAM authoring transition resolved different capability authority.")]);
         }
 
+        CtrlRamBaseInspection baseInspection = _artifactClassification.ResolveCtrlRamBase(
+            icId, transitioned, acceptedInputBytes[CompositionSlotIds.ReplaceBase], desiredDraft, _adapter);
+        if (baseInspection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error))
+        {
+            return Failed(baseInspection.Issues);
+        }
+
         var catalog =
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(transitioned);
-        AuthoringSessionTransitionResult activated = session.Activate(catalog);
-        if (!activated.Succeeded)
+        AuthoringSlotInspectionBatchStartResult started =
+            session.BeginCtrlRamInspections(catalog, desiredDraft, selectedPaths);
+        if (!started.Succeeded || !ReferenceEquals(started.Snapshot!.ExactCapability, transitioned))
         {
-            return Failed(activated.Issue!);
-        }
-        AuthoringSessionTransitionResult drafted = session.SetDraft(desiredDraft);
-        if (!drafted.Succeeded ||
-            !ReferenceEquals(drafted.Snapshot!.ExactCapability, transitioned))
-        {
-            return Failed(drafted.Issue ?? new AuthoringSessionIssue(
+            return Failed(started.Issue ?? new AuthoringSessionIssue(
                 AuthoringSessionIssueCodes.InvalidPublication,
                 "The CtrlRAM version draft could not bind to its exact compilation."));
         }
 
-        AuthoringSlotInspectionBatchStartResult started =
-            session.BeginSlotFileInspections(selectedPaths);
-        if (!started.Succeeded)
-        {
-            return Failed(started.Issue!);
-        }
         IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses =
             AuthoringInputSlotInspectionService.InspectBatch(
                 transitioned,
                 started.Snapshot!.AuthoringRevision,
                 inputBytes,
                 selectedPaths,
-                selectedPaths.Keys);
+                selectedPaths.Keys, pair: null, baseInspection);
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
                 catalog,

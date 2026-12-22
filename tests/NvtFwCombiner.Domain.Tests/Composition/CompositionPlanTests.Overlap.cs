@@ -53,7 +53,7 @@ public sealed partial class CompositionPlanTests
             plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]>()));
 
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x11, 0x11, 0x22, 0x22], result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal([0x11, 0x11, 0x22, 0x22], result.OutputBytes.ToArray());
     }
 
     /// <summary>Verifies overlapping writes with the same sequence are rejected even with declared overlap policy.</summary>

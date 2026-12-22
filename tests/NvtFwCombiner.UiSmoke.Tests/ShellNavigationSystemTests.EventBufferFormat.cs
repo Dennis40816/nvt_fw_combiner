@@ -155,23 +155,35 @@ public sealed partial class ShellNavigationSystemTests
         _ = Assert.Throws<InvalidOperationException>(() => text.GetAbSlotDescription(input with { Role = "unrecognized" }));
     }
 
-    /// <summary>Saving recognition bytes updates already-loaded AB input and output authority without reopening BIN paths.</summary>
+    /// <summary>Saving recognition bytes or an alias updates loaded AB inputs without reopening BIN paths.</summary>
     [Theory]
     [InlineData("active")]
     [InlineData("standard")]
     [InlineData("replace")]
-    [InlineData("failure")]
+    [InlineData("failure", 0xA6)]
     [InlineData("reload")]
-    [InlineData("alias")]
-    public async Task EventBufferFormatSaveReappliesLoadedAbInputsWithoutFileReload(string context)
+    [InlineData("alias", 0xF2)]
+    public async Task EventBufferFormatSaveReappliesLoadedAbInputsWithoutFileReload(string context, byte secondFormat = 0x97)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ui-ab-config-reapply");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+        bool changeAlias = context == "alias";
+        if (changeAlias)
+        {
+            IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
+            Assert.True((await configuration.SaveAsync([new("desay", "Old_vendor", [0x97, secondFormat])],
+                TestContext.Current.CancellationToken)).Succeeded);
+        }
         MainWindowViewModel viewModel = await CreateLoadedFormatAbViewModelAsync(workspace, host,
-            secondFormat: context == "failure" ? (byte)0xA6 : (byte)0x97);
+            secondFormat: secondFormat, initializeConfiguration: !changeAlias);
         FirmwareSlotViewModel slot = viewModel.Merge.AbMergeSlots.Single(static slot => slot.SlotId == "tp-a-input");
+        FirmwareSlotViewModel slotB = viewModel.Merge.AbMergeSlots.Single(static slot => slot.SlotId == "tp-b-input");
         Assert.Contains(slot.FirmwareFacts, fact => fact.Label == "Event Buffer Version" && fact.Value == "Auto Desay (0x97)");
+        if (changeAlias)
+        {
+            Assert.Equal("Old vendor (0xF2)", Assert.Single(slotB.FirmwareFacts, fact => fact.Label == viewModel.Text.EventBufferVersionLabel).Value);
+        }
         File.Delete(workspace.PathFor("a.bin"));
         File.Delete(workspace.PathFor("b.bin"));
         if (context == "standard") { viewModel.Merge.SelectedMergeMode = ExperienceIds.StandardMerge; }
@@ -196,7 +208,7 @@ public sealed partial class ShellNavigationSystemTests
         }
         else
         {
-            if (context == "alias") { Assert.Single(viewModel.Settings.EventBufferFormatRows).AliasName = "My vendor"; }
+            if (changeAlias) { Assert.Single(viewModel.Settings.EventBufferFormatRows).AliasName = "My_vendor"; }
             else { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Clear(); }
             if (context == "failure") { Assert.Single(viewModel.Settings.EventBufferFormatRows).RecognitionValues.Add(0xA6); }
             await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
@@ -204,6 +216,13 @@ public sealed partial class ShellNavigationSystemTests
         if (context == "failure")
         {
             Assert.True(slot.BlocksBuild);
+            MergeIssueProjection projection = viewModel.Merge.Issues.Projection;
+            IssueListItem issue = Assert.Single(projection.Model!.Issues);
+            Assert.Equal("AB_FORMAT_MISMATCH", issue.DetailLines[0]);
+            Assert.Equal(2, issue.HexLocations.Count);
+            issue.HexLocations[0].Open();
+            Assert.Equal(new ByteRange(0x2220C, 1), projection.HexDialog!.Range);
+            Assert.Same(slot.CurrentInspectionProjection!.Capture, projection.HexDialog.Capture);
             Assert.Null(slot.CurrentInspectionProjection!.AbMergeFacts!.EventBufferFormat);
             Assert.DoesNotContain(slot.FirmwareFacts, fact => fact.Label == viewModel.Text.EventBufferVersionLabel);
             viewModel.SelectedLanguage = "Traditional Chinese";
@@ -215,6 +234,9 @@ public sealed partial class ShellNavigationSystemTests
             await viewModel.Settings.SaveEventBufferFormatCommand.ExecuteAsync(null);
             Assert.False(slot.BlocksBuild);
             Assert.Empty(slot.CurrentInspectionProjection!.AuthoringCompilationIssues);
+            Assert.Empty(slot.CurrentInspectionProjection.AuthoringCompilationFindings);
+            Assert.False(projection.IsHexDialogOpen);
+            Assert.DoesNotContain(projection.Model?.Issues ?? [], static item => item.DetailLines[0] == "AB_FORMAT_MISMATCH");
             Assert.Equal(viewModel.Text.EventBufferFormatSavedLabel, viewModel.Settings.EventBufferFormatStatus);
             return;
         }
@@ -232,8 +254,13 @@ public sealed partial class ShellNavigationSystemTests
         _ = Assert.NotNull(slot.CurrentInspectionProjection.InputSlotStatus!.AcceptedBytes);
         Assert.Contains(slot.FirmwareFacts, fact => fact.Label == viewModel.Text.EventBufferVersionLabel &&
             fact.Value == "Auto Desay (0x97)");
-        Assert.Equal(context == "alias" ? "My vendor" : "Common",
+        Assert.Equal(changeAlias ? "My_vendor" : "Common",
             slot.CurrentInspectionProjection.AbMergeFacts!.EventBufferFormat!.DisplayName);
+        if (changeAlias)
+        {
+            Assert.False(slotB.BlocksBuild);
+            Assert.Equal("My vendor (0xF2)", Assert.Single(slotB.FirmwareFacts, fact => fact.Label == viewModel.Text.EventBufferVersionLabel).Value);
+        }
         Assert.False(viewModel.Settings.HasEventBufferFormatUnsavedChanges);
         Assert.Equal(viewModel.Text.EventBufferFormatSavedLabel, viewModel.Settings.EventBufferFormatStatus);
         Assert.Equal(selectedIc, viewModel.WorkflowSession.SelectedIc);
@@ -294,7 +321,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(invalidConfig, slot.BlocksBuild);
         if (invalidConfig)
         {
-            Assert.True(slot.CurrentInspectionProjection!.InputSlotStatus?.AcceptedBytes is null, "Expected no accepted firmware content.");
+            Assert.Null(slot.CurrentInspectionProjection!.InputSlotStatus?.AcceptedBytes);
             Assert.Null(slot.InputInspectionSeverity);
             Assert.Equal("AB_FORMAT_CONFIGURATION_INVALID", Assert.Single(viewModel.Merge.BuildAvailability.Blockers).Code);
         }
@@ -340,7 +367,7 @@ public sealed partial class ShellNavigationSystemTests
         {
             Assert.True(slot.BlocksBuild);
             Assert.Null(slot.InputInspectionSeverity);
-            Assert.True(slot.CurrentInspectionProjection!.InputSlotStatus!.AcceptedBytes is null, "Expected no accepted firmware content.");
+            Assert.Null(slot.CurrentInspectionProjection!.InputSlotStatus!.AcceptedBytes);
             Assert.NotNull(slot.CurrentInspectionProjection.InputSlotStatus.CapturedSource);
         }
         viewModel.SelectedLanguage = "Traditional Chinese";

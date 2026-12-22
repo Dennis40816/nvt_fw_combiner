@@ -17,55 +17,55 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         {
             [("NT51919", "single", "nt51929-ctrlram-fw200-single-full-flash")] = new(
                 "route-7-nt51919-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
-                "86001c22d3565b02f5b97d200d7d8e94fd6ce2af2706a91f16d24ad39d2ee53f",
+                "96004f2c128cc881b077fe8957e2ae5be627c8727789222c4f8be69accb7d831",
                 CapabilityEvidenceStatus.ApprovedAlias),
             [("NT51923", "single", "nt51923-ctrlram-fw141-single-tp-work-240k")] = new(
                 "route-7-nt51923-15-ctrlram-replace-4-1-ic-41-nt51923-ctrlram-fw141-single-tp-work-240k",
-                "9b1cf67899c2f111de4131666bd503312c8d72b7973c64808856027b8a62d80e",
+                "3c1d9cc99ca2f4ab779006467499b1c94631e3a407f3ce9e25d7e6cd9f8b3e8f",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51923", "cascade", "nt51923-ctrlram-fw141-cascade3-tp-work-240k")] = new(
                 "route-7-nt51923-15-ctrlram-replace-9-2-plus-ic-43-nt51923-ctrlram-fw141-cascade3-tp-work-240k",
-                "e3ee550b3e7f5409986195b52009d3f0aec2541f8aed0eb84b2416edec13c7b0",
+                "122d8fad97a70ed8e6edccc10b9f26da5ecaee123ac0e4f2b5c25a05fe157eb6",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51926", "single", "nt51926-ctrlram-fw141-tp-work-240k")] = new(
                 "route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
-                "9779b16acaf35f97803dabb15ea9453532972a03261b4aad64eebbf2f9c3abf7",
+                "fc65dd90caa74d81aa090e04d359aab4f68f56345249c2d6e900b9283dc958de",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51926", "single", "nt51926-ctrlram-fw200-tp-work-240k")] = new(
                 "route-7-nt51926-15-ctrlram-replace-4-1-ic-34-nt51926-ctrlram-fw200-tp-work-240k",
-                "8130d6f57768093f35002cceed11fe70b98051bcf57d36a078b77714111c4dce",
+                "cc47bbb8b0f3cf47af4f0e2e245b908b65c9fcda06f3226fc13a7232d1f3092a",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51926", "cascade", "nt51926-ctrlram-fw141-tp-work-240k")] = new(
                 "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw141-tp-work-240k",
-                "153a1cde0f00d1acfb225c1340223e310f3f76f6e4b4d013cd9a2c4f4a39b331",
+                "3bf393f05b45246dd82ef138629a8d841954d1f41ec1636d6cbeea8880b90bf8",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51926", "cascade", "nt51926-ctrlram-fw200-tp-work-240k")] = new(
                 "route-7-nt51926-15-ctrlram-replace-9-2-plus-ic-34-nt51926-ctrlram-fw200-tp-work-240k",
-                "5e47f59eee9fb01e30576ae6995d2d99065a1634353de1a1b8ccb67ab3ff5afa",
+                "da44d23672a19ec604036d3a1fa02b068ca191de53fb0a5e76effeee695d6359",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51927", "single", "nt51927-ctrlram-fw141-single-tp-work-212k")] = new(
                 "route-7-nt51927-15-ctrlram-replace-4-1-ic-41-nt51927-ctrlram-fw141-single-tp-work-212k",
-                "f407cf9d27893ee1c795e6ae7b9c3460a215f02333212502c9e1c53f5f03fc7f",
+                "d48b469eedc892322a690740d4659ae168ead8e47dde2b189df5fba5d4dc9f54",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51929", "single", "nt51929-ctrlram-fw200-single-full-flash")] = new(
                 "route-7-nt51929-15-ctrlram-replace-4-1-ic-39-nt51929-ctrlram-fw200-single-full-flash",
-                "a54b99cab398c15d6347cc1f651f4cd64b8db9d69a4606327b5cbd84a8f52b34",
+                "d0553a01b72c4d66f9bf0d4cc3fce7ad2dcd50e95c27a9015aee3a3db00d43a0",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-ctrlram-fw200-cascade-full-flash")] = new(
                 "route-7-nt51932-15-ctrlram-replace-6-2-8-ic-40-nt51932-ctrlram-fw200-cascade-full-flash",
-                "1f6553b4846694a97a88fb87c925e79d1736b0b92c5e2059d9ecb452b74ce743",
+                "f4ba26802a18e3973595808f40bae04405009cffbb59149a8c6cbc47b2712156",
                 CapabilityEvidenceStatus.DirectGolden),
             [("NT51950", "single", "nt51950-ctrlram-fw200-single-tp-work")] = new(
                 "route-7-nt51950-15-ctrlram-replace-4-1-ic-36-nt51950-ctrlram-fw200-single-tp-work",
-                "c29c0febb462a7f6dbdbc0341657fe4f6ad438454d09b7b682a58ea685de5da1",
+                "c2a7e5b9c01c2f69dd17d59376b323973b6a243c50b4ff6c2600ab10e27349d0",
                 CapabilityEvidenceStatus.ContractOnly),
             [("NT51951", "single", "nt51951-ctrlram-fw200-single-tp-work")] = new(
                 "route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work",
-                "fdf46008a2f36edaa2f174c72cc81e052c27e8e855f4fe8f2a9e4ef983c4d57a",
+                "8090ce621179a3d762e9f02a2c27aa792975ebb26aac7876ae4992d89a82dc55",
                 CapabilityEvidenceStatus.ContractOnly),
             [("NT51951", "cascade", "nt51951-ctrlram-fw1x-cascade-tp-work")] = new(
                 "route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work",
-                "18c1530938431e343412b85616c96a812200a1ab84aaf57962bfef4927ad3010",
+                "f1d6b4d2feb7d49524917ef6abb3878b14b8e8c7ef84bc4f245edfaf1bb2ac90",
                 CapabilityEvidenceStatus.ContractOnly),
         };
 
@@ -74,12 +74,15 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
     /// processor, and produces the complete declared owner TP view modulo only reviewed ranges.
     /// </summary>
     [Theory]
-    [MemberData(nameof(OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsyncCases))]
-
-
-
+    [InlineData("nt51923-fw141-single-auto-prj-662-20260717", "NT51923", "single", "tp-input", "nt51923-ctrlram-replace-fw141-single", "nt51923-ctrlram-fw141-single-tp-work-240k", 0x3C000, "d91dd6470fe6084b0d0bbf855e4c443f2911995b028b370ec8dccbef2efc3e78", "6d14818a4b11ed9cebfcad810a3261f75e896e3378986736089541fe0fcc3e28", 16)]
+    [InlineData("nt51923-fw141-cascade3-auto-prj-734-20260717", "NT51923", "cascade", "tp-input", "nt51923-ctrlram-replace-fw141-cascade3", "nt51923-ctrlram-fw141-cascade3-tp-work-240k", 0x3C000, "1eb5f8647cf58dacfeea21010abb17c23c62d4adb6b790501236bf4ad1badbc7", "7b7cb25f6c267d2a330b924c2ffc82db0d3afff06e2da35e8614f66225fa418d", 16)]
+    [InlineData("nt51926-fw141-single-auto-prj-747-20260717", "NT51926", "single", "tp-input", "nt51926-ctrlram-replace-fw141-runtime-single", "nt51926-ctrlram-fw141-tp-work-240k", 0x3C000, "987274195623ed48d673a733fd4140fbfaadee5fa13168c42a50055e7ab8b1c3", "22888325a4c15a149251427c258efff9854421ce3b94481eba2b356a0b2db893", 16)]
+    [InlineData("nt51926-fw141-cascade2-auto-prj-597-20260717", "NT51926", "cascade", "tp-input", "nt51926-ctrlram-replace-fw141-runtime-cascade", "nt51926-ctrlram-fw141-tp-work-240k", 0x3C000, "9c0b7338c2178d5a250960485bea3f9390ab85173f366bae4e2c4a8e29f279ab", "ad6b5cd0b8a3babe7e0363d4a77f257b3170b3a5ca3ba58b96b43fa746064500", 16)]
+    [InlineData("nt51926-fw200-single-auto-prj-597-20260718", "NT51926", "single", "tp-input", "nt51926-ctrlram-replace-fw200-runtime-single", "nt51926-ctrlram-fw200-tp-work-240k", 0x3C000, "258c1a51305edf966b8a8fb8fd64f50338385af1178076ea1c0b873db7d6999c", "f1c4a61299741af4837ac656300ebe24da97742e9f0bac5d11617a6cfc277209", 16)]
+    [InlineData("nt51926-fw200-cascade3-auto-prj-597-20260718", "NT51926", "cascade", "tp-input", "nt51926-ctrlram-replace-fw200-runtime-cascade", "nt51926-ctrlram-fw200-tp-work-240k", 0x3C000, "5e12cf6484d1d681826192b0c2b8aabead4098285f6a2facdfde732f4d1bc7e2", "2e79b7634219c9e67b8f4311d2dc0252d49e7dbe81ec6a56d610298a19cda50d", 16)]
+    [InlineData("nt51927-fw141-single-auto-prj-529-20260717", "NT51927", "single", "tp-input", "nt51927-ctrlram-replace-fw141-single", "nt51927-ctrlram-fw141-single-tp-work-212k", 0x35000, "4569893ba45af44ae28e7401374aa549201b9b2edeb2743e9f878d650ac248ee", "6a1bbb51faaad6fe543f960104e0cd21436df2cbdbbbdb466fedacfaba84db2c", 24)]
     public async Task OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsync(
-        GoldenCaseId caseId,
+        string caseId,
         string icId,
         string number,
         string tpArtifactId,
@@ -91,7 +94,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         int expectedDifferenceCount)
     {
         RouteExecution execution = await ExecuteRouteAsync(
-            caseId.Value,
+            caseId,
             icId,
             number,
             tpArtifactId,
@@ -109,7 +112,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         Assert.True(expected.Bytes.Length >= tpLength);
 
         byte[] expectedOwnerView = expected.Bytes.AsSpan(0, tpLength).ToArray();
-        GoldenAssert.AssertHashEqualsGolden(expectedOwnerViewSha256, Hash(expectedOwnerView), "SHA-256");
+        Assert.Equal(expectedOwnerViewSha256, Hash(expectedOwnerView));
         AssertDifferencesMatchOwnerContract(
             execution.GoldenCase,
             expectedOwnerView,
@@ -121,10 +124,11 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
     /// Pins the three supported TP routes whose owner full-FlashCode prefix is not a TP-only golden.
     /// </summary>
     [Theory]
-    [MemberData(nameof(ContractOnlyTpBaseRunsDeterministicallyWithinExactAuthorityAsyncCases))]
-
+    [InlineData("nt51950-fw200-single-auto-prj-676-20260717", "NT51950", "single", "tp-input", "nt51950-ctrlram-replace-fw200-single", "nt51950-ctrlram-fw200-single-tp-work", 0x37000, "8001bdeadfda988a4da181f2f66991abd238a4d83de29eb24f23e16ac491c885")]
+    [InlineData("nt51951-fw200-single-auto-prj-695-20260718", "NT51951", "single", "tp-input", "nt51951-ctrlram-replace-fw200-single", "nt51951-ctrlram-fw200-single-tp-work", 0x37000, "b27e519242e29a2e2f2ad2d50376853375999e38d1d899a7b97122119a74d0b8")]
+    [InlineData("nt51951-fw200-cascade2-auto-prj-599-20260731", "NT51951", "cascade", "tp-firmware-input", "nt51951-ctrlram-replace-fw1x-cascade", "nt51951-ctrlram-fw1x-cascade-tp-work", 0x37000, "a239645dd6e2527af34934e20ef7399ecb9d748aca32ce9ed4b829b94b8fc643")]
     public async Task ContractOnlyTpBaseRunsDeterministicallyWithinExactAuthorityAsync(
-        GoldenCaseId caseId,
+        string caseId,
         string icId,
         string number,
         string tpArtifactId,
@@ -134,7 +138,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         string expectedOutputSha256)
     {
         RouteExecution execution = await ExecuteRouteAsync(
-            caseId.Value,
+            caseId,
             icId,
             number,
             tpArtifactId,
@@ -153,10 +157,11 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
     /// map does not mean that only a FlashCode container is accepted.
     /// </summary>
     [Theory]
-    [MemberData(nameof(FullLengthTpBaseUsesCapacityMatchedFullMapAsyncCases))]
-
+    [InlineData("nt51929-fw200-single-auto-prj-594-20260717", "NT51919", "single", "tp-input", "nt51919-ctrlram-replace-fw200-single", "nt51929-ctrlram-fw200-single-full-flash", "532598233a484f54791b0c252aacdd42a7f20198c4b86b6252901ecbb6afaae4")]
+    [InlineData("nt51929-fw200-single-auto-prj-594-20260717", "NT51929", "single", "tp-input", "nt51929-ctrlram-replace-fw200-single", "nt51929-ctrlram-fw200-single-full-flash", "532598233a484f54791b0c252aacdd42a7f20198c4b86b6252901ecbb6afaae4")]
+    [InlineData("nt51932-fw200-cascade3-auto-prj-525-20260718", "NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "tp-input", "nt51932-ctrlram-replace-fw200-cascade", "nt51932-ctrlram-fw200-cascade-full-flash", "635216fa12a527fd53db41956431398bea6291a43b6a45f91505e25d5fa4c71c")]
     public async Task FullLengthTpBaseUsesCapacityMatchedFullMapAsync(
-        GoldenCaseId caseId,
+        string caseId,
         string icId,
         string number,
         string tpArtifactId,
@@ -165,7 +170,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         string expectedOutputSha256)
     {
         RouteExecution execution = await ExecuteRouteAsync(
-            caseId.Value,
+            caseId,
             icId,
             number,
             tpArtifactId,
@@ -183,7 +188,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
             static candidate => StringComparer.Ordinal.Equals(
                 candidate.CaseId,
                 "nt51919-fw200-single-nt51929-alias"));
-        Assert.True(string.Equals(caseId.Value, alias.SourceCaseId, StringComparison.Ordinal), "Alias source case differs.");
+        Assert.Equal(caseId, alias.SourceCaseId);
         Assert.Equal("NT51929", alias.SourceIc);
     }
 
@@ -205,7 +210,9 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
         OwnerArtifact[] artifacts =
         [
-            .. CanonicalGoldenTestData.ReadableArtifacts(goldenCase, caseId).Select(ReadArtifact),
+            .. goldenCase.GetProperty("artifacts").EnumerateArray()
+                .Where(artifact => !CanonicalGoldenTestData.IsPrivateReference(artifact, caseId))
+                .Select(ReadArtifact),
         ];
         OwnerArtifact tpBase = RequireArtifact(artifacts, tpArtifactId);
         Assert.Equal("input", tpBase.Role);
@@ -221,18 +228,18 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
                 firmwareVersionEdit: null);
         Assert.True(
             snapshot is not null,
-            "Golden assertion condition was not satisfied.");
+            string.Join(Environment.NewLine, issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
         ResolvedCapability capability = Assert.IsType<ResolvedCapability>(
             snapshot.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection));
         Assert.Equal(
             expectedMapId,
-            capability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+            capability.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         ExpectedCapability expectedCapability = ExpectedCapabilities[(icId, number, expectedMapId)];
         Assert.Equal(expectedCapability.RouteId, capability.Identity.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(expectedCapability.CapabilityFingerprint, capability.CapabilityFingerprint, "SHA-256");
+        Assert.Equal(expectedCapability.CapabilityFingerprint, capability.CapabilityFingerprint);
         Assert.Equal(expectedCapability.Evidence, capability.Evidence.Value);
         Assert.Equal(expectedCapability.RouteId, capability.Evidence.RouteId);
-        GoldenAssert.AssertHashEqualsGolden(expectedCapability.CapabilityFingerprint, capability.Evidence.CapabilityFingerprint, "SHA-256");
+        Assert.Equal(expectedCapability.CapabilityFingerprint, capability.Evidence.CapabilityFingerprint);
 
         var immutableHashes = artifacts
             .Where(static artifact => StringComparer.Ordinal.Equals(artifact.Role, "input"))
@@ -249,12 +256,14 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        byte[] actual = GoldenFileIo.ReadAllBytes(outputPath);
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        byte[] actual = File.ReadAllBytes(outputPath);
         Assert.Equal(tpLength, actual.Length);
         string actualSha256 = Hash(actual);
-        GoldenAssert.AssertHashEqualsGolden(expectedOutputSha256, actualSha256, "SHA-256");
-        GoldenAssert.AssertHashEqualsGolden(expectedOutputSha256, result.OutputSha256, "SHA-256");
+        Assert.True(
+            StringComparer.Ordinal.Equals(expectedOutputSha256, actualSha256),
+            $"Actual TP output SHA-256: {actualSha256}");
+        Assert.Equal(expectedOutputSha256, result.OutputSha256);
         AssertExecutionAuthority(
             result,
             expectedProfileId,
@@ -262,10 +271,9 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
             tpLength,
             tpBase.Bytes,
             actual);
-        foreach (var pair in immutableHashes)
-        {
-            GoldenAssert.AssertHashEqualsGolden(pair.Value, Hash(GoldenFileIo.ReadAllBytes(pair.Key)), "SHA-256");
-        }
+        Assert.All(
+            immutableHashes,
+            pair => Assert.Equal(pair.Value, Hash(File.ReadAllBytes(pair.Key))));
         return new RouteExecution(goldenCase, artifacts, actual, false);
     }
 
@@ -382,7 +390,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         ReadOnlySpan<byte> actual)
     {
         Assert.Equal(expectedProfileId, result.Report.ProfileId);
-        GoldenAssert.AssertHashEqualsGolden(expectedCompilationFingerprint, result.Report.CompilationFingerprint, "SHA-256");
+        Assert.Equal(expectedCompilationFingerprint, result.Report.CompilationFingerprint);
         Assert.All(result.Report.Operations, operation =>
         {
             Assert.Equal(OperationRunStatus.Succeeded, operation.Status);
@@ -414,9 +422,9 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
     private static OwnerArtifact ReadArtifact(JsonElement entry)
     {
         string path = RepositoryPaths.ManifestPath(CanonicalGoldenTestData.Root, entry);
-        byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+        byte[] bytes = File.ReadAllBytes(path);
         Assert.Equal(entry.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(entry.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(entry.GetProperty("sha256").GetString(), Hash(bytes));
         return new OwnerArtifact(
             entry.GetProperty("artifactId").GetString()!,
             entry.GetProperty("originalFileName").GetString()!,
@@ -461,32 +469,4 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
             [],
             true);
     }
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string, string, string, string, string, int, string, string, int> OriginalTpBaseProducesCompleteDeclaredOwnerViewWithinExactAuthorityAsyncCases() => new()
-    {
-        { new GoldenCaseId("nt51923-fw141-single-auto-prj-662-20260717"), "NT51923", "single", "tp-input", "nt51923-ctrlram-replace-fw141-single", "nt51923-ctrlram-fw141-single-tp-work-240k", 0x3C000, "d91dd6470fe6084b0d0bbf855e4c443f2911995b028b370ec8dccbef2efc3e78", "6d14818a4b11ed9cebfcad810a3261f75e896e3378986736089541fe0fcc3e28", 16 },
-        { new GoldenCaseId("nt51923-fw141-cascade3-auto-prj-734-20260717"), "NT51923", "cascade", "tp-input", "nt51923-ctrlram-replace-fw141-cascade3", "nt51923-ctrlram-fw141-cascade3-tp-work-240k", 0x3C000, "1eb5f8647cf58dacfeea21010abb17c23c62d4adb6b790501236bf4ad1badbc7", "7b7cb25f6c267d2a330b924c2ffc82db0d3afff06e2da35e8614f66225fa418d", 16 },
-        { new GoldenCaseId("nt51926-fw141-single-auto-prj-747-20260717"), "NT51926", "single", "tp-input", "nt51926-ctrlram-replace-fw141-runtime-single", "nt51926-ctrlram-fw141-tp-work-240k", 0x3C000, "987274195623ed48d673a733fd4140fbfaadee5fa13168c42a50055e7ab8b1c3", "22888325a4c15a149251427c258efff9854421ce3b94481eba2b356a0b2db893", 16 },
-        { new GoldenCaseId("nt51926-fw141-cascade2-auto-prj-597-20260717"), "NT51926", "cascade", "tp-input", "nt51926-ctrlram-replace-fw141-runtime-cascade", "nt51926-ctrlram-fw141-tp-work-240k", 0x3C000, "9c0b7338c2178d5a250960485bea3f9390ab85173f366bae4e2c4a8e29f279ab", "ad6b5cd0b8a3babe7e0363d4a77f257b3170b3a5ca3ba58b96b43fa746064500", 16 },
-        { new GoldenCaseId("nt51926-fw200-single-auto-prj-597-20260718"), "NT51926", "single", "tp-input", "nt51926-ctrlram-replace-fw200-runtime-single", "nt51926-ctrlram-fw200-tp-work-240k", 0x3C000, "258c1a51305edf966b8a8fb8fd64f50338385af1178076ea1c0b873db7d6999c", "f1c4a61299741af4837ac656300ebe24da97742e9f0bac5d11617a6cfc277209", 16 },
-        { new GoldenCaseId("nt51926-fw200-cascade3-auto-prj-597-20260718"), "NT51926", "cascade", "tp-input", "nt51926-ctrlram-replace-fw200-runtime-cascade", "nt51926-ctrlram-fw200-tp-work-240k", 0x3C000, "5e12cf6484d1d681826192b0c2b8aabead4098285f6a2facdfde732f4d1bc7e2", "2e79b7634219c9e67b8f4311d2dc0252d49e7dbe81ec6a56d610298a19cda50d", 16 },
-        { new GoldenCaseId("nt51927-fw141-single-auto-prj-529-20260717"), "NT51927", "single", "tp-input", "nt51927-ctrlram-replace-fw141-single", "nt51927-ctrlram-fw141-single-tp-work-212k", 0x35000, "4569893ba45af44ae28e7401374aa549201b9b2edeb2743e9f878d650ac248ee", "6a1bbb51faaad6fe543f960104e0cd21436df2cbdbbbdb466fedacfaba84db2c", 24 },
-    };
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string, string, string, string, string, int, string> ContractOnlyTpBaseRunsDeterministicallyWithinExactAuthorityAsyncCases() => new()
-    {
-        { new GoldenCaseId("nt51950-fw200-single-auto-prj-676-20260717"), "NT51950", "single", "tp-input", "nt51950-ctrlram-replace-fw200-single", "nt51950-ctrlram-fw200-single-tp-work", 0x37000, "8001bdeadfda988a4da181f2f66991abd238a4d83de29eb24f23e16ac491c885" },
-        { new GoldenCaseId("nt51951-fw200-single-auto-prj-695-20260718"), "NT51951", "single", "tp-input", "nt51951-ctrlram-replace-fw200-single", "nt51951-ctrlram-fw200-single-tp-work", 0x37000, "b27e519242e29a2e2f2ad2d50376853375999e38d1d899a7b97122119a74d0b8" },
-        { new GoldenCaseId("nt51951-fw200-cascade2-auto-prj-599-20260731"), "NT51951", "cascade", "tp-firmware-input", "nt51951-ctrlram-replace-fw1x-cascade", "nt51951-ctrlram-fw1x-cascade-tp-work", 0x37000, "a239645dd6e2527af34934e20ef7399ecb9d748aca32ce9ed4b829b94b8fc643" },
-    };
-
-    /// <summary>Preserves the existing ordered rows with anonymous case identities.</summary>
-    public static TheoryData<GoldenCaseId, string, string, string, string, string, string> FullLengthTpBaseUsesCapacityMatchedFullMapAsyncCases() => new()
-    {
-        { new GoldenCaseId("nt51929-fw200-single-auto-prj-594-20260717"), "NT51919", "single", "tp-input", "nt51919-ctrlram-replace-fw200-single", "nt51929-ctrlram-fw200-single-full-flash", "532598233a484f54791b0c252aacdd42a7f20198c4b86b6252901ecbb6afaae4" },
-        { new GoldenCaseId("nt51929-fw200-single-auto-prj-594-20260717"), "NT51929", "single", "tp-input", "nt51929-ctrlram-replace-fw200-single", "nt51929-ctrlram-fw200-single-full-flash", "532598233a484f54791b0c252aacdd42a7f20198c4b86b6252901ecbb6afaae4" },
-        { new GoldenCaseId("nt51932-fw200-cascade3-auto-prj-525-20260718"), "NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "tp-input", "nt51932-ctrlram-replace-fw200-cascade", "nt51932-ctrlram-fw200-cascade-full-flash", "635216fa12a527fd53db41956431398bea6291a43b6a45f91505e25d5fa4c71c" },
-    };
 }

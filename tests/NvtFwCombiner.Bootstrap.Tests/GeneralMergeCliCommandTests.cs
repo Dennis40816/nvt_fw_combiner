@@ -6,9 +6,19 @@ using static NvtFwCombiner.Application.Composition.CompositionPlanningIssueCodes
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>CLI and workbench facade tests for General Merge command groups.</summary>
+/// <summary>CLI and workbench facade tests for Customized Merge command groups.</summary>
 public sealed partial class GeneralMergeCliCommandTests
 {
+    /// <summary>Persisted IDs do not become CLI aliases.</summary>
+    [Fact]
+    public async Task LegacyWorkflowIdIsNotACommand()
+    {
+        CliRunResult result = await RunCliAsync(["general-merge", "preview"]);
+
+        Assert.Equal(64, result.ExitCode);
+        Assert.Contains("unknown command 'general-merge'", result.Error, StringComparison.Ordinal);
+    }
+
     /// <summary>Verifies an explicit arbitrary blank byte initializes every unmapped output byte.</summary>
     [Theory]
     [InlineData("0x00", 0x00)]
@@ -24,7 +34,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string report = workspace.PathFor("report.json");
 
         CliRunResult result = await RunCliAsync([
-            "general-merge",
+            "customized-merge",
             "build",
             "--profile",
             "51950",
@@ -41,12 +51,15 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[checked((byte)expectedFill), 0x10, 0x11, checked((byte)expectedFill)],
-            await GoldenFileIo.ReadAllBytesAsync(output, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(
+            [checked((byte)expectedFill), 0x10, 0x11, checked((byte)expectedFill)],
+            await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
 
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(
             report,
             TestContext.Current.CancellationToken));
+        Assert.Equal("customized-merge", document.RootElement.GetProperty("ExperienceId").GetString());
+        Assert.DoesNotContain("general-merge", document.RootElement.GetRawText(), StringComparison.Ordinal);
         JsonElement initialization = document.RootElement.GetProperty("ImageInitialization");
         Assert.Equal("Blank", initialization.GetProperty("Kind").GetString());
         Assert.Equal(4, initialization.GetProperty("Capacity").GetInt64());
@@ -64,7 +77,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string source = workspace.Write("source.bin", [0x10]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge",
+            "customized-merge",
             "preview",
             "--profile",
             "51950",
@@ -77,7 +90,7 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("ui.general-merge.fill-byte-invalid", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("ui.customized-merge.fill-byte-invalid", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Capacity and fill both bind Preview and report identity.</summary>
@@ -88,7 +101,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string source = workspace.Write("source.bin", [0x10]);
         AuthoringMappingState[] mappings =
         [
-            Mapping("general-merge-map-1", source, "0x0", "0x0", "0x1"),
+            Mapping("customized-merge-map-1", source, "0x0", "0x0", "0x1"),
         ];
 
         CompositionRunResult zero = await GeneralWorkflowTestSupport.RunGeneralMergeAsync(BootstrapTestHost.Canonical,
@@ -115,7 +128,7 @@ public sealed partial class GeneralMergeCliCommandTests
                 .GetProperty("FillByte").GetInt32());
     }
 
-    /// <summary>Verifies General Merge build copies explicit source ranges over a blank output image.</summary>
+    /// <summary>Verifies Customized Merge build copies explicit source ranges over a blank output image.</summary>
     [Fact]
     public async Task GeneralMergeBuildWritesExplicitMappingsOverBlankOutput()
     {
@@ -125,7 +138,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string report = workspace.PathFor("report.json");
 
         CliRunResult result = await RunCliAsync([
-            "general-merge",
+            "customized-merge",
             "build",
             "--profile",
             "51950",
@@ -140,21 +153,26 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("Experience: general-merge", result.Output, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(!GoldenDiagnostics.Contains("Issues:", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        GoldenAssert.AssertEqualsGolden((byte[])[0, 0, 0, 0, 0x11, 0x12, 0x13, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            await GoldenFileIo.ReadAllBytesAsync(output, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Contains("Status: Succeeded", result.Output, StringComparison.Ordinal);
+        Assert.Contains("Experience: customized-merge", result.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("Issues:", result.Error, StringComparison.Ordinal);
+        Assert.Equal(
+            [0xFF, 0xFF, 0xFF, 0xFF, 0x11, 0x12, 0x13, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
+            await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
 
         using var document = JsonDocument.Parse(await File.ReadAllTextAsync(
             report,
             TestContext.Current.CancellationToken));
         JsonElement root = document.RootElement;
-        Assert.Equal("nt51950-general-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
-        Assert.Equal("general-merge", root.GetProperty("ExperienceId").GetString());
+        Assert.Equal("nt51950-customized-merge-logical-candidate", root.GetProperty("ProfileId").GetString());
+        Assert.Equal("customized-merge", root.GetProperty("ExperienceId").GetString());
         Assert.Equal("Merge", root.GetProperty("CompositionKind").GetString());
+        JsonElement admission = root.GetProperty("GeneralAdmission");
+        Assert.Equal(JsonValueKind.Null, admission.GetProperty("SavedRuleId").ValueKind);
+        Assert.Equal(JsonValueKind.Null, admission.GetProperty("SavedRule").ValueKind);
+        Assert.False(admission.TryGetProperty("ExecutingParent", out _));
         JsonElement operation = Assert.Single(root.GetProperty("Operations").EnumerateArray());
-        Assert.Equal("general-merge-map-1", operation.GetProperty("OperationId").GetString());
+        Assert.Equal("customized-merge-map-1", operation.GetProperty("OperationId").GetString());
         Assert.Equal("CopyRange", operation.GetProperty("Kind").GetString());
         Assert.Equal("Succeeded", operation.GetProperty("Status").GetString());
         Assert.Equal(1, operation.GetProperty("SourceRange").GetProperty("Start").GetInt64());
@@ -163,15 +181,15 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Equal(3, operation.GetProperty("TargetRange").GetProperty("Length").GetInt64());
         JsonElement provenance = operation.GetProperty("Provenance");
         Assert.Equal("runtime-general-mapping", provenance.GetProperty("Kind").GetString());
-        Assert.Equal("general-merge-map-1", provenance.GetProperty("SourceId").GetString());
+        Assert.Equal("customized-merge-map-1", provenance.GetProperty("SourceId").GetString());
     }
 
-    /// <summary>Rejects General Merge requests without explicit mappings.</summary>
+    /// <summary>Rejects Customized Merge requests without explicit mappings.</summary>
     [Fact]
     public async Task GeneralMergePreviewRejectsMissingMapping()
     {
         CliRunResult result = await RunCliAsync([
-            "general-merge",
+            "customized-merge",
             "preview",
             "--profile",
             "NT51950",
@@ -180,7 +198,9 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("at least one --mapping", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Equal(
+            $"error: at least one --mapping <source-start+target-start+length=path> value is required for Customized Merge{Environment.NewLine}",
+            result.Error);
     }
 
     /// <summary>Rejects output paths on preview because preview must not commit firmware bytes.</summary>
@@ -191,7 +211,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string source = workspace.Write("source.bin", [0x10]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge",
+            "customized-merge",
             "preview",
             "--profile",
             "NT51950",
@@ -204,7 +224,7 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("unknown option '--output'", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("unknown option '--output'", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Reports source bounds violations before running the composition executor.</summary>
@@ -219,7 +239,7 @@ public sealed partial class GeneralMergeCliCommandTests
             "NT51950",
             GeneralTestDraftFactory.CreateMergeDraft(
                 "0x10",
-                [Mapping("general-merge-map-1", source, "0x1", "0x4", "0x3")]),
+                [Mapping("customized-merge-map-1", source, "0x1", "0x4", "0x3")]),
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
@@ -230,7 +250,7 @@ public sealed partial class GeneralMergeCliCommandTests
             issue.Code);
     }
 
-    /// <summary>Prints General Merge issues directly when no report path is requested.</summary>
+    /// <summary>Prints Customized Merge issues directly when no report path is requested.</summary>
     [Fact]
     public async Task GeneralMergePreviewPrintsIssuesWhenReportIsNotRequested()
     {
@@ -238,7 +258,7 @@ public sealed partial class GeneralMergeCliCommandTests
         string source = workspace.Write("source.bin", [0x10, 0x11]);
 
         CliRunResult result = await RunCliAsync([
-            "general-merge",
+            "customized-merge",
             "preview",
             "--profile",
             "NT51950",
@@ -249,9 +269,12 @@ public sealed partial class GeneralMergeCliCommandTests
         ]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("General Merge failed; no JSON report was written. Issues:", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("general.admission.source-out-of-bounds", result.Error, StringComparison.Ordinal), "Captured text did not match the expected check.");
-        Assert.True(GoldenDiagnostics.Contains("source [0x1, 0x4) exceeds", result.Error, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Contains("Customized Merge failed; no JSON report was written. Issues:", result.Error, StringComparison.Ordinal);
+        Assert.Contains(
+            "general.admission.source-out-of-bounds",
+            result.Error,
+            StringComparison.Ordinal);
+        Assert.Contains("source [0x1, 0x4) exceeds", result.Error, StringComparison.Ordinal);
     }
 
     /// <summary>Rejects a blank output length at the canonical Application authoring boundary.</summary>
@@ -279,16 +302,16 @@ public sealed partial class GeneralMergeCliCommandTests
             "NT51950",
             GeneralTestDraftFactory.CreateMergeDraft(
                 "0x4",
-                [Mapping("general-merge-map-1", source, "0x0", "0x0", "0x2")]),
+                [Mapping("customized-merge-map-1", source, "0x0", "0x0", "0x2")]),
             build: true,
             TestContext.Current.CancellationToken,
             output);
 
         Assert.True(result.Succeeded);
-        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11, 0x00, 0x00], await GoldenFileIo.ReadAllBytesAsync(output, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal([0x10, 0x11, 0xFF, 0xFF], await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
     }
 
-    /// <summary>Rejects overlapping General Merge targets through Application admission.</summary>
+    /// <summary>Rejects overlapping Customized Merge targets through Application admission.</summary>
     [Fact]
     public async Task GeneralMergePreviewRejectsOverlappingTargetMappings()
     {
@@ -299,8 +322,8 @@ public sealed partial class GeneralMergeCliCommandTests
             await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(BootstrapTestHost.Canonical,
             "NT51950",
             GeneralTestDraftFactory.CreateMergeDraft("0x10", [
-                Mapping("general-merge-map-1", source, "0x0", "0x4", "0x3"),
-                Mapping("general-merge-map-2", source, "0x1", "0x5", "0x2"),
+                Mapping("customized-merge-map-1", source, "0x0", "0x4", "0x3"),
+                Mapping("customized-merge-map-2", source, "0x1", "0x5", "0x2"),
             ]),
             TestContext.Current.CancellationToken);
 
@@ -315,11 +338,11 @@ public sealed partial class GeneralMergeCliCommandTests
             issue.Message,
             StringComparison.Ordinal);
         Assert.Contains(
-            "general-merge-map-1",
+            "customized-merge-map-1",
             issue.Message,
             StringComparison.Ordinal);
         Assert.Contains(
-            "general-merge-map-2",
+            "customized-merge-map-2",
             issue.Message,
             StringComparison.Ordinal);
     }
@@ -351,7 +374,7 @@ public sealed partial class GeneralMergeCliCommandTests
             (reverseIssue.Code, reverseIssue.Message, reverseIssue.OperationId, reverseIssue.Severity));
     }
 
-    /// <summary>Verifies a rejected V2 General Merge request does not disable unrelated Standard Merge or Replace workflows.</summary>
+    /// <summary>Verifies a rejected V2 Customized Merge request does not disable unrelated Standard Merge or Replace workflows.</summary>
     [Fact]
     public async Task GeneralMergeV2RejectionDoesNotDisableUnrelatedWorkflows()
     {
@@ -362,8 +385,8 @@ public sealed partial class GeneralMergeCliCommandTests
             await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(BootstrapTestHost.Canonical,
             "NT51950",
             GeneralTestDraftFactory.CreateMergeDraft("0x10", [
-                Mapping("general-merge-map-1", source, "0x0", "0x4", "0x3"),
-                Mapping("general-merge-map-2", source, "0x1", "0x5", "0x2"),
+                Mapping("customized-merge-map-1", source, "0x0", "0x4", "0x3"),
+                Mapping("customized-merge-map-2", source, "0x1", "0x5", "0x2"),
             ]),
             TestContext.Current.CancellationToken);
 
@@ -388,25 +411,25 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.True(standardMerge.Succeeded);
 
-        string baseImage = workspace.Write("replace-base.bin", new byte[0x40000]);
-        string replacementDp = workspace.Write("replace-dp.bin", new byte[2]);
+        ReplaceCliCommandTests.Nt51926SelectiveVnRegression fixture =
+            ReplaceCliCommandTests.LoadNt51926SelectiveVnRegression();
         CliRunResult replace = await CliTestHarness.RunAsync(
             [
-                "general-replace",
+                "ctrlram-replace",
                 "preview",
                 "--profile",
                 "NT51926",
                 "--ic-num",
-                "single",
+                "cascade",
                 "--base",
-                baseImage,
-                "--mapping",
-                $"0x3E020+0x2={replacementDp}",
+                CanonicalGoldenTestData.ArtifactPath(fixture.BaseArtifact),
+                "--ctrlram",
+                $"replace-ctrlram-vn={CanonicalGoldenTestData.ArtifactPath(fixture.VnArtifact)}",
             ],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, replace.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Status: Succeeded", replace.Output, StringComparison.Ordinal), GoldenDiagnostics.TextSummary(replace.Output));
+        Assert.Contains("Status: Succeeded", replace.Output, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -414,16 +437,16 @@ public sealed partial class GeneralMergeCliCommandTests
     /// admitted built-in IC; this is not direct firmware Golden evidence.
     /// </summary>
     [Theory]
-    [InlineData("NT51917", "nt51917-general-merge-logical-candidate")]
-    [InlineData("NT51919", "nt51919-general-merge-logical-candidate")]
-    [InlineData("NT51929", "nt51929-general-merge-logical-candidate")]
-    [InlineData("NT51932", "nt51932-general-merge-logical-candidate")]
-    [InlineData("NT51923", "nt51923-general-merge-logical-candidate")]
-    [InlineData("NT51926", "nt51926-general-merge-logical-candidate")]
-    [InlineData("NT51927", "nt51927-general-merge-logical-candidate")]
-    [InlineData("NT51928", "nt51928-general-merge-logical-candidate")]
-    [InlineData("NT51950", "nt51950-general-merge-logical-candidate")]
-    [InlineData("NT51951", "nt51951-general-merge-logical-candidate")]
+    [InlineData("NT51917", "nt51917-customized-merge-logical-candidate")]
+    [InlineData("NT51919", "nt51919-customized-merge-logical-candidate")]
+    [InlineData("NT51929", "nt51929-customized-merge-logical-candidate")]
+    [InlineData("NT51932", "nt51932-customized-merge-logical-candidate")]
+    [InlineData("NT51923", "nt51923-customized-merge-logical-candidate")]
+    [InlineData("NT51926", "nt51926-customized-merge-logical-candidate")]
+    [InlineData("NT51927", "nt51927-customized-merge-logical-candidate")]
+    [InlineData("NT51928", "nt51928-customized-merge-logical-candidate")]
+    [InlineData("NT51950", "nt51950-customized-merge-logical-candidate")]
+    [InlineData("NT51951", "nt51951-customized-merge-logical-candidate")]
     public async Task GeneralMergeV2DefaultRouteAppliesDeclaredSyntheticMappings(
         string icId,
         string candidateProfileId)
@@ -436,9 +459,9 @@ public sealed partial class GeneralMergeCliCommandTests
         string secondSource = workspace.Write("second.bin", [0x20, 0x21, 0x22]);
         AuthoringMappingState[] mappings =
         [
-            Mapping("general-merge-map-1", firstSource, "0x1", "0x0", "0x3"),
-            Mapping("general-merge-map-2", secondSource, "0x0", "0x6", "0x2"),
-            Mapping("general-merge-map-3", firstSource, "0x0", "0x8", "0x1"),
+            Mapping("customized-merge-map-1", firstSource, "0x1", "0x0", "0x3"),
+            Mapping("customized-merge-map-2", secondSource, "0x0", "0x6", "0x2"),
+            Mapping("customized-merge-map-3", firstSource, "0x0", "0x8", "0x1"),
         ];
         string output = workspace.PathFor("output.bin");
         CompositionRunResult result = await GeneralWorkflowTestSupport.RunGeneralMergeAsync(BootstrapTestHost.Canonical,
@@ -450,13 +473,14 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.True(result.Succeeded);
         Assert.Equal(candidateProfileId, result.ProfileId);
-        GoldenAssert.AssertEqualsGolden((byte[])[0x11, 0x12, 0x13, 0, 0, 0, 0x20, 0x21, 0x10, 0, 0, 0, 0, 0, 0, 0],
-            await GoldenFileIo.ReadAllBytesAsync(output, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(
+            [0x11, 0x12, 0x13, 0xFF, 0xFF, 0xFF, 0x20, 0x21, 0x10, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF],
+            await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
 
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         JsonElement root = report.RootElement;
         Assert.Equal(candidateProfileId, root.GetProperty("ProfileId").GetString());
-        Assert.Equal("general-merge", root.GetProperty("ExperienceId").GetString());
+        Assert.Equal("customized-merge", root.GetProperty("ExperienceId").GetString());
         Assert.Equal("Merge", root.GetProperty("CompositionKind").GetString());
         Assert.Equal(3, root.GetProperty("Operations").GetArrayLength());
     }
@@ -476,7 +500,7 @@ public sealed partial class GeneralMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
-        Assert.Equal("nt51926-general-merge-logical-candidate", result.ProfileId);
+        Assert.Equal("nt51926-customized-merge-logical-candidate", result.ProfileId);
     }
 
     /// <summary>Verifies the V2 default route rejects an unadmitted member rather than recreating a legacy profile.</summary>
@@ -491,13 +515,13 @@ public sealed partial class GeneralMergeCliCommandTests
             "NT51999",
             GeneralTestDraftFactory.CreateMergeDraft(
                 "0x10",
-                [Mapping("general-merge-map-1", source, "0x0", "0x0", "0x1")]),
+                [Mapping("customized-merge-map-1", source, "0x0", "0x0", "0x1")]),
             TestContext.Current.CancellationToken);
 
         Assert.False(prepared.Succeeded);
         Assert.Null(prepared.AcceptedSession);
         Assert.Equal(
-            "general-merge.v2-candidate.member-not-admitted",
+            "customized-merge.v2-candidate.member-not-admitted",
             Assert.Single(prepared.Issues).Code);
 
     }

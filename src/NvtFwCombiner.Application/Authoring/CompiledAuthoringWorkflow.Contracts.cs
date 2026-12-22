@@ -11,6 +11,15 @@ public interface ICompiledAuthoringWorkflowResolver
     /// <summary>Workflow identity permanently owned by this resolver.</summary>
     string WorkflowId { get; }
 
+    /// <summary>Attaches workflow-owned observations once, using this inspection's captured bytes.</summary>
+    AuthoringInputSlotStatus RetainInputObservations(
+        ResolvedCapability capability,
+        AuthoringInputSlotStatus status,
+        ReadOnlyMemory<byte>? capturedBytes)
+    {
+        return status;
+    }
+
     /// <summary>Returns the reviewed route and complete authoring membership before exact compilation.</summary>
     CompiledAuthoringWorkflowDiscovery Discover(string icId);
 
@@ -32,6 +41,18 @@ public interface ICompiledAuthoringWorkflowResolver
             "authoring.compilation.captured-prerequisite-unsupported",
             "This authoring resolver does not support captured prerequisite bytes.")]);
     }
+
+    /// <summary>Compiles the complete captured batch through the workflow's existing exact resolver.</summary>
+    CompiledAuthoringWorkflowResolution ResolveExact(
+        string icId,
+        AuthoringRevision authoringRevision,
+        ReadOnlyMemory<byte> capturedPrerequisite,
+        IReadOnlyCollection<string> selectedSlotIds,
+        IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
+    {
+        return ResolveExact(icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
+    }
+
 }
 
 /// <summary>Reviewed pre-compilation facts exposed by a compiler adapter.</summary>
@@ -41,7 +62,8 @@ public sealed record CompiledAuthoringWorkflowDiscovery(
     string? CompilationPrerequisiteSlotId,
     ReviewedDiscoveryTransition? DiscoveryTransition = null,
     IReadOnlyList<CompiledAuthoringInputBinding>? AvailableInputBindings = null,
-    ResolvedCapabilityRoute? DiscoveryRoute = null);
+    ResolvedCapabilityRoute? DiscoveryRoute = null,
+    InputSelectionPrerequisiteReason CompilationPrerequisiteReason = InputSelectionPrerequisiteReason.Unspecified);
 
 /// <summary>One exact compiler result with its original issues retained.</summary>
 public sealed record CompiledAuthoringWorkflowResolution(
@@ -94,17 +116,18 @@ public sealed record CompiledAuthoringSessionPreparation(
 
     /// <summary>True only when the exact inspected bytes are current and execution-ready.</summary>
     public bool Succeeded => SessionIssue is null &&
-        Selection.Issues.Count == 0 &&
+        !Selection.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) &&
         Inspection is not null &&
         Snapshot?.HasCurrentInputInspection == true;
 
     /// <summary>Exact compiler issues from selection or inspection, in their original order.</summary>
     public IReadOnlyList<CompositionIssue> Issues =>
-        Inspection?.Issues.Count > 0
+        Inspection?.Issues.Any(static issue => issue.Severity == CompositionIssueSeverity.Error) == true
             ? Inspection.Issues
             : Inspection is not null
                 ?
                 [
+                    .. Inspection.Issues,
                     .. Inspection.Statuses.Values
                         .Where(static status =>
                             status.BlocksBuild &&

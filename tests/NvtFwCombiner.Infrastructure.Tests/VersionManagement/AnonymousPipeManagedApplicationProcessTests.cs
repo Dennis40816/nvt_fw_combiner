@@ -1,8 +1,11 @@
 using System.IO.Pipes;
 using System.Diagnostics;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Coordination;
+using ImmutableBootstrapWaitBudget = Nvt.Core.Launcher.Transport.ImmutableBootstrapWaitBudget;
+using ManagedLauncherEntryCoordinator = Nvt.Core.Launcher.Setup.ManagedLauncherEntryCoordinator;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
@@ -11,12 +14,8 @@ namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 public sealed partial class AnonymousPipeManagedApplicationProcessTests
 {
     private const string BehaviorEnvironment = "NVT_READY_PROBE_BEHAVIOR";
-    private static readonly ImmutableBootstrapWaitBudget AdmissionBudget = new(
-        ManagedLauncherEntryCoordinator.DefaultAdmissionOperationCutoff,
-        ManagedLauncherEntryCoordinator.DefaultAdmissionDeadline);
-    private static readonly ImmutableBootstrapWaitBudget CompletionBudget = new(
-        ManagedLauncherEntryCoordinator.DefaultCompletionOperationCutoff,
-        ManagedLauncherEntryCoordinator.DefaultCompletionDeadline);
+    private static readonly ImmutableBootstrapWaitBudget StartupBudget =
+        ManagedLauncherEntryCoordinator.RemainingBudget(TimeSpan.Zero);
 
     /// <summary>An exact ready message succeeds without exposing handshake material in arguments.</summary>
     [Fact]
@@ -31,7 +30,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             "ready",
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken,
             processMarker: marker);
         await WaitForApplicationLifetimeExitAsync(
@@ -64,7 +63,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                     workspace.Root,
                     version,
                     executableLease,
-                    TimeSpan.FromSeconds(5),
+                    ManagedLauncherEntryCoordinator.StartupHangGuard,
                     TestContext.Current.CancellationToken);
             await WaitForApplicationLifetimeExitAsync(statePath, marker, result);
 
@@ -94,45 +93,9 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             version,
             "timeout",
             TimeSpan.FromSeconds(10),
-            TestContext.Current.CancellationToken,
-            expireAfterCreation: true);
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.ReadyTimeout, result.Outcome);
-    }
-
-    /// <summary>A Win32 kill failure cannot authorize Application rollback in the same invocation.</summary>
-    [Fact]
-    public async Task KillFailureReturnsUnconfirmedTermination()
-    {
-        using var workspace = TempWorkspace.Create();
-        ManagedAppVersion version = ManagedAppVersion.Parse("0.10.6");
-        PrepareProbe(workspace.Root, version);
-        string? previous = Environment.GetEnvironmentVariable(BehaviorEnvironment);
-        try
-        {
-            Environment.SetEnvironmentVariable(BehaviorEnvironment, "timeout");
-            var termination = new ManagedProcessTermination(
-                new FailingTerminationOperations(failKill: true, failWait: false));
-            using TestExecutableLaunchLease executableLease = ExecutableLease(workspace.Root, version);
-            using var expiry = new CancellationTokenSource();
-
-            ManagedProcessStartResult result = await new AnonymousPipeManagedApplicationProcess(
-                Path.Combine(workspace.Root, "state", "version-manager.v1.json"),
-                termination,
-                deadlineSignal: expiry.Token,
-                afterProcessCreation: expiry.Cancel).StartUntilReadyAsync(
-                    workspace.Root,
-                    version,
-                    executableLease,
-                    TimeSpan.FromSeconds(10),
-                    TestContext.Current.CancellationToken);
-
-            Assert.Equal(ManagedProcessStartOutcome.TerminationUnconfirmed, result.Outcome);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(BehaviorEnvironment, previous);
-        }
     }
 
     /// <summary>An aggregate whole-tree kill failure is always unconfirmed.</summary>
@@ -191,7 +154,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             "invalid",
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken,
             processMarker: marker);
         await WaitForApplicationLifetimeExitAsync(
@@ -212,7 +175,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             "invalid-utf8",
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.InvalidReadySignal, result.Outcome);
@@ -231,7 +194,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             "exit",
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken,
             processMarker: marker);
         await WaitForApplicationLifetimeExitAsync(
@@ -254,7 +217,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             "oversized",
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken,
             processMarker: marker);
         await WaitForApplicationLifetimeExitAsync(
@@ -277,7 +240,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             executableLease,
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.StartFailed, result.Outcome);
@@ -303,7 +266,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 workspace.Root,
                 version,
                 executableLease,
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.StartFailed, result.Outcome);
@@ -330,7 +293,7 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
             workspace.Root,
             version,
             executableLease,
-            TimeSpan.FromSeconds(5),
+            ManagedLauncherEntryCoordinator.StartupHangGuard,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedProcessStartOutcome.StartFailed, result.Outcome);
@@ -351,9 +314,9 @@ public sealed partial class AnonymousPipeManagedApplicationProcessTests
                 workspace.Root,
                 version,
                 "timeout",
-                TimeSpan.FromSeconds(5),
+                ManagedLauncherEntryCoordinator.StartupHangGuard,
                 cancellation.Token,
-                afterProcessCreation: cancellation.Cancel));
+                afterChildObserved: cancellation.Cancel));
     }
 
     /// <summary>The application-side inherited channel is version-bound and consumed exactly once.</summary>

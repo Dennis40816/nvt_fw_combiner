@@ -1,6 +1,6 @@
 # ADR 0004: Keep Experience and Region Access Orthogonal to Execution
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-06-25
 - Amended by: ADR 0015
 

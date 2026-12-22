@@ -1,6 +1,6 @@
 using System.Text.Json;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -14,7 +14,7 @@ public sealed partial class CtrlRamWorkflowTests
     {
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-context-preservation");
-        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926"));
+        string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         int reads = 0;
         MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
         {
@@ -245,6 +245,22 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("second.bin", viewModel.WorkflowSession.FirmwareNumberMismatchFileName);
         Assert.Equal("3 IC", viewModel.WorkflowSession.FirmwareNumberMismatchDetectedNumber);
         Assert.Equal((byte)3, viewModel.WorkflowSession.FirmwareNumberMismatchDetectedChipCount);
+        // The former modal exposes no shared projection; stale projection reuse fails these complete values.
+        ToastActions latest = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(viewModel.WorkflowSession.FirmwareMismatchNotice).Actions);
+        Assert.Equal("second.bin", latest.FileName);
+        Assert.Equal("1 IC", latest.CurrentValue);
+        Assert.Equal("3 IC", latest.DetectedValue);
+        Assert.Equal("(3 IC)", latest.DetectedContext);
+        Assert.Same(viewModel.WorkflowSession.AcceptFirmwareNumberMismatchCommand, latest.AcceptCommand);
+        Assert.Same(viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand, latest.DismissCommand);
+        await viewModel.WorkflowSession.SetSlotFileAsync("replace-base", firstPath, TestContext.Current.CancellationToken);
+        ToastActions replacement = Assert.IsType<ToastActions>(
+            Assert.IsType<ToastModel>(viewModel.WorkflowSession.FirmwareMismatchNotice).Actions);
+        Assert.Equal("first.bin", replacement.FileName);
+        Assert.Equal("2 IC", replacement.DetectedValue);
+        Assert.Equal("(2 IC)", replacement.DetectedContext);
+        await viewModel.WorkflowSession.SetSlotFileAsync("replace-base", secondPath, TestContext.Current.CancellationToken);
         viewModel.WorkflowSession.AcceptFirmwareNumberMismatchCommand.Execute(null);
         Assert.Equal("3", viewModel.WorkflowSession.SelectedNumber);
     }
@@ -295,7 +311,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal((byte)2, viewModel.WorkflowSession.FirmwareNumberMismatchDetectedChipCount);
     }
 
-    /// <summary>Cancel preserves the UI choice but Build still reaches the backend mismatch gate and publishes no output.</summary>
+    /// <summary>Cancel preserves the UI choice and the mismatch blocks Build before output confirmation.</summary>
     [Fact]
     public async Task FirmwareNumberMismatchCancelThenBuildRemainsFailClosed()
     {
@@ -313,26 +329,26 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.True(viewModel.WorkflowSession.IsFirmwareNumberMismatchModalOpen);
         Assert.Equal("3 IC", viewModel.WorkflowSession.FirmwareNumberMismatchDetectedNumber);
         string basePath = Assert.IsType<string>(viewModel.Replace.ReplaceBaseSlot.FilePath);
-        byte[] immutableBase = GoldenFileIo.ReadAllBytes(basePath);
+        byte[] immutableBase = File.ReadAllBytes(basePath);
         FirmwareSlotViewModel nf = viewModel.Replace.ReplaceSlots.Single(slot => slot.SlotId == "replace-ctrlram-nf");
         viewModel.SetSlotFile(nf.SlotId, CanonicalCtrlRamTestData.ReplacementPathFor(fixtureCase, nf.SlotId));
 
         viewModel.WorkflowSession.DismissFirmwareNumberMismatchCommand.Execute(null);
+        // Retained fail-closed guards: hiding a notice must not grant session Build authority.
+        Assert.Null(viewModel.WorkflowSession.FirmwareMismatchNotice);
+        Assert.False(viewModel.Replace.CanBuildReplace);
+        Assert.False(viewModel.Replace.BuildReplaceCommand.CanExecute(null));
         string outputPath = workspace.PathFor("must-not-exist.bin");
-        await viewModel.Replace.BuildReplaceAsync(outputPath);
+        UiRunResultViewModel before = viewModel.RunSession.LastRunResult;
+        Assert.False(await MainWindow.OpenReplaceBuildSettingsAsync(viewModel.Replace));
+        Assert.False(viewModel.OutputDelivery.IsOpen);
 
-        Assert.False(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
+        Assert.Same(before, viewModel.RunSession.LastRunResult);
         Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
         Assert.False(File.Exists(outputPath));
-        GoldenAssert.AssertEqualsGolden(immutableBase, GoldenFileIo.ReadAllBytes(basePath), "firmware image");
-        Assert.True(viewModel.Reports.IsReportModalOpen);
-        using var report = JsonDocument.Parse(viewModel.Reports.LoadedReportJson);
-        Assert.Contains(
-            report.RootElement.GetProperty("Issues").EnumerateArray(),
-            issue => issue.GetProperty("Code").GetString() == CompositionPlanningIssueCodes.UiRunFailed &&
-                issue.GetProperty("Message").GetString()!.Contains(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    StringComparison.Ordinal));
-        Assert.False(report.RootElement.GetProperty("Output").GetProperty("Committed").GetBoolean());
+        Assert.Equal(immutableBase, File.ReadAllBytes(basePath));
+        Assert.False(viewModel.BuildResult.HasLatestCommittedOutput);
+        Assert.False(viewModel.Reports.IsReportModalOpen);
+        Assert.False(viewModel.Reports.HasLoadedReport);
     }
 }

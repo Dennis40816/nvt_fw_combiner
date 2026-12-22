@@ -2,8 +2,6 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
-using System.Security.Cryptography;
-
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Application.Tests.Composition;
@@ -39,6 +37,16 @@ public sealed class CompositionExecutionBundleDeliveryTests
         Assert.Equal("automatic.bin", original.FileName);
     }
 
+    /// <summary>The run request's plain-name check preserves tabs in caller-selected overrides. V0 pins today's result; the owner decides the union in V1.</summary>
+    [Fact]
+    public void AdditionalNameOverrideRetainsEmbeddedTab()
+    {
+        CompositionAdditionalDeliveryPlan original = new("profile", "delivery", new ByteRange(0, 4), "automatic.bin");
+
+        // V0 pins current behavior; owner decides the union in V1.
+        Assert.Equal("customer\t1.bin", original.WithFileName("customer\t1.bin").FileName);
+    }
+
     /// <summary>One bundle selects only a compiled delivery retained by its exact preparation.</summary>
     [Fact]
     public void AdditionalDeliverySelectionUsesExactPreparedPlan()
@@ -51,14 +59,14 @@ public sealed class CompositionExecutionBundleDeliveryTests
 
         Assert.Same(
             prepared,
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 CompiledAdditionalDelivery.AbAFlashCodeKind));
-        Assert.Null(CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+        Assert.Null(CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
             [prepared],
             additionalDeliveryKind: null));
         _ = Assert.Throws<ArgumentException>(() =>
-            CompositionExecutionBundleDelivery.ResolveAdditionalDelivery(
+            CompositionAdditionalDeliveryPlanner.ResolveAdditionalDelivery(
                 [prepared],
                 "not-declared"));
     }
@@ -98,8 +106,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [source],
                 additional,
-                "output.bin",
-                output);
+                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true),
+                output.AsMemory(0, 2));
 
         Assert.Equal(
             ["output", "additional-delivery", "source"],
@@ -108,7 +116,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
             CompiledAdditionalDelivery.AbAFlashCodeKind,
             actual.Artifacts[1].BindingId);
         Assert.Equal(2, actual.Artifacts[1].Size);
-        GoldenAssert.AssertHashEqualsGolden(Sha256(output.AsSpan(0, 2)), actual.Artifacts[1].Sha256, "SHA-256");
+        Assert.Equal(TestSha256.Compute(output.AsSpan(0, 2)), actual.Artifacts[1].Sha256);
     }
 
     /// <summary>A receipt that relabels A-only bytes as a source fails closed.</summary>
@@ -133,8 +141,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
                 receipt,
                 [],
                 additional,
-                "output.bin",
-                output));
+                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true),
+                output.AsMemory(0, 1)));
     }
 
     private static CompositionOutputBundleArtifactReceipt Artifact(
@@ -148,12 +156,7 @@ public sealed class CompositionExecutionBundleDeliveryTests
             bindingId,
             fileName,
             bytes.Length,
-            Sha256(bytes));
-    }
-
-    private static string Sha256(ReadOnlySpan<byte> bytes)
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(bytes));
+            TestSha256.Compute(bytes));
     }
 
     /// <summary>Retained delivery bytes are snapshotted with exact path-free manifest facts.</summary>
@@ -176,8 +179,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
         Assert.Equal("dp-slot", source.Summary.SlotId);
         Assert.Equal("dp.bin", source.Summary.OriginalFileName);
         Assert.Equal(stamp.AcceptedLength, source.Summary.Size);
-        GoldenAssert.AssertHashEqualsGolden(stamp.Sha256, source.Summary.Sha256, "SHA-256");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3], source.Bytes.ToArray(), "firmware image");
+        Assert.Equal(stamp.Sha256, source.Summary.Sha256);
+        Assert.Equal([1, 2, 3], source.Bytes.ToArray());
         Assert.Equal("opaque-canonical-identity", source.AcceptedIdentity);
     }
 
@@ -191,12 +194,6 @@ public sealed class CompositionExecutionBundleDeliveryTests
         [
             new("dp", "dp-slot", "C:/input/same.bin", stamp, accepted),
             new("dp-alias", "alias-slot", "c:/INPUT/SAME.bin", stamp, accepted),
-            new(
-                "virtual",
-                "virtual-slot",
-                "nvt-memory://general-replace-patch/generated",
-                stamp,
-                accepted),
         ];
 
         IReadOnlyList<CompositionExecutionBundleSource> actual =
@@ -225,6 +222,43 @@ public sealed class CompositionExecutionBundleDeliveryTests
             CompositionOutputBundleSourcePlanner.Canonicalize(
                 candidates,
                 new CaseInsensitiveIdentityPolicy()));
+    }
+
+    /// <summary>General Merge proposals retain distinct captures and deduplicate repeated identical captures.</summary>
+    [Fact]
+    public void PlannerPreservesConflictingCaptureIdentitiesInBindingOrder()
+    {
+        byte[] first = [1, 2];
+        byte[] second = [1, 3];
+        FileStamp firstStamp = FileStamp.FromBytes(first);
+        FileStamp secondStamp = FileStamp.FromBytes(second);
+        CompositionOutputBundleSourceCandidate[] candidates =
+        [
+            new("first", "first-slot", "same.bin", firstStamp, first),
+            new("second", "second-slot", "same.bin", secondStamp, second),
+            new("second-again", "second-slot", "same.bin", secondStamp, second),
+            new("first-again", "first-slot", "same.bin", firstStamp, first),
+        ];
+
+        IReadOnlyList<CompositionExecutionBundleSource> actual = CompositionOutputBundleSourcePlanner.Canonicalize(
+            candidates, new CaseInsensitiveIdentityPolicy(), preserveConflictingCaptures: true);
+
+        Assert.Equal([("first", "first-slot", "SAME.BIN", firstStamp), ("second", "second-slot", "SAME.BIN", secondStamp)],
+            actual.Select(static source => (source.Summary.BindingId, source.Summary.SlotId, source.AcceptedIdentity, source.FileStamp)));
+        Assert.Equal(first, actual[0].Bytes.ToArray());
+        Assert.Equal(second, actual[1].Bytes.ToArray());
+    }
+
+    /// <summary>Retaining conflicts never permits a capture whose bytes disagree with its own stamp.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlannerRejectsBytesThatDoNotMatchTheirAcceptedStamp(bool preserveConflictingCaptures)
+    {
+        CompositionOutputBundleSourceCandidate candidate = new("input", "slot", "source.bin", FileStamp.FromBytes([1, 2]), [1, 3]);
+
+        _ = Assert.Throws<InvalidOperationException>(() => CompositionOutputBundleSourcePlanner.Canonicalize(
+            [candidate], new CaseInsensitiveIdentityPolicy(), preserveConflictingCaptures));
     }
 
     private sealed class CaseInsensitiveIdentityPolicy : ICompositionArtifactIdentityPolicy

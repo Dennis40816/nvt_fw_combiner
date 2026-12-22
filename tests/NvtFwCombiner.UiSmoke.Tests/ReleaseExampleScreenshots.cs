@@ -4,7 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -37,24 +38,35 @@ public sealed class ReleaseExampleScreenshots
     [InlineData("nt51950-ab-ctrlram-unsupported")]
     public Task LoadedInputsHaveClosedAndOpenDetailsEvidence(string exampleId)
     {
-        return CaptureExample(exampleId, chineseDark: false, captureWarningPopup: false);
+        return CaptureExample(exampleId, chineseDark: false, captureWarningIssue: false);
     }
 
-    /// <summary>Captures the actual NT51950 OSD input warning in both supported visual combinations.</summary>
+    /// <summary>Captures the actual NT51950 OSD warning and its central issue details in both supported visual combinations.</summary>
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public Task OsdDpWarningCardAndPopup(bool chineseDark)
+    public Task OsdDpWarningUsesCentralIssueDetails(bool chineseDark)
     {
-        return CaptureExample("nt51950-ab-osd-d03t02-20260924", chineseDark, captureWarningPopup: true);
+        return CaptureExample("nt51950-ab-osd-d03t02-20260924", chineseDark, captureWarningIssue: true);
     }
 
-    private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningPopup)
+    /// <summary>Captures the published NT51951 AB LDC field in both themes through the product window.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Nt51951AbMergeOffersOptionalLdc(bool dark)
+    {
+        return CaptureExample("nt51951-ab-ldc", dark, captureWarningIssue: false, selectLdc: true);
+    }
+
+    private static async Task CaptureExample(string exampleId, bool chineseDark, bool captureWarningIssue, bool selectLdc = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(exampleId);
+        GlyphRasterPrimer.EnsurePrimed();
         string? outputDirectory = Environment.GetEnvironmentVariable("NFC_VISUAL_OUTPUT_DIR");
-        string[] args = Arguments(exampleId);
-        UiLaunchOptions options = UiLaunchOptions.Parse(args);
+        using var inputs = TempWorkspace.Create("ab-ldc-visual-inputs");
+        string[] args = selectLdc ? Ab951VisualInputs.Arguments(inputs) : Arguments(exampleId);
+        var options = UiLaunchOptions.Parse(args);
         Assert.Empty(options.Issues);
         Assert.True(options.HasStartupInputs, $"No startup request for {exampleId}");
         using var workspace = TempWorkspace.Create("release-example-visual");
@@ -66,7 +78,7 @@ public sealed class ReleaseExampleScreenshots
             Height = exampleId.Contains("3chip", StringComparison.Ordinal) ? 2600 :
             options.CtrlRam is not null || options.AbMerge is not null ? 1600 : 1100,
         };
-        if (captureWarningPopup) { window.RequestedThemeVariant = chineseDark ? ThemeVariant.Dark : ThemeVariant.Light; }
+        window.RequestedThemeVariant = chineseDark ? ThemeVariant.Dark : ThemeVariant.Light;
         window.Show();
         try
         {
@@ -82,6 +94,7 @@ public sealed class ReleaseExampleScreenshots
                     await Task.Delay(50, wait.Token);
                 }
             }
+            await window.StartupWork.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
             Assert.Equal(ShellPreloadStageState.Succeeded, preload.Stage(ShellPreloadSession.HistoryStageId).State);
             Assert.False(preload.HasOptionalStatus);
             MainWindowViewModel shell = Assert.IsType<MainWindowViewModel>(window.DataContext);
@@ -116,6 +129,27 @@ public sealed class ReleaseExampleScreenshots
                 }
             }
             Assert.False(shell.Reports.HasLoadedReport);
+            if (selectLdc)
+            {
+                FirmwareSlotViewModel ldc = Assert.Single(shell.Merge.AbMergeSlots, static slot => slot.SlotId == "ldc-input");
+                Assert.True(ldc.IsOptional);
+                Assert.True(ldc.CanSelectFile);
+                await shell.WorkflowSession.SetSlotFileAsync(ldc.SlotId,
+                    Ab951VisualInputs.Ldc(inputs), TestContext.Current.CancellationToken);
+                Assert.True(ldc.HasFile);
+                Assert.False(ldc.BlocksBuild);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                FirmwareSlotCard card = Assert.Single(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
+                    card => ReferenceEquals(card.DataContext, ldc) && card.IsEffectivelyVisible);
+                TextBlock preview = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.Name == "MergeOutputFileName" && text.IsEffectivelyVisible);
+                Assert.Contains("L80_", preview.Text, StringComparison.Ordinal);
+                Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.IsEffectivelyVisible && text.Text == (chineseDark ? "LDC 版本" : "LDC version"));
+                Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(),
+                    text => text.IsEffectivelyVisible && text.Text == "80");
+            }
             if (exampleId.Contains("3chip", StringComparison.Ordinal))
             {
                 foreach (FirmwareSlotGroupViewModel group in shell.Replace.ReplaceSlotGroups)
@@ -127,102 +161,68 @@ public sealed class ReleaseExampleScreenshots
             {
                 slot.IsAdditionalFirmwareFactsExpanded = false;
             }
-            if (captureWarningPopup)
+            if (captureWarningIssue)
             {
                 FirmwareSlotViewModel dp = Assert.Single(selected, slot => slot.SlotId == "dp-ab-input");
                 Assert.True(dp.IsSemanticStateWarning);
-                Save("input-card");
+                await SaveAsync("input-card");
                 FirmwareSlotCard card = Assert.Single(window.GetVisualDescendants().OfType<FirmwareSlotCard>(),
                     item => ReferenceEquals(item.DataContext, dp));
                 ToggleButton badge = Assert.Single(card.GetVisualDescendants().OfType<ToggleButton>(),
                     item => item.Classes.Contains("slotStateAction"));
-                ToolTip.SetIsOpen(badge, true);
-                ToolTip tooltip = Assert.IsType<ToolTip>(ToolTip.GetTip(badge));
-                using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
-                {
-                    while (true)
-                    {
-                        Dispatcher.UIThread.RunJobs();
-                        window.UpdateLayout();
-                        tooltip.UpdateLayout();
-                        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                        Dispatcher.UIThread.RunJobs();
-                        if (ToolTip.GetIsOpen(badge) && tooltip.IsEffectivelyVisible && tooltip.Opacity == 1 &&
-                            tooltip.Bounds.Width > 0 && tooltip.Bounds.Height > 0 &&
-                            tooltip.GetVisualDescendants().OfType<IssueDetailsCard>().Any(control =>
-                                control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Bounds.Height > 0))
-                        {
-                            break;
-                        }
-                        Assert.False(wait.IsCancellationRequested,
-                            $"Input popup reveal/layout did not complete for {exampleId}: opacity={tooltip.Opacity}, bounds={tooltip.Bounds}.");
-                        await Task.Delay(50, TestContext.Current.CancellationToken);
-                    }
-                }
-                Save("input-popup");
-                ToolTip.SetIsOpen(badge, false);
+                badge.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Dispatcher.UIThread.RunJobs();
+                IssueList issues = Assert.Single(window.GetVisualDescendants().OfType<IssueList>());
+                Assert.Equal(shell.Merge.Issues.Projection.SlotKey(dp.InspectedSlotId!), issues.SelectedKey);
+                Assert.NotNull(issues.SelectedKey);
+                Assert.False(ToolTip.GetIsOpen(badge));
+                Assert.Contains(issues.GetVisualDescendants().OfType<Border>(),
+                    control => control.Classes.Contains("issueListDetails") && control.IsEffectivelyVisible);
+                await SaveAsync("input-issues");
             }
-            else { Save("details-closed"); }
+            else { await SaveAsync("details-closed"); }
             foreach (FirmwareSlotViewModel slot in selected.Where(slot => slot.HasAdditionalFirmwareFacts))
             {
                 slot.IsAdditionalFirmwareFactsExpanded = true;
             }
-            if (!captureWarningPopup) { Save("details-open"); }
+            if (!captureWarningIssue) { await SaveAsync("details-open"); }
+            if (selectLdc || exampleId == "nt51950-ab-boe-d82t80")
+            {
+                OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                    static control => control.IsEffectivelyVisible);
+                OutputLayoutPanelModel model = Assert.IsType<OutputLayoutPanelModel>(panel.Model);
+                string[] expected = selectLdc ? ["dp-ab-input", "tp-a-input", "tp-b-input", "ldc-input"]
+                    : ["dp-ab-input", "tp-a-input", "tp-b-input"];
+                Assert.Equal(expected, model.NodeRoots.Where(static node => node.SourceSlotId is not null).Select(static node => node.SourceSlotId));
+                OutputLayoutRowList tree = panel.FindControl<OutputLayoutRowList>("LayoutTree")!;
+                Assert.Empty(tree.OpenPath);
+                await SaveAsync("layout-closed");
+                tree.OpenPath = [model.Nodes[0].Id];
+                window.UpdateLayout();
+                await SaveAsync("layout-expanded");
+            }
             if (exampleId == "nt51929-ab-ctrlram-candidate")
             {
-                Control overview = Assert.Single(window.GetVisualDescendants().OfType<Control>(),
-                    control => control.Name == "CtrlRamFlashOverview" && control.IsEffectivelyVisible);
-                Assert.Single(overview.GetVisualDescendants().OfType<MemoryCoverageBar>()).ReducedMotion = true;
-                Control dp = overview.GetVisualDescendants().OfType<Control>().First(control =>
-                    control.Classes.Contains("memoryExplorerSlice") && control.DataContext is MemoryCoverageSegmentViewModel
-                    { ContentRole: Application.MemoryLayout.MemoryContentRole.Dp });
-                Assert.True(dp.Focus(NavigationMethod.Tab));
-                Dispatcher.UIThread.RunJobs();
-                window.UpdateLayout();
-                Border card = Assert.Single(window.GetVisualDescendants().OfType<Border>(), control => control.Name == "MemorySliceCard");
-                Assert.Single(card.GetVisualDescendants().OfType<Expander>()).IsExpanded = true;
-                using (var wait = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
-                {
-                    while (true)
-                    {
-                        Dispatcher.UIThread.RunJobs();
-                        window.UpdateLayout();
-                        card.UpdateLayout();
-                        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-                        Dispatcher.UIThread.RunJobs();
-                        if (card.Opacity == 1 &&
-                            card.GetVisualDescendants().OfType<TextBlock>().Any(control => control.IsEffectivelyVisible && control.Text == "a-cmi-dp-version") &&
-                            card.GetVisualDescendants().OfType<TextBlock>().Any(control => control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Text == "flash [0x401A,0x401D)"))
-                        {
-                            break;
-                        }
-                        Assert.False(wait.IsCancellationRequested,
-                            $"DP card reveal/expanded field layout did not complete for {exampleId}: opacity={card.Opacity}, bounds={card.Bounds}.");
-                        await Task.Delay(50, TestContext.Current.CancellationToken);
-                    }
-                }
-                Assert.Equal(1, card.Opacity);
-                Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), control => control.IsEffectivelyVisible && control.Text == "a-cmi-dp-version");
-                Assert.Contains(card.GetVisualDescendants().OfType<TextBlock>(), control => control.IsEffectivelyVisible && control.Bounds.Width > 0 && control.Text == "flash [0x401A,0x401D)");
-                Save("dp-card");
+                OutputLayoutPanel panel = Assert.Single(window.GetVisualDescendants().OfType<OutputLayoutPanel>(),
+                    static control => control.IsEffectivelyVisible);
+                Assert.NotEmpty(panel.Model!.Nodes);
+                await SaveAsync("dp-context");
             }
         }
         finally { await CloseAndFlushAsync(window); }
 
-        void Save(string state)
+        async Task SaveAsync(string state)
         {
             if (string.IsNullOrWhiteSpace(outputDirectory)) { return; }
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-            Dispatcher.UIThread.RunJobs();
-            _ = Directory.CreateDirectory(outputDirectory);
-            using Avalonia.Media.Imaging.Bitmap? frame = window.GetLastRenderedFrame();
-            Assert.NotNull(frame);
             string stage = Environment.GetEnvironmentVariable("NFC_VISUAL_STAGE") ?? "after";
-            string name = captureWarningPopup
+            string name = captureWarningIssue || selectLdc
                 ? $"{exampleId}-{stage}-{(chineseDark ? "dark-zh" : "light-en")}-{state}.png"
                 : $"{exampleId}-{state}.png";
+            using Bitmap frame = await window.CaptureSettledFrameAsync(name);
+            _ = Directory.CreateDirectory(outputDirectory);
             frame.SavePng(Path.Combine(outputDirectory, name));
         }
     }
@@ -300,7 +300,7 @@ public sealed class ReleaseExampleScreenshots
     {
         string file = Assert.Single(Directory.EnumerateFiles(CanonicalGoldenTestData.Root, "case.json",
             SearchOption.AllDirectories), path => Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(path))) == caseId);
-        using JsonDocument document = JsonDocument.Parse(GoldenFileIo.ReadAllText(file));
+        using var document = JsonDocument.Parse(File.ReadAllText(file));
         return document.RootElement.Clone();
     }
 }

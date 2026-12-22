@@ -51,6 +51,8 @@ public sealed class HomeWorkflowCardVerticalAlignmentDiagnosticTests
             Height = 760,
             RequestedThemeVariant = ThemeVariant.Light,
             FontFamily = uiFont,
+            // The kicker binds to $parent[Window].DataContext, as in the app window.
+            DataContext = viewModel,
             Content = page,
         };
         foreach (string stylePath in new[]
@@ -78,10 +80,7 @@ public sealed class HomeWorkflowCardVerticalAlignmentDiagnosticTests
                     .Where(static candidate =>
                         candidate.IsEffectivelyVisible && candidate.Classes.Contains("workflowCard")),
             ];
-            Assert.Equal(4, cards.Length);
-            Assert.DoesNotContain(page.GetVisualDescendants().OfType<TextBlock>(),
-                static text => text.IsEffectivelyVisible &&
-                    text.Text is "Customized Merge" or "Customized Replace");
+            Assert.Equal(5, cards.Length);
 
             foreach (Border card in cards)
             {

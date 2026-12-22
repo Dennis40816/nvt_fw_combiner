@@ -1,26 +1,14 @@
-using System.Security.Cryptography;
-using System.Text.Json;
 using NvtFwCombiner.Application.FlashMaps;
-using NvtFwCombiner.TestSupport;
+using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
-/// <summary>Cross-checks every built-in CtrlRAM V2 profile against its IC's declared FWConfig source.</summary>
+/// <summary>Cross-checks built-in IC CtrlRAM profiles against their declared FWConfig source.</summary>
 public sealed class BuiltInCtrlRamFirmwareConfigSourceModelTests
 {
-    private static readonly string[] CtrlRamBundleDirectories =
-    [
-        "nt51917-ctrlram-replace-alias-candidate",
-        "nt51923-ctrlram-replace-candidate",
-        "nt51926-ctrlram-replace-candidate",
-        "nt51927-ctrlram-replace-candidate",
-        "nt51928-ctrlram-replace-candidate",
-        "nt51929-ctrlram-replace-candidate",
-        "nt51932-ctrlram-replace-candidate",
-        "nt51950-ctrlram-replace-candidate",
-        "nt51951-ctrlram-replace-candidate",
-    ];
-
     private static readonly IReadOnlyDictionary<string, string> ExpectedCtrlRamMapTopologies =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -28,6 +16,14 @@ public sealed class BuiltInCtrlRamFirmwareConfigSourceModelTests
             ["nt51923-ctrlram-fw141-single-full-flash"] = "single",
             ["nt51923-ctrlram-fw141-cascade3-tp-work-240k"] = "cascade:2-*",
             ["nt51923-ctrlram-fw141-cascade3-full-flash"] = "cascade:2-*",
+            ["nt51925-ctrlram-fw141-single-tp-work-192k"] = "single",
+            ["nt51925-ctrlram-fw141-single-full-flash-256k"] = "single",
+            ["nt51925-ctrlram-fw141-cascade-tp-work-192k"] = "cascade:2-3",
+            ["nt51925-ctrlram-fw141-cascade-full-flash-256k"] = "cascade:2-3",
+            ["nt51925-ctrlram-fw200-single-tp-work-192k"] = "single",
+            ["nt51925-ctrlram-fw200-single-full-flash-256k"] = "single",
+            ["nt51925-ctrlram-fw200-cascade-tp-work-192k"] = "cascade:2-3",
+            ["nt51925-ctrlram-fw200-cascade-full-flash-256k"] = "cascade:2-3",
             ["nt51926-ctrlram-fw141-tp-work-240k"] = "none",
             ["nt51926-ctrlram-fw141-full-flash-256k"] = "none",
             ["nt51926-ctrlram-fw200-tp-work-240k"] = "none",
@@ -62,205 +58,117 @@ public sealed class BuiltInCtrlRamFirmwareConfigSourceModelTests
     [Fact]
     public void CtrlRamProductionMapsDoNotUseGoldenMetadataAdmission()
     {
-        var actualTopologies = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (string familyPath in EnumerateCheckedInCtrlRamFamilies())
+        Dictionary<string, string> actualTopologies = new(StringComparer.Ordinal);
+        foreach (FirmwareImageMap map in ReadCtrlRamMaps())
         {
-            using var familyDocument = JsonDocument.Parse(File.ReadAllBytes(familyPath));
-            foreach (JsonElement imageMap in familyDocument.RootElement.GetProperty("imageMaps").EnumerateArray())
-            {
-                JsonElement applicability = imageMap.GetProperty("applicability");
-                if (!applicability.GetProperty("modeIds").EnumerateArray()
-                        .Any(static mode => mode.GetString() == "ctrlram-replace"))
-                {
-                    continue;
-                }
-
-                string mapId = imageMap.GetProperty("mapId").GetString()!;
-                Assert.False(
-                    applicability.TryGetProperty("metadataPredicates", out JsonElement predicates) &&
-                    predicates.GetArrayLength() != 0,
-                    $"{mapId} must not use golden fixture metadata for production admission.");
-                Assert.True(
-                    actualTopologies.TryAdd(mapId, FormatTopology(applicability.GetProperty("topologyRequirement"))),
-                    $"Duplicate CtrlRAM map id '{mapId}'.");
-            }
+            Assert.Empty(map.Applicability.MetadataPredicates);
+            Assert.True(actualTopologies.TryAdd(map.MapId, FormatTopology(map.Applicability.TopologyRequirement)),
+                $"Duplicate CtrlRAM map id '{map.MapId}'.");
         }
-
         Assert.Equal(ExpectedCtrlRamMapTopologies, actualTopologies);
     }
 
-    /// <summary>All declared CtrlRAM profiles are formally supported without residual promotion blockers.</summary>
+    /// <summary>Existing CtrlRAM profiles stay Supported; the four NT51925 executable candidates retain their blockers.</summary>
     [Fact]
-    public void EveryCtrlRamProfileIsSupportedWithoutPromotionBlockers()
+    public void ExistingCtrlRamProfilesStaySupportedAndNt51925RemainsExecutableCandidate()
     {
-        int profileCount = 0;
-
-        foreach (string bundleDirectory in CtrlRamBundleDirectories)
+        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        IcPublishedProfile[] profiles = [.. catalog.PublishedRoutes.Where(static route => route.Traits.IsCtrlRam)
+            .SelectMany(static route => route.Profiles)
+            .Where(static profile => profile.ProfileId.Contains("-ctrlram-replace-", StringComparison.Ordinal))
+            .DistinctBy(static profile => profile.ProfileId)];
+        foreach (IcPublishedProfile profile in profiles)
         {
-            string profileRoot = RepositoryPaths.FromRepositoryRoot(
-                "profiles",
-                "built-in",
-                bundleDirectory,
-                "profiles");
-            foreach (string profilePath in Directory.EnumerateFiles(
-                         profileRoot,
-                         "*.json",
-                         SearchOption.TopDirectoryOnly))
+            if (profile.ProfileId is "nt51925-ctrlram-replace-fw141-runtime-single" or
+                "nt51925-ctrlram-replace-fw141-runtime-cascade" or
+                "nt51925-ctrlram-replace-fw200-runtime-single" or
+                "nt51925-ctrlram-replace-fw200-runtime-cascade")
             {
-                using var profileDocument = JsonDocument.Parse(File.ReadAllBytes(profilePath));
-                JsonElement profile = profileDocument.RootElement;
-                if (!StringComparer.Ordinal.Equals(
-                        profile.GetProperty("experience").GetProperty("experienceId").GetString(),
-                        "ctrlram-replace"))
-                {
-                    continue;
-                }
-
-                profileCount++;
-                JsonElement promotion = profile.GetProperty("promotion");
-                Assert.Equal("supported", promotion.GetProperty("stage").GetString());
-                Assert.Empty(promotion.GetProperty("blockers").EnumerateArray());
+                Assert.Equal("executable-candidate", profile.Promotion.Stage);
+                Assert.Equal(["golden", "human-review", "map"],
+                    profile.Promotion.Blockers.Select(static blocker => blocker.Kind).Order(StringComparer.Ordinal));
+            }
+            else
+            {
+                Assert.Equal("supported", profile.Promotion.Stage);
+                Assert.Empty(profile.Promotion.Blockers);
             }
         }
+        (IcRule rule, IcViewContract contract)[] contracts = ReadCtrlRamContracts(catalog);
+        Assert.Equal(29, contracts.Length);
+        Assert.Equal(["nt51926-ctrlram-replace-fw141-cascade"], contracts.Select(static item => item.contract.Id)
+            .Except(profiles.Select(static profile => profile.ProfileId), StringComparer.Ordinal));
+        Assert.Equal(["nt51929-ctrlram-replace-fw1x-cascade"], profiles.Select(static profile => profile.ProfileId)
+            .Except(contracts.Select(static item => item.contract.Id), StringComparer.Ordinal));
+        IcRuleBinding[] shared = [.. catalog.Ics["ic/nt51929.yaml"].Bindings.Values.Where(static binding =>
+            binding.Id.StartsWith("nt51929-ctrlram-replace-fw1x-cascade@", StringComparison.Ordinal))];
+        Assert.NotEmpty(shared);
+        Assert.All(shared, binding => Assert.Equal("nt51919-ctrlram-replace-fw1x-cascade",
+            binding.ContractId ?? catalog.Rules[binding.RuleId].DefaultContractId));
 
-        Assert.Equal(26, profileCount);
     }
 
     /// <summary>Every CtrlRAM profile requires one TP firmware-config region at the cataloged Primary start.</summary>
     [Fact]
     public void EveryCtrlRamProfileRequiresItsCatalogedFirmwareConfigSource()
     {
-        var coveredIcIds = new HashSet<string>(StringComparer.Ordinal);
-        int profileCount = 0;
-
-        foreach (string bundleDirectory in CtrlRamBundleDirectories)
+        IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
+        FirmwareImageMap[] maps = ReadCtrlRamMaps();
+        HashSet<string> coveredIcIds = new(StringComparer.Ordinal);
+        (IcRule rule, IcViewContract contract)[] contracts = ReadCtrlRamContracts(catalog);
+        foreach ((IcRule rule, IcViewContract contract) in contracts)
         {
-            string bundleRoot = RepositoryPaths.FromRepositoryRoot("profiles", "built-in", bundleDirectory);
-            foreach (string profilePath in Directory.EnumerateFiles(
-                         Path.Combine(bundleRoot, "profiles"), "*.json", SearchOption.TopDirectoryOnly))
+            Assert.Contains(contract.Inputs, static input => input.SlotId == CompositionAddressSpaceIds.ReferenceBase &&
+                input.Required && input.ArtifactClass == CompiledInputArtifactClass.ReferenceImage);
+            foreach (string icId in rule.IcRefs)
             {
-                using var profileDocument = JsonDocument.Parse(File.ReadAllBytes(profilePath));
-                JsonElement profile = profileDocument.RootElement;
-                if (!StringComparer.Ordinal.Equals(
-                        profile.GetProperty("experience").GetProperty("experienceId").GetString(),
-                        "ctrlram-replace"))
+                Assert.True(BuiltInTpFlashMapCatalog.TrySelect(icId, "1.0.0", out TpFlashMapProfile? flashMap, out _),
+                    $"{icId} has no TP flash-map profile.");
+                FirmwareImageMap[] memberMaps = [.. maps.Where(map => map.Applicability.MemberIds.Contains(icId, StringComparer.Ordinal))];
+                Assert.NotEmpty(memberMaps);
+                foreach (FirmwareImageMap map in memberMaps)
                 {
-                    continue;
+                    FirmwareRegion source = Assert.Single(map.Regions, static region => region.RegionId == "fw-config-source");
+                    Assert.Equal(flashMap!.FirmwareConfigPrimaryStart, source.Range.Start);
+                    Assert.True(source.Range.Length >= FirmwareConfigLayout.RequiredLength,
+                        $"{contract.Id}/{map.MapId} does not cover the complete FWConfig read contract.");
+                    Assert.Equal(FirmwareRegionOwner.Tp, source.Owner);
+                    Assert.Equal(FirmwareRegionKind.FirmwareConfig, source.Kind);
+                    Assert.Equal(FirmwareWriteConstraint.Forbidden, source.WriteConstraint);
                 }
-
-                profileCount++;
-                string profileId = profile.GetProperty("profileId").GetString()!;
-                string icId = profileId[..7].ToUpperInvariant();
                 _ = coveredIcIds.Add(icId);
-                Assert.True(BuiltInTpFlashMapCatalog.TryFind(icId, out TpFlashMapProfile? flashMap),
-                    $"{profileId} has no TP flash-map profile.");
-
-                JsonElement mapBinding = profile.GetProperty("mapBinding");
-                Assert.Contains(
-                    mapBinding.GetProperty("requiredRegionIds").EnumerateArray(),
-                    static regionId => regionId.GetString() == "fw-config-source");
-
-                string familyHash = mapBinding.GetProperty("familyContentHash").GetString()!;
-                string familyPath = FindFamilyPath(
-                    mapBinding.GetProperty("familyId").GetString()!,
-                    familyHash);
-                using var familyDocument = JsonDocument.Parse(File.ReadAllBytes(familyPath));
-                JsonElement family = familyDocument.RootElement;
-                Assert.Equal(mapBinding.GetProperty("familyVersion").GetString(),
-                    family.GetProperty("familyVersion").GetString());
-
-                foreach (JsonElement mapIdElement in mapBinding.GetProperty("mapIds").EnumerateArray())
-                {
-                    string mapId = mapIdElement.GetString()!;
-                    JsonElement imageMap = Assert.Single(
-                        family.GetProperty("imageMaps").EnumerateArray(),
-                        candidate => candidate.GetProperty("mapId").GetString() == mapId);
-                    AssertFirmwareConfigSource(
-                        family,
-                        imageMap,
-                        flashMap!.FirmwareConfigPrimaryStart,
-                        profileId);
-                }
             }
         }
-
-        Assert.Equal(26, profileCount);
+        Assert.Equal(29, contracts.Length);
         Assert.Equal(
-            [
-                "NT51917", "NT51919", "NT51923", "NT51926", "NT51927", "NT51928",
-                "NT51929", "NT51932", "NT51950", "NT51951",
-            ],
+            ["NT51917", "NT51919", "NT51923", "NT51925", "NT51926", "NT51927", "NT51928",
+             "NT51929", "NT51932", "NT51950", "NT51951"],
             [.. coveredIcIds.Order(StringComparer.Ordinal)]);
     }
 
-    private static void AssertFirmwareConfigSource(
-        JsonElement family,
-        JsonElement imageMap,
-        long expectedStart,
-        string profileId)
+    private static (IcRule rule, IcViewContract contract)[] ReadCtrlRamContracts(IcRuleCatalog catalog)
     {
-        string[] regionSetIds =
-        [
-            .. imageMap.GetProperty("regionSetIds").EnumerateArray().Select(static id => id.GetString()!),
-        ];
-        JsonElement[] sources =
-        [
-            .. family.GetProperty("regionSets").EnumerateArray()
-                .Where(regionSet => regionSetIds.Contains(
-                    regionSet.GetProperty("regionSetId").GetString()!,
-                    StringComparer.Ordinal))
-                .SelectMany(static regionSet => regionSet.GetProperty("regions").EnumerateArray())
-                .Where(static region => region.GetProperty("regionId").GetString() == "fw-config-source"),
-        ];
-        JsonElement source = Assert.Single(sources);
-        JsonElement range = source.GetProperty("range");
-
-        Assert.Equal(expectedStart, range.GetProperty("start").GetInt64());
-        Assert.True(
-            range.GetProperty("length").GetInt64() >= FirmwareConfigLayout.RequiredLength,
-            $"{profileId}/{imageMap.GetProperty("mapId").GetString()} does not cover the complete FWConfig read contract.");
-        Assert.Equal("tp", source.GetProperty("owner").GetString());
-        Assert.Equal("firmware-config", source.GetProperty("kind").GetString());
-        Assert.Equal("forbidden", source.GetProperty("writeConstraint").GetString());
+        return [.. catalog.Rules.Values.SelectMany(rule => rule.Contracts.Values.Select(contract => (rule, contract)))
+            .Where(static item => item.contract.Id.Contains("-ctrlram-replace-", StringComparison.Ordinal))
+            .DistinctBy(static item => item.contract.Id)];
     }
 
-    private static string FindFamilyPath(string familyId, string expectedHash)
+    private static FirmwareImageMap[] ReadCtrlRamMaps()
     {
-        string builtInRoot = RepositoryPaths.FromRepositoryRoot("profiles", "built-in");
-        string[] candidates =
-        [
-            .. Directory.EnumerateFiles(
-                builtInRoot,
-                $"{familyId}.json",
-                SearchOption.AllDirectories)
-                .Where(static path => path.Contains($"{Path.DirectorySeparatorChar}families{Path.DirectorySeparatorChar}",
-                    StringComparison.Ordinal)),
-        ];
-        return Assert.Single(candidates, path => Hash(path) == expectedHash);
+        IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(CompositionHostServices.CreateBuiltInFirmwareSource());
+        return [.. source.ReadMetadataFamilies().Require().SelectMany(static item => item.Family.ImageMaps)
+            .Where(static map => map.Applicability.ModeIds.Contains(ExperienceIds.CtrlRamReplace, StringComparer.Ordinal))];
     }
 
-    private static string Hash(string path)
+    private static string FormatTopology(TopologyRequirement topology)
     {
-        return Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
-    }
-
-    private static IEnumerable<string> EnumerateCheckedInCtrlRamFamilies()
-    {
-        string builtInRoot = RepositoryPaths.FromRepositoryRoot("profiles", "built-in");
-        return CtrlRamBundleDirectories
-            .Select(bundle => Path.Combine(builtInRoot, bundle, "families"))
-            .Where(Directory.Exists)
-            .SelectMany(static directory => Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly));
-    }
-
-    private static string FormatTopology(JsonElement topology)
-    {
-        string kind = topology.GetProperty("kind").GetString()!;
-        return kind switch
+        return topology.Kind switch
         {
-            "cascade" => $"cascade:{topology.GetProperty("minimumChipCount").GetInt32()}-{(topology.TryGetProperty("maximumChipCount", out JsonElement maximum) ? maximum.GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture) : "*")}",
-            "exact-count" => $"exact-count:{topology.GetProperty("chipCount").GetInt32()}",
-            _ => kind,
+            TopologyRequirementKind.None => "none",
+            TopologyRequirementKind.SingleChip => "single",
+            TopologyRequirementKind.Cascade => $"cascade:{topology.MinimumChipCount}-{(topology.MaximumChipCount is { } maximum ? maximum.ToString(System.Globalization.CultureInfo.InvariantCulture) : "*")}",
+            TopologyRequirementKind.ExactCount => $"exact-count:{topology.ExactChipCount}",
+            _ => topology.CanonicalId,
         };
     }
 }

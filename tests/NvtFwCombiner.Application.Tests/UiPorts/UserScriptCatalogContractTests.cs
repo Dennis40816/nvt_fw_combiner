@@ -1,0 +1,202 @@
+// Copyright (c) 2026 MSP/FW3. All rights reserved.
+
+using System.Text.Json;
+using NvtFwCombiner.Application.UserScripts;
+
+namespace NvtFwCombiner.Application.Tests.UiPorts;
+
+/// <summary>Reusable C4 contract over existing library, sequence and audit types.</summary>
+public abstract partial class UserScriptCatalogContractTests : IDisposable
+{
+    /// <summary>Owns adapter-specific setup, source paths, dependency faults and cleanup.</summary>
+    protected abstract IUserScriptCatalogContractFixture Fixture { get; }
+
+    /// <summary>Creates synthetic source files and settings storage behind the adapter under test.</summary>
+    protected IUserScriptCatalog Create(UiPortSample sample, UserScriptStoreFailure? refusal = null)
+    {
+        return Fixture.Create(sample, refusal);
+    }
+
+    /// <summary>Returns an importable source with the extension of the requested name; adapters supply a real path.</summary>
+    protected string ImportSource(string name)
+    {
+        return Fixture.ImportSource(name);
+    }
+
+    /// <summary>Releases every catalog and source owned by this test instance.</summary>
+    public void Dispose()
+    {
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases managed fixture resources for derived contract suites.</summary>
+    protected virtual void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Fixture.Dispose();
+        }
+    }
+
+    /// <summary>Normal, empty and 500-row catalogs preserve exact declared identities.</summary>
+    [Theory]
+    [InlineData(UiPortSample.Normal, 2)]
+    [InlineData(UiPortSample.Empty, 0)]
+    [InlineData(UiPortSample.LongList, 500)]
+    public async Task CatalogReturnsAllRowsWithoutGrantingApproval(UiPortSample sample, int count)
+    {
+        IUserScriptCatalog catalog = Create(sample);
+
+        UserScriptCatalogSnapshot snapshot = await ReadAsync(catalog);
+
+        Assert.Equal(count, snapshot.Entries.Length);
+        Assert.Equal(count, snapshot.Globals.Length);
+        Assert.Empty(snapshot.SkippedGlobals);
+        Assert.All(snapshot.Entries, entry => Assert.True(UserScriptIdentity.IsValidSha256(entry.Script.Sha256)));
+        Assert.All(snapshot.Entries, static entry => Assert.False(entry.Approved));
+    }
+
+    /// <summary>Import owns verified bytes and does not implicitly approve their content hash.</summary>
+    [Theory]
+    [InlineData("imported.py", UserScriptLanguage.Python)]
+    [InlineData("imported.ps1", UserScriptLanguage.PowerShell)]
+    public async Task ImportedSourceIsListedVerifiedAndUnapproved(string name, UserScriptLanguage language)
+    {
+        IUserScriptCatalog catalog = Create(UiPortSample.Empty);
+
+        UserScriptLibraryResult imported = await catalog.ImportAsync(name, ImportSource(name), CancellationToken.None);
+        UserScriptIdentity identity = Assert.IsType<UserScriptIdentity>(imported.Identity);
+        UserScriptLibraryResult read = await catalog.ReadAsync(identity, CancellationToken.None);
+        UserScriptCatalogEntry entry = Assert.Single((await ReadAsync(catalog)).Entries);
+
+        Assert.Null(imported.Failure);
+        Assert.Equal(imported.Bytes.ToArray(), read.Bytes.ToArray());
+        Assert.Equal(identity, entry.Script);
+        Assert.Equal(language, entry.Language);
+        Assert.False(entry.Approved);
+        Assert.Empty(entry.UsedByRules);
+    }
+
+    /// <summary>A source of another language is refused before anything is imported.</summary>
+    [Theory]
+    [InlineData("imported.ps1", "other.py")]
+    [InlineData("imported.py", "other.ps1")]
+    public async Task MismatchedSourceExtensionIsRefused(string name, string other)
+    {
+        IUserScriptCatalog catalog = Create(UiPortSample.Empty);
+
+        UserScriptLibraryResult imported = await catalog.ImportAsync(name, ImportSource(other), CancellationToken.None);
+
+        Assert.Equal(UserScriptStoreFailure.InvalidName, imported.Failure);
+        Assert.Empty((await ReadAsync(catalog)).Entries);
+    }
+
+    /// <summary>Members of the existing library port keep throwing on cancellation.</summary>
+    [Fact]
+    public async Task InheritedMembersThrowOnCancellation()
+    {
+        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
+        UserScriptCatalogSnapshot before = await ReadAsync(catalog);
+        UserScriptIdentity script = before.Entries[0].Script;
+        CancellationToken cancelled = new(canceled: true);
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await catalog.ImportAsync("imported.py", ImportSource("imported.py"), cancelled));
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await catalog.ReadAsync(script, cancelled));
+
+        UserScriptCatalogSnapshot after = await ReadAsync(catalog);
+        Assert.Equal(before.Revision, after.Revision);
+        Assert.Equal(before.Entries.Length, after.Entries.Length);
+        Assert.False(after.Entries[0].Approved);
+    }
+
+    /// <summary>The existing sequence returns the exact missing hash before any interpreter starts.</summary>
+    [Fact]
+    public async Task FirstRunNeedsExactHashConfirmationBeforeExecution()
+    {
+        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
+        UserScriptSequenceStep step = CreateExecutionStep(await ReadAsync(catalog));
+        NoProcessHost host = new();
+        UserScriptSequence sequence = new(host, catalog);
+        UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
+            [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest);
+
+        UserScriptSequenceResult result = await sequence.RunAsync(request, CancellationToken.None);
+
+        Assert.Equal(UserScriptSequenceCode.ApprovalRequired, result.Code);
+        Assert.Equal<string>([step.Script.Sha256], result.MissingApprovalHashes);
+        Assert.Equal(0, host.Calls);
+        Assert.Empty(result.OutputBytes.ToArray());
+    }
+
+    /// <summary>Single-run consent permits host admission without persisting approval or granting other hashes.</summary>
+    [Fact]
+    public async Task SingleRunConsentIsExactAndDoesNotPersist()
+    {
+        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
+        UserScriptSequenceStep step = CreateExecutionStep(await ReadAsync(catalog));
+        NoProcessHost host = new();
+        UserScriptSequence sequence = new(host, catalog);
+        UserScriptSequenceRequest request = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
+            [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest, allowedScriptHashes: [step.Script.Sha256]);
+
+        UserScriptSequenceResult result = await sequence.RunAsync(request, CancellationToken.None);
+
+        Assert.Equal(1, host.Calls);
+        Assert.Equal(UserScriptSequenceCode.ScriptFailed, result.Code);
+        Assert.Empty(result.MissingApprovalHashes);
+        Assert.All((await ReadAsync(catalog)).Entries, static entry => Assert.False(entry.Approved));
+        UserScriptSequenceRequest next = new(UserScriptRuleKind.User, new ReadOnlyMemory<byte>([0]),
+            [], [step], [], [], UiPortSamples.MapScriptBytesAsync, UiPortSamples.CreateScriptRequest);
+        UserScriptSequenceResult repeated = await sequence.RunAsync(next, CancellationToken.None);
+        Assert.Equal(UserScriptSequenceCode.ApprovalRequired, repeated.Code);
+        Assert.Equal<string>([step.Script.Sha256], repeated.MissingApprovalHashes);
+        Assert.Equal(1, host.Calls);
+    }
+
+    /// <summary>An obsolete global hash cannot silently skip a changed source.</summary>
+    [Fact]
+    public async Task StaleSkipIdentityCannotSkipChangedGlobal()
+    {
+        IUserScriptCatalog catalog = Create(UiPortSample.Normal);
+        UserScriptIdentity script = (await ReadAsync(catalog)).Globals[0].Script;
+
+        UserScriptCatalogResult result = await catalog.ReadCatalogAsync(
+            [new UserScriptIdentity(script.Name, UiPortSamples.OtherHash)], CancellationToken.None);
+
+        UserScriptCatalogSnapshot selected = Assert.IsType<UserScriptCatalogResult.Ready>(result).Snapshot;
+        Assert.DoesNotContain(script, selected.SkippedGlobals);
+        Assert.Equal(script, selected.Globals[0].Script);
+        Assert.Equal(new UserScriptIdentity(script.Name, UiPortSamples.OtherHash), Assert.Single(selected.SkippedGlobals));
+    }
+
+    /// <summary>Requires a complete catalog observation from the adapter under test.</summary>
+    protected static async Task<UserScriptCatalogSnapshot> ReadAsync(IUserScriptCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        return Assert.IsType<UserScriptCatalogResult.Ready>(await catalog.ReadCatalogAsync([], CancellationToken.None)).Snapshot;
+    }
+
+    private static UserScriptSequenceStep CreateExecutionStep(UserScriptCatalogSnapshot snapshot)
+    {
+        UserScriptGlobalEntry global = snapshot.Globals[0];
+        using JsonDocument parameters = JsonDocument.Parse("{}");
+        UserScriptLanguage language = snapshot.Entries.First(entry => entry.Script == global.Script).Language;
+        return new UserScriptSequenceStep(global.Script, language, parameters.RootElement);
+    }
+
+    private sealed class NoProcessHost : IUserScriptHost
+    {
+        // The test's sequence is the sole synchronous writer.
+        internal int Calls { get; private set; }
+
+        public ValueTask<UserScriptOutcome> RunUserScriptAsync(UserScriptRequest request, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return ValueTask.FromResult(UserScriptOutcome.Unusable(request.Script,
+                UserScriptFailureReason.NotConfigured, "Synthetic host cannot execute processes."));
+        }
+    }
+}

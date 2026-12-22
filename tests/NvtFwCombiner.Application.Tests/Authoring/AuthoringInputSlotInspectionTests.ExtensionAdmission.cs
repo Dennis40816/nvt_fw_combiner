@@ -3,8 +3,6 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Application.Tests.Authoring;
 
 public sealed partial class AuthoringInputSlotInspectionTests
@@ -30,7 +28,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.False(result.BlocksBuild);
         Assert.Equal(InputArtifactInspectionIssueCodes.Ready, result.InspectionIssueCode);
         Assert.Equal(FileStamp.FromBytes(source), result.FileStamp);
-        GoldenAssert.AssertEqualsGolden(source, result.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal(source, result.AcceptedBytes!.Value.ToArray());
     }
 
     /// <summary>An unaccepted extension is terminal typed Error before content gains authority.</summary>
@@ -60,7 +58,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         Assert.Equal(selectedPath, result.SelectedPathHint);
         Assert.Null(result.FileStamp);
         Assert.Null(result.Inspection);
-        Assert.True(result.AcceptedBytes is null, "Expected no accepted firmware content.");
+        Assert.Null(result.AcceptedBytes);
         Assert.Empty(result.Observation.Versions);
         Assert.Empty(result.InspectionAdvisories);
     }
@@ -85,7 +83,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         AuthoringSlotInspectionStartResult started = session.BeginSlotFileInspection(
             SourceSlot,
             "selected.txt");
-        Assert.True(started.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(started.Succeeded, started.Issue?.Message);
         AuthoringInputSlotStatus status = AuthoringInputSlotInspectionService.Inspect(
             capability,
             started.Snapshot!.AuthoringRevision,
@@ -102,7 +100,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
                 [SourceSlot] = status,
             });
 
-        Assert.True(completed.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(completed.Succeeded, completed.Issue?.Message);
         AuthoringSlotState slot = Assert.Single(completed.Snapshot!.Slots);
         Assert.Equal("selected.txt", slot.SelectedPath);
         Assert.Equal(AuthoringSlotLifecycle.Error, slot.Lifecycle);
@@ -112,7 +110,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
             slot.BlockingIssue!.IssueId);
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.InputBlocked,
-            ActiveSessionBuildBlockerResolver.Resolve(
+            CapabilityActionReadinessResolver.Resolve(
                 completed.Snapshot,
                 ExperienceIds.StandardMerge)!.Code);
     }

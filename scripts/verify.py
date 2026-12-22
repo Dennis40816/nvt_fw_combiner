@@ -30,23 +30,33 @@ from ctypes import wintypes
 from dataclasses import dataclass
 from importlib import metadata as importlib_metadata
 from pathlib import Path, PurePosixPath
-from time import monotonic
+from time import monotonic, sleep
 from unittest.loader import VALID_MODULE_NAME
+
+try:
+    from scripts.testdata_paths import resolve_testdata_root
+except ModuleNotFoundError as error:
+    if error.name != "scripts":
+        raise
+    from testdata_paths import resolve_testdata_root
+
 
 if __package__:
     from .canonical_golden_validation import validate_canonical_golden
-    from .ci import baseline_contract, check_test_shard, summary_evidence
+    from .testdata_mirror_check import FOREIGN_MIRROR_ENTRIES
+    from .ci_scope import validated_scope
+    from .nuget_paths import resolve_nuget_packages_root
     from .coverage_policy import (
-        PRODUCTION_MODULES,
         load_baseline,
         repository_relative_coverage_source,
         verify_coverage,
     )
 else:
     from canonical_golden_validation import validate_canonical_golden
-    from ci import baseline_contract, check_test_shard, summary_evidence
+    from testdata_mirror_check import FOREIGN_MIRROR_ENTRIES
+    from ci_scope import validated_scope
+    from nuget_paths import resolve_nuget_packages_root
     from coverage_policy import (
-        PRODUCTION_MODULES,
         load_baseline,
         repository_relative_coverage_source,
         verify_coverage,
@@ -76,6 +86,9 @@ DEFAULT_VERIFY_JOBS = 3
 MAXIMUM_VERIFY_JOBS = 4
 MAXIMUM_LOCAL_DOTNET_JOBS = 3
 DEFAULT_LANE_TIMEOUT_SECONDS = 900
+# Hosted runners differ a lot: the CI repository-script shards usually take 300 to 820
+# seconds, and a slow runner cut one off at 900. The workflow job must allow more.
+CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS = 1500
 LOCAL_DOTNET_COVERAGE_TIMEOUT_SECONDS = 600
 LOCAL_DOTNET_COVERAGE_LANE_TIMEOUT_SECONDS = 1200
 MINIMUM_LANE_TIMEOUT_SECONDS = 60
@@ -111,12 +124,13 @@ PYTHON_COVERAGE_OVERRIDE_ENVIRONMENT_VARIABLES = (
     "COVERAGE_RCFILE",
     "COVERAGE_PROCESS_START",
 )
-CI_DOTNET_BUILD_EVIDENCE_SCHEMA_VERSION = 4
 CI_DOTNET_EVIDENCE_SCHEMA_VERSION = 4
 # Reserve five minutes of the 30-minute job for setup, cleanup and upload.
 CI_SHARD_RETRY_BUDGET_SECONDS = 25 * 60
 CI_RETRY_REQUIRED_SECONDS = 5 * 60 + 2 * 60
 CI_RETRY_MAX_FQNS = 20
+CI_FAILURE_MESSAGE_MAX_CHARS = 1500
+CI_FAILURE_STACK_MAX_LINES = 15
 CI_HANG_SEQUENCE_MAX_BYTES = 1024 * 1024
 CI_DOTNET_ARTIFACT_ATTEMPT_SEPARATOR = "-attempt-"
 CI_FAILED_TEST_REPORT_LIMIT = 50
@@ -135,6 +149,19 @@ CI_DOTNET_PRODUCER_PLATFORM = DOTNET_PRODUCER_WINDOWS
 CI_SOURCE_SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
 CI_RUN_NUMBER_PATTERN = re.compile(r"[1-9][0-9]*")
 NUGET_VERSION_PATTERN = re.compile(r"[0-9]+(?:\.[0-9]+){2}(?:[-+][0-9A-Za-z.-]+)?")
+
+
+class _JobObjectBasicAccountingInformation(ctypes.Structure):
+    _fields_ = [
+        ("TotalUserTime", ctypes.c_longlong),
+        ("TotalKernelTime", ctypes.c_longlong),
+        ("ThisPeriodTotalUserTime", ctypes.c_longlong),
+        ("ThisPeriodTotalKernelTime", ctypes.c_longlong),
+        ("TotalPageFaultCount", wintypes.DWORD),
+        ("TotalProcesses", wintypes.DWORD),
+        ("ActiveProcesses", wintypes.DWORD),
+        ("TotalTerminatedProcesses", wintypes.DWORD),
+    ]
 
 
 class _JobObjectBasicLimitInformation(ctypes.Structure):
@@ -231,6 +258,7 @@ class _JobObjectExtendedLimitInformation(ctypes.Structure):
 class WindowsKillOnCloseJob:
     """Own a Windows process tree after its root process exits."""
 
+    JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION = 1
     JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
 
@@ -285,6 +313,14 @@ class WindowsKillOnCloseJob:
         kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
         kernel32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
         kernel32.TerminateJobObject.restype = wintypes.BOOL
+        kernel32.QueryInformationJobObject.argtypes = [
+            wintypes.HANDLE,
+            ctypes.c_int,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        kernel32.QueryInformationJobObject.restype = wintypes.BOOL
         kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
         kernel32.CloseHandle.restype = wintypes.BOOL
         return kernel32
@@ -293,18 +329,46 @@ class WindowsKillOnCloseJob:
         with self._lock:
             if self._handle is None:
                 return
-            kernel32 = self._kernel32()
-            if not kernel32.TerminateJobObject(wintypes.HANDLE(self._handle), 1):
+            self._terminate_and_wait(self._kernel32())
+
+    def _terminate_and_wait(self, kernel32) -> None:
+        handle = wintypes.HANDLE(self._handle)
+        if not kernel32.TerminateJobObject(handle, 1):
+            raise ctypes.WinError(ctypes.get_last_error())
+        deadline = monotonic() + PROCESS_TERMINATION_TIMEOUT_SECONDS
+        information = _JobObjectBasicAccountingInformation()
+        while True:
+            if not kernel32.QueryInformationJobObject(
+                handle,
+                self.JOB_OBJECT_BASIC_ACCOUNTING_INFORMATION,
+                ctypes.byref(information),
+                ctypes.sizeof(information),
+                None,
+            ):
                 raise ctypes.WinError(ctypes.get_last_error())
+            if information.ActiveProcesses == 0:
+                return
+            remaining = deadline - monotonic()
+            if remaining <= 0:
+                raise RuntimeError(
+                    "Windows verification process-tree termination was not confirmed: "
+                    f"Job Object still has {information.ActiveProcesses} active process(es)"
+                )
+            sleep(min(0.01, remaining))
 
     def close(self) -> None:
         with self._lock:
             if self._handle is None:
                 return
             kernel32 = self._kernel32()
-            if not kernel32.CloseHandle(wintypes.HANDLE(self._handle)):
-                raise ctypes.WinError(ctypes.get_last_error())
-            self._handle = None
+            try:
+                # Closing the last handle only requests asynchronous termination.
+                # Retain it until descendants release their output handles/CWD.
+                self._terminate_and_wait(kernel32)
+            finally:
+                if not kernel32.CloseHandle(wintypes.HANDLE(self._handle)):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                self._handle = None
 
 
 @dataclass(frozen=True)
@@ -410,8 +474,17 @@ class CiDotnetProject:
 
 
 @dataclass(frozen=True)
+class TrxTestFailure:
+    """One resolved failed TRX result's error text, without captured test output."""
+
+    identity: str
+    message: str
+    stack_trace: str
+
+
+@dataclass(frozen=True)
 class CiFailedProjectEvidence:
-    """A failed CI project's runner-local diagnostics and what its report names.
+    """A failed CI project's uploadable diagnostics and what its report names.
 
     ``omissions`` are fixed public reasons; ``diagnostics`` hold the raw
     exception text and go only to the shard's own ``shard.log``.
@@ -560,6 +633,162 @@ CI_DOTNET_SHARDS: dict[str, tuple[CiDotnetProject, ...]] = {
         ),
     ),
 }
+CI_BOOTSTRAP_COMPARISON = (
+    "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleRouteComparisonTests"
+)
+# Exact nested types; the trailing dot excludes similarly named future types.
+CI_BOOTSTRAP_PARTS: dict[str, tuple[str, ...]] = {
+    **{
+        f"bootstrap-group{index:02}": (
+            f"{CI_BOOTSTRAP_COMPARISON}+Group{index:02}.",
+            *((f"{CI_BOOTSTRAP_COMPARISON}.",) if index == 6 else ()),
+        )
+        for index in range(1, 9)
+    },
+    # The native-count theory ran V2 comparisons that item 53 deletes, so the
+    # EdgeCounts types hold no tests. These parts take only the moved classes below.
+    **{f"bootstrap-edgecounts{index:02}": () for index in range(1, 7)},
+}
+# Merge measured comparison pairs; three released slots admit two extra UI
+# parts and the slow non-comparison catalog/CLI group without adding a job.
+for merged, originals in (
+    ("bootstrap-group03-08", ("bootstrap-group03", "bootstrap-group08")),
+    ("bootstrap-group04-ec04", ("bootstrap-group04", "bootstrap-edgecounts04")),
+    ("bootstrap-ec02-05", ("bootstrap-edgecounts02", "bootstrap-edgecounts05")),
+):
+    CI_BOOTSTRAP_PARTS[merged] = tuple(
+        term for original in originals for term in CI_BOOTSTRAP_PARTS.pop(original)
+    )
+CI_BOOTSTRAP_PARTS["bootstrap-catalog-cli"] = tuple(
+    f"NvtFwCombiner.Bootstrap.Tests.{type_name}."
+    for type_name in (
+        "IcFiles.IcRuleToolCommandComparisonTests",
+        "AbMergeFormatRuntimeTests",
+        "ReplaceCliCommandTests",
+        "SavedRuleCliCommandTests",
+        "AbMergeCliCommandTests",
+        "BundleCliCommandTests",
+        "StandardMergeCliCommandTests",
+        "CliReportReceiptTests",
+    )
+)
+# Move the four heaviest remainder classes into the four lightest measured
+# parts (ADR 0079 amendment 2026-12-10); the remainder keeps every other type.
+for part, type_name in (
+    ("bootstrap-group05", "FirmwareInspectionSnapshotTests"),
+    ("bootstrap-edgecounts06", "AcceptedSessionFileIdentityTests"),
+    ("bootstrap-edgecounts01", "HeadlessInputSlotInspectionContractTests"),
+    ("bootstrap-edgecounts03", "IcFiles.IcRuleGoldenExecutionTests"),
+    ("bootstrap-ec02-05", "Nt51950Nt51951DiffDlmMaskCascade2GoldenTests"),
+):
+    CI_BOOTSTRAP_PARTS[part] += (f"NvtFwCombiner.Bootstrap.Tests.{type_name}.",)
+BOOTSTRAP_TEST_PROJECT = "NvtFwCombiner.Bootstrap.Tests"
+# The pre-push gate runs the Bootstrap tests that pin inventories and exact
+# counts. Pull request #913 went red twice in CI on such counts.
+PRE_PUSH_QUICK_TERMS = (
+    "Inventory",
+    "HasExact",
+    "Exactly",
+    "IcMetadataConsumerInspectionTests",
+    "IcMetadataProjectionComparisonTests",
+)
+PRE_PUSH_QUICK_FILTER = "|".join(
+    f"FullyQualifiedName~{term}" for term in PRE_PUSH_QUICK_TERMS
+)
+
+
+def ci_bootstrap_filter(shard: str) -> str | None:
+    """Project the existing CI shard inventory onto one Bootstrap test filter."""
+
+    if shard == "bootstrap":
+        # The remainder excludes the comparison prefix and every named non-comparison type.
+        return "&".join(
+            f"FullyQualifiedName!~{term}"
+            for term in dict.fromkeys((
+                CI_BOOTSTRAP_COMPARISON,
+                *(
+                    term
+                    for terms in CI_BOOTSTRAP_PARTS.values()
+                    for term in terms
+                    if not term.startswith(CI_BOOTSTRAP_COMPARISON)
+                ),
+            ))
+        )
+    if shard in CI_BOOTSTRAP_PARTS:
+        return "|".join(f"FullyQualifiedName~{term}" for term in CI_BOOTSTRAP_PARTS[shard])
+    return None
+
+
+def ci_bootstrap_partition(discovered: Counter[str]) -> dict[str, Counter[str]]:
+    """Assign every Bootstrap identity once, rejecting unlisted comparison classes.
+
+    Every declared term must select a discovered test; otherwise a renamed or
+    mistyped type would run unnoticed in the remainder.
+    """
+
+    parts: dict[str, Counter[str]] = {name: Counter() for name in ("bootstrap", *CI_BOOTSTRAP_PARTS)}
+    unmatched = {(name, term) for name, terms in CI_BOOTSTRAP_PARTS.items() for term in terms}
+    for identity, count in discovered.items():
+        selecting = [
+            (name, term)
+            for name, terms in CI_BOOTSTRAP_PARTS.items()
+            for term in terms
+            if term.lower() in identity.lower()
+        ]
+        unmatched.difference_update(selecting)
+        owners = list(dict.fromkeys(name for name, _term in selecting))
+        if not owners and CI_BOOTSTRAP_COMPARISON.lower() not in identity.lower():
+            owners = ["bootstrap"]
+        if len(owners) != 1:
+            raise RuntimeError(f"Bootstrap identity must select exactly one CI shard: {identity!r}: {owners}")
+        parts[owners[0]][identity] += count
+    stale = [
+        f"{name}: {term}"
+        for name, terms in CI_BOOTSTRAP_PARTS.items()
+        for term in terms
+        if (name, term) in unmatched
+    ]
+    if stale:
+        raise RuntimeError(
+            "Bootstrap CI declared terms select no discovered test: " + ", ".join(stale)
+        )
+    if any(not selected for selected in parts.values()):
+        raise RuntimeError("Bootstrap CI partition selects zero tests")
+    return parts
+
+
+def require_ci_bootstrap_discovery(
+    shard: str, discovery: Path, unfiltered: Path, fully_qualified: Path,
+) -> Counter[str]:
+    """Bind real filter identities to the complete listing and admit this part."""
+
+    complete = parse_vstest_discovery(unfiltered)
+    names = parse_vstest_fully_qualified_listing(fully_qualified)
+    require_partition_binding(set(complete), names, description="Bootstrap CI")
+    selected = ci_bootstrap_partition(complete)[shard]
+    if parse_vstest_discovery(discovery) != selected:
+        raise RuntimeError(f"{shard} discovery differs from its declared Bootstrap partition")
+    return complete
+
+
+def ci_partition_approved_skips(
+    project: CiDotnetProject,
+    complete: Counter[str],
+    selected: Counter[str],
+    producer_platform: str = CI_DOTNET_PRODUCER_PLATFORM,
+) -> Counter[str]:
+    """Require every approved skip in the complete discovery, then keep this part's."""
+
+    approved = approved_platform_skip_identities(project, producer_platform)
+    missing = approved - complete
+    if missing:
+        raise RuntimeError(
+            f"{project.name} approved skipped tests are missing from the complete "
+            f"discovery: {sorted(missing)}"
+        )
+    return approved & selected
+
+
 INFRASTRUCTURE_TEST_PROJECT = "NvtFwCombiner.Infrastructure.Tests"
 INFRASTRUCTURE_VSTEST_SETTINGS = (
     "xUnit.ParallelizeTestCollections=false",
@@ -577,77 +806,154 @@ LOCAL_PARTITION_OVERRIDE_ENVIRONMENT_VARIABLES = (
 )
 DOTNET_PARTITION_EVIDENCE_SCHEMA_VERSION = 1
 VSTEST_IDENTIFIER_SEGMENT = r"[A-Za-z_][A-Za-z0-9_]*"
-# Board decision 128: the measured k=3 lists (experiment E2, balanced by class
-# time). The last part is the complement and receives every new type.
+# Board decision 128 declares k=3; the 2026-12-05 ADR 0079 amendment balances
+# these same lists using Release/Coverlet TRX. New types enter the complement.
+# On 2026-12-19 four whole types moved out of part 3 (the complement) after a
+# local Release TRX showed part 3 at 45% of the UiSmoke test time.
 UISMOKE_PARTITION_PART_1 = (
+    "AbCtrlRamVisualTests",
     "AbDummyDpControlTests",
-    "BinInspectorViewportAdapterTests",
-    "CtrlRamMemoryDisplayFailureTests",
+    "CtrlRamExternalGoldenTests",
     "CtrlRamMemoryLayoutTests",
+    "CustomizedMergeMappingTests",
+    "DesktopCaptureProcessTests",
+    "FirmwareBrowseProcessSmokeTests",
+    "FirmwareInspectionSlotTests",
+    "FirstWorkflowActivationTests",
     "ForegroundLoadingStateTests",
     "GeneralWorkflowTests",
     "HexEditorLoadOrderingTests",
-    "IssueCardProjectionTests",
+    "HexViewportVisibleCellTests",
     "MemoryCoverageBarProjectionTests",
     "MemoryCoverageContentGroupingTests",
+    "MemoryCoverageDpFieldTests",
+    "MemoryPostprocessingTextTests",
     "NavigationCheckedStateTests",
-    "OutputConfirmationLabelTests",
-    "OutputConfirmationTests",
-    "OutputConfirmationWarningTests",
     "ReportHistoryPersistenceTests",
     "ReportInputFeedbackTests",
     "ReportProjectionConcurrencyTests",
     "ReportRawCopyTests",
     "ReportReviewHistoryTests",
-    "RepositoryPathsTests",
     "RunAndHexEditorTests",
+    "ScriptSettingsTests",
+    "ShellNavigationSystemTests",
     "ShellScreenInventoryTests",
     "SpaciousPanelTests",
     "ToolchainSettingsTests",
+    "VendorOptionsDialogTests",
     "WorkflowInspectionLifecycleTests",
 )
 UISMOKE_PARTITION_PART_2 = (
-    "AbCtrlRamVisualTests",
     "AbDpMetadataTests",
     "AbMemoryLayoutControlTests",
-    "AbMergeLaunchTests",
-    "AvaloniaApplicationResourceTests",
+    "BuildCompletionToastTests",
     "BuildOutcomeTests",
     "CtrlRamDpVersionTests",
+    "CtrlRamIssueTests",
     "CtrlRamLaunchTests",
-    "FirmwareDropProcessSmokeTests",
-    "FirmwareInspectionSlotTests",
+    "CtrlRamWorkflowTests",
+    "FirmwareMismatchNoticeTests",
+    "HexEditorBorderRoleTests",
     "HomeWorkflowCardVerticalAlignmentDiagnosticTests",
     "LocalStateIsolationTests",
     "LocalStateSaveNoticeTests",
-    "MemoryCoverageBarGeometryTests",
     "MemoryCoverageExplorerTests",
     "MemoryCoverageLegendTests",
     "MemoryInitializationTextTests",
-    "MemoryPostprocessingTextTests",
+    "MergeIssueHostTests",
+    "MergeIssueProjectionTests",
+    "MergeOutputLayoutRenderTests",
     "MergeWorkflowTests",
+    "MergeWorkspaceLayoutTests",
+    "MergeWorkspaceNarrowTests",
     "ModeSelectorBindingTests",
     "NavigationClearModalAccessibilityTests",
     "NavigationFocusIndicatorTests",
+    "Nt51925AdmissionSettingsTests",
+    "OutputConfirmationTests",
     "OutputDeliveryReferenceTests",
+    "OutputLayoutPanelGeometryTests",
+    "OutputLayoutPanelRenderTests",
     "ReleaseExampleScreenshots",
+    "ReplaceOutputLayoutRenderTests",
     "ReplaceSurfaceCompatibilityTests",
     "ReportChangesLayoutTests",
     "ReportHexDiffViewportAdapterTests",
+    "ReportImportOutcomeControlTests",
     "ReportWindowedListViewModelTests",
+    "RepositoryPathsTests",
     "RunReportsListTests",
     "StandardMemoryLayoutControlTests",
-    "StandardMergeLaunchTests",
     "SupportMatrixInteractionTests",
     "VersionManagementSettingsTests",
 )
-# Consumed by the local collector only; CI producers stay unfiltered until G2.
+# One declaration for the local collector and hosted CI producers.
 DOTNET_TEST_PARTITIONS: dict[str, DotnetTestPartition] = {
     UISMOKE_TEST_PROJECT: DotnetTestPartition(
         UISMOKE_TEST_PROJECT,
         (UISMOKE_PARTITION_PART_1, UISMOKE_PARTITION_PART_2),
     ),
 }
+
+CI_UI_PARTS: dict[str, DotnetPartitionPart] = {
+    f"ui-part{index}": DotnetPartitionPart(DOTNET_TEST_PARTITIONS[UISMOKE_TEST_PROJECT], index)
+    for index in range(1, DOTNET_TEST_PARTITIONS[UISMOKE_TEST_PROJECT].part_count + 1)
+}
+CI_DOTNET_SHARDS = {
+    "bootstrap": CI_DOTNET_SHARDS["bootstrap"],
+    **{name: CI_DOTNET_SHARDS["bootstrap"] for name in CI_BOOTSTRAP_PARTS},
+    **{name: CI_DOTNET_SHARDS["ui"] for name in CI_UI_PARTS},
+    "core": CI_DOTNET_SHARDS["core"],
+}
+
+
+def ci_dotnet_filter(shard: str) -> str | None:
+    """Use the declared owner of each hosted partition's filter."""
+
+    return (
+        dotnet_partition_filter(CI_UI_PARTS[shard])
+        if shard in CI_UI_PARTS else ci_bootstrap_filter(shard)
+    )
+
+
+def discover_ci_ui_partition(
+    dotnet: str, test_assembly: Path, project: CiDotnetProject, shard: str,
+    results_directory: Path, environment: dict[str, str], log_path: Path,
+) -> tuple[Counter[str], tuple[Path, ...]]:
+    """Admit every real filtered listing with the local exact checker before tests.
+
+    Other parts' admission listings stay local; each producer uploads its own
+    listing pair, and the finalizer repeats the proof across those producers.
+    """
+
+    unfiltered = VstestDiscoveryListing(
+        results_directory / "unfiltered-tests.txt", results_directory / "unfiltered-fqn.txt",
+    )
+    listings: dict[int, VstestDiscoveryListing] = {}
+    for name, part in CI_UI_PARTS.items():
+        directory = results_directory if name == shard else results_directory / "admission" / name
+        directory.mkdir(parents=True, exist_ok=True)
+        listing = VstestDiscoveryListing(
+            directory / "discovered-tests.txt", directory / "discovered-fqn.txt",
+        )
+        expression = dotnet_partition_filter(part)
+        if name != shard:
+            run(
+                dotnet_vstest_discovery_command(dotnet, test_assembly, test_case_filter=expression),
+                environment=environment, log_path=require_fresh_listing_path(listing.display),
+            )
+        run(
+            dotnet_vstest_fully_qualified_discovery_command(
+                dotnet, test_assembly, require_fresh_listing_path(listing.fully_qualified),
+                test_case_filter=expression,
+            ),
+            environment=environment, log_path=log_path,
+        )
+        listings[part.index] = listing
+    inventory = require_exact_partition(
+        DOTNET_TEST_PARTITIONS[project.name], unfiltered, listings, project=project,
+    )
+    return inventory.discovered, (listings[CI_UI_PARTS[shard].index].fully_qualified,)
 
 
 def remaining_timeout(timeout_seconds: float | None = None) -> float | None:
@@ -993,98 +1299,6 @@ def command_timing_line(started_at: float) -> str:
     return f"Command timing: {monotonic() - started_at:.1f}s"
 
 
-def ci_scrub_test_output_enabled() -> bool:
-    """Scrub on GitHub Actions, where the log is public; a local run opts in."""
-    return (
-        os.environ.get("NFC_CI_SCRUB_TEST_OUTPUT") == "1"
-        or os.environ.get("GITHUB_ACTIONS") == "true"
-    )
-
-
-def _load_trx_reader():
-    if __package__:
-        from .ci import read_trx
-    else:
-        from ci import read_trx
-    return read_trx
-
-
-def run_scrubbed_test(
-    command: list[str],
-    *,
-    cwd: Path,
-    environment: dict[str, str] | None,
-    log_path: Path | None,
-    mirror_log_path: Path | None,
-    timeout_seconds: float | None,
-    graceful_termination_seconds: float,
-) -> None:
-    """Keep test output out of console and retained logs; reuse owned process custody.
-
-    The failure is recorded inside the handlers and raised after them, so the new exception
-    carries no `__context__` with the original command line.
-    """
-    token = Path(command[0]).name
-    exit_code: int | None = None
-    timeout: float | None = None
-    timed_out = False
-    unexpected = False
-    capture_left = False
-    try:
-        with tempfile.TemporaryDirectory(prefix="nfc-scrub-test-", ignore_cleanup_errors=True) as temporary:
-            try:
-                _run_to_logs(
-                    command, log_paths=(Path(temporary) / "output.log",), cwd=cwd, environment=environment,
-                    echo=False, timeout_seconds=timeout_seconds,
-                    graceful_termination_seconds=graceful_termination_seconds,
-                )
-            except subprocess.CalledProcessError as error:
-                exit_code = error.returncode
-            except subprocess.TimeoutExpired as error:
-                timed_out, timeout = True, error.timeout
-            except Exception:
-                # OSError and RuntimeError text can carry the command line. A termination request is a
-                # KeyboardInterrupt and passes through.
-                unexpected = True
-        capture_left = Path(temporary).exists()
-    finally:
-        # Evidence still expects attempt.log. Retain a fixed placeholder, never child output.
-        for path in dict.fromkeys(p for p in (log_path, mirror_log_path) if p is not None):
-            try:
-                path.parent.mkdir(parents=True, exist_ok=True)
-                with path.open("a", encoding="utf-8") as log:
-                    log.write("Test output scrubbed.\n")
-            except OSError:
-                print("Test output placeholder could not be written.", flush=True)
-    if capture_left:
-        print("Scrubbed test capture could not be removed.", flush=True)
-    if unexpected:
-        raise RuntimeError("Scrubbed test command failed.") from None
-    if timed_out:
-        # Preserve the shard's fatal-timeout branch without exposing arguments/output.
-        raise subprocess.TimeoutExpired([token], timeout) from None
-    if exit_code is not None:
-        print(f"{token} exit {exit_code}", flush=True)
-        result_argument = next(
-            (arg.split(":", 1)[1] for arg in command if arg.startswith("--ResultsDirectory:")), None
-        )
-        try:
-            reader = _load_trx_reader()
-            if result_argument is None:
-                raise ValueError("TRX results missing or invalid.")
-            directory = Path(result_argument)
-            counts = reader.read_trx_results(directory if directory.is_absolute() else cwd / directory)
-        except Exception:  # a reader failure must not replace the test failure
-            print("TRX results missing or invalid.", flush=True)
-        else:
-            print(" ".join(f"{name.lower()} {counts[name]}" for name in
-                           ("Total", "Passed", "Failed", "Skipped", "NotExecuted")), flush=True)
-            for name in counts["FailedTests"]:
-                print(name, flush=True)
-        # CalledProcessError's default string contains the full command/filter.
-        raise subprocess.CalledProcessError(exit_code, [token]) from None
-
-
 def run(
     command: list[str],
     *,
@@ -1095,15 +1309,6 @@ def run(
     timeout_seconds: float | None = None,
     graceful_termination_seconds: float = 0,
 ) -> None:
-    # Every VSTest run except a discovery listing is scrubbed, so an unexpected command shape fails closed.
-    if (ci_scrub_test_output_enabled() and len(command) > 1 and command[1] == "vstest"
-            and not any(arg.lower().lstrip("-/").startswith("list") for arg in command[2:])):
-        run_scrubbed_test(
-            command, cwd=cwd, environment=environment, log_path=log_path,
-            mirror_log_path=mirror_log_path, timeout_seconds=timeout_seconds,
-            graceful_termination_seconds=graceful_termination_seconds,
-        )
-        return
     if log_path is None:
         command_started_at = monotonic()
         print(f"\n> {' '.join(command)}", flush=True)
@@ -1267,6 +1472,7 @@ def verify_structure_sync(log_path: Path | None = None) -> None:
 
 
 def verify_structure_postchecks(log_path: Path | None = None) -> None:
+    run([sys.executable, "eng/ic-tree/build_receipt.py", "--root", "profiles/ic-files", "--check"], log_path=log_path)
     verify_confidential_reference_paths()
     verify_confidential_reference_manifest()
     run([sys.executable, "scripts/validate_repository.py"], log_path=log_path)
@@ -1283,8 +1489,6 @@ CONFIDENTIAL_REFERENCE_PATTERNS = (
     "**/Combiner.c",
     "**/ap_fwconfig.c",
     "refcode/flashmap/**",
-    # CI assembles held references here; they are never tracked in the public tree.
-    "docs/references/ci-held/**",
 )
 
 
@@ -1327,7 +1531,6 @@ def verify_confidential_reference_paths() -> None:
             "confidential reference files must be held privately: "
             + ", ".join(blocked)
         )
-
 
 
 def verify_confidential_reference_manifest() -> None:
@@ -1385,12 +1588,20 @@ def verify_repository_scripts(
     )
     if not paths:
         raise RuntimeError(f"no repository-script tests match: {pattern}")
+    # This shard runs the SDK catalog builds. Test names show which one a timeout hit.
+    build_pattern = dict(REPOSITORY_SCRIPT_TEST_SHARDS).get("repository-scripts-r")
+    verbosity = ["-v"] if build_pattern is not None and all(
+        fnmatch(path.name, build_pattern) for path in paths
+    ) else []
     with tempfile.TemporaryDirectory(prefix="nfc-script-pytest-") as temporary:
         run(
             [
                 sys.executable,
                 "-m",
                 "pytest",
+                *verbosity,
+                # The 25 slowest tests of each shard go to the CI log, so shard balance uses measured seconds.
+                "--durations=25",
                 "-p",
                 "no:cacheprovider",
                 f"--confcutdir={REPOSITORY_SCRIPT_TESTS}",
@@ -2984,8 +3195,7 @@ def solution_package_lock_paths(
             relative.is_absolute()
             or relative.as_posix() != relative_text
             or not relative.parts
-            or (relative.parts[0] not in {"src", "tests"} and relative_text !=
-                "eng/prebuilt-profile-catalog/NvtFwCombiner.PrebuiltProfileCatalogGenerator.csproj")
+            or relative.parts[0] not in {"src", "tests"}
             or any(part in {"", ".", ".."} for part in relative_text.split("/"))
             or relative.suffix.casefold() != ".csproj"
         ):
@@ -3006,9 +3216,9 @@ def solution_package_lock_paths(
         if lock in paths:
             raise RuntimeError(f"duplicate solution package lock: {lock}")
         paths.append(lock)
-    if len(projects) != 27 or len(paths) != 27:
+    if len(projects) != 26 or len(paths) != 26:
         raise RuntimeError(
-            "solution package-lock inventory must contain exactly 27 projects and locks"
+            "solution package-lock inventory must contain exactly 26 projects and locks"
         )
     return tuple(paths)
 
@@ -3040,11 +3250,9 @@ def run_locked_solution_restore(
 def flatten_ci_dotnet_projects() -> tuple[CiDotnetProject, ...]:
     """Return the one closed local/CI project-and-counter inventory."""
 
-    projects = tuple(
-        project
-        for shard_projects in CI_DOTNET_SHARDS.values()
-        for project in shard_projects
-    )
+    projects = tuple(dict.fromkeys(
+        project for shard_projects in CI_DOTNET_SHARDS.values() for project in shard_projects
+    ))
     paths = tuple(project.relative_path for project in projects)
     names = tuple(project.name for project in projects)
     if (
@@ -3080,9 +3288,9 @@ def resolve_coverlet_adapter_path(
     if report_format != "json,cobertura":
         raise RuntimeError(f"unsupported .NET coverage format: {report_format}")
 
+    packages_root = resolve_nuget_packages_root(repository_root)
     adapter = (
-        repository_root
-        / ".packages"
+        packages_root
         / "coverlet.collector"
         / version
         / "build"
@@ -3090,7 +3298,7 @@ def resolve_coverlet_adapter_path(
     )
     hashes = regular_tree_hashes(
         adapter,
-        boundary=repository_root,
+        boundary=packages_root,
         description="Coverlet adapter",
     )
     for required in ("coverlet.collector.dll", "coverlet.collector.deps.json"):
@@ -3228,28 +3436,45 @@ WINDOWS_PROCESSOR_BOOTSTRAP_SKIPS = (
 
 
 # Owner 2026-10-08 09:00 (A2): 「1. 核准略過，報告看得到 (Recommended)」. These tests read private
-# reference bytes. Without a reference source (NVT_PRIVATE_ASSETS or the held directory below) they
-# skip on every producer and stay listed as skipped; with one they must run.
+# reference bytes. Without NVT_PRIVATE_ASSETS they skip on every producer and stay listed as skipped;
+# with it they must run.
 PRIVATE_REFERENCE_BOOTSTRAP_SKIPS = (
     "NvtFwCombiner.Bootstrap.Tests.ConfidentialReferenceTestDataTests.PrivateHeldCanonicalProvenanceMatchesPinnedBytes",
     "NvtFwCombiner.Bootstrap.Tests.Nt51932CtrlRamFw200EvidenceTests.PrivatePostbuildReferenceRetainsCommandOrder",
 )
 PRIVATE_ASSETS_ENVIRONMENT_VARIABLE = "NVT_PRIVATE_ASSETS"
-# CI assembles these held references from the private test-data repository (pinned by the Golden tree
-# hash). When the directory exists the tests run, so no skip is approved.
-HELD_REFERENCE_DIRECTORY = "docs/references/ci-held"
 
 
 def private_reference_skip_identities(project: CiDotnetProject) -> tuple[str, ...]:
-    """Return the private-reference tests that skip because no reference source is present."""
+    """Return the private-reference tests that skip because private data is absent."""
 
     if project.name != "NvtFwCombiner.Bootstrap.Tests":
         return ()
     if os.environ.get(PRIVATE_ASSETS_ENVIRONMENT_VARIABLE, "").strip():
         return ()
-    if (ROOT / HELD_REFERENCE_DIRECTORY).is_dir():
-        return ()
     return PRIVATE_REFERENCE_BOOTSTRAP_SKIPS
+
+
+# Golden tests whose owner case exists only in nvt-testdata. Plain producers lack the mirror and may
+# skip exactly these. Producers with NFC_TESTDATA_ROOT configured must execute them.
+# Owner 2026-12-06 20:14: 「核准」 the NT51925 group. The NT51929 footer row follows the owner decision
+# of 2026-12-08 (that case stays in nvt-testdata only); its skip needs the owner's approval of PR #902.
+MIRROR_GOLDEN_BOOTSTRAP_SKIPS = (
+    "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200StandardMergeMatchesTheCompleteOwnerOutput",
+    "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw200CtrlRamReplaceMatchesOutsideTheFourDeclaredCrcWords",
+    "NvtFwCombiner.Bootstrap.Tests.Nt51925CanonicalGoldenTests.Fw1xStandardMergeRejectsTheOwnerTpWithZeroChipCount",
+    "NvtFwCombiner.Bootstrap.Tests.IcFiles.IcRuleGoldenExecutionTests.PrivateFooterCaseMatchesCompleteGoldenAsync",
+)
+
+
+def mirror_golden_skip_identities(project: CiDotnetProject) -> tuple[str, ...]:
+    """Return the Golden tests that need the absent test-data mirror."""
+
+    if project.name != "NvtFwCombiner.Bootstrap.Tests":
+        return ()
+    if os.environ.get("NFC_TESTDATA_ROOT", "").strip():
+        return ()
+    return MIRROR_GOLDEN_BOOTSTRAP_SKIPS
 
 
 def approved_platform_skip_identities(
@@ -3268,7 +3493,11 @@ def approved_platform_skip_identities(
         )
     else:
         raise RuntimeError(f"unsupported .NET producer platform: {producer_platform}")
-    identities = (*identities, *private_reference_skip_identities(project))
+    identities = (
+        *identities,
+        *private_reference_skip_identities(project),
+        *mirror_golden_skip_identities(project),
+    )
     return Counter(canonical_vstest_identity(identity) for identity in identities)
 
 
@@ -3276,8 +3505,9 @@ def parse_trx_test_outcomes(
     path: Path,
     *,
     preserve_case_identity: bool = False,
+    failed_results: list[TrxTestFailure] | None = None,
 ) -> dict[str, Counter[str]]:
-    """Read outcomes through the existing case/method identities."""
+    """Read outcomes and optionally carry failed ErrorInfo through the same identities."""
 
     try:
         document = ET.parse(path)
@@ -3309,6 +3539,14 @@ def parse_trx_test_outcomes(
         method = canonical_vstest_identity(identity)
         resolved_identity = identity if preserve_case_identity else method
         outcomes[outcome][resolved_identity] += 1
+        if outcome == "Failed" and failed_results is not None:
+            failed_results.append(
+                TrxTestFailure(
+                    resolved_identity,
+                    result.findtext("{*}Output/{*}ErrorInfo/{*}Message", default=""),
+                    result.findtext("{*}Output/{*}ErrorInfo/{*}StackTrace", default=""),
+                )
+            )
     return outcomes
 
 
@@ -3966,20 +4204,43 @@ def run_local_dotnet_coverage_project(
     adapter_path: Path | None,
     environment: dict[str, str],
     log_path: Path | None,
+    *,
+    test_case_filter: str | None = None,
 ) -> None:
-    """Run and validate one isolated test-project producer."""
+    """Run and validate one isolated test-project producer.
 
+    A filter (release Golden only) reconciles the filtered discovery with its TRX
+    and keeps the approved skips that the complete discovery also lists.
+    """
+
+    approved_skips = None
+    if test_case_filter is not None:
+        complete_report = stage.discovery_report.with_name("unfiltered-tests.txt")
+        run(
+            dotnet_vstest_discovery_command(dotnet, stage.test_assembly),
+            environment=environment,
+            log_path=complete_report,
+        )
     run(
-        dotnet_vstest_discovery_command(dotnet, stage.test_assembly),
+        dotnet_vstest_discovery_command(
+            dotnet, stage.test_assembly, test_case_filter=test_case_filter,
+        ),
         environment=environment,
         log_path=stage.discovery_report,
     )
+    if test_case_filter is not None:
+        approved_skips = ci_partition_approved_skips(
+            stage.project,
+            parse_vstest_discovery(complete_report),
+            parse_vstest_discovery(stage.discovery_report),
+        )
     run(
         local_dotnet_vstest_command(
             dotnet,
             stage.test_assembly,
             adapter_path,
             stage.results_directory,
+            test_case_filter=test_case_filter,
         ),
         environment=environment,
         log_path=log_path,
@@ -3989,6 +4250,7 @@ def run_local_dotnet_coverage_project(
         stage.results_directory,
         stage.discovery_report,
         require_coverage=adapter_path is not None,
+        approved_skips=approved_skips,
     )
 
 
@@ -4509,12 +4771,16 @@ def collect_local_dotnet_coverage(
     work_owner_root: Path | None = None,
     projects: tuple[CiDotnetProject, ...] | None = None,
     collect_coverage: bool = True,
+    test_case_filters: Mapping[str, str] | None = None,
 ) -> None:
     """Run private project snapshots; apply aggregate policy only for the full inventory."""
 
     full_coverage = projects is None
     if full_coverage and not collect_coverage:
         raise ValueError("full .NET verification requires coverage collection")
+    if full_coverage and test_case_filters:
+        raise ValueError("full .NET verification cannot filter test projects")
+    test_case_filters = {} if test_case_filters is None else dict(test_case_filters)
     projects = flatten_ci_dotnet_projects() if projects is None else projects
     owner_root = repository_root if work_owner_root is None else work_owner_root
     work = validated_disposable_directory(
@@ -4569,6 +4835,11 @@ def collect_local_dotnet_coverage(
                             adapter_path,
                             environment,
                             project_log,
+                            **(
+                                {"test_case_filter": test_case_filters[current.project.name]}
+                                if current.project.name in test_case_filters
+                                else {}
+                            ),
                         )
                     ),
                 )
@@ -4713,12 +4984,18 @@ def cleanup_dotnet_batch(
         CLEANUP_DEADLINE.reset(cleanup_deadline_token)
 
 
-def release_golden_plan() -> tuple[
+def release_golden_plan(*, require_private_golden: bool = False) -> tuple[
     tuple[CiDotnetProject, ...], dict[str, tuple[tuple[str, str], ...]],
+    dict[str, list[str]],
 ]:
-    """Reuse canonical evidence ownership, then close the whole-project selection."""
+    """Reuse canonical evidence ownership, then close the selected project inventory."""
     if current_dotnet_producer_platform() != DOTNET_PRODUCER_WINDOWS:
         raise RuntimeError("release Golden execution requires Windows")
+    if require_private_golden and not os.environ.get("NFC_TESTDATA_ROOT", "").strip():
+        raise RuntimeError(
+            "release Golden requires NFC_TESTDATA_ROOT; private Golden tests would be skipped: "
+            + ", ".join(MIRROR_GOLDEN_BOOTSTRAP_SKIPS)
+        )
     errors: list[str] = []
     validate_canonical_golden(ROOT, errors)
     if errors:
@@ -4727,62 +5004,158 @@ def release_golden_plan() -> tuple[
     projects = tuple(project for project in flatten_ci_dotnet_projects() if project.name in required)
     if len(projects) != len(required) or {project.name for project in projects} != required:
         raise RuntimeError("release Golden project inventory is incomplete or duplicated")
-    canonical = ROOT / "testdata/golden/canonical"
-    manifest = json.loads((canonical / "manifest.json").read_text(encoding="utf-8"))
+    canonical = resolve_testdata_root(ROOT) / "golden/canonical"
     cases: dict[str, tuple[tuple[str, str], ...]] = {}
-    for entry in manifest["cases"]:
-        case = json.loads((canonical / entry["manifestPath"]).read_text(encoding="utf-8"))
-        if not case["directGolden"]:
-            continue  # Input-only and alias evidence cannot invent expected output.
-        refs = []
-        for reference in case["testDisposition"]["evidenceRefs"]:
-            path, _, symbol = reference.partition("#")
-            project = PurePosixPath(path).parts[1]
-            if project not in required:
-                raise RuntimeError(f"release Golden case outside selected projects: {case['caseId']}")
-            refs.append((project, symbol))
-        cases[case["caseId"]] = tuple(refs)
+    categories: dict[str, list[str]] = {
+        "output-compared": [], "expected-refusal": [], "input-only": [], "alias": [],
+    }
+    roots = [canonical]
+    if os.environ.get("NFC_TESTDATA_ROOT", "").strip():
+        roots.extend(
+            canonical.joinpath(*path.parts[2:])
+            for path, _ in FOREIGN_MIRROR_ENTRIES
+            if path.parts[:2] == ("golden", "canonical")
+        )
+    for root in roots:
+        manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+        if root != canonical and not manifest["cases"]:
+            raise RuntimeError(f"release Golden private inventory is empty: {root.name}")
+        for entry in manifest["cases"]:
+            case = json.loads((root / entry["manifestPath"]).read_text(encoding="utf-8"))
+            if any(case["caseId"] in ids for ids in categories.values()):
+                raise RuntimeError(f"release Golden has a duplicate declared case: {case['caseId']}")
+            disposition = case["testDisposition"]
+            if "expectedRejection" in case:
+                category = "expected-refusal"
+            elif disposition["kind"] in {"direct-full-output", "allowed-byte-difference"}:
+                category = "output-compared"
+            elif disposition["kind"] == "input-only-evidence":
+                category = "input-only"
+            elif disposition["kind"] == "fact-scoped-alias":
+                category = "alias"
+            else:
+                raise RuntimeError(f"release Golden case cannot execute output comparison: {case['caseId']}")
+            categories[category].append(case["caseId"])
+            if category in {"input-only", "alias"}:
+                continue  # These declarations are not required output executions.
+            refs = []
+            for reference in disposition["evidenceRefs"]:
+                path, _, symbol = reference.partition("#")
+                project = PurePosixPath(path).parts[1]
+                if project not in required:
+                    raise RuntimeError(f"release Golden case outside selected projects: {case['caseId']}")
+                refs.append((project, symbol))
+            if not refs:
+                raise RuntimeError(f"release Golden case has empty evidence: {case['caseId']}")
+            cases[case["caseId"]] = tuple(refs)
     if not cases:
         raise RuntimeError("release Golden plan contains no direct output cases")
-    return projects, cases
+    return projects, cases, categories
+
+
+def release_golden_test_filters(
+    cases: Mapping[str, tuple[tuple[str, str], ...]],
+) -> dict[str, str]:
+    """Select only the evidence methods each Golden case names, per project.
+
+    The exact-source push CI already executed both complete projects before
+    release admission; the release run re-executes the certified cases only.
+    """
+
+    segment = re.compile(VSTEST_IDENTIFIER_SEGMENT)
+    symbols: dict[str, set[str]] = {}
+    for case_id, refs in cases.items():
+        for project, symbol in refs:
+            if segment.fullmatch(symbol) is None:
+                raise RuntimeError(
+                    f"release Golden evidence symbol is not one method name: {case_id}: {symbol!r}"
+                )
+            symbols.setdefault(project, set()).add(symbol)
+    return {
+        project: "|".join(f"FullyQualifiedName~.{symbol}" for symbol in sorted(names))
+        for project, names in sorted(symbols.items())
+    }
 
 
 def require_release_golden_results(
     coverage_directory: Path, cases: dict[str, tuple[tuple[str, str], ...]],
+    categories: dict[str, list[str]] | None = None,
+    *, run_failure: BaseException | None = None,
 ) -> None:
     """Require one fresh passed execution per case, including shared theory methods."""
     outcomes = {}
-    for project in {project for refs in cases.values() for project, _symbol in refs}:
+    failures: list[str] = [] if run_failure is None else [f"release Golden run failed: {run_failure}"]
+    for project in sorted({project for refs in cases.values() for project, _symbol in refs}):
         reports = tuple((coverage_directory / project).rglob("*.trx"))
         if len(reports) != 1:
-            raise RuntimeError(f"release Golden needs one fresh TRX: {project}")
-        outcomes[project] = parse_trx_test_outcomes(reports[0], preserve_case_identity=True)
+            failures.append(f"release Golden needs one fresh TRX: {project}")
+            outcomes[project] = {}
+            continue
+        try:
+            outcomes[project] = parse_trx_test_outcomes(reports[0], preserve_case_identity=True)
+        except (RuntimeError, ValueError, OSError, ET.ParseError) as error:
+            failures.append(f"release Golden invalid TRX: {project}: {error}")
+            outcomes[project] = {}
     references: dict[tuple[str, str], list[str]] = {}
     for case_id, refs in cases.items():
-        for reference in refs:
+        if len(set(refs)) != len(refs):
+            failures.append(f"release Golden case has a duplicate evidence reference: {case_id}")
+        for reference in dict.fromkeys(refs):
             references.setdefault(reference, []).append(case_id)
+    passed_references: Counter[str] = Counter()
     for (project, symbol), case_ids in references.items():
         rows = [(identity, outcome, count)
                 for outcome, identities in outcomes[project].items()
                 for identity, count in identities.items()
                 if canonical_vstest_identity(identity).endswith("." + symbol)]
         if len({canonical_vstest_identity(identity) for identity, _, _ in rows}) != 1:
-            raise RuntimeError(f"release Golden case lacks unique method: {case_ids[0]}")
+            failures.append("release Golden case lacks unique method: " + ", ".join(case_ids))
+            continue
         terminals: dict[str, Counter[str]] = {case_id: Counter() for case_id in case_ids}
         for identity, outcome, count in rows:
             case_id = case_ids[0]
             if len(case_ids) > 1:
                 match = re.match(r'^[^(]+\(caseId: "([^"]+)"(?:, |\))', identity)
                 if match is None or match[1] not in terminals:
-                    raise RuntimeError(f"release Golden has an undeclared case identity: {symbol}")
+                    failures.append(f"release Golden has an undeclared case identity: {symbol}")
+                    continue
                 case_id = match[1]
             terminals[case_id][outcome] += count
         for case_id, counts in terminals.items():
             if counts != Counter({"Passed": 1}):
-                raise RuntimeError(f"release Golden case lacks unique passed execution: {case_id}")
-    for case_id in cases:
+                failures.append(f"release Golden case lacks unique passed execution: {case_id} ({dict(counts)})")
+            else:
+                passed_references[case_id] += 1
+    passed = {case_id for case_id, refs in cases.items()
+              if passed_references[case_id] == len(refs)}
+    if categories is None:
+        categories = {"output-compared": list(cases)}
+    ledger = {
+        "schemaVersion": 1,
+        "succeeded": not failures and passed == set(cases),
+        "approvedSkippedTests": list(mirror_golden_skip_identities(
+            CiDotnetProject("tests/NvtFwCombiner.Bootstrap.Tests/NvtFwCombiner.Bootstrap.Tests.csproj")
+        )),
+        "categories": {
+            category: {
+                "declaredCaseIds": sorted(ids),
+                "executedPassedCaseIds": sorted(passed.intersection(ids)),
+                "declaredCount": len(ids),
+                "executedPassedCount": len(passed.intersection(ids)),
+                "required": category in {"output-compared", "expected-refusal"},
+            }
+            for category, ids in categories.items()
+        },
+        "failures": failures,
+    }
+    ledger_path = coverage_directory / "release-golden-ledger.json"
+    ledger_path.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+    print(f"Release Golden ledger: {ledger_path}")
+    if failures:
+        raise RuntimeError("; ".join(failures))
+    for case_id in sorted(passed):
         print(f"Release Golden executed: {case_id}")
-    print(f"Release Golden: {len(cases)} direct output cases; not a full-suite coverage gate.")
+    print(f"Release Golden: {len(passed)} required cases passed; not a full-suite coverage gate.")
 
 
 def verify_local_dotnet_coverage(log_path: Path | None = None) -> None:
@@ -4802,8 +5175,11 @@ def verify_local_dotnet_coverage(log_path: Path | None = None) -> None:
     )
 
 
-def verify_dotnet(log_path: Path | None = None, *, release_golden: bool = False) -> None:
-    golden_plan = release_golden_plan() if release_golden else None
+def verify_dotnet(
+    log_path: Path | None = None, *, release_golden: bool = False,
+    require_private_golden: bool = False,
+) -> None:
+    golden_plan = release_golden_plan(require_private_golden=require_private_golden) if release_golden else None
     dotnet = resolve_dotnet()
     coverage_directory = reset_coverage_directory("dotnet")
     environment = dotnet_batch_environment()
@@ -4824,11 +5200,10 @@ def verify_dotnet(log_path: Path | None = None, *, release_golden: bool = False)
                 if os.environ.get(TEST_SESSION_ENVIRONMENT_VARIABLE)
                 else ROOT
             ),
-            **({"projects": golden_plan[0], "collect_coverage": False}
+            **({"projects": golden_plan[0], "collect_coverage": False,
+                "test_case_filters": release_golden_test_filters(golden_plan[1])}
                if golden_plan is not None else {}),
         )
-        if golden_plan is not None:
-            require_release_golden_results(coverage_directory, golden_plan[1])
     except BaseException as error:
         failure = error
     finally:
@@ -4836,6 +5211,187 @@ def verify_dotnet(log_path: Path | None = None, *, release_golden: bool = False)
         # Stop only servers from the repository-selected SDK after every verification run.
         try:
             cleanup_dotnet_batch(dotnet, environment, log_path)
+        except BaseException as error:
+            failure = combine_failures(failure, error)
+        if golden_plan is not None and not isinstance(failure, KeyboardInterrupt):
+            try:
+                require_release_golden_results(
+                    coverage_directory, golden_plan[1], golden_plan[2], run_failure=failure,
+                )
+            except BaseException as error:
+                failure = combine_failures(failure, error, secondary_label="Golden ledger")
+    if failure is not None:
+        raise failure
+
+
+def bootstrap_test_project() -> CiDotnetProject:
+    """Return the one Bootstrap test project of the closed CI inventory."""
+
+    matches = tuple(
+        project for project in flatten_ci_dotnet_projects()
+        if project.name == BOOTSTRAP_TEST_PROJECT
+    )
+    if len(matches) != 1:
+        raise RuntimeError(f"{BOOTSTRAP_TEST_PROJECT} must appear once in the CI project inventory")
+    return matches[0]
+
+
+def bootstrap_shard_lane(
+    shard: str,
+    project: CiDotnetProject,
+    dotnet: str,
+    test_assembly: Path,
+    environment: dict[str, str],
+    unfiltered: VstestDiscoveryListing,
+    results_root: Path,
+) -> VerificationLane:
+    """Admit one CI Bootstrap shard with the CI check, then run it and check its TRX."""
+
+    def action(log_path: Path | None) -> None:
+        results_directory = results_root / shard
+        results_directory.mkdir(parents=True)
+        discovery_report = results_directory / "discovered-tests.txt"
+        test_case_filter = ci_bootstrap_filter(shard)
+        run(
+            dotnet_vstest_discovery_command(
+                dotnet, test_assembly, test_case_filter=test_case_filter,
+            ),
+            environment=environment,
+            log_path=discovery_report,
+        )
+        complete = require_ci_bootstrap_discovery(
+            shard, discovery_report, unfiltered.display, unfiltered.fully_qualified,
+        )
+        run(
+            local_dotnet_vstest_command(
+                dotnet, test_assembly, None, results_directory,
+                test_case_filter=test_case_filter,
+            ),
+            environment=environment,
+            log_path=log_path,
+        )
+        require_local_dotnet_project_evidence(
+            project,
+            results_directory,
+            discovery_report,
+            require_coverage=False,
+            # The shard runs on this host, so the skips approved for this host apply.
+            approved_skips=ci_partition_approved_skips(
+                project, complete, parse_vstest_discovery(discovery_report),
+                current_dotnet_producer_platform(),
+            ),
+        )
+
+    return VerificationLane(shard, action)
+
+
+def run_local_bootstrap_shards(
+    dotnet: str,
+    environment: dict[str, str],
+    results_root: Path,
+    *,
+    jobs: int,
+) -> None:
+    """Run every CI Bootstrap shard from the built Release output, ``jobs`` at a time.
+
+    Each shard uses its CI filter and the CI admission check, so the shards
+    together run the complete discovery once. The output must not change.
+    """
+
+    project = bootstrap_test_project()
+    source_output, _ = find_project_release_output(project)
+    description = f"{project.name} pre-push Release output"
+    source_hashes = regular_tree_hashes(source_output, boundary=ROOT, description=description)
+    test_assembly = source_output / f"{project.name}.dll"
+    results_root.mkdir(parents=True)
+    unfiltered = VstestDiscoveryListing(
+        results_root / "unfiltered-tests.txt", results_root / "unfiltered-fqn.txt",
+    )
+    run(
+        dotnet_vstest_discovery_command(dotnet, test_assembly),
+        environment=environment,
+        log_path=unfiltered.display,
+    )
+    run(
+        dotnet_vstest_fully_qualified_discovery_command(
+            dotnet, test_assembly, unfiltered.fully_qualified,
+        ),
+        environment=environment,
+        log_path=results_root / "discovery.log",
+    )
+    # A stale or overlapping term fails here, before any shard starts.
+    ci_bootstrap_partition(parse_vstest_discovery(unfiltered.display))
+    results = run_lanes(
+        tuple(
+            bootstrap_shard_lane(
+                shard, project, dotnet, test_assembly, environment, unfiltered, results_root,
+            )
+            for shard in ("bootstrap", *CI_BOOTSTRAP_PARTS)
+        ),
+        jobs=jobs,
+        log_directory=results_root / "logs",
+        lane_timeout_seconds=LOCAL_DOTNET_COVERAGE_LANE_TIMEOUT_SECONDS,
+        preserve_cancellation_request=True,
+    )
+    report_lane_results(results)
+    failure: BaseException | None = None
+    try:
+        require_regular_tree_hashes(
+            source_output, source_hashes, boundary=ROOT, description=description,
+        )
+    except BaseException as error:
+        failure = error
+    failed = [result.name for result in results if not result.succeeded]
+    if failed:
+        failure = combine_failures(
+            failure,
+            RuntimeError("Bootstrap CI shards failed: " + ", ".join(failed)),
+            secondary_label="Bootstrap shards",
+        )
+    if failure is not None:
+        raise failure
+
+
+def verify_pre_push(*, shard_jobs: int | None = None) -> None:
+    """Check structure, build, run the quick Bootstrap inventory tests, then optionally every CI shard.
+
+    This is a local check before a push, not a full verifier pass. The structure
+    lane runs first because it takes seconds and catches confidential-path and
+    reference-provenance failures before the build.
+    """
+
+    verify_structure(None)
+    project = bootstrap_test_project()
+    dotnet = resolve_dotnet()
+    coverage_directory = reset_coverage_directory("dotnet")
+    environment = dotnet_batch_environment()
+    failure: BaseException | None = None
+    try:
+        run_dotnet_build_plan(dotnet, environment=environment, log_path=None)
+        collect_local_dotnet_coverage(
+            dotnet,
+            coverage_directory,
+            DOTNET_COVERAGE_WORK_ROOT,
+            environment,
+            None,
+            work_owner_root=(
+                Path(os.environ[TEST_SESSION_ENVIRONMENT_VARIABLE])
+                if os.environ.get(TEST_SESSION_ENVIRONMENT_VARIABLE)
+                else ROOT
+            ),
+            projects=(project,),
+            collect_coverage=False,
+            test_case_filters={project.name: PRE_PUSH_QUICK_FILTER},
+        )
+        if shard_jobs is not None:
+            run_local_bootstrap_shards(
+                dotnet, environment, coverage_directory / "bootstrap-shards", jobs=shard_jobs,
+            )
+    except BaseException as error:
+        failure = error
+    finally:
+        try:
+            cleanup_dotnet_batch(dotnet, environment, None)
         except BaseException as error:
             failure = combine_failures(failure, error)
     if failure is not None:
@@ -5109,214 +5665,7 @@ def ci_file_hashes(paths: Sequence[Path], evidence_root: Path) -> dict[str, str]
     return hashes
 
 
-def require_ci_public_tree(root: Path, shard: str) -> set[str]:
-    try:
-        actual = {
-            ci_relative_path(path, root) for path in enumerate_ci_regular_files(root)
-        }
-    except (RuntimeError, OSError, ValueError):
-        raise RuntimeError(summary_evidence.INVALID_FILES) from None
-    allowed = summary_evidence.allowed_paths(
-        shard, [p.name for p in CI_DOTNET_SHARDS[shard]]
-    )
-    extras = actual - allowed
-    if extras:
-        raise RuntimeError(summary_evidence.unexpected_files(len(extras)))
-    return actual
-
-
-def require_ci_public_file(root: Path, relative: str) -> Path:
-    try:
-        return resolve_ci_evidence_file(root, relative)
-    except (RuntimeError, OSError, ValueError):
-        raise RuntimeError(summary_evidence.INVALID_FILES) from None
-
-
-def validate_ci_public_files(
-    manifest: dict, root: Path, shard: str, *, require_coverage: bool
-) -> list[tuple[CiDotnetProject, Path, Path]]:
-    files = manifest["files"]
-    allowed = summary_evidence.allowed_paths(
-        shard, [p.name for p in CI_DOTNET_SHARDS[shard]]
-    )
-    manifest_path = f"shards/{shard}/manifest.json"
-    summary_path = f"shards/{shard}/shard-summary.json"
-    if (
-        not isinstance(files, dict)
-        or summary_path not in files
-        or manifest_path in files
-    ):
-        raise RuntimeError(summary_evidence.INVALID_FILES)
-    extras = set(files) - allowed
-    if extras:
-        raise RuntimeError(summary_evidence.unexpected_files(len(extras)))
-    pairs = []
-    for project in CI_DOTNET_SHARDS[shard]:
-        pair = summary_evidence.coverage_paths(shard, project.name)
-        present = [path in files for path in pair]
-        if any(present) != all(present) or (require_coverage and not all(present)):
-            raise RuntimeError(summary_evidence.INVALID_FILES)
-        if all(present):
-            pairs.append(
-                (project, *(require_ci_public_file(root, path) for path in pair))
-            )
-    for relative, expected_hash in files.items():
-        if (
-            not isinstance(expected_hash, str)
-            or re.fullmatch(r"[0-9a-f]{64}", expected_hash) is None
-        ):
-            raise RuntimeError(summary_evidence.BAD_HASH)
-        try:
-            digest = sha256_file(require_ci_public_file(root, relative))
-        except OSError:
-            raise RuntimeError(summary_evidence.INVALID_FILES) from None
-        if digest != expected_hash:
-            raise RuntimeError(summary_evidence.BAD_HASH)
-    directories = {
-        path.as_posix() for roots in PRODUCTION_MODULES.values() for path in roots
-    }
-    for _project, json_report, cobertura in pairs:
-        summary_evidence.validate_coverage(json_report, cobertura, directories)
-    return pairs
-
-
-def validate_ci_public_documents(
-    manifest: dict,
-    summary: dict,
-    shard: str,
-    *,
-    require_success: bool = False,
-    artifact_attempt: int | None = None,
-) -> None:
-    """Validate one shard's public documents.
-
-    The manifest must name the attempt its artifact name declares. The finalizer
-    passes that attempt, because "Re-run failed jobs" leaves a producer that was
-    not re-run with the artifact of an earlier attempt. The producer, which runs
-    inside the current attempt, passes nothing and gets the current attempt.
-    """
-
-    try:
-        floor = baseline_contract.load_baseline(ROOT / "scripts/ci/test-baseline.json")[
-            "shards"
-        ][shard]
-        run_id, run_attempt = require_ci_run_provenance()
-        summary_evidence.validate_documents(
-            manifest,
-            summary,
-            shard=shard,
-            project_paths=[p.relative_path for p in CI_DOTNET_SHARDS[shard]],
-            source_sha=require_ci_source_sha(),
-            run_id=run_id,
-            run_attempt=run_attempt if artifact_attempt is None else artifact_attempt,
-            sdk_version=repository_sdk_version(),
-            platform=CI_DOTNET_PRODUCER_PLATFORM,
-            floor=floor,
-            require_success=require_success,
-        )
-    except (OSError, ValueError, TypeError, KeyError):
-        raise RuntimeError(summary_evidence.INVALID_SUMMARY) from None
-
-
 def publish_ci_dotnet_artifact(
-    source_root: Path,
-    upload_root: Path,
-    manifest_relative_path: str,
-    file_hashes: dict[str, str],
-    *,
-    upload_boundary: Path | None = None,
-) -> None:
-    """Stage summaries and validated product coverage; empty staging on refusal."""
-
-    if manifest_relative_path == "build/manifest.json":
-        publish_ci_dotnet_build_artifact(
-            source_root,
-            upload_root,
-            manifest_relative_path,
-            file_hashes,
-            upload_boundary=upload_boundary,
-        )
-        return
-    target = None
-    try:
-        parts = PurePosixPath(manifest_relative_path).parts
-        if (
-            len(parts) != 3
-            or parts[0] != "shards"
-            or parts[2] != "manifest.json"
-            or parts[1] not in CI_DOTNET_SHARDS
-        ):
-            raise RuntimeError(summary_evidence.INVALID_FILES)
-        shard = parts[1]
-        target = reset_ci_dotnet_evidence_directory(
-            upload_root, boundary=ROOT if upload_boundary is None else upload_boundary
-        )
-        manifest = summary_evidence.read_document(
-            require_ci_public_file(source_root, manifest_relative_path)
-        )
-        if manifest.get("files") != file_hashes:
-            raise RuntimeError(summary_evidence.INVALID_FILES)
-        validate_ci_public_files(
-            manifest,
-            source_root,
-            shard,
-            require_coverage=manifest.get("success") is True,
-        )
-        summary = summary_evidence.read_document(
-            require_ci_public_file(source_root, f"shards/{shard}/shard-summary.json")
-        )
-        validate_ci_public_documents(manifest, summary, shard)
-        expected = {manifest_relative_path, *file_hashes}
-        for relative in sorted(expected):
-            source = require_ci_public_file(source_root, relative)
-            destination = target.joinpath(*PurePosixPath(relative).parts)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source, destination, follow_symlinks=False)
-        actual = require_ci_public_tree(target, shard)
-        if actual != expected:
-            raise RuntimeError(summary_evidence.INVALID_FILES)
-        validate_ci_public_files(
-            manifest, target, shard, require_coverage=manifest["success"]
-        )
-        staged_manifest = summary_evidence.read_document(
-            require_ci_public_file(target, manifest_relative_path)
-        )
-        if staged_manifest != manifest:
-            raise RuntimeError(summary_evidence.BAD_HASH)
-        staged_summary = summary_evidence.read_document(
-            require_ci_public_file(target, f"shards/{shard}/shard-summary.json")
-        )
-        validate_ci_public_documents(staged_manifest, staged_summary, shard)
-    except (RuntimeError, OSError, ValueError) as error:
-        # The workflow always uploads this root: a refused tree must not remain uploadable.
-        try:
-            reset_ci_dotnet_evidence_directory(
-                upload_root,
-                boundary=ROOT if upload_boundary is None else upload_boundary,
-            )
-        except (RuntimeError, OSError, ValueError):
-            raise RuntimeError(summary_evidence.INVALID_FILES) from None
-        if isinstance(error, RuntimeError) and str(error) in {
-            summary_evidence.INVALID_SUMMARY,
-            summary_evidence.OLD_SCHEMA,
-            summary_evidence.WRONG_IDENTITY,
-            summary_evidence.STALE_PROVENANCE,
-            summary_evidence.INVALID_COUNTERS,
-            summary_evidence.BELOW_FLOOR,
-            summary_evidence.FAILED_SHARD,
-            summary_evidence.INVALID_FILES,
-            summary_evidence.BAD_HASH,
-            summary_evidence.INVALID_COVERAGE,
-        }:
-            raise RuntimeError(str(error)) from None
-        if isinstance(error, RuntimeError) and re.fullmatch(
-            r"Public evidence contains unexpected files \(count: [0-9]+\)\.", str(error)
-        ):
-            raise RuntimeError(str(error)) from None
-        raise RuntimeError(summary_evidence.INVALID_FILES) from None
-
-
-def publish_ci_dotnet_build_artifact(
     source_root: Path,
     upload_root: Path,
     manifest_relative_path: str,
@@ -5561,6 +5910,7 @@ def collect_ci_project_evidence(
     producer_platform: str,
     *,
     allow_failed: bool = False,
+    approved_skips: Counter[str] | None = None,
 ) -> tuple[dict[str, object], tuple[Path, ...]]:
     trx_report, json_report, cobertura_report = canonicalize_dotnet_project_reports(
         project.name,
@@ -5576,6 +5926,7 @@ def collect_ci_project_evidence(
         counters,
         producer_platform,
         allow_failed=allow_failed,
+        approved_skips=approved_skips,
     )
 
     evidence_paths = (discovery_report, trx_report, json_report, cobertura_report)
@@ -5632,8 +5983,7 @@ def collect_ci_failed_project_evidence(
         if attempt_log in regular_files:
             paths.append(attempt_log)
     if any(
-        path.name in {"coverage.json", "coverage.cobertura.xml"}
-        for path in regular_files
+        path.name in {"coverage.json", "coverage.cobertura.xml"} for path in regular_files
     ):
         reason = CI_COVERAGE_NOT_PAIRED
         try:
@@ -5652,11 +6002,11 @@ def collect_ci_failed_project_evidence(
     failed_tests: tuple[str, ...] | None = None
     if trx_report in regular_files:
         try:
-            counts = _load_trx_reader().read_trx_results(trx_report)
-        except (RuntimeError, OSError, ValueError):
+            outcomes = parse_trx_test_outcomes(trx_report, preserve_case_identity=True)
+        except (RuntimeError, OSError):
             pass
         else:
-            failed_tests = tuple(counts["FailedTests"])
+            failed_tests = tuple(sorted(outcomes["Failed"].elements()))
     return CiFailedProjectEvidence(
         tuple(paths), failed_tests, tuple(omissions), tuple(diagnostics)
     )
@@ -5691,8 +6041,8 @@ def append_ci_step_summary(markdown: str) -> None:
     try:
         with open(summary_path, "a", encoding="utf-8", newline="\n") as summary:
             summary.write(markdown)
-    except OSError:
-        print("CI step summary could not be written.", file=sys.stderr, flush=True)
+    except OSError as error:
+        print(f"GitHub step summary could not be written: {error}", file=sys.stderr, flush=True)
 
 
 def ci_report_line(text: str) -> str:
@@ -5701,73 +6051,125 @@ def ci_report_line(text: str) -> str:
     return re.sub(r"[\x00-\x1f\x7f]", " ", text).replace("`", "'")
 
 
+def ci_workflow_command_data(text: str) -> str:
+    """Escape workflow-command data, including unverified producer diagnostics."""
+
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
 def report_ci_test_failure_details(
     label: str,
     reports: Sequence[tuple[str, str, Path]],
 ) -> None:
-    """Report only counters and public methods from runner-local final results."""
+    """Project bounded failed ErrorInfo from retained TRX; never decide a verdict.
 
-    if ci_scrub_test_output_enabled():
-        return
-    for _project, _attempt, trx in reports:
+    Callers supply canonical regular files under existing evidence custody. A
+    missing/unreadable TRX adds no details and does not change its caller's gate.
+    Both attempts share the identity cap; duplicate results cannot multiply output.
+    """
+
+    failures: dict[tuple[str, str], dict[str, TrxTestFailure]] = {}
+    for project, attempt, trx in reports:
+        details: list[TrxTestFailure] = []
         try:
-            counts = _load_trx_reader().read_trx_results(trx)
-        except (ValueError, OSError):
+            parse_trx_test_outcomes(
+                trx, preserve_case_identity=True, failed_results=details
+            )
+        # LookupError: a TRX that declares an unknown XML encoding.
+        except (RuntimeError, OSError, ValueError, LookupError):
             continue
-        if counts["Failed"]:
-            report_ci_public_counts(counts, capitalized=True, limit=CI_RETRY_MAX_FQNS)
-
-
-def report_ci_public_counts(
-    counts: dict, *, capitalized: bool = False, limit: int = CI_FAILED_TEST_REPORT_LIMIT
-) -> None:
-    names = ("total", "passed", "failed", "skipped")
-    values = {
-        name: counts[name.capitalize() if capitalized else name] for name in names
-    }
-    methods = counts["FailedTests" if capitalized else "failedTests"]
-    report = " ".join(f"{name} {values[name]}" for name in names) + "\n"
-    report += "".join(name + "\n" for name in methods[:limit])
-    write_console_text(report)
-    append_ci_step_summary("```text\n" + report + "```\n")
+        for failure in details:
+            failures.setdefault((project, failure.identity), {}).setdefault(
+                attempt, failure
+            )
+    if not failures:
+        return
+    summary = [
+        f"### .NET CI {ci_report_line(label)}: failed test details",
+        "",
+        "```text",
+    ]
+    marker = "... [truncated]"
+    for (project, identity), attempts in list(failures.items())[:CI_RETRY_MAX_FQNS]:
+        for attempt, failure in attempts.items():
+            message = failure.message
+            if len(message) > CI_FAILURE_MESSAGE_MAX_CHARS:
+                message = message[: CI_FAILURE_MESSAGE_MAX_CHARS - len(marker)] + marker
+            stack_lines = failure.stack_trace.splitlines(keepends=True)
+            stack = "".join(stack_lines[:CI_FAILURE_STACK_MAX_LINES])
+            if len(stack_lines) > CI_FAILURE_STACK_MAX_LINES:
+                stack += marker
+            lines = [
+                f"{project} {identity} ({attempt})",
+                "Message:",
+                message or "(no message in TRX)",
+                "Stack trace:",
+                stack or "(no stack trace in TRX)",
+            ]
+            # Only this command carries raw TRX text into the log. In particular,
+            # a line beginning with :: stays data inside the escaped command.
+            # Notices do not consume the warning quota used by the release's
+            # existing Flaky test annotations, even in the early aggregate report.
+            data = ci_workflow_command_data("\n".join(lines))
+            write_console_text(f"::notice title=Failed test::{data}\n")
+            summary.extend(
+                ci_report_line(line) for line in "\n".join(lines).splitlines()
+            )
+            summary.append("")
+    omitted = len(failures) - CI_RETRY_MAX_FQNS
+    if omitted > 0:
+        note = f"... {omitted} more failed identities in the TRX [truncated]"
+        write_console_text(note + "\n")
+        summary.append(note)
+    summary.extend(["```", ""])
+    append_ci_step_summary("\n".join(summary))
 
 
 def report_ci_failed_tests(
     shard: str,
-    _artifact_name: str,
+    artifact_name: str,
     failed_projects: Sequence[tuple[str, CiFailedProjectEvidence]],
 ) -> None:
-    """Print parameter-free methods only; reproduce diagnostics locally."""
+    """Name failed tests and omitted evidence in the job log and step summary.
+
+    This inventory prints only TRX names and fixed omission reasons. Failed
+    ErrorInfo is projected separately by report_ci_test_failure_details; captured
+    test output and raw collection exception text are never printed here.
+    """
 
     if not failed_projects:
         return
-    methods = set()
-    notices = []
-    for project, evidence in failed_projects:
-        if (
-            evidence.failed_tests is None
-            or any(path.name.startswith("Sequence_") for path in evidence.paths)
-            or CI_HANG_ATTACHMENTS_REJECTED in evidence.omissions
-        ):
-            notices.append(f"{project}: no readable results.\n")
-        if any(
-            reason in evidence.omissions
-            for reason in (CI_COVERAGE_NOT_PAIRED, CI_COVERAGE_NOT_NORMALIZED)
-        ):
-            notices.append(f"{project}: coverage refused.\n")
-        for identity in (
-            () if ci_scrub_test_output_enabled() else evidence.failed_tests or ()
-        ):
-            try:
-                methods.add(summary_evidence.public_method_name(identity))
-            except RuntimeError:
-                continue
-    report = "".join(notices) + "".join(
-        name + "\n" for name in sorted(methods)[:CI_FAILED_TEST_REPORT_LIMIT]
-    )
-    if report:
-        write_console_text(report)
-        append_ci_step_summary("```text\n" + report + "```\n")
+    console = [f"\n.NET CI shard {shard} failed projects:"]
+    summary = [f"### .NET CI shard `{shard}` failures", ""]
+    for project_name, evidence in failed_projects:
+        identities = evidence.failed_tests or ()
+        if evidence.failed_tests is None:
+            detail = f"no readable TRX; see shard.log in {artifact_name}"
+        elif not identities:
+            detail = f"no failed test in TRX; see shard.log in {artifact_name}"
+        else:
+            detail = f"{len(identities)} failed test(s) in TRX"
+        console.append(f"  {project_name}: {detail}")
+        summary.append(f"**{project_name}**: {detail}")
+        summary.append("")
+        shown = [
+            ci_report_line(identity)
+            for identity in identities[:CI_FAILED_TEST_REPORT_LIMIT]
+        ]
+        if len(identities) > len(shown):
+            shown.append(f"... {len(identities) - len(shown)} more in the TRX")
+        notes = [
+            f"note: {ci_report_line(note)} (details in shard.log)"
+            for note in evidence.omissions
+        ]
+        if not shown and not notes:
+            continue
+        console.extend(f"    - {identity}" for identity in shown)
+        console.extend(f"    {note}" for note in notes)
+        summary.extend(("```text", *shown, *notes, "```", ""))
+    write_console_text("\n".join(console) + "\n")
+    sys.stdout.flush()
+    append_ci_step_summary("\n".join(summary) + "\n")
 
 
 def require_ci_evidence_provenance(
@@ -5809,6 +6211,12 @@ def combine_failures(
 ) -> BaseException:
     if primary is None:
         return secondary
+    if isinstance(primary, KeyboardInterrupt):
+        primary.add_note(f"{secondary_label} also failed: {secondary}")
+        return primary
+    if isinstance(secondary, KeyboardInterrupt):
+        secondary.add_note(f"prior failure: {primary}")
+        return secondary
     return RuntimeError(f"{primary}; {secondary_label} also failed: {secondary}")
 
 
@@ -5844,7 +6252,7 @@ def verify_ci_dotnet_build() -> None:
     file_hashes = ci_file_hashes((log_path,), evidence_root)
     run_id, run_attempt = require_ci_run_provenance()
     document = {
-        "schemaVersion": CI_DOTNET_BUILD_EVIDENCE_SCHEMA_VERSION,
+        "schemaVersion": CI_DOTNET_EVIDENCE_SCHEMA_VERSION,
         "kind": "dotnet-build",
         "sourceSha": require_ci_source_sha(),
         "runId": run_id,
@@ -6058,21 +6466,25 @@ def require_ci_retry_results(
 def report_ci_flaky_tests(label: str, flaky: Sequence[dict[str, str]]) -> None:
     if not flaky:
         return
-    methods = summary_evidence.project_method_names(
-        item["fullyQualifiedName"] for item in flaky
+    for item in flaky:
+        message = f"{item['project']} {item['fullyQualifiedName']}"
+        message = ci_workflow_command_data(message)
+        write_console_text(f"::warning title=Flaky test::{message}\n")
+    lines = [
+        f"### .NET CI {label}: flaky tests",
+        "",
+        "WARNING: every flaky test requires a bug record before merge. The PR commander",
+        "must link each identity to docs/handoff/bugs/; a passing retry is not a fix.",
+        "",
+        "```text",
+    ]
+    lines.extend(
+        ci_report_line(f"{item['project']}: {item['fullyQualifiedName']}")
+        for item in flaky
     )
-    for name in methods:
-        write_console_text(f"::warning title=Flaky test::{name}\n")
-    report = (
-        (
-            "aggregate unverified flaky tests.\n"
-            if label == "aggregate unverified"
-            else "Flaky tests.\n"
-        )
-        + "WARNING: every flaky test requires a bug record before merge.\n"
-        "```text\n" + "".join(name + "\n" for name in methods) + "```\n"
-    )
-    write_console_text(report)
+    lines.extend(["```", ""])
+    report = "\n".join(lines)
+    write_console_text(report + "\n")
     append_ci_step_summary(report)
 
 
@@ -6105,7 +6517,10 @@ def require_ci_flaky_bug_records(flaky: Sequence[dict[str, str]]) -> None:
         # Markdown backticks delimit code and are not part of the surrounding token.
         pattern = rf"(?<![A-Za-z0-9_.+]){re.escape(fqn)}(?![A-Za-z0-9_.+])"
         if not any(re.search(pattern, bug) for bug in bugs):
-            raise RuntimeError("Flaky test has no open bug record.")
+            raise RuntimeError(
+                "flaky test has no bug record in docs/handoff/bugs/BUG-*.md "
+                f"(add one or reopen a closed one): {item['project']} {fqn}"
+            )
 
 
 def require_ci_retry_project(project: CiDotnetProject) -> None:
@@ -6113,196 +6528,11 @@ def require_ci_retry_project(project: CiDotnetProject) -> None:
         raise RuntimeError("GoldenRegression tests are never retried")
 
 
-def ci_public_shard_failure(
-    primary: BaseException | None,
-    error: BaseException,
-    message: str,
-    *,
-    secondary_label: str = "cleanup",
-) -> BaseException:
-    """Keep runner termination types while exposing only fixed diagnostics."""
-    if isinstance(error, subprocess.TimeoutExpired):
-        error.cmd = message
-        error.output = error.stderr = None
-        error.args = (message, error.timeout)
-    elif not isinstance(error, Exception):
-        error.args = (message,)
-        if isinstance(error, SystemExit) and not (
-            error.code is None or isinstance(error.code, int)
-        ):
-            error.code = message
-    else:
-        error = RuntimeError(message)
-    if primary is not None and (
-        not isinstance(primary, Exception)
-        or isinstance(primary, subprocess.TimeoutExpired)
-    ):
-        return primary
-    if not isinstance(error, Exception) or isinstance(error, subprocess.TimeoutExpired):
-        return error
-    return combine_failures(primary, error, secondary_label=secondary_label)
-
-
-def collect_ci_public_shard_evidence(
-    shard: str,
-    output: Path,
-    evidence_paths: Sequence[Path],
-    assembly_hashes: dict[str, str],
-    retry_receipts: dict[str, tuple[Path, tuple[str, ...]]],
-    retried: set[str],
-    *,
-    public_root: Path,
-    source_sha: str,
-    test_run_failed: bool,
-) -> tuple[list[dict[str, object]], dict, tuple[Path, ...]]:
-    """Reuse the public reader/checker on final outcomes; leave raw attempts intact."""
-
-    try:
-        rows: list[dict[str, object]] = []
-        public_paths: list[Path] = []
-        with tempfile.TemporaryDirectory(
-            prefix="nfc-ci-summary-", dir=output
-        ) as temporary:
-            final_results = Path(temporary)
-            for project in CI_DOTNET_SHARDS[shard]:
-                first = (
-                    output / "results" / project.name / "attempt-1" / "test-results.trx"
-                )
-                if first not in evidence_paths or project.name not in assembly_hashes:
-                    continue
-                destination = None
-                try:
-                    counts = _load_trx_reader().read_trx_results(first)
-                    if counts["NotExecuted"]:
-                        continue
-                    tree = ET.parse(first)
-                    recovered_tests = 0
-                    receipt = retry_receipts.get(project.name)
-                    if receipt is not None:
-                        retry_trx, recovered_methods = receipt
-                        retry = parse_trx_test_outcomes(
-                            retry_trx, preserve_case_identity=True
-                        )
-                        definitions = {
-                            node.get("id"): node.get("name")
-                            for node in tree.findall(".//{*}UnitTest")
-                        }
-                        for result in tree.findall(".//{*}UnitTestResult"):
-                            identity = result.get("testName", "")
-                            if re.fullmatch(
-                                r"<unknown test ID [0-9a-f]{64}>", identity
-                            ):
-                                identity = definitions[result.get("testId")]
-                            for outcome, identities in retry.items():
-                                if identity in identities:
-                                    recovered_tests += (
-                                        result.get("outcome") == "Failed"
-                                        and outcome == "Passed"
-                                    )
-                                    result.set("outcome", outcome)
-                        results = tree.findall(".//{*}UnitTestResult")
-                        summary = tree.find(".//{*}ResultSummary")
-                        counters = summary.find("{*}Counters")
-                        passed = sum(
-                            node.get("outcome") == "Passed" for node in results
-                        )
-                        failed = sum(
-                            node.get("outcome") == "Failed" for node in results
-                        )
-                        counters.set("passed", str(passed))
-                        counters.set("failed", str(failed))
-                        summary.set("outcome", "Completed" if not failed else "Failed")
-                    else:
-                        recovered_methods = ()
-                    destination = final_results / project.name / "test-results.trx"
-                    destination.parent.mkdir()
-                    tree.write(destination, encoding="utf-8", xml_declaration=True)
-                    counts = _load_trx_reader().read_trx_results(destination)
-                    flaky_methods = summary_evidence.project_method_names(
-                        recovered_methods
-                    )
-                except (OSError, ValueError, RuntimeError, KeyError, ET.ParseError):
-                    if destination is not None and destination.exists():
-                        destination.unlink()
-                    continue
-                rows.append(
-                    {
-                        "relativePath": project.relative_path,
-                        "testAssemblySha256": assembly_hashes[project.name],
-                        **{
-                            name: counts[name.capitalize()]
-                            for name in summary_evidence.COUNTERS
-                        },
-                        "retry": {
-                            "retried": project.name in retried,
-                            "recoveredTests": recovered_tests,
-                        },
-                        "failedTests": counts["FailedTests"],
-                        "flakyTests": flaky_methods,
-                    }
-                )
-                pair = tuple(
-                    path
-                    for path in evidence_paths
-                    if path.parent.is_relative_to(first.parent)
-                    and path.name in {"coverage.json", "coverage.cobertura.xml"}
-                )
-                if len(pair) == 2:
-                    json_report = next(
-                        path for path in pair if path.name == "coverage.json"
-                    )
-                    cobertura = next(
-                        path for path in pair if path.name == "coverage.cobertura.xml"
-                    )
-                    try:
-                        targets = []
-                        for source, relative in zip(
-                            (json_report, cobertura),
-                            summary_evidence.coverage_paths(shard, project.name),
-                            strict=True,
-                        ):
-                            target = public_root / relative
-                            target.parent.mkdir(parents=True, exist_ok=True)
-                            shutil.copyfile(source, target, follow_symlinks=False)
-                            targets.append(target)
-                        summary_evidence.project_coverage(
-                            *targets,
-                            {
-                                path.as_posix()
-                                for roots in PRODUCTION_MODULES.values()
-                                for path in roots
-                            },
-                        )
-                    except RuntimeError:
-                        for target in targets:
-                            target.unlink(missing_ok=True)
-                        test_run_failed = True
-                        notice = f"{project.name}: coverage refused.\n"
-                        write_console_text(notice)
-                        append_ci_step_summary("```text\n" + notice + "```\n")
-                    else:
-                        public_paths.extend(targets)
-            summary_path = public_root / "shards" / shard / "shard-summary.json"
-            summary_path.parent.mkdir(parents=True, exist_ok=True)
-            summary = check_test_shard.check_test_shard(
-                shard=shard,
-                results_directory=final_results,
-                baseline_path=ROOT / "scripts/ci/test-baseline.json",
-                summary_path=summary_path,
-                example_data_present=False,
-                commit=source_sha,
-                test_run_failed=test_run_failed
-                or len(rows) != len(CI_DOTNET_SHARDS[shard]),
-            )
-        return rows, summary, (*public_paths, summary_path)
-    except (OSError, ValueError, RuntimeError) as error:
-        append_ci_shard_diagnostics(output / "shard.log", shard, (str(error),))
-        raise RuntimeError(summary_evidence.PROJECTION_FAILED) from None
-
-
 def verify_ci_dotnet_test_shard(shard: str) -> None:
     """Run every project in one closed shard and retain all ordinary failures."""
 
+    if shard in CI_UI_PARTS:
+        require_no_local_partition_overrides(os.environ)
     retry_deadline = monotonic() + CI_SHARD_RETRY_BUDGET_SECONDS
     if LANE_DEADLINE.get() is not None:
         retry_deadline = min(retry_deadline, LANE_DEADLINE.get())
@@ -6323,9 +6553,6 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
     dotnet = resolve_dotnet()
     environment = dotnet_batch_environment()
     project_rows: list[dict[str, object]] = []
-    assembly_hashes: dict[str, str] = {}
-    retry_receipts: dict[str, tuple[Path, tuple[str, ...]]] = {}
-    retried: set[str] = set()
     evidence_paths: list[Path] = [log_path]
     failures: list[str] = []
     failed_projects: list[tuple[str, CiFailedProjectEvidence]] = []
@@ -6365,13 +6592,46 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                 )
                 test_assembly = source_output / f"{project.name}.dll"
                 test_assembly_sha256 = sha256_file(test_assembly)
-                assembly_hashes[project.name] = test_assembly_sha256
+                test_case_filter = ci_dotnet_filter(shard)
+                unfiltered = results_directory / "unfiltered-tests.txt"
                 run(
                     dotnet_vstest_discovery_command(dotnet, test_assembly),
                     environment=environment,
-                    log_path=discovery_report,
+                    log_path=unfiltered if test_case_filter is not None else discovery_report,
                 )
-                parse_vstest_discovery(discovery_report)
+                partition_paths: tuple[Path, ...] = ()
+                approved_skips = None
+                if test_case_filter is not None:
+                    fully_qualified = results_directory / "unfiltered-fqn.txt"
+                    run(
+                        dotnet_vstest_fully_qualified_discovery_command(
+                            dotnet, test_assembly, fully_qualified,
+                        ),
+                        environment=environment,
+                        log_path=log_path,
+                    )
+                    run(
+                        dotnet_vstest_discovery_command(
+                            dotnet, test_assembly, test_case_filter=test_case_filter,
+                        ),
+                        environment=environment,
+                        log_path=discovery_report,
+                    )
+                    if shard in CI_UI_PARTS:
+                        complete, ui_paths = discover_ci_ui_partition(
+                            dotnet, test_assembly, project, shard, results_directory, environment, log_path,
+                        )
+                    else:
+                        complete = require_ci_bootstrap_discovery(
+                            shard, discovery_report, unfiltered, fully_qualified,
+                        )
+                        ui_paths = ()
+                    partition_paths = (unfiltered, fully_qualified, *ui_paths)
+                    approved_skips = ci_partition_approved_skips(
+                        project, complete, parse_vstest_discovery(discovery_report),
+                    )
+                else:
+                    parse_vstest_discovery(discovery_report)
                 attempt_log = results_directory / "attempt.log"
                 attempt_log.touch()
                 first_error: subprocess.CalledProcessError | None = None
@@ -6382,6 +6642,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                             test_assembly,
                             adapter_path,
                             results_directory,
+                            test_case_filter=test_case_filter,
                             ci_blame_hang=True,
                         ),
                         environment=environment,
@@ -6407,7 +6668,15 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     test_assembly_sha256,
                     CI_DOTNET_PRODUCER_PLATFORM,
                     allow_failed=True,
+                    approved_skips=approved_skips,
                 )
+                if shard in CI_UI_PARTS:
+                    require_trx_case_bindings(
+                        results_directory / "test-results.trx",
+                        parse_vstest_fully_qualified_listing(results_directory / "discovered-fqn.txt"),
+                        description=f"{project.name} CI {shard}",
+                    )
+                paths = (*paths, *partition_paths)
                 row["attemptLog"] = ci_relative_path(attempt_log, evidence_root)
                 row["retry"] = None
                 paths = (*paths, attempt_log)
@@ -6428,7 +6697,6 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                     retry_directory = results_directory.parent / "attempt-2"
                     retry_directory.mkdir()
                     attempt_directories.append(retry_directory)
-                    retried.add(project.name)
                     retry_log = retry_directory / "attempt.log"
                     retry_log.touch()
                     retry_error: subprocess.CalledProcessError | None = None
@@ -6463,7 +6731,6 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                                 retry_trx,
                                 allow_failed=True,
                             )
-                            retry_receipts[project.name] = (retry_trx, recovered)
                             if parse_trx_counters(retry_trx)["failed"]:
                                 flaky_tests.extend(
                                     {
@@ -6474,7 +6741,6 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                                 )
                         raise retry_error
                     recovered = require_ci_retry_results(first_trx, retry_trx)
-                    retry_receipts[project.name] = (retry_trx, recovered)
                     row["retry"] = {
                         "filter": test_filter,
                         "trx": ci_relative_path(retry_trx, evidence_root),
@@ -6495,8 +6761,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                 OSError,
                 subprocess.TimeoutExpired,
             ) as error:
-                append_ci_shard_diagnostics(log_path, project.name, (str(error),))
-                failures.append(f"{project.name}: project failed.")
+                failures.append(f"{project.name}: {error}")
                 # Keep the failed project's diagnostics under the passing-evidence rules.
                 attempts = []
                 for directory in attempt_directories:
@@ -6506,7 +6771,7 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
                         )
                     except (RuntimeError, OSError) as evidence_error:
                         failures.append(
-                            f"{project.name} {CI_FAILURE_EVIDENCE_REJECTED}"
+                            f"{project.name} {CI_FAILURE_EVIDENCE_REJECTED} (see shard.log)"
                         )
                         attempt = CiFailedProjectEvidence(
                             (),
@@ -6547,48 +6812,20 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
             )
         require_logged_sdk_version(log_path, repository_sdk_version())
     except BaseException as error:
-        append_ci_shard_diagnostics(log_path, shard, (str(error),))
-        fatal_failure = ci_public_shard_failure(
-            None,
-            error,
-            "; ".join(failures) if failures else "Shard execution failed.",
-        )
+        fatal_failure = error
     if fatal_failure is None and failures:
         fatal_failure = RuntimeError("; ".join(failures))
     try:
         cleanup_dotnet_batch(dotnet, environment, log_path)
     except BaseException as error:
-        append_ci_shard_diagnostics(log_path, shard, (str(error),))
-        fatal_failure = ci_public_shard_failure(
-            fatal_failure, error, "Shard cleanup failed."
-        )
-    try:
-        # A name that the public summary omits never reaches the finalizer's gate.
-        require_ci_flaky_bug_records(
-            [
-                item
-                for item in flaky_tests
-                if not summary_evidence.project_method_names(
-                    [item["fullyQualifiedName"]]
-                )
-            ]
-        )
-    except (OSError, RuntimeError, ValueError) as error:
-        append_ci_shard_diagnostics(log_path, shard, (str(error),))
-        fatal_failure = ci_public_shard_failure(
-            fatal_failure,
-            error,
-            "Flaky test has no open bug record.",
-            secondary_label="flaky bug record",
-        )
+        fatal_failure = combine_failures(fatal_failure, error)
 
-    source_sha = require_ci_source_sha()
     file_hashes = ci_file_hashes(evidence_paths, evidence_root)
     run_id, run_attempt = require_ci_run_provenance()
     document = {
         "schemaVersion": CI_DOTNET_EVIDENCE_SCHEMA_VERSION,
         "kind": "dotnet-test-shard",
-        "sourceSha": source_sha,
+        "sourceSha": require_ci_source_sha(),
         "runId": run_id,
         "runAttempt": run_attempt,
         "sdkVersion": repository_sdk_version(),
@@ -6601,87 +6838,24 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
     }
     write_ci_manifest(output / "manifest.json", document)
     try:
-        with tempfile.TemporaryDirectory(
-            prefix="nfc-ci-public-", dir=evidence_root
-        ) as temporary:
-            public_root = Path(temporary)
-            public_rows, public_summary, public_paths = (
-                collect_ci_public_shard_evidence(
-                    shard,
-                    output,
-                    evidence_paths,
-                    assembly_hashes,
-                    retry_receipts,
-                    retried,
-                    public_root=public_root,
-                    source_sha=source_sha,
-                    test_run_failed=fatal_failure is not None,
-                )
-            )
-            if public_summary["outcome"] != "passed" and fatal_failure is None:
-                fatal_failure = RuntimeError(summary_evidence.FAILED_SHARD)
-            public_hashes = ci_file_hashes(public_paths, public_root)
-            public_document = {
-                **document,
-                "schemaVersion": summary_evidence.SCHEMA_VERSION,
-                "success": fatal_failure is None,
-                "projects": public_rows,
-                "files": public_hashes,
-            }
-            del public_document["flakyTests"]
-            write_ci_manifest(
-                public_root / "shards" / shard / "manifest.json", public_document
-            )
-            publish_ci_dotnet_artifact(
-                public_root,
-                CI_DOTNET_UPLOAD_ROOT,
-                f"shards/{shard}/manifest.json",
-                public_hashes,
-            )
-    except (OSError, ValueError, RuntimeError) as error:
-        append_ci_shard_diagnostics(log_path, shard, (str(error),))
-        fatal_failure = ci_public_shard_failure(
+        publish_ci_dotnet_artifact(
+            evidence_root,
+            CI_DOTNET_UPLOAD_ROOT,
+            f"shards/{shard}/manifest.json",
+            file_hashes,
+        )
+    except BaseException as error:
+        fatal_failure = combine_failures(
             fatal_failure,
             error,
-            summary_evidence.PROJECTION_FAILED,
             secondary_label="evidence staging",
         )
-        try:
-            reset_ci_dotnet_evidence_directory(CI_DOTNET_UPLOAD_ROOT)
-        except (OSError, ValueError, RuntimeError) as reset_error:
-            append_ci_shard_diagnostics(log_path, shard, (str(reset_error),))
-            fatal_failure = ci_public_shard_failure(
-                fatal_failure,
-                reset_error,
-                summary_evidence.STAGING_RESET_FAILED,
-                secondary_label="staging cleanup",
-            )
     report_ci_failed_tests(
         shard,
         ci_dotnet_evidence_artifact_name(shard, run_attempt),
         failed_projects,
     )
-    try:
-        report_ci_flaky_tests(f"shard {shard}", flaky_tests)
-    except (RuntimeError, ValueError) as error:
-        append_ci_shard_diagnostics(log_path, shard, (str(error),))
-        fatal_failure = ci_public_shard_failure(
-            fatal_failure,
-            error,
-            summary_evidence.INVALID_SUMMARY,
-            secondary_label="flaky reporting",
-        )
-        try:
-            # The staged manifest already says success; a failed receipt must not stay.
-            reset_ci_dotnet_evidence_directory(CI_DOTNET_UPLOAD_ROOT)
-        except (OSError, ValueError, RuntimeError) as reset_error:
-            append_ci_shard_diagnostics(log_path, shard, (str(reset_error),))
-            fatal_failure = ci_public_shard_failure(
-                fatal_failure,
-                reset_error,
-                summary_evidence.STAGING_RESET_FAILED,
-                secondary_label="staging cleanup",
-            )
+    report_ci_flaky_tests(f"shard {shard}", flaky_tests)
     report_ci_test_failure_details(
         f"shard {shard}",
         [
@@ -6692,34 +6866,8 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
             in evidence_paths
         ],
     )
-    # Projection/reporting can append local diagnostics after the first raw receipt.
-    try:
-        document["files"] = ci_file_hashes(evidence_paths, evidence_root)
-        write_ci_manifest(output / "manifest.json", document)
-    except (OSError, ValueError, RuntimeError) as error:
-        fatal_failure = ci_public_shard_failure(
-            fatal_failure,
-            error,
-            summary_evidence.RAW_RECEIPT_FAILED,
-            secondary_label="raw receipt",
-        )
-        print(summary_evidence.RAW_RECEIPT_FAILED, file=sys.stderr)
-        try:
-            append_ci_shard_diagnostics(log_path, shard, (str(error),))
-        except (OSError, ValueError, RuntimeError):
-            pass  # A second local I/O failure must not hide the primary failure.
-        try:
-            reset_ci_dotnet_evidence_directory(CI_DOTNET_UPLOAD_ROOT)
-        except (OSError, ValueError, RuntimeError) as reset_error:
-            fatal_failure = ci_public_shard_failure(
-                fatal_failure,
-                reset_error,
-                summary_evidence.STAGING_RESET_FAILED,
-                secondary_label="staging cleanup",
-            )
-            print(summary_evidence.STAGING_RESET_FAILED, file=sys.stderr)
     if fatal_failure is not None:
-        raise fatal_failure from None
+        raise fatal_failure
 
 
 def load_ci_manifest(path: Path) -> dict[str, object]:
@@ -6767,35 +6915,30 @@ def require_ci_dotnet_artifact_roots(
     }
     root = download_root.absolute()
     if not root.is_dir() or is_reparse_point(root):
-        raise RuntimeError("Public producer artifact inventory is invalid.")
+        raise RuntimeError(f"missing or invalid .NET CI evidence root: {download_root}")
     selected: dict[str, tuple[Path, int]] = {}
-    top_level_files = sum(entry.is_file() and not is_reparse_point(entry)
-                          for entry in root.iterdir())
-    if top_level_files:
-        raise RuntimeError(summary_evidence.unexpected_files(top_level_files))
     for entry in sorted(root.iterdir()):
         base, separator, attempt_text = entry.name.rpartition(
             CI_DOTNET_ARTIFACT_ATTEMPT_SEPARATOR
         )
         owner = owners.get(base) if separator else None
         if owner is None or CI_RUN_NUMBER_PATTERN.fullmatch(attempt_text) is None:
-            try:
-                count = len(enumerate_ci_regular_files(entry))
-            except (RuntimeError, OSError, ValueError):
-                raise RuntimeError(summary_evidence.INVALID_FILES) from None
-            if count:
-                raise RuntimeError(summary_evidence.unexpected_files(count))
-            raise RuntimeError("Public producer artifact inventory is invalid.")
+            raise RuntimeError(f"unknown .NET CI evidence artifact: {entry.name}")
         attempt = int(attempt_text)
         if attempt > run_attempt:
-            raise RuntimeError("Public evidence provenance is not current.")
+            raise RuntimeError(
+                f".NET CI evidence artifact is newer than run attempt {run_attempt}: "
+                f"{entry.name}"
+            )
         if is_reparse_point(entry) or not entry.is_dir():
-            raise RuntimeError("Public producer artifact inventory is invalid.")
+            raise RuntimeError(f"invalid .NET CI producer artifact root: {entry.name}")
         if owner not in selected or attempt > selected[owner][1]:
             selected[owner] = (entry, attempt)
     missing = sorted(base for base, owner in owners.items() if owner not in selected)
     if missing:
-        raise RuntimeError("Required producer evidence is missing.")
+        raise RuntimeError(
+            f"missing .NET CI evidence producer artifacts: {', '.join(missing)}"
+        )
     return selected
 
 
@@ -6828,83 +6971,157 @@ def validate_manifest_files(
     return set(files)
 
 
+def require_ci_project_evidence_paths(
+    row: dict[str, object],
+    shard: str,
+    project: CiDotnetProject,
+    artifact_root: Path,
+    seen_paths: set[str],
+) -> tuple[Path, Path, Path, Path]:
+    raw_discovery = row["discovery"]
+    raw_trx = row["trx"]
+    raw_json = row["coverageJson"]
+    raw_cobertura = row["coverageCobertura"]
+    if (
+        not isinstance(raw_discovery, str)
+        or not isinstance(raw_trx, str)
+        or not isinstance(raw_json, str)
+        or not isinstance(raw_cobertura, str)
+    ):
+        raise RuntimeError(f"{project.name} .NET CI evidence paths are invalid")
+    discovery_path = PurePosixPath(raw_discovery)
+    trx_path = PurePosixPath(raw_trx)
+    json_path = PurePosixPath(raw_json)
+    cobertura_path = PurePosixPath(raw_cobertura)
+    project_root = PurePosixPath("shards", shard, "results", project.name, "attempt-1")
+    if discovery_path != project_root / "discovered-tests.txt":
+        raise RuntimeError(f"{project.name} discovery path changed")
+    if trx_path != project_root / "test-results.trx":
+        raise RuntimeError(f"{project.name} TRX path changed")
+    if any(
+        (
+            json_path.name != "coverage.json",
+            cobertura_path.name != "coverage.cobertura.xml",
+            json_path.parent != cobertura_path.parent,
+            not json_path.parent.is_relative_to(project_root),
+        )
+    ):
+        raise RuntimeError(f"{project.name} coverage report pairing changed")
+    row_paths = {raw_discovery, raw_trx, raw_json, raw_cobertura}
+    if len(row_paths) != 4 or seen_paths.intersection(row_paths):
+        raise RuntimeError(f"{project.name} reuses .NET CI evidence")
+    seen_paths.update(row_paths)
+    return (
+        resolve_ci_evidence_file(artifact_root, raw_discovery),
+        resolve_ci_evidence_file(artifact_root, raw_trx),
+        resolve_ci_evidence_file(artifact_root, raw_json),
+        resolve_ci_evidence_file(artifact_root, raw_cobertura),
+    )
+
+
 def finalize_ci_dotnet_evidence(download_root: Path) -> None:
-    """Validate public summaries and preserve build/job/coverage precedence."""
+    """Validate the complete build/test evidence set and publish canonical coverage."""
+
+    scope_file = os.environ.get("NFC_CI_SCOPE_FILE")
+    if scope_file:
+        if os.environ.get("NFC_CI_SCOPE_RESULT") != "success":
+            raise RuntimeError("CI scope job did not succeed")
+        scope = validated_scope(Path(scope_file), ROOT, os.environ)
+        if scope["dotnet"] is False:
+            # Skipped producers are admitted only by a recomputed PR decision.
+            # A cancellation/failure (or an unexpected producer run) still fails.
+            if any(
+                os.environ.get(key) != "skipped"
+                for key in (
+                    "NFC_CI_DOTNET_BUILD_RESULT",
+                    "NFC_CI_DOTNET_TEST_RESULT",
+                )
+            ):
+                raise RuntimeError("CI scope did not authorize the .NET producer results")
+            message = (
+                "This PR does not require .NET evidence under CI scope: "
+                f"head {scope['headSha']}, diff digest {scope['diffDigest']}. "
+                "No build, test or coverage pass is claimed."
+            )
+            print(message)
+            append_ci_step_summary(message + "\n")
+            return
 
     job_results = {
         "build": os.environ.get("NFC_CI_DOTNET_BUILD_RESULT"),
         "test": os.environ.get("NFC_CI_DOTNET_TEST_RESULT"),
     }
     producer_failure = next(
-        (
-            RuntimeError(f".NET CI {owner} producer failed: {result}")
-            for owner, result in job_results.items()
-            if result not in {None, "success"}
-        ),
+        (RuntimeError(f".NET CI {owner} producer failed: {result}")
+         for owner, result in job_results.items() if result not in {None, "success"}),
         None,
     )
     try:
         download_outcome = os.environ.get("NFC_CI_DOTNET_DOWNLOAD_OUTCOME")
         if download_outcome != "success":
+            # A partial download could hide a producer's newest attempt artifact.
             raise RuntimeError(
                 f".NET CI evidence download did not succeed: {download_outcome}"
             )
         run_id, run_attempt = require_ci_run_provenance()
-        try:
-            baseline = baseline_contract.load_baseline(ROOT / "scripts/ci/test-baseline.json")
-        except (OSError, ValueError, KeyError):
-            raise RuntimeError(summary_evidence.INVALID_SUMMARY) from None
-        if set(baseline["shards"]) != set(baseline_contract.SHARDS) or set(
-            CI_DOTNET_SHARDS
-        ) != set(baseline_contract.SHARDS):
-            raise RuntimeError(summary_evidence.INVALID_SUMMARY)
-        selected = require_ci_dotnet_artifact_roots(download_root, run_attempt)
-        artifact_roots = {owner: root for owner, (root, _attempt) in selected.items()}
-        artifact_attempts = {
-            owner: attempt for owner, (_root, attempt) in selected.items()
+        selected_artifacts = require_ci_dotnet_artifact_roots(download_root, run_attempt)
+        artifact_roots = {
+            owner: artifact_root for owner, (artifact_root, _) in selected_artifacts.items()
         }
-        # Even superseded downloads must contain only public allowlisted files.
-        for root in download_root.iterdir():
-            base = root.name.rpartition(CI_DOTNET_ARTIFACT_ATTEMPT_SEPARATOR)[0]
-            for shard in CI_DOTNET_SHARDS:
-                if base == ci_dotnet_evidence_artifact_base(shard):
-                    require_ci_public_tree(root, shard)
+        artifact_attempts = {
+            owner: attempt for owner, (_, attempt) in selected_artifacts.items()
+        }
         manifests = {
             "build": resolve_ci_evidence_file(
-                artifact_roots["build"], "build/manifest.json"
-            )
-        }
-        summaries = {}
-        for shard in CI_DOTNET_SHARDS:
-            root = artifact_roots[shard]
-            manifest = summary_evidence.read_document(
-                require_ci_public_file(root, f"shards/{shard}/manifest.json")
-            )
-            summary = summary_evidence.read_document(
-                require_ci_public_file(root, f"shards/{shard}/shard-summary.json")
-            )
-            validate_ci_public_documents(
-                manifest, summary, shard, artifact_attempt=artifact_attempts[shard]
-            )
-            validate_ci_public_files(
-                manifest, root, shard, require_coverage=manifest["success"]
-            )
-            if require_ci_public_tree(root, shard) != {
-                f"shards/{shard}/manifest.json",
-                *manifest["files"],
-            }:
-                raise RuntimeError(summary_evidence.INVALID_FILES)
-            summaries[shard] = (manifest, summary)
-            if producer_failure is not None:
-                report_ci_public_counts(summary)
-                report_ci_flaky_tests(
-                    "aggregate unverified",
-                    [
-                        {"project": row["relativePath"], "fullyQualifiedName": name}
-                        for row in manifest["projects"]
-                        for name in row["flakyTests"]
-                    ],
+                artifact_roots["build"],
+                "build/manifest.json",
+            ),
+            **{
+                shard: resolve_ci_evidence_file(
+                    artifact_roots[shard],
+                    f"shards/{shard}/manifest.json",
                 )
+                for shard in CI_DOTNET_SHARDS
+            },
+        }
+
+        # Failed producers can omit project rows, but retain canonical attempt
+        # TRX in the downloaded artifact. Diagnostics never validate that evidence.
+        failure_reports: list[tuple[str, str, Path]] = []
+        for shard, projects in CI_DOTNET_SHARDS.items():
+            for project in projects:
+                for attempt in ("attempt-1", "attempt-2"):
+                    relative = (
+                        f"shards/{shard}/results/{project.name}/{attempt}/test-results.trx"
+                    )
+                    try:
+                        trx = resolve_ci_evidence_file(artifact_roots[shard], relative)
+                    except (RuntimeError, OSError, ValueError):
+                        continue
+                    failure_reports.append((project.relative_path, attempt, trx))
+        report_ci_test_failure_details(
+            "aggregate (producer evidence; unverified)", failure_reports
+        )
+
+        if producer_failure is not None:
+            # Diagnostics only: never treat producer declarations as a validated
+            # aggregate verdict. Even another failed project must not hide flakes.
+            for shard in CI_DOTNET_SHARDS:
+                declaration = load_ci_manifest(manifests[shard])
+                require_ci_evidence_provenance(
+                    declaration, shard, run_id, artifact_attempts[shard]
+                )
+                flaky = declaration.get("flakyTests")
+                if isinstance(flaky, list) and all(
+                    isinstance(item, dict)
+                    and set(item) == {"project", "fullyQualifiedName"}
+                    and all(isinstance(value, str) for value in item.values())
+                    for item in flaky
+                ):
+                    report_ci_flaky_tests(
+                        f"aggregate FAILED ({shard} producer declarations; unverified)",
+                        flaky,
+                    )
     except (RuntimeError, OSError, ValueError) as diagnostic_error:
         if producer_failure is not None:
             raise producer_failure from diagnostic_error
@@ -6935,7 +7152,7 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     )
     if build != {
         **build,
-        "schemaVersion": CI_DOTNET_BUILD_EVIDENCE_SCHEMA_VERSION,
+        "schemaVersion": CI_DOTNET_EVIDENCE_SCHEMA_VERSION,
         "kind": "dotnet-build",
         "sourceSha": source_sha,
         "sdkVersion": sdk_version,
@@ -6954,32 +7171,240 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     }
     if actual_build_files != build_files:
         raise RuntimeError("build .NET CI artifact contains missing or extra files")
-    coverage_sources: list[tuple[CiDotnetProject, Path, Path]] = []
+    coverage_sources: list[tuple[str, CiDotnetProject, Path, Path]] = []
     project_counters: list[dict[str, int]] = []
     all_flaky: list[dict[str, str]] = []
+    partition_complete: dict[str, Counter[str]] = {}
+    partition_selected: dict[str, Counter[str]] = {}
+    ui_unfiltered: VstestDiscoveryListing | None = None
+    ui_listings: dict[int, VstestDiscoveryListing] = {}
+    ui_trx: dict[int, Path] = {}
+
     for shard, projects in CI_DOTNET_SHARDS.items():
-        manifest, summary = summaries[shard]
-        validate_ci_public_documents(
+        artifact_root = artifact_roots[shard]
+        manifest = load_ci_manifest(manifests[shard])
+        require_manifest_keys(
             manifest,
-            summary,
+            {
+                "schemaVersion",
+                "kind",
+                "sourceSha",
+                "runId",
+                "runAttempt",
+                "sdkVersion",
+                "success",
+                "shard",
+                "producerPlatform",
+                "projects",
+                "flakyTests",
+                "files",
+            },
             shard,
-            require_success=True,
-            artifact_attempt=artifact_attempts[shard],
         )
-        coverage_sources.extend(
-            validate_ci_public_files(
-                manifest, artifact_roots[shard], shard, require_coverage=True
+        require_ci_evidence_provenance(
+            manifest, shard, run_id, artifact_attempts[shard]
+        )
+        require_current_ci_producer_evidence(
+            manifest, shard, job_results["test"], artifact_attempts[shard]
+        )
+        if any(
+            (
+                manifest.get("schemaVersion") != CI_DOTNET_EVIDENCE_SCHEMA_VERSION,
+                manifest.get("kind") != "dotnet-test-shard",
+                manifest.get("sourceSha") != source_sha,
+                manifest.get("sdkVersion") != sdk_version,
+                manifest.get("success") is not True,
+                manifest.get("shard") != shard,
+                manifest.get("producerPlatform") != CI_DOTNET_PRODUCER_PLATFORM,
             )
-        )
-        for project, row in zip(projects, manifest["projects"], strict=True):
-            if row["retry"]["retried"]:
+        ):
+            raise RuntimeError(f"{shard} .NET CI evidence identity or result changed")
+        rows = manifest.get("projects")
+        if not isinstance(rows, list) or len(rows) != len(projects):
+            raise RuntimeError(f"{shard} .NET CI project inventory changed")
+        expected_paths = {f"shards/{shard}/shard.log"}
+        seen_row_paths: set[str] = set()
+        shard_flaky: list[dict[str, str]] = []
+        for project, row in zip(projects, rows, strict=True):
+            if not isinstance(row, dict):
+                raise RuntimeError(f"{shard} .NET CI project row is invalid")
+            require_manifest_keys(
+                row,
+                {
+                    "relativePath",
+                    "total",
+                    "passed",
+                    "failed",
+                    "skipped",
+                    "testAssemblySha256",
+                    "discovery",
+                    "trx",
+                    "coverageJson",
+                    "coverageCobertura",
+                    "attemptLog",
+                    "retry",
+                },
+                project.name,
+            )
+            if row.get("relativePath") != project.relative_path:
+                raise RuntimeError(f"{project.name} .NET CI project identity changed")
+            test_assembly_sha256 = row.get("testAssemblySha256")
+            if (
+                not isinstance(test_assembly_sha256, str)
+                or re.fullmatch(r"[0-9a-f]{64}", test_assembly_sha256) is None
+            ):
+                raise RuntimeError(
+                    f"{project.name} captured test assembly hash changed"
+                )
+            discovery, trx, json_report, cobertura_report = (
+                require_ci_project_evidence_paths(
+                    row,
+                    shard,
+                    project,
+                    artifact_root,
+                    seen_row_paths,
+                )
+            )
+            evidence_paths = {
+                row["discovery"],
+                row["trx"],
+                row["coverageJson"],
+                row["coverageCobertura"],
+            }
+            expected_paths.update(evidence_paths)
+            attempt_log = f"shards/{shard}/results/{project.name}/attempt-1/attempt.log"
+            if row["attemptLog"] != attempt_log:
+                raise RuntimeError(f"{project.name} attempt log path changed")
+            resolve_ci_evidence_file(artifact_root, attempt_log)
+            expected_paths.add(attempt_log)
+            counters = parse_trx_counters(trx)
+            manifest_counters = {
+                name: row.get(name) for name in ("total", "passed", "failed", "skipped")
+            }
+            if manifest_counters != counters:
+                raise RuntimeError(f"{project.name} manifest/TRX counters changed")
+            approved_skips = None
+            if ci_dotnet_filter(shard) is not None:
+                partition_root = PurePosixPath(
+                    "shards", shard, "results", project.name, "attempt-1",
+                )
+                partition_paths = tuple(
+                    (partition_root / name).as_posix()
+                    for name in ("unfiltered-tests.txt", "unfiltered-fqn.txt")
+                )
+                unfiltered, names = (
+                    resolve_ci_evidence_file(artifact_root, path) for path in partition_paths
+                )
+                if shard in CI_UI_PARTS:
+                    complete = parse_vstest_discovery(unfiltered)
+                    ui_unfiltered = VstestDiscoveryListing(unfiltered, names)
+                    filtered_fqn = (partition_root / "discovered-fqn.txt").as_posix()
+                    part = CI_UI_PARTS[shard]
+                    ui_listings[part.index] = VstestDiscoveryListing(
+                        discovery, resolve_ci_evidence_file(artifact_root, filtered_fqn),
+                    )
+                    ui_trx[part.index] = trx
+                    require_partition_binding(
+                        set(complete), parse_vstest_fully_qualified_listing(names),
+                        description=f"{project.name} CI complete discovery",
+                    )
+                    expected_paths.add(filtered_fqn)
+                else:
+                    complete = require_ci_bootstrap_discovery(shard, discovery, unfiltered, names)
+                previous = partition_complete.setdefault(project.name, complete)
+                if complete != previous:
+                    raise RuntimeError(f"{project.name} CI shards disagree on the complete discovery")
+                selected = parse_vstest_discovery(discovery)
+                partition_selected.setdefault(project.name, Counter()).update(selected)
+                approved_skips = ci_partition_approved_skips(project, complete, selected)
+                expected_paths.update(partition_paths)
+            require_discovered_test_results(
+                project,
+                discovery,
+                trx,
+                counters,
+                CI_DOTNET_PRODUCER_PLATFORM,
+                allow_failed=True,
+                approved_skips=approved_skips,
+            )
+            retry = row["retry"]
+            if counters["failed"]:
                 require_ci_retry_project(project)
-            project_counters.append(
-                {name: row[name] for name in summary_evidence.COUNTERS}
+                if not isinstance(retry, dict):
+                    raise RuntimeError(
+                        f"{project.name} failed tests have no retry evidence"
+                    )
+                require_manifest_keys(retry, {"filter", "trx", "log"}, project.name)
+                test_filter, _, _ = ci_retry_selection(trx)
+                retry_root = f"shards/{shard}/results/{project.name}/attempt-2"
+                if retry != {
+                    "filter": test_filter,
+                    "trx": f"{retry_root}/test-results.trx",
+                    "log": f"{retry_root}/attempt.log",
+                }:
+                    raise RuntimeError(
+                        f"{project.name} retry filter or evidence paths changed"
+                    )
+                retry_trx = resolve_ci_evidence_file(artifact_root, retry["trx"])
+                resolve_ci_evidence_file(artifact_root, retry["log"])
+                recovered = require_ci_retry_results(trx, retry_trx)
+                expected_paths.update((retry["trx"], retry["log"]))
+                shard_flaky.extend(
+                    {"project": project.relative_path, "fullyQualifiedName": name}
+                    for name in recovered
+                )
+                counters = {
+                    **counters,
+                    "passed": counters["passed"] + counters["failed"],
+                    "failed": 0,
+                }
+            elif retry is not None:
+                raise RuntimeError(f"{project.name} retried without failed tests")
+            project_counters.append(counters)
+            coverage_sources.append(
+                (
+                    shard,
+                    project,
+                    json_report,
+                    cobertura_report,
+                )
             )
-            all_flaky.extend(
-                {"project": project.relative_path, "fullyQualifiedName": name}
-                for name in row["flakyTests"]
+        shard_files = validate_manifest_files(
+            manifest,
+            artifact_root,
+            expected_paths,
+        )
+        if declared_files.intersection(shard_files):
+            raise RuntimeError("duplicate .NET CI evidence ownership")
+        declared_files.update(shard_files)
+        expected_artifact_files = {
+            f"shards/{shard}/manifest.json",
+            *shard_files,
+        }
+        actual_artifact_files = {
+            ci_relative_path(path, artifact_root)
+            for path in enumerate_ci_regular_files(artifact_root)
+        }
+        if actual_artifact_files != expected_artifact_files:
+            raise RuntimeError(
+                f"{shard} .NET CI artifact contains missing or extra files"
+            )
+        if manifest["flakyTests"] != shard_flaky:
+            raise RuntimeError(f"{shard} flaky list disagrees with attempt evidence")
+        all_flaky.extend(shard_flaky)
+
+    for name, complete in partition_complete.items():
+        if partition_selected[name] != complete:
+            raise RuntimeError(f"{name} CI shards do not cover every discovered test exactly once")
+    if ui_unfiltered is not None:
+        project = CI_DOTNET_SHARDS[next(iter(CI_UI_PARTS))][0]
+        inventory = require_exact_partition(
+            DOTNET_TEST_PARTITIONS[project.name], ui_unfiltered, ui_listings, project=project,
+        )
+        for number, trx in ui_trx.items():
+            require_trx_case_bindings(
+                trx, inventory.part_fully_qualified[number - 1],
+                description=f"{project.name} CI part {number}",
             )
     if any(result != "success" for result in job_results.values()):
         raise RuntimeError(f".NET CI producer jobs did not all succeed: {job_results}")
@@ -6988,16 +7413,16 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
     require_ci_flaky_bug_records(all_flaky)
 
     coverage_root = reset_coverage_directory("dotnet")
-    for project, json_report, cobertura_report in coverage_sources:
-        destination = coverage_root / project.name
-        destination.mkdir()
+    for shard, project, json_report, cobertura_report in coverage_sources:
+        destination = coverage_root / project.name / shard
+        destination.mkdir(parents=True)
         shutil.copyfile(json_report, destination / "coverage.json")
         shutil.copyfile(cobertura_report, destination / "coverage.cobertura.xml")
     verify_coverage("dotnet", coverage_root)
     projects = flatten_ci_dotnet_projects()
     golden_counters = next(
         counters
-        for project, counters in zip(projects, project_counters, strict=True)
+        for (_, project, _, _), counters in zip(coverage_sources, project_counters, strict=True)
         if project.name == "NvtFwCombiner.GoldenRegression.Tests"
     )
     print(
@@ -7069,6 +7494,21 @@ def parse_args(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--release-golden", action="store_true",
         help="Fresh complete Golden-owner projects on Windows; not a full verifier pass.",
+    )
+    parser.add_argument(
+        "--require-private-golden", action="store_true",
+        help="Require NFC_TESTDATA_ROOT for private Golden cases with --release-golden.",
+    )
+    parser.add_argument(
+        "--pre-push", action="store_true",
+        help=(
+            "Build, then run the Bootstrap inventory and exact-count tests; "
+            "not a full verifier pass."
+        ),
+    )
+    parser.add_argument(
+        "--bootstrap-shards", action="store_true",
+        help="With --pre-push, also run every CI Bootstrap shard, --jobs at a time.",
     )
     parser.add_argument(
         "--internal-lane",
@@ -7192,13 +7632,15 @@ def ci_python_lane(name: str) -> VerificationLane:
     """Select one existing Python owner after validating the complete partition."""
 
     shards = dict(repository_script_test_shards())
+    timeout_seconds = None
     if name == "python":
         action = verify_python
     elif name in shards:
         action = repository_script_test_action(shards[name])
+        timeout_seconds = CI_REPOSITORY_SCRIPT_LANE_TIMEOUT_SECONDS
     else:
         raise ValueError(f"unknown CI Python shard: {name}")
-    return VerificationLane(name, action, isolate_action=True)
+    return VerificationLane(name, action, isolate_action=True, timeout_seconds=timeout_seconds)
 
 
 def selected_lanes(args: argparse.Namespace) -> tuple[VerificationLane, ...]:
@@ -7462,6 +7904,8 @@ def validate_internal_lane_arguments(args: argparse.Namespace) -> None:
     if (
         args.all
         or args.release_golden
+        or args.pre_push
+        or args.bootstrap_shards
         or args.structure_only
         or args.skip_structure
         or args.skip_python
@@ -7555,6 +7999,39 @@ def run_local_full_verification(args: argparse.Namespace) -> None:
 def execute_verification(args: argparse.Namespace) -> int:
     """Validate one parsed invocation inside an installed signal boundary."""
 
+    if args.require_private_golden and not args.release_golden:
+        raise SystemExit("--require-private-golden requires --release-golden")
+    if args.bootstrap_shards and not args.pre_push:
+        raise SystemExit("--bootstrap-shards requires --pre-push")
+    if args.pre_push:
+        if (
+            args.all
+            or args.structure_only
+            or args.skip_structure
+            or args.skip_python
+            or args.skip_dotnet
+            or args.release_golden
+            or args.ci_dotnet_build
+            or args.ci_python_shard is not None
+            or args.ci_dotnet_test_shard is not None
+            or args.ci_dotnet_finalize is not None
+            or args.internal_lane is not None
+            or args.lane_timeout_was_supplied
+            or (args.jobs_was_supplied and not args.bootstrap_shards)
+        ):
+            raise SystemExit("--pre-push cannot be combined with other verification flags")
+        try:
+            verify_pre_push(shard_jobs=args.jobs if args.bootstrap_shards else None)
+        except (
+            RuntimeError,
+            ValueError,
+            OSError,
+            subprocess.CalledProcessError,
+        ) as exc:
+            print(f"\nVERIFICATION FAILED: {exc}", file=sys.stderr)
+            return 1
+        print("\nPre-push check passed (not full verification).")
+        return 0
     ci_modes = tuple(
         selected
         for selected in (
@@ -7590,7 +8067,7 @@ def execute_verification(args: argparse.Namespace) -> int:
                     lane_timeout_seconds=DEFAULT_LANE_TIMEOUT_SECONDS,
                 )
             elif args.release_golden:
-                verify_dotnet(release_golden=True)
+                verify_dotnet(release_golden=True, require_private_golden=args.require_private_golden)
             elif args.ci_dotnet_build:
                 verify_ci_dotnet_build()
             elif args.ci_dotnet_test_shard is not None:
@@ -7604,10 +8081,7 @@ def execute_verification(args: argparse.Namespace) -> int:
             OSError,
             subprocess.CalledProcessError,
         ) as exc:
-            if ci_scrub_test_output_enabled():
-                print("\nVERIFICATION FAILED: Verification failed.", file=sys.stderr)
-            else:
-                print(f"\nVERIFICATION FAILED: {exc}", file=sys.stderr)
+            print(f"\nVERIFICATION FAILED: {exc}", file=sys.stderr)
             return 1
         print("\nRelease Golden verification passed (not full verification)."
               if args.release_golden else "\nVerification passed.")
@@ -7677,10 +8151,7 @@ def main() -> int:
     except VerificationTerminationRequested as error:
         return 128 + error.signal_number
     except (RuntimeError, ValueError, OSError, subprocess.CalledProcessError) as error:
-        if ci_scrub_test_output_enabled():
-            print("\nVERIFICATION FAILED: Verification failed.", file=sys.stderr)
-        else:
-            print(f"\nVERIFICATION FAILED: {error}", file=sys.stderr)
+        print(f"\nVERIFICATION FAILED: {error}", file=sys.stderr)
         return 1
 
 

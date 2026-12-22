@@ -1,4 +1,10 @@
-using NvtFwCombiner.Application.VersionManagement;
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
+using VersionInstallOperationResult = Nvt.Core.Launcher.Integration.VersionInstallOperationResult;
+using Nvt.Core.Launcher.Activation;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using UpdateCatalogSnapshot = Nvt.Core.Launcher.Integration.UpdateCatalogSnapshot;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -23,7 +29,10 @@ public sealed partial class VersionManagementExperienceInstallResultBoundaryTest
             InstallResultOverride = new(
                 candidate,
                 ManagedVersionInstallIssue.PromotionFailed,
-                WasAlreadyInstalled: false),
+                WasAlreadyInstalled: false)
+            {
+                FailureDetail = "promotion-rename:Unavailable",
+            },
         };
         using VersionManagementExperience experience = CreateExperience(
             active,
@@ -37,6 +46,7 @@ public sealed partial class VersionManagementExperienceInstallResultBoundaryTest
             TestContext.Current.CancellationToken);
 
         Assert.Equal(ManagedVersionInstallIssue.PromotionFailed, result.Install.Issue);
+        Assert.Equal("promotion-rename:Unavailable", result.Install.FailureDetail);
         Assert.Null(result.Install.Admission);
         Assert.DoesNotContain(result.Snapshot.State!.Admissions, item => item.Version == candidate.Version);
         Assert.Null(result.Snapshot.State.PendingMutation);

@@ -24,7 +24,7 @@ public sealed class AcceptedExecutionAdmissionTests
     public async Task CatalogReloadBeforeAdmissionRefusesTheRunBeforeDestinationPreparation()
     {
         using var workspace = TempWorkspace.Create("nfc-admission-before");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var destinations = new ObservedDestinations(onPrepare: null);
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
         AcceptedGeneralRun accepted = await PrepareGeneralSessionAsync(host, workspace);
@@ -33,15 +33,16 @@ public sealed class AcceptedExecutionAdmissionTests
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    accepted.CreateBuildRequest(outputPath),
+                    BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
 
         CompositionIssue issue = Assert.Single(refusal.Issues);
-        Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, issue.Code);
+        Assert.Equal("capability.readiness.runtime-snapshot-stale", issue.Code);
         Assert.Equal(ExperienceIds.GeneralMerge, issue.OperationId);
-        Assert.Contains("catalog was reloaded", issue.Message, StringComparison.Ordinal);
+        Assert.Equal("The capability catalog was reloaded after this run was accepted, so its compilation is no longer published; the run was not started.",
+            issue.Message);
         Assert.Equal(0, destinations.Calls);
         Assert.False(File.Exists(outputPath));
     }
@@ -54,7 +55,7 @@ public sealed class AcceptedExecutionAdmissionTests
     public async Task CatalogReloadDuringDestinationPreparationAffectsOnlyTheNextRun()
     {
         using var workspace = TempWorkspace.Create("nfc-admission-during");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var destinations = new ObservedDestinations(
             onPrepare: () => Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded));
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
@@ -62,21 +63,21 @@ public sealed class AcceptedExecutionAdmissionTests
         string outputPath = workspace.PathFor("admitted.bin");
 
         CompositionRunResult result = await execution.ExecuteAsync(
-            accepted.CreateBuildRequest(outputPath),
+            BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, outputPath),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(outputPath, result.CommittedOutputId);
-        byte[] committed = await GoldenFileIo.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
+        byte[] committed = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(accepted.OutputLength, committed.Length);
-        GoldenAssert.AssertEqualsGolden(Replacement, committed.AsSpan(TargetStart, Replacement.Length).ToArray(), "firmware image");
+        Assert.Equal(Replacement, committed.AsSpan(TargetStart, Replacement.Length).ToArray());
         Assert.Equal(1, destinations.Calls);
 
         string nextOutputPath = workspace.PathFor("next.bin");
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
             () => execution.ExecuteAsync(
-                    accepted.CreateBuildRequest(nextOutputPath),
+                    BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, nextOutputPath),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -91,14 +92,14 @@ public sealed class AcceptedExecutionAdmissionTests
     public async Task InvalidRequestStaysAnInvariantFailureWhenTheCatalogIsAlsoStale()
     {
         using var workspace = TempWorkspace.Create("nfc-admission-invariant");
-        CompositionHostServices host = await CreateLoadedHostAsync();
+        CompositionHostServices host = await CompositionTestHost.CreateLoadedHostAsync();
         var destinations = new ObservedDestinations(onPrepare: null);
         CompositionExecutionExperience execution = CreateExecution(host, destinations);
         JsonElement fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase(
             "ctrlram-replace", "nt51927-3chip-self-20260705");
-        Dictionary<string, string> paths = fixture.GetProperty("artifacts").EnumerateArray()
+        var paths = fixture.GetProperty("artifacts").EnumerateArray()
             .ToDictionary(artifact => artifact.GetProperty("slotId").GetString()!, CanonicalGoldenTestData.ArtifactPath);
-        Dictionary<string, byte[]> bytes = paths.ToDictionary(static pair => pair.Key, static pair => GoldenFileIo.ReadAllBytes(pair.Value));
+        var bytes = paths.ToDictionary(static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value));
         CtrlRamAuthoringSessionPreparation prepared = host.CtrlRamAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51927", "3", paths, bytes);
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
@@ -108,7 +109,7 @@ public sealed class AcceptedExecutionAdmissionTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
-                        prepared.AcceptedSession!, paths, build: true, outputPath: outputPath, actionReadiness: null),
+                        prepared.AcceptedSession!, build: true, outputPath: outputPath, actionReadiness: null),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());
@@ -116,15 +117,6 @@ public sealed class AcceptedExecutionAdmissionTests
         Assert.Contains("requires its exact typed action readiness", failure.Message, StringComparison.Ordinal);
         Assert.Equal(0, destinations.Calls);
         Assert.False(File.Exists(outputPath));
-    }
-
-    private static async Task<CompositionHostServices> CreateLoadedHostAsync()
-    {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
-        _ = await host.ExternalEnvironmentLoader.LoadToCompletionAsync(
-            progress: null,
-            TestContext.Current.CancellationToken);
-        return host;
     }
 
     private static CompositionExecutionExperience CreateExecution(
@@ -141,7 +133,8 @@ public sealed class AcceptedExecutionAdmissionTests
             },
             host.ExternalEnvironment.IsCurrent,
             new SystemClock(),
-            (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+            (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
     }
 
     private static async Task<AcceptedGeneralRun> PrepareGeneralSessionAsync(
@@ -173,26 +166,13 @@ public sealed class AcceptedExecutionAdmissionTests
         return new AcceptedGeneralRun(
             prepared.AcceptedSession!,
             prepared.Readiness,
-            new Dictionary<string, string>(StringComparer.Ordinal),
             outputLength);
     }
 
     private sealed record AcceptedGeneralRun(
         ActiveSessionSnapshot Session,
         CapabilityActionReadinessSnapshot Readiness,
-        IReadOnlyDictionary<string, string> SlotPaths,
-        int OutputLength)
-    {
-        internal AcceptedCompositionExecutionRequest CreateBuildRequest(string outputPath)
-        {
-            return new AcceptedCompositionExecutionRequest(
-                Session,
-                SlotPaths,
-                build: true,
-                outputPath: outputPath,
-                actionReadiness: Readiness);
-        }
-    }
+        int OutputLength);
 
     /// <summary>Counts destination preparation and runs an optional change while it happens.</summary>
     private sealed class ObservedDestinations(Action? onPrepare) : ICompositionExecutionDestinationProvider

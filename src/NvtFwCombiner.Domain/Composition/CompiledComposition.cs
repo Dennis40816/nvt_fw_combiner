@@ -1,6 +1,6 @@
 namespace NvtFwCombiner.Domain.Composition;
 
-/// <summary>Atomic compiler output containing one executable plan and its run identity.</summary>
+/// <summary>Atomic compiler output containing one checked plan, execution eligibility and run identity.</summary>
 public sealed partial class CompiledComposition
 {
     private CompiledComposition(
@@ -36,10 +36,18 @@ public sealed partial class CompiledComposition
 
     /// <summary>Closed local AB Replace candidate; parent support never certifies this new route.</summary>
     public bool IsV2BankReplaceCandidate => Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
-        V2Details.Provenance.Context is RuntimeReferenceBankReplaceV2CompilationContext bank &&
+        HasCheckedBankReplacePlan;
+
+    /// <summary>A checked bank plan restricted to input inspection, with no candidate execution admission.</summary>
+    public bool IsV2BankReplaceInspection => Eligibility == CompiledCompositionEligibility.InputInspectionOnly &&
+        HasCheckedBankReplacePlan;
+
+    private bool HasCheckedBankReplacePlan =>
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: { } bank } &&
         ReferenceEquals(Plan, bank.CheckedPlan) && V2Details.CompositionKind == CompositionKind.Replace &&
-        V2Details.ExperienceId == ExperienceIds.CtrlRamReplace && V2Details.ProfileId == bank.Definition.DefinitionId &&
-        V2Details.ProfileVersion == bank.Definition.Version &&
+        V2Details.ExperienceId == ExperienceIds.CtrlRamReplace &&
+        (V2Details.Provenance.Context is not RuntimeReferenceBankReplaceV2CompilationContext legacy ||
+            (V2Details.ProfileId == legacy.Definition.DefinitionId && V2Details.ProfileVersion == legacy.Definition.Version)) &&
         V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
         V2Details.Provenance.Promotion.Blockers.Any(static blocker => blocker.Kind == CompiledProfilePromotionBlockerKind.Golden) &&
         V2Details.Provenance.Promotion.Blockers.Any(static blocker => blocker.Kind == CompiledProfilePromotionBlockerKind.HumanReview) &&
@@ -54,12 +62,36 @@ public sealed partial class CompiledComposition
     public bool IsV2AbFunctionOpenCandidate =>
         Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
         V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
-        V2Details.Provenance.Context is ResolvedMapV2CompilationContext &&
+        V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
-        V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+        V2Details.OutputNamingRequirement.IsAbFlashCode &&
         V2Details.Provenance.Promotion.Blockers.Count != 0 &&
         V2Details.Provenance.Promotion.Blockers.All(static blocker =>
             blocker.Kind is CompiledProfilePromotionBlockerKind.Golden or
+                CompiledProfilePromotionBlockerKind.HumanReview);
+
+    /// <summary>
+    /// Whether this profile-bundle candidate is the deliberately narrow Standard
+    /// Merge candidate: a normal FlashCode route that is executable as an
+    /// unverified candidate while only map, golden or firmware-owner
+    /// certification debt remains.
+    /// </summary>
+    public bool IsV2StandardMergeOpenCandidate =>
+        Eligibility == CompiledCompositionEligibility.V2PlanCompiled &&
+        V2Details.Provenance.Promotion.Stage == CompiledProfilePromotionStage.ExecutableCandidate &&
+        V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
+        V2Details.CompositionKind == CompositionKind.Merge &&
+        V2Details.ExperienceId == ExperienceIds.StandardMerge &&
+        V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.NormalFlashCodeV1 &&
+        V2Details.Provenance.Promotion.Blockers.Any(static blocker =>
+            blocker.Kind == CompiledProfilePromotionBlockerKind.Golden) &&
+        V2Details.Provenance.Promotion.Blockers.Any(static blocker =>
+            blocker.Kind == CompiledProfilePromotionBlockerKind.HumanReview) &&
+        V2Details.Provenance.Promotion.Blockers.All(static blocker =>
+            blocker.Kind is CompiledProfilePromotionBlockerKind.Map or
+                CompiledProfilePromotionBlockerKind.Golden or
                 CompiledProfilePromotionBlockerKind.HumanReview);
 
     /// <summary>
@@ -70,9 +102,10 @@ public sealed partial class CompiledComposition
     public bool IsV2AbMergeRuntimeRoute =>
         (Eligibility == CompiledCompositionEligibility.V2RuntimeExecutable ||
          IsV2AbFunctionOpenCandidate) &&
-        V2Details.Provenance.Context is ResolvedMapV2CompilationContext &&
+        V2Details.Provenance.Context.ContractFacts.Kind == V2CompilationContextKind.ResolvedMap &&
+        V2Details.Provenance.Context is IPhysicalCompilationContext { BankReference: null } &&
         V2Details.CompositionKind == CompositionKind.Merge &&
-        V2Details.OutputNamingRequirement.RendererKind == CompiledOutputNameRendererKind.AbCodeV1;
+        V2Details.OutputNamingRequirement.IsAbFlashCode;
 
     /// <summary>Paired trusted profile-bundle provenance and compiled requirements.</summary>
     public V2CompiledCompositionDetails V2Details { get; }
@@ -82,6 +115,15 @@ public sealed partial class CompiledComposition
 
     /// <summary>Reviewed capability definition chained into this canonical compilation; null before catalog binding.</summary>
     public string? CapabilityFingerprint { get; }
+
+    /// <summary>Irreversibly restricts this checked plan to input inspection with a distinct compilation identity.</summary>
+    public CompiledComposition RestrictToInputInspection()
+    {
+        CompiledComposition restricted = new(Plan, V2Details, CompiledCompositionEligibility.InputInspectionOnly);
+        return CapabilityFingerprint is { } fingerprint
+            ? restricted.BindCapabilityFingerprint(fingerprint)
+            : restricted;
+    }
 
     /// <summary>Returns the immutable canonical artifact whose compilation identity references one reviewed capability.</summary>
     public CompiledComposition BindCapabilityFingerprint(

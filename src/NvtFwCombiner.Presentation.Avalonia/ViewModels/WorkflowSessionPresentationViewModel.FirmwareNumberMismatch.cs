@@ -5,11 +5,11 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class WorkflowSessionPresentationViewModel
 {
-    private string? _firmwareNumberMismatchToken;
-    private string? _firmwareNumberMismatchSlotId;
-    private string? _firmwareNumberMismatchPath;
+    private (string SlotId, string Path, string Token)? _firmwareNumberMismatch;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFirmwareMismatchNoticeOpen))]
+    [NotifyPropertyChangedFor(nameof(FirmwareMismatchNotice))]
     public partial bool IsFirmwareNumberMismatchModalOpen { get; set; }
 
     public string FirmwareNumberMismatchFileName { get; private set; } = string.Empty;
@@ -29,26 +29,19 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         FirmwareSlotViewModel slot,
         FirmwareContextSuggestion? suggestion)
     {
-        if (suggestion is null ||
-            !slot.HasFile ||
-            string.IsNullOrWhiteSpace(slot.FilePath) ||
-            string.Equals(SelectedNumber, suggestion.NumberToken, StringComparison.Ordinal))
+        if (suggestion is null || string.IsNullOrWhiteSpace(slot.FilePath) || SelectedNumber == suggestion.NumberToken)
         {
             return;
         }
 
-        if (IsFirmwareNumberMismatchModalOpen &&
-            string.Equals(_firmwareNumberMismatchSlotId, slot.SlotId, StringComparison.Ordinal) &&
-            string.Equals(_firmwareNumberMismatchPath, slot.FilePath, StringComparison.Ordinal) &&
-            string.Equals(_firmwareNumberMismatchToken, suggestion.NumberToken, StringComparison.Ordinal) &&
+        (string SlotId, string Path, string Token) selection = (slot.SlotId, slot.FilePath, suggestion.NumberToken);
+        if (IsFirmwareNumberMismatchModalOpen && _firmwareNumberMismatch == selection &&
             FirmwareNumberMismatchDetectedChipCount == suggestion.ChipNumber)
         {
             return;
         }
 
-        _firmwareNumberMismatchToken = suggestion.NumberToken;
-        _firmwareNumberMismatchSlotId = slot.SlotId;
-        _firmwareNumberMismatchPath = slot.FilePath;
+        _firmwareNumberMismatch = selection;
         FirmwareNumberMismatchFileName = Path.GetFileName(slot.FilePath);
         FirmwareNumberMismatchCurrentNumber = GetNumberDisplayLabel(SelectedNumber);
         FirmwareNumberMismatchDetectedNumber = GetNumberDisplayLabel(suggestion.NumberToken);
@@ -58,11 +51,12 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         OnPropertyChanged(nameof(FirmwareNumberMismatchDetectedNumber));
         OnPropertyChanged(nameof(FirmwareNumberMismatchDetectedChipCount));
         IsFirmwareNumberMismatchModalOpen = true;
+        OnPropertyChanged(nameof(FirmwareMismatchNotice));
     }
 
     private void AcceptFirmwareNumberMismatch()
     {
-        string? numberToken = _firmwareNumberMismatchToken;
+        string? numberToken = _firmwareNumberMismatch?.Token;
         byte detectedChipCount = FirmwareNumberMismatchDetectedChipCount;
         InvalidateFirmwareNumberMismatch();
         if (string.IsNullOrWhiteSpace(numberToken) ||
@@ -87,26 +81,16 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 detectedChipCount));
     }
 
-    private void DismissFirmwareNumberMismatch()
-    {
-        InvalidateFirmwareNumberMismatch();
-    }
-
     internal void InvalidateFirmwareNumberMismatch()
     {
-        if (IsFirmwareNumberMismatchModalOpen)
-        {
-            IsFirmwareNumberMismatchModalOpen = false;
-        }
+        DismissFirmwareIcMismatch();
+        IsFirmwareNumberMismatchModalOpen = false;
 
-        _firmwareNumberMismatchToken = null;
-        _firmwareNumberMismatchSlotId = null;
-        _firmwareNumberMismatchPath = null;
+        _firmwareNumberMismatch = null;
     }
 
     private string GetNumberDisplayLabel(string numberToken)
     {
-        return NumberSelectionChoices.FirstOrDefault(choice =>
-            string.Equals(choice.Token, numberToken, StringComparison.Ordinal))?.DisplayLabel ?? numberToken;
+        return WorkflowSelectorProjection.FindNumberChoice(NumberSelectionChoices, numberToken)?.DisplayLabel ?? numberToken;
     }
 }

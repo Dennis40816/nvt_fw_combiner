@@ -1,7 +1,4 @@
 """CI source binding and Windows structure contracts."""
-import json
-import os
-import shutil
 import tempfile
 import subprocess
 import unittest
@@ -63,9 +60,14 @@ class CiStructureContractTests(unittest.TestCase):
                     Loader=yaml.BaseLoader,
                 )
                 self.assertEqual(
-                    ["main", "1.2.x"], workflow["on"]["push"]["branches"]
+                    ["main", "*.*.x", "*.*.*"], workflow["on"]["push"]["branches"]
                 )
                 self.assertIn("pull_request", workflow["on"])
+
+    def test_scoped_workflow_retains_repository_workflow_policy(self) -> None:
+        errors: list[str] = []
+        repository_validator.validate_workflows(errors)
+        self.assertEqual([], errors)
 
     def test_ci_jobs_bind_one_exact_event_source_and_current_base(self) -> None:
         expected_ref = "${{ github.event.pull_request.head.sha || github.sha }}"
@@ -79,31 +81,14 @@ class CiStructureContractTests(unittest.TestCase):
             with self.subTest(workflow=relative):
                 workflow = yaml.safe_load((ROOT / relative).read_text(encoding="utf-8"))
                 jobs = workflow["jobs"]
-                all_checkouts = [
+                checkout_steps = [
                     step
                     for job in jobs.values()
                     for step in job["steps"]
                     if str(step.get("uses", "")).startswith("actions/checkout@")
                 ]
-                core_checkouts = [
-                    step for step in all_checkouts if "repository" in step["with"]
-                ]
-                checkout_steps = [
-                    step for step in all_checkouts if "repository" not in step["with"]
-                ]
 
-                # The one other-repository checkout is the pinned Core commit for -CoreRoot.
-                self.assertEqual(1, len(core_checkouts))
-                core = core_checkouts[0]["with"]
-                self.assertEqual("Dennis40816/nvt_fw_core", core["repository"])
-                self.assertEqual("${{ steps.core-pin.outputs.commit }}", core["ref"])
-                self.assertEqual(".core", core["path"])
-                self.assertIs(False, core["persist-credentials"])
-                self.assertEqual(0, core["fetch-depth"])
-                self.assertRegex(core_checkouts[0]["uses"], r"\Aactions/checkout@[0-9a-f]{40}\Z")
-                self.assertEqual(6, len(checkout_steps))
-                for step in checkout_steps:
-                    self.assertEqual(core_checkouts[0]["uses"], step["uses"])
+                self.assertEqual(8, len(checkout_steps))
                 for step in checkout_steps:
                     checkout_with = step["with"]
                     self.assertEqual(expected_ref, checkout_with["ref"])
@@ -150,134 +135,63 @@ class CiStructureContractTests(unittest.TestCase):
                     script.index("if ($ancestryStatus -ne 0)"),
                 )
 
-    def test_code_health_extends_the_restored_build_job_without_changing_checks(self) -> None:
-        expected_checks = {
-            "structure": "policy / polytail",
-            "python-worker": "python-worker / verify",
-            "repository-scripts": "python / repository policy (${{ matrix.shard }})",
-            "dotnet-build": "dotnet / build",
-            "dotnet-test": "dotnet / test (${{ matrix.shard }})",
-            "dotnet": "dotnet / build-test",
-        }
-        command = (
-            "pwsh -NoProfile -File ./.core/tools/repo-checks/repo-health.ps1 -Mode Verify "
-            "-Repo nfc -Root . -Solution NvtFwCombiner.slnx"
+    def test_composite_action_uses_must_be_pinned_to_a_full_sha(self) -> None:
+        action = self.root / ".github/actions/example/action.yml"
+        action.parent.mkdir(parents=True)
+        pinned = (
+            "runs:\n  using: composite\n  steps:\n"
+            "    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0\n"
+            "    - uses: ./.github/actions/other\n"
         )
-        paths = (ROOT / ".github/workflows/ci.yml",
-                 ROOT / "docs/ci/workflow-templates/ci.yml")
-        self.assertEqual(paths[0].read_bytes(), paths[1].read_bytes())
-        for path in paths:
-            with self.subTest(workflow=path):
-                workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
-                jobs = workflow["jobs"]
-                self.assertEqual(expected_checks, {key: job["name"] for key, job in jobs.items()})
-                self.assertEqual({"contents": "read"}, workflow["permissions"])
-                self.assertNotIn("pull_request_target", path.read_text(encoding="utf-8"))
-                job = jobs["dotnet-build"]
-                self.assertEqual(30, job["timeout-minutes"])
-                steps = job["steps"]
-                checks = [step for owner in jobs.values() for step in owner["steps"]
-                          if "repo-health.ps1" in step.get("run", "")]
-                self.assertEqual(1, len(checks))
-                health = checks[0]
-                build = next(step for step in steps
-                             if step.get("run") == "python scripts/verify.py --ci-dotnet-build")
-                pin_step, core_step = steps[steps.index(build) + 1 : steps.index(build) + 3]
-                self.assertEqual("core-pin", pin_step["id"])
-                self.assertEqual("pwsh", pin_step["shell"])
-                self.assertIn("eng/core-health.lock.json", pin_step["run"])
-                self.assertEqual("Dennis40816/nvt_fw_core", core_step["with"]["repository"])
-                for guarded in (pin_step, core_step):
-                    self.assertNotIn("if", guarded)
-                    self.assertNotIn("continue-on-error", guarded)
-                self.assertEqual(health, steps[steps.index(build) + 3])
-                self.assertEqual("pwsh", health["shell"])
-                self.assertNotIn("if", health)
-                self.assertNotIn("continue-on-error", health)
-                self.assertEqual({
-                    "NFC_EVENT_NAME": "${{ github.event_name }}",
-                    "NFC_PR_BASE_SHA": "${{ github.event.pull_request.base.sha }}",
-                    "DOTNET_CLI_UI_LANGUAGE": "en",
-                    "VSLANG": "1033",
-                    "PreferredUILang": "en-US",
-                    "MSBUILDDISABLENODEREUSE": "1",
-                    "UseSharedCompilation": "false",
-                    "DOTNET_CLI_USE_MSBUILD_SERVER": "0",
-                }, health["env"])
-                lines = [line.strip() for line in health["run"].splitlines()]
-                self.assertIn(command + " -BaseRef $env:NFC_PR_BASE_SHA -CoreRoot ./.core", lines)
-                self.assertIn(command + " -CoreRoot ./.core", lines)
-                self.assertNotIn("${{", health["run"])
-                self.assertEqual("exit $LASTEXITCODE", lines[-1])
-                self.assertEqual(
-                    [command + " -BaseRef $env:NFC_PR_BASE_SHA -CoreRoot ./.core", command + " -CoreRoot ./.core"],
-                    [line for line in lines if "repo-health.ps1" in line])
-                uploads = [step for step in steps
-                           if step.get("with", {}).get("path") == "artifacts/code-health/"]
-                self.assertEqual(1, len(uploads))
-                artifact = uploads[0]
-                log = next(step for step in steps if step.get("name") == "Upload dotnet build log")
-                self.assertEqual("failure()", artifact["if"])
-                self.assertIs(True, artifact["continue-on-error"])
-                self.assertEqual(log["uses"], artifact["uses"])
-                self.assertEqual("ignore", artifact["with"]["if-no-files-found"])
-                self.assertEqual(log["with"]["retention-days"], artifact["with"]["retention-days"])
+        action.write_text(pinned, encoding="utf-8")
+        with patch.object(repository_validator, "ROOT", self.root):
+            errors: list[str] = []
+            repository_validator.validate_action_pins(errors)
+            self.assertEqual([], errors)
 
-    def test_code_health_uses_pr_base_fails_closed_and_propagates_verify_status(self) -> None:
-        shell = shutil.which("pwsh")
-        if shell is None:
-            self.skipTest("PowerShell is unavailable.")
-        workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-        health = next(step for step in workflow["jobs"]["dotnet-build"]["steps"]
-                      if step.get("name") == "Verify enrolled C# code health")
-        checker = self.root / ".core/tools/repo-checks/repo-health.ps1"
-        checker.parent.mkdir(parents=True)
-        checker.write_text(
-            "param([string]$Mode, [string]$Repo, [string]$Root, "
-            "[string]$Solution, [string]$BaseRef, [string]$CoreRoot)\n"
-            "@{mode=$Mode; repo=$Repo; root=$Root; solution=$Solution; "
-            "base=$BaseRef; hasBase=$PSBoundParameters.ContainsKey('BaseRef'); core=$CoreRoot} "
-            "| ConvertTo-Json -Compress\nexit ([int]$env:NFC_STUB_EXIT)\n",
-            encoding="utf-8",
+            action.write_text(pinned + "    - uses: actions/setup-python@v6\n", encoding="utf-8")
+            errors = []
+            repository_validator.validate_action_pins(errors)
+        self.assertEqual(
+            [
+                "third-party action is not pinned to a full SHA in "
+                ".github/actions/example/action.yml:6: actions/setup-python@v6"
+            ],
+            [error.replace("\\", "/") for error in errors],
         )
-        base = "a" * 40
-        cases = (("pull_request", base, 0), ("push", "", 0), ("push", "unused", 0),
-                 ("pull_request", "", 0), ("pull_request", " ", 0),
-                 ("pull_request", base, 7), ("push", "", 7))
-        for event, base_sha, exit_code in cases:
-            with self.subTest(event=event, base=base_sha, exit=exit_code):
-                environment = os.environ.copy()
-                environment.update(health["env"])
-                environment.update(NFC_EVENT_NAME=event, NFC_PR_BASE_SHA=base_sha,
-                                   NFC_STUB_EXIT=str(exit_code))
-                completed = subprocess.run(
-                    [shell, "-NoProfile", "-NonInteractive", "-Command",
-                     "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n"
-                     + health["run"]],
-                    cwd=self.root, env=environment, capture_output=True,
-                    text=True, encoding="utf-8", timeout=30, check=False,
-                )
-                if event == "pull_request" and not base_sha.strip():
-                    self.assertNotEqual(0, completed.returncode)
-                    self.assertEqual("", completed.stdout.strip())
-                    continue
-                self.assertEqual(exit_code, completed.returncode, completed.stderr)
-                self.assertEqual({
-                    "mode": "Verify", "repo": "nfc", "root": ".",
-                    "solution": "NvtFwCombiner.slnx",
-                    "base": base_sha if event == "pull_request" else "",
-                    "hasBase": event == "pull_request",
-                    "core": "./.core",
-                }, json.loads(completed.stdout))
+
+    def test_ci_workflow_validator_requires_the_closed_dotnet_shard_matrices(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+
+        def errors_for(text: str) -> list[str]:
+            errors: list[str] = []
+            repository_validator.validate_ci_dotnet_shard_matrix(text, errors)
+            return errors
+
+        self.assertEqual([], errors_for(workflow))
+        for job in ("dotnet-test", "testdata-mirror"):
+            for name, change in (
+                ("short", lambda strategy: strategy["matrix"]["shard"].remove("bootstrap-group03-08")),
+                ("extra-axis", lambda strategy: strategy["matrix"].update(exclude=[{"shard": "ui-part1"}])),
+                ("fail-fast", lambda strategy: strategy.update({"fail-fast": True})),
+            ):
+                with self.subTest(job=job, case=name):
+                    parsed = yaml.safe_load(workflow)
+                    change(parsed["jobs"][job]["strategy"])
+                    self.assertTrue(errors_for(yaml.safe_dump(parsed, sort_keys=False)))
+        self.assertTrue(errors_for("jobs: ["))
 
     def test_ci_workflow_validator_rejects_every_non_windows_topology(self) -> None:
         expected_jobs = {
+            "scope",
             "structure",
             "python-worker",
             "repository-scripts",
             "dotnet-build",
             "dotnet-test",
             "dotnet",
+            "testdata-mirror",
         }
 
         def workflow_text(overrides: dict[str, object] | None = None) -> str:

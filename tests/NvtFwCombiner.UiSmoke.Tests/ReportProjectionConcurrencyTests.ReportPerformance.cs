@@ -1,8 +1,7 @@
 using System.Text;
 using System.Text.Json;
+using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
-
-using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -37,12 +36,13 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.Equal(persisted.CompositionKind, live.CompositionKind);
         Assert.Equal(persisted.RunId, live.RunId);
         Assert.Equal(persisted.StartedAtUtc, live.StartedAtUtc);
+        Assert.Equal(persisted.Subtitle, live.Subtitle);
         Assert.Equal(persisted.Status, live.Status);
         Assert.Equal(persisted.Output, live.Output);
         Assert.Equal(persisted.OutputFileName, live.OutputFileName);
         Assert.Equal(persisted.OutputSize, live.OutputSize);
         Assert.Equal(persisted.OutputCommitmentLabel, live.OutputCommitmentLabel);
-        GoldenAssert.AssertHashEqualsGolden(persisted.OutputSha256, live.OutputSha256, "SHA-256");
+        Assert.Equal(persisted.OutputSha256, live.OutputSha256);
         Assert.Equal(persisted.Inputs.Select(ToReportLineSignature), live.Inputs.Select(ToReportLineSignature));
         Assert.Equal(persisted.Operations.Select(ToReportLineSignature), live.Operations.Select(ToReportLineSignature));
         Assert.Equal(persisted.Mutations.Select(ToReportLineSignature), live.Mutations.Select(ToReportLineSignature));
@@ -181,8 +181,8 @@ public sealed partial class ReportProjectionConcurrencyTests
         viewModel.Reports.LoadReportJson(json, "legacy-full-hex.json");
 
         ReportLineViewModel difference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
-        Assert.Equal("Before preview, first 64 bytes", difference.BeforeLabel);
-        Assert.Equal("After preview, first 64 bytes", difference.AfterLabel);
+        Assert.Equal("Before preview, first 64 bytes", difference.BeforeLabel);
+        Assert.Equal("After preview, first 64 bytes", difference.AfterLabel);
         Assert.Equal(64, difference.BeforeValue.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(64, difference.AfterValue.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(json, viewModel.Reports.LoadedReportJson);
@@ -435,18 +435,18 @@ public sealed partial class ReportProjectionConcurrencyTests
             IReadOnlyList<ReportHistorySnapshot> history = viewModel.Reports.ExportReportHistory();
             ReportReviewViewModel currentReport = viewModel.Reports.LoadedReport;
 
-            int legacyCanExecuteNotifications = 0;
-            viewModel.Reports.OpenReportHistoryEntryCommand.CanExecuteChanged += (_, _) => legacyCanExecuteNotifications++;
-            viewModel.Reports.OpenReportHistoryEntryAsyncCommand.Execute(olderEntry);
-            Task reopening = Assert.IsType<Task>(
-                viewModel.Reports.OpenReportHistoryEntryAsyncCommand.ExecutionTask,
-                exactMatch: false);
-            Assert.True(viewModel.Reports.OpenReportHistoryEntryAsyncCommand.IsRunning);
-            Assert.False(viewModel.Reports.OpenReportHistoryEntryCommand.CanExecute(olderEntry));
+            int canExecuteNotifications = 0;
+            IAsyncRelayCommand<ReportHistoryEntryViewModel> command = viewModel.Reports.OpenReportHistoryEntryAsyncCommand;
+            command.CanExecuteChanged += (_, _) => canExecuteNotifications++;
+            command.Execute(olderEntry);
+            Task reopening = Assert.IsType<Task>(command.ExecutionTask, exactMatch: false);
+            Assert.True(command.IsRunning);
+            Assert.False(command.CanExecute(olderEntry));
+            Assert.True(canExecuteNotifications > 0);
             switch (action)
             {
                 case "cancel":
-                    viewModel.Reports.OpenReportHistoryEntryAsyncCommand.Cancel();
+                    command.Cancel();
                     break;
                 case "close":
                     viewModel.Reports.CloseReportCommand.Execute(null);
@@ -487,9 +487,9 @@ public sealed partial class ReportProjectionConcurrencyTests
 
             await reopening;
 
-            Assert.False(viewModel.Reports.OpenReportHistoryEntryAsyncCommand.IsRunning);
-            Assert.True(viewModel.Reports.OpenReportHistoryEntryCommand.CanExecute(olderEntry));
-            Assert.True(legacyCanExecuteNotifications >= 2);
+            Assert.False(command.IsRunning);
+            Assert.True(command.CanExecute(olderEntry));
+            Assert.True(canExecuteNotifications >= 2);
             Assert.Equal("current-before-action.json", viewModel.Reports.LoadedReport.SourceName);
             Assert.Equal(currentJson, viewModel.Reports.LoadedReportJson);
             Assert.False(viewModel.Reports.HasReportToast);

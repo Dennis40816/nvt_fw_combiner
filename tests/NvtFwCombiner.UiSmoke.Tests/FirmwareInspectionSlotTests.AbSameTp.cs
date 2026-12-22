@@ -260,6 +260,26 @@ public sealed partial class FirmwareInspectionSlotTests
         }
     }
 
+    /// <summary>The existing full-window host captures the conflicting TP choices in both themes.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AbSameTpConflictRendersBothChoices(bool dark)
+    {
+        using var workspace = TempWorkspace.Create("ab-same-tp-role-capture");
+        await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace, dark: dark);
+        host.Shell.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionAddressSpaceIds.TpAInput,
+            workspace.Write("tp-a.bin", CreateUiAbTpImage(0x81, 0x00, 1, 4, 1, 0x5102)), TestContext.Current.CancellationToken);
+        await host.Shell.WorkflowSession.SetSlotFileAsync(CompositionAddressSpaceIds.TpBInput,
+            workspace.Write("tp-b.bin", CreateUiAbTpImage(0x82, 0x03, 2, 0, 0, 0x6A5C)), TestContext.Current.CancellationToken);
+        await host.Shell.Merge.ToggleAbSameTpCommand.ExecuteAsync(null);
+        host.Render();
+        Assert.True(host.Shell.Merge.IsAbSameTpConflictPromptOpen);
+        host.Capture($"button-roles-ab-conflict-{(dark ? "dark" : "light")}");
+        host.Shell.Merge.CancelAbSameTpConflictCommand.Execute(null);
+    }
+
     private static MainWindowViewModel PrepareAbSameTpViewModel()
     {
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();

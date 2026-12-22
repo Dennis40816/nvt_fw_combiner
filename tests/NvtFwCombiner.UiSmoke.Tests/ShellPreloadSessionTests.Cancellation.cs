@@ -89,51 +89,57 @@ public sealed partial class ShellPreloadSessionTests
     [Fact]
     public async Task OptionalDrainTimeoutInvalidatesLateProgress()
     {
-        int reports = 0;
-        int historyRuns = 0;
-        using var session = new ShellPreloadSession(
-            _ => reports++,
-            Text,
-            drainTimeout: TimeSpan.FromMilliseconds(20));
-        session.AdoptReadyCatalog();
-        TaskCompletionSource started = NewSignal();
-        TaskCompletionSource release = NewSignal();
-        Action<int, int>? delayedProgress = null;
-        Task preload = session.RunOptionalStagesAsync(
-            new(
-                static () => { },
-                _ => ++historyRuns == 1
-                    ? Task.FromException(new InvalidOperationException("history failed"))
-                    : Task.CompletedTask,
-                null,
-                static _ => Task.CompletedTask,
-                async (progress, isCurrent, cancellationToken) =>
-                {
-                    delayedProgress = progress;
-                    _ = started.TrySetResult();
-                    await release.Task;
-                    Assert.False(isCurrent());
-                }),
-            TestContext.Current.CancellationToken);
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        // The worker signals before StartOptionalAsync registers its Task. Keep cancellation on the same
+        // UI context so it cannot overtake that registration and drain an incomplete set of workers.
+        using var uiThread = new UiThreadTestContext();
+        await uiThread.InvokeAsync(async () =>
+        {
+            int reports = 0;
+            int historyRuns = 0;
+            using var session = new ShellPreloadSession(
+                _ => reports++,
+                Text,
+                drainTimeout: TimeSpan.FromMilliseconds(20));
+            session.AdoptReadyCatalog();
+            TaskCompletionSource started = NewSignal();
+            TaskCompletionSource release = NewSignal();
+            Action<int, int>? delayedProgress = null;
+            Task preload = session.RunOptionalStagesAsync(
+                new(
+                    static () => { },
+                    _ => ++historyRuns == 1
+                        ? Task.FromException(new InvalidOperationException("history failed"))
+                        : Task.CompletedTask,
+                    null,
+                    static _ => Task.CompletedTask,
+                    async (progress, isCurrent, cancellationToken) =>
+                    {
+                        delayedProgress = progress;
+                        _ = started.TrySetResult();
+                        await release.Task;
+                        Assert.False(isCurrent());
+                    }),
+                TestContext.Current.CancellationToken);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        Task cancel = session.CancelOptionalsAndDrainAsync();
-        Assert.Equal(ShellPreloadStageState.Cancelled,
-            Stage(session, ShellPreloadSession.ViewsStageId).State);
-        await cancel;
-        _ = Assert.Throws<InvalidOperationException>(() => delayedProgress!(1, 1));
-        Assert.False(await session.TryRetryOptionalAsync(
-            ShellPreloadSession.HistoryStageId,
-            TestContext.Current.CancellationToken));
-        _ = release.TrySetResult();
-        await preload;
-        Assert.True(await session.TryRetryOptionalAsync(
-            ShellPreloadSession.HistoryStageId,
-            TestContext.Current.CancellationToken));
-        int reportsAfterRetry = reports;
+            Task cancel = session.CancelOptionalsAndDrainAsync();
+            Assert.Equal(ShellPreloadStageState.Cancelled,
+                Stage(session, ShellPreloadSession.ViewsStageId).State);
+            await cancel;
+            _ = Assert.Throws<InvalidOperationException>(() => delayedProgress!(1, 1));
+            Assert.False(await session.TryRetryOptionalAsync(
+                ShellPreloadSession.HistoryStageId,
+                TestContext.Current.CancellationToken));
+            _ = release.TrySetResult();
+            await preload;
+            Assert.True(await session.TryRetryOptionalAsync(
+                ShellPreloadSession.HistoryStageId,
+                TestContext.Current.CancellationToken));
+            int reportsAfterRetry = reports;
 
-        Assert.Equal(reportsAfterRetry, reports);
-        Assert.Equal(2, historyRuns);
+            Assert.Equal(reportsAfterRetry, reports);
+            Assert.Equal(2, historyRuns);
+        });
     }
 
     /// <summary>A bounded drain does not claim actual settlement while a worker ignores cancellation.</summary>

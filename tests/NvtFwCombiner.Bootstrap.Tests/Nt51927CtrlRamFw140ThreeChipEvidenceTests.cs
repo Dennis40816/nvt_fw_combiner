@@ -70,15 +70,15 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
         }
 
         OwnerCase ownerCase = ReadOwnerCase();
-        GoldenAssert.AssertHashEqualsGolden("bc44561cc1cb338b9a49bbe701e5d7cbfe78ea40deda0926197fb22002b3061c", Hash(ownerCase.Base.Bytes), "SHA-256"
-
-);
+        Assert.Equal(
+            "bc44561cc1cb338b9a49bbe701e5d7cbfe78ea40deda0926197fb22002b3061c",
+            Hash(ownerCase.Base.Bytes));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(
             ownerCase.Base.Bytes,
             out FirmwareConfigMetadata metadata));
         Assert.Equal("1.4.0", metadata.CommonFwVersion);
         Assert.Equal(3, metadata.ChipNumber);
-        GoldenAssert.AssertValueEqualsGolden(0x570A, metadata.ProjectId, "firmware field");
+        Assert.Equal(0x570A, metadata.ProjectId);
 
         var immutableHashes = ownerCase.Artifacts.ToDictionary(
             static artifact => artifact.Path,
@@ -96,10 +96,10 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
             TestContext.Current.CancellationToken,
             v2OutputPath);
 
-        Assert.True(v2.Succeeded, $"Composition result: status={v2.Status}, succeeded={v2.Succeeded}.");
-        byte[] v2Bytes = GoldenFileIo.ReadAllBytes(v2OutputPath);
+        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        byte[] v2Bytes = File.ReadAllBytes(v2OutputPath);
         const string outputSha256 = "dc1ee8928977845fad334b75c60b3e7fa3989f0a7e177206f83104217bf3fe16";
-        GoldenAssert.AssertHashEqualsGolden(outputSha256, Hash(v2Bytes), "SHA-256");
+        Assert.Equal(outputSha256, Hash(v2Bytes));
         AssertExactBaseDelta(ownerCase.Base.Bytes, v2Bytes);
 
         using var v2Report = JsonDocument.Parse(CompositionRunReportJson.Serialize(v2));
@@ -119,7 +119,7 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
         Assert.All(differences, difference => Assert.True(difference.GetProperty("IsAccepted").GetBoolean()));
         Assert.All(
             ownerCase.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     /// <summary>NT51917/NT51927 aliases retain the requested three-chip route across non-authoritative metadata.</summary>
@@ -169,7 +169,7 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(File.Exists(outputPath));
         using (var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result)))
         {
@@ -178,10 +178,10 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
                 $"{icId.ToLowerInvariant()}-ctrlram-replace-fw140-threechip",
                 icId);
         }
-        GoldenAssert.AssertHashEqualsGolden(Hash(reference), Hash(GoldenFileIo.ReadAllBytes(referencePath)), "SHA-256");
+        Assert.Equal(Hash(reference), Hash(File.ReadAllBytes(referencePath)));
         Assert.All(
             ownerCase.Artifacts,
-            artifact => GoldenAssert.AssertHashEqualsGolden(immutableHashes[artifact.Path], Hash(GoldenFileIo.ReadAllBytes(artifact.Path)), "SHA-256"));
+            artifact => Assert.Equal(immutableHashes[artifact.Path], Hash(File.ReadAllBytes(artifact.Path))));
     }
 
     private static bool IsPostbuildCrc(JsonElement difference)
@@ -245,7 +245,7 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
     {
         JsonElement session = ReadProcessorSession(report);
         Assert.Equal(expectedProcessorId, session.GetProperty("ProcessorId").GetString());
-        Assert.Equal("legacy-combiner-1.13.0", session.GetProperty("ToolBindingId").GetString());
+        Assert.Equal("legacy-combiner-1.14.0", session.GetProperty("ToolBindingId").GetString());
         Assert.Equal("Succeeded", session.GetProperty("Status").GetString());
         Assert.Equal(ExpectedArguments(icId), ReadArguments(session));
     }
@@ -357,9 +357,9 @@ public sealed class Nt51927CtrlRamFw140ThreeChipEvidenceTests
     private static OwnerArtifact ReadArtifact(JsonElement document, string? slotId)
     {
         string path = RepositoryPaths.ManifestPath(GoldenRoot, document);
-        byte[] bytes = GoldenFileIo.ReadAllBytes(path);
+        byte[] bytes = File.ReadAllBytes(path);
         Assert.Equal(document.GetProperty("size").GetInt64(), bytes.LongLength);
-        GoldenAssert.AssertHashEqualsGolden(document.GetProperty("sha256").GetString(), Hash(bytes), "SHA-256");
+        Assert.Equal(document.GetProperty("sha256").GetString(), Hash(bytes));
         return new OwnerArtifact(slotId, path, bytes);
     }
 

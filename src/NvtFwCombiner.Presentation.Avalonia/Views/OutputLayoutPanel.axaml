@@ -1,0 +1,51 @@
+<!-- Copyright (c) 2026 Dennis Liu. All rights reserved. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Avalonia.Data.Converters"
+             xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views"
+             x:Class="NvtFwCombiner.Presentation.Avalonia.Views.OutputLayoutPanel"
+             x:Name="Root"
+             x:DataType="views:OutputLayoutPanel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/MainWindowButtonStyles.axaml" />
+    <StyleInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Styles/OutputLayoutPanelStyles.axaml" />
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://NvtFwCombiner.Presentation.Avalonia/Resources/MainWindowSharedTemplates.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <StackPanel>
+  <Border Classes="outputLayoutFrame">
+    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto">
+      <Border Width="{DynamicResource NfcSpace16}" Height="{DynamicResource NfcSpace16}" />
+      <Border Grid.Row="2" Grid.Column="2" Width="{DynamicResource NfcSpace16}" Height="{DynamicResource NfcSpace16}" />
+      <StackPanel Grid.Row="1" Grid.Column="1">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
+          <TextBlock Name="LayoutTitle" Classes="outputLayoutTitle" TextWrapping="Wrap" />
+          <TextBlock Name="LayoutCapacity" Grid.Column="1" Classes="outputLayoutCapacity" VerticalAlignment="Top" Margin="0,5,0,0" />
+        </Grid>
+        <TextBlock Name="LayoutDevice" Classes="outputLayoutDevice" TextWrapping="Wrap" />
+        <StackPanel Name="LayoutInputErrors" Spacing="{DynamicResource NfcSpace8}" />
+        <StackPanel Name="LayoutNotice" AutomationProperties.LiveSetting="Polite" Spacing="{DynamicResource NfcSpace8}" />
+        <ContentControl Name="LayoutBank" Margin="0,12,0,0" HorizontalAlignment="Left" />
+        <views:OutputLayoutRowList Name="LayoutTree" Margin="0,16,0,0" />
+        <TextBlock Name="LayoutLegend" Classes="outputLayoutLegend" TextWrapping="Wrap" IsVisible="False" />
+        <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource NfcMemoryDividerBrush}" Margin="0,12,0,0">
+          <StackPanel>
+            <Border Name="LayoutProblemSummary" MinHeight="32" Padding="0,6,0,0">
+              <TextBlock Name="LayoutIssues" Classes="outputLayoutIssues" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Name="LayoutProblems" />
+          </StackPanel>
+        </Border>
+        <views:SharedInputHintRow Name="LayoutSharedHint" />
+      </StackPanel>
+    </Grid>
+  </Border>
+  <ContentControl Margin="2,8,2,0" Content="{Binding Footer, ElementName=Root}" HorizontalContentAlignment="Stretch"
+      IsVisible="{Binding Footer, ElementName=Root, Converter={x:Static converters:ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

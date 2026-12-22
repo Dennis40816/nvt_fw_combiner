@@ -1,10 +1,12 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Authoring;
 
-internal sealed partial class StandardMergeAuthoringExperience :
+internal sealed class StandardMergeAuthoringExperience :
     IStandardMergeAuthoring,
     ICompiledInputSlotInspector<FirmwareInspectionStatusBatch>
 {
@@ -88,30 +90,111 @@ internal sealed partial class StandardMergeAuthoringExperience :
             icId, authoringRevision, selectedSlotIds, dpBytes);
     }
 
+    /// <summary>Gets the input slot whose captured bytes select the exact route: the declared map-selection prerequisite, otherwise DP.</summary>
+    public string GetCapturedSelectionSlotId(string icId)
+    {
+        return _compiler.GetStandardMapSelectionPrerequisite(icId)?.SlotId ?? CompositionAddressSpaceIds.DpInput;
+    }
+
     /// <summary>Atomically prepares one exact Standard Merge session from immutable inputs.</summary>
     public CompiledAuthoringSessionPreparation PrepareSession(
         AuthoringSessionState session,
         string icId,
         IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
     {
-        return CreateAuthoringService()
+        return CreateAuthoringService(session.OutputFillByte)
             .PrepareExactSession(icId, session, inputs);
     }
 
-    private CompiledAuthoringWorkflowService CreateAuthoringService()
+    internal static AuthoringInputSlotStatus RetainStandardTpSvn(
+        ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
+    {
+        return status.AddressSpaceId == CompositionAddressSpaceIds.TpInput &&
+            capturedBytes is { } capture && TpSvnMetadataProjector.Read(
+                capability.MetadataPlan, status.AddressSpaceId, capture) is { } tpSvn
+            ? status.WithTpSvnObservations([new AuthoringTpSvnObservation(null, tpSvn)])
+            : status;
+    }
+
+    public FirmwareInspectionStatusBatch InspectInputSlots(
+        string icId,
+        IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
+        Func<string, byte[]?> readFirmwareImage)
+    {
+        FirmwareInspectionSnapshotInput[] selected =
+        [
+            .. inputs.Where(static input => input.StandardMergeAddressSpaceId is not null),
+        ];
+        if (selected.Length == 0)
+        {
+            return FirmwareInspectionStatusBatch.Empty;
+        }
+
+        AuthoringRevision authoringRevision = new(
+            selected.Select(static input => input.AuthoringRevision).Distinct().Single());
+        ResolvedCapability? exactCapability = selected[0].ExactCapability;
+        if (selected.Any(input => !ReferenceEquals(input.ExactCapability, exactCapability)))
+        {
+            throw new InvalidOperationException("Standard Merge inspection leases disagree on the exact compilation.");
+        }
+        CompiledAuthoringInspectionBatch batch = CreateAuthoringService()
+            .InspectBatch(
+            icId,
+            authoringRevision,
+            [
+                .. selected.Select(input => new CompiledAuthoringSelectedInput(
+                    input.StandardMergeAddressSpaceId!,
+                    input.Path,
+                    readFirmwareImage(input.Path) is { } image
+                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null)),
+            ],
+            exactCapability);
+        return new FirmwareInspectionStatusBatch(
+            batch.Catalog,
+            selected.Where(input => batch.Statuses.ContainsKey(input.StandardMergeAddressSpaceId!))
+                .ToDictionary(
+                static input => input.InspectionId,
+                input => batch.Statuses[input.StandardMergeAddressSpaceId!],
+                StringComparer.Ordinal),
+            batch.Issues)
+        {
+            LdcVersion = LdcVersionMetadataProjector.Read(batch.MetadataInspection),
+        };
+    }
+
+    private CompiledAuthoringWorkflowService CreateAuthoringService(byte? outputFillByte = null)
     {
         return new CompiledAuthoringWorkflowService(
-            new StandardMergeAuthoringResolver(this));
+            new StandardMergeAuthoringResolver(this, outputFillByte));
     }
 
     private sealed class StandardMergeAuthoringResolver(
-        StandardMergeAuthoringExperience owner)
+        StandardMergeAuthoringExperience owner, byte? outputFillByte)
         : ICompiledAuthoringWorkflowResolver
     {
         public string WorkflowId => ExperienceIds.StandardMerge;
 
+        public AuthoringInputSlotStatus RetainInputObservations(
+            ResolvedCapability capability, AuthoringInputSlotStatus status, ReadOnlyMemory<byte>? capturedBytes)
+        {
+            return RetainStandardTpSvn(capability, status, capturedBytes);
+        }
+
         public CompiledAuthoringWorkflowDiscovery Discover(string icId)
         {
+            if (owner._compiler.TryGetPublishedStandardVersionRoute(icId,
+                out ResolvedCapabilityRoute? versionRoute, out CanonicalMapSelectionPrerequisite? prerequisite,
+                out IReadOnlyList<CompositionIssue> versionIssues))
+            {
+                ResolvedCapabilityRoute route = versionRoute ?? throw new InvalidOperationException(
+                    string.Join(" | ", versionIssues.Select(static issue => issue.Message)));
+                CanonicalCapabilityCatalogSnapshot publication = owner._catalog.GetCurrentSnapshot();
+                string[] slots = [.. owner.GetInputAddressSpaces(icId)];
+                return new CompiledAuthoringWorkflowDiscovery(null, slots, prerequisite!.SlotId,
+                    publication.ResolveReviewedDiscoveryTransition(route, prerequisite.SlotId),
+                    [.. slots.Select(static slot => new CompiledAuthoringInputBinding(slot, slot))], route,
+                    InputSelectionPrerequisiteReason.CommonFirmwareVersion);
+            }
             bool sourceEnvelope = owner._compiler.TryGetPublishedStandardSourceEnvelopeRoute(
                 icId, out ResolvedCapabilityRoute? declarationRoute,
                 out IReadOnlyList<CompositionIssue> declarationIssues);
@@ -122,10 +205,7 @@ internal sealed partial class StandardMergeAuthoringExperience :
                         declarationIssues.Count == 0
                             ? $"No published Standard source-envelope route exists for '{icId}'."
                             : string.Join(" | ", declarationIssues.Select(static issue => issue.Message)));
-                CanonicalCapabilityCatalogSnapshot publication =
-                    owner._catalog.TryGetCurrentSnapshot() ??
-                    throw new InvalidOperationException(
-                        "Canonical capability publication is unavailable.");
+                CanonicalCapabilityCatalogSnapshot publication = owner._catalog.GetCurrentSnapshot();
                 string[] slots = [.. owner.GetInputAddressSpaces(icId)];
                 return new CompiledAuthoringWorkflowDiscovery(
                     DiscoveryCapability: null,
@@ -176,9 +256,7 @@ internal sealed partial class StandardMergeAuthoringExperience :
                 : null;
             ReviewedDiscoveryTransition? discoveryTransition = prerequisiteSlotId is null
                 ? null
-                : (owner._catalog.TryGetCurrentSnapshot() ??
-                        throw new InvalidOperationException(
-                            "Canonical capability publication is unavailable."))
+                : owner._catalog.GetCurrentSnapshot()
                     .ResolveReviewedDiscoveryTransition(
                     resolvedCapability,
                     prerequisiteSlotId);
@@ -201,7 +279,7 @@ internal sealed partial class StandardMergeAuthoringExperience :
                 selectedSlotIds,
                 out _,
                 out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues);
+                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
             return new CompiledAuthoringWorkflowResolution(
                 compiled ? capability : null,
                 issues);
@@ -216,9 +294,33 @@ internal sealed partial class StandardMergeAuthoringExperience :
             bool compiled = owner._compiler.TryCompileStandardMerge(
                 icId, capturedPrerequisite, selectedSlotIds,
                 out _, out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues);
+                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
             return new CompiledAuthoringWorkflowResolution(
                 compiled ? capability : null, issues);
+        }
+
+        public CompiledAuthoringWorkflowResolution ResolveExact(
+            string icId,
+            AuthoringRevision authoringRevision,
+            ReadOnlyMemory<byte> capturedPrerequisite,
+            IReadOnlyCollection<string> selectedSlotIds,
+            IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
+        {
+            ArgumentNullException.ThrowIfNull(inputs);
+            CompiledAuthoringWorkflowResolution selected = ResolveExact(
+                icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
+            if (selected.Capability is not { } capability)
+            {
+                return selected;
+            }
+            FirmwareArtifactPayload[] captures = [.. inputs.Where(static input => input.Bytes is not null)
+                .Select(static input => new FirmwareArtifactPayload(input.SlotId, input.Bytes!.Value.Span))];
+            IPhysicalCompilationContext context = (IPhysicalCompilationContext)capability.CompiledComposition.V2Details.Provenance.Context;
+            long sourceLength = context.SourceEnvelope?.ActualSourceLength ?? context.Geometry.CapacityBytes;
+            bool compiled = owner._compiler.TryCompilePublishedDynamicCapability(
+                capability.Identity, sourceLength, captures, selectedSlotIds,
+                out _, out ResolvedCapability? resolved, out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
+            return new CompiledAuthoringWorkflowResolution(compiled ? resolved : null, issues);
         }
     }
 }

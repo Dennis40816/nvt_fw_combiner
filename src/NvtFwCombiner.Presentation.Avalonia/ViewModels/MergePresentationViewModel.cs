@@ -1,3 +1,5 @@
+using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Domain.Composition;
@@ -8,37 +10,36 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class MergePresentationViewModel : ObservableObject
 {
     private readonly PresentationCompositionServices _compositionServices;
+    private readonly IUserScriptRunPreparation? _scriptPreparation;
     private readonly Func<ShellTextResources> _textProvider;
 
     internal MergePresentationViewModel(
         PresentationCompositionServices compositionServices,
         Func<ShellTextResources> textProvider,
-        MergeStateBindings stateBindings)
+        MergeStateBindings stateBindings, ILocalFileStore localFiles, IUserScriptRunPreparation? scriptPreparation = null)
     {
-        _compositionServices = compositionServices ??
-            throw new ArgumentNullException(nameof(compositionServices));
+        _compositionServices = compositionServices ?? throw new ArgumentNullException(nameof(compositionServices));
         _textProvider = textProvider ?? throw new ArgumentNullException(nameof(textProvider));
         _stateBindings = stateBindings ?? throw new ArgumentNullException(nameof(stateBindings));
+        _localFiles = localFiles ?? throw new ArgumentNullException(nameof(localFiles));
+        _scriptPreparation = scriptPreparation;
+        Issues = new MergeIssuePresentationViewModel(this, () => _generalMergeDraft);
         InspectionLifecycles = new(NotifyCommandStateChanged, NormalMergeMode, AbCodeMergeMode, GeneralMergeMode);
         ToggleAbSameTpCommand = new AsyncRelayCommand(ToggleAbSameTpAsync);
-        KeepTpAForAbSameTpCommand = new AsyncRelayCommand(() => KeepTpForAbSameTpAsync(
-            CompositionAddressSpaceIds.TpAInput));
-        KeepTpBForAbSameTpCommand = new AsyncRelayCommand(() => KeepTpForAbSameTpAsync(
-            CompositionAddressSpaceIds.TpBInput));
-        CancelAbSameTpConflictCommand = new RelayCommand(CancelAbSameTpConflict);
+        KeepTpAForAbSameTpCommand = CreateKeepTpCommand(CompositionAddressSpaceIds.TpAInput);
+        KeepTpBForAbSameTpCommand = CreateKeepTpCommand(CompositionAddressSpaceIds.TpBInput);
+        CancelAbSameTpConflictCommand = new RelayCommand(CloseAbSameTpConflict);
         ToggleAbDummyDpCommand = new AsyncRelayCommand(ToggleAbDummyDpAsync,
             () => CanChangeAbDummyDp && !IsAbDummyDpPromptOpen);
         ConfirmAbDummyDpCommand = new AsyncRelayCommand(ConfirmAbDummyDpAsync,
             () => CanChangeAbDummyDp && IsAbDummyDpPromptOpen);
         CancelAbDummyDpCommand = new RelayCommand(CancelAbDummyDp);
         AddGeneralMergeMappingCommand = new RelayCommand(AddGeneralMergeMapping);
-        PreviewMergeCommand = new AsyncRelayCommand(
-            () => RunMergeAsync(build: false, outputPath: null),
-            CanRunMerge);
-        BuildMergeCommand = new AsyncRelayCommand(
-            RequestBuildOutputDeliveryAsync,
-            CanRunMerge);
+        PreviewMergeCommand = new AsyncRelayCommand(() => RunMergeAsync(build: false, outputPath: null), CanRunMerge);
+        BuildMergeCommand = new AsyncRelayCommand(RequestBuildOutputDeliveryAsync, CanRunMerge);
     }
+
+    public MergeIssuePresentationViewModel Issues { get; }
 
     /// <summary>Gets the current localized text used by Merge-only presentation.</summary>
     public ShellTextResources Text => _textProvider();
@@ -47,9 +48,10 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
     {
         ApplyDummyDpDisplayText();
         ApplyFirmwareSlotText();
+        Issues.RefreshRuleText();
         ApplyAbSameTpPresentation();
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));
-        PrepareMergeMemoryMapState(refreshAuthoring: false);
+        RefreshMergeMemoryMapState(refreshAuthoring: false);
         OnPropertyChanged(nameof(Text));
         PublishFullContext();
     }

@@ -99,7 +99,7 @@ All external combiner errors fail closed:
 ## Process lifetime
 
 [ADR 0081](../adr/0081-external-process-cleanup.md) owns the terminal-phase
-contract. In short: `SystemExternalProcessRunner` is the single owner; the
+contract. The single runner is `Nvt.Core.Processes.SystemExternalProcessRunner`. The
 caller's cancellation callback only signals; one background termination work
 item performs the tree kill; and every host wait after the terminal signal
 (termination, exit confirmation, output drain and reader stop) shares one total
@@ -128,7 +128,7 @@ cancellation requested before the decision point ends as
 
 ## Current implementation status
 
-The first runner pieces now exist: manifest model, registry, staging workspace, process runner, SHA-256 verification, staged file confinement, independent diff verification, fake-combiner tests, and the Combiner 1.13.0 CtrlRAM postbuild adapter. Selected CtrlRAM replacement bytes are supplied as processor staged source bytes and are not pre-written into the work image before `Combiner.exe`; pasteback is performed by the normalized Combiner command blocks. IC-specific CtrlRAM postbuild command profiles are populated only from owner-approved postbuild/mmap evidence.
+The first runner pieces now exist: manifest model, registry, staging workspace, process runner, SHA-256 verification, staged file confinement, independent diff verification, fake-combiner tests, and the Combiner 1.14.0 CtrlRAM postbuild adapter. Selected CtrlRAM replacement bytes are supplied as processor staged source bytes and are not pre-written into the work image before `Combiner.exe`; pasteback is performed by the normalized Combiner command blocks. IC-specific CtrlRAM postbuild command profiles are populated only from owner-approved postbuild/mmap evidence.
 
 Current remaining production gates:
 

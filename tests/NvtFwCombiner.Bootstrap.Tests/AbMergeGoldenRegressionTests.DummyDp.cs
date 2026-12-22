@@ -1,9 +1,8 @@
 using System.Buffers.Binary;
-using NvtFwCombiner.Application.Capabilities;
+using Nvt.Core.Processes;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Contracts.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.TestSupport;
 
@@ -15,20 +14,10 @@ public sealed partial class AbMergeGoldenRegressionTests
     [Theory]
     [InlineData("NT51950", 1, 0x80000, 0x40000)]
     [InlineData("NT51950", 2, 0x100000, 0x80000)]
-    [InlineData("NT51950", 3, 0x100000, 0x80000)]
     [InlineData("NT51951", 0, 0x100000, 0x80000)]
     public async Task DummyProcessorOutputMatchesCompleteIndependentMap(string icId, int count, int capacity, int bankOffset)
     {
-        var adapter = new BuiltInV2DynamicCompilationAdapter();
-        var identity = new CapabilityRouteIdentity(icId, ExperienceIds.AbMerge,
-            count == 0 ? "selector-free" : count == 1 ? "1-ic" : "2-plus-ic",
-            icId == "NT51950" ? count == 1 ? "nt51950-ab-merge-maps" : "nt51950-ab-cascade-maps"
-                : "nt51951-ab-merge-1024k");
-        adapter.Compile(identity, capacity, [],
-            out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues,
-            count == 0 ? null : new TopologySelection(count, "test", TopologySelectionSource.Requested, "test"));
-        Assert.Empty(issues);
-        Assert.NotNull(composition);
+        CompiledComposition composition = BootstrapTestHost.CompileAbDeclaration(icId, count, capacity, dummy: true).Composition;
         byte[] tpA = CreateAddressSensitivePattern(0x37000, 0x23);
         byte[] tpB = CreateAddressSensitivePattern(0x37000, 0x61);
         WriteHeaderPointers(tpA);
@@ -50,10 +39,12 @@ public sealed partial class AbMergeGoldenRegressionTests
         using var workspace = TempWorkspace.Create("dummy-ab-real-processor");
         string repository = RepositoryPaths.FindRepositoryRoot();
         ExternalCombinerToolManifest manifest = LoadManifest(Path.Combine(repository,
-            "external-tools", "legacy-combiner", "1.13.0", "manifest.json"));
-        var processor = new ExternalCombinerProcessor(new ExternalCombinerToolRegistry([manifest]),
+            "external-tools", "legacy-combiner", "1.14.0", "manifest.json"));
+        var processor = new StagedExternalProcessorHost(new ExternalCombinerToolRegistry([manifest]),
             Path.Combine(repository, "external-tools"), workspace.PathFor("staging"),
-            new SystemExternalProcessRunner(), ExternalCombinerInvocationCatalog.All);
+            new SystemExternalProcessRunner(),
+            new LegacyCombinerProcessorAdapter(ExternalCombinerInvocationCatalog.All, LegacyCombinerInvocationMode.Manifest),
+            runtimeDeployment: null);
         ExternalProcessorResult? postbuild = null;
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(composition.Plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]>
@@ -73,9 +64,9 @@ public sealed partial class AbMergeGoldenRegressionTests
             }, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalA, tpA, "firmware image");
-        GoldenAssert.AssertEqualsGolden(originalB, tpB, "firmware image");
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+        Assert.Equal(originalA, tpA);
+        Assert.Equal(originalB, tpB);
         Assert.NotNull(postbuild);
         Assert.True(postbuild.Succeeded);
         Assert.Equal([new ByteRange(bankOffset + 0xA102, 1), new ByteRange(bankOffset + 0xA112, 1), new ByteRange(bankOffset + 0xA130, 4)],

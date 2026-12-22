@@ -42,7 +42,7 @@ public enum CompiledOutputTokenSourceKind
     Unspecified,
     /// <summary>The canonical IC identity retained by the compiled composition.</summary>
     CompiledIc,
-    /// <summary>The UTC date captured once when the run starts.</summary>
+    /// <summary>Legacy serialized identifier for the local calendar date of the captured run instant.</summary>
     RunDateUtc,
     /// <summary>The DPCMI version projected from one accepted metadata binding.</summary>
     DpcmiVersion,
@@ -148,9 +148,13 @@ public sealed class CompiledOutputNamingRequirement
     public const string TpFirmwareV1Template =
         "{ic}_TPFW_T{tp-version}_{date}.bin";
 
+    /// <summary>TP-only AB intermediate named with the primary's bank TP tokens.</summary>
+    public const string AbTpFirmwareV1Template = "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin";
+
     private static readonly string[] s_abCodeV1TokenIds = ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"];
     private static readonly string[] s_normalFlashCodeV1TokenIds = ["date", "dp-version", "ic", "tp-version"];
     private static readonly string[] s_tpFirmwareV1TokenIds = ["date", "ic", "tp-version"];
+    private static readonly string[] s_abTpFirmwareV1TokenIds = ["date", "ic", "tp-a", "tp-b"];
     private static readonly System.Buffers.SearchValues<char> s_windowsInvalidFileNameCharacters = System.Buffers.SearchValues.Create("<>\"|?*");
     private static readonly char[] WindowsInvalidFileNameCharacters = ['<', '>', '"', '|', '?', '*'];
 
@@ -183,9 +187,7 @@ public sealed class CompiledOutputNamingRequirement
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileNameTemplate);
         DomainInvariant.Reject(
-            fileNameTemplate.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            fileNameTemplate is "." or ".." ||
-            fileNameTemplate.Any(char.IsControl),
+            FileNameRules.HasPathOrControlSyntax(fileNameTemplate),
             "Output file-name templates must not contain path or control syntax.", nameof(fileNameTemplate));
 
         ClosedEnum.ThrowIfUndefined(invalidCharacterPolicy, "Unknown output invalid-character policy.");
@@ -267,6 +269,10 @@ public sealed class CompiledOutputNamingRequirement
     /// <summary>Typed rendering behavior admitted by the compiled output contract.</summary>
     public CompiledOutputNameRendererKind RendererKind { get; }
 
+    /// <summary>Identifies primary AB FlashCode naming; the bank-token TPFW declaration is delivery-only.</summary>
+    public bool IsAbFlashCode => RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
+        OutputArtifactType != CompiledOutputArtifactType.TpFirmware;
+
     /// <summary>Returns whether this closed renderer can name a runtime-executable composition kind.</summary>
     internal bool AllowsRuntimeExecution(CompositionKind compositionKind)
     {
@@ -276,7 +282,7 @@ public sealed class CompiledOutputNamingRequirement
                  CompiledOutputNameRendererKind.NormalFlashCodeV1 or
                  CompiledOutputNameRendererKind.TpFirmwareV1 ||
              (compositionKind == CompositionKind.Merge &&
-              RendererKind == CompiledOutputNameRendererKind.AbCodeV1));
+              IsAbFlashCode));
     }
 
     /// <summary>Token references and explicit missing-value behavior in canonical token-id order.</summary>
@@ -287,9 +293,7 @@ public sealed class CompiledOutputNamingRequirement
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName, parameterName);
         DomainInvariant.Reject(
-            fileName.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            fileName is "." or ".." ||
-            fileName.Any(char.IsControl),
+            FileNameRules.HasPathOrControlSyntax(fileName),
             "Runtime output file names must not contain path or control syntax.",
             parameterName);
 
@@ -306,11 +310,13 @@ public sealed class CompiledOutputNamingRequirement
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId, parameterName);
         const string Prefix = "NT";
+        // Five digits, optionally followed by a two-letter variant such as NT51928BT.
         DomainInvariant.Reject(
-            icId.Length != Prefix.Length + 5 ||
+            icId.Length is not (7 or 9) ||
             !icId.StartsWith(Prefix, StringComparison.Ordinal) ||
-            icId.AsSpan(Prefix.Length).IndexOfAnyExceptInRange('0', '9') >= 0,
-            "Compiled output naming requires a canonical NTxxxxx IC identity.",
+            icId.AsSpan(Prefix.Length, 5).IndexOfAnyExceptInRange('0', '9') >= 0 ||
+            icId.AsSpan(7).IndexOfAnyExceptInRange('A', 'Z') >= 0,
+            "Compiled output naming requires a canonical NTxxxxx or NTxxxxxXX IC identity.",
             parameterName);
     }
 
@@ -341,6 +347,11 @@ public sealed class CompiledOutputNamingRequirement
                          TpFirmwareV1Template,
                          s_tpFirmwareV1TokenIds) =>
                     CompiledOutputNameRendererKind.TpFirmwareV1,
+            CompiledOutputInvalidCharacterPolicy.Reject
+                when StringComparer.Ordinal.Equals(ruleId, TpFirmwareV1RuleId) &&
+                     outputArtifactType == CompiledOutputArtifactType.TpFirmware &&
+                     IsContract(fileNameTemplate, requiredTokenIds, AbTpFirmwareV1Template, s_abTpFirmwareV1TokenIds) =>
+                    CompiledOutputNameRendererKind.AbCodeV1,
             CompiledOutputInvalidCharacterPolicy.Reject
                 when ruleId is not null =>
                     throw new ArgumentException(
@@ -454,6 +465,12 @@ public sealed class CompiledOutputNamingRequirement
                     CompiledOutputTokenSourceKind.CompiledIc,
                     CompiledOutputTokenMissingPolicy.Block,
                     null),
+                // A layout that declares no DP version offset names the output with the placeholder only.
+                (CompiledOutputNameRendererKind.NormalFlashCodeV1, "dp-version")
+                    when requirement.SourceKind == CompiledOutputTokenSourceKind.Unspecified => (
+                    CompiledOutputTokenSourceKind.Unspecified,
+                    CompiledOutputTokenMissingPolicy.UsePlaceholder,
+                    "xxxx"),
                 (CompiledOutputNameRendererKind.NormalFlashCodeV1, "dp-version") => (
                     CompiledOutputTokenSourceKind.DpcmiVersion,
                     CompiledOutputTokenMissingPolicy.UsePlaceholder,
@@ -463,6 +480,10 @@ public sealed class CompiledOutputNamingRequirement
                     CompiledOutputTokenSourceKind.FirmwareConfigTpVersion,
                     CompiledOutputTokenMissingPolicy.UsePlaceholder,
                     "xxxx"),
+                (CompiledOutputNameRendererKind.AbCodeV1, "tp-a" or "tp-b") => (
+                    CompiledOutputTokenSourceKind.Unspecified,
+                    CompiledOutputTokenMissingPolicy.UsePlaceholder,
+                    "Txxxx"),
                 _ => throw new ArgumentException(
                     "Typed output token is not part of the selected canonical renderer.",
                     nameof(requirement)),

@@ -170,8 +170,8 @@ public sealed partial class DesktopCaptureTests
         {
             AssertRefused(["--report", report, "--open-report", "--capture", destination], "--capture");
         }
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3], GoldenFileIo.ReadAllBytes(report), "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[4, 5, 6], GoldenFileIo.ReadAllBytes(old), "firmware image");
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(report));
+        Assert.Equal([4, 5, 6], File.ReadAllBytes(old));
         Assert.Empty(Directory.GetFiles(workspace.Root, "*.tmp"));
         Assert.False(Directory.Exists(workspace.PathFor("missing")));
     }
@@ -187,7 +187,7 @@ public sealed partial class DesktopCaptureTests
 
         AssertRefused(["--report", report, "--open-report", "--capture", destination, "--overwrite-capture"], "aliases");
 
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3], GoldenFileIo.ReadAllBytes(report), "firmware image");
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(report));
     }
 
     /// <summary>Windows physical file IDs reject a differently named hard-link destination.</summary>
@@ -201,7 +201,7 @@ public sealed partial class DesktopCaptureTests
             : CreateUnixHardLink(UnixPath(report), UnixPath(destination)) == 0;
         Assert.True(linked, new Win32Exception(Marshal.GetLastPInvokeError()).Message);
         AssertRefused(["--report", report, "--open-report", "--capture", destination, "--overwrite-capture"], "aliases");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[1, 2, 3], GoldenFileIo.ReadAllBytes(report), "firmware image");
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(report));
     }
 
     /// <summary>Capture refuses hard links to either persisted state owner before host composition.</summary>
@@ -227,7 +227,7 @@ public sealed partial class DesktopCaptureTests
             ["--report=report.json", "--open-report", $"--capture={destination}", "--overwrite-capture"]);
         Assert.Equal(64, exit);
         Assert.Equal(0, constructions);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[4, 3, 2, 1], GoldenFileIo.ReadAllBytes(protectedPath), "firmware image");
+        Assert.Equal([4, 3, 2, 1], File.ReadAllBytes(protectedPath));
     }
 
     /// <summary>The real XAML modal is rendered to a decodable full-size PNG and closes once.</summary>
@@ -294,7 +294,10 @@ public sealed partial class DesktopCaptureTests
         Dictionary<string, byte[]> before = Directory.GetFiles(workspace.Root, "*", SearchOption.AllDirectories)
             .ToDictionary(static path => path, File.ReadAllBytes);
         string destination = workspace.PathFor("out.png");
-        var observedFiles = new PendingReportFiles(services.LocalFiles, report, passThrough: true);
+        // A manual close races the first rendered frame, so the cancel case holds the report read. History is already
+        // restored at that point because the report stage depends on it.
+        bool cancel = outcome == "cancel";
+        var observedFiles = new PendingReportFiles(services.LocalFiles, report, passThrough: !cancel);
         services = ReplaceFiles(services, observedFiles);
         using var window = new MainWindow(
             ParseOptions(["--report", report, "--open-report", "--capture", destination]),
@@ -303,7 +306,8 @@ public sealed partial class DesktopCaptureTests
         if (outcome == "failure") { window.LaunchCoordinator.CaptureSession.ScreenshotCapture = new FaultCapture("encode"); }
         Task closure = WhenClosed(window);
         window.Show();
-        await window.LaunchCoordinator.CaptureSession.CaptureFrameRequested.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        await (cancel ? observedFiles.Started.Task : window.LaunchCoordinator.CaptureSession.CaptureFrameRequested)
+            .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
         Assert.Equal("Dark", viewModel.SelectedTheme);
         Assert.True(viewModel.IsReducedMotionEnabled);
         Assert.Equal("Traditional Chinese", viewModel.SelectedLanguage);
@@ -319,7 +323,7 @@ public sealed partial class DesktopCaptureTests
         else { Assert.Empty(observedFiles.Writes); }
         Assert.Equal(before.Keys.Order(), Directory.GetFiles(workspace.Root, "*", SearchOption.AllDirectories)
             .Where(path => path != destination).Order());
-        foreach ((string path, byte[] bytes) in before) { GoldenAssert.AssertEqualsGolden(bytes, GoldenFileIo.ReadAllBytes(path), "firmware image"); }
+        foreach ((string path, byte[] bytes) in before) { Assert.Equal(bytes, File.ReadAllBytes(path)); }
     }
 
     /// <summary>Malformed, oversized, directory and missing reports fail without a retry prompt or PNG.</summary>
@@ -501,7 +505,7 @@ public sealed partial class DesktopCaptureTests
         Assert.Equal(expectedExit, window.LaunchCoordinator.CaptureSession.CaptureExitCode);
         Assert.Equal(1, closed);
         Assert.Contains(destination, error.ToString(), StringComparison.Ordinal);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[9, 8, 7, 6], GoldenFileIo.ReadAllBytes(destination), "firmware image");
+        Assert.Equal([9, 8, 7, 6], File.ReadAllBytes(destination));
         Assert.Empty(Directory.GetFiles(workspace.Root, "*.tmp"));
     }
 
@@ -532,7 +536,7 @@ public sealed partial class DesktopCaptureTests
         else
         {
             Assert.Equal(1, window.LaunchCoordinator.CaptureSession.CaptureExitCode);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[5, 4, 3], GoldenFileIo.ReadAllBytes(destination), "firmware image");
+            Assert.Equal([5, 4, 3], File.ReadAllBytes(destination));
         }
         Assert.Empty(Directory.GetFiles(workspace.Root, "*.tmp"));
     }
@@ -586,7 +590,7 @@ public sealed partial class DesktopCaptureTests
         Assert.Equal(1, window.LaunchCoordinator.CaptureSession.CaptureExitCode);
         Assert.Equal(1, closed);
         Assert.Contains("publish --capture", error.ToString(), StringComparison.Ordinal);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[9, 8, 7, 6], GoldenFileIo.ReadAllBytes(destination), "firmware image");
+        Assert.Equal([9, 8, 7, 6], File.ReadAllBytes(destination));
         string[] expectedFiles = [destination, report];
         Assert.Equal(expectedFiles.Order(), Directory.GetFiles(workspace.Root).Order());
     }

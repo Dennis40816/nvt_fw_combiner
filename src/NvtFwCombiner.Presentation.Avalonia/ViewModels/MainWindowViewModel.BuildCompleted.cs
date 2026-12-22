@@ -8,7 +8,13 @@ internal sealed partial class MainWindowViewModel
 
     internal bool TryShowBuildCompleted(CompositionRunResult result, bool build)
     {
-        return BuildResult.TryShow(result, build);
+        if (BuildResult.RecordCompletedBuild(result, build) is not { } outputNames)
+        {
+            return false;
+        }
+
+        Reports.SetShellToast(Text.BuildCompletedTitle, outputNames);
+        return true;
     }
 
     internal void NotifyFileRevealFailed()
@@ -16,23 +22,9 @@ internal sealed partial class MainWindowViewModel
         Reports.SetShellToast(Text.FileRevealFailedTitle, Text.FileRevealFailedDetail);
     }
 
-    private void RevealFile(string? filePath)
-    {
-        if (!_fileRevealService.TryRevealFile(filePath))
-        {
-            NotifyFileRevealFailed();
-        }
-    }
-
     private void BuildResult_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(BuildResultViewModel.IsOpen))
-        {
-            OnPropertyChanged(nameof(BuildResult));
-        }
-
-        if (e.PropertyName is nameof(BuildResultViewModel.IsOpen) or
-            nameof(BuildResultViewModel.HasLatestCommittedOutput))
+        if (e.PropertyName == nameof(BuildResultViewModel.HasLatestCommittedOutput))
         {
             NotifyCompositionActionRailVisibilityChanged();
         }

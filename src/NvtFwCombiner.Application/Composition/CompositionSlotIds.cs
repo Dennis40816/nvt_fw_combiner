@@ -17,7 +17,4 @@ public static class CompositionSlotIds
 
     /// <summary>DP input in the DP Replace picker.</summary>
     public const string ReplaceDp = "replace-dp";
-
-    /// <summary>LDC input in the DP Replace picker.</summary>
-    public const string ReplaceLdc = "replace-ldc";
 }

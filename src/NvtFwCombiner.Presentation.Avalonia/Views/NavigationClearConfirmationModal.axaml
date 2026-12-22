@@ -38,8 +38,8 @@
             Content="{Binding ConfirmationCancelLabel}" />
         <Button
             Classes="semanticAction"
-            Classes.primary="{Binding !IsExitConfirmationOpen}"
-            Classes.danger="{Binding IsExitConfirmationOpen}"
+            Classes.primary="{Binding IsRetainedPageNavigation}"
+            Classes.danger="{Binding !IsRetainedPageNavigation}"
             Command="{Binding ConfirmNavigationAndClearCommand}"
             Content="{Binding ConfirmationAcceptLabel}" />
       </StackPanel>

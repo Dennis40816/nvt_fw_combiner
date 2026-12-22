@@ -34,12 +34,11 @@ internal static class GoldenTestHost
                 inputs);
         Assert.True(
             prepared.Succeeded,
-            "Golden assertion condition was not satisfied.");
+            string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         return await Services.CompositionExecution
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
-                    slotPaths,
                     build,
                     outputPath: outputPath),
                 new CompositionRunProgressFeed(),

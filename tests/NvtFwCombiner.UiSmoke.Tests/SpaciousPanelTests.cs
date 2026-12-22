@@ -3,7 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using System.Xml.Linq;
 using NvtFwCombiner.Presentation.Avalonia.Views;
-using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.XamlControlStyleContractTests;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -31,23 +31,21 @@ public sealed class SpaciousPanelTests
         Assert.Contains("Property=\"BorderThickness\" Value=\"2\"", styles, StringComparison.Ordinal);
         Assert.Contains("Selector=\"ItemsControl.spaciousList\"", styles, StringComparison.Ordinal);
         Assert.Contains("Spacing=\"{DynamicResource NfcSpace8}\"", styles, StringComparison.Ordinal);
-        Assert.Equal(2, outputTemplates.Split("<views:SpaciousPanel>", StringSplitOptions.None).Length - 1);
+        // Both output pages use the output layout panel, which owns its frame and padding.
+        Assert.DoesNotContain("<views:SpaciousPanel>", outputTemplates, StringComparison.Ordinal);
+        // The Merge page owns one panel in its workspace and the Replace page one in the main window.
+        Assert.All(["MainWindow.axaml", "Views/MergeWorkspace.axaml"], file => Assert.Equal(1,
+            ReadPresentationFile(file).Split("<views:OutputLayoutPanel", StringSplitOptions.None).Skip(1)
+                .Count(static part => part.Length > 0 && part[0] != '.')));
         XElement slotGroups = Assert.Single(XDocument.Parse(workflowTemplates).Descendants(),
             element => element.Name.LocalName == "ItemsControl" &&
                 ((string?)element.Attribute("Classes"))?.Split(' ').Contains("spaciousList", StringComparer.Ordinal) == true);
         Assert.Equal("{Binding ReplaceSlotGroups}", (string?)slotGroups.Attribute("ItemsSource"));
-        Assert.DoesNotContain(
-            "<ItemsControl Classes=\"spaciousList\" ItemTemplate=\"{StaticResource MemoryCoverageSegmentListTemplate}\"",
-            outputTemplates,
-            StringComparison.Ordinal);
-        // The approved hover-only layout keeps legends, not persistent detail lists.
+        // Production output details are disclosed by the shared panel.
         Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceSelectedCoverageItems}\"", workflowTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("ItemsSource=\"{Binding ReplaceBaseCoverageItems}\"", workflowTemplates, StringComparison.Ordinal);
-        XElement[] memoryBars = [.. XDocument.Parse(workflowTemplates).Descendants()
-            .Where(element => element.Name.LocalName == "MemoryCoverageBar")];
-        Assert.Equal(["{Binding CtrlRamOverview}", "{Binding ReplaceCoverageSegments}"],
-            memoryBars.Select(element => (string?)element.Attribute("ItemsSource")));
-        Assert.All(memoryBars, element => Assert.Equal("True", (string?)element.Attribute("ShowLegend")));
+        Assert.DoesNotContain(XDocument.Parse(workflowTemplates).Descendants(),
+            static element => element.Name.LocalName == "MemoryCoverageBar");
         Assert.Contains("Spacing=\"{DynamicResource NfcSpace16}\"", outputTemplates, StringComparison.Ordinal);
         Assert.Contains("<views:SpaciousPanel Classes=\"compact\"", reportPanels, StringComparison.Ordinal);
         Assert.Contains(
@@ -97,11 +95,5 @@ public sealed class SpaciousPanelTests
         Assert.Equal(100, first.Bounds.Width);
         Assert.Equal(300, second.Bounds.Width);
         Assert.Equal(100, second.Bounds.X);
-    }
-
-    private static string ReadPresentationFile(string relativePath)
-    {
-        return File.ReadAllText(
-            RepositoryPaths.FromRepositoryRoot("src", "NvtFwCombiner.Presentation.Avalonia", relativePath));
     }
 }

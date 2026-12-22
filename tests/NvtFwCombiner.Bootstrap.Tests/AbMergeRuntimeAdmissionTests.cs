@@ -207,10 +207,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             prepared.Issues,
             issue => issue.Code == expectedIssueCode);
         Assert.Equal(shortAddressSpaceId, issue.OperationId);
-        GoldenAssert.AssertEqualsGolden(shortBytes,
-            await GoldenFileIo.ReadAllBytesAsync(
+        Assert.Equal(shortBytes, await File.ReadAllBytesAsync(
             paths[shortAddressSpaceId],
-            TestContext.Current.CancellationToken), "firmware image");
+            TestContext.Current.CancellationToken));
     }
 
     /// <summary>Each accepted TP source view preserves full identity and ignores its non-authoritative tail.</summary>
@@ -227,7 +226,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             paths,
             build: false,
             TestContext.Current.CancellationToken);
-        Assert.True(exact.Succeeded, $"Composition result: status={exact.Status}, succeeded={exact.Succeeded}.");
+        Assert.True(exact.Succeeded, CompositionRunReportJson.Serialize(exact));
 
         byte[] original = await File.ReadAllBytesAsync(
             paths[oversizedAddressSpaceId],
@@ -240,27 +239,26 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             build: false,
             TestContext.Current.CancellationToken);
 
-        Assert.True(tailed.Succeeded, $"Composition result: status={tailed.Status}, succeeded={tailed.Succeeded}.");
-        GoldenAssert.AssertHashEqualsGolden(exact.OutputSha256, tailed.OutputSha256, "SHA-256");
+        Assert.True(tailed.Succeeded, CompositionRunReportJson.Serialize(tailed));
+        Assert.Equal(exact.OutputSha256, tailed.OutputSha256);
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(tailed));
         Assert.Empty(report.RootElement.GetProperty("Issues").EnumerateArray());
         JsonElement input = Assert.Single(
             report.RootElement.GetProperty("Inputs").EnumerateArray(),
             input => input.GetProperty("AddressSpaceId").GetString() == oversizedAddressSpaceId);
         Assert.Equal(oversized.LongLength, input.GetProperty("Size").GetInt64());
-        GoldenAssert.AssertHashEqualsGolden(Sha256(oversized), input.GetProperty("Sha256").GetString(), "SHA-256");
+        Assert.Equal(Sha256(oversized), input.GetProperty("Sha256").GetString());
         JsonElement snapshot = input.GetProperty("ExecutionSnapshot");
         Assert.Equal(original.LongLength, snapshot.GetProperty("AcceptedSize").GetInt64());
-        GoldenAssert.AssertHashEqualsGolden(Sha256(original), snapshot.GetProperty("AcceptedSha256").GetString(), "SHA-256");
+        Assert.Equal(Sha256(original), snapshot.GetProperty("AcceptedSha256").GetString());
         Assert.Equal(0, snapshot.GetProperty("AcceptedRange").GetProperty("Start").GetInt64());
         Assert.Equal(original.LongLength, snapshot.GetProperty("AcceptedRange").GetProperty("EndExclusive").GetInt64());
         Assert.Equal(1, snapshot.GetProperty("IgnoredTrailingBytes").GetInt64());
         Assert.Equal(original.LongLength, snapshot.GetProperty("IgnoredTrailingRange").GetProperty("Start").GetInt64());
         Assert.Equal(oversized.LongLength, snapshot.GetProperty("IgnoredTrailingRange").GetProperty("EndExclusive").GetInt64());
-        GoldenAssert.AssertEqualsGolden(oversized,
-            await GoldenFileIo.ReadAllBytesAsync(
+        Assert.Equal(oversized, await File.ReadAllBytesAsync(
             paths[oversizedAddressSpaceId],
-            TestContext.Current.CancellationToken), "firmware image");
+            TestContext.Current.CancellationToken));
     }
 
     /// <summary>Build commits the exact supported output while preserving every selected source.</summary>
@@ -284,11 +282,11 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             outputPath: outputPath,
             aFlashCodeOutputPath: aFlashCodePath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
-        Assert.True(result.IsDeliveryComplete, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.IsDeliveryComplete, CompositionRunReportJson.Serialize(result));
         Assert.Equal(DpLength, result.OutputSize);
         byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
-        GoldenAssert.AssertHashEqualsGolden(result.OutputSha256, Sha256(output), "SHA-256");
+        Assert.Equal(result.OutputSha256, Sha256(output));
 
         CompositionDeliveryArtifact aFlashCodeDelivery = Assert.Single(result.DeliveryArtifacts);
         Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, aFlashCodeDelivery.DeliveryKind);
@@ -310,7 +308,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
 
         byte[] aFlashCode = await File.ReadAllBytesAsync(aFlashCodePath, TestContext.Current.CancellationToken);
         Assert.Equal(DpLength / 2, aFlashCodeDelivery.OutputSize);
-        GoldenAssert.AssertEqualsGolden(output[..(DpLength / 2)], aFlashCode, "firmware image");
+        Assert.Equal(output[..(DpLength / 2)], aFlashCode);
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal(Path.GetFileName(outputPath), report.RootElement.GetProperty("Output").GetProperty("FileName").GetString());
         JsonElement reportDelivery = Assert.Single(report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
@@ -319,10 +317,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
 
         foreach ((string addressSpaceId, string path) in paths)
         {
-            GoldenAssert.AssertEqualsGolden(originals[addressSpaceId],
-            await GoldenFileIo.ReadAllBytesAsync(
+            Assert.Equal(originals[addressSpaceId], await File.ReadAllBytesAsync(
                 path,
-                TestContext.Current.CancellationToken), "firmware image");
+                TestContext.Current.CancellationToken));
         }
     }
 
@@ -379,8 +376,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
                 topologySelection: null).AsTask());
 
         Assert.Contains("Output path must not overwrite input artifact", exception.Message, StringComparison.Ordinal);
-        GoldenAssert.AssertEqualsGolden(originalDpBytes,
-            await GoldenFileIo.ReadAllBytesAsync(aliasedDpPath, TestContext.Current.CancellationToken), "firmware image");
+        Assert.Equal(
+            originalDpBytes,
+            await File.ReadAllBytesAsync(aliasedDpPath, TestContext.Current.CancellationToken));
         var phases = new List<CompositionRunPhase>();
         await foreach (CompositionRunProgressSnapshot snapshot in progress.ReadAllAsync(TestContext.Current.CancellationToken))
         {
@@ -407,7 +405,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             outputPath: outputPath,
             aFlashCodeOutputPath: directoryPath);
 
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.False(result.IsDeliveryComplete);
         Assert.True(File.Exists(outputPath));
         Assert.False(string.IsNullOrWhiteSpace(result.DeliveryFailureMessage));
@@ -427,9 +425,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
     public void PerfectFamilyAbMapsDeclareTheAFlashCodeDeliveryPlan(string icId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMerge(
-            icId,
-            out CompiledComposition? composition,
+        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMergeCapability(
+            icId, requestedTopology: null, selectedInputSlotIds: null,
+            out CompiledComposition? composition, out _,
             out IReadOnlyList<CompositionIssue> issues),
             string.Join(',', issues.Select(static issue => issue.Code)));
         CompiledComposition compiledComposition = Assert.IsType<CompiledComposition>(composition);
@@ -484,7 +482,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             fileName,
             fileName,
             isExplicitOverride: false,
-            "utc",
+            "run-date-local",
             new DateTimeOffset(2026, 7, 24, 0, 0, 0, TimeSpan.Zero),
             [
                 new OutputNamingTokenSummary("ic", icNumber, true, null, null, "compiled-profile"),
@@ -492,7 +490,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
                 new OutputNamingTokenSummary("tp-a", "T8100", true, "tp-a-input", null, "fwconfig-backup"),
                 new OutputNamingTokenSummary("dp-b", "D0708", true, "dp-ab-input", null, "profile-cmi-reg16-18"),
                 new OutputNamingTokenSummary("tp-b", "T8203", true, "tp-b-input", null, "fwconfig-backup"),
-                new OutputNamingTokenSummary("date", "20260724", true, null, null, "utc-clock"),
+                new OutputNamingTokenSummary("date", "20260724", true, null, null, "run-date-local"),
             ]);
     }
 

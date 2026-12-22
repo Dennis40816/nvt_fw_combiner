@@ -1,12 +1,14 @@
+using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using NvtFwCombiner.Application.VersionManagement;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Contracts.VersionManagement;
 using NvtFwCombiner.TestSupport;
+using Nvt.Core.Launcher.Contracts;
+using Nvt.Core.Launcher.Activation;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -27,9 +29,9 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
         string host = CopyBuiltDesktop(workspace);
         ProcessResult result = await RunAsync(host, workspace, ["--help"]);
         Assert.Equal(0, result.ExitCode);
-        Assert.True(GoldenDiagnostics.Contains("Usage:", result.StandardOutput, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("--capture", result.StandardOutput, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardError), "Captured text differs from the expected text.");
+        Assert.Contains("Usage:", result.StandardOutput, StringComparison.Ordinal);
+        Assert.Contains("--capture", result.StandardOutput, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, result.StandardError);
         Assert.False(Directory.Exists(workspace.PathFor("local-state")));
     }
 
@@ -46,10 +48,10 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             localApplicationData: " ");
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardOutput), "Captured text differs from the expected text.");
-        Assert.True(GoldenDiagnostics.Contains("startup", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("--capture", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains(capture, result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Equal(string.Empty, result.StandardOutput);
+        Assert.Contains("startup", result.StandardError, StringComparison.Ordinal);
+        Assert.Contains("--capture", result.StandardError, StringComparison.Ordinal);
+        Assert.Contains(capture, result.StandardError, StringComparison.Ordinal);
         Assert.False(File.Exists(capture));
         Assert.False(Directory.Exists(workspace.PathFor("local-state")));
     }
@@ -67,12 +69,12 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             ["--report", report, "--open-report", "--capture", capture]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardOutput), "Captured text differs from the expected text.");
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardError), "Captured text differs from the expected text.");
+        Assert.Equal(string.Empty, result.StandardOutput);
+        Assert.Equal(string.Empty, result.StandardError);
         Assert.True(File.Exists(capture));
         Assert.True(new FileInfo(capture).Length > PngSignature.Length);
-        GoldenAssert.AssertEqualsGolden(PngSignature, GoldenFileIo.ReadAllBytes(capture).AsSpan(0, PngSignature.Length).ToArray(), "firmware image");
-        GoldenAssert.AssertEqualsGolden(Encoding.UTF8.GetBytes(SavedReport), GoldenFileIo.ReadAllBytes(report), "firmware image");
+        Assert.Equal(PngSignature, File.ReadAllBytes(capture).AsSpan(0, PngSignature.Length).ToArray());
+        Assert.Equal(Encoding.UTF8.GetBytes(SavedReport), File.ReadAllBytes(report));
         Assert.Empty(Directory.EnumerateFiles(workspace.Root, "*.tmp", SearchOption.AllDirectories));
     }
 
@@ -98,9 +100,9 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             ["--report", report, "--open-report", "--capture", capture]);
 
         Assert.Equal(0, result.ExitCode);
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardError), "Captured text differs from the expected text.");
+        Assert.Equal(string.Empty, result.StandardError);
         Assert.True(File.Exists(capture));
-        GoldenAssert.AssertEqualsGolden(before, GoldenFileIo.ReadAllBytes(statePath), "firmware image");
+        Assert.Equal(before, File.ReadAllBytes(statePath));
         VersionManagementSnapshot loaded = await CompositionHostServices.CreateVersionManagementExperience(
             "1.2.3", host, statePath).InitializeAsync(TestContext.Current.CancellationToken, isReadOnly: true);
         Assert.Equal(VersionManagerStateLoadIssue.None, loaded.StateIssue);
@@ -122,10 +124,10 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             ["--report", report, "--open-report", "--capture", capture]);
 
         Assert.Equal(1, result.ExitCode);
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardOutput), "Captured text differs from the expected text.");
-        Assert.True(GoldenDiagnostics.Contains("report", result.StandardError, StringComparison.OrdinalIgnoreCase), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains(report, result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains(capture, result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Equal(string.Empty, result.StandardOutput);
+        Assert.Contains("report", result.StandardError, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(report, result.StandardError, StringComparison.Ordinal);
+        Assert.Contains(capture, result.StandardError, StringComparison.Ordinal);
         Assert.False(File.Exists(capture));
     }
 
@@ -141,9 +143,9 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             ["--report", workspace.PathFor("missing.json"), "--open-report", "--capture", capture, "--unknown"]);
 
         Assert.Equal(64, result.ExitCode);
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardOutput), "Captured text differs from the expected text.");
-        Assert.True(GoldenDiagnostics.Contains("validation:", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains("--unknown", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Equal(string.Empty, result.StandardOutput);
+        Assert.Contains("validation:", result.StandardError, StringComparison.Ordinal);
+        Assert.Contains("--unknown", result.StandardError, StringComparison.Ordinal);
         Assert.False(File.Exists(capture));
     }
 
@@ -178,9 +180,9 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
             });
 
         Assert.Equal(70, result.ExitCode);
-        Assert.True(StringComparer.Ordinal.Equals(string.Empty, result.StandardOutput), "Captured text differs from the expected text.");
-        Assert.True(GoldenDiagnostics.Contains("cancel --capture", result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
-        Assert.True(GoldenDiagnostics.Contains(capture, result.StandardError, StringComparison.Ordinal), "Captured text did not match the expected marker check.");
+        Assert.Equal(string.Empty, result.StandardOutput);
+        Assert.Contains("cancel --capture", result.StandardError, StringComparison.Ordinal);
+        Assert.Contains(capture, result.StandardError, StringComparison.Ordinal);
         Assert.False(File.Exists(capture));
     }
 
@@ -223,6 +225,48 @@ public sealed partial class DesktopCaptureProcessTests(ITestOutputHelper testOut
         string host, TempWorkspace workspace, string[] arguments,
         Func<Process, CancellationToken, Task>? afterStart = null,
         string? localApplicationData = null)
+    {
+        try
+        {
+            return await RunProcessAsync(host, workspace, arguments, afterStart, localApplicationData);
+        }
+        finally
+        {
+            // The workspace deletes the copied host when the test ends. On Windows another handle can
+            // still hold the executable for a short time after the process exit (CI run 46039997105).
+            await WaitForExecutableReleaseAsync(Path.Combine(host, "NvtFwCombiner.Desktop.exe"));
+        }
+    }
+
+    /// <summary>Waits until no other handle shares the executable, so the workspace can delete it.</summary>
+    private async Task WaitForExecutableReleaseAsync(string executable)
+    {
+        long deadline = Environment.TickCount64 + 10_000;
+        while (true)
+        {
+            try
+            {
+                using FileStream exclusive = new(executable, FileMode.Open, FileAccess.Read, FileShare.None);
+                return;
+            }
+            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) &&
+                                              Environment.TickCount64 < deadline)
+            {
+                await Task.Delay(25, CancellationToken.None);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Workspace disposal reports the failure. This line names the cause in the test output.
+                testOutput.WriteLine("The copied Desktop executable is still in use after the process exit: {0}", exception.Message);
+                return;
+            }
+        }
+    }
+
+    private async Task<ProcessResult> RunProcessAsync(
+        string host, TempWorkspace workspace, string[] arguments,
+        Func<Process, CancellationToken, Task>? afterStart,
+        string? localApplicationData)
     {
         var start = new ProcessStartInfo(Path.Combine(host, "NvtFwCombiner.Desktop.exe"))
         {

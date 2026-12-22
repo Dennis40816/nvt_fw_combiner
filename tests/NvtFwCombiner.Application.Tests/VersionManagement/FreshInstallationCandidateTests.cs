@@ -1,4 +1,20 @@
-using NvtFwCombiner.Application.VersionManagement;
+using UpdateSourceRegistryEntryStatus = Nvt.Core.Launcher.Integration.UpdateSourceRegistryEntryStatus;
+using UpdateSourceRegistryLoadIssue = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadIssue;
+using UpdateSourceRegistryLoadResult = Nvt.Core.Launcher.Integration.UpdateSourceRegistryLoadResult;
+using Nvt.Core.Launcher.Setup;
+using Nvt.Core.Launcher.Activation;
+using Nvt.Core.Launcher.Persistence;
+using IManagedVersionRepository = Nvt.Core.Launcher.Activation.IManagedVersionRepository;
+using ManagedAppVersion = Nvt.Core.Launcher.Contracts.ManagedAppVersion;
+using ManagedPackageVerificationResult = Nvt.Core.Launcher.Contracts.ManagedPackageVerificationResult;
+using ManagedVersionAdmission = Nvt.Core.Launcher.Contracts.ManagedVersionAdmission;
+using ManagedVersionDeleteIssue = Nvt.Core.Launcher.Activation.ManagedVersionDeleteIssue;
+using ManagedVersionInstallIssue = Nvt.Core.Launcher.Contracts.ManagedVersionInstallIssue;
+using ManagedVersionInstallResult = Nvt.Core.Launcher.Contracts.ManagedVersionInstallResult;
+using ManagedVersionInventoryReadResult = Nvt.Core.Launcher.Activation.ManagedVersionInventoryReadResult;
+using UpdateCatalogLoadIssue = Nvt.Core.Launcher.Integration.UpdateCatalogLoadIssue;
+using UpdateCatalogLoadResult = Nvt.Core.Launcher.Integration.UpdateCatalogLoadResult;
+using UpdateCatalogVersionSnapshot = Nvt.Core.Launcher.Contracts.UpdateCatalogVersionSnapshot;
 
 namespace NvtFwCombiner.Application.Tests.VersionManagement;
 
@@ -167,7 +183,7 @@ public sealed partial class FreshInstallationCandidateTests
         FreshInstallationCandidateResult result = await experience.InspectFreshInstallationAsync(
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(result.IsSuccess, result.Issue.ToString());
         Assert.Equal(ManagedAppVersion.Parse("0.10.6"), result.Candidate!.Package.Version);
         Assert.Equal(latest, result.Candidate.Identity.SourceRoot);
         Assert.Equal(10, result.Candidate.Identity.RegistryRevision);
@@ -201,7 +217,7 @@ public sealed partial class FreshInstallationCandidateTests
         FreshInstallationCandidateResult result = await experience.InspectFreshInstallationAsync(
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(result.IsSuccess, result.Issue.ToString());
         Assert.Equal(available, result.Candidate!.Identity.SourceRoot);
         Assert.Equal([latest, available], healthyRepository.VerifiedRoots);
     }
@@ -336,60 +352,9 @@ public sealed partial class FreshInstallationCandidateTests
         FreshInstallationCandidateResult reverified = await experience
             .ReverifyFreshInstallationAsync(captured.Candidate!, TestContext.Current.CancellationToken);
 
-        Assert.True(reverified.IsSuccess, "Golden assertion condition was not satisfied.");
+        Assert.True(reverified.IsSuccess, reverified.Issue.ToString());
         Assert.Equal(captured.Candidate!.Identity, reverified.Candidate!.Identity);
         Assert.Equal(2, repository.VerifiedRoots.Count);
-    }
-
-    /// <summary>The public fresh token cannot combine a verified package with another admission.</summary>
-    [Fact]
-    public async Task FreshCandidateRejectsMismatchedVerifiedAdmission()
-    {
-        string latest = SourcePath("fresh-closed-token");
-        using VersionManagementExperience experience = VersionManagementExperienceTestFactory.Create(
-            ManagedAppVersion.Parse("0.10.6"),
-            "managed-root",
-            new ForbiddenStateStore(),
-            new PathCatalogSource((latest, new(Catalog("0.10.6"), UpdateCatalogLoadIssue.None))),
-            new CountingRepository(),
-            new SequenceRegistrySource(Registry(
-                14,
-                FirstRegistryDigest,
-                (latest, UpdateSourceRegistryEntryStatus.Latest))));
-        FreshInstallationCandidateResult captured = await experience.InspectFreshInstallationAsync(
-            TestContext.Current.CancellationToken);
-        FreshInstallationCandidate candidate = Assert.IsType<FreshInstallationCandidate>(captured.Candidate);
-
-        _ = Assert.Throws<ArgumentException>(() => new FreshInstallationCandidate(
-            candidate.Identity,
-            candidate.Package,
-            new VerifiedUpdateCandidate(
-                candidate.Package.Version,
-                "another-admission",
-                candidate.Package.ReleaseNotes)));
-    }
-
-    /// <summary>The public fresh identity rejects noncanonical authority digests.</summary>
-    [Fact]
-    public void FreshIdentityRejectsInvalidAuthorityDigest()
-    {
-        string sourceRoot = SourcePath("fresh-invalid-identity");
-        UpdateCatalogVersionSnapshot package = Catalog("0.10.6").Versions[0];
-
-        _ = Assert.Throws<ArgumentException>(() => new FreshInstallationCandidateIdentity(
-            "nvt-fw-combiner-production",
-            15,
-            "invalid",
-            1,
-            package.Version,
-            CatalogContentDigest,
-            Path.Combine(sourceRoot, "update-catalog.v1.json"),
-            sourceRoot,
-            UpdateSourceRegistryEntryStatus.Latest,
-            package.PackagePath.Value,
-            package.PackageSize,
-            package.PackageSha256,
-            package.ReleaseManifestSha256));
     }
 
     private sealed class ForbiddenStateStore : IVersionManagerStateStore

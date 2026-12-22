@@ -15,7 +15,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>The real host must apply its saved configuration to AB preparation, not only to a pure helper.</summary>
-public sealed class AbMergeFormatRuntimeTests
+public sealed partial class AbMergeFormatRuntimeTests
 {
     /// <summary>Fresh installations and deletion of a custom override build with defaults without Save.</summary>
     [Theory]
@@ -24,10 +24,10 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(true, 0x97, "desay")]
     public async Task MissingConfigurationBuildsAbInputsWithoutSavingAsync(bool deleteOverride, byte format, string expected)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-first-use-defaults");
+        using var workspace = TempWorkspace.Create("ab-first-use-defaults");
         string path = workspace.PathFor("format.json");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: path);
@@ -45,17 +45,16 @@ public sealed class AbMergeFormatRuntimeTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51950", "single",
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
-        NvtFwCombiner.Application.Composition.CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Message)));
+        Application.Composition.CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         Assert.Equal(expected, proposal.Confirmation!.Format!.FormatId);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         string output = workspace.PathFor("output.bin");
         CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-                new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
                 build: true, outputPath: output, actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(run.Succeeded, $"Composition result: status={run.Status}, succeeded={run.Succeeded}.");
+        Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
         Assert.True(File.Exists(output));
         Assert.Equal(expected, run.Report.AbMergeFormat!.FormatId);
         Assert.True(configuration.Current.UsesBuiltInDefaults);
@@ -68,7 +67,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(0x84, 2, TopologyRequirementKind.Cascade)]
     public async Task OutputConfirmationRetainsCompiledTopologyConstraintAsync(byte format, byte bCount, TopologyRequirementKind expectedKind)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("confirmation-topology");
+        using var workspace = TempWorkspace.Create("confirmation-topology");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -92,7 +91,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task OutputConfirmationKeepsPerBindingFactsAndExactOutputSizeAsync(bool sameFile)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-facts");
+        using var workspace = TempWorkspace.Create("output-confirmation-facts");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -118,18 +117,18 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.Equal(sameFile ? 1 : 2, proposal.Sources.Count);
         Assert.Equal(2, summary.Inputs.Count);
         Assert.Equal<string>(["tp-a-input", "tp-b-input"], summary.Inputs.Select(static input => input.BindingId));
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x97, sameFile ? (byte)0x97 : (byte)0xA6], (summary.Inputs.Select(static input => input.EventBufferFormat!.RawByte)).ToArray(), "firmware image");
+        Assert.Equal<byte>([0x97, sameFile ? (byte)0x97 : (byte)0xA6], summary.Inputs.Select(static input => input.EventBufferFormat!.RawByte));
         Assert.All(summary.Inputs, input =>
         {
             AuthoringInputSlotStatus acceptedStatus = prepared.Snapshot!.InputSlotStatuses.Single(status => status.AddressSpaceId == input.BindingId);
             Assert.Equal(0x37000, input.SizeBytes);
             Assert.Equal(acceptedStatus.Inspection!.ExpectedOuterLengths, input.ExpectedLengths);
             Assert.Same(acceptedStatus.Inspection, input.Inspection);
-            GoldenAssert.AssertHashEqualsGolden(acceptedStatus.FileStamp!.Value.Sha256, input.Sha256, "SHA-256");
+            Assert.Equal(acceptedStatus.FileStamp!.Value.Sha256, input.Sha256);
             Assert.Equal(acceptedStatus.InspectionAdvisories, input.InspectionAdvisories);
             Assert.Equal(input.BindingId, input.EventBufferFormat!.ArtifactIdentity.ArtifactId);
             Assert.Equal(0x22200, input.EventBufferFormat.PrimaryRange.Range.Start);
-            GoldenAssert.AssertHashEqualsGolden(summary.Format.ConfigurationSourceSha256, input.EventBufferFormat.ConfigurationSourceSha256, "SHA-256");
+            Assert.Equal(summary.Format.ConfigurationSourceSha256, input.EventBufferFormat.ConfigurationSourceSha256);
         });
         Assert.Equal(host.CompositionOutputNaming.ResolveAcceptedOutput(prepared.Snapshot!).OutputName.FileName,
             proposal.OutputPreparation.OutputName.FileName);
@@ -145,7 +144,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("rules")]
     public async Task OutputConfirmationRejectsChangedConfigurationAsync(string change)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("output-confirmation-current");
+        using var workspace = TempWorkspace.Create("output-confirmation-current");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -174,15 +173,15 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task LegacyOutputConfirmationKeepsFormatAbsentAndAdditionalDeliverySeparateAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("legacy-confirmation");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("legacy-confirmation");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         CompiledAuthoringSessionPreparation prepared = host.AbMergeAuthoring.PrepareSession(
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", workspace.PathFor("a.bin"), (byte[])[.. CreateTp(0x84, 1), .. new byte[0x9000]]), new("tp-b-input", workspace.PathFor("b.bin"), (byte[])[.. CreateTp(0x84, 1), .. new byte[0x9000]])], AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         Assert.Null(proposal.Confirmation!.Format);
-        Assert.Equal(prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap.MapId,
+        Assert.Equal(prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId,
             proposal.Confirmation.FlashMap!.MapId);
         Assert.Equal("Common", proposal.Confirmation.FlashMap.DisplayName);
         Assert.Equal(0x80000, proposal.Confirmation.OutputLengthBytes);
@@ -197,7 +196,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(0x80001)]
     public async Task OutputConfirmationPreservesDpInspectionExpectationsAsync(int dpLength)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("confirmation-dp-expectation");
+        using var workspace = TempWorkspace.Create("confirmation-dp-expectation");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -235,7 +234,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("mismatch")]
     public async Task InputFormatFactsRequireSuccessfulAdmissionAsync(string state)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-input-format-facts");
+        using var workspace = TempWorkspace.Create("ab-input-format-facts");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -264,14 +263,14 @@ public sealed class AbMergeFormatRuntimeTests
         })
         {
             EventBufferFormatObservation format = Assert.IsType<EventBufferFormatObservation>(result.Facts[id].EventBufferFormat);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[raw], [format.RawByte], "firmware image");
+            Assert.Equal(raw, format.RawByte);
             Assert.Equal("desay", format.FormatId);
             Assert.Equal("Desay", format.DisplayName);
             Assert.Equal(space, format.ArtifactIdentity.ArtifactId);
-            GoldenAssert.AssertHashEqualsGolden(FileStamp.FromBytes(bytes).Sha256, format.ArtifactIdentity.Sha256, "SHA-256");
+            Assert.Equal(FileStamp.FromBytes(bytes).Sha256, format.ArtifactIdentity.Sha256);
             Assert.Equal(0x22200, format.PrimaryRange.Range.Start);
             Assert.Contains("primary", format.PrimaryStructureId, StringComparison.OrdinalIgnoreCase);
-            GoldenAssert.AssertHashEqualsGolden(configuration.Current.SourceSha256, format.ConfigurationSourceSha256, "SHA-256");
+            Assert.Equal(configuration.Current.SourceSha256, format.ConfigurationSourceSha256);
         }
     }
 
@@ -283,7 +282,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("unreadable")]
     public async Task FirstConfigurationSavePreservesInputRequirementsAsync(string inputState)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-retention");
+        using var workspace = TempWorkspace.Create("ab-format-source-retention");
         _ = workspace.Write("format.json", "invalid"u8.ToArray());
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -312,7 +311,7 @@ public sealed class AbMergeFormatRuntimeTests
             static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal);
         Assert.All(statuses.Values, static status =>
         {
-            Assert.True(status.AcceptedBytes is null, "Expected no accepted firmware content.");
+            Assert.Null(status.AcceptedBytes);
             Assert.Null(status.CompilationFingerprint);
         });
         Assert.NotNull(statuses["tp-a-input"].CapturedSource);
@@ -322,7 +321,7 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.Null(session.CurrentSnapshot.ExactCapability);
         if (inputState == "complete")
         {
-            CapabilityActionBlocker blocker = Assert.Single(ActiveSessionBuildBlockerResolver.ResolveBuildAvailability(
+            CapabilityActionBlocker blocker = Assert.Single(CapabilityActionReadinessResolver.ResolveBuildAvailability(
                 session.CurrentSnapshot, ExperienceIds.AbMerge).Blockers);
             Assert.Equal(CapabilityReadinessDimension.Configuration, blocker.Dimension);
             Assert.Equal(CapabilityReadinessNextAction.ReviewConfiguration, blocker.NextAction);
@@ -358,7 +357,7 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task PreCompilationSourceCaptureIsImmutableAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-source-copy");
+        using var workspace = TempWorkspace.Create("ab-format-source-copy");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         byte[] source = CreateTp(0x97, 1);
@@ -368,9 +367,9 @@ public sealed class AbMergeFormatRuntimeTests
             _ => source, TestContext.Current.CancellationToken);
         Array.Fill(source, (byte)0xFF);
         AuthoringInputSlotStatus status = inspected.Statuses["tp-a-input"];
-        GoldenAssert.AssertEqualsGolden(expected, status.CapturedSource!.AcceptedBytes!.Value.ToArray(), "firmware image");
+        Assert.Equal(expected, status.CapturedSource!.AcceptedBytes!.Value.ToArray());
         Assert.Equal(FileStamp.FromBytes(expected), status.CapturedSource.FileStamp);
-        Assert.True(status.AcceptedBytes is null, "Expected no accepted firmware content.");
+        Assert.Null(status.AcceptedBytes);
         Assert.Null(status.CompilationFingerprint);
         Assert.Null(Assert.Single(inspected.Catalog!.Routes).ExactCapability);
     }
@@ -379,9 +378,9 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task ConfigurationSaveDuringExecutionKeepsCapturedOutputAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-running-capture");
+        using var workspace = TempWorkspace.Create("ab-format-running-capture");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -398,11 +397,11 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.True(prepared.Succeeded);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b }, build: false,
+            build: false,
             previewOutputFileName: "captured.bin", actionReadiness: readiness);
         CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(baseline.Succeeded, $"Composition result: status={baseline.Status}, succeeded={baseline.Succeeded}.");
+        Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
         using (JsonDocument json = JsonDocument.Parse(CompositionRunReportJson.Serialize(baseline)))
         {
             Assert.True(json.RootElement.TryGetProperty("AbMergeFormat", out _),
@@ -411,19 +410,20 @@ public sealed class AbMergeFormatRuntimeTests
         AbMergeFormatRunSummary before = Assert.IsType<AbMergeFormatRunSummary>(baseline.Report.AbMergeFormat);
         Assert.Equal("desay", before.FormatId);
         Assert.Equal("Before Save", before.DisplayName);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x97], [before.TpA.FormatByte], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA6], [before.TpB.FormatByte], "firmware image");
+        Assert.Equal(0x97, before.TpA.FormatByte);
+        Assert.Equal(0xA6, before.TpB.FormatByte);
         using var destination = new HeldFormatDestination(TestContext.Current.CancellationToken);
         var executor = new CompositionExecutionExperience(host.Catalog, destination, () =>
         {
             ExternalProcessorEnvironmentLease lease = environment.AcquireCurrent();
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
-        }, environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+        }, environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
         Task<CompositionRunResult> running = Task.Run(async () => await executor.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
         try
         {
-            await destination.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+            await WaitForEntryAsync(destination.Entered.Task, running);
             EventBufferFormatConfigurationState captured = configuration.Current;
             Assert.True((await configuration.SaveAsync(
                 [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [], AliasName = "After Save" })],
@@ -434,38 +434,38 @@ public sealed class AbMergeFormatRuntimeTests
             Assert.Equal("nt51950-ab-cascade-maps", updated.Snapshot!.ExactCapability!.Identity.MapVariant);
             destination.Release.Set();
             CompositionRunResult completed = await running;
-            Assert.True(completed.Succeeded, $"Composition result: status={completed.Status}, succeeded={completed.Succeeded}.");
-            GoldenAssert.AssertEqualsGolden(baseline.OutputBytes.ToArray(), completed.OutputBytes.ToArray(), "firmware image");
+            Assert.True(completed.Succeeded, CompositionRunReportJson.Serialize(completed));
+            Assert.Equal(baseline.OutputBytes.ToArray(), completed.OutputBytes.ToArray());
             Assert.Same(prepared.Snapshot!.ExactCapability, completed.ResolvedCapability);
             Assert.Same(updated.Snapshot.ExactCapability, completed.ResolvedCapability);
             AbMergeFormatRunSummary summary = Assert.IsType<AbMergeFormatRunSummary>(completed.Report.AbMergeFormat);
             Assert.Equal(captured.Generation, summary.ConfigurationGeneration);
-            GoldenAssert.AssertHashEqualsGolden(captured.SourceSha256, summary.ConfigurationSourceSha256, "SHA-256");
+            Assert.Equal(captured.SourceSha256, summary.ConfigurationSourceSha256);
             Assert.Equal("Before Save", summary.DisplayName);
             Assert.Equal("desay", summary.FormatId);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0x97], [summary.TpA.FormatByte], "firmware image");
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[0xA6], [summary.TpB.FormatByte], "firmware image");
+            Assert.Equal(0x97, summary.TpA.FormatByte);
+            Assert.Equal(0xA6, summary.TpB.FormatByte);
             Assert.NotEqual(configuration.Current.SourceSha256, summary.ConfigurationSourceSha256);
             using JsonDocument completedJson = JsonDocument.Parse(CompositionRunReportJson.Serialize(completed));
             JsonElement formatJson = completedJson.RootElement.GetProperty("AbMergeFormat");
-            Assert.True(StringComparer.Ordinal.Equals(JsonSerializer.Serialize(summary), JsonSerializer.Serialize(formatJson)), "Captured text differs from the expected text.");
-            Assert.True(!GoldenDiagnostics.Contains(workspace.PathFor(""), formatJson.ToString(), StringComparison.OrdinalIgnoreCase), "Serialized format did not match the expected marker check.");
-            Assert.True(!GoldenDiagnostics.Contains("ArtifactId", formatJson.ToString(), StringComparison.Ordinal), "Serialized format did not match the expected marker check.");
-            Assert.True(!GoldenDiagnostics.Contains("Bytes", formatJson.ToString(), StringComparison.Ordinal), "Serialized format did not match the expected marker check.");
+            Assert.Equal(JsonSerializer.Serialize(summary), JsonSerializer.Serialize(formatJson));
+            Assert.DoesNotContain(workspace.PathFor(""), formatJson.ToString(), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("ArtifactId", formatJson.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain("Bytes", formatJson.ToString(), StringComparison.Ordinal);
             CompositionRunResult next = await host.CompositionExecution.ExecuteAsync(request,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-            Assert.True(next.Succeeded, $"Composition result: status={next.Status}, succeeded={next.Succeeded}.");
+            Assert.True(next.Succeeded, CompositionRunReportJson.Serialize(next));
             Assert.Same(prepared.Snapshot.ExactCapability, next.ResolvedCapability);
-            GoldenAssert.AssertEqualsGolden(baseline.OutputBytes.ToArray(), next.OutputBytes.ToArray(), "firmware image");
+            Assert.Equal(baseline.OutputBytes.ToArray(), next.OutputBytes.ToArray());
             Assert.Equal("common", next.Report.AbMergeFormat!.FormatId);
             CapabilityActionReadinessSnapshot? nextReadiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
                 updated.Snapshot, TestContext.Current.CancellationToken);
             var nextRequest = new AcceptedCompositionExecutionRequest(updated.Snapshot,
-                new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b }, build: false,
+                build: false,
                 previewOutputFileName: "next.bin", actionReadiness: nextReadiness);
             CompositionRunResult nextRun = await host.CompositionExecution.ExecuteAsync(nextRequest,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-            Assert.True(nextRun.Succeeded, $"Composition result: status={nextRun.Status}, succeeded={nextRun.Succeeded}.");
+            Assert.True(nextRun.Succeeded, CompositionRunReportJson.Serialize(nextRun));
             AbMergeFormatRunSummary nextSummary = Assert.IsType<AbMergeFormatRunSummary>(nextRun.Report.AbMergeFormat);
             Assert.Equal("common", nextSummary.FormatId);
             Assert.True(nextSummary.ConfigurationGeneration > summary.ConfigurationGeneration);
@@ -475,21 +475,22 @@ public sealed class AbMergeFormatRuntimeTests
                 TestContext.Current.CancellationToken)).Succeeded);
             CompositionRunResult aliasRun = await host.CompositionExecution.ExecuteAsync(nextRequest,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-            Assert.True(aliasRun.Succeeded, $"Composition result: status={aliasRun.Status}, succeeded={aliasRun.Succeeded}.");
-            GoldenAssert.AssertEqualsGolden(nextRun.OutputBytes.ToArray(), aliasRun.OutputBytes.ToArray(), "firmware image");
-            GoldenAssert.AssertHashEqualsGolden(nextRun.OutputSha256, aliasRun.OutputSha256, "SHA-256");
+            Assert.True(aliasRun.Succeeded, CompositionRunReportJson.Serialize(aliasRun));
+            Assert.Equal(nextRun.OutputBytes.ToArray(), aliasRun.OutputBytes.ToArray());
+            Assert.Equal(nextRun.OutputSha256, aliasRun.OutputSha256);
             Assert.NotEqual(nextSummary.ConfigurationSourceSha256, aliasRun.Report.AbMergeFormat!.ConfigurationSourceSha256);
 
             // Fail the external processor after the shared execution admission, not the preflight gate.
             var failing = new CompositionExecutionExperience(host.Catalog, new ProtectedCompositionDestinationProvider(),
                 () => new CompositionExternalProcessorLease(environment.AcquireCurrent().Generation, new FailedFormatProcessor()),
-                environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+                environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
             CompositionRunResult failed = await failing.ExecuteAsync(nextRequest,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.False(failed.Succeeded);
             Assert.Contains(failed.Report.Issues, issue => issue.Code == "TEST_FORMAT_PROCESSOR_FAILED");
             Assert.Equal("common", failed.Report.AbMergeFormat!.FormatId);
-            GoldenAssert.AssertHashEqualsGolden(aliasRun.Report.AbMergeFormat.ConfigurationSourceSha256, failed.Report.AbMergeFormat.ConfigurationSourceSha256, "SHA-256");
+            Assert.Equal(aliasRun.Report.AbMergeFormat.ConfigurationSourceSha256, failed.Report.AbMergeFormat.ConfigurationSourceSha256);
             using JsonDocument failedJson = JsonDocument.Parse(CompositionRunReportJson.Serialize(failed));
             Assert.Equal("common", failedJson.RootElement.GetProperty("AbMergeFormat").GetProperty("FormatId").GetString());
         }
@@ -525,7 +526,8 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("copied-b-primary")]
     public async Task FormatReportRequiresExactCompiledAndInputIdentityAsync(string scenario)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-report-identity");
+        ArgumentNullException.ThrowIfNull(scenario);
+        using var workspace = TempWorkspace.Create("ab-format-report-identity");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -542,6 +544,8 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.Empty(issues);
         AbMergeFormatSelection captured = Assert.IsType<AbMergeFormatSelection>(selection);
         CompiledComposition composition = prepared.Snapshot!.ExactCapability!.CompiledComposition;
+        _ = Assert.IsType<IcPhysicalMapCompilationContext>(composition.V2Details.Provenance.Context);
+        Assert.NotNull(composition.V2Details.Provenance.IcIdentity);
         (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         captured = scenario switch
         {
@@ -581,11 +585,25 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.Equal(summary.TpA.EndExclusive, summary.TpB.EndExclusive);
         Assert.Equal(captured.FamilyId, summary.FamilyId);
         Assert.Equal(captured.FamilyVersion, summary.FamilyVersion);
-        GoldenAssert.AssertHashEqualsGolden(captured.FamilyContentHash, summary.FamilyContentHash, "SHA-256");
+        Assert.Equal(captured.FamilyContentHash, summary.FamilyContentHash);
         Assert.Equal(captured.ConfigurationGeneration, summary.ConfigurationGeneration);
-        GoldenAssert.AssertHashEqualsGolden(captured.ConfigurationSourceSha256, summary.ConfigurationSourceSha256, "SHA-256");
-        Assert.True(!GoldenDiagnostics.Contains(path, JsonSerializer.Serialize(summary), StringComparison.OrdinalIgnoreCase), "Captured text did not match the expected marker check.");
-        var runRequest = new CompositionRunRequest("capture-copy", composition, bindings,
+        Assert.Equal(captured.ConfigurationSourceSha256, summary.ConfigurationSourceSha256);
+        string serialized = JsonSerializer.Serialize(summary, AbMergeFormatReportJsonContext.Default.AbMergeFormatRunSummary);
+        Assert.DoesNotContain(path, serialized, StringComparison.OrdinalIgnoreCase);
+        using var document = JsonDocument.Parse(serialized);
+        Assert.Equal(
+            ["ConfigurationGeneration", "ConfigurationSourceSha256", "DisplayName", "FamilyContentHash", "FamilyId",
+                "FamilyVersion", "FormatId", "TpA", "TpB"],
+            document.RootElement.EnumerateObject().Select(static property => property.Name)
+                .Order(StringComparer.Ordinal));
+        Assert.Equal(summary.FamilyContentHash, document.RootElement.GetProperty("FamilyContentHash").GetString());
+        JsonElement serializedTpB = document.RootElement.GetProperty("TpB");
+        Assert.Equal(
+            ["AddressSpaceId", "EndExclusive", "FormatByte", "InputBindingId", "Start", "StructureId"],
+            serializedTpB.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(summary.TpB.InputBindingId, serializedTpB.GetProperty("InputBindingId").GetString());
+        Assert.Equal(summary.TpB.EndExclusive, serializedTpB.GetProperty("EndExclusive").GetInt64());
+        CompositionRunRequest runRequest = new("capture-copy", composition, bindings,
             composition.V2Details.OutputNamingRequirement.FileNameTemplate,
             abMergeTopologySelection: CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(prepared.Snapshot.ExactCapability),
             resolvedCapability: prepared.Snapshot.ExactCapability)
@@ -629,7 +647,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("publication", true, true)]
     public async Task ReapplicationRetainsSnapshotOwnershipAcrossWaitAsync(string mutation, bool preCompilation, bool blockedResolution)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-reapply-race");
+        using var workspace = TempWorkspace.Create("ab-format-reapply-race");
         var environment = new ExternalProcessorEnvironmentLoader();
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -653,7 +671,7 @@ public sealed class AbMergeFormatRuntimeTests
                     AbMergeDpMode: AbMergeDpMode.Dummy))], TestContext.Current.CancellationToken);
             Assert.True(host.AbMergeAuthoring.AdoptInspectedBatch(session, inspected.InspectionsById["tp-a-input"].InputSlotCatalog!, started.Leases,
                 inspected.InspectionsById.ToDictionary(static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal)).Succeeded);
-            Assert.All(session.CurrentSnapshot!.InputSlotStatuses, static status => Assert.True(status.AcceptedBytes is null, "Expected no accepted firmware content."));
+            Assert.All(session.CurrentSnapshot!.InputSlotStatuses, static status => Assert.Null(status.AcceptedBytes));
         }
         Assert.True((await configuration.SaveAsync(configuration.CreateDefaultsDraft(), TestContext.Current.CancellationToken)).Succeeded);
         if (!preCompilation)
@@ -669,9 +687,9 @@ public sealed class AbMergeFormatRuntimeTests
             entered.SetResult();
             return resume.Task;
         });
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         Task<CompiledAuthoringSessionPreparation?> pending = owner.ReapplyAcceptedInputsAsync(session, cancellation.Token).AsTask();
-        await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+        await WaitForEntryAsync(entered.Task, pending);
         if (mutation == "new-input") { Assert.True(session.BeginSlotFileInspection("tp-a-input", "new-a.bin").Succeeded); }
         if (blockedResolution) { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
         if (mutation == "new-reapply")
@@ -711,7 +729,7 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task ReapplicationRetriesRetainedInputsAfterInvalidConfigurationAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-reapply");
+        using var workspace = TempWorkspace.Create("ab-format-reapply");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -735,7 +753,7 @@ public sealed class AbMergeFormatRuntimeTests
             TestContext.Current.CancellationToken)).Succeeded);
         CompiledAuthoringSessionPreparation recovered = Assert.IsType<CompiledAuthoringSessionPreparation>(
             await host.AbMergeAuthoring.ReapplyAcceptedInputsAsync(session, TestContext.Current.CancellationToken));
-        Assert.True(recovered.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(recovered.Succeeded, string.Join(" | ", recovered.Issues.Select(static issue => issue.Message)));
         Assert.Equal("nt51950-ab-cascade-maps", recovered.Snapshot!.ExactCapability!.Identity.MapVariant);
         Assert.All(recovered.Inspection!.Statuses.Values, status =>
             Assert.Equal(recovered.Snapshot.AuthoringRevision, status.AuthoringRevision));
@@ -743,7 +761,7 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.Same(recovered.Snapshot.MetadataInspection, recovered.Inspection.MetadataInspection);
         Assert.Same(recovered.Inspection.Catalog, recovered.Selection.Catalog);
         Assert.All(recovered.Snapshot.InputSlotStatuses, status =>
-            GoldenAssert.AssertEqualsGolden(original.InputSlotStatuses.Single(source => source.SlotId == status.SlotId).AcceptedBytes!.Value.ToArray(), status.AcceptedBytes!.Value.ToArray(), "firmware image"));
+            Assert.Equal(original.InputSlotStatuses.Single(source => source.SlotId == status.SlotId).AcceptedBytes!.Value.ToArray(), status.AcceptedBytes!.Value.ToArray()));
     }
 
     /// <summary>Reload generations and display-only aliases do not alter accepted bytes or firmware authority.</summary>
@@ -752,7 +770,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task EquivalentConfigurationReassessesAcceptedBytesWithoutReopeningPathsAsync(bool aliasChange)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-equivalent-run");
+        using var workspace = TempWorkspace.Create("ab-format-equivalent-run");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -789,13 +807,13 @@ public sealed class AbMergeFormatRuntimeTests
         {
             AbMergeInputFacts facts = reapplied.AbMergeFacts[slotId];
             EventBufferFormatObservation format = Assert.IsType<EventBufferFormatObservation>(facts.EventBufferFormat);
-            GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[raw], [format.RawByte], "firmware image");
+            Assert.Equal(raw, format.RawByte);
             Assert.Equal("desay", format.FormatId);
             Assert.Equal(aliasChange ? "My vendor" : first.DisplayName, format.DisplayName);
             Assert.True(format.ConfigurationGeneration > first.ConfigurationGeneration);
-            GoldenAssert.AssertHashEqualsGolden(configuration.Current.SourceSha256, format.ConfigurationSourceSha256, "SHA-256");
+            Assert.Equal(configuration.Current.SourceSha256, format.ConfigurationSourceSha256);
             Assert.Equal(slotId, format.ArtifactIdentity.ArtifactId);
-            GoldenAssert.AssertHashEqualsGolden(FileStamp.FromBytes(CreateTp(raw, 1)).Sha256, format.ArtifactIdentity.Sha256, "SHA-256");
+            Assert.Equal(FileStamp.FromBytes(CreateTp(raw, 1)).Sha256, format.ArtifactIdentity.Sha256);
             Assert.Equal(0x22200, format.PrimaryRange.Range.Start);
             Assert.Equal(prepared.Inspection!.Statuses[slotId].Observation.Versions, facts.Versions);
         }
@@ -805,7 +823,7 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task LegacyReadinessNeverAcquiresFormatConfigurationAsync()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var owner = new AbMergeAuthoringExperience(host.Compiler, host.Catalog, new ExternalProcessorEnvironmentLoader(),
             _ => throw new InvalidOperationException("Legacy policy must not request Config."));
         CompiledAuthoringSessionPreparation prepared = owner.PrepareSession(new AuthoringSessionState(ExperienceIds.AbMerge), "NT51929", null,
@@ -823,9 +841,9 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task EquivalentConfigurationKeepsAcceptedPlanAndBytesAsync(bool removeCustom)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-equivalent-plan");
+        using var workspace = TempWorkspace.Create("ab-format-equivalent-plan");
         var environment = new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools"));
-        Assert.True((await ((NvtFwCombiner.Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
+        Assert.True((await ((Application.ExternalTools.IExternalProcessorEnvironmentLoader)environment)
             .LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -843,11 +861,11 @@ public sealed class AbMergeFormatRuntimeTests
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b }, build: false,
+            build: false,
             previewOutputFileName: "equivalent.bin", actionReadiness: readiness);
         CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(baseline.Succeeded, $"Composition result: status={baseline.Status}, succeeded={baseline.Succeeded}.");
+        Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
         if (removeCustom) { File.Delete(workspace.PathFor("format.json")); }
         else
         {
@@ -857,9 +875,9 @@ public sealed class AbMergeFormatRuntimeTests
         }
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(result.Succeeded, $"Composition result: status={result.Status}, succeeded={result.Succeeded}.");
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Same(prepared.Snapshot!.ExactCapability, result.ResolvedCapability);
-        GoldenAssert.AssertEqualsGolden(baseline.OutputBytes.ToArray(), result.OutputBytes.ToArray(), "firmware image");
+        Assert.Equal(baseline.OutputBytes.ToArray(), result.OutputBytes.ToArray());
         AbMergeFormatRunSummary before = Assert.IsType<AbMergeFormatRunSummary>(baseline.Report.AbMergeFormat);
         AbMergeFormatRunSummary after = Assert.IsType<AbMergeFormatRunSummary>(result.Report.AbMergeFormat);
         Assert.Equal(removeCustom ? "desay" : "common", after.FormatId);
@@ -868,9 +886,9 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.True(after.ConfigurationGeneration > before.ConfigurationGeneration);
         Assert.NotEqual(before.ConfigurationSourceSha256, after.ConfigurationSourceSha256);
         Assert.Equal(configuration.Current.Generation, after.ConfigurationGeneration);
-        GoldenAssert.AssertHashEqualsGolden(configuration.Current.SourceSha256, after.ConfigurationSourceSha256, "SHA-256");
-        Assert.True(StringComparer.Ordinal.Equals(JsonSerializer.Serialize(before.TpA), JsonSerializer.Serialize(after.TpA)), "Captured text differs from the expected text.");
-        Assert.True(StringComparer.Ordinal.Equals(JsonSerializer.Serialize(before.TpB), JsonSerializer.Serialize(after.TpB)), "Captured text differs from the expected text.");
+        Assert.Equal(configuration.Current.SourceSha256, after.ConfigurationSourceSha256);
+        Assert.Equal(JsonSerializer.Serialize(before.TpA), JsonSerializer.Serialize(after.TpA));
+        Assert.Equal(JsonSerializer.Serialize(before.TpB), JsonSerializer.Serialize(after.TpB));
     }
 
     /// <summary>Invalid configuration and newly mismatched formats reject before execution side effects.</summary>
@@ -881,7 +899,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("mismatch", true)]
     public async Task ChangedConfigurationBlocksAcceptedAbRunAsync(string change, bool execution)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-fresh-run");
+        using var workspace = TempWorkspace.Create("ab-format-fresh-run");
         string configurationPath = workspace.PathFor("format.json");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: configurationPath);
@@ -906,15 +924,15 @@ public sealed class AbMergeFormatRuntimeTests
         if (execution)
         {
             int acquisitions = 0;
-            var destinations = new RejectedFormatDestination();
+            AbMergeCliCommandTests.CliRefusalDestinations destinations = new("Rejected format must not prepare an output destination.");
             var executor = new CompositionExecutionExperience(host.Catalog, destinations, () =>
             {
                 acquisitions++;
                 throw new InvalidOperationException("Rejected format must not acquire a processor.");
-            }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring);
+            }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
+            new FileContentSnapshotInspector());
             CompositionPreRunRefusalException failure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new Dictionary<string, string> { ["tp-a-input"] = a, ["tp-b-input"] = b },
-                    build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
             Assert.Contains(expectedCode, failure.Message, StringComparison.Ordinal);
             Assert.Contains(failure.Issues, issue => issue.Code == expectedCode);
             Assert.Equal(0, acquisitions);
@@ -944,7 +962,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(true, true)]
     public async Task ConfigurationWaitCannotCrossPublicationOrCancellationAsync(bool inspection, bool cancel)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-capture-boundary");
+        using var workspace = TempWorkspace.Create("ab-format-capture-boundary");
         var environment = new ExternalProcessorEnvironmentLoader();
         CompositionHostServices host = CompositionHostServices.Create(environment,
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
@@ -957,7 +975,7 @@ public sealed class AbMergeFormatRuntimeTests
             entered.SetResult();
             return resume.Task;
         });
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSessionPreparation? prepared = null;
         AbMergeInspectionBatch? inspected = null;
@@ -978,6 +996,14 @@ public sealed class AbMergeFormatRuntimeTests
             }
         }
         Task capture = CaptureAsync();
+        Task first = await Task.WhenAny(entered.Task, capture).WaitAsync(TestContext.Current.CancellationToken);
+        if (first == capture)
+        {
+            await capture;
+            IReadOnlyList<CompositionIssue> captureIssues = inspection ? inspected!.Issues : prepared!.Issues;
+            Assert.Fail("Capture completed before the configuration callback: " +
+                string.Join("; ", captureIssues.Select(static issue => issue.Code + ": " + issue.Message)));
+        }
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         if (cancel) { await cancellation.CancelAsync(); }
         else { Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded); }
@@ -996,7 +1022,7 @@ public sealed class AbMergeFormatRuntimeTests
             Assert.Null(session.CurrentSnapshot?.ExactCapability);
             if (inspection)
             {
-                Assert.All(inspected!.Statuses.Values, static status => Assert.True(status.AcceptedBytes is null, "Expected no accepted firmware content."));
+                Assert.All(inspected!.Statuses.Values, static status => Assert.Null(status.AcceptedBytes));
                 Assert.All(inspected.Facts.Values, static facts => Assert.Null(facts.EventBufferFormat));
             }
         }
@@ -1006,7 +1032,7 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task CancelledLegacyPreparationCannotMutateSessionAsync()
     {
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
@@ -1036,8 +1062,8 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public async Task LegacySingleSlotInspectionRetainsOriginalExactAuthorityAsync()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-legacy-partial");
-        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        using var workspace = TempWorkspace.Create("ab-legacy-partial");
+        var host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
         var session = new AuthoringSessionState(ExperienceIds.AbMerge);
         CompiledAuthoringSelectionSnapshot initial = host.AbMergeAuthoring.GetAuthoringSnapshot("NT51929", null,
             [], new Dictionary<string, FileStamp>(), new AuthoringRevision(1));
@@ -1052,7 +1078,7 @@ public sealed class AbMergeFormatRuntimeTests
         TestContext.Current.TestOutputHelper!.WriteLine($"source={started.Snapshot.CompilationFingerprint}; target={Assert.Single(target.Routes).CompilationFingerprint}");
         AuthoringSessionTransitionResult adopted = host.AbMergeAuthoring.AdoptInspectedBatch(session, target, started.Leases,
             result.InspectionsById.ToDictionary(static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal));
-        Assert.True(adopted.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(adopted.Succeeded, adopted.Issue?.Message);
     }
 
     /// <summary>Format discovery may adopt a complete exact batch only for the original current source leases.</summary>
@@ -1067,7 +1093,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("publication-rollover", 0x84)]
     public async Task FormatBatchAdoptionRetainsSourceLeaseOwnershipAsync(string mutation, byte format)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-adoption");
+        using var workspace = TempWorkspace.Create("ab-format-adoption");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(TestContext.Current.CancellationToken);
@@ -1119,7 +1145,7 @@ public sealed class AbMergeFormatRuntimeTests
     [Fact]
     public void FormatDiscoveryAndLegacyEntryPointCannotCompileAnAssumedFormat()
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-discovery");
+        using var workspace = TempWorkspace.Create("ab-format-discovery");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         CompiledAuthoringSelectionSnapshot selection = host.AbMergeAuthoring.GetAuthoringSnapshot("NT51950", "cascade",
@@ -1139,7 +1165,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData(true)]
     public async Task AsyncFileInspectionUsesCapturedFormatAsync(bool invalidPrimary)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-file-inspection");
+        using var workspace = TempWorkspace.Create("ab-format-file-inspection");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
@@ -1158,12 +1184,12 @@ public sealed class AbMergeFormatRuntimeTests
         if (invalidPrimary)
         {
             Assert.Equal("AB_FORMAT_PRIMARY_INVALID", status.SelectionReadiness.IssueCode);
-            Assert.True(status.AcceptedBytes is null, "Expected no accepted firmware content.");
+            Assert.Null(status.AcceptedBytes);
             Assert.Null(status.CompilationFingerprint);
         }
         else
         {
-            GoldenAssert.AssertEqualsGolden(tpA, status.AcceptedBytes!.Value.ToArray(), "firmware image");
+            Assert.Equal(tpA, status.AcceptedBytes!.Value.ToArray());
             Assert.Equal("nt51950-ab-merge-maps", Assert.Single(result.InspectionsById["a"].InputSlotCatalog!.Routes).ExactCapability!.Identity.MapVariant);
         }
     }
@@ -1177,7 +1203,7 @@ public sealed class AbMergeFormatRuntimeTests
     public async Task SavedFormatSelectsActualAbProfileAsync(
         string icId, string? topology, byte actualCount, byte format, string expectedProfile, string expectedMap)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-runtime");
+        using var workspace = TempWorkspace.Create("ab-format-runtime");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         IEventBufferFormatConfigurationSession configuration = await host.GetEventBufferFormatConfigurationAsync(
@@ -1192,11 +1218,11 @@ public sealed class AbMergeFormatRuntimeTests
             [new("tp-a-input", "tp-a.bin", tpA), new("tp-b-input", "tp-b.bin", tpB)], AbMergeDpMode.Dummy,
             TestContext.Current.CancellationToken);
 
-        Assert.True(prepared.Succeeded, "Golden assertion condition was not satisfied.");
+        Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Code)));
         Assert.NotNull(prepared.Snapshot?.ExactCapability);
         CompiledComposition composition = prepared.Snapshot.ExactCapability.CompiledComposition;
         Assert.Equal(expectedProfile, composition.V2Details.ProfileId);
-        Assert.Equal(expectedMap, composition.V2Details.Provenance.ResolvedMap.ImageMap.MapId);
+        Assert.Equal(expectedMap, composition.V2Details.Provenance.PhysicalContext.MapId);
         (AbMergeFormatSelection? selection, IReadOnlyList<CompositionIssue> issues) =
             await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).AssessAcceptedFormatAsync(prepared.Snapshot,
                 TestContext.Current.CancellationToken);
@@ -1205,8 +1231,8 @@ public sealed class AbMergeFormatRuntimeTests
         AbMergeFormatRunSummary summary = AbMergeFormatRunSummary.Create(
             Assert.IsType<AbMergeFormatSelection>(selection), composition, bindings);
         Assert.Equal(format == 0x84 ? "common" : "desay", summary.FormatId);
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[format], [summary.TpA.FormatByte], "firmware image");
-        GoldenAssert.AssertEqualsGolden((ReadOnlySpan<byte>)[tpB[0x2220C]], [summary.TpB.FormatByte], "firmware image");
+        Assert.Equal(format, summary.TpA.FormatByte);
+        Assert.Equal(tpB[0x2220C], summary.TpB.FormatByte);
     }
 
     /// <summary>The host must not preserve a legacy executable session when current format admission fails.</summary>
@@ -1216,7 +1242,7 @@ public sealed class AbMergeFormatRuntimeTests
     [InlineData("invalid-primary", "AB_FORMAT_PRIMARY_INVALID")]
     public async Task InvalidCurrentFormatCannotPrepareLegacyOutputAsync(string failure, string expectedCode)
     {
-        using TempWorkspace workspace = TempWorkspace.Create("ab-format-runtime-invalid");
+        using var workspace = TempWorkspace.Create("ab-format-runtime-invalid");
         CompositionHostServices host = CompositionHostServices.Create(new ExternalProcessorEnvironmentLoader(),
             loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
         if (failure == "invalid-config") { _ = workspace.Write("format.json", "invalid"u8.ToArray()); }
@@ -1242,18 +1268,18 @@ public sealed class AbMergeFormatRuntimeTests
         Assert.Contains(prepared.Issues, issue => issue.Code == expectedCode);
     }
 
-    private sealed class RejectedFormatDestination : ICompositionExecutionDestinationProvider
+    // An operation that ends before signalling entry reports its own failure instead of leaving the test waiting.
+    private static async Task WaitForEntryAsync(Task entered, Task operation)
     {
-        internal int Calls { get; private set; }
-
-        public CompositionExecutionDestination Prepare(CompositionExecutionDestinationRequest request)
+        _ = await Task.WhenAny(entered, operation).WaitAsync(TestContext.Current.CancellationToken);
+        if (!entered.IsCompleted)
         {
-            Calls++;
-            throw new InvalidOperationException("Rejected format must not prepare an output destination.");
+            await operation;
+            Assert.Fail("The operation completed before it signalled entry.");
         }
     }
 
-    private static byte[] CreateTp(byte format, byte count)
+    internal static byte[] CreateTp(byte format, byte count)
     {
         byte[] tp = new byte[0x37000];
         tp[0x22200] = 0x31;

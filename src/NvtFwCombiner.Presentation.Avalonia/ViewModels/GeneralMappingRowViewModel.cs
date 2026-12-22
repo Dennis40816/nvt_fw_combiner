@@ -1,11 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Presentation.Avalonia.Behaviors;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 {
     private readonly ShellTextResources _text;
+    private string? _zeroPaddedRange;
 
     protected GeneralMappingRowViewModel(
         string mappingId,
@@ -22,7 +24,8 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
         _text = text ?? ShellTextResources.For(ShellLanguage.English);
     }
 
-    public string MappingId { get; }
+    /// <summary>The binding name that scripts and issues use. It follows the row's place in the list.</summary>
+    public string MappingId { get; private set; }
 
     public int Index { get; private set; }
 
@@ -34,12 +37,6 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 
     public virtual bool HasSource => HasFile;
 
-    public virtual bool UsesFileSource => true;
-
-    public virtual bool UsesInlineSource => false;
-
-    public virtual string SourceKindIcon => "BIN";
-
     /// <summary>Accepted identity of the currently selected file bytes.</summary>
     public FileStamp? AcceptedFileStamp { get; private set; }
 
@@ -49,7 +46,7 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
 
     public string FileSelectionAvailabilityMessage { get; private set; } = string.Empty;
 
-    public bool IsFileSelectionPending => UsesFileSource && !CanSelectFile;
+    public bool IsFileSelectionPending => !CanSelectFile;
 
     public bool HasInspectionIssue => InspectionIssue is not null;
 
@@ -79,11 +76,44 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
     [ObservableProperty]
     public partial string Length { get; set; } = "0x00000";
 
-    /// <summary>Updates the one-based display index after rows are added or removed.</summary>
-    public void SetIndex(int index)
+    /// <summary>True when the latest change of that range only rewrote its leading zeros.</summary>
+    internal bool IsZeroPaddingChange(string? propertyName)
     {
+        return propertyName is not null && string.Equals(_zeroPaddedRange, propertyName, StringComparison.Ordinal);
+    }
+
+    partial void OnSourceStartAddressChanging(string oldValue, string newValue)
+    {
+        TrackZeroPadding(nameof(SourceStartAddress), oldValue, newValue);
+    }
+
+    partial void OnTargetStartAddressChanging(string oldValue, string newValue)
+    {
+        TrackZeroPadding(nameof(TargetStartAddress), oldValue, newValue);
+    }
+
+    partial void OnLengthChanging(string oldValue, string newValue)
+    {
+        TrackZeroPadding(nameof(Length), oldValue, newValue);
+    }
+
+    private void TrackZeroPadding(string propertyName, string oldValue, string newValue)
+    {
+        _zeroPaddedRange = HexTextInputBehavior.KeepsAddressValue(oldValue, newValue) ? propertyName : null;
+    }
+
+    /// <summary>Updates the one-based display index and the binding name after rows are removed.</summary>
+    public void SetPosition(int index, string mappingId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(mappingId);
+
         Index = index;
         OnPropertyChanged(nameof(Index));
+        if (!StringComparer.Ordinal.Equals(MappingId, mappingId))
+        {
+            MappingId = mappingId;
+            OnPropertyChanged(nameof(MappingId));
+        }
     }
 
     /// <summary>Projects the current Application-owned selected-file result.</summary>

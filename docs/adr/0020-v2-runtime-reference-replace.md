@@ -1,6 +1,6 @@
 # ADR 0020: V2 Runtime Reference-Replace Admission
 
-- Status: Accepted
+- Status: Partially superseded by ADR 0099 for General Replace only; otherwise Accepted
 - Date: 2026-07-15
 - Amended: 2026-07-18 for the NT51926 processor-free DP runtime slice
 - Amended: 2026-07-29 for plan-only diagnostic Preview when required POSTBUILD is unavailable
@@ -128,6 +128,13 @@ This candidate contract registers no IC route. Each IC/topology/profile still
 requires direct or owner-approved fact-scoped golden parity, exact command and
 allowed-range review, and firmware-owner approval before its V1 consumer can be
 removed.
+
+For CtrlRAM input inspection only (2026-11-29), unreadable selected
+replacements may use their profile-declared `RequiredLength` through this same
+compiler when no other validation issue exists. The result has the
+fingerprint-bound `InputInspectionOnly` eligibility. It forbids execution and
+naming admission, and a repaired file always needs a new compilation with its
+real length.
 
 ## General Replace Product Boundary
 

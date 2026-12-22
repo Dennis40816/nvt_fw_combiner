@@ -86,7 +86,8 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.ShowReplaceCommand.Execute(null);
 
         Assert.True(viewModel.IsReplaceVisible);
-        Assert.Equal(TestProjection.GetIcIds(), viewModel.WorkflowSession.IcChoices);
+        // NT51928BT declares Standard Merge only.
+        Assert.Equal(TestProjection.GetIcIds().Where(static id => id != "NT51928BT"), viewModel.WorkflowSession.IcChoices);
         Assert.NotEmpty(viewModel.WorkflowSession.NumberSelectionChoices);
         Assert.NotNull(viewModel.WorkflowSession.SelectedNumberChoice);
 
@@ -113,7 +114,9 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.Merge.SelectedMergeMode = ExperienceIds.StandardMerge;
 
         Assert.True(viewModel.IsMergeVisible);
-        Assert.Equal(TestProjection.GetIcIds(), viewModel.WorkflowSession.IcChoices);
+        Assert.Equal(
+            TestProjection.GetIcIds(),
+            viewModel.WorkflowSession.IcChoices);
     }
 
     /// <summary>The consolidated IC detail exposes family, runtime, evidence, and support without badge-only meaning.</summary>
@@ -126,7 +129,7 @@ public sealed partial class ShellNavigationSystemTests
 
         Assert.Contains("Perfect IC Family", viewModel.WorkflowSession.SelectedIcDetailFamily, StringComparison.Ordinal);
         Assert.Contains("AB", viewModel.WorkflowSession.SelectedIcDetailRuntime, StringComparison.Ordinal);
-        Assert.Equal("✓ Verified: CtrlRAM · — Unavailable: Customized", viewModel.WorkflowSession.SelectedIcDetailEvidence);
+        Assert.Equal("✓ Verified: DP/CtrlRAM", viewModel.WorkflowSession.SelectedIcDetailEvidence);
         Assert.DoesNotContain("golden", viewModel.WorkflowSession.SelectedIcDetailEvidence, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("NT51929", viewModel.WorkflowSession.SelectedIcDetailAutomationText, StringComparison.Ordinal);
         Assert.Contains(viewModel.WorkflowSession.SelectedIcDetailEvidence, viewModel.WorkflowSession.SelectedIcDetailAutomationText, StringComparison.Ordinal);
@@ -135,7 +138,7 @@ public sealed partial class ShellNavigationSystemTests
         viewModel.WorkflowSession.SelectedIc = "NT51950";
 
         Assert.Contains("AB", viewModel.WorkflowSession.SelectedIcDetailRuntime, StringComparison.Ordinal);
-        Assert.Equal("✓ Verified: CtrlRAM · — Unavailable: Customized", viewModel.WorkflowSession.SelectedIcDetailEvidence);
+        Assert.Equal("✓ Verified: DP/CtrlRAM", viewModel.WorkflowSession.SelectedIcDetailEvidence);
         Assert.Contains("compiled profile contracts", viewModel.WorkflowSession.SelectedIcDetailSupport, StringComparison.Ordinal);
 
     }

@@ -16,9 +16,9 @@ public sealed class FirmwareMapResolutionInputsTests
 
         Assert.Equal("tp-firmware", payload.ArtifactId);
         Assert.Equal(3, payload.LengthBytes);
-        GoldenAssert.AssertHashEqualsGolden("039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81", payload.Identity.Sha256, "SHA-256"
-
-);
+        Assert.Equal(
+            "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+            payload.Identity.Sha256);
         Assert.Equal(payload.ArtifactId, payload.Identity.ArtifactId);
         Assert.Equal(payload.LengthBytes, payload.Identity.LengthBytes);
     }
@@ -52,7 +52,7 @@ public sealed class FirmwareMapResolutionInputsTests
     [Fact]
     public void ConstructorPreservesRequestedTopology()
     {
-        TopologySelection requested = RequestedTopology(2, "cascade");
+        TopologySelection requested = TopologyRequirementTests.Selection(2, "cascade");
 
         FirmwareMapResolutionInputs inputs = Inputs(requestedTopology: requested);
 
@@ -119,14 +119,5 @@ public sealed class FirmwareMapResolutionInputsTests
     private static FirmwareArtifactPayload Payload(string artifactId, byte value)
     {
         return new FirmwareArtifactPayload(artifactId, [value]);
-    }
-
-    private static TopologySelection RequestedTopology(int chipCount, string label)
-    {
-        return new TopologySelection(
-            chipCount,
-            label,
-            TopologySelectionSource.Requested,
-            "compile-request");
     }
 }

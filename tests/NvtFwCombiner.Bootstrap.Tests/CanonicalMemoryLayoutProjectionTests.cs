@@ -80,8 +80,8 @@ public sealed class CanonicalMemoryLayoutProjectionTests
         PilotFixture fixture,
         MemoryLayoutSnapshot snapshot)
     {
-        FirmwareImageMap map = fixture.Capability.CompiledComposition.V2Details
-            .Provenance.ResolvedMap.ImageMap;
+        FirmwareMapGeometry map = fixture.Capability.CompiledComposition.V2Details
+            .Provenance.PhysicalContext.Geometry;
         Assert.Same(map, fixture.Map);
         Assert.Equal(map.Regions.Count, snapshot.CanonicalRegions.Count);
         Assert.All(
@@ -105,7 +105,7 @@ public sealed class CanonicalMemoryLayoutProjectionTests
             ActiveSessionSnapshot active = abSession.Select("NT51929", abCapability.Identity.IcCountVariant).Snapshot!;
             Assert.NotNull(active);
             return new PilotFixture(abCapability, active,
-                abCapability.CompiledComposition.V2Details.Provenance.ResolvedMap.ImageMap);
+                abCapability.CompiledComposition.V2Details.Provenance.PhysicalContext.Geometry);
         }
         var catalog = new CanonicalCapabilityCatalog(
             CompositionHostServices.CreateCanonicalCapabilityCatalogSource(
@@ -114,7 +114,9 @@ public sealed class CanonicalMemoryLayoutProjectionTests
             catalog.Reload(TestContext.Current.CancellationToken);
         Assert.True(
             reload.Succeeded,
-            "Golden assertion condition was not satisfied.");
+            string.Join(
+                Environment.NewLine,
+                reload.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
         CanonicalCapabilityCatalogSnapshot snapshot = reload.Snapshot!;
         ResolvedCapability capability = snapshot.Capabilities.Single(candidate =>
             candidate.Identity.IcId == "NT51929" &&
@@ -137,13 +139,13 @@ public sealed class CanonicalMemoryLayoutProjectionTests
                 ? string.Empty
                 : $"{selection.Issue.Code}: {selection.Issue.Message}");
         ActiveSessionSnapshot authoring = selection.Snapshot!;
-        FirmwareImageMap map = capability.CompiledComposition.V2Details
-            .Provenance.ResolvedMap.ImageMap;
+        FirmwareMapGeometry map = capability.CompiledComposition.V2Details
+            .Provenance.PhysicalContext.Geometry;
         return new PilotFixture(capability, authoring, map);
     }
 
     private sealed record PilotFixture(
         ResolvedCapability Capability,
         ActiveSessionSnapshot Session,
-        FirmwareImageMap Map);
+        FirmwareMapGeometry Map);
 }

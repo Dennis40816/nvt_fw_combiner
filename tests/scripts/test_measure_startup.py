@@ -10,10 +10,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.testdata_paths import resolve_testdata_root
+
 
 ROOT = Path(__file__).resolve().parents[2]
 MEASUREMENT_SCRIPT = ROOT / "scripts" / "measure-startup.ps1"
-FIXTURES = ROOT / "testdata" / "startup-measurement"
+FIXTURES = resolve_testdata_root() / "startup-measurement"
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
@@ -24,6 +26,30 @@ def normalize_console_output(value: str) -> str:
 
 @unittest.skipUnless(POWERSHELL, "PowerShell is required")
 class StartupMeasurementContractTests(unittest.TestCase):
+    def test_metric_summary_preserves_statistics_and_adds_nearest_rank_percentiles(self) -> None:
+        cases = (
+            ("five-unsorted", (9.87654, 1.23456, 7.65432, 3.45678, 5.67891),
+             dict(minimum=1.235, median=5.679, maximum=9.877, scoredRuns=5,
+                  p50=5.679, p95=9.877, p99=9.877)),
+            ("even", (40, 10, 30, 20),
+             dict(minimum=10, median=25, maximum=40, scoredRuns=4,
+                  p50=20, p95=40, p99=40)),
+            ("single", (12.34567,),
+             dict(minimum=12.346, median=12.346, maximum=12.346, scoredRuns=1,
+                  p50=12.346, p95=12.346, p99=12.346)),
+            ("distinct-upper-percentiles", tuple(range(100, 0, -1)),
+             dict(minimum=1, median=50.5, maximum=100, scoredRuns=100,
+                  p50=50, p95=95, p99=99)),
+        )
+        for name, values, expected in cases:
+            with self.subTest(name=name):
+                literals = ", ".join(str(value) for value in values)
+                result = self.run_contract(
+                    f"Get-MetricSummary -Values @({literals}) | ConvertTo-Json -Compress"
+                )
+                self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+                self.assertEqual(expected, json.loads(result.stdout))
+
     def admission_trace(self, source="prebuilt"):
         trace = json.loads((FIXTURES / "trace-v3.json").read_text(encoding="utf-8"))
         marker = dict(trace["stages"][4])
@@ -40,8 +66,8 @@ class StartupMeasurementContractTests(unittest.TestCase):
                 "-Trace $trace", f"-Trace $trace -RequiredAdmissionSource '{required}'")
             return self.run_contract(command)
 
-    def test_admission_requirement_records_both_sources_and_implies_lifecycle(self):
-        for source in ("prebuilt", "json"):
+    def test_admission_requirement_records_all_sources_and_implies_lifecycle(self):
+        for source in ("prebuilt", "json", "embedded-ic"):
             with self.subTest(source=source):
                 result = self.run_admission_sample(self.admission_trace(source), source)
                 self.assertEqual(0, result.returncode, result.stdout + result.stderr)
@@ -71,9 +97,14 @@ class StartupMeasurementContractTests(unittest.TestCase):
                 mutate(trace)
                 result = self.run_admission_sample(trace)
                 self.assertNotEqual(0, result.returncode, name + result.stdout + result.stderr)
-        for source in ("PREBUILT", "unknown"):
-            result = self.run_admission_sample(self.admission_trace(), source)
-            self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
+        for source in ("PREBUILT", "JSON", "EMBEDDED-IC", "unknown"):
+            with self.subTest(required_source=source):
+                result = self.run_admission_sample(self.admission_trace(), source)
+                self.assertNotEqual(0, result.returncode, result.stdout + result.stderr)
+                self.assertIn(
+                    "Admission source must be exactly prebuilt, json or embedded-ic.",
+                    normalize_console_output(result.stdout + result.stderr),
+                )
 
     def test_admission_requirement_is_enforced_on_warmups_before_scored_launches(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -116,9 +147,16 @@ Write-Output 'Warmup mismatch rejected before scored launches.'
             self.assertFalse((root / "result.json").exists())
 
     def test_admission_source_option_keeps_release_count_and_page_guards(self):
-        for extra, message in ((["-WarmupRuns", "0"], "at least one warm-up"),
-                               (["-Page", "settings"], "exact lowercase 'home'"),
-                               (["-RequireAdmissionSource", "PREBUILT"], "")):
+        cases = [
+            (["-RequireAdmissionSource", source, "-WarmupRuns", "0"], "at least one warm-up")
+            for source in ("prebuilt", "json", "embedded-ic")
+        ]
+        cases.append((["-Page", "settings"], "exact lowercase 'home'"))
+        cases.extend(
+            (["-RequireAdmissionSource", source], "RequireAdmissionSource")
+            for source in ("PREBUILT", "JSON", "EMBEDDED-IC", "unknown")
+        )
+        for extra, message in cases:
             command = [str(POWERSHELL), "-NoLogo", "-NoProfile", "-NonInteractive", "-File",
                        str(MEASUREMENT_SCRIPT), "-ApplicationPath", "must-not-launch.exe"]
             if "-RequireAdmissionSource" not in extra:

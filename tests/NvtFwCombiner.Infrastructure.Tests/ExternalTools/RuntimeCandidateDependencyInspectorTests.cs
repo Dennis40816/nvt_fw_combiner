@@ -2,8 +2,6 @@ using System.Collections.Immutable;
 using System.Buffers.Binary;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
-using NvtFwCombiner.TestSupport;
-
 namespace NvtFwCombiner.Infrastructure.Tests.ExternalTools;
 
 /// <summary>Dependency observations reject malformed images without loading native code.</summary>
@@ -34,7 +32,7 @@ public sealed class RuntimeCandidateDependencyInspectorTests
         }
         byte[] before = (byte[])runtime.Clone();
         Assert.Null(RuntimeCandidateDependencyInspector.Check([.. executable], [.. runtime]));
-        GoldenAssert.AssertEqualsGolden(before, runtime, "firmware image");
+        Assert.Equal(before, runtime);
     }
 
     /// <summary>Absent, forwarded or unmapped required functions are never compatible.</summary>

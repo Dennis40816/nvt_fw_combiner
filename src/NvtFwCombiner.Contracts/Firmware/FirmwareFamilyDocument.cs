@@ -205,6 +205,7 @@ public sealed record FirmwareTopologyRequirementDocument(
 /// <param name="CapacityBytes">Exact candidate-map capacity.</param>
 /// <param name="CommonFirmwareCategoryIds">Optional accepted Common FW categories.</param>
 /// <param name="MetadataPredicates">Optional typed metadata predicates pending field-context conversion.</param>
+/// <param name="CommonFirmwareVersionFrom">Optional inclusive Common FW interval start.</param>
 public sealed record FirmwareMapApplicabilityDocument(
     IReadOnlyList<string> MemberIds,
     IReadOnlyList<string> ModeIds,
@@ -213,7 +214,9 @@ public sealed record FirmwareMapApplicabilityDocument(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<string>? CommonFirmwareCategoryIds = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    IReadOnlyList<FirmwareMetadataPredicateDocument>? MetadataPredicates = null);
+    IReadOnlyList<FirmwareMetadataPredicateDocument>? MetadataPredicates = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? CommonFirmwareVersionFrom = null);
 
 /// <summary>DTO for one canonical candidate image map.</summary>
 /// <param name="MapId">Stable image-map identifier.</param>
@@ -223,6 +226,8 @@ public sealed record FirmwareMapApplicabilityDocument(
 /// <param name="RegionSetIds">Referenced physical region-set identifiers.</param>
 /// <param name="MetadataSetIds">Referenced metadata-set identifiers.</param>
 /// <param name="EvidenceRefs">Evidence manifest references.</param>
+/// <param name="TpReadArea">Optional artifact-local TP search authority; grants no write authority.</param>
+/// <param name="NvtEndFlagRule">Optional header-bound end-flag location rule.</param>
 public sealed record FirmwareImageMapDocument(
     string MapId,
     string AddressSpaceId,
@@ -230,7 +235,21 @@ public sealed record FirmwareImageMapDocument(
     string CoveragePolicy,
     IReadOnlyList<string> RegionSetIds,
     IReadOnlyList<string> MetadataSetIds,
-    IReadOnlyList<string> EvidenceRefs);
+    IReadOnlyList<string> EvidenceRefs,
+    FirmwareAddressedRangeDocument? TpReadArea = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    FirmwareNvtEndFlagRuleDocument? NvtEndFlagRule = null);
+
+/// <summary>Closed header-bound rule; DiffSize is the complete stride of one slave record.</summary>
+public sealed record FirmwareNvtEndFlagRuleDocument(
+    string Kind,
+    string HeaderStructureId,
+    string DlmStartFieldId,
+    string DlmSizeFieldId,
+    string DiffStartFieldId,
+    string DiffSizeFieldId,
+    string ChipCountStructureId,
+    string ChipCountFieldId);
 
 /// <summary>DTO for applicability attached to one fact-scoped alias.</summary>
 /// <param name="ModeIds">Accepted firmware modes.</param>
