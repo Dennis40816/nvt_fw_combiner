@@ -100,6 +100,16 @@ public sealed class ComboBoxPopupContractTests
         Assert.True(Check(chosen).IsVisible);
         Assert.All(rows.Where(row => row != chosen), row => Assert.False(Check(row).IsVisible));
         picker.IsDropDownOpen = false;
+
+        ComboBox mode = Assert.Single(host.Window.GetVisualDescendants().OfType<ComboBox>(),
+            control => control.Name == "ModeSelector" && control.IsEffectivelyVisible);
+        mode.IsDropDownOpen = true;
+        host.Render();
+        Border modeSurface = Assert.IsType<Border>(Assert.Single(mode.GetVisualDescendants().OfType<Popup>()).Child);
+        Assert.Equal(host.Bounds(mode).Left, host.Bounds(modeSurface).Left);
+        Assert.Equal(host.Bounds(mode).Right, host.Bounds(modeSurface).Right);
+        Assert.Equal(host.Bounds(mode).Bottom + PopupGap, host.Bounds(modeSurface).Top);
+        mode.IsDropDownOpen = false;
     }
 
     private static Avalonia.Controls.Shapes.Path Check(ComboBoxItem row)
