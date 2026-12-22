@@ -581,7 +581,7 @@
               IsVisible="{Binding Settings.IsVersionSelected}" />
 
 
-          <StackPanel x:Name="SupportMatrixPage" IsVisible="{Binding Settings.IsSupportMatrixOpen}" Margin="0,0,12,0" Spacing="{DynamicResource NfcSpace12}">
+          <StackPanel x:Name="SupportMatrixPage" IsVisible="{Binding Settings.IsSupportMatrixOpen}" Spacing="{DynamicResource NfcSpace12}">
             <StackPanel Spacing="{DynamicResource NfcSpace4}">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
                 <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SupportMatrixTitle}" />
