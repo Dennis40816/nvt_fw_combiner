@@ -26,7 +26,9 @@ took the output footer from an input.
    another method, the switch stays off, TP does not take over, and the input
    card marks the method as not supported.
 4. The user can turn the switch off. The choice belongs to one dialog. The next
-   dialog starts from the inputs again, so ADR 0096 rule 5 stays in force.
+   dialog starts from the inputs again, so ADR 0096 rule 5 stays in force. Only
+   the switch turns off a footer proposed from an input. Selecting vendor None
+   leaves the switch on and the output keeps the footer, as in CtrlRAM Replace.
 5. The dialog passes its result as the explicit `FooterIntent`. Execution never
    takes a footer from a Merge input. The CLI is unchanged: without
    `--inx-footer` the output has no footer. The execution fallback to

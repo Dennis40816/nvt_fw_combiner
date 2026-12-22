@@ -235,8 +235,9 @@ order (`PanelMaker`, `Tier1`, `Oem`), preserving data order within each group.
 `Vendors` is owned and read-only. It is empty when the IC/mode declares no vendor
 capability; temporarily unavailable vendors remain listed. Presentation omits
 empty group captions and does not sort or filter the list. `SelectedVendor`
-accepts a published value or null (None). None activates no capabilities and
-leaves the existing output unchanged. Selection writes immediately. A new
+accepts a published value or null (None). None activates no capabilities;
+it does not turn off a footer proposed from an input. Selection writes
+immediately. A new
 session, IC or mode starts with no vendor selected; selection is never persisted.
 Switching vendors retains their settings within the current context.
 
@@ -255,7 +256,9 @@ the Base footer fallback. Another method chosen on the Base's own footer is
 explicit intent without the enabled toggle. `EffectiveFooter` is that result:
 null when `DisableFooter` is true, else `FooterIntent`, else `BaseFooter`.
 Standard and AB Merge pass `EffectiveFooter` as the request's `FooterIntent`;
-execution and the CLI have no Merge input fallback. Saved Rule and run-report
+execution and the CLI have no Merge input fallback. Only the switch
+(`DisableFooter`) turns off a footer proposed from an input. Selecting vendor
+None keeps it, in Merge and in CtrlRAM Replace. Saved Rule and run-report
 schemas are unchanged.
 
 While a dialog is open, the host keeps the IC and mode fixed, and a setting the
