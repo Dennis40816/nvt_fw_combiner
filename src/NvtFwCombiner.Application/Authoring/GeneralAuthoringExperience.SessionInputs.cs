@@ -40,57 +40,35 @@ internal sealed partial class GeneralAuthoringExperience
 
     private static (Dictionary<string, long> ObservedLengths, ResolvedCapability? Retained) ResolveMappingInputs(
         AuthoringSessionState session,
-        GeneralMappingDraftState draft,
-        IReadOnlyList<GeneralMappingDraftRow> fileRows,
+        GeneralMergeDraftState draft,
+        GeneralMappingDraftRow[] fileRows,
         Dictionary<string, GeneralSelectedFileInspection> inspections)
     {
-        var observedLengths = fileRows.ToDictionary(
+        Dictionary<string, long> observedLengths = fileRows.ToDictionary(
             static row => row.MappingId,
             row => inspections[row.MappingId].FileStamp.AcceptedLength,
             StringComparer.Ordinal);
-        ResolvedCapability?[] retained =
-        [
-            .. fileRows.Select(row => TryRetainGeneralMappingCompilation(
-                session,
-                draft,
-                row.MappingId,
-                observedLengths[row.MappingId])),
-        ];
-        ResolvedCapability? capability = retained.Length > 0 &&
-            retained[0] is { } first &&
-            retained.All(candidate => ReferenceEquals(candidate, first))
-                ? first
+        // The accepted compilation is kept only as a whole: same output, mappings and source lengths.
+        ResolvedCapability? retained =
+            session.CurrentSnapshot is { ExactCapability: { } exact, DraftState: GeneralMergeDraftState accepted } &&
+            accepted.OutputInitializer == draft.OutputInitializer &&
+            accepted.Mappings.HasSameCompilationInputs(draft.Mappings) &&
+            fileRows.Length > 0 &&
+            fileRows.All(row => HasCompiledLength(exact, row.MappingId, observedLengths[row.MappingId]))
+                ? exact
                 : null;
-        return (observedLengths, capability);
+        return (observedLengths, retained);
     }
 
-    private static ResolvedCapability? TryRetainGeneralMappingCompilation(
-        AuthoringSessionState session,
-        GeneralMappingDraftState draft,
-        string mappingId,
-        long observedLength)
+    private static bool HasCompiledLength(ResolvedCapability exact, string mappingId, long observedLength)
     {
-        ActiveSessionSnapshot? current = session.CurrentSnapshot;
-        GeneralMappingDraftState? currentMappings = (current?.DraftState as GeneralMergeDraftState)?.Mappings;
-        ResolvedCapability? exact = current?.ExactCapability;
-        InputArtifactBinding? input = exact?.GeneralExecutionPlan?.InputBindings
-            .SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.BindingId, mappingId));
-        AddressSpace? sourceSpace = input is null
-            ? null
-            : exact!.CompiledComposition.Plan.AddressSpaces.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(
-                    candidate.AddressSpaceId,
-                    input.AddressSpaceId));
-        bool sameCompiledLength = sourceSpace is not null &&
-            sourceSpace.Mutability == AddressSpaceMutability.Immutable &&
-            sourceSpace.Length == observedLength;
-        return current?.ExactCapability is { } capability &&
-            currentMappings is not null &&
-            sameCompiledLength &&
-            currentMappings.HasSameCompilationInputs(draft)
-                ? capability
-                : null;
+        InputArtifactBinding? input = exact.GeneralExecutionPlan?.InputBindings.SingleOrDefault(candidate =>
+            StringComparer.Ordinal.Equals(candidate.BindingId, mappingId));
+        return input is not null &&
+            exact.CompiledComposition.Plan.AddressSpaces.SingleOrDefault(candidate =>
+                StringComparer.Ordinal.Equals(candidate.AddressSpaceId, input.AddressSpaceId))
+                is { Mutability: AddressSpaceMutability.Immutable } space &&
+            space.Length == observedLength;
     }
 
     private static GeneralAuthoringSessionPreparation? AcceptSelectedFiles(

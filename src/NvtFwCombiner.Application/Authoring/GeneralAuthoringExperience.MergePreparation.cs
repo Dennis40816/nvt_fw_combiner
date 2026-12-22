@@ -44,13 +44,8 @@ internal sealed partial class GeneralAuthoringExperience
             return captureFailure;
         }
 
-        (Dictionary<string, long> observedLengths, ResolvedCapability? retained) =
-            ResolveMappingInputs(session, draft.Mappings, fileRows, inspections);
-        ResolvedCapability? retainedCapability = retained is not null &&
-            session.CurrentSnapshot?.DraftState is GeneralMergeDraftState current &&
-            current.OutputInitializer == draft.OutputInitializer
-                ? retained
-                : null;
+        (Dictionary<string, long> observedLengths, ResolvedCapability? retainedCapability) =
+            ResolveMappingInputs(session, draft, fileRows, inspections);
         GeneralMergeAuthoringPlanResult candidate = _planner.PlanGeneralMerge(
             icId,
             draft,
