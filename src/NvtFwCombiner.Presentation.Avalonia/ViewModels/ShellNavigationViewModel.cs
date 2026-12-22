@@ -51,6 +51,9 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public string NavigationClearRoute => IsExitConfirmationOpen ? "NVT FW Combiner" : _pendingNavigation is { } pending
         ? $"{_bindings.PageLabel(_bindings.SelectedPage())} → {_bindings.PageLabel(pending.Target)}" : NavigationPath;
 
+    /// <summary>A Hex discard question goes nowhere, so it has no route to show.</summary>
+    public bool ShowsNavigationRoute => !IsHexDiscardConfirmation;
+
     public bool CanGoBack => _pageHistory.Count > 1;
 
     internal void RequestExitConfirmation(Action exit)
@@ -102,6 +105,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         OnPropertyChanged(nameof(ConfirmationCancelLabel));
         OnPropertyChanged(nameof(ConfirmationAcceptLabel));
         OnPropertyChanged(nameof(NavigationClearRoute));
+        OnPropertyChanged(nameof(ShowsNavigationRoute));
     }
 
     [RelayCommand]

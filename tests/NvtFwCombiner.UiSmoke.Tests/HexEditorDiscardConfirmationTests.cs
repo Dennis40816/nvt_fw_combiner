@@ -50,6 +50,10 @@ public sealed class HexEditorDiscardConfirmationTests
             Assert.Contains("danger", confirm.Classes);
             Assert.DoesNotContain("primary", confirm.Classes);
             Assert.True(cancel.IsFocused);
+            Assert.DoesNotContain(
+                window.GetVisualDescendants().OfType<NavigationClearConfirmationModal>().Single()
+                    .GetVisualDescendants().OfType<TextBlock>(),
+                text => text.IsEffectivelyVisible && text.Text == shell.Navigation.NavigationClearRoute);
 
             Press(window, discard ? confirm : cancel);
             await change.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
