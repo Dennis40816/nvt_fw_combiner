@@ -356,7 +356,7 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         ResolvedMetadataPlan plan = standard.MetadataPlan;
         return bankLength == map.CapacityBytes &&
             plan.Entries.Any(entry => entry.Definition.StructureDefinition.Definition.DefinitionId ==
-                FirmwareConfigGeneralParametersContract.StructureId && entry.Definition.MatchesClassificationContext(map))
+                FirmwareConfigGeneralParametersContract.StructureId && entry.Definition.MatchesCompilationContext(map))
             ? plan : null;
     }
 }
