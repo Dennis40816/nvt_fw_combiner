@@ -132,17 +132,13 @@ internal sealed partial class IcBuiltInFirmwareSource
     private BuiltInFirmwareSourceResult<MetadataPlanDefinition> ReadCtrlRamReportMetadata(CapabilityRouteIdentity identity)
     {
         IcPublishedRoute row = Publication.FindDynamicPublication(identity)?.Route ?? throw new InvalidOperationException("An exact route is required.");
-        if (row.DynamicPublication is not { } publication)
+        if (row.DynamicPublication is not IcReferencePublication publication)
         {
             return Missing<MetadataPlanDefinition>("Dynamic.Publication.Counterparts");
         }
-        if (publication.ReportMetadataRoutes.IsEmpty)
+        if (publication.Report is not { } counterpart)
         {
             return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Available(MetadataPlanDefinition.Empty);
-        }
-        if (publication.ReportMetadataRoutes is not [IcDynamicCounterpart counterpart])
-        {
-            return Missing<MetadataPlanDefinition>("Dynamic.Publication.ExactReportCounterpart");
         }
         BuiltInFirmwareSourceResult<CanonicalCompiledRoute> result = ReadDynamicCounterpart(identity, counterpart);
         return result is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused refused
