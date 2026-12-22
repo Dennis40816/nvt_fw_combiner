@@ -297,7 +297,7 @@ public sealed partial class XamlControlStyleContractTests
             System.Xml.Linq.XElement contentGrid = Assert.Single(
                 (entry.Attribute("ContentTemplate") is null ? entry : shared).Elements(),
                 element => element.Name.LocalName == "Grid");
-            Assert.Equal("32,*,32", (string?)contentGrid.Attribute("ColumnDefinitions"));
+            Assert.Equal("24,*,24", (string?)contentGrid.Attribute("ColumnDefinitions"));
             System.Xml.Linq.XElement label = Assert.Single(contentGrid.Elements(), element => element.Name.LocalName == "TextBlock");
             Assert.Equal("1", (string?)label.Attribute("Grid.Column"));
             Assert.Equal("Left", (string?)label.Attribute("HorizontalAlignment"));

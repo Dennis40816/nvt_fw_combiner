@@ -59,7 +59,7 @@ public sealed partial class RunReportsListTests
                 .OfType<Avalonia.Controls.Primitives.ToggleButton>().Where(button => button.Classes.Contains("messageCenterNavigationItem")))
             {
                 TextBlock label = navigation.GetVisualDescendants().OfType<TextBlock>().Single();
-                Assert.Equal(FontWeight.SemiBold, label.FontWeight);
+                Assert.Equal(FontWeight.Bold, label.FontWeight);
                 double textCenter = label.TranslatePoint(new Point(0, label.TextLayout.Height / 2), navigation)!.Value.Y;
                 global::Avalonia.Controls.Shapes.Path icon = navigation.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>().Single();
                 double iconCenter = icon.TranslatePoint(new Point(0, icon.Bounds.Height / 2), navigation)!.Value.Y;
@@ -73,14 +73,16 @@ public sealed partial class RunReportsListTests
             Assert.Equal(5, labels.Length);
             for (int i = 0; i < cells.Length; i++)
             {
-                Assert.Equal(FontWeight.ExtraBold, labels[i].FontWeight);
+                Assert.Equal(FontWeight.Bold, labels[i].FontWeight);
                 var headerTypeface = new Typeface(labels[i].FontFamily, labels[i].FontStyle, labels[i].FontWeight);
                 Assert.Equal("Inter", headerTypeface.GlyphTypeface.FamilyName);
-                Assert.NotEqual(FontWeight.Bold, cells[i].FontWeight);
-                Assert.Equal(TextAlignment.Center, cells[i].TextAlignment);
-                double center = cells[i].TranslatePoint(new Point(cells[i].Bounds.Width / 2, 0), window)!.Value.X;
-                double headerCenter = labels[i].TranslatePoint(new Point(labels[i].Bounds.Width / 2, 0), window)!.Value.X;
-                Assert.InRange(Math.Abs(center - headerCenter), 0, 1);
+                Assert.Equal(FontWeight.Normal, cells[i].FontWeight);
+                // Columns are left aligned: each value, or the result badge, starts where its header starts.
+                Assert.Equal(TextAlignment.Start, cells[i].TextAlignment);
+                Control column = cells[i].Parent as Border ?? (Control)cells[i];
+                double left = column.TranslatePoint(default, window)!.Value.X;
+                double headerLeft = labels[i].TranslatePoint(default, window)!.Value.X;
+                Assert.InRange(Math.Abs(left - headerLeft), 0, 1);
                 Assert.InRange(cells[i].Bounds.Width, 0, 280);
             }
             Assert.Equal("NT51929", cells[1].Text);

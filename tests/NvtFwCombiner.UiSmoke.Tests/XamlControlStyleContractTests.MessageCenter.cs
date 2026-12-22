@@ -73,12 +73,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ItemsSource=\"{Binding ActivityItems}\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:DataType=\"vm:MessageCenterActivityItem\"", modal, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleText}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding ToggleDebugActivityCommand}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding IsDebugActivityExpanded, Mode=TwoWay}\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding IsImportantActivitySelected, Mode=OneWay}\"", modal,
             StringComparison.Ordinal);
         Assert.DoesNotContain("systemFactCard", modal, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(modal, "Command=\"{Binding CloseCommand}\""));
-        Assert.Contains("Content=\"{Binding RefreshActionLabel}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding RefreshActionLabel}\"", modal, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", modal, StringComparison.Ordinal);
         string activityStyles = ReadPresentationFile("Styles/MessageCenterStyles.axaml");
         string controlStyles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");

@@ -89,7 +89,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DebugActivityActionLabel))]
-    public partial bool IsDebugActivityExpanded { get; private set; }
+    public partial bool IsDebugActivityExpanded { get; set; }
 
     partial void OnSelectedActivityFilterChanged(SystemActivityFilter value)
     {
@@ -602,6 +602,12 @@ internal sealed record MessageCenterActivityItem(
     public bool IsWarning => Severity == SystemActivitySeverity.Warning;
 
     public bool IsError => Severity == SystemActivitySeverity.Error;
+
+    /// <summary>The second line of a row: the source, then the detail; empty outside Debug activity.</summary>
+    public string DetailLine => Category.Length == 0 ? Detail
+        : Detail.Length == 0 ? Category : $"{Category} · {Detail}";
+
+    public bool HasDetailLine => DetailLine.Length > 0;
 
     public string AccessibleText => $"{Time}. {Title}. {Category}. {Detail}. {Status}.";
 }

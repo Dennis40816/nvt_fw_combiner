@@ -181,8 +181,9 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
         // Preservation: the existing activity row retains the failure, and the action matches its wording.
         _ = Assert.Single(center.ActivityItems, item => item.Title == expected && item.IsError);
+        // Export is an icon button, so its tooltip carries the word the failure message asks the user to select.
         _ = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.IsEffectivelyVisible &&
-            Equals(button.Content, chinese ? "匯出" : "Export"));
+            Equals(ToolTip.GetTip(button), chinese ? "匯出" : "Export"));
         center.ShowWarningActivityCommand.Execute(null);
         host.Render();
         // Preservation: a filter hiding the error must still leave one immediate footer message.

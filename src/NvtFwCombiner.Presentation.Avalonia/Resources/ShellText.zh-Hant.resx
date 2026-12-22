@@ -679,6 +679,9 @@ IC：{0}。模式：{1}。
   <data name="DarkThemeChoiceLabel" xml:space="preserve">
     <value>深色</value>
   </data>
+  <data name="DebugActivitySwitchLabel" xml:space="preserve">
+    <value>Debug</value>
+  </data>
   <data name="DeleteHistoryDetail" xml:space="preserve">
     <value>請核對此報告的日期、類型與 IC，再移除歷史紀錄。</value>
   </data>

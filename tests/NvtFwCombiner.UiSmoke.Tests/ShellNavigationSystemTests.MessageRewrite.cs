@@ -183,11 +183,11 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Equal(chinese ? "警告" : "Warning", row.Status);
             Assert.Contains(message, row.AccessibleText, StringComparison.Ordinal);
         }
-        // Button-label guards already pass before the rewrite and pin the actions named in the new copy.
-        Assert.Equal(chinese ? "重新整理" : "Refresh",
-            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.RefreshCommand).Content);
-        Assert.Equal(chinese ? "顯示 Debug 活動" : "Show Debug activity",
-            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.ToggleDebugActivityCommand).Content);
+        // The new copy names these actions; an icon button and the switch carry the name as tooltip.
+        Assert.Equal(chinese ? "重新整理" : "Refresh", ToolTip.GetTip(
+            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.RefreshCommand)));
+        Assert.Equal(chinese ? "顯示 Debug 活動" : "Show Debug activity", ToolTip.GetTip(
+            Assert.Single(modal.GetVisualDescendants().OfType<ToggleSwitch>(), toggle => toggle.Name == "DebugActivitySwitch")));
         host.Capture(capture + "-warnings");
         center.ToggleDebugActivityCommand.Execute(null);
         foreach (SystemActivityEntry activation in activations)

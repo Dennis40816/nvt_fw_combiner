@@ -679,6 +679,9 @@ Review Build status.</value>
   <data name="DarkThemeChoiceLabel" xml:space="preserve">
     <value>Dark</value>
   </data>
+  <data name="DebugActivitySwitchLabel" xml:space="preserve">
+    <value>Debug</value>
+  </data>
   <data name="DeleteHistoryDetail" xml:space="preserve">
     <value>Review this report's date, type, and IC before removing its history entry.</value>
   </data>

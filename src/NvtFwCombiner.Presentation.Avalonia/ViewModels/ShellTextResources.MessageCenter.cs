@@ -24,6 +24,8 @@ internal sealed partial class ShellTextResources
     public string WarningActivityLabel => Get("WarningsLabel");
     public string ErrorActivityLabel => Get("ErrorsLabel");
     public string ShowDebugActivityLabel => Get(nameof(ShowDebugActivityLabel));
+
+    public string DebugActivitySwitchLabel => Get(nameof(DebugActivitySwitchLabel));
     public string HideDebugActivityLabel => Get(nameof(HideDebugActivityLabel));
     public string NoActivityLabel => Get(nameof(NoActivityLabel));
     public string ExportActivityLabel => Get(nameof(ExportActivityLabel));
