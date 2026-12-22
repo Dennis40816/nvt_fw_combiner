@@ -78,14 +78,8 @@ public sealed partial class AuthoringSessionState
                 return;
             }
 
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision.Next(),
-                _current.Slots,
-                _current.DraftState,
-                _current.DraftCapabilityFingerprint,
-                [],
-                _current.InputSlotStatuses);
+            ActiveSessionSnapshot snapshot = Advance(
+                _current, _current.Slots, _current.DraftState, _current.DraftCapabilityFingerprint, _current.InputSlotStatuses);
             Volatile.Write(ref _current, snapshot);
         }
     }
@@ -153,16 +147,7 @@ public sealed partial class AuthoringSessionState
                     WorkflowId);
             }
 
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current!,
-                _current!.AuthoringRevision,
-                _current.Slots,
-                _current.DraftState,
-                _current.DraftCapabilityFingerprint,
-                _current.DerivedPublications,
-                _current.InputSlotStatuses,
-                selection.Slots,
-                _current.MetadataInspection);
+            ActiveSessionSnapshot snapshot = Republish(_current!, _current!.DerivedPublications, selection.Slots);
             Volatile.Write(ref _current, snapshot);
             return new AuthoringSessionTransitionResult(snapshot, null);
         }
@@ -243,13 +228,7 @@ public sealed partial class AuthoringSessionState
                 selectedPath is null
                     ? AuthoringSlotLifecycle.Empty
                     : AuthoringSlotLifecycle.Selected);
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision.Next(),
-                slots,
-                _current.DraftState,
-                _current.DraftCapabilityFingerprint,
-                []);
+            ActiveSessionSnapshot snapshot = Advance(_current, slots, _current.DraftState, _current.DraftCapabilityFingerprint);
             Volatile.Write(ref _current, snapshot);
             return new AuthoringSessionTransitionResult(snapshot, null);
         }
@@ -290,15 +269,8 @@ public sealed partial class AuthoringSessionState
                 return new AuthoringSessionTransitionResult(_current, null);
             }
 
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision.Next(),
-                _current.Slots,
-                immutableDraft,
-                immutableDraft is null
-                    ? null
-                    : _current.CapabilityFingerprint,
-                []);
+            ActiveSessionSnapshot snapshot = Advance(
+                _current, _current.Slots, immutableDraft, immutableDraft is null ? null : _current.CapabilityFingerprint);
             Volatile.Write(ref _current, snapshot);
             return new AuthoringSessionTransitionResult(snapshot, null);
         }
@@ -385,15 +357,7 @@ public sealed partial class AuthoringSessionState
             Array.Sort(
                 publications,
                 static (left, right) => left.Kind.CompareTo(right.Kind));
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision,
-                _current.Slots,
-                _current.DraftState,
-                _current.DraftCapabilityFingerprint,
-                publications,
-                _current.InputSlotStatuses,
-                metadataInspection: _current.MetadataInspection);
+            ActiveSessionSnapshot snapshot = Republish(_current, publications);
             Volatile.Write(ref _current, snapshot);
             return new AuthoringPublicationResult(true, null);
         }
@@ -552,6 +516,44 @@ public sealed partial class AuthoringSessionState
             metadataInspection);
     }
 
+    // A snapshot on the same route changes in one of three ways. Each one states which derived data survives.
+    // Selection readiness survives all of them unless a new one is given.
+
+    // New input or draft: the next revision, with no published result and no metadata.
+    private static ActiveSessionSnapshot Advance(
+        ActiveSessionSnapshot current,
+        IEnumerable<AuthoringSlotState> slots,
+        AuthoringDraftState? draftState,
+        string? draftCapabilityFingerprint,
+        IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null)
+    {
+        return CopySnapshot(current, current.AuthoringRevision.Next(), slots, draftState, draftCapabilityFingerprint,
+            [], inputSlotStatuses, current.InputSelectionReadiness, metadataInspection: null);
+    }
+
+    // New slot states on the same revision: only the results and statuses given here describe them.
+    private static ActiveSessionSnapshot Settle(
+        ActiveSessionSnapshot current,
+        IEnumerable<AuthoringSlotState> slots,
+        AuthoringDraftState? draftState,
+        IEnumerable<AuthoringDerivedPublication> publications,
+        IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null)
+    {
+        return CopySnapshot(current, current.AuthoringRevision, slots, draftState, current.DraftCapabilityFingerprint,
+            publications, inputSlotStatuses, current.InputSelectionReadiness, metadataInspection: null);
+    }
+
+    // Same revision and inputs: statuses and metadata stay, only the results or the readiness change.
+    private static ActiveSessionSnapshot Republish(
+        ActiveSessionSnapshot current,
+        IEnumerable<AuthoringDerivedPublication> publications,
+        IEnumerable<InputSelectionMemberReadiness>? inputSelectionReadiness = null)
+    {
+        return CopySnapshot(current, current.AuthoringRevision, current.Slots, current.DraftState,
+            current.DraftCapabilityFingerprint, publications, current.InputSlotStatuses,
+            inputSelectionReadiness ?? current.InputSelectionReadiness, current.MetadataInspection);
+    }
+
     private static ActiveSessionSnapshot CopySnapshot(
         ActiveSessionSnapshot current,
         AuthoringRevision revision,
@@ -559,9 +561,9 @@ public sealed partial class AuthoringSessionState
         AuthoringDraftState? draftState,
         string? draftCapabilityFingerprint,
         IEnumerable<AuthoringDerivedPublication> publications,
-        IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses = null,
-        IEnumerable<InputSelectionMemberReadiness>? inputSelectionReadiness = null,
-        MetadataInspectionSnapshot? metadataInspection = null)
+        IEnumerable<AuthoringInputSlotStatus>? inputSlotStatuses,
+        IEnumerable<InputSelectionMemberReadiness> inputSelectionReadiness,
+        MetadataInspectionSnapshot? metadataInspection)
     {
         return new ActiveSessionSnapshot(
             current.WorkflowId,
@@ -582,7 +584,7 @@ public sealed partial class AuthoringSessionState
             current.CompilationFingerprint,
             current.ExactCapability,
             inputSlotStatuses,
-            inputSelectionReadiness ?? current.InputSelectionReadiness,
+            inputSelectionReadiness,
             metadataInspection);
     }
 
