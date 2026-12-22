@@ -36,6 +36,10 @@ public sealed partial class GoldenAssertionHygieneTests
         Assert.DoesNotMatch(PrintsFirmware(), "Assert.Equal(4, result.OutputBytes.Length);");
         Assert.DoesNotMatch(PrintsFirmware(), "Assert.Equal(stamp, FileStamp.FromBytes(File.ReadAllBytes(path)));");
         Assert.DoesNotMatch(PrintsFirmware(), "Assert.Equal(9, Count(a.AsSpan(0, 4), b.AsSpan(0, 4)));");
+        Assert.Matches(PrintsFirmware(), "Assert.Equal<byte>(expected, actual);");
+        Assert.True(ComparesByteArrayVariables("byte[] expected = Read();\nAssert.Equal(expected, actual);"));
+        Assert.True(ComparesByteArrayVariables("byte[] actual = Read();\nAssert.Equal(Load(path), actual);"));
+        Assert.False(ComparesByteArrayVariables("byte[] data = Read();\nAssert.Equal(data.Length, Count(data));"));
 
         string root = RepositoryPaths.FindRepositoryRoot();
         string[] violations =
@@ -50,7 +54,8 @@ public sealed partial class GoldenAssertionHygieneTests
                     string source = File.ReadAllText(Path.Combine(root, path));
                     // Fixture-loading tests call the shared helpers, which name no loader themselves.
                     return (path.StartsWith("tests/NvtFwCombiner.TestSupport/", StringComparison.Ordinal) ||
-                        LoadsFirmwareFixtures().IsMatch(source)) && PrintsFirmware().IsMatch(source);
+                        LoadsFirmwareFixtures().IsMatch(source)) &&
+                        (PrintsFirmware().IsMatch(source) || ComparesByteArrayVariables(source));
                 }),
         ];
 
@@ -59,6 +64,30 @@ public sealed partial class GoldenAssertionHygieneTests
             "Use GoldenAssert (bytes) or CompositionExecutionTestSupport.FormatIssues (reports) in:\n" +
             string.Join('\n', violations));
     }
+
+    // Byte arrays held in variables print their content too. The text carries no types, so this takes the byte[]
+    // declarations of the same file and looks for one of those names as an argument of Assert.Equal or NotEqual.
+    private static bool ComparesByteArrayVariables(string source)
+    {
+        string[] names =
+        [
+            .. DeclaredByteArrays().Matches(source)
+                .Select(static match => match.Groups["name"].Value)
+                .Distinct(StringComparer.Ordinal),
+        ];
+        if (names.Length == 0)
+        {
+            return false;
+        }
+
+        string name = $@"\s*(?:{string.Join('|', names)})\s*";
+        return Regex.IsMatch(source,
+            @"Assert\.(?:Equal|NotEqual)\((?:" + name + "," +
+            @"|(?:[^();]|\((?<depth>)|\)(?<-depth>))*?(?(depth)(?!))," + name + @"(?:,|\)\s*;))");
+    }
+
+    [GeneratedRegex(@"\bbyte\[\]\??\s+(?<name>\w+)\b(?!\s*[(<])")]
+    private static partial Regex DeclaredByteArrays();
 
     [GeneratedRegex("CanonicalGoldenTestData|ConfidentialReferenceTestData|GoldenTestSupport")]
     private static partial Regex LoadsFirmwareFixtures();
@@ -72,6 +101,7 @@ public sealed partial class GoldenAssertionHygieneTests
           |OutputBytes(?:\.Span)?(?:\[[^\]]*\])?(?:\.ToArray\(\))?
           |\.(?:AsSpan|Slice)\((?:[^()]|\([^()]*\))*\)(?:\.ToArray\(\))?)
         \s*(?:,|\)\s*;)
+        |Assert\.(?:Equal|NotEqual)<byte>\(
         |Assert\.(?:True|False)\([^;]*?(?:CompositionRunReportJson\.Serialize\(|LoadedReportJson\b)
         """,
         RegexOptions.IgnorePatternWhitespace)]
