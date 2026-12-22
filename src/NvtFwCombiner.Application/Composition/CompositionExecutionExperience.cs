@@ -104,7 +104,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 request.AcceptedSession.AuthoringRevision);
         if (runtimeRequest.Dependencies.Count > 0)
         {
-            processorReadiness = RequireProcessorActionReadiness(request, capability);
+            processorReadiness = RequireProcessorActionReadiness(request);
         }
 
         CompositionExecutionDeliveryTarget? additionalDelivery = null;
@@ -219,7 +219,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 "The accepted CtrlRAM firmware-version draft does not match its retained execution plan.")
             : ExecuteAcceptedCompositionAsync(
             "ui-replace-ctrlram", request, capability, progress, cancellationToken,
-            CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request, capability),
+            CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request),
             plan.IcNumberSelection, advisoryIssues: plan.AdvisoryIssues);
     }
 
@@ -471,14 +471,12 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     /// recorded is still current is decided once, by the run's admission, which acquires the lease.
     /// </summary>
     private static CapabilityActionReadinessSnapshot RequireProcessorActionReadiness(
-        AcceptedCompositionExecutionRequest request,
-        ResolvedCapability capability)
+        AcceptedCompositionExecutionRequest request)
     {
         CapabilityActionReadinessSnapshot readiness = request.ActionReadiness ??
             throw new InvalidOperationException(
                 "Processor-backed execution requires its exact typed action readiness.");
-        ActiveSessionSnapshot session = request.AcceptedSession;
-        if (readiness.RouteId != capability.Identity.RouteId || !MatchesPublication(readiness, session))
+        if (readiness.PublicationIdentity != request.AcceptedSession.PublicationIdentity)
         {
             throw new InvalidOperationException(
                 "Processor-backed action readiness does not belong to the accepted publication.");
@@ -489,14 +487,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ? readiness
             : throw new InvalidOperationException(
                 "Processor-backed available action readiness requires a positive runtime generation.");
-    }
-
-    private static bool MatchesPublication(CapabilityActionReadinessSnapshot readiness, ActiveSessionSnapshot session)
-    {
-        return readiness.ResolutionToken == session.ResolutionToken &&
-            readiness.AuthoringRevision == session.AuthoringRevision &&
-            readiness.CapabilityFingerprint == session.CapabilityFingerprint &&
-            readiness.CompilationFingerprint == session.CompilationFingerprint;
     }
 
     private static void RequireAvailableAction(
