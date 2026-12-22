@@ -132,13 +132,13 @@ internal sealed partial class AbMergeAuthoringExperience
                 {
                     return StaleAbPublication(declarationRoute, definition);
                 }
-                if (!_compiler.TryCompilePublishedDynamicCapability(candidate.Identity, null,
-                        selectedSlots,
-                        out CompiledComposition? candidateComposition, out _, out IReadOnlyList<CompositionIssue> candidateIssues, topology))
+                DynamicCompilation candidateResult = _compiler.CompilePublishedDynamic(
+                    new(candidate.Identity, selectedSlots, topology));
+                if (candidateResult.Capability is not { } compiledCandidate)
                 {
-                    return new(declarationRoute, definition, null, null, candidateIssues);
+                    return new(declarationRoute, definition, null, null, candidateResult.Issues);
                 }
-                candidates.Add(candidateComposition!);
+                candidates.Add(compiledCandidate.CompiledComposition);
             }
             FirmwareBinInspectionArtifact[] artifacts = [.. normalized.Where(static input => input.Bytes is { Length: > 0 })
                 .Select(input => new FirmwareBinInspectionArtifact(
@@ -169,9 +169,8 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             return StaleAbPublication(declarationRoute, definition);
         }
-        _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null,
-            selectedSlots, out _, out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues, topology, outputFillByte);
+        DynamicCompilationRequest request = new(route.Identity, selectedSlots, topology, outputFillByte);
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = _compiler.CompilePublishedDynamic(request);
         CompiledAuthoringSelectedInput? selectedDp = format is null ? null : normalized.FirstOrDefault(input =>
             definition.InputBindings.Any(binding => binding.SlotId == input.SlotId &&
                 binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput));
@@ -179,10 +178,11 @@ internal sealed partial class AbMergeAuthoringExperience
             (captures.Any(static artifact => artifact.ArtifactId == CompositionAddressSpaceIds.LdcInput) ||
                 (selectedDp?.Bytes is { } dpBytes && dpBytes.Length != capability.CompiledComposition.Plan.OutputInitialization.Capacity)))
         {
-            _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity,
-                selectedDp?.Bytes is { } selectedDpBytes ? selectedDpBytes.Length : capability.CompiledComposition.Plan.OutputInitialization.Capacity,
-                captures,
-                selectedSlots, out _, out capability, out issues, topology, outputFillByte);
+            (capability, issues) = _compiler.CompilePublishedDynamic(request with
+            {
+                MapCapacity = selectedDp?.Bytes is { } selectedDpBytes ? selectedDpBytes.Length : capability.CompiledComposition.Plan.OutputInitialization.Capacity,
+                CapturedArtifacts = captures,
+            });
         }
         AbMergeTopologyAdmissionResult? topologyAdmission = null;
         if (capability is not null && issues.Count == 0 && definition.Family.AbFormatPolicy is null &&

@@ -54,10 +54,9 @@ internal sealed partial class AbMergeAuthoringExperience
             new CompositionIssue("ab-merge.intermediate.naming-unavailable",
                 "The accepted AB declaration must name its mandatory TP-firmware artifact."),
         ]);
-        _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null, [],
-            out _, out ResolvedCapability? intermediate, out IReadOnlyList<CompositionIssue> issues,
-            CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted),
-            accepted.CompiledComposition.Plan.OutputInitialization.FillByte);
+        (ResolvedCapability? intermediate, IReadOnlyList<CompositionIssue> issues) = _compiler.CompilePublishedDynamic(
+            new(route.Identity, [], CapabilityPublicationCoherence.GetAcceptedAbMergeTopologySelection(accepted),
+                accepted.CompiledComposition.Plan.OutputInitialization.FillByte));
         return intermediate is null || issues.Count != 0 ||
             GetAcceptedAbDpMode(intermediate, definition) != AbMergeDpMode.Dummy ||
             intermediate.ResolutionToken != accepted.ResolutionToken
