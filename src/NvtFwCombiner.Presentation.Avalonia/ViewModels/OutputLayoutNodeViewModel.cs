@@ -17,7 +17,8 @@ internal sealed class OutputLayoutNodeViewModel
         Id = node.Id;
         Length = node.Length;
         IsHatched = node.Kind == MemoryLayoutNodeKind.Gap;
-        DisplayName = node.Kind is MemoryLayoutNodeKind.Input or MemoryLayoutNodeKind.Bank ? inputTitle(node)
+        DisplayName = node.Kind is MemoryLayoutNodeKind.Input or MemoryLayoutNodeKind.Bank ||
+            node is { Kind: MemoryLayoutNodeKind.Region, File: MemoryArtifactKind.Ldc, BankId: not null, Declaration: null } ? inputTitle(node)
             : node.Declaration is { } declaration ? regionName(declaration)
             : node.Kind == MemoryLayoutNodeKind.Gap ? text.Get(ancestors.Length == 0 ? "OutputLayoutUnassigned" : "OutputLayoutUnnamed")
             : inputTitle(node);

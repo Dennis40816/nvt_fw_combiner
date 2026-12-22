@@ -10,6 +10,8 @@ namespace NvtFwCombiner.Application.VendorOptions;
 internal sealed class VendorOptionsSession : IVendorOptionsSession
 {
     private readonly Func<string, VendorFooterIntent, string>? _resolveOutputFileName;
+    private readonly long? _payloadLength;
+    private long? _reportedLength;
     private ImmutableDictionary<string, ImmutableArray<VendorCapability>> _capabilities =
         [];
     // The host serializes calls on its authoring thread; observers see adopted immutable snapshots.
@@ -20,19 +22,23 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     /// <summary>Starts a new context at None with disabled capabilities and declared checksum32 defaults.</summary>
     internal VendorOptionsSession(string icId, string modeId, IReadOnlyList<VendorChoice> vendors,
         IReadOnlyDictionary<string, IReadOnlyList<VendorCapability>> capabilities,
-        Func<string, VendorFooterIntent, string>? resolveOutputFileName = null)
+        Func<string, VendorFooterIntent, string>? resolveOutputFileName = null,
+        long? payloadLength = null)
     {
         _resolveOutputFileName = resolveOutputFileName;
+        _payloadLength = payloadLength;
         SetContext(icId, modeId, vendors, capabilities);
     }
 
     /// <inheritdoc />
     public string ResolveOutputFileName(string fileName)
     {
-        return !DisableFooter && !string.IsNullOrWhiteSpace(fileName) &&
-            (((IVendorOptionsSession)this).FooterIntent ?? BaseFooter) is { } footer && _resolveOutputFileName is not null
+        return !string.IsNullOrWhiteSpace(fileName) && EffectiveFooter is { } footer && _resolveOutputFileName is not null
             ? _resolveOutputFileName(fileName, footer) : fileName;
     }
+
+    private VendorFooterIntent? EffectiveFooter => DisableFooter
+        ? null : ((IVendorOptionsSession)this).FooterIntent ?? BaseFooter;
 
     /// <inheritdoc />
     public IReadOnlyList<VendorChoice> Vendors => _context?.Vendors ?? [];
@@ -80,7 +86,8 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     }
 
     /// <inheritdoc />
-    public long? OutputLength { get; private set; }
+    public long? OutputLength => _payloadLength is { } payload
+        ? payload + (EffectiveFooter is null ? 0 : VendorFooterReader.Length) : _reportedLength;
 
     /// <inheritdoc />
     public UiPortMessage? Problem { get; private set; }
@@ -151,7 +158,7 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
         _capabilities = nextCapabilities;
         _selected = null;
         Problem = null;
-        OutputLength = null;
+        _reportedLength = null;
         BaseFooter = null;
         Publish();
     }
@@ -159,9 +166,9 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
     /// <summary>Publishes a planner projection without calculating a length or deciding firmware semantics.</summary>
     internal void SetOutputState(long? length, UiPortMessage? problem = null)
     {
-        if (OutputLength == length && EqualMessage(Problem, problem)) { return; }
+        if (_reportedLength == length && EqualMessage(Problem, problem)) { return; }
         ArgumentOutOfRangeException.ThrowIfNegative(length ?? 0);
-        OutputLength = length;
+        _reportedLength = length;
         Problem = problem;
         Publish();
     }

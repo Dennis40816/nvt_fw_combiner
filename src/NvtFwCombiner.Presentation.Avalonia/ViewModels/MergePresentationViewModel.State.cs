@@ -164,6 +164,9 @@ internal sealed partial class MergePresentationViewModel
         _ => StandardMergeOutputFileName,
     };
 
+    /// <summary>Only a nonempty name with every naming token resolved is shown.</summary>
+    public bool HasResolvedMergeOutputFileName => !string.IsNullOrEmpty(MergeOutputFileName) && !MergeOutputFileName.Contains('{');
+
     private string ResolveAcceptedOutputFileName(
         ActiveSessionSnapshot? session,
         string fallback)
@@ -391,6 +394,7 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(StandardMergeOutputFileName));
         OnPropertyChanged(nameof(GeneralMergeOutputFileName));
         OnPropertyChanged(nameof(MergeOutputFileName));
+        OnPropertyChanged(nameof(HasResolvedMergeOutputFileName));
         OnPropertyChanged(nameof(AbMergeOutputFileName));
         OnPropertyChanged(nameof(MergeReadinessStatus));
         OnPropertyChanged(nameof(CanBuildMerge));
@@ -455,6 +459,7 @@ internal sealed partial class MergePresentationViewModel
         OnPropertyChanged(nameof(StandardMergeOutputFileName));
         OnPropertyChanged(nameof(GeneralMergeOutputFileName));
         OnPropertyChanged(nameof(MergeOutputFileName));
+        OnPropertyChanged(nameof(HasResolvedMergeOutputFileName));
     }
 
     private void ApplyGeneralMergeOutputInitializer(

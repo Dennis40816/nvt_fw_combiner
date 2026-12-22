@@ -130,9 +130,9 @@ public sealed partial class SupportMatrixInteractionTests
     /// <summary>Catalog notices stay visible while reload issue codes require developer disclosure.</summary>
     [AvaloniaTheory]
     [InlineData(CanonicalSupportMatrixCatalogState.Loading, "Loading Support Matrix")]
-    [InlineData(CanonicalSupportMatrixCatalogState.Current, "No capability routes")]
-    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, "Support Matrix unavailable")]
-    [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, "Showing last known good catalog")]
+    [InlineData(CanonicalSupportMatrixCatalogState.Current, "The catalog has no published routes.")]
+    [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, "The Support Matrix is unavailable.")]
+    [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, "The Support Matrix could not be refreshed.")]
     public async Task CatalogNoticeTechnicalCodesRequireDeveloperDetails(
         CanonicalSupportMatrixCatalogState state, string title)
     {

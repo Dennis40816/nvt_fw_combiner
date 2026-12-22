@@ -85,29 +85,6 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
         }
     }
 
-    /// <summary>Loads the canonical three-chip CtrlRAM evidence case through its declared slots.</summary>
-    internal async Task LoadThreeChipAsync()
-    {
-        JsonElement fixture = CanonicalGoldenTestData.LoadDirectEvidenceCase(
-            "ctrlram-replace", "nt51927-3chip-self-20260705");
-        var arguments = new List<string> { "--workflow", "ctrlram-replace", "--ic", "NT51927", "--ic-num", "3" };
-        foreach (JsonElement artifact in fixture.GetProperty("artifacts").EnumerateArray())
-        {
-            string slot = artifact.GetProperty("slotId").GetString()!;
-            string path = CanonicalGoldenTestData.ArtifactPath(artifact);
-            arguments.Add(slot == "replace-base" ? "--base" : "--ctrlram");
-            arguments.Add(slot == "replace-base" ? path : $"{slot}={path}");
-        }
-        var options = UiLaunchOptions.Parse([.. arguments]);
-        Assert.Empty(options.Issues);
-        Shell.ShowHomeCommand.Execute(null);
-        if (Shell.Navigation.IsNavigationClearConfirmationOpen) { Shell.Navigation.ConfirmNavigationAndClearCommand.Execute(null); }
-        Assert.Equal(ShellPage.Home, Shell.SelectedPage);
-        Assert.False(Shell.HasSelectedFiles);
-        await MainWindow.ApplyCtrlRamLaunchAsync(Shell, options.CtrlRam!, TestContext.Current.CancellationToken);
-        await SettleAsync();
-    }
-
     /// <summary>Waits on the current inspection task and pumps deterministic layout.</summary>
     internal async Task SettleAsync()
     {

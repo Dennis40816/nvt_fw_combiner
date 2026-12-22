@@ -9,6 +9,7 @@
       Classes="toastSurface"
       AutomationProperties.LiveSetting="Polite"
       AutomationProperties.Name="{Binding AccessibleName}"
+      ToolTip.Tip="{Binding Diagnostic}"
       MaxWidth="460"
       Margin="0,12,0,0"
       Padding="12,10"

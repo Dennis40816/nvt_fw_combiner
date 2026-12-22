@@ -175,10 +175,10 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         public void Compile(CapabilityRouteIdentity identity, long? requestedMapCapacity,
             IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts, IReadOnlyCollection<string>? selectedInputSlotIds,
             string? explicitMapId, out CompiledComposition? composition, out MetadataPlanDefinition? metadataPlan,
-            out IReadOnlyList<CompositionIssue> issues, TopologySelection? requestedTopology = null)
+            out IReadOnlyList<CompositionIssue> issues, TopologySelection? requestedTopology = null, byte? outputFillByte = null)
         {
             BuiltInFirmwareSourceResult<CanonicalCompiledRoute> result = source.CompileMapBoundPublication(identity,
-                requestedMapCapacity, capturedArtifacts, selectedInputSlotIds, explicitMapId, requestedTopology);
+                requestedMapCapacity, capturedArtifacts, selectedInputSlotIds, explicitMapId, requestedTopology, outputFillByte: outputFillByte);
             composition = result is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Available available ? available.Value.Composition : null;
             metadataPlan = result is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Available product ? product.Value.MetadataPlan : null;
             issues = result.GetIssues();

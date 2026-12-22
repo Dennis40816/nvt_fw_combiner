@@ -71,7 +71,7 @@ internal static partial class UiCompositionRunner
                     section.IsImageOverlay ? text.MemoryTpOverlayContextDetail : text.MemorySectionContextDetail,
                 section.ContentRole == MemoryContentRole.Tp ? MemoryCoverageFillRole.Tp :
                 section.ContentRole == MemoryContentRole.Dp ? MemoryCoverageFillRole.Dp :
-                MemoryCoverageFillRole.Neutral, range.Length,
+                MemoryCoverageFillRole.Neutral,
                 text: text, rangeStart: range.Start, rangeEndExclusive: range.EndExclusive,
                 addressRangeLabel: Address,
                 contentRole: section.ContentRole, displayTitle: title, addressSpaceId: section.AddressSpaceId,
@@ -132,7 +132,6 @@ internal static partial class UiCompositionRunner
                 waitingLabel,
                 detail,
                 projection.Severity == MemoryDiagnosticSeverity.Error ? MemoryCoverageFillRole.Conflict : MemoryCoverageFillRole.Neutral,
-                300d,
                 diagnosticSeverity: projection.Severity,
                 text: text,
                 addressRangeLabel: unavailableLabel,
@@ -182,9 +181,6 @@ internal static partial class UiCompositionRunner
             ? $"0x{segment.InitializationFillByte:X2}"
             : text.GetMemoryPlanSourceLabel(segment.ContentSource is { } content && content.SourceSpaceId != segment.SourceSpaceId
                 ? ArtifactSource(content.ArtifactKind, content.SourceSpaceId) : MemorySource(segment, text));
-        string logicalSourceLabel = segment.ContentRole == MemoryContentRole.CtrlRam
-            ? ShellTextResources.GetCtrlRamRegionTechnicalLabel(segment.CtrlRamRegionRole)
-            : sourceLabel;
         string? sourceTitle = segment.SourceKind == MemoryArtifactKind.Other &&
             segment.SourceSpaceId is { } sourceSpace && sources.TryGetValue(sourceSpace, out MemoryDisplaySource? source)
                 ? source.FileName : null;
@@ -194,23 +190,19 @@ internal static partial class UiCompositionRunner
             sourceLabel,
             MemoryDetail(layout, segment, text),
             ResolveCoverageFillRole(segment),
-            300d * segment.Range.Length / layout.Capacity,
             disposition: segment.Disposition,
             observedChange: segment.ObservedChange,
             diagnosticSeverity: segment.DiagnosticSeverity,
             usesBaseFirmwarePattern: segment.IsReferenceContent,
             regionId: segment.RegionId,
             sourceSlotId: segment.SourceSlotId,
-            logicalSourceLabel: logicalSourceLabel,
             preservationDetails: segment.PreservationDetails,
             text: text,
             regionGroup: segment.RegionGroup,
-            displayGroup: layout.AfterDisplayGroups[segment.LogicalCoverageGroupId],
             rangeStart: segment.Range.Start,
             rangeEndExclusive: segment.Range.EndExclusive,
             addressSpaceId: segment.AddressSpaceId,
             isPrimaryContent: segment.IsPrimaryContent,
-            contentArtifactIdentity: segment.ContentSource?.ArtifactIdentity,
             addressRangeLabel: Address,
             lengthLabel: Length,
             compactDetail: MemoryCompactDetail(segment, sourceLabel, text),
@@ -238,7 +230,6 @@ internal static partial class UiCompositionRunner
             text.GetMemoryPlanSourceLabel(new MemoryPlanSource(MemoryPlanSourceKind.OverlapError)),
             detail,
             MemoryCoverageFillRole.Conflict,
-            300d * conflict.Range.Length / layout.Capacity,
             diagnosticSeverity: MemoryDiagnosticSeverity.Error,
             text: text,
             rangeStart: conflict.Range.Start,
