@@ -15,13 +15,18 @@ public sealed partial class ShellNavigationSystemTests
         using var golden = StandardMergeGoldenManifest.Load();
         using var workspace = TempWorkspace.Create("ui-replace-exact-session-refusal");
         byte[] baseBytes = golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash"));
-        MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace);
+        CompositionHostServices host = await BuiltInFirmwareComparisonTestSupport.CreateHostAsync(TestContext.Current.CancellationToken);
+        HeldOutputPreparation naming = new(host.CompositionOutputNaming);
+        MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(baseBytes, workspace,
+            PresentationTestHost.CreateServices("test", host, static authoring => authoring, outputNaming: naming));
         CompositionRunContext original = viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode, build: true);
         ActiveSessionSnapshot older = Assert.IsType<ActiveSessionSnapshot>(original.AcceptedSession);
         Assert.True(original.IsPublicationCurrent);
         FirmwareSlotViewModel slot = viewModel.Replace.ReplaceSlots.Single(candidate =>
             candidate.Title.Contains("VN CtrlRAM", StringComparison.Ordinal));
         string newerPath = workspace.Write("newer-vn-ctrlram.bin", File.ReadAllBytes(slot.FilePath!));
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(viewModel);
+        _ = await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         viewModel.SetSlotFile(slot.SlotId, newerPath);
         Assert.True(viewModel.Replace.CanBuildReplace, viewModel.Replace.ReplaceReadinessStatus);
         CompositionRunContext current = viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode, build: true);
@@ -31,13 +36,15 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(current.IsPublicationCurrent);
         var retained = new UiRunResultViewModel("Current result", "retained", "No output", false);
         viewModel.RunSession.PublishRunResult(current.Owner, retained);
+        naming.Release.SetResult();
 
-        Assert.False(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: older));
+        Assert.False(await preparing.WaitAsync(TestContext.Current.CancellationToken));
 
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.Same(retained, current.Owner.LastRunResult);
         Assert.False(viewModel.Reports.HasReportHistory);
-        Assert.True(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: newer));
+        Assert.Same(newer, viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode, build: true).AcceptedSession);
+        Assert.True(await PrepareCtrlRamSuccessorAsync(viewModel));
         Assert.True(viewModel.OutputDelivery.IsOpen);
         Assert.Same(retained, current.Owner.LastRunResult);
     }
