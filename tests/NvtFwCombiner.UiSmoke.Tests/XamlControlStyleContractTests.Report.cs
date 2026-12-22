@@ -141,7 +141,7 @@ public sealed partial class XamlControlStyleContractTests
             audit,
             StringComparison.Ordinal);
         Assert.Contains("MinHeight=\"0\"", audit, StringComparison.Ordinal);
-        Assert.DoesNotContain("MinHeight=\"300\"", audit, StringComparison.Ordinal);
+        Assert.Contains("Height=\"{Binding $parent[ScrollViewer].Viewport.Height}\"", audit, StringComparison.Ordinal);
         Assert.Contains("Snapshot=\"{Binding LoadedReport.HexDiff.ViewportSnapshot}\"", audit, StringComparison.Ordinal);
         Assert.Contains("ComparisonRowLabel=\"{Binding Text.HexDiffOriginalRowLabel}\"", audit, StringComparison.Ordinal);
         Assert.Contains("ItemsSource=\"{Binding LoadedReport.HexDiff.Ranges}\"", audit, StringComparison.Ordinal);

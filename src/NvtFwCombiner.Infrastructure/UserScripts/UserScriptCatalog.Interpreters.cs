@@ -57,7 +57,7 @@ internal sealed partial class UserScriptCatalog
             }
 
             long revision = await _folder.AdvanceRevisionAsync(cancellationToken).ConfigureAwait(false);
-            await UserScriptUserFolder.WriteGlobalsAsync(Path.Combine(_folder.Root, InterpretersFileName), bytes,
+            await _folder.WriteGlobalsAsync(Path.Combine(_folder.Root, InterpretersFileName), bytes,
                 _seams.BeforeInterpreterSettingsReplace, cancellationToken).ConfigureAwait(false);
             return new UserScriptInterpreterSettingsResult.Ready(edit.Settings, revision);
         }
@@ -71,7 +71,7 @@ internal sealed partial class UserScriptCatalog
     {
         try
         {
-            byte[] bytes = await UserScriptUserFolder.ReadAsync(Path.Combine(_folder.Root, InterpretersFileName),
+            byte[] bytes = await _folder.ReadAsync(Path.Combine(_folder.Root, InterpretersFileName),
                 MaximumInterpreterSettingsBytes, cancellationToken).ConfigureAwait(false);
             UserScriptInterpretersDocument document = JsonSerializer.Deserialize(bytes,
                 UserScriptSettingsJson.Default.UserScriptInterpretersDocument) ?? throw new JsonException();

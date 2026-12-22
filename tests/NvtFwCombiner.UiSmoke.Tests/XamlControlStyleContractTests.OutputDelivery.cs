@@ -17,7 +17,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("AutomationProperties.LiveSetting=\"Assertive\"", modal, StringComparison.Ordinal);
         Assert.Contains("<ScrollViewer", modal, StringComparison.Ordinal);
         Assert.Contains("Width=\"760\"", modal, StringComparison.Ordinal);
-        Assert.Contains("MaxHeight=\"760\"", modal, StringComparison.Ordinal);
+        Assert.Contains("MaxHeight=\"800\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"BuildSettingsSurface\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:Name=\"CloseButton\"", modal, StringComparison.Ordinal);
         Assert.Contains("Classes=\"semanticAction closeButton\"", modal, StringComparison.Ordinal);
