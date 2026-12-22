@@ -88,11 +88,11 @@ def _expected_read_revision(retained: dict) -> dict:
             ("a-customer-info", "a-dp-after-tp", 0x37000, 0x38000, "data", "customer", True),
             ("a-dp-after-customer-info", "a-dp-after-tp", 0x38000, 0x40000, "unmapped", "unknown", False),
             ("a-dp-header-backup", "a-dp-after-tp", 0x40000, 0x41000, "data", "dp", False),
-            ("ldc-primary", "a-dp-after-tp", 0x41000, 0x5e000, "data", "dp", False),
+            ("ldc-primary", "a-dp-after-tp", 0x41000, 0x5e000, "data", "ldc", False),
             ("a-unmapped-after-ldc", "a-dp-after-tp", 0x5e000, 0x80000, "unmapped", "unknown", False),
             ("b-customer-info", "b-dp-after-tp", 0xb7000, 0xb8000, "data", "customer", True),
             ("b-dp-after-customer-info", "b-dp-after-tp", 0xb8000, 0xc0000, "unmapped", "unknown", False),
-            ("ldc-backup", "b-dp-after-tp", 0xc0000, 0xe1000, "data", "dp", False),
+            ("ldc-backup", "b-dp-after-tp", 0xc0000, 0xe1000, "data", "ldc", False),
             ("b-unmapped-after-ldc", "b-dp-after-tp", 0xe1000, 0x100000, "unmapped", "unknown", False),
         ]
         base = next(s for s in expected["regionSets"]
@@ -119,6 +119,27 @@ def _expected_read_revision(retained: dict) -> dict:
         for relationship in expected["familyRelationships"]:
             relationship["applicability"]["mapIds"] = [item for item in relationship["applicability"]["mapIds"]
                                                        if item != retired]
+        # ADR 0090: only NT51951's two Standard maps declare the common LDC windows.
+        for size in ("512k", "1024k"):
+            regions = copy.deepcopy(next(item for item in expected["regionSets"]
+                                         if item["regionSetId"] == "dp-perspective-" + size))
+            regions["regionSetId"] = "nt51951-dp-perspective-" + size
+            suffix = regions["regions"].pop()
+            end = suffix["range"]["start"] + suffix["range"]["length"]
+            regions["regions"].extend({
+                **suffix, "regionId": identity, "kind": kind, "owner": owner,
+                "range": {"start": start, "length": stop - start},
+            } for identity, start, stop, kind, owner in (
+                ("unmapped-before-ldc", 0x38000, 0x41000, "unmapped", "unknown"),
+                ("ldc-primary-low", 0x41000, 0x42000, "data", "ldc"),
+                ("unmapped-between-ldc", 0x42000, 0x43000, "unmapped", "unknown"),
+                ("ldc-primary-high", 0x43000, 0x5E000, "data", "ldc"),
+                ("unmapped-suffix", 0x5E000, end, "unmapped", "unknown"),
+            ))
+            expected["regionSets"].append(regions)
+            image = next(item for item in expected["imageMaps"]
+                         if item["mapId"] == "nt51951-standard-merge-" + size)
+            image["regionSetIds"][0] = regions["regionSetId"]
         return expected
     revision = _END_FLAG_READ_REVISIONS.get((retained["familyId"], retained["familyVersion"]))
     if revision is None:
