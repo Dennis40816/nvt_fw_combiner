@@ -4,6 +4,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.CliGoldenByteEvidence;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -227,34 +228,9 @@ public sealed class Nt51923CtrlRamFw141EvidenceTests
                 new(0x2E800, 5728), new(0x30310, 256), new(0x3B000, 2048),
             ];
         Assert.Equal(expectedWrites, ReadRanges(session, "ProcessorAllowedWriteRanges"));
-        string[][] arguments = ReadArguments(session);
+        string[][] arguments = ReadNormalizedArguments(session);
         Assert.Equal(2, arguments.Length);
         Assert.Equal(ExpectedArguments(topology), arguments);
-    }
-
-    private static JsonElement ReadProcessorSession(JsonElement report)
-    {
-        return Assert.Single(
-            report.GetProperty("Operations").EnumerateArray(),
-            operation => StringComparer.Ordinal.Equals(
-                operation.GetProperty("Kind").GetString(),
-                "RunExternalProcessor"));
-    }
-
-    private static string[][] ReadArguments(JsonElement session)
-    {
-        return [
-            .. session.GetProperty("ExecutedCommands").EnumerateArray().Select(command =>
-            {
-                string workingDirectory = command.GetProperty("WorkingDirectory").GetString()!;
-                return command.GetProperty("Arguments").EnumerateArray()
-                    .Select(argument => argument.GetString()!)
-                    .Select(argument => Path.IsPathRooted(argument)
-                        ? Path.GetRelativePath(workingDirectory, argument).Replace('\\', '/')
-                        : argument.Replace('\\', '/'))
-                    .ToArray();
-            }),
-        ];
     }
 
     private static ByteRange[] ReadRanges(JsonElement session, string propertyName)

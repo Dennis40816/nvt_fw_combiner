@@ -61,10 +61,10 @@ internal static partial class CompiledOutputNameResolver
                 binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput))
         {
             ImageInitialization initialization = composition.Plan.OutputInitialization;
-            return initialization.Kind != ImageInitializationKind.Blank || initialization.FillByte != 0xFF
-                ? throw new InvalidOperationException("AB Dummy naming requires compiled blank 0xFF output initialization.")
+            return initialization.Kind != ImageInitializationKind.Blank
+                ? throw new InvalidOperationException("AB Dummy naming requires compiled blank output initialization.")
                 : new OutputNameTokenValue("dp", "Dummy",
-                    null, null, "compiled-profile-dummy-dp;fill=0xFF", bankId);
+                    null, null, FormattableString.Invariant($"compiled-profile-dummy-dp;fill=0x{initialization.FillByte:X2}"), bankId);
         }
         if (!TryGetAcceptedSnapshot(
                 composition,

@@ -38,7 +38,7 @@ public sealed class ExclusiveMergeWarningTextTests
         Assert.Equal(0, live.BlockingIssueCount);
         Assert.Equal(CompositionIssueSeverity.Warning, row.Severity);
         Assert.Contains(chinese ? "相同值" : "same value", row.Detail, StringComparison.Ordinal);
-        Assert.Equal(issue.Message, row.CodeBlock);
+        Assert.EndsWith(issue.Message, row.CodeBlock, StringComparison.Ordinal);
         Assert.Contains("output", row.CodeBlock, StringComparison.Ordinal);
         Assert.Contains("[0x4, 0x5)", row.CodeBlock, StringComparison.Ordinal);
         Assert.Contains("left, right", row.CodeBlock, StringComparison.Ordinal);

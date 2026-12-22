@@ -19,7 +19,6 @@ internal sealed partial class ShellTextResources
     public string StartLabel => Get(nameof(StartLabel));
     public string EndLabel => Get(nameof(EndLabel));
     public string SourceStartLabel => Get(nameof(SourceStartLabel));
-    public string TargetStartLabel => Get(nameof(TargetStartLabel));
     public string LengthLabel => Get(nameof(LengthLabel));
     public string SourceBinLabel => Get(nameof(SourceBinLabel));
     public string OutputLengthLabel => Get(nameof(OutputLengthLabel));
@@ -78,7 +77,6 @@ internal sealed partial class ShellTextResources
     public string MergeTpSlotDescription => Get(nameof(MergeTpSlotDescription));
     public string MergeLdcSlotDescription => Get(nameof(MergeLdcSlotDescription));
     public string DpReplacementBinTitle => Get(nameof(DpReplacementBinTitle));
-    public string RemoveMappingTooltip => Get(nameof(RemoveMappingTooltip));
     public string HexEditorSaveAsLabel => Get(nameof(HexEditorSaveAsLabel));
     public string HexEditorSaveConfirmationTitle => Get(nameof(HexEditorSaveConfirmationTitle));
     public string HexEditorSaveConfirmationDetail => Get(nameof(HexEditorSaveConfirmationDetail));
@@ -100,7 +98,10 @@ internal sealed partial class ShellTextResources
     public string CtrlRamFirmwareSubVersionByteLabel => Get(nameof(CtrlRamFirmwareSubVersionByteLabel));
     public string CtrlRamFirmwareVersionSourceDetail => Get(nameof(CtrlRamFirmwareVersionSourceDetail));
     public string CtrlRamFirmwareVersionEditUnavailableDetail => Get(nameof(CtrlRamFirmwareVersionEditUnavailableDetail));
-    public string CtrlRamFirmwareVersionInvalidByteDetail => Get(nameof(CtrlRamFirmwareVersionInvalidByteDetail));
+    public string FormatCtrlRamFirmwareVersionInvalidByteDetail(string version, string subversion)
+    {
+        return Format("CtrlRamFirmwareVersionInvalidByteDetail", version, subversion);
+    }
     public string AbCodeMergeTitle => Get(nameof(AbCodeMergeTitle));
     public string AbCodeMergeDetail => Get(nameof(AbCodeMergeDetail));
     public string AbSameTpOptionLabel => Get(nameof(AbSameTpOptionLabel));

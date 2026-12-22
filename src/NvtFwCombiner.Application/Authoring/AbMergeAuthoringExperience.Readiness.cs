@@ -71,7 +71,7 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             // A session assembled from independent slot inspections has no shared format decision yet.
             FormatResolution first = ResolveCapturedFormat(currentRoute.Route, definition, topology,
-                CaptureAcceptedAbInputs(session), GetAcceptedAbDpMode(accepted, definition), state);
+                CaptureAcceptedAbInputs(session), GetAcceptedAbDpMode(accepted, definition), state, accepted.CompiledComposition.Plan.OutputInitialization.FillByte);
             if (first.Capability is null || CompiledAuthoringWorkflowService.IsEquivalentExactCapability(accepted, first.Capability))
             {
                 return (first.Capability is null ? null : first.Format, first.Issues);

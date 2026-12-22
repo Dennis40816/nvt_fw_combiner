@@ -216,7 +216,7 @@ public sealed partial class ReportHistoryControlTests
             Activate(window, ClearHistoryButton(window, shell.Reports), "Enter");
             AssertClearAllConfirmation(window, shell.Reports, chinese);
             Assert.Equal(2, shell.Reports.ReportHistoryCount);
-            Button confirm = ConfirmationButton(window, chinese ? "全部清除" : "Clear all");
+            Button confirm = ConfirmationButton(window, chinese ? "清除全部" : "Clear all");
             Assert.Contains("danger", confirm.Classes);
             Activate(window, confirm, "Enter");
             Assert.False(shell.Reports.IsHistoryDeleteConfirmationOpen);

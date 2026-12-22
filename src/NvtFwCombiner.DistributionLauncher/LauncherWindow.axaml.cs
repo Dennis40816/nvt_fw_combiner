@@ -24,30 +24,20 @@ internal sealed partial class LauncherWindow : Window, IDisposable
     private ManagedSetupRecoveryPlan? _recoveryPlan;
 
     internal LauncherWindow()
-        : this(startup: null, Path.Combine(Path.GetTempPath(), "NvtFwCombiner"), _ => { }, testOnly: true)
+        : this(startup: null, Path.Combine(Path.GetTempPath(), "NvtFwCombiner"), _ => { })
     {
     }
 
     internal LauncherWindow(
-        ManagedDistributionLauncherHostResult startup,
-        string initialRoot,
-        Action<int> complete)
-        : this((ManagedDistributionLauncherHostResult?)startup, initialRoot, complete, testOnly: false)
-    {
-    }
-
-    private LauncherWindow(
         ManagedDistributionLauncherHostResult? startup,
         string initialRoot,
-        Action<int> complete,
-        bool testOnly)
+        Action<int> complete)
     {
         InitializeComponent();
         _complete = complete ?? throw new ArgumentNullException(nameof(complete));
         _candidateRoot = Path.GetFullPath(initialRoot);
         _setup = startup?.Setup;
         _recovery = startup?.Recovery;
-        _ = testOnly;
         InstallLocationText.Text = _candidateRoot;
         RecoveryRootText.Text = _recovery?.ManagedRoot ?? _candidateRoot;
         SetupPanel.IsVisible = _recovery is null;

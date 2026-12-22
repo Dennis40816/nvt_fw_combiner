@@ -2334,6 +2334,17 @@ class VerifyOrchestrationTests(unittest.TestCase):
                         MODULE.verify_repository_scripts(pattern=pattern)
                         self.assertEqual(verbose, "-v" in run.call_args.args[0])
 
+    def test_every_repository_script_shard_prints_its_slowest_test_durations(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "test_r_probe.py").touch()
+            (root / "test_a_probe.py").touch()
+            with patch.object(MODULE, "REPOSITORY_SCRIPT_TESTS", root):
+                for pattern in ("test_r*.py", "test_[a-g]*.py", "test_*.py"):
+                    with self.subTest(pattern=pattern), patch.object(MODULE, "run") as run:
+                        MODULE.verify_repository_scripts(pattern=pattern)
+                        self.assertIn("--durations=25", run.call_args.args[0])
+
     def test_script_owner_without_build_shard_runs_without_verbose_names(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

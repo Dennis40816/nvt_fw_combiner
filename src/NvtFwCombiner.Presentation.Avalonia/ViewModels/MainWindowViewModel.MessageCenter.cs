@@ -30,7 +30,7 @@ internal sealed partial class MainWindowViewModel
     private IssueCardViewModel CreateBuildBlockerCard(CapabilityActionAvailability availability, IEnumerable<FirmwareSlotViewModel> slots,
         GeneralAuthoringAdmissionResult? admission)
     {
-        return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, IsGlobalBuildBlocked(), MessageCenter.GlobalBuildBlockerText, admission);
+        return IssueCardViewModel.FromBuildAvailability(availability, slots, Text, IsGlobalBuildBlocked(), MessageCenter.GlobalBuildBlockerText, admission, MessageCenter.IsRefreshInProgress);
     }
 
     private bool IsGlobalBuildBlocked()

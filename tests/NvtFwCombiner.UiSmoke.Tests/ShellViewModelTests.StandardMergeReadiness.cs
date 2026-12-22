@@ -476,7 +476,8 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(dp.HasFile);
         Assert.True(dp.CanSelectFile);
         Assert.False(dp.IsInputInspectionPending);
-        Assert.Contains("DP_NONSTANDARD_SIZE_WARNING", dp.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.DoesNotContain("DP_NONSTANDARD_SIZE_WARNING", dp.InputInspectionStatus, StringComparison.Ordinal);
+        Assert.Equal("DP_NONSTANDARD_SIZE_WARNING", dp.IssueCard!.DiagnosticCode);
         Assert.False(dp.BlocksBuild);
         Assert.True(tp.CanSelectFile);
         Assert.False(viewModel.Merge.CanBuildMerge);

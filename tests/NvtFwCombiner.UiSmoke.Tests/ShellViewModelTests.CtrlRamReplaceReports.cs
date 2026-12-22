@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Contracts.Reports;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -134,16 +135,12 @@ public sealed partial class CtrlRamExternalGoldenTests
         Assert.Equal(13, postbuild.RuntimeCommands.Count);
         Assert.Contains(postbuild.RuntimeCommands, command =>
             command.ArgumentListEvidence.Contains("VN_Ctrlram.bin", StringComparison.Ordinal));
-        MemoryCoverageGroupViewModel common = Assert.Single(
-            viewModel.Replace.ReplaceCoverageGroups,
-            group => group.RegionGroup == ReplaceRegionGroup.Common);
-        MemoryCoverageLogicalItemViewModel logicalVn = Assert.Single(
-            common.Items,
-            item => item.DisplayId == $"slot:{vn.SlotId}");
-        Assert.Equal("VN CtrlRAM", logicalVn.SourceLabel);
-        Assert.Contains(logicalVn.Ranges, range =>
-            range.RegionGroupLabel == "Slave L" &&
-            range.RangeLabel == "0x2EBD0-0x3022F (len 0x1660)");
+        OutputLayoutNodeViewModel logicalVn = Assert.Single(viewModel.Replace.OutputLayout.Current.Panel!.Nodes,
+            node => node.Node.SourceSlotId == vn.SlotId);
+        Assert.Equal("VN CtrlRAM (Shared)", logicalVn.DisplayName);
+        Assert.Contains("0x2EBD0–0x3022F", logicalVn.Ranges);
+        Assert.Contains(logicalVn.Node.Coverage, segment =>
+            segment.RegionGroup == ReplaceRegionGroup.SlaveLeft && segment.Range == new ByteRange(0x2EBD0, 0x1660));
     }
 
     /// <summary>Verifies an exact V2 CtrlRAM replacement runs through the real postbuild path.</summary>

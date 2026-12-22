@@ -56,7 +56,7 @@
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace8}">
             <ContentControl x:Name="MissingIcon" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Classes="captionText hexInspectorNotice error" Text="{Binding MissingBytesMessage}"
-                       FontFeatures="-calt,-liga" TextWrapping="Wrap" VerticalAlignment="Center" />
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
           </Grid>
         </Border>
       </StackPanel>
