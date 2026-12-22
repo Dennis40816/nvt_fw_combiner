@@ -15,40 +15,46 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     {
         const string path = @"C:\firmware\source.bin";
         var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
-        Activate(session);
+        AuthoringCapabilityCatalogSnapshot catalog = Activate(session);
         Assert.True(session.SetDraft(Draft(length: 4)).Succeeded);
         AuthoringSlotInspectionStartResult first = session.BeginSlotFileInspection("mapping-1", path);
+        GeneralMergePreparationClaim older = session.BeginGeneralMergePreparation();
         var completion = new TaskCompletionSource<SelectedFileContentInspection>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var oldStamp = FileStamp.FromBytes([1, 2, 3, 4]);
         var currentStamp = FileStamp.FromBytes([1, 2, 9, 4]);
         var service = new GeneralSelectedFileInspectionService(new DelayedContentInspector(completion));
         Task<GeneralSelectedFileInspectionResult> pending = service.InspectAsync(
-            "mapping-1", path, first.Snapshot!.AuthoringRevision,
+            "mapping-1", path, older.Revision,
             TestContext.Current.CancellationToken).AsTask();
         Assert.False(pending.IsCompleted);
 
         AuthoringSlotInspectionStartResult reload = session.BeginSlotFileInspection("mapping-1", path);
         Assert.True(reload.Succeeded);
-        Assert.Equal(first.Snapshot.AuthoringRevision.Next(), reload.Snapshot!.AuthoringRevision);
+        Assert.Equal(first.Snapshot!.AuthoringRevision.Next(), reload.Snapshot!.AuthoringRevision);
         Assert.Empty(reload.Snapshot.DerivedPublications);
         Assert.Null(Assert.Single(reload.Snapshot.Slots).FileStamp);
         Assert.Equal(AuthoringSlotLifecycle.Checking, Assert.Single(reload.Snapshot.Slots).Lifecycle);
-        AuthoringSessionTransitionResult accepted = session.TryAcceptSlotFileInspection(
-            reload.Lease!, new GeneralSelectedFileInspection(
-                "mapping-1", reload.Snapshot.AuthoringRevision, path, currentStamp));
+        GeneralMergePreparationClaim newer = session.BeginGeneralMergePreparation();
+        AuthoringSessionTransitionResult accepted = session.TryAcceptGeneralMerge(
+            newer, catalog, Draft(length: 4), Inspections(newer.Revision, path, currentStamp));
         Assert.True(accepted.Succeeded);
         ActiveSessionSnapshot beforeLateCompletion = session.CurrentSnapshot!;
 
         completion.SetResult(new SelectedFileContentInspection(oldStamp));
         GeneralSelectedFileInspectionResult late = await pending;
         Assert.True(late.Succeeded);
-        AuthoringSessionTransitionResult rejected = session.TryAcceptSlotFileInspection(first.Lease!, late.Inspection!);
+        AuthoringSessionTransitionResult rejected = session.TryAcceptGeneralMerge(
+            older, catalog, Draft(length: 4),
+            new Dictionary<string, GeneralSelectedFileInspection>(StringComparer.Ordinal)
+            {
+                ["mapping-1"] = late.Inspection!,
+            });
 
         Assert.False(rejected.Succeeded);
-        Assert.Equal(AuthoringSessionIssueCodes.StaleInspection, rejected.Issue!.Code);
+        Assert.Equal(AuthoringSessionIssueCodes.StalePublication, rejected.Issue!.Code);
         Assert.Same(beforeLateCompletion, session.CurrentSnapshot);
-        Assert.Equal(reload.Snapshot.AuthoringRevision, session.CurrentSnapshot!.AuthoringRevision);
+        Assert.Equal(newer.Revision, session.CurrentSnapshot!.AuthoringRevision);
         Assert.Equal(currentStamp, Assert.Single(session.CurrentSnapshot.Slots).FileStamp);
         GeneralMappingDraftRow row = Assert.Single(
             Assert.IsType<GeneralMergeDraftState>(session.CurrentSnapshot.DraftState).Mappings.Rows);
@@ -333,20 +339,26 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             executionAdmitted: true,
             [new AuthoringSlotDefinitionReference("dp-input")],
             new string('1', 64));
-        Assert.True(session.Activate(new AuthoringCapabilityCatalogSnapshot(
+        var firstCatalog = new AuthoringCapabilityCatalogSnapshot(
             session.WorkflowId,
             new ResolutionToken("catalog-token"),
-            [firstRoute])).Succeeded);
-        AuthoringSlotInspectionStartResult started = session.BeginSlotFileInspection(
-            "dp-input",
-            @"C:\firmware\dp.bin");
-        Assert.True(session.TryAcceptSlotFileInspection(
-            started.Lease!,
-            new GeneralSelectedFileInspection(
-                "dp-input",
-                started.Snapshot!.AuthoringRevision,
-                @"C:\firmware\dp.bin",
-                FileStamp.FromBytes([1, 2, 3, 4]))).Succeeded);
+            [firstRoute]);
+        Assert.True(session.Activate(firstCatalog).Succeeded);
+        AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["dp-input"] = @"C:\firmware\dp.bin" });
+        Assert.True(session.TryCompleteSlotFileInspectionBatch(
+            firstCatalog,
+            started.Leases,
+            new Dictionary<string, AuthoringInputSlotStatus>(StringComparer.Ordinal)
+            {
+                ["dp-input"] = Status(
+                    firstCatalog,
+                    started.Snapshot!.AuthoringRevision,
+                    "dp-input",
+                    @"C:\firmware\dp.bin",
+                    AuthoringSlotLifecycle.Verified,
+                    1),
+            }).Succeeded);
         AuthoringRevision acceptedRevision = session.CurrentSnapshot!.AuthoringRevision;
 
         var secondRoute = new AuthoringCapabilityRoute(
@@ -382,23 +394,15 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     public void ExplicitRebindPreservesDraftAndAcceptsOnlyCurrentContentStamp()
     {
         var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
-        Activate(session);
+        AuthoringCapabilityCatalogSnapshot catalog = Activate(session);
         GeneralMergeDraftState draft = Draft(length: 4);
         Assert.True(session.SetDraft(draft).Succeeded);
 
-        AuthoringSlotInspectionStartResult firstStart =
-            session.BeginSlotFileInspection("mapping-1", @"C:\firmware\source.bin");
-        Assert.True(firstStart.Succeeded);
+        GeneralMergePreparationClaim firstClaim = session.BeginGeneralMergePreparation();
         var firstStamp = FileStamp.FromBytes([1, 2, 3, 4]);
-        Assert.True(session.TryAcceptSlotFileInspection(
-            firstStart.Lease!,
-            new GeneralSelectedFileInspection(
-                "mapping-1",
-                firstStart.Snapshot!.AuthoringRevision,
-                @"C:\firmware\source.bin",
-                firstStamp,
-                "source.bin",
-                DateTimeOffset.UnixEpoch)).Succeeded);
+        Assert.True(session.TryAcceptGeneralMerge(
+            firstClaim, catalog, draft,
+            Inspections(firstClaim.Revision, @"C:\firmware\source.bin", firstStamp)).Succeeded);
         AuthoringPublicationLease previewLease =
             session.CapturePublicationLease(AuthoringDerivedResultKind.Preview);
         Assert.True(session.TryPublish(
@@ -426,28 +430,19 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             Assert.Single(reload.Snapshot.Slots).Lifecycle);
         Assert.Null(Assert.Single(reload.Snapshot.Slots).FileStamp);
 
-        AuthoringSessionTransitionResult stale =
-            session.TryAcceptSlotFileInspection(
-                firstStart.Lease!,
-                new GeneralSelectedFileInspection(
-                    "mapping-1",
-                    firstStart.Snapshot.AuthoringRevision,
-                    @"C:\firmware\source.bin",
-                    firstStamp));
+        GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
+        AuthoringSessionTransitionResult stale = session.TryAcceptGeneralMerge(
+            firstClaim, catalog, draft,
+            Inspections(firstClaim.Revision, @"C:\firmware\source.bin", firstStamp));
         Assert.False(stale.Succeeded);
         Assert.Equal(
-            AuthoringSessionIssueCodes.StaleInspection,
+            AuthoringSessionIssueCodes.StalePublication,
             stale.Issue!.Code);
 
         var mutatedStamp = FileStamp.FromBytes([1, 2, 9, 4]);
-        AuthoringSessionTransitionResult accepted =
-            session.TryAcceptSlotFileInspection(
-                reload.Lease!,
-                new GeneralSelectedFileInspection(
-                    "mapping-1",
-                    reload.Snapshot.AuthoringRevision,
-                    @"C:\firmware\replacement.bin",
-                    mutatedStamp));
+        AuthoringSessionTransitionResult accepted = session.TryAcceptGeneralMerge(
+            claim, catalog, Assert.IsType<GeneralMergeDraftState>(reload.Snapshot.DraftState),
+            Inspections(claim.Revision, @"C:\firmware\replacement.bin", mutatedStamp));
 
         Assert.True(accepted.Succeeded);
         Assert.Equal(mutatedStamp, Assert.Single(accepted.Snapshot!.Slots).FileStamp);
@@ -464,27 +459,22 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     public void InspectionRejectsGeneralDraftDefinitionMismatch()
     {
         var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
-        Activate(session);
-        Assert.True(session.SetDraft(
-            Draft(length: 4, mappingId: "different-mapping")).Succeeded);
-        AuthoringSlotInspectionStartResult start =
-            session.BeginSlotFileInspection(
-                "mapping-1",
-                @"C:\firmware\source.bin");
+        AuthoringCapabilityCatalogSnapshot catalog = Activate(session);
+        GeneralMergeDraftState draft = Draft(length: 4, mappingId: "different-mapping");
+        Assert.True(session.SetDraft(draft).Succeeded);
+        ActiveSessionSnapshot before = session.CurrentSnapshot!;
+        GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
 
-        AuthoringSessionTransitionResult result =
-            session.TryAcceptSlotFileInspection(
-                start.Lease!,
-                new GeneralSelectedFileInspection(
-                    "mapping-1",
-                    start.Snapshot!.AuthoringRevision,
-                    @"C:\firmware\source.bin",
-                    FileStamp.FromBytes([1, 2, 3, 4])));
+        AuthoringSessionTransitionResult result = session.TryAcceptGeneralMerge(
+            claim, catalog, draft,
+            Inspections(claim.Revision, @"C:\firmware\source.bin", FileStamp.FromBytes([1, 2, 3, 4]),
+                "different-mapping"));
 
         Assert.False(result.Succeeded);
         Assert.Equal(
             AuthoringSessionIssueCodes.StaleInspection,
             result.Issue!.Code);
+        Assert.Same(before, session.CurrentSnapshot);
         GeneralMappingDraftRow unchanged = Assert.Single(
             Assert.IsType<GeneralMergeDraftState>(
                 session.CurrentSnapshot!.DraftState).Mappings.Rows);
@@ -492,27 +482,59 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         Assert.Null(unchanged.Source.AcceptedFileStamp);
     }
 
+    /// <summary>One refused row leaves the live session and its leases exactly as they were.</summary>
+    [Fact]
+    public void AcceptanceWithOneRefusedRowLeavesSessionUnchanged()
+    {
+        var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
+        AuthoringCapabilityCatalogSnapshot catalog = Activate(session, "mapping-1", "mapping-2");
+        var draft = new GeneralMergeDraftState(
+            new GeneralMergeOutputInitializer(0x200, 0),
+            new GeneralMappingDraftState(
+            [
+                Draft(length: 4).Mappings.Rows[0],
+                Draft(length: 4, mappingId: "mapping-2").Mappings.Rows[0],
+            ]));
+        Assert.True(session.SetDraft(draft).Succeeded);
+        ActiveSessionSnapshot before = session.CurrentSnapshot!;
+        AuthoringPublicationLease lease = session.CapturePublicationLease(AuthoringDerivedResultKind.Preview);
+        GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
+
+        AuthoringSessionTransitionResult result = session.TryAcceptGeneralMerge(
+            claim, catalog, draft,
+            Inspections(claim.Revision, @"C:\firmware\source.bin", FileStamp.FromBytes([1, 2, 3, 4])));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(AuthoringSessionIssueCodes.StaleInspection, result.Issue!.Code);
+        Assert.Equal("mapping-2", result.Issue.Subject);
+        Assert.Same(before, session.CurrentSnapshot);
+        Assert.True(session.IsPublicationCurrent(lease));
+    }
+
     /// <summary>Non-General typed drafts retain their existing slot-only lifecycle.</summary>
     [Fact]
     public void InspectionPreservesOtherTypedDraftContracts()
     {
         AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
-        Activate(session);
+        AuthoringCapabilityCatalogSnapshot catalog = Activate(session);
         var draft = new TestDraftState("draft");
         Assert.True(session.SetDraft(draft).Succeeded);
-        AuthoringSlotInspectionStartResult start =
-            session.BeginSlotFileInspection(
-                "mapping-1",
-                @"C:\firmware\source.bin");
+        AuthoringSlotInspectionBatchStartResult start = session.BeginSlotFileInspections(
+            new Dictionary<string, string>(StringComparer.Ordinal) { ["mapping-1"] = @"C:\firmware\source.bin" });
 
-        AuthoringSessionTransitionResult result =
-            session.TryAcceptSlotFileInspection(
-                start.Lease!,
-                new GeneralSelectedFileInspection(
-                    "mapping-1",
+        AuthoringSessionTransitionResult result = session.TryCompleteSlotFileInspectionBatch(
+            catalog,
+            start.Leases,
+            new Dictionary<string, AuthoringInputSlotStatus>(StringComparer.Ordinal)
+            {
+                ["mapping-1"] = Status(
+                    catalog,
                     start.Snapshot!.AuthoringRevision,
+                    "mapping-1",
                     @"C:\firmware\source.bin",
-                    FileStamp.FromBytes([1, 2, 3, 4])));
+                    AuthoringSlotLifecycle.Verified,
+                    1),
+            });
 
         Assert.True(result.Succeeded);
         Assert.Same(draft, result.Snapshot!.DraftState);
@@ -661,7 +683,19 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             [route]);
     }
 
-    private static void Activate(
+    private static Dictionary<string, GeneralSelectedFileInspection> Inspections(
+        AuthoringRevision revision,
+        string selectedPath,
+        FileStamp fileStamp,
+        string mappingId = "mapping-1")
+    {
+        return new Dictionary<string, GeneralSelectedFileInspection>(StringComparer.Ordinal)
+        {
+            [mappingId] = new GeneralSelectedFileInspection(mappingId, revision, selectedPath, fileStamp),
+        };
+    }
+
+    private static AuthoringCapabilityCatalogSnapshot Activate(
         AuthoringSessionState session,
         params string[] slotDefinitionIds)
     {
@@ -679,12 +713,13 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
             definitions.Select(static definitionId =>
                 new AuthoringSlotDefinitionReference(definitionId)),
             new string('1', 64));
-        AuthoringSessionTransitionResult result = session.Activate(
-            new AuthoringCapabilityCatalogSnapshot(
-                session.WorkflowId,
-                new ResolutionToken("general-token"),
-                [route]));
+        var catalog = new AuthoringCapabilityCatalogSnapshot(
+            session.WorkflowId,
+            new ResolutionToken("general-token"),
+            [route]);
+        AuthoringSessionTransitionResult result = session.Activate(catalog);
         Assert.True(result.Succeeded, result.Issue?.Message);
+        return catalog;
     }
 
     private static GeneralMergeDraftState Draft(
