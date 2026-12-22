@@ -381,6 +381,13 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <!-- The rows have no side padding, so the focus ring sits 8 px outside them instead of on the text. -->
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Margin="-8,0" AdornerLayer.IsClipEnabled="False" BorderThickness="2"
+                BorderBrush="{DynamicResource NfcAccentBrush}" CornerRadius="{DynamicResource NfcCompactCornerRadius}" />
+      </FocusAdornerTemplate>
+    </Setter>
   </Style>
   <Style Selector="TextBlock.settingsGroupLabel">
     <Setter Property="Margin" Value="14,0,0,4" />
