@@ -22,6 +22,8 @@ internal static class AuthoringIssueText
         {
             [_, _] when issue.Code == "STANDARD_LDC_DP_TOO_SHORT" =>
                 ShellTextResources.For(language).Get("StandardLdcDpTooShort"),
+            [{ } fill] when issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled =>
+                ShellTextResources.For(language).FormatInvariant("MergeFillByteDisabled", fill),
             [{ } reason] => CommonFwVersionText.Find(language, reason),
             [{ } reason, { } bank] => CommonFwVersionText.Find(language, reason) is { } sentence
                 ? $"{bank}: {sentence}"

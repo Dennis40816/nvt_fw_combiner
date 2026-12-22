@@ -85,6 +85,9 @@ public sealed class CanonicalAbAuthoringDefinition
     /// <summary>Profile-declared naming for the Normal run's mandatory TP-only artifact.</summary>
     public CompiledOutputNamingRequirement? TpFirmwareNaming { get; }
 
+    /// <summary>False when the IC turns the Event Buffer Format feature off; AB Merge then selects no format map.</summary>
+    public bool EventBufferFormatEnabled { get; init; } = true;
+
     internal bool Matches(ResolvedCapabilityRoute route)
     {
         CanonicalCapabilityCompilationContract contract = route.CompilationContract;
