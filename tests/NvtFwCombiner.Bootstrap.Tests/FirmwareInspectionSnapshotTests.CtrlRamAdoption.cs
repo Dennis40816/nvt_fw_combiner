@@ -444,6 +444,38 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted, Assert.Single(refused.Issues).Code);
     }
 
+    /// <summary>Readiness reads the accepted session: it compiles nothing and refuses another IC, Number, file set or publication.</summary>
+    [Fact]
+    public async Task CtrlRamReadinessReadsTheAcceptedSessionWithoutCompiling()
+    {
+        var host = new IsolatedBootstrapTestHost();
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+        var adapter = new CountingCtrlRamAuthoringAdapter(new BuiltInCtrlRamAuthoringAdapter(CompositionHostServices.CreateBuiltInFirmwareSource(), host.Canonical.Catalog, host.Canonical.Projection));
+        var owner = new CtrlRamAuthoringExperience(adapter, host.Services.ExternalEnvironment,
+            new FirmwareArtifactClassificationResolver(host.Canonical.Catalog, host.Services.Compiler));
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
+        CtrlRamAuthoringSessionPreparation prepared = owner.PrepareSession(new(ExperienceIds.CtrlRamReplace), "NT51929", "single", paths, bytes);
+        Assert.True(prepared.Succeeded);
+        (int Resolve, int IsAccepted) callsAfterPrepare = adapter.Counts;
+        ValueTask<CapabilityActionReadinessSnapshot?> Readiness(string icId, string number, Dictionary<string, string> selected)
+        {
+            return owner.GetActionReadinessAsync(icId, number, selected, prepared.AcceptedSession!, TestContext.Current.CancellationToken);
+        }
+        Dictionary<string, string> With(string slotId, string path)
+        {
+            return new(paths, StringComparer.Ordinal) { [slotId] = path };
+        }
+
+        Assert.NotNull(await Readiness("NT51929", "single", paths));
+        Assert.Null(await Readiness("NT51929", "2", paths));
+        Assert.Null(await Readiness("NT51950", "single", paths));
+        Assert.Null(await Readiness("NT51929", "single", With("replace-ctrlram-nf", paths[CompositionSlotIds.ReplaceBase])));
+        Assert.Null(await Readiness("NT51929", "single", With("replace-ctrlram-other", paths["replace-ctrlram-nf"])));
+        Assert.Equal(callsAfterPrepare, adapter.Counts);
+        Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
+        Assert.Null(await Readiness("NT51929", "single", paths));
+    }
+
     private sealed class CountingCtrlRamAuthoringAdapter(ICtrlRamAuthoringAdapter inner)
         : ICtrlRamAuthoringAdapter
     {

@@ -23,21 +23,10 @@ internal sealed partial class CtrlRamAuthoringExperience
         {
             return null;
         }
-        IReadOnlyDictionary<string, byte[]> acceptedInputBytes =
-            GetAcceptedInputBytes(acceptedSession);
         if (!StringComparer.Ordinal.Equals(
                 acceptedSession.WorkflowId,
                 ExperienceIds.CtrlRamReplace) ||
-            !_adapter.IsAcceptedCapability(
-                icId,
-                number,
-                slotPaths,
-                acceptedSession.DraftState as CtrlRamAuthoringDraftState,
-                acceptedInputBytes,
-                capability,
-                out IReadOnlyDictionary<string, string> expectedPaths,
-                out _) ||
-            !HasExpectedPaths(acceptedSession, expectedPaths))
+            !IsAcceptedSelection(acceptedSession, capability, icId, number, slotPaths))
         {
             return null;
         }
@@ -227,6 +216,44 @@ internal sealed partial class CtrlRamAuthoringExperience
                 : inspection.Banks.Where(static bank => bank.TpSvn is not null)
                     .Select(static bank => new AuthoringTpSvnObservation(bank.BankId, bank.TpSvn!)))
             : throw new ArgumentException("TP SVN classification must match the exact Reference inspection capture and publication.", nameof(inspection));
+    }
+
+    /// <summary>
+    /// Whether the request still names the IC, Number and files that the accepted session was compiled from, on the
+    /// current catalog publication. The session owns the accepted bytes and draft, so nothing is compiled again.
+    /// </summary>
+    private bool IsAcceptedSelection(
+        ActiveSessionSnapshot session,
+        ResolvedCapability capability,
+        string icId,
+        string number,
+        IReadOnlyDictionary<string, string> slotPaths)
+    {
+        var requested = IcNumberSelection.FromToken(number);
+        if (!capability.ExecutionAdmitted ||
+            !_artifactClassification.IsCurrent(capability.ResolutionToken) ||
+            !StringComparer.Ordinal.Equals(capability.Identity.IcId, IcIdentifier.Normalize(icId)) ||
+            capability.CtrlRamExecutionPlan?.IcNumberSelection is not { } accepted ||
+            accepted.Mode != requested.Mode ||
+            !accepted.Parts.SequenceEqual(requested.Parts, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach ((string slotId, string path) in slotPaths.Where(static pair => !string.IsNullOrWhiteSpace(pair.Value)))
+        {
+            if (StringComparer.Ordinal.Equals(slotId, CompositionSlotIds.ReplaceBase))
+            {
+                expected.Add(CompositionAddressSpaceIds.ReferenceBase, Path.GetFullPath(path));
+            }
+            else if (slotId.StartsWith(CompositionAddressSpaceIds.DynamicCtrlRamReplacementPrefix, StringComparison.Ordinal))
+            {
+                expected.Add(slotId, path);
+            }
+        }
+
+        return HasExpectedPaths(session, expected);
     }
 
     private static bool HasExpectedPaths(
