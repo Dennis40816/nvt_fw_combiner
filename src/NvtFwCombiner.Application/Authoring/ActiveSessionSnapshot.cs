@@ -93,6 +93,9 @@ public sealed class ActiveSessionSnapshot
     /// <summary>Exact compiled-composition identity for the active slot definitions.</summary>
     public string? CompilationFingerprint { get; }
 
+    internal CapabilityPublicationIdentity PublicationIdentity =>
+        new(SelectedRouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+
     /// <summary>The one exact immutable capability owned by this compiled session.</summary>
     public ResolvedCapability? ExactCapability { get; }
 
