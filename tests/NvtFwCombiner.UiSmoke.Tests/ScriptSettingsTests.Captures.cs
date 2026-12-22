@@ -55,7 +55,7 @@ public sealed partial class ScriptSettingsTests
         Assert.DoesNotContain(page.GetVisualDescendants().OfType<Border>(),
             control => control.IsEffectivelyVisible && control.Classes.Contains("statusNotice"));
         Assert.False(vm.HasNotice);
-        var hint = page.FindControl<Avalonia.Controls.Shapes.Path>("ScriptExplanationHint")!;
+        Avalonia.Controls.Shapes.Path hint = page.FindControl<Avalonia.Controls.Shapes.Path>("ScriptExplanationHint")!;
         Assert.Equal(chinese ? "在 Customized Merge 映射完成後依此順序執行，每次 Build 都須同意。" : "Run in this order after Customized Merge mappings. Each Build requires consent.", ToolTip.GetTip(hint));
         Assert.Empty(catalog.Saves);
 
