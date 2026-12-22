@@ -315,11 +315,8 @@ public sealed partial class LegacyCombinerPostbuildProcessorTests
 
         internal string CreateToolExecutable()
         {
-            string toolDirectory = Path.Combine(ToolRoot, ToolId, ToolVersion);
-            _ = Directory.CreateDirectory(toolDirectory);
-            string executablePath = Path.Combine(toolDirectory, ExecutableName);
-            File.WriteAllBytes(executablePath, [0x4D, 0x5A, 0x13, 0x00]);
-            return ExternalToolTestSupport.Sha256(executablePath);
+            return ExternalToolTestSupport.Sha256(_workspace.Write(
+                Path.Combine("tools", ToolId, ToolVersion, ExecutableName), [0x4D, 0x5A, 0x13, 0x00]));
         }
 
         internal StagedExternalProcessorHost CreateProcessor(

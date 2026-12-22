@@ -190,8 +190,8 @@ public sealed class ReportRawCopyTests
                 Assert.False(escaped);
                 Assert.True(shell.Reports.IsReportModalOpen);
                 Assert.True(shell.Reports.HasReportToast);
-                Assert.Equal("Copy failed", shell.Reports.ShellToastTitle);
-                Assert.Equal("Try again, or use Save report.", shell.Reports.ReportToastText);
+                Assert.Equal(shell.Text.Get("ReportCopyFailedTitle"), shell.Reports.ShellToastTitle);
+                Assert.Equal(shell.Text.Get("ReportCopyFailedDetail"), shell.Reports.ReportToastText);
             }
             finally
             {

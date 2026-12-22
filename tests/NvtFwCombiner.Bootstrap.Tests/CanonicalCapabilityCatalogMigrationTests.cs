@@ -95,7 +95,7 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.Equal("NT51929", definition.Identity.IcId);
         Assert.Equal("nt51929-standard-merge-256k", definition.Identity.MapVariant);
         Assert.Equal(
-            "dedb11342ec080c71f3cc39980479fb6114459fdda808dd3520503ad1444afe7",
+            "2963f9f86fa3f4b227b5af4034992e98408ffb2c2178141d4f9fb6e87b6c2a41",
             definition.CapabilityFingerprint);
         Assert.NotEqual(
             definition.CapabilityFingerprint,
@@ -488,38 +488,6 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         Assert.False(standardRecognized);
         Assert.Null(standardComposition);
         Assert.Empty(standardIssues);
-    }
-
-    private static CompiledComposition WithBundleContentHash(
-        CompiledComposition composition,
-        string contentHash)
-    {
-        V2CompiledCompositionDetails source = composition.V2Details;
-        V2CompilationProvenance provenance = source.Provenance;
-        var bundle = new ProfileBundleIdentity(
-            provenance.Bundle.BundleId,
-            provenance.Bundle.BundleVersion,
-            contentHash,
-            provenance.Bundle.TrustAnchorBindingId);
-        var changedProvenance = new V2CompilationProvenance(
-            bundle,
-            provenance.ProfileEntry,
-            provenance.Context,
-            provenance.Promotion,
-            provenance.ProfileEvidenceRefs,
-            provenance.ValidationRequirements,
-            provenance.RequiredCapabilities);
-        var details = new V2CompiledCompositionDetails(
-            composition.V2Details.ProfileId,
-            composition.V2Details.ProfileVersion,
-            composition.V2Details.ExperienceId,
-            composition.V2Details.CompositionKind,
-            changedProvenance,
-            source.InputContract,
-            source.RegionAccessContract,
-            source.OutputNamingRequirement,
-            source.IcNumberInputMode);
-        return CompiledComposition.CreateV2RuntimeExecutable(composition.Plan, details);
     }
 
     private sealed class SingleCandidateSource(

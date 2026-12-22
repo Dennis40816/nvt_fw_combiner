@@ -62,20 +62,6 @@ public sealed class FileContentSnapshotInspector
         }
     }
 
-    /// <summary>
-    /// Hashes exactly the admitted length and probes at most one trailing byte,
-    /// so concurrent growth cannot turn inspection into an unbounded read.
-    /// </summary>
-    internal static async ValueTask<byte[]> HashExactLengthAsync(
-        Stream stream,
-        long observedLength,
-        CancellationToken cancellationToken)
-    {
-        (_, byte[] sha256) = await ReadAndHashExactLengthAsync(
-            stream, observedLength, SelectedFileContentInspectionMode.IdentityOnly, cancellationToken).ConfigureAwait(false);
-        return sha256;
-    }
-
     internal static async ValueTask<(byte[]? AcceptedBytes, byte[] Sha256)>
         ReadAndHashExactLengthAsync(
             Stream stream,

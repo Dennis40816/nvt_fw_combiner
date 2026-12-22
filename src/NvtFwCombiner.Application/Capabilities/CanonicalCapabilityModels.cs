@@ -360,11 +360,10 @@ public sealed partial record CanonicalCapabilityCatalogSnapshot
         FullImageMetadataPlans = Array.AsReadOnly([.. candidate.FullImageMetadataPlans
             .Select(plan => plan.Resolve(resolutionToken))]);
 
-        var byRouteId = new Dictionary<string, ResolvedCapability>(StringComparer.Ordinal);
-        foreach (CanonicalCapabilityDefinition definition in candidate.Definitions)
-        {
-            byRouteId.Add(definition.Identity.RouteId, new ResolvedCapability(definition, resolutionToken));
-        }
+        Dictionary<string, ResolvedCapability> byRouteId = candidate.Definitions.ToDictionary(
+            static definition => definition.Identity.RouteId,
+            definition => new ResolvedCapability(definition, resolutionToken),
+            StringComparer.Ordinal);
 
         _byRouteId = new ReadOnlyDictionary<string, ResolvedCapability>(byRouteId);
         Capabilities = Array.AsReadOnly(

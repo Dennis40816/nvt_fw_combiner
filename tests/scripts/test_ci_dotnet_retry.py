@@ -262,6 +262,102 @@ class CiFailureDetailsTests(unittest.TestCase):
             self.assertIn("Second Probe.Tests.Case", console.getvalue())
             self.assertNotIn("duplicate", console.getvalue())
 
+    def test_scrub_on_a_first_run_drops_output_and_keeps_names_and_outcomes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            trx, log = root / "test-results.trx", root / "attempt.log"
+            coverage = root / "coverage.json"
+            self.write_trx(trx, {"Probe.Tests.Case(value: 1)": ("SECRET message", "SECRET frame")})
+            log.write_text("SECRET console", encoding="utf-8")
+            coverage.write_text("{}", encoding="utf-8")
+            outcomes = MODULE.parse_trx_test_outcomes(trx, preserve_case_identity=True)
+
+            published = MODULE.scrub_ci_test_output(
+                [trx, log, coverage], keep_messages=False
+            )
+
+            self.assertEqual([trx, log, coverage], published)
+            self.assertEqual(
+                outcomes, MODULE.parse_trx_test_outcomes(trx, preserve_case_identity=True)
+            )
+            for leaked in ("SECRET", "DO NOT REPORT", "<Output"):
+                self.assertNotIn(leaked, trx.read_text(encoding="utf-8"))
+            self.assertEqual("Test output scrubbed.\n", log.read_text(encoding="utf-8"))
+            self.assertEqual("{}", coverage.read_text(encoding="utf-8"))
+
+    def test_scrub_on_a_rerun_keeps_messages_without_bytes(self):
+        dumps = (
+            "Expected: [0, 1, 254, \u00b7\u00b7\u00b7] Actual: [0x1A, 0x2B]",
+            "raw 0A 1B 2C 3D 4E 5F 60 71",
+            "raw 0A-1B-2C-3D-4E-5F-60-71",
+            "raw 0x0A, 0x1B, 0x2C, 0x3D",
+            "hex " + "AB" * 24,
+        )
+        digests = ("c" * 64, "d" * 40)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            trx, log = root / "test-results.trx", root / "attempt.log"
+            message = "\n".join((*dumps, *digests, "offset 4096"))
+            self.write_trx(trx, {"Probe.Tests.Case": (message, "frame at Probe")})
+            tree = MODULE.ET.parse(trx)
+            namespace = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
+            output = tree.find(".//{*}UnitTestResult/{*}Output")
+            MODULE.ET.SubElement(output, namespace + "StdOut").text = "SECRET stdout"
+            info = MODULE.ET.SubElement(tree.find("{*}ResultSummary"), namespace + "RunInfos")
+            MODULE.ET.SubElement(info, namespace + "Text").text = "SECRET run text"
+            tree.write(trx, encoding="utf-8")
+            log.write_text("SECRET console", encoding="utf-8")
+
+            MODULE.scrub_ci_test_output([trx, log], keep_messages=True)
+
+            text = trx.read_text(encoding="utf-8")
+            for leaked in (
+                "254", "0x1A", "0A 1B", "0A-1B", "0x2C", "ABAB", *digests,
+                "SECRET", "RunInfos",
+            ):
+                self.assertNotIn(leaked, text)
+            for kept in ("[bytes removed]", "offset 4096", "frame at Probe"):
+                self.assertIn(kept, text)
+            self.assertEqual("Test output scrubbed.\n", log.read_text(encoding="utf-8"))
+
+    def test_scrub_does_not_publish_an_unreadable_trx(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            invalid, unknown = root / "invalid.trx", root / "unknown-encoding.trx"
+            invalid.write_text("<broken SECRET", encoding="utf-8")
+            unknown.write_text(
+                '<?xml version="1.0" encoding="not-a-real-encoding"?><TestRun/>',
+                encoding="utf-8",
+            )
+            for keep_messages in (False, True):
+                self.assertEqual(
+                    [],
+                    MODULE.scrub_ci_test_output(
+                        [invalid, unknown], keep_messages=keep_messages
+                    ),
+                )
+
+    def test_failure_kinds_name_the_type_and_never_the_message(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "test-results.trx"
+            self.write_trx(
+                path,
+                {
+                    "Probe.Tests.Thrown(value: 1)": (
+                        "System.InvalidOperationException : SECRET", "frame"
+                    ),
+                    "Probe.Tests.Asserted": ("Assert.Equal() Failure: SECRET", "frame"),
+                    "Probe.Tests.Plain": ("SECRET custom message", "frame"),
+                },
+            )
+            self.assertEqual(
+                {
+                    "Probe.Tests.Thrown": ["System.InvalidOperationException"],
+                    "Probe.Tests.Asserted": ["Assert.Equal"],
+                },
+                MODULE.collect_ci_failure_kinds([path]),
+            )
+
     def test_flaky_warning_keeps_existing_workflow_escaping(self):
         console = io.StringIO()
         with (
@@ -294,7 +390,7 @@ class CiDotnetRetryTests(unittest.TestCase):
             self.addCleanup(skips.stop)
 
     @contextmanager
-    def shard(self, scenario, *, bug_text="Probe.Tests.Case1"):
+    def shard(self, scenario, *, bug_text="Probe.Tests.Case1", run_attempt=1):
         fixture = fixtures.VerifyOrchestrationTests()
         partitioned = scenario.startswith("partition")
         ui_partition = scenario.startswith("partition-ui")
@@ -556,6 +652,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                         raise subprocess.CalledProcessError(1, command)
 
             env = fixture.ci_finalizer_environment("a" * 40)
+            env["GITHUB_RUN_ATTEMPT"] = str(run_attempt)
             env["GITHUB_STEP_SUMMARY"] = str(root / "summary.md")
             stack.enter_context(patch.dict(os.environ, env))
             for name, value in {
@@ -673,7 +770,7 @@ class CiDotnetRetryTests(unittest.TestCase):
             self.assertFalse(manifest["success"])
 
     def test_failed_tests_only_retry_once_and_preserve_both_attempts(self):
-        with self.shard("recover") as (
+        with self.shard("recover", run_attempt=2) as (
             root,
             project,
             commands,
@@ -718,8 +815,33 @@ class CiDotnetRetryTests(unittest.TestCase):
                 self.assertIn("at Probe.Tests.Run()", output)
                 self.assertNotIn("DO NOT REPORT PASSED", output)
 
+    def test_first_run_publishes_and_prints_no_failure_text(self):
+        with self.shard("twice", run_attempt=1) as (root, project, _, _, _, error):
+            self.assertIsNotNone(error)
+            results = root / f"upload/shards/core/results/{project.name}"
+            for attempt in ("attempt-1", "attempt-2"):
+                self.assertEqual(
+                    "Test output scrubbed.\n",
+                    (results / attempt / "attempt.log").read_text(encoding="utf-8"),
+                )
+            published = [
+                path.read_bytes().decode("utf-8", errors="replace")
+                for path in (root / "upload").rglob("*") if path.is_file()
+            ]
+            printed = [
+                (root / "job.log").read_text(encoding="utf-8"),
+                (root / "summary.md").read_text(encoding="utf-8"),
+            ]
+            for output in printed:
+                self.assertIn("Probe.Tests.Case1", output)
+                self.assertIn(MODULE.CI_RERUN_HINT, output)
+            for output in (*published, *printed):
+                self.assertNotIn("failure for", output)
+                self.assertNotIn("Probe.Tests.Run()", output)
+                self.assertNotIn("DO NOT REPORT", output)
+
     def test_second_failure_fails_without_a_third_attempt(self):
-        with self.shard("twice") as (root, _, _, attempts, manifest, error):
+        with self.shard("twice", run_attempt=2) as (root, _, _, attempts, manifest, error):
             self.assertIsNotNone(error)
             self.assertEqual(2, len(attempts))
             self.assertFalse(manifest["success"])
@@ -1155,14 +1277,14 @@ class CiDotnetRetryTests(unittest.TestCase):
         )
 
     def test_aggregate_recomputes_and_reports_flaky_list(self):
-        with self.shard("recover") as (root, project, _, _, manifest, error):
+        with self.shard("recover", run_attempt=2) as (root, project, _, _, manifest, error):
             self.assertIsNone(error)
             fixture = fixtures.VerifyOrchestrationTests()
             downloads = root / "downloads"
             fixture.stage_complete_ci_dotnet_evidence(
                 downloads, "a" * 40, owners=("build",)
             )
-            artifact = fixture.ci_artifact_root(downloads, "core")
+            artifact = fixture.ci_artifact_root(downloads, "core", 2)
             shutil.copytree(root / "upload", artifact)
             console = io.StringIO()
             summary_path = root / "aggregate-summary.md"
@@ -1212,14 +1334,14 @@ class CiDotnetRetryTests(unittest.TestCase):
             coverage.assert_not_called()
 
     def test_failed_aggregate_still_shows_producer_flaky_declarations(self):
-        with self.shard("recover") as (root, _, _, _, _, _):
+        with self.shard("recover", run_attempt=2) as (root, _, _, _, _, _):
             fixture = fixtures.VerifyOrchestrationTests()
             downloads = root / "downloads"
             fixture.stage_complete_ci_dotnet_evidence(
                 downloads, "a" * 40, owners=("build",)
             )
             shutil.copytree(
-                root / "upload", fixture.ci_artifact_root(downloads, "core")
+                root / "upload", fixture.ci_artifact_root(downloads, "core", 2)
             )
             console = io.StringIO()
             with (
@@ -1237,7 +1359,7 @@ class CiDotnetRetryTests(unittest.TestCase):
     def test_failed_aggregate_prints_both_attempts_without_changing_producer_failure(
         self,
     ):
-        with self.shard("twice") as (root, _, _, _, _, error):
+        with self.shard("twice", run_attempt=2) as (root, _, _, _, _, error):
             self.assertIsNotNone(error)
             fixture = fixtures.VerifyOrchestrationTests()
             downloads = root / "downloads"
@@ -1245,7 +1367,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                 downloads, "a" * 40, owners=("build",)
             )
             shutil.copytree(
-                root / "upload", fixture.ci_artifact_root(downloads, "core")
+                root / "upload", fixture.ci_artifact_root(downloads, "core", 2)
             )
             console = io.StringIO()
             summary = root / "aggregate-summary.md"

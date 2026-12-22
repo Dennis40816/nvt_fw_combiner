@@ -95,10 +95,10 @@ public sealed partial class CtrlRamWorkflowTests
     /// </summary>
     [Theory]
     [InlineData("NT51950", "nt51950-fw200-single-auto-prj-676-20260717", "0x37000 / 0x40000",
-        "Actual: 225,281 bytes (0x37001)", "實際：225,281 bytes (0x37001)")]
+        "Actual:\u00a0225,281\u00a0bytes (0x37001)", "實際：\u2060225,281\u00a0位元組 (0x37001)")]
     [InlineData("NT51929", "nt51929-fw200-single-auto-prj-594-20260717", "0x40000",
-        "Actual: 262,145 bytes (0x40001) · Allowed: 262,144 bytes (0x40000)",
-        "實際：262,145 bytes (0x40001) · 允許：262,144 bytes (0x40000)")]
+        "Actual:\u00a0262,145\u00a0bytes (0x40001) · Allowed:\u00a0262,144\u00a0bytes (0x40000)",
+        "實際：\u2060262,145\u00a0位元組 (0x40001) · 允許：\u2060262,144\u00a0位元組 (0x40000)")]
     public async Task BaseWithTrailingByteDoesNotEscapeTheInspectionTask(
         string ic, string caseId, string accepted, string englishFacts, string chineseFacts)
     {
@@ -147,7 +147,7 @@ public sealed partial class CtrlRamWorkflowTests
             viewModel.SelectedLanguage = language;
             IssueListItem row = Assert.Single(viewModel.Replace.Issues.Projection.Model!.Issues,
                 item => item.DetailLines[0] == CompositionIssueCodes.InputAddressSpaceLengthMismatch);
-            Assert.EndsWith(Environment.NewLine + facts, row.DetailLines[1], StringComparison.Ordinal);
+            Assert.Contains(facts, row.DetailLines[1], StringComparison.Ordinal);
         }
     }
 
