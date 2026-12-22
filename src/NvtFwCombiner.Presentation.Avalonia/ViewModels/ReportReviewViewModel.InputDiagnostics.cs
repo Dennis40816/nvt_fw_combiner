@@ -5,22 +5,6 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    private static Dictionary<int, InputDiagnosticEvidence?> IndexInputDiagnostics(
-        IReadOnlyList<InputDiagnosticSummary>? entries, int issueCount)
-    {
-        var indexed = new Dictionary<int, InputDiagnosticEvidence?>();
-        foreach (InputDiagnosticSummary entry in entries ?? [])
-        {
-            if (entry.IssueIndex >= 0 && entry.IssueIndex < issueCount &&
-                !indexed.TryAdd(entry.IssueIndex, entry.Evidence))
-            {
-                // Ambiguous evidence is ignored, never guessed from code or message equality.
-                indexed[entry.IssueIndex] = null;
-            }
-        }
-        return indexed;
-    }
-
     private static Dictionary<int, InputDiagnosticEvidence?> ParseInputDiagnostics(
         JsonElement root, int issueCount, CancellationToken cancellationToken)
     {
