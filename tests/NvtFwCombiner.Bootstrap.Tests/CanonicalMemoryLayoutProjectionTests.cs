@@ -122,7 +122,7 @@ public sealed class CanonicalMemoryLayoutProjectionTests
             candidate.Identity.IcId == "NT51929" &&
             candidate.Identity.WorkflowId == workflowId);
         var authoringCatalog =
-            AuthoringCapabilityCatalogSnapshot.FromCanonical(snapshot, workflowId);
+            AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability);
         var session = new AuthoringSessionState(workflowId);
         AuthoringSessionTransitionResult activation = session.Activate(authoringCatalog);
         Assert.True(
