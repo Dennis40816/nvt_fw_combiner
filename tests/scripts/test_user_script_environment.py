@@ -51,10 +51,11 @@ class WhitelistedScriptExamples(examples.ScriptExamples):
         shutil.move(source, staged)
         command[script_index] = str(staged)
         environment = child_environment(self.folder, python)
-        # This caps a hung child only; no elapsed time is asserted.
+        # This caps a hung child only; no elapsed time is asserted. Windows PowerShell
+        # alone takes about 30 seconds to run the example on a hosted runner.
         with patch.dict(os.environ, {"NFC_TEST_SECRET_TOKEN": "synthetic-do-not-inherit"}):
             result = subprocess.run(command, cwd=self.folder, env=environment, capture_output=True,
-                                    text=True, encoding="utf-8", timeout=60, check=False,
+                                    text=True, encoding="utf-8", timeout=180, check=False,
                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         self.assertFalse((self.script_folder / "__pycache__").exists())
         return result

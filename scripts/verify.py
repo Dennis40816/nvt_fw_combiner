@@ -131,6 +131,23 @@ CI_RETRY_REQUIRED_SECONDS = 5 * 60 + 2 * 60
 CI_RETRY_MAX_FQNS = 20
 CI_FAILURE_MESSAGE_MAX_CHARS = 1500
 CI_FAILURE_STACK_MAX_LINES = 15
+# A failure message can quote the bytes an assertion compared. These shapes are
+# removed from every message a CI re-run publishes. Hashes are removed too: a hex
+# string does not say whether it is a digest or the bytes themselves.
+CI_BYTE_LIST_PATTERN = re.compile(
+    r"\[(?:\s*(?:···|\.\.\.|0x[0-9A-Fa-f]{1,2}|\d{1,3})\s*,)+"
+    r"\s*(?:···|\.\.\.|0x[0-9A-Fa-f]{1,2}|\d{1,3})\s*\]"
+)
+CI_BYTE_RUN_PATTERN = re.compile(
+    r"(?<![0-9A-Za-z])(?:[0-9A-Fa-f]{2}[ :-]){7,}[0-9A-Fa-f]{2}(?![0-9A-Za-z])"
+    r"|(?:0x[0-9A-Fa-f]{2}\s*,\s*){3,}0x[0-9A-Fa-f]{2}"
+)
+CI_HEX_STRING_PATTERN = re.compile(r"(?<![0-9A-Za-z])[0-9A-Fa-f]{32,}(?![0-9A-Za-z])")
+CI_BYTES_REMOVED = "[bytes removed]"
+CI_FAILURE_KIND_PATTERN = re.compile(
+    r"\s*(?:(Assert\.\w+)\(\) Failure|([A-Za-z_][\w.+`]*(?:Exception|Error))(?![\w.]))"
+)
+CI_RERUN_HINT = "Re-run this job to print the full failure messages."
 CI_HANG_SEQUENCE_MAX_BYTES = 1024 * 1024
 CI_DOTNET_ARTIFACT_ATTEMPT_SEPARATOR = "-attempt-"
 CI_FAILED_TEST_REPORT_LIMIT = 50
@@ -6057,6 +6074,82 @@ def ci_workflow_command_data(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
 
+def ci_prints_failure_messages() -> bool:
+    """A re-run of a workflow run prints failure messages; its first run does not."""
+
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "").strip()
+    return CI_RUN_NUMBER_PATTERN.fullmatch(attempt) is not None and int(attempt) > 1
+
+
+def remove_ci_byte_dumps(text: str) -> str:
+    """Remove byte lists and long hex runs that could quote firmware content."""
+
+    text = CI_BYTE_LIST_PATTERN.sub(CI_BYTES_REMOVED, text)
+    text = CI_BYTE_RUN_PATTERN.sub(CI_BYTES_REMOVED, text)
+    return CI_HEX_STRING_PATTERN.sub(CI_BYTES_REMOVED, text)
+
+
+def scrub_ci_test_output(
+    evidence_paths: Sequence[Path], *, keep_messages: bool
+) -> list[Path]:
+    """Clean raw test output from evidence before it is hashed and published.
+
+    The job log and artifacts are public. Console logs, captured output and
+    RunInfos are never published. A re-run keeps each result's ErrorInfo, without
+    byte dumps. Test names and outcomes always stay, so every evidence check
+    still applies. An unreadable TRX cannot be cleaned and is not published.
+    """
+
+    ET.register_namespace("", "http://microsoft.com/schemas/VisualStudio/TeamTest/2010")
+    published: list[Path] = []
+    for path in evidence_paths:
+        if path.name == "attempt.log":
+            path.write_text("Test output scrubbed.\n", encoding="utf-8")
+        elif path.suffix.casefold() == ".trx":
+            try:
+                document = ET.parse(path)
+            except (ET.ParseError, LookupError, ValueError):
+                continue
+            for element in document.iter():
+                for child in list(element):
+                    name = child.tag.rsplit("}", 1)[-1]
+                    if name == "RunInfos" or (name == "Output" and not keep_messages):
+                        element.remove(child)
+                    elif name == "Output":
+                        for captured in list(child):
+                            if captured.tag.rsplit("}", 1)[-1] != "ErrorInfo":
+                                child.remove(captured)
+                        for quoted in child.iter():
+                            if quoted.text:
+                                quoted.text = remove_ci_byte_dumps(quoted.text)
+            document.write(path, encoding="utf-8", xml_declaration=True)
+        published.append(path)
+    return published
+
+
+def collect_ci_failure_kinds(evidence_paths: Sequence[Path]) -> dict[str, list[str]]:
+    """Name each failed method's exception type or assertion, never its message."""
+
+    kinds: dict[str, list[str]] = {}
+    for path in evidence_paths:
+        if path.suffix.casefold() != ".trx":
+            continue
+        failures: list[TrxTestFailure] = []
+        try:
+            parse_trx_test_outcomes(path, failed_results=failures)
+        except (RuntimeError, OSError, ValueError, LookupError):
+            continue
+        for failure in failures:
+            found = CI_FAILURE_KIND_PATTERN.match(failure.message)
+            if found is None:
+                continue
+            method = failure.identity.split("(", 1)[0]
+            names = kinds.setdefault(method, [])
+            if (name := found[1] or found[2]) not in names:
+                names.append(name)
+    return kinds
+
+
 def report_ci_test_failure_details(
     label: str,
     reports: Sequence[tuple[str, str, Path]],
@@ -6129,12 +6222,13 @@ def report_ci_failed_tests(
     shard: str,
     artifact_name: str,
     failed_projects: Sequence[tuple[str, CiFailedProjectEvidence]],
+    failure_kinds: dict[str, list[str]] | None = None,
 ) -> None:
     """Name failed tests and omitted evidence in the job log and step summary.
 
-    This inventory prints only TRX names and fixed omission reasons. Failed
-    ErrorInfo is projected separately by report_ci_test_failure_details; captured
-    test output and raw collection exception text are never printed here.
+    This prints only test method names, exception types and fixed omission
+    reasons. Failure messages are projected separately by
+    report_ci_test_failure_details, and only on a re-run.
     """
 
     if not failed_projects:
@@ -6152,12 +6246,14 @@ def report_ci_failed_tests(
         console.append(f"  {project_name}: {detail}")
         summary.append(f"**{project_name}**: {detail}")
         summary.append("")
-        shown = [
-            ci_report_line(identity)
-            for identity in identities[:CI_FAILED_TEST_REPORT_LIMIT]
-        ]
-        if len(identities) > len(shown):
-            shown.append(f"... {len(identities) - len(shown)} more in the TRX")
+        methods = list(dict.fromkeys(identity.split("(", 1)[0] for identity in identities))
+        shown = []
+        for method in methods[:CI_FAILED_TEST_REPORT_LIMIT]:
+            kinds = (failure_kinds or {}).get(method)
+            suffix = f" ({', '.join(kinds)})" if kinds else ""
+            shown.append(ci_report_line(method + suffix))
+        if len(methods) > len(shown):
+            shown.append(f"... {len(methods) - len(shown)} more in the TRX")
         notes = [
             f"note: {ci_report_line(note)} (details in shard.log)"
             for note in evidence.omissions
@@ -6167,6 +6263,9 @@ def report_ci_failed_tests(
         console.extend(f"    - {identity}" for identity in shown)
         console.extend(f"    {note}" for note in notes)
         summary.extend(("```text", *shown, *notes, "```", ""))
+    if not ci_prints_failure_messages():
+        console.append(f"  {CI_RERUN_HINT}")
+        summary.extend((CI_RERUN_HINT, ""))
     write_console_text("\n".join(console) + "\n")
     sys.stdout.flush()
     append_ci_step_summary("\n".join(summary) + "\n")
@@ -6820,6 +6919,9 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
     except BaseException as error:
         fatal_failure = combine_failures(fatal_failure, error)
 
+    failure_kinds = collect_ci_failure_kinds(evidence_paths)
+    print_messages = ci_prints_failure_messages()
+    evidence_paths = scrub_ci_test_output(evidence_paths, keep_messages=print_messages)
     file_hashes = ci_file_hashes(evidence_paths, evidence_root)
     run_id, run_attempt = require_ci_run_provenance()
     document = {
@@ -6854,18 +6956,20 @@ def verify_ci_dotnet_test_shard(shard: str) -> None:
         shard,
         ci_dotnet_evidence_artifact_name(shard, run_attempt),
         failed_projects,
+        failure_kinds,
     )
     report_ci_flaky_tests(f"shard {shard}", flaky_tests)
-    report_ci_test_failure_details(
-        f"shard {shard}",
-        [
-            (project.relative_path, attempt, trx)
-            for project in projects
-            for attempt in ("attempt-1", "attempt-2")
-            if (trx := results_root / project.name / attempt / "test-results.trx")
-            in evidence_paths
-        ],
-    )
+    if print_messages:
+        report_ci_test_failure_details(
+            f"shard {shard}",
+            [
+                (project.relative_path, attempt, trx)
+                for project in projects
+                for attempt in ("attempt-1", "attempt-2")
+                if (trx := results_root / project.name / attempt / "test-results.trx")
+                in evidence_paths
+            ],
+        )
     if fatal_failure is not None:
         raise fatal_failure
 
@@ -7099,9 +7203,10 @@ def finalize_ci_dotnet_evidence(download_root: Path) -> None:
                     except (RuntimeError, OSError, ValueError):
                         continue
                     failure_reports.append((project.relative_path, attempt, trx))
-        report_ci_test_failure_details(
-            "aggregate (producer evidence; unverified)", failure_reports
-        )
+        if ci_prints_failure_messages():
+            report_ci_test_failure_details(
+                "aggregate (producer evidence; unverified)", failure_reports
+            )
 
         if producer_failure is not None:
             # Diagnostics only: never treat producer declarations as a validated
