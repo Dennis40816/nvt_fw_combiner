@@ -173,10 +173,10 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
 
-        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
-        CompositionRunResult build = await service.PreviewOrBuildAsync(
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request, build: true,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Null(preview.Report.MapId);
@@ -205,7 +205,7 @@ public sealed partial class CompositionRunRequestV2Tests
             [CreateLogicalBinding("source-a", "source-a.bin"), CreateLogicalBinding("source-b", "source-b.bin")],
             "logical-output.bin");
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.True(result.OutputBytes.IsEmpty);
@@ -309,14 +309,14 @@ public sealed partial class CompositionRunRequestV2Tests
     {
         internal bool WasCalled { get; private set; }
 
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
         {
             WasCalled = true;
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose(
-                $"committed:{fileName}", fileName, outputBytes.Span));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose(
+                $"committed:{fileName}", fileName, outputBytes.Span), null));
         }
     }
 }

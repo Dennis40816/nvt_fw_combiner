@@ -62,21 +62,20 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         }
         try
         {
-            List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
-                FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> candidates = SelectMapBoundCandidates(
-                    identity, published, requestedCapacity, artifacts, slots, explicitMapId, topology, declarationOnly, dynamicPublication,
-                    out BuiltInFirmwareSourceRefusal? firstRefusal);
-            return candidates.Count != 1
-                ? candidates.Count == 0 && firstRefusal is not null
-                    ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(firstRefusal)
-                    : DynamicFailure<CanonicalCompiledRoute>(candidates.Count == 0
-                        ? CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported : CapabilityCatalogIssueCodes.RouteAmbiguous)
-                : MaterializeMapBoundPublication(identity, row, candidates[0], artifacts, declarationOnly,
-                dynamicPublication, requestedCapacity, policy, outputFillByte);
-        }
-        catch (IcBindingException exception)
-        {
-            return DynamicFailure<CanonicalCompiledRoute>(exception.Error);
+            return IcDocument.Bind(() =>
+            {
+                List<(IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection,
+                    FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap Physical)> candidates = SelectMapBoundCandidates(
+                        identity, published, requestedCapacity, artifacts, slots, explicitMapId, topology, declarationOnly, dynamicPublication,
+                        out BuiltInFirmwareSourceRefusal? firstRefusal);
+                return candidates.Count != 1
+                    ? candidates.Count == 0 && firstRefusal is not null
+                        ? new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(firstRefusal)
+                        : DynamicFailure<CanonicalCompiledRoute>(candidates.Count == 0
+                            ? CompositionPlanningIssueCodes.StandardMergeDpLengthUnsupported : CapabilityCatalogIssueCodes.RouteAmbiguous)
+                    : MaterializeMapBoundPublication(identity, row, candidates[0], artifacts, declarationOnly,
+                        dynamicPublication, requestedCapacity, policy, outputFillByte);
+            }, DynamicFailure<CanonicalCompiledRoute>);
         }
         catch (ArgumentException)
         {
@@ -294,7 +293,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 IcInputBinding binding = contract.Bindings.First(item => item.SourceInput == input.SlotId);
                 FirmwareArtifactPayload[] captures = [.. artifacts.Where(artifact =>
                     artifact.ArtifactId == binding.Definition.SlotId || artifact.ArtifactId == input.BindingId)];
-                return captures.Length > 1 ? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.DuplicateCapture")
+                return captures.Length > 1
+                    ? IcDocument.Refuse<IcResolvedInput>(IcBuiltInFirmwarePublication.StaticMissing(selection, "InputContract.DuplicateCapture"))
                     : captures is [FirmwareArtifactPayload capture] ? input with { Length = capture.LengthBytes }
                     : declarationOnly && selection.Layout.SourceEnvelope is { } envelope && envelope.Binding.SourceSlotId == input.SlotId
                     ? input with { Length = selection.Layout.Size.Length!.Value } : input;
@@ -350,7 +350,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         ImmutableDictionary<string, IcResolvedProcessor>.Builder processors =
             ImmutableDictionary.CreateBuilder<string, IcResolvedProcessor>(StringComparer.Ordinal);
         IEnumerable<string> runs = selection.ActiveIntegritySteps
-            .Select(step => step.Run ?? throw IcBuiltInFirmwarePublication.StaticMissing(selection, "MapBound.ProcessorInvocation"))
+            .Select(step => step.Run ??
+                IcDocument.Refuse<string>(IcBuiltInFirmwarePublication.StaticMissing(selection, "MapBound.ProcessorInvocation")))
             .Distinct(StringComparer.Ordinal);
         foreach (string run in runs)
         {

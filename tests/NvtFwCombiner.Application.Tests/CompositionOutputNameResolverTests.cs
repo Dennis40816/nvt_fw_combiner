@@ -671,7 +671,7 @@ public sealed partial class CompositionOutputNameResolverTests
 
         internal string? FileName { get; private set; }
 
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
@@ -679,8 +679,8 @@ public sealed partial class CompositionOutputNameResolverTests
             cancellationToken.ThrowIfCancellationRequested();
             WasCalled = true;
             FileName = fileName;
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose(
-                $"committed:{fileName}", fileName, outputBytes.Span));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose(
+                $"committed:{fileName}", fileName, outputBytes.Span), null));
         }
     }
 }

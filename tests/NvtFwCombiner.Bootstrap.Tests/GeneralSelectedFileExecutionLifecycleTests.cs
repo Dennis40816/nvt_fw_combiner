@@ -80,12 +80,12 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             Assert.IsType<ResolvedCapability>(
                 acceptedSession.GetAcceptedCapability(AuthoringDerivedResultKind.Validation));
         CompositionRunResult preview =
-            await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
                     new RunDestination.Preview()),
                 new CompositionRunProgressFeed(),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken));
 
         Assert.True(preview.Succeeded, CompositionRunReportJson.Serialize(preview));
         Assert.Same(capability, preview.ResolvedCapability);
@@ -102,12 +102,12 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         string outputPath = workspace.PathFor("output.bin");
 
         CompositionRunResult build =
-            await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
                     new RunDestination.Loose(OutputTarget.FromPath(outputPath))),
                 new CompositionRunProgressFeed(),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken));
 
         Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
         Assert.Equal(

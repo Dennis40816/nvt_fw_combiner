@@ -56,12 +56,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
     private static IcPhysicalMapCompilationContext RequirePublicationContext(IcRuleSelection selection,
         IcCompilationIdentity identity, string mapId)
     {
-        return IcContractProjector.ProjectPhysicalContext(selection, identity, mapId) switch
-        {
-            IcFileResult<IcPhysicalMapCompilationContext>.Success success => success.Value,
-            IcFileResult<IcPhysicalMapCompilationContext>.Failure failure => throw new IcBindingException(failure.Error),
-            _ => throw new InvalidOperationException("Unknown IC physical context projection result."),
-        };
+        return IcDocument.Value(IcContractProjector.ProjectPhysicalContext(selection, identity, mapId));
     }
 
     /// <summary>Finds declared AB layouts associated with the bank publication.</summary>

@@ -558,7 +558,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
     internal sealed class R12H2NamingGate(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
         /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
-        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        public ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
             ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
             CompositionIssueSnapshot issues, CancellationToken cancellationToken)
         {
@@ -587,7 +587,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             _ = _release.TrySetResult();
         }
 
-        public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        public async ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
             ActiveSessionSnapshot acceptedSession,
             CancellationToken cancellationToken,
             CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
@@ -615,7 +615,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             return inner.ResolveAcceptedOutput(acceptedSession, ctrlRamVersionEdit);
         }
 
-        public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(
+        public (CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal) ResolveAcceptedBundleProposal(
             ActiveSessionSnapshot acceptedSession,
             CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
         {
@@ -657,7 +657,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
             }
         }
 
-        public ValueTask<CompositionRunResult> ExecuteAsync(
+        public ValueTask<CompositionRunOutcome> ExecuteAsync(
             AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress,
             CancellationToken cancellationToken)

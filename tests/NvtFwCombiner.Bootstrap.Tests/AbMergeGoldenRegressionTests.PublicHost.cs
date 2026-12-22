@@ -117,9 +117,9 @@ public sealed partial class AbMergeGoldenRegressionTests
             ExternalProcessorEnvironmentLease lease = host.ExternalEnvironment.AcquireCurrent();
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
         }, host.ExternalEnvironment.IsCurrent, contentInspector: inspector);
-        CompositionRunResult result = await execution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Preview(), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), token);
+            new CompositionRunProgressFeed(), token));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(ReadExpected(golden), result.OutputBytes.ToArray());

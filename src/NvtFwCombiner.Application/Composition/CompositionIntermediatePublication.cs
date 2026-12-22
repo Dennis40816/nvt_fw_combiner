@@ -8,19 +8,18 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Publishes a primary output together with its required artifacts.</summary>
 internal static class CompositionIntermediatePublication
 {
-    internal static void RefuseEqualNames(CompositionOutputBundleCommitArtifact? intermediate, string outputFileName)
+    internal static CompositionRefusal? RefuseEqualNames(CompositionOutputBundleCommitArtifact? intermediate, string outputFileName)
     {
-        if (intermediate is not null &&
-            StringComparer.OrdinalIgnoreCase.Equals(outputFileName, intermediate.SuggestedFileName))
-        {
-            throw new CompositionPreRunRefusalException([
+        return intermediate is not null &&
+            StringComparer.OrdinalIgnoreCase.Equals(outputFileName, intermediate.SuggestedFileName)
+            ? new CompositionRefusal([
                 new CompositionIssue(CompositionRunIssueCodes.AbIntermediatePathCollision,
                     "The primary override and mandatory Dummy intermediate must have distinct filenames."),
-            ]);
-        }
+            ])
+            : null;
     }
 
-    internal static ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    internal static async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
         ICompositionOutputWriter? outputWriter,
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
@@ -29,11 +28,14 @@ internal static class CompositionIntermediatePublication
         CompositionOutputBundleCommitArtifact? intermediate,
         CancellationToken cancellationToken)
     {
-        ICompositionOutputBundleWriter writer = outputWriter as ICompositionOutputBundleWriter ??
-            throw new CompositionPreRunRefusalException([
+        if (outputWriter is not ICompositionOutputBundleWriter writer)
+        {
+            return (null, new CompositionRefusal([
                 new CompositionIssue(CompositionRunIssueCodes.OutputArtifactWriterUnavailable,
                     "The required output artifacts need a writer that stages their complete delivery."),
-            ]);
+            ]));
+        }
+
         List<CompositionOutputBundleCommitArtifact> artifacts = [];
         if (delivery is not null)
         {
@@ -44,6 +46,6 @@ internal static class CompositionIntermediatePublication
             artifacts.Add(intermediate);
         }
 
-        return writer.CommitBundleAsync(fileName, outputBytes, artifacts, cancellationToken);
+        return await writer.CommitBundleAsync(fileName, outputBytes, artifacts, cancellationToken).ConfigureAwait(false);
     }
 }

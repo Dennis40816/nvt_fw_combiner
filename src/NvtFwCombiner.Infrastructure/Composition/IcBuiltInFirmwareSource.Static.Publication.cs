@@ -36,11 +36,8 @@ internal sealed partial class IcBuiltInFirmwareSource
         IcRuleSelection selection = facts.Selections[0].Selection;
         try
         {
-            return CompileStaticProduct(policy, row, facts);
-        }
-        catch (IcBindingException exception)
-        {
-            return IcBuiltInFirmwarePublication.StaticProjectionFailure<CanonicalCompiledRoute>(identity, exception.Error);
+            return IcDocument.Bind(() => CompileStaticProduct(policy, row, facts),
+                error => IcBuiltInFirmwarePublication.StaticProjectionFailure<CanonicalCompiledRoute>(identity, error));
         }
         catch (ArgumentException exception)
         {

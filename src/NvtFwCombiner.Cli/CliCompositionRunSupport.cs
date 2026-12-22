@@ -61,16 +61,17 @@ internal static class CliCompositionRunSupport
         bool looseBuild = build && bundle is null;
         string? reportPath = options.Values.GetValueOrDefault("--report");
         AcceptedCompositionExecutionRequest request = CreateRequest();
-        CompositionRunResult result;
-        try
+        CompositionRunOutcome outcome = await services.Execution.ExecuteAsync(
+            request, new CompositionRunProgressFeed(), cancellationToken).ConfigureAwait(false);
+        if (outcome is CompositionRefusal refusal)
         {
-            result = await services.Execution.ExecuteAsync(request, new CompositionRunProgressFeed(), cancellationToken).ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal) when (session.WorkflowId != ExperienceIds.AbMerge)
-        {
-            await PrintIssuesAsync(error, refusal.Issues).ConfigureAwait(false);
+            await (session.WorkflowId == ExperienceIds.AbMerge
+                ? error.WriteLineAsync($"error: {refusal.Message}")
+                : PrintIssuesAsync(error, refusal.Issues)).ConfigureAwait(false);
             return CompositionFailed;
         }
+
+        var result = (CompositionRunResult)outcome;
         return await CompleteRunAsync().ConfigureAwait(false);
 
         AcceptedCompositionExecutionRequest CreateRequest()

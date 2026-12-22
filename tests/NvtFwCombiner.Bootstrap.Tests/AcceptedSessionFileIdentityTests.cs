@@ -575,18 +575,18 @@ public sealed partial class AcceptedSessionFileIdentityTests
         File.WriteAllBytes(path, bytes);
     }
 
-    private ValueTask<CompositionRunResult> ExecuteAsync(
+    private async ValueTask<CompositionRunResult> ExecuteAsync(
         ActiveSessionSnapshot session,
         bool build = false,
         string? outputPath = null,
         CapabilityActionReadinessSnapshot? actionReadiness = null)
     {
-        return _host.Services.CompositionExecution.ExecuteAsync(
+        return Assert.IsType<CompositionRunResult>(await _host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 session,
                 CompositionExecutionTestSupport.Destination(build, outputPath, session), actionReadiness: actionReadiness),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
     }
 
     private void ReloadCatalog()

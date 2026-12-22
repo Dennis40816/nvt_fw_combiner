@@ -67,7 +67,9 @@ internal static class CliBundleOptions
             return true;
         }
 
-        CompositionOutputBundleProposal proposal = preparedProposal ?? outputNaming.ResolveAcceptedBundleProposal(acceptedSession);
+        // Only AB naming can refuse, and AB always passes the proposal it already checked.
+        CompositionOutputBundleProposal proposal = preparedProposal ??
+            outputNaming.ResolveAcceptedBundleProposal(acceptedSession).Proposal!;
         string? parentDirectory = values.GetValueOrDefault(ParentOption) ?? defaultParentDirectory;
         if (string.IsNullOrWhiteSpace(parentDirectory))
         {

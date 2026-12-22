@@ -97,8 +97,8 @@ public sealed partial class ShellNavigationSystemTests
         changed[^1] ^= 0x01;
         _ = workspace.Write("accepted-base.bin", changed);
 
-        CompositionOutputBundleProposal proposal = await services.Composition.OutputNaming
-            .PrepareBundleProposalAsync(accepted, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await services.Composition.OutputNaming
+            .PrepareBundleProposalAsync(accepted, TestContext.Current.CancellationToken)).Proposal!;
 
         CompositionOutputConfirmationSummary confirmation = Assert.IsType<CompositionOutputConfirmationSummary>(
             proposal.Confirmation);

@@ -289,9 +289,9 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Writer writer = new();
         CompositionRunService service = Service(original, processor, writer);
         CompositionRunRequest request = Request(PrepareBankCapability(original, AbCtrlRamBankSelection.Both, editVersions: true));
-        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
         AssertSucceeded(preview);
-        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
         Assert.NotEqual(CompositionExecutionStatus.Succeeded, build.Status);
         Assert.Contains(build.Report.Issues, issue => issue.Code == (corruptBackup ? "test.version-invalid" : "test.tool.failure"));
         Assert.Equal(4, processor.Calls);
@@ -324,7 +324,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         ResolvedCapability capability = PrepareBankCapability(reference, AbCtrlRamBankSelection.B, extraValidation: validation);
         CountingProcessor processor = new(new PassthroughProcessor());
         Writer writer = new();
-        CompositionRunResult result = await Service(reference, processor, writer).PreviewOrBuildAsync(Request(capability), build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await Service(reference, processor, writer).PreviewOrBuildAsync(Request(capability), build: false, TestContext.Current.CancellationToken));
         if (rule == "uniform")
         {
             Assert.NotEqual(CompositionExecutionStatus.Succeeded, result.Status);
@@ -492,11 +492,11 @@ public sealed class AbCtrlRamRuntimeWiringTests
     {
         public int Count { get; private set; }
         public byte[] Bytes { get; private set; } = [];
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
             Count++;
             Bytes = outputBytes.ToArray();
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose("committed:" + fileName, fileName, outputBytes.Span));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose("committed:" + fileName, fileName, outputBytes.Span), null));
         }
     }
 }

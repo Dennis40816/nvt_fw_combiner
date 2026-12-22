@@ -147,8 +147,8 @@ public sealed class OutputConfirmationLabelTests
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.AcceptedSession!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.AcceptedSession!, TestContext.Current.CancellationToken)).Proposal!;
         Assert.Null(proposal.Confirmation!.FlashMap);
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
@@ -193,7 +193,7 @@ public sealed class OutputConfirmationLabelTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", path, input), new("tp-b-input", path, input)], AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
             ShellTextResources text = ShellTextResources.For(language);

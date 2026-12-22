@@ -24,13 +24,13 @@ internal sealed partial class IcBuiltInFirmwareSource
             return new BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Refused(association);
         }
         IcPublishedRoute row = published.Route;
-        return identity.WorkflowId switch
+        return IcDocument.Bind(() => identity.WorkflowId switch
         {
             ExperienceIds.GeneralMerge => Publication.ReadLogicalDynamicPublication(identity, published),
             ExperienceIds.CtrlRamReplace => ReadCtrlRamDynamicPublication(identity, published),
             ExperienceIds.StandardMerge or ExperienceIds.AbMerge when IcBuiltInFirmwareRouteCompilation.IsRuntimeDynamic(row, published.Facts) =>
                 Publication.ReadMapBoundDynamicPublication(identity, published),
             _ => Missing<CanonicalDynamicRoute>("Dynamic.Publication.CompilationContract"),
-        };
+        }, IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>);
     }
 }

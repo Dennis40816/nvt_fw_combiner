@@ -66,7 +66,7 @@ public sealed partial class IcRuleOutputBytesTests
         }
         CompositionRunService service = new(new FakeArtifactReader(artifacts),
             new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch]), writer, processor);
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: writer is not null, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: writer is not null, TestContext.Current.CancellationToken));
         Assert.All(product.Bytes, pair => Assert.Equal(Hash(pair.Value), Hash(ReadFile(product.Paths[pair.Key]))));
         if (result.Succeeded && lease is not null)
         {

@@ -50,10 +50,6 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
 
             return new BuiltInFirmwareSourceResult<IcBankReplaceCompileRequest>.Available(request with { Banks = banks.ToImmutable() });
         }
-        catch (IcBindingException exception)
-        {
-            return DynamicFailure<IcBankReplaceCompileRequest>(exception.Error);
-        }
         catch (ArgumentException exception)
         {
             return DynamicFailure<IcBankReplaceCompileRequest>(new IcFileError(IcFileErrorCode.InvalidCompilation, outer.Plan.Mark, exception.Message));

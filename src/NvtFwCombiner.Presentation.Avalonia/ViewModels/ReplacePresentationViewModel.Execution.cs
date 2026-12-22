@@ -40,7 +40,8 @@ internal sealed partial class ReplacePresentationViewModel
         ActiveSessionSnapshot session = exactSession ?? context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Replace session.");
         long preparation = preparationGeneration ?? _stateBindings.OutputDelivery.BeginPreparation();
-        CompositionOutputBundleProposal proposal =
+        // Only AB naming can refuse, so a Replace preparation always returns its proposal.
+        (CompositionOutputBundleProposal? proposal, _) =
             await _compositionServices.OutputNaming.PrepareBundleProposalAsync(
                 session,
                 CancellationToken.None,
@@ -56,7 +57,7 @@ internal sealed partial class ReplacePresentationViewModel
         }
         CloseSelectionForRun();
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
-            proposal,
+            proposal!,
             IsReplaceOutput: true,
             AdditionalDelivery: null,
             () => IsAcceptedReplaceSessionCurrent(context),
@@ -178,15 +179,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         return !_stateBindings.IsGlobalBuildBlocked() &&
             !_stateBindings.IsRunInProgress() && !Inspection.IsRunning &&
-            IsSelectedReplaceModeSupported &&
-            (SelectedReplaceMode != CtrlRamReplaceMode || !IsAbCtrlRamReference || AbCtrlRamReadiness.IsAvailable) &&
-            (SelectedReplaceMode switch
-            {
-                CtrlRamReplaceMode =>
-                    CanRunCompiledReplaceSession(_ctrlRamReplaceSession) &&
-                    HasCurrentCtrlRamActionReadiness(build: false),
-                _ => false,
-            });
+            Actions.CanPreview;
     }
 
     private void ResetReplaceInputSelectionReadiness()
@@ -275,7 +268,7 @@ internal sealed partial class ReplacePresentationViewModel
                             issues.Select(static issue => issue.Message)));
                 }
 
-                CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
+                CompositionRunOutcome outcome = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             compiledSession,
                             destination,
@@ -287,7 +280,7 @@ internal sealed partial class ReplacePresentationViewModel
                         progress,
                         cancellationToken)
                     .ConfigureAwait(false);
-                return result;
+                return outcome;
             },
             (action, errorMessage) => Reports.LoadRunErrorReport(
                 action,
