@@ -110,7 +110,10 @@ internal sealed partial class MergePresentationViewModel
         fill.AppliedValue = value;
         await InspectionLifecycles[GeneralMergeMode].ActiveTask;
         CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build: true);
-        if (context.AcceptedSession is { } accepted && _stateBindings.OutputDelivery.IsPreparationCurrent(preparation) &&
+        // A refused preparation keeps the previous value's session, which must not be confirmed.
+        CompositionIssue? refusal = Issues.GeneralRefusal(_generalMergeDraft);
+        if (refusal is null && context.AcceptedSession is { } accepted &&
+            _stateBindings.OutputDelivery.IsPreparationCurrent(preparation) &&
             await OpenBuildOutputDeliveryAsync(accepted, preparation, scripts, fill))
         {
             return true;
@@ -120,6 +123,12 @@ internal sealed partial class MergePresentationViewModel
         {
             GeneralMergeOutputFillByte = previous;
             fill.AppliedValue = previous;
+        }
+        if (refusal is not null)
+        {
+            _stateBindings.OutputDelivery.CancelCommand.Execute(null);
+            _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel("Build blocked",
+                AuthoringIssueText.FindPublished(Text.Language, refusal) ?? refusal.Message, "No output", succeeded: false));
         }
         return false;
     }

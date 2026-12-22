@@ -1,4 +1,3 @@
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Tests.IcFiles;
 using NvtFwCombiner.TestSupport;
@@ -18,7 +17,7 @@ public sealed partial class AbMergeCliCommandTests
         using var workspace = TempWorkspace.Create("merge-fill-off");
         CompositionHostServices on = await CreateFormatCliHostAsync(workspace);
         CompositionHostServices off = await CreateFormatCliHostAsync(workspace,
-            TurnedOff("NfcMergeFill", "[\"plan\", \"settings\"]", "[\"*\"]"));
+            IcTreeResourceFixture.TurnedOff("NfcMergeFill", "[\"plan\", \"settings\"]", "[\"*\"]"));
         string[] inputs = MergeInputs(workspace, workflow);
 
         CliRunResult shipped = await BuildAsync(on, workflow, inputs, "shipped.bin");
@@ -48,7 +47,7 @@ public sealed partial class AbMergeCliCommandTests
     {
         using var workspace = TempWorkspace.Create("event-buffer-format-off");
         CompositionHostServices host = await CreateFormatCliHostAsync(workspace, enabled ? null
-            : TurnedOff("NfcEventBufferFormat", "[\"input\", \"plan\", \"settings\"]", "[\"NT51950\", \"NT51951\"]"));
+            : IcTreeResourceFixture.TurnedOff("NfcEventBufferFormat", "[\"input\", \"plan\", \"settings\"]", "[\"NT51950\", \"NT51951\"]"));
         string[] args = CreateFormatCliArguments(workspace, "NT51950", 0x97);
         args[0] = "build";
 
@@ -76,37 +75,6 @@ public sealed partial class AbMergeCliCommandTests
             default:
                 return ["--profile", "NT51950", "--size", "0x4",
                     "--mapping", $"0x0+0x1+0x1={workspace.Write("source.bin", [0x10])}"];
-        }
-    }
-
-    private static IcBuiltInFirmwareSource TurnedOff(string id, string scopes, string ics)
-    {
-        string declared = $"id: \"{id}\"\n    owner: \"NVT\"\n    scopes: {scopes}\n    ics: {ics}\n    default: ";
-        return IcTreeResourceFixture.Changed(declared + "true", declared + "false", "catalog/customizations.yaml");
-    }
-
-    // CtrlRAM Replace fingerprints include the whole IC tree, so a changed tree loads only with re-pinned policy rows.
-    private static CanonicalCapabilityPolicySnapshot RepinnedPolicy(IcBuiltInFirmwareSource source)
-    {
-        BuiltInFirmwareCatalogBindings bindings = source.CreateDeferredCatalogBindings();
-        Func<CapabilityRouteIdentity, CanonicalDynamicRoute> dynamicRoute = bindings.CreateDynamicRouteResolver();
-        CanonicalCapabilityPolicySnapshot shipped = bindings.LoadPolicy();
-        return shipped with
-        {
-            Routes = [.. shipped.Routes.Select(route =>
-            {
-                string current = bindings.IsDynamicRoute(route.Identity)
-                    ? dynamicRoute(route.Identity).CapabilityFingerprint
-                    : bindings.ResolveCompiledRoute(route.Identity).CapabilityFingerprint;
-                return current == route.CapabilityFingerprint ? route : new CanonicalCapabilityPolicyRoute(route.Identity,
-                    current, Repin(route.Authoring, current), Repin(route.Publication, current), Repin(route.Evidence, current));
-            })],
-        };
-
-        static PinnedCapabilityDecision<T> Repin<T>(PinnedCapabilityDecision<T> decision, string fingerprint)
-            where T : struct, Enum
-        {
-            return new(decision.DecisionId, decision.RouteId, fingerprint, decision.Value, decision.SourceReference);
         }
     }
 }

@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
+using NvtFwCombiner.Infrastructure.Tests.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -128,7 +129,7 @@ public sealed partial class AbMergeCliCommandTests
     {
         CompositionHostServices host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            loadPolicy: source is null ? null : () => RepinnedPolicy(source), localStateDirectory: IsolatedLocalState.CreateDirectory(),
+            loadPolicy: source is null ? null : () => IcTreeResourceFixture.RepinnedPolicy(source), localStateDirectory: IsolatedLocalState.CreateDirectory(),
             configurationPath: workspace.PathFor("format.json"), builtInFirmwareSource: source);
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null,
             TestContext.Current.CancellationToken)).Succeeded);
