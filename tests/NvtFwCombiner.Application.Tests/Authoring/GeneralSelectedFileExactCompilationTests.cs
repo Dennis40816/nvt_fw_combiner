@@ -64,7 +64,7 @@ public sealed class GeneralSelectedFileExactCompilationTests
                 new Dictionary<string, GeneralSelectedFileInspection>(StringComparer.Ordinal)
                 {
                     ["mapping-1"] = new GeneralSelectedFileInspection(
-                        "mapping-1", claim.Revision, @"C:\firmware\source.bin", stamp),
+                        @"C:\firmware\source.bin", stamp),
                 });
         }
     }

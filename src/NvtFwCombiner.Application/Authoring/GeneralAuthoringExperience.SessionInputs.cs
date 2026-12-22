@@ -21,7 +21,6 @@ internal sealed partial class GeneralAuthoringExperience
                 await _selectedFileInspector.InspectAsync(
                         row.MappingId,
                         row.Source.Reference,
-                        new AuthoringRevision(1),
                         cancellationToken)
                     .ConfigureAwait(false);
             completedWork++;
