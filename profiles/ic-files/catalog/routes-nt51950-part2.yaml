@@ -1,4 +1,5 @@
 schema-version: 1
+loader-version: 2
 routes:
   -
     route-id: "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k"
@@ -179,11 +180,13 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51950-ab-merge-cascade"
-        profile-version: "0.4.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
+        copy-from: ["catalog/routes-nt51950-part2.yaml", "route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k", "nt51950-ab-merge"]
+        rename:
+          "512k": "1024k"
+        set:
+          "/profile-id": "nt51950-ab-merge-cascade"
+          "/profile-version": "0.4.0"
+          "/promotion/blockers":
             -
               blocker-id: "direct-golden-evidence"
               kind: "golden"
@@ -194,89 +197,7 @@ routes:
               kind: "human-review"
               reason: "Exact candidate firmware-owner review of format selection, coupled bank transport and TP-only imports remains required."
               evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation"]
-        evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation", "nt51951-ab-combiner-topology-regression-2026-07-15"]
-        source-envelope-scope: "profile"
-        ab:
-          fully-symmetric: false
-        metadata-plan:
-          -
-            binding-id: "tp-a-primary-firmware-config-inspection"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version"
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version-complement"
-              -
-                target-kind: "field"
-                target-id: "event-buffer-format-version"
-            evidence-refs: []
-            space-id: "tp-a-input"
-            structure-id: "tp-a-primary-firmware-config"
-            purposes: ["inspection"]
-          -
-            binding-id: "tp-b-primary-firmware-config-inspection"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version"
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version-complement"
-              -
-                target-kind: "field"
-                target-id: "event-buffer-format-version"
-            evidence-refs: []
-            space-id: "tp-b-input"
-            structure-id: "tp-b-primary-firmware-config"
-            purposes: ["inspection"]
-          -
-            binding-id: "tp-a-svn-display"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "svn-flags"
-              -
-                target-kind: "field"
-                target-id: "svn-revision"
-            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
-            space-id: "tp-a-input"
-            structure-id: "tp-a-svn"
-            purposes: ["display"]
-          -
-            binding-id: "tp-b-svn-display"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "svn-flags"
-              -
-                target-kind: "field"
-                target-id: "svn-revision"
-            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
-            space-id: "tp-b-input"
-            structure-id: "tp-b-svn"
-            purposes: ["display"]
+          "/evidence-refs": ["owner-decision-20260921-partial-ab-bank-consolidation", "nt51951-ab-combiner-topology-regression-2026-07-15"]
       -
         profile-id: "nt51950-ctrlram-replace-fw1x-cascade"
         profile-version: "0.7.0"

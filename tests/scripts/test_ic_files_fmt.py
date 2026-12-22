@@ -176,7 +176,7 @@ def test_catalog_profile_copy_preserves_complete_profile_and_route_selection() -
 @pytest.mark.parametrize(
     "route_id,extra,reason",
     [
-        ("original", {"evidence-refs": []}, "a copy cannot override fields"),
+        ("original", {"evidence-refs": []}, "a copy overrides fields only through set"),
         ("missing", {}, "unknown profiles record"),
     ],
 )
@@ -199,6 +199,89 @@ def test_catalog_profile_copy_refuses_overrides_or_missing_route(
     document = ic_files.YamlDocument("catalog/demo.yaml", json.dumps(value).encode())
     with pytest.raises(ic_files.FormatError, match=reason):
         ic_files.expand_sources({"catalog/demo.yaml": document})
+
+
+SET_SOURCE = {
+    "id": "source",
+    "title": "first",
+    "label": "first",
+    "steps": [{"id": "move", "addend": 1}, {"id": "run", "addend": 2, "use": "old"}],
+    "plain": [{"name": "kept"}],
+    "twins": [{"id": "twin", "addend": 1}, {"id": "twin", "addend": 2}],
+}
+
+
+def rule_documents(*records):
+    value = {"schema-version": 1, "loader-version": 2, "plans": [SET_SOURCE, *records]}
+    return {"rules/demo.yaml": ic_files.YamlDocument("rules/demo.yaml", json.dumps(value).encode())}
+
+
+def test_set_replaces_values_by_id_after_rename_and_leaves_the_source_unchanged() -> None:
+    documents = rule_documents(
+        {
+            "copy-from": ["rules/demo.yaml", "source"],
+            "rename": {"first": "second"},
+            "set": {
+                "/id": "copied",
+                "/label": "first",
+                "/steps/run/addend": 3,
+                "/plain": [{"name": "replaced"}],
+            },
+        },
+        {"copy-from": ["rules/demo.yaml", "source"]},
+    )
+
+    ic_files.expand_sources(documents)
+
+    source, changed, unchanged = documents["rules/demo.yaml"].root.plain()["plans"]
+    assert source == SET_SOURCE
+    assert unchanged == SET_SOURCE
+    assert changed == {
+        **SET_SOURCE,
+        "id": "copied",
+        "title": "second",
+        "label": "first",
+        "steps": [{"id": "move", "addend": 1}, {"id": "run", "addend": 3, "use": "old"}],
+        "plain": [{"name": "replaced"}],
+    }
+
+
+@pytest.mark.parametrize(
+    "assignments,reason",
+    [
+        ({"/absent": 1}, "set path does not exist"),
+        ({"/steps/run/absent": 1}, "set path does not exist"),
+        ({"/steps/absent/addend": 1}, "set path does not exist"),
+        ({"/steps/1/addend": 3}, "set path does not exist"),
+        ({"/plain/kept/name": "other"}, "set path does not exist"),
+        ({"/twins/twin/addend": 3}, "set path does not exist or is ambiguous"),
+        ({"title": "other"}, "set path does not exist"),
+        ({"/title": "first"}, "set repeats the copied value"),
+        ({"/plain": [{"name": "kept"}]}, "set repeats the copied value"),
+        ({"/steps/run": {"id": "run"}, "/steps/run/addend": 3}, "set paths overlap"),
+        (
+            {"/id": "a", "/title": "b", "/label": "c", "/steps/move/addend": 4, "/steps/run/use": "d"},
+            "set must be a mapping of at most 4 entries",
+        ),
+        (["/title"], "set must be a mapping of at most 4 entries"),
+    ],
+)
+def test_set_refuses_anything_but_a_bounded_replacement_of_existing_values(assignments, reason) -> None:
+    documents = rule_documents({"copy-from": ["rules/demo.yaml", "source"], "set": assignments})
+    with pytest.raises(ic_files.FormatError, match=reason):
+        ic_files.expand_sources(documents)
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        {"id": "literal", "set": {"/id": "other"}},
+        {"id": "counted-{count}", "for-ic-count": [1, 2], "set": {"/id": "other"}},
+    ],
+)
+def test_set_without_copy_from_is_refused(record) -> None:
+    with pytest.raises(ic_files.FormatError, match="set requires copy-from"):
+        ic_files.expand_sources(rule_documents(record))
 
 
 def test_layout_hashes_and_second_run_are_idempotent(tree: Path) -> None:

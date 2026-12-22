@@ -204,11 +204,13 @@ routes:
     discriminator-facts: ["fields.nt51950-partial-family-ab-event-buffer", "dp-ab-input"]
     profiles:
       -
-        profile-id: "nt51950-ab-merge-cascade"
-        profile-version: "0.4.0"
-        promotion:
-          stage: "executable-candidate"
-          blockers:
+        copy-from: ["catalog/routes-nt51950-part1.yaml", "route-7-nt51950-8-ab-merge-4-1-ic-21-nt51950-ab-merge-maps", "nt51950-ab-merge"]
+        rename:
+          "512k": "1024k"
+        set:
+          "/profile-id": "nt51950-ab-merge-cascade"
+          "/profile-version": "0.4.0"
+          "/promotion/blockers":
             -
               blocker-id: "direct-golden-evidence"
               kind: "golden"
@@ -219,132 +221,7 @@ routes:
               kind: "human-review"
               reason: "Exact candidate firmware-owner review of format selection, coupled bank transport and TP-only imports remains required."
               evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation"]
-        evidence-refs: ["owner-decision-20260921-partial-ab-bank-consolidation", "nt51951-ab-combiner-topology-regression-2026-07-15"]
-        source-envelope-scope: "profile"
-        ab:
-          fully-symmetric: false
-        metadata-plan:
-          -
-            binding-id: "tp-a-primary-firmware-config-inspection"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version"
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version-complement"
-              -
-                target-kind: "field"
-                target-id: "event-buffer-format-version"
-            evidence-refs: []
-            space-id: "tp-a-input"
-            structure-id: "tp-a-primary-firmware-config"
-            purposes: ["inspection"]
-          -
-            binding-id: "tp-b-primary-firmware-config-inspection"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version"
-              -
-                target-kind: "field"
-                target-id: "tp-firmware-version-complement"
-              -
-                target-kind: "field"
-                target-id: "event-buffer-format-version"
-            evidence-refs: []
-            space-id: "tp-b-input"
-            structure-id: "tp-b-primary-firmware-config"
-            purposes: ["inspection"]
-          -
-            binding-id: "tp-a-svn-display"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "svn-flags"
-              -
-                target-kind: "field"
-                target-id: "svn-revision"
-            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
-            space-id: "tp-a-input"
-            structure-id: "tp-a-svn"
-            purposes: ["display"]
-          -
-            binding-id: "tp-b-svn-display"
-            map-source:
-              family: "nt51950-ab-merge"
-              version: "0.7.4"
-              content-hash: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
-              map: "nt51950-ab-merge-1024k"
-            target-references:
-              -
-                target-kind: "field"
-                target-id: "svn-flags"
-              -
-                target-kind: "field"
-                target-id: "svn-revision"
-            evidence-refs: ["owner-decision-2026-09-26-tp-svn-display"]
-            space-id: "tp-b-input"
-            structure-id: "tp-b-svn"
-            purposes: ["display"]
-        static-trace:
-          operations:
-            -
-              operation-id: "copy-dp-ab-image"
-              sequence: 100
-              reason: "Seed the complete exact-capacity DP AB image."
-            -
-              operation-id: "overlay-tpa-into-output"
-              sequence: 200
-              reason: "Copy the address-aligned immutable TPA section directly into its named output placement."
-            -
-              operation-id: "relocate-tpb-diff-for-b-bank"
-              sequence: 300
-              reason: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
-            -
-              operation-id: "overlay-tpb-into-output"
-              sequence: 400
-              reason: "Copy the relocated TPB native section into its named B placement."
-            -
-              operation-id: "copy-a-bank-to-combiner-work"
-              sequence: 500
-              reason: "Materialize the completed A output bank in the private Combiner transport image."
-            -
-              operation-id: "copy-b-bank-to-combiner-work"
-              sequence: 600
-              reason: "Materialize the completed B output bank in the private Combiner transport image."
-            -
-              operation-id: "run-nt51950-ab-combiner"
-              sequence: 700
-              reason: "Run the audited legacy TP-only postbuild against private staged A/B artifacts."
-            -
-              operation-id: "import-postbuild-b-ilm"
-              sequence: 800
-              reason: "Import only the verified TPB ILM postbuild field."
-            -
-              operation-id: "import-postbuild-b-dlm"
-              sequence: 810
-              reason: "Import only the verified TPB DLM postbuild field."
-            -
-              operation-id: "import-postbuild-b-crc"
-              sequence: 820
-              reason: "Import only the verified TPB CRC postbuild field."
-          validations: []
+          "/evidence-refs": ["owner-decision-20260921-partial-ab-bank-consolidation", "nt51951-ab-combiner-topology-regression-2026-07-15"]
     selections:
       -
         file: "ic/nt51950.yaml"
@@ -520,22 +397,7 @@ routes:
     discriminator-facts: []
     profiles:
       -
-        profile-id: "nt51950-ctrlram-replace-fw1x-cascade"
-        profile-version: "0.7.0"
-        promotion:
-          stage: "supported"
-          blockers: []
-        evidence-refs: ["nt51950-cascade2-geometry-nt51951-auto-prj-599-alias"]
-        source-envelope-scope: "none"
-        metadata-plan: []
-        ic-number-input-mode: "cascade-selector"
-        static-trace:
-          operations:
-            -
-              operation-id: "postbuild-cascade"
-              sequence: 2147483647
-              reason: "Refresh the owner-approved NT51950 cascade header and integrity fields after all runtime CtrlRAM mappings."
-          validations: []
+        copy-from: ["catalog/routes-nt51950-part1.yaml", "route-7-nt51950-15-ctrlram-replace-4-2-ic-39-nt51950-ctrlram-fw1x-cascade-full-flash", "nt51950-ctrlram-replace-fw1x-cascade"]
     selections:
       -
         file: "ic/nt51950.yaml"

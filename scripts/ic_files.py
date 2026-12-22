@@ -15,6 +15,11 @@ A copy-from pair names a file and a literal record ID in the same section.
 A catalog profile uses [file, route-id, profile-id] to copy a complete literal profile.
 rename substitutes strings in declaration order. for-ic-count emits one record
 per listed count, replacing {count} and including rows from since-ic-count on.
+set then replaces at most four existing values of a copy, keyed by JSON pointer.
+A list item is named by its id; a list without ids can only be replaced whole.
+Authoring rule, not checked: use copy-from with set only when the record shrinks
+to at most half its lines and set does not rewrite a whole list; otherwise write
+the record literally.
 An include with fact-sets selects every ID in declaration order. Partial includes
 keep their explicit references. H1 and the lock always cover the expanded tree.
 """
@@ -274,6 +279,37 @@ def expand_record(value, names, count):
     return value
 
 
+def apply_set(record, assignments, path, line):
+    """Replace existing values of a copied record; a pointer never adds a field."""
+    if not isinstance(assignments, dict) or len(assignments) > 4:
+        raise FormatError(path, line, "set must be a mapping of at most 4 entries")
+    resolved = []
+    for pointer, value in assignments.items():
+        if any(pointer.startswith(other + "/") for other in assignments):
+            raise FormatError(path, line, f"set paths overlap: {pointer}")
+        target, key, current = None, None, record
+        for part in pointer.split("/")[1:] if pointer.startswith("/") else []:
+            name = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(current, list):
+                hits = [index for index, item in enumerate(current)
+                        if isinstance(item, dict) and item.get("id") == name]
+                found = hits[0] if len(hits) == 1 else None
+            else:
+                found = name if isinstance(current, dict) and name in current else None
+            if found is None:
+                target = None
+                break
+            target, key, current = current, found, current[found]
+        if target is None:
+            raise FormatError(path, line, f"set path does not exist or is ambiguous: {pointer}")
+        if current == value:
+            raise FormatError(path, line, f"set repeats the copied value: {pointer}")
+        resolved.append((target, key, value))
+    # Every pointer is resolved against the copy before any value changes.
+    for target, key, value in resolved:
+        target[key] = value
+
+
 def expand_sources(documents: dict[str, YamlDocument]) -> dict[str, bytes]:
     """Expand only authored v2 records. Keep their compact spelling for fmt writes."""
     compact = {}
@@ -311,23 +347,28 @@ def expand_sources(documents: dict[str, YamlDocument]) -> dict[str, bytes]:
         for key, _, entries in record_lists(root):
             rows = []
             for item in entries.value:
+                if "set" in item.value and "copy-from" not in item.value:
+                    raise FormatError(path, item.line, "set requires copy-from")
                 if "copy-from" not in item.value and "for-ic-count" not in item.value:
                     rows.append(item)
                     continue
                 row = item.plain()
-                names = {}
+                names, assignments = {}, {}
                 if "copy-from" in row:
                     source, *identity = row.pop("copy-from")
                     names = row.pop("rename", {})
+                    assignments = row.pop("set", {})
                     if row:
-                        raise FormatError(path, item.line, "a copy cannot override fields")
+                        raise FormatError(path, item.line, "a copy overrides fields only through set")
                     original = records.get((source, key[0], *identity))
                     if original is None:
                         raise FormatError(path, item.line,
                                           f"unknown {key[0]} record in {source}: {' / '.join(identity)}")
                     row = original.plain()
                 for count in row.get("for-ic-count", [0]):
-                    rows.append(node_from(expand_record(row, names, count), item.line))
+                    made = expand_record(row, names, count)
+                    apply_set(made, assignments, path, item.line)
+                    rows.append(node_from(made, item.line))
             entries.value = rows
 
     facts = {(path, item.value["id"].value): item.value

@@ -875,53 +875,11 @@ rules:
                 end: "0x8A134"
     contract: "nt51950-ab-merge-cascade"
   -
-    id: "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
-    ic-refs: ["NT51950"]
-    rule: "ab-merge.nt51950"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "interval"
-                at-least: 2
-              -
-                fact: "fields.nt51950-partial-family-ab-event-buffer"
-                kind: "equals"
-                equals: "desay"
-              -
-                fact: "tp-a-input"
-                kind: "present"
-            use: "nt51950-ab-merge-1024k-ab-merge-banks"
-    plan-bindings:
-      -
-        layout: "nt51950-ab-merge-1024k-ab-merge-banks"
-        plan: "ab-merge-for-nt51950-ab-merge-1024k-ab-merge-banks"
-        naming-ref: "nt51950-ab-merge"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped V2 preservation proof for nt51950-ab-merge-cascade: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
-            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
-            processor-stages: ["nt51950-ab-combiner"]
-            write-locations:
-              -
-                space: "output-image"
-                start: "0x8A100"
-                end: "0x8A104"
-              -
-                space: "output-image"
-                start: "0x8A110"
-                end: "0x8A114"
-              -
-                space: "output-image"
-                start: "0x8A130"
-                end: "0x8A134"
-    contract: "nt51950-ab-merge-cascade"
+    copy-from: ["ic/nt51950.yaml", "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k"]
+    rename:
+      common: "desay"
+    set:
+      "/id": "nt51950-ab-merge-cascade@nt51950-ab-merge-1024k@format=desay"
   -
     id: "nt51950-ab-merge@nt51950-ab-merge-512k"
     ic-refs: ["NT51950"]
@@ -971,53 +929,11 @@ rules:
                 end: "0x4A134"
     contract: "nt51950-ab-merge"
   -
-    id: "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
-    ic-refs: ["NT51950"]
-    rule: "ab-merge.nt51950"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "ic-count"
-                kind: "equals"
-                equals: 1
-              -
-                fact: "fields.nt51950-partial-family-ab-event-buffer"
-                kind: "equals"
-                equals: "desay"
-              -
-                fact: "tp-a-input"
-                kind: "present"
-            use: "nt51950-ab-merge-512k-ab-merge-banks"
-    plan-bindings:
-      -
-        layout: "nt51950-ab-merge-512k-ab-merge-banks"
-        plan: "ab-merge-for-nt51950-ab-merge-512k-ab-merge-banks"
-        naming-ref: "nt51950-ab-merge"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Rule-scoped V2 preservation proof for nt51950-ab-merge: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
-            sources: ["dp-ab-input", "tp-a-input", "tp-b-input"]
-            processor-stages: ["nt51950-ab-combiner"]
-            write-locations:
-              -
-                space: "output-image"
-                start: "0x4A100"
-                end: "0x4A104"
-              -
-                space: "output-image"
-                start: "0x4A110"
-                end: "0x4A114"
-              -
-                space: "output-image"
-                start: "0x4A130"
-                end: "0x4A134"
-    contract: "nt51950-ab-merge"
+    copy-from: ["ic/nt51950.yaml", "nt51950-ab-merge@nt51950-ab-merge-512k"]
+    rename:
+      common: "desay"
+    set:
+      "/id": "nt51950-ab-merge@nt51950-ab-merge-512k@format=desay"
   -
     id: "nt51950-ctrlram-replace-fw1x-cascade@nt51950-ctrlram-fw1x-cascade-tp-work"
     ic-refs: ["NT51950"]
@@ -1406,48 +1322,11 @@ aliases:
     current-id: "gap-prefix-offset00000"
 read-views:
   -
-    id: "nt51950-standard-merge-256k-full-image-metadata"
-    map: "nt51950-standard-merge-256k"
-    members: ["NT51950"]
-    metadata:
-      -
-        binding-id: "firmware-config-dp-replace-inspection"
-        structure-id: "firmware-config-dp-replace"
-        target-references:
-          -
-            target-kind: "field"
-            target-id: "tp-firmware-version"
-          -
-            target-kind: "field"
-            target-id: "tp-firmware-version-complement"
-          -
-            target-kind: "field"
-            target-id: "observed-ic-count"
-        evidence-refs: ["ic-flashmap-20260725-51950-tp-firmware-config"]
-      -
-        binding-id: "nt51950-dpcmi-dp-replace-inspection"
-        structure-id: "nt51950-dpcmi-dp-replace"
-        target-references:
-          -
-            target-kind: "field"
-            target-id: "jira-low"
-          -
-            target-kind: "field"
-            target-id: "dp-major"
-          -
-            target-kind: "field"
-            target-id: "dp-minor"
-          -
-            target-kind: "field"
-            target-id: "jira-high"
-        evidence-refs: ["ic-flashmap-20260725-51950-dp-perspective"]
-    access: "read-only"
-    evidence-refs: ["adr-0039-owner-accepted-2026-07-26", "dp-perspective-51950-51951-owner-map", "standard-merge-51950-256k-golden", "standard-merge-51951-512k-golden", "legacy-v2-dp-perspective-parity-matrix", "ic-flashmap-20260725-51950-tp-firmware-config", "ic-flashmap-20260725-51950-dp-perspective"]
-    source:
-      family: "nt51950-nt51951-dp-perspective"
-      version: "1.4.3"
-      content-hash: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
-    capacity: "0x40000"
+    copy-from: ["ic/nt51950.yaml", "nt51950-standard-merge-512k-full-image-metadata"]
+    set:
+      "/id": "nt51950-standard-merge-256k-full-image-metadata"
+      "/map": "nt51950-standard-merge-256k"
+      "/capacity": "0x40000"
   -
     id: "nt51950-standard-merge-512k-full-image-metadata"
     map: "nt51950-standard-merge-512k"
