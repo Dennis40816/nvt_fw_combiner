@@ -28,12 +28,12 @@ public sealed partial class UserScriptLibrary : IUserScriptLibrary
 
         try
         {
-            byte[] bytes = await UserScriptUserFolder.ReadAsync(sourcePath, UserScriptStorageLimits.MaximumSourceBytes,
+            byte[] bytes = await _folder.ReadAsync(sourcePath, UserScriptStorageLimits.MaximumSourceBytes,
                 cancellationToken).ConfigureAwait(false);
             UserScriptIdentity identity = new(name, CanonicalSha256.Compute(bytes));
             using FileStream custody = await _folder.LockAsync(cancellationToken).ConfigureAwait(false);
             string directory = ResolveNameDirectory(name);
-            UserScriptUserFolder.EnsureDirectory(directory);
+            _folder.EnsureDirectory(directory);
             string destination = Path.Combine(directory, identity.Sha256);
             if (Path.Exists(destination) || new FileInfo(destination).LinkTarget is not null)
             {
@@ -41,7 +41,7 @@ public sealed partial class UserScriptLibrary : IUserScriptLibrary
             }
 
             _ = await _folder.AdvanceRevisionAsync(cancellationToken).ConfigureAwait(false);
-            await UserScriptUserFolder.WriteAsync(destination, bytes, true, cancellationToken).ConfigureAwait(false);
+            await _folder.WriteAsync(destination, bytes, true, cancellationToken).ConfigureAwait(false);
             return UserScriptLibraryResult.Success(identity, bytes);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -63,7 +63,7 @@ public sealed partial class UserScriptLibrary : IUserScriptLibrary
         try
         {
             string path = Path.Combine(ResolveNameDirectory(identity.Name), identity.Sha256);
-            byte[] bytes = await UserScriptUserFolder.ReadAsync(path, UserScriptStorageLimits.MaximumSourceBytes,
+            byte[] bytes = await _folder.ReadAsync(path, UserScriptStorageLimits.MaximumSourceBytes,
                 cancellationToken).ConfigureAwait(false);
             return string.Equals(CanonicalSha256.Compute(bytes), identity.Sha256, StringComparison.Ordinal)
                 ? UserScriptLibraryResult.Success(identity, bytes)
@@ -78,7 +78,7 @@ public sealed partial class UserScriptLibrary : IUserScriptLibrary
     private string ResolveNameDirectory(string name)
     {
         string scripts = Path.Combine(_folder.Root, "scripts");
-        UserScriptUserFolder.RejectLinkedAncestors(scripts);
+        _folder.RejectLinkedAncestors(scripts);
         if (Directory.Exists(scripts))
         {
             foreach (string path in Directory.EnumerateFileSystemEntries(scripts))

@@ -59,6 +59,8 @@ public sealed partial class GeneralMergeSources : UserControl
             return;
         }
 
+        RuleFileAction action = sender is Button ? RuleFileAction.Open : sender == SaveRuleItem ? RuleFileAction.Save : RuleFileAction.SaveAs;
+        string? actionPath = null;
         try
         {
             if (sender is Button)
@@ -75,6 +77,7 @@ public sealed partial class GeneralMergeSources : UserControl
                 }
                 if (await PickOpenRuleAsync(window.StorageProvider, merge.Text) is { } path)
                 {
+                    actionPath = path;
                     _ = await merge.OpenRuleAsync(path);
                 }
             }
@@ -84,6 +87,7 @@ public sealed partial class GeneralMergeSources : UserControl
             }
             else if (await PickSaveRuleAsync(window.StorageProvider, merge.Text, merge.SuggestedRuleFileName) is { } destination)
             {
+                actionPath = destination;
                 _ = await merge.SaveRuleAsAsync(destination);
             }
         }
@@ -93,7 +97,7 @@ public sealed partial class GeneralMergeSources : UserControl
         }
         catch (Exception)
         {
-            merge.Issues.SetRuleMessage("saved-rule.action.failed", text => text.Get("RuleActionFailed"));
+            merge.Issues.SetRuleActionFailure(action, actionPath);
         }
     }
 

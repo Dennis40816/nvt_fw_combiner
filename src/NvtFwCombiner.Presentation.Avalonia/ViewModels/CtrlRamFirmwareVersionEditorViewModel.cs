@@ -71,7 +71,7 @@ internal sealed class CtrlRamFirmwareVersionEditorViewModel : ObservableObject
         if (!CanEdit || !AuthoringByteRangeCodec.TryParseHexByte(VersionText, out byte version) ||
             !AuthoringByteRangeCodec.TryParseHexByte(SubVersionText, out byte subVersion))
         {
-            Validation = CanEdit ? Text.CtrlRamFirmwareVersionInvalidByteDetail : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
+            Validation = CanEdit ? Text.FormatCtrlRamFirmwareVersionInvalidByteDetail(VersionText, SubVersionText) : Text.CtrlRamFirmwareVersionEditUnavailableDetail;
             OnPropertyChanged(nameof(Validation));
             OnPropertyChanged(nameof(HasValidation));
             return false;

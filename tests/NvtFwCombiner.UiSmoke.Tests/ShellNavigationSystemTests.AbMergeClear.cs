@@ -22,11 +22,7 @@ public sealed partial class ShellNavigationSystemTests
     {
         ArgumentNullException.ThrowIfNull(destination);
         using TempWorkspace workspace = TempWorkspace.Create("ab-merge-page-clear");
-        CompositionHostServices host = await CreateMergeClearHostAsync(workspace);
-        HeldOutputPreparation naming = new(host.CompositionOutputNaming);
-        MainWindowViewModel shell = await CreateLoadedFormatAbViewModelAsync(workspace, host, outputNaming: naming);
-        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
-        CompositionRunContext captured = shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true);
+        (MainWindowViewModel shell, HeldOutputPreparation naming, CompositionRunContext captured) = await CreateDelayedAbMergeSetupAsync(workspace);
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(captured.AcceptedSession);
         Task preparing = shell.Merge.RequestBuildOutputDeliveryAsync();
         try
@@ -70,11 +66,7 @@ public sealed partial class ShellNavigationSystemTests
     {
         ArgumentNullException.ThrowIfNull(action);
         using TempWorkspace workspace = TempWorkspace.Create("ab-merge-preserved-context");
-        CompositionHostServices host = await CreateMergeClearHostAsync(workspace);
-        HeldOutputPreparation naming = new(host.CompositionOutputNaming);
-        MainWindowViewModel shell = await CreateLoadedFormatAbViewModelAsync(workspace, host, outputNaming: naming);
-        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
-        CompositionRunContext captured = shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true);
+        (MainWindowViewModel shell, HeldOutputPreparation naming, CompositionRunContext captured) = await CreateDelayedAbMergeSetupAsync(workspace);
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(captured.AcceptedSession);
         Task preparing = shell.Merge.RequestBuildOutputDeliveryAsync();
         try
@@ -119,11 +111,7 @@ public sealed partial class ShellNavigationSystemTests
     public async Task AbMergeSlotClearRejectsDelayedOutput(bool batch)
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-merge-slot-clear");
-        CompositionHostServices host = await CreateMergeClearHostAsync(workspace);
-        HeldOutputPreparation naming = new(host.CompositionOutputNaming);
-        MainWindowViewModel shell = await CreateLoadedFormatAbViewModelAsync(workspace, host, outputNaming: naming);
-        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
-        CompositionRunContext captured = shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true);
+        (MainWindowViewModel shell, HeldOutputPreparation naming, CompositionRunContext captured) = await CreateDelayedAbMergeSetupAsync(workspace);
         Task preparing = shell.Merge.RequestBuildOutputDeliveryAsync();
         try
         {
@@ -151,6 +139,15 @@ public sealed partial class ShellNavigationSystemTests
         string outputPath = workspace.PathFor("cleared.bin");
         await shell.OutputDelivery.ConfirmLooseAsync(outputPath, null, false, false);
         Assert.False(File.Exists(outputPath));
+    }
+
+    private static async Task<(MainWindowViewModel Shell, HeldOutputPreparation Naming, CompositionRunContext Captured)> CreateDelayedAbMergeSetupAsync(TempWorkspace workspace)
+    {
+        CompositionHostServices host = await CreateMergeClearHostAsync(workspace);
+        HeldOutputPreparation naming = new(host.CompositionOutputNaming);
+        MainWindowViewModel shell = await CreateLoadedFormatAbViewModelAsync(workspace, host, outputNaming: naming);
+        Assert.True(shell.Merge.CanBuildMerge, shell.Merge.MergeReadinessStatus);
+        return (shell, naming, shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true));
     }
 
     private static async Task<CompositionHostServices> CreateMergeClearHostAsync(TempWorkspace workspace)

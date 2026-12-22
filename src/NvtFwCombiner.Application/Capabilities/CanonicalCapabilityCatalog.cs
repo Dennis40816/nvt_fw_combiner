@@ -434,7 +434,7 @@ public sealed class CanonicalCapabilityCatalog :
 
         string routeId = acceptedCapability.Identity.RouteId;
         bool stillPublished = snapshot.TryGet(routeId, out ResolvedCapability? fixedCapability)
-            ? ReferenceEquals(fixedCapability!.CompiledComposition, composition) && Resolve(fixedCapability).Succeeded
+            ? fixedCapability!.CapabilityFingerprint == acceptedCapability.CapabilityFingerprint && Resolve(fixedCapability).Succeeded
             : snapshot.TryGetDynamic(routeId, out ResolvedCapabilityRoute? route) &&
                 route!.Authoring.Value == CapabilityAuthoringAvailability.Available &&
                 route.CapabilityFingerprint == acceptedCapability.CapabilityFingerprint;

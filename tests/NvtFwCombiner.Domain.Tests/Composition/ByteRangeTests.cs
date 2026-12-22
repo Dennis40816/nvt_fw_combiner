@@ -5,18 +5,13 @@ namespace NvtFwCombiner.Domain.Tests.Composition;
 /// <summary>Tests composition-layer byte range invariants.</summary>
 public sealed class ByteRangeTests
 {
-    /// <summary>Verifies negative starts are rejected.</summary>
-    [Fact]
-    public void ConstructorRejectsNegativeStart()
+    /// <summary>Verifies invalid byte ranges are rejected.</summary>
+    [Theory]
+    [InlineData(-1, 1)]
+    [InlineData(0, 0)]
+    public void ConstructorRejectsInvalidRange(long start, long length)
     {
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ByteRange(-1, 1));
-    }
-
-    /// <summary>Verifies zero and negative lengths are rejected.</summary>
-    [Fact]
-    public void ConstructorRejectsNonPositiveLength()
-    {
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ByteRange(0, 0));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new ByteRange(start, length));
     }
 
     /// <summary>Verifies start/end construction uses half-open range semantics.</summary>

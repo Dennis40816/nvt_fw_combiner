@@ -68,9 +68,9 @@ public sealed partial class GeneralWorkflowTests
         GeneralMergeMappingViewModel missing = merge.GeneralMergeMappings[1];
         Assert.Equal("right", missing.DisplayName);
         Assert.True(missing.HasAuthoringIssue);
-        Assert.Contains("right", missing.IssueMessage, StringComparison.Ordinal);
+        Assert.Equal(merge.Text.Format("RuleMissingBin", "right"), missing.IssueMessage);
         opened.SelectedLanguage = "Traditional Chinese";
-        Assert.Contains("槽位", missing.IssueMessage, StringComparison.Ordinal);
+        Assert.Equal(merge.Text.Format("RuleMissingBin", "right"), missing.IssueMessage);
         await BindRuleRowAsync(opened, 1, second);
         Assert.False(missing.HasAuthoringIssue);
         byte[] actual = await BuildRulePageAsync(opened, workspace.PathFor("opened.bin"));
@@ -123,11 +123,11 @@ public sealed partial class GeneralWorkflowTests
 
     /// <summary>Every refusal leaves the current rule and its file selections untouched.</summary>
     [AvaloniaTheory]
-    [InlineData("{", "saved-rule.json.invalid", "Saved Rule JSON is invalid")]
+    [InlineData("{", "saved-rule.json.invalid", "RuleInvalid")]
     [InlineData("{\"schemaVersion\":\"3.0\",\"name\":\"Broken\",\"ic\":\"NT51926\",\"mode\":\"customized-merge\"," +
         "\"output\":{\"size\":\"0x10\",\"fill\":\"0xA5\"},\"copies\":5,\"scripts\":[]}",
-        "saved-rule.v3.contract-invalid", "Expected an array of copies. ($.copies)")]
-    [InlineData("{\"schemaVersion\":\"2.0\"}", "saved-rule.v2.unsupported", "1.3.0")]
+        "saved-rule.v3.contract-invalid", "RuleInvalid")]
+    [InlineData("{\"schemaVersion\":\"2.0\"}", "saved-rule.v2.unsupported", "RuleVersionTwo")]
     [InlineData("scripts", "saved-rule.scripts.unsupported", "check.py")]
     [InlineData("ic", "saved-rule.ic.mismatch", "NT51929")]
     public async Task RefusedOpenPreservesRowsAndCurrentRule(string input, string code, string detail)
@@ -149,9 +149,18 @@ public sealed partial class GeneralWorkflowTests
             "ic" => RuleJson.Replace("NT51926", "NT51929", StringComparison.Ordinal),
             _ => input,
         };
-        Assert.False(await merge.OpenRuleAsync(workspace.Write("other.json", Encoding.UTF8.GetBytes(json))));
+        string other = workspace.Write("other.json", Encoding.UTF8.GetBytes(json));
+        Assert.False(await merge.OpenRuleAsync(other));
         Assert.Equal(code, merge.Issues.RuleIssueCode);
-        Assert.Contains(detail, merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
+        string expected = code switch
+        {
+            "saved-rule.scripts.unsupported" => merge.Text.Format("RuleScriptsUnsupported", detail),
+            "saved-rule.ic.mismatch" => merge.Text.Format("RuleSelectIc", detail, "NT51926"),
+            "saved-rule.v2.unsupported" => merge.Text.Get(detail),
+            _ => merge.Text.Format(detail, code == "saved-rule.json.invalid" ? "other.json" : "$.copies"),
+        };
+        Assert.Equal(expected, merge.Issues.RuleIssueMessage);
+        Assert.Equal(3, expected.Split('\n').Length);
         // The code is one hover away (the card tooltip), not part of the visible sentence.
         Assert.DoesNotContain(code, merge.Issues.RuleIssueMessage, StringComparison.Ordinal);
         Assert.Equal(code, merge.Issues.RuleIssueCode);
@@ -321,6 +330,7 @@ public sealed partial class GeneralWorkflowTests
         await BindRuleRowAsync(shell, 0, path);
         Assert.False(await merge.SaveRuleAsAsync(path));
         Assert.Equal("saved-rule.destination.input", merge.Issues.RuleIssueCode);
+        Assert.Equal(merge.Text.Format("RuleDestinationInput", path), merge.Issues.RuleIssueMessage);
         Assert.Equal(bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
         merge.GeneralMergeOutputLength = "0x4";
         Assert.False(await merge.SaveRuleAsync());
@@ -345,6 +355,6 @@ public sealed partial class GeneralWorkflowTests
         _ = Directory.CreateDirectory(folder);
         Assert.False(await merge.SaveRuleAsAsync(folder));
         Assert.Equal("saved-rule.write.failed", merge.Issues.RuleIssueCode);
-        Assert.Equal(merge.Text.Get("RuleWriteFailed"), merge.Issues.RuleIssueMessage);
+        Assert.Equal(merge.Text.Format("RuleWriteFailed", folder), merge.Issues.RuleIssueMessage);
     }
 }

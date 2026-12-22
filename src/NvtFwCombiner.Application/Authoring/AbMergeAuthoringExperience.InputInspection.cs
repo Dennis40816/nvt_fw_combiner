@@ -32,7 +32,7 @@ internal sealed partial class AbMergeAuthoringExperience
         AbInspectionContext? context = CaptureAbInspection(icId, inputs, readFirmwareImage);
         if (context is null) { return AbMergeInspectionBatch.Empty; }
         FormatResolution resolution = await ResolveAbFormatAsync(icId, context.Topology, context.Captured,
-            context.DpMode, cancellationToken).ConfigureAwait(false);
+            context.DpMode, cancellationToken, context.Selected[0].ExactCapability?.CompiledComposition.Plan.OutputInitialization.FillByte).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return ProjectAbInspection(icId, context, resolution);
     }
@@ -46,7 +46,7 @@ internal sealed partial class AbMergeAuthoringExperience
         if (context is null) { return AbMergeInspectionBatch.Empty; }
         (ResolvedCapabilityRoute route, CanonicalAbAuthoringDefinition definition) = GetAbDeclarations(icId, context.Topology);
         return ProjectAbInspection(icId, context, ResolveCapturedFormat(route, definition, context.Topology,
-            context.Captured, context.DpMode, configuration));
+            context.Captured, context.DpMode, configuration, context.Selected[0].ExactCapability?.CompiledComposition.Plan.OutputInitialization.FillByte));
     }
 
     private AbInspectionContext? CaptureAbInspection(string icId,
