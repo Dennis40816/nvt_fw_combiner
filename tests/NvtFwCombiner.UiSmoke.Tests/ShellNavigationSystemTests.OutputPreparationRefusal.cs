@@ -61,6 +61,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("AB_FORMAT_CONFIGURATION_INVALID: Save a valid Event Buffer Format configuration for this scope.",
             viewModel.RunSession.LastRunResult.Detail);
         Assert.False(viewModel.Merge.Actions.CanOpenBuildSettings);
+        Assert.False(viewModel.Merge.BuildAvailability.IsAvailable);
         Assert.False(viewModel.Merge.BuildMergeCommand.CanExecute(null));
         Assert.False(viewModel.RunSession.IsRunInProgress);
     }
