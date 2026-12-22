@@ -186,19 +186,21 @@ internal sealed partial class ReplacePresentationViewModel
     public WorkflowInspectionLifecycle Inspection => InspectionLifecycles[SelectedReplaceMode];
     internal WorkflowInspectionSet InspectionLifecycles { get; }
 
-    public bool CanBuildReplace => CanRunReplace() &&
-        (!IsCtrlRamReplaceModeSelected || HasCurrentCtrlRamActionReadiness(build: true));
+    public bool CanBuildReplace => CanRunReplace() && Actions.CanOpenBuildSettings;
 
     public CapabilityActionBlocker? PrimaryBuildBlocker => BuildAvailability.PrimaryBlocker;
 
-    public CapabilityActionAvailability BuildAvailability => SelectedReplaceMode switch
+    public CapabilityActionAvailability BuildAvailability => Actions.Build;
+
+    /// <summary>Gets what the selected mode can start, before the screen-busy checks.</summary>
+    internal AuthoringActions Actions => SelectedReplaceMode switch
     {
-        "" => CapabilityActionReadinessResolver.ResolveWorkflowSelectionPending(),
-        CtrlRamReplaceMode => CapabilityActionReadinessResolver.ResolveBuildAvailability(
-            _ctrlRamReplaceSession.CurrentSnapshot,
-            CtrlRamReplaceMode,
-            _ctrlRamActionReadiness),
-        _ => CapabilityActionReadinessResolver.ResolveBuildAvailability(null, SelectedReplaceMode),
+        "" => new AuthoringActions(CanPreview: false, CanOpenBuildSettings: false,
+            CapabilityActionReadinessResolver.ResolveWorkflowSelectionPending()),
+        CtrlRamReplaceMode => CapabilityActionReadinessResolver.ResolveActions(
+            _ctrlRamReplaceSession.CurrentSnapshot, CtrlRamReplaceMode, IsCtrlRamSelectionCurrent(), _ctrlRamActionReadiness),
+        _ => CapabilityActionReadinessResolver.ResolveActions(
+            session: null, SelectedReplaceMode, selectionIsCurrent: false, currentReadiness: null),
     };
 
     public IAsyncRelayCommand PreviewReplaceCommand { get; }

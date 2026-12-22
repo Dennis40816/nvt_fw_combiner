@@ -185,15 +185,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         return !_stateBindings.IsGlobalBuildBlocked() &&
             !_stateBindings.IsRunInProgress() && !Inspection.IsRunning &&
-            IsSelectedReplaceModeSupported &&
-            (SelectedReplaceMode != CtrlRamReplaceMode || !IsAbCtrlRamReference || AbCtrlRamReadiness.IsAvailable) &&
-            (SelectedReplaceMode switch
-            {
-                CtrlRamReplaceMode =>
-                    CanRunCompiledReplaceSession(_ctrlRamReplaceSession) &&
-                    HasCurrentCtrlRamActionReadiness(build: false),
-                _ => false,
-            });
+            Actions.CanPreview;
     }
 
     private void ResetReplaceInputSelectionReadiness()
