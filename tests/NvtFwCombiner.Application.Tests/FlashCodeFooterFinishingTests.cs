@@ -83,7 +83,7 @@ public sealed class FlashCodeFooterFinishingTests
         OutputNamingSummary summary = Naming("automatic.bin");
         CompositionOutputPreparation preparation = new(new CompositionOutputNamePreview("automatic.bin", summary, []),
             [new CompositionAdditionalDeliveryPlan("ab", CompiledAdditionalDelivery.AbAFlashCodeKind, new ByteRange(0, 4), "a.bin")])
-        { TpFirmwareFileName = "tp.bin" };
+        { RequiredOutputs = [PreparedOutput.TpFirmware("tp.bin")] };
         CompositionOutputPreparation marked = preparation.WithVendorFooter(Footer);
         Assert.Equal("automatic_INX.bin", marked.OutputName.FileName);
         Assert.Equal("automatic_INX.bin", marked.OutputName.OutputNaming?.AutomaticFileName);

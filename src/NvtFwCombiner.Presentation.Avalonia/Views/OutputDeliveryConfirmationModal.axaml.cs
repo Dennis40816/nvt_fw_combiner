@@ -436,10 +436,9 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
                 Path.GetFileName(additionalPath),
                 viewModel.DeliveryAdditionalOutputFileName);
         await viewModel.ConfirmLooseAsync(
-            outputPath,
-            additionalPath,
-            primaryAutomatic,
-            additionalAutomatic,
+            new RunDestination.Loose(
+                OutputTarget.FromPath(outputPath, primaryAutomatic),
+                additionalPath is null ? null : OutputTarget.FromPath(additionalPath, additionalAutomatic)),
             prepareModeSpecific: false);
     }
 

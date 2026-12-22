@@ -43,7 +43,7 @@ internal static partial class AcceptedSessionCompositionExecution
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken,
         AbMergeFormatRunSummary? abMergeFormat = null,
-        CompositionOutputBundleCommitArtifact? intermediate = null,
+        IReadOnlyList<PreparedOutput>? requiredOutputs = null,
         DateTimeOffset? namingInstant = null,
         VendorFooterDefinition? footer = null,
         UserScriptRunPreparationRequest? scriptRequest = null,
@@ -75,7 +75,7 @@ internal static partial class AcceptedSessionCompositionExecution
         {
             PreparedOutputName = bundleDelivery?.PreparedOutputName,
             BundleDelivery = bundleDelivery,
-            PreparedIntermediate = intermediate,
+            RequiredOutputs = requiredOutputs ?? [],
             NamingInstant = namingInstant,
             AcceptedGeneralMappingDraft = acceptedGeneralMappingDraft,
             AbMergeFormat = abMergeFormat,

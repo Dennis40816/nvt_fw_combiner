@@ -91,15 +91,15 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         CreatePathProtectionBundle(TempWorkspace workspace, bool includeIntermediate, string acceptedIdentity,
             params ProtectedPathGuard.ProtectedPath[] additionalProtectedPaths)
     {
-        AtomicBundlePlannedArtifact delivery = new("additional-delivery", "delivery", "delivery.bin");
-        AtomicBundlePlannedArtifact[] plannedArtifacts = includeIntermediate
-            ? [delivery, new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]
+        PreparedOutput delivery = new("additional-delivery", "delivery", "delivery.bin");
+        PreparedOutput[] plannedArtifacts = includeIntermediate
+            ? [delivery, new PreparedOutput("intermediate", "ab-dummy-dp", "dummy.bin")]
             : [delivery];
         AtomicBundleCompositionOutputWriter writer = new(workspace.Root, "bundle",
             [new AtomicBundleArtifact("source", "source.bin", acceptedIdentity, [3])],
             additionalArtifacts: plannedArtifacts, additionalProtectedPaths: additionalProtectedPaths);
         CompositionOutputBundleCommitArtifact[] artifacts = [.. plannedArtifacts.Select(static artifact =>
-            new CompositionOutputBundleCommitArtifact(artifact.Role, artifact.BindingId, artifact.SuggestedFileName,
+            new CompositionOutputBundleCommitArtifact(artifact.Role, artifact.BindingId!, artifact.FileName,
                 new ReadOnlyMemory<byte>([2])))];
         return (writer, artifacts);
     }

@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Renders the mandatory Dummy intermediate in memory before any destination is prepared.</summary>
 internal static class AbDummyIntermediatePreparation
 {
-    internal static async ValueTask<(CompositionOutputBundleCommitArtifact? Artifact, DateTimeOffset? NamingInstant)> PrepareAsync(
+    internal static async ValueTask<(IReadOnlyList<PreparedOutput> Outputs, DateTimeOffset? NamingInstant)> PrepareAsync(
         AcceptedSessionExecutionInputs admitted,
         ResolvedCapability capability,
         CompiledOutputNamingRequirement naming,
@@ -40,9 +40,8 @@ internal static class AbDummyIntermediatePreparation
                     "The mandatory Dummy intermediate failed validation or execution; no output was published."),
                 .. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Error),
             ])
-            : (new CompositionOutputBundleCommitArtifact(
-                "intermediate", "ab-dummy-dp",
+            : ([PreparedOutput.TpFirmware(
                 CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(naming, result.Report.OutputNaming!),
-                result.OutputBytes), namingInstant);
+                result.OutputBytes)], namingInstant);
     }
 }

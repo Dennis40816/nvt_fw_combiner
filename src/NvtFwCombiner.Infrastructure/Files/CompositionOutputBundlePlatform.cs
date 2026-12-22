@@ -48,20 +48,16 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
             string parent = RootedPathGuard.ResolveExistingRoot(intent.ParentDirectory);
             ValidateName(intent.FolderName, "Bundle folder name", issues);
             ValidateName(intent.OutputFileName, "Primary output filename", issues);
-            List<string> additionalNames = [];
-            if (intent.AdditionalDelivery is { } additional)
+            IReadOnlyList<PreparedOutput> requiredOutputs = intent.RequiredOutputs;
+            foreach (PreparedOutput required in requiredOutputs)
             {
-                ValidateName(additional.FileName, "Bundle additional-delivery filename", issues);
-                additionalNames.Add(additional.FileName);
-            }
-            if (intent.TpFirmwareFileName is { } intermediate)
-            {
-                ValidateName(intermediate, "Intermediate filename", issues);
-                if (AtomicBundlePathRules.IntermediateNameConflict(intent, intermediate) is { } conflict)
+                ValidateName(required.FileName,
+                    required.HasFixedName ? "Intermediate filename" : "Bundle additional-delivery filename", issues);
+                if (required.HasFixedName &&
+                    AtomicBundlePathRules.IntermediateNameConflict(intent, required.FileName) is { } conflict)
                 {
                     issues.Add(conflict);
                 }
-                additionalNames.Add(intermediate);
             }
 
             foreach (CompositionExecutionBundleSource source in intent.Sources)
@@ -77,7 +73,7 @@ internal sealed class FileSystemCompositionOutputBundleDestinationValidator :
                 ValidatePath(resolvedDirectory, issues);
                 List<string> artifactNames = AtomicBundlePathRules.AllocateArtifactNames(
                     intent.OutputFileName,
-                    additionalNames,
+                    requiredOutputs.Select(static output => output.FileName),
                     intent.Sources.Select(static source => source.Summary.OriginalFileName));
                 ProtectedPathGuard.ProtectedPath[] protectedPaths =
                 [

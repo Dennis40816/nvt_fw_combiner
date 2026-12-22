@@ -76,15 +76,13 @@ internal static class CliCompositionRunSupport
         AcceptedCompositionExecutionRequest CreateRequest()
         {
             bool explicitOutput = options.Values.ContainsKey("--output");
-            // A loose secondary requires a primary path even when both names are automatic.
-            bool automaticPair = additionalPath is not null && !explicitOutput;
-            return new AcceptedCompositionExecutionRequest(session, build,
-                outputPath: looseBuild && (explicitOutput || automaticPair) ? target.FullPath : null,
-                previewOutputFileName: !build && !replace && explicitOutput ? target.FileName : null,
-                additionalDeliveryOutputPath: additionalPath, outputPathUsesAutomaticName: automaticPair,
-                additionalDeliveryOutputPathUsesAutomaticName: additionalPath is not null,
-                automaticOutputDirectory: looseBuild && !explicitOutput && !automaticPair ? target.OutputDirectory : null,
-                reportPath: build && !replace ? reportPath : null, actionReadiness: readiness, outputBundle: bundle,
+            RunDestination destination = bundle is not null ? new RunDestination.Bundle(bundle)
+                : build ? new RunDestination.Loose(
+                    OutputTarget.FromPath(target.FullPath, usesAutomaticName: !explicitOutput),
+                    additionalPath is null ? null : OutputTarget.FromPath(additionalPath, usesAutomaticName: true))
+                : new RunDestination.Preview(!replace && explicitOutput ? target.FileName : null);
+            return new AcceptedCompositionExecutionRequest(session, destination,
+                reportPath: build && !replace ? reportPath : null, actionReadiness: readiness,
                 allowedScriptHashes: scripts?.AllowedScriptHashes,
                 userScriptSettingsRevision: scripts?.ExpectedRevision, skippedScripts: scripts?.SkippedScripts)
             {
@@ -124,7 +122,9 @@ internal static class CliCompositionRunSupport
             {
                 if (replace)
                 {
-                    ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!, request.OutputPath, nameof(reportPath));
+                    bool explicitOutput = options.Values.ContainsKey("--output");
+                    ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!,
+                        looseBuild && explicitOutput ? target.FullPath : null, nameof(reportPath));
                 }
                 else if (bindings is not null)
                 {
@@ -132,7 +132,7 @@ internal static class CliCompositionRunSupport
                 }
                 if (result.CommittedOutputId is { } committedOutputId)
                 {
-                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
+                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId, looseBuild), "--report");
                 }
                 await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken).ConfigureAwait(false);
             }
@@ -350,30 +350,22 @@ internal static class CliCompositionRunSupport
     }
 
     /// <summary>
-    /// Every file the run actually committed: the primary output, each artifact of the promoted bundle
-    /// (the receipt's bundle list) and each committed additional delivery, loose or bundled.
+    /// Every file the run actually committed: the primary output, then each file delivered beside it.
     /// </summary>
     private static List<ProtectedPathGuard.ProtectedPath> CreateCommittedFilePaths(
         CompositionRunResult result,
-        string committedOutputId)
+        string committedOutputId,
+        bool looseBuild)
     {
-        List<ProtectedPathGuard.ProtectedPath> committedFiles =
+        return
         [
             new(committedOutputId, "committed firmware output"),
+            .. result.DeliveryArtifacts.Select(file => new ProtectedPathGuard.ProtectedPath(
+                file.OutputPath,
+                looseBuild && file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole
+                    ? $"committed {file.BindingId} delivery '{file.OutputFileName}'"
+                    : $"committed bundle {file.Role} artifact '{file.OutputFileName}'")),
         ];
-        if (result.Report.BundleDelivery is { } bundle)
-        {
-            committedFiles.AddRange(bundle.Artifacts.Select(artifact =>
-                new ProtectedPathGuard.ProtectedPath(
-                    Path.Combine(bundle.ResolvedDirectory, artifact.DeliveredFileName),
-                    $"committed bundle {artifact.Role} artifact '{artifact.DeliveredFileName}'")));
-        }
-
-        committedFiles.AddRange(result.DeliveryArtifacts.Select(static artifact =>
-            new ProtectedPathGuard.ProtectedPath(
-                artifact.OutputPath,
-                $"committed {artifact.DeliveryKind} delivery '{artifact.OutputFileName}'")));
-        return committedFiles;
     }
 
     private static bool IsReportFailureAfterCommit(Exception exception)

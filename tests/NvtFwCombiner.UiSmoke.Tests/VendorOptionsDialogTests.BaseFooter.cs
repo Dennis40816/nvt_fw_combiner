@@ -191,7 +191,8 @@ public sealed partial class VendorOptionsDialogTests
         AcceptedCompositionExecutionRequest request = Assert.Single(Assert.IsType<CliChoiceRecordingExecution>(execution).Requests);
         Assert.Equal(disable, request.DisableFooter);
         Assert.Null(request.FooterIntent);
-        Assert.Equal(expectedName, request.OutputBundle?.OutputFileName ?? Path.GetFileName(request.OutputPath));
+        if (bundle) { Assert.Equal(expectedName, Assert.IsType<RunDestination.Bundle>(request.Destination).Intent.OutputFileName); }
+        else { Assert.Equal(new RunDestination.Loose(new OutputTarget.Automatic(workspace.Root)), request.Destination); }
         Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(workspace.PathFor(bundle ? Path.Combine("base-footer", expectedName) : expectedName)));
         await OpenProductionOutputAsync(host.Shell, ExperienceIds.CtrlRamReplace);

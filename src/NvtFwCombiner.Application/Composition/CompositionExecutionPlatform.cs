@@ -12,8 +12,7 @@ public sealed record CompositionExecutionProtectedPath(
 /// <summary>Caller-selected target for one compiled additional delivery.</summary>
 public sealed record CompositionExecutionDeliveryTarget(
     string DeliveryKind,
-    string OutputPath,
-    bool UsesAutomaticFileName,
+    OutputTarget Target,
     IReadOnlyList<CompositionExecutionProtectedPath> ProtectedPaths);
 
 /// <summary>Host destination request derived by the Application execution owner.</summary>
@@ -26,7 +25,7 @@ public sealed record CompositionExecutionDestinationRequest(
     IReadOnlyList<CompositionExecutionProtectedPath> AdditionalProtectedPaths,
     CompositionExecutionDeliveryTarget? AdditionalDelivery,
     CompositionOutputBundleIntent? BundleDelivery = null,
-    CompositionOutputBundleCommitArtifact? Intermediate = null);
+    IReadOnlyList<PreparedOutput>? RequiredOutputs = null);
 
 /// <summary>Platform writers admitted for one Preview or Build operation.</summary>
 public sealed record CompositionExecutionDestination(

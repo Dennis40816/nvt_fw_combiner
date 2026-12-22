@@ -117,12 +117,12 @@ public sealed class UserScriptRunPreparationTests
         UserScriptRunPreparationRequest preparation = new(7, skippedScripts: skips);
         ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge, default, default, "route", "fingerprint", true,
             "IC", "single", "map", [], [], [], null, null, []);
-        AcceptedCompositionExecutionRequest request = new(session, true, userScriptSettingsRevision: 7, skippedScripts: skips);
+        AcceptedCompositionExecutionRequest request = new(session, new RunDestination.Loose(new OutputTarget.Automatic("output")), userScriptSettingsRevision: 7, skippedScripts: skips);
         skips.Clear();
 
         Assert.Equal(script, Assert.Single(request.SkippedScripts));
         Assert.Equal(script, Assert.Single(preparation.SkippedScripts));
-        Assert.Empty(new AcceptedCompositionExecutionRequest(session, true).SkippedScripts);
+        Assert.Empty(new AcceptedCompositionExecutionRequest(session, new RunDestination.Loose(new OutputTarget.Automatic("output"))).SkippedScripts);
     }
 
     /// <summary>A stale revision refuses preparation even when every hash is allowed.</summary>
@@ -165,14 +165,14 @@ public sealed class UserScriptRunPreparationTests
         UserScriptRunPreparationRequest preparation = new(7, hashes);
         ActiveSessionSnapshot session = new(ExperienceIds.GeneralMerge, default, default, "route", "fingerprint", true,
             "IC", "single", "map", [], [], [], null, null, []);
-        AcceptedCompositionExecutionRequest request = new(session, true,
+        AcceptedCompositionExecutionRequest request = new(session, new RunDestination.Loose(new OutputTarget.Automatic("output")),
             allowedScriptHashes: hashes, userScriptSettingsRevision: 7);
         hashes.Clear();
 
         Assert.Equal(new string('a', 64), Assert.Single(request.AllowedScriptHashes));
         Assert.True(request.AllowedScriptHashes.SetEquals(preparation.AllowedScriptHashes));
         Assert.Equal(preparation.ExpectedRevision, request.UserScriptSettingsRevision);
-        Assert.Empty(new AcceptedCompositionExecutionRequest(session, true).AllowedScriptHashes);
+        Assert.Empty(new AcceptedCompositionExecutionRequest(session, new RunDestination.Loose(new OutputTarget.Automatic("output"))).AllowedScriptHashes);
     }
 
     /// <summary>Imported identities normalize an uppercase pin before it becomes a consent key.</summary>

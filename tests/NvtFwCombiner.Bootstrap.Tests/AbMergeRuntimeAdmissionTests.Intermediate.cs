@@ -56,7 +56,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             "NT51929", tpPaths, TestContext.Current.CancellationToken, dpMode: AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true, outputPath: workspace.PathFor("output/dummy.bin")),
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output/dummy.bin")))),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -181,8 +181,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.True(prepared.Succeeded);
         CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
-                outputBundle: proposal.CreateIntent(workspace.Root, "bundle")),
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Bundle(proposal.CreateIntent(workspace.Root, "bundle"))),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -208,8 +207,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
             BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true, reportPath: report,
-                    outputBundle: proposal.CreateIntent(workspace.Root, "bundle")),
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Bundle(proposal.CreateIntent(workspace.Root, "bundle")), reportPath: report),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
@@ -235,7 +233,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Application.Capabilities.CapabilityActionReadinessSnapshot? readiness =
             await services.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         CompositionRunResult result = await services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, false, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Preview(), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         return result;

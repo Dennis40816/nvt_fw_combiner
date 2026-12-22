@@ -5,13 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-internal sealed record OutputDeliveryDecision(
-    string? OutputPath,
-    string? AdditionalOutputPath,
-    bool OutputPathUsesAutomaticName,
-    bool AdditionalOutputPathUsesAutomaticName,
-    CompositionOutputBundleIntent? BundleIntent);
-
 internal sealed record OutputDeliveryRequest(
     CompositionOutputBundleProposal Proposal,
     bool IsReplaceOutput,
@@ -20,7 +13,7 @@ internal sealed record OutputDeliveryRequest(
     ReplacePresentationViewModel? CtrlRamOptions,
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
-    Func<OutputDeliveryDecision, Task> ExecuteAsync,
+    Func<RunDestination, Task> ExecuteAsync,
     UserScriptConfirmations? Scripts = null,
     OutputFillByteOptionsViewModel? FillByte = null);
 
@@ -306,28 +299,18 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(ParentDirectory));
     }
 
-    internal async Task ConfirmLooseAsync(
-        string outputPath,
-        string? additionalOutputPath,
-        bool outputPathUsesAutomaticName,
-        bool additionalOutputPathUsesAutomaticName,
-        bool prepareModeSpecific = true)
+    internal async Task ConfirmLooseAsync(RunDestination.Loose destination, bool prepareModeSpecific = true)
     {
         _ = RefreshValidation();
-        await ConfirmAsync(new OutputDeliveryDecision(
-            outputPath,
-            additionalOutputPath,
-            outputPathUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName,
-            BundleIntent: null), prepareModeSpecific);
+        await ConfirmAsync(destination, prepareModeSpecific);
     }
 
     internal Task ConfirmBundleAsync()
     {
-        return ConfirmAsync(decision: null, prepareModeSpecific: true);
+        return ConfirmAsync(destination: null, prepareModeSpecific: true);
     }
 
-    private async Task ConfirmAsync(OutputDeliveryDecision? decision, bool prepareModeSpecific)
+    private async Task ConfirmAsync(RunDestination? destination, bool prepareModeSpecific)
     {
         if (!CanConfirm) { return; }
         if (prepareModeSpecific && !await PrepareModeSpecificAsync())
@@ -343,21 +326,16 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
         CompositionOutputBundleIntent? intent = RefreshValidation();
         if (!CanConfirm) { return; }
-        if (decision is null)
+        if (destination is null)
         {
             if (intent is null || !IsBundleDestinationValid) { return; }
-            decision = new OutputDeliveryDecision(
-                OutputPath: null,
-                AdditionalOutputPath: null,
-                OutputPathUsesAutomaticName: false,
-                AdditionalOutputPathUsesAutomaticName: false,
-                intent);
+            destination = new RunDestination.Bundle(intent);
         }
 
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(decision);
+        await request.ExecuteAsync(destination);
     }
 
     internal void ApplyLanguageChanged()

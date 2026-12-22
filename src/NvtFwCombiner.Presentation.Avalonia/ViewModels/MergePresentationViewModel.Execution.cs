@@ -66,13 +66,8 @@ internal sealed partial class MergePresentationViewModel
             CtrlRamOptions: null,
             PrepareModeSpecificAsync: fill is null ? null : () => ApplyFillByteAsync(fill, scripts, context),
             Cancel: null,
-            decision => RunMergeAsync(
-                build: true,
-                decision.OutputPath,
-                decision.AdditionalOutputPath,
-                decision.OutputPathUsesAutomaticName,
-                decision.AdditionalOutputPathUsesAutomaticName,
-                decision.BundleIntent,
+            destination => RunMergeAsync(
+                destination,
                 scripts is null ? null : new UserScriptRunPreparationRequest(scripts.Preparation.Revision,
                     allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
                     skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
@@ -139,44 +134,20 @@ internal sealed partial class MergePresentationViewModel
             ReferenceEquals(context.AuthoringSession?.CurrentSnapshot, context.AcceptedSession);
     }
 
-    private Task RunMergeAsync(
-        bool build,
-        string? outputPath,
-        string? aFlashCodeOutputPath = null,
-        bool outputPathUsesAutomaticName = false,
-        bool aFlashCodeOutputPathUsesAutomaticName = false,
-        CompositionOutputBundleIntent? outputBundle = null,
-        UserScriptRunPreparationRequest? scripts = null)
+    private Task RunMergeAsync(RunDestination destination, UserScriptRunPreparationRequest? scripts = null)
     {
         return SelectedMergeMode switch
         {
-            NormalMergeMode => RunStandardMergeAsync(
-                build,
-                outputPath,
-                outputPathUsesAutomaticName,
-                outputBundle),
-            AbCodeMergeMode => RunAbMergeAsync(
-                build,
-                outputPath,
-                aFlashCodeOutputPath,
-                outputPathUsesAutomaticName,
-                aFlashCodeOutputPathUsesAutomaticName,
-                outputBundle),
-            GeneralMergeMode => RunGeneralMergeAsync(
-                build,
-                outputPath,
-                outputPathUsesAutomaticName,
-                outputBundle, scripts),
+            NormalMergeMode => RunStandardMergeAsync(destination),
+            AbCodeMergeMode => RunAbMergeAsync(destination),
+            GeneralMergeMode => RunGeneralMergeAsync(destination, scripts),
             _ => Task.CompletedTask,
         };
     }
 
-    private Task RunStandardMergeAsync(
-        bool build,
-        string? outputPath,
-        bool outputPathUsesAutomaticName,
-        CompositionOutputBundleIntent? outputBundle = null)
+    private Task RunStandardMergeAsync(RunDestination destination)
     {
+        bool build = destination.IsBuild;
         CompositionRunContext context = CaptureRunContext(NormalMergeMode, build);
         string icId = context.Ic;
         string number = context.Number;
@@ -190,9 +161,7 @@ internal sealed partial class MergePresentationViewModel
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession ?? throw new InvalidOperationException(
                         "Standard Merge requires one accepted authoring session."),
-                    build,
-                    outputPath: outputPath, outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                    outputBundle: outputBundle)
+                    destination)
                 {
                     FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
                 },
@@ -207,13 +176,9 @@ internal sealed partial class MergePresentationViewModel
                 slotPaths));
     }
 
-    private Task RunGeneralMergeAsync(
-        bool build,
-        string? outputPath,
-        bool outputPathUsesAutomaticName,
-        CompositionOutputBundleIntent? outputBundle = null,
-        UserScriptRunPreparationRequest? scripts = null)
+    private Task RunGeneralMergeAsync(RunDestination destination, UserScriptRunPreparationRequest? scripts)
     {
+        bool build = destination.IsBuild;
         CompositionRunContext context = CaptureRunContext(GeneralMergeMode, build);
         string icId = context.Ic;
         string number = context.Number;
@@ -232,10 +197,7 @@ internal sealed partial class MergePresentationViewModel
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            build,
-                            outputPath: outputPath,
-                            outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                            outputBundle: outputBundle,
+                            destination,
                             allowedScriptHashes: scripts?.AllowedScriptHashes,
                             userScriptSettingsRevision: scripts?.ExpectedRevision,
                             skippedScripts: scripts?.SkippedScripts)
@@ -269,14 +231,9 @@ internal sealed partial class MergePresentationViewModel
                 experienceId: ExperienceIds.GeneralMerge));
     }
 
-    private async Task RunAbMergeAsync(
-        bool build,
-        string? outputPath,
-        string? aFlashCodeOutputPath,
-        bool outputPathUsesAutomaticName,
-        bool aFlashCodeOutputPathUsesAutomaticName,
-        CompositionOutputBundleIntent? outputBundle = null)
+    private async Task RunAbMergeAsync(RunDestination destination)
     {
+        bool build = destination.IsBuild;
         CompositionRunContext context = CaptureRunContext(AbCodeMergeMode, build);
         ActiveSessionSnapshot session = context.AcceptedSession ??
             throw new InvalidOperationException("AB Merge requires one accepted authoring session.");
@@ -305,13 +262,8 @@ internal sealed partial class MergePresentationViewModel
         }
         var request = new AcceptedCompositionExecutionRequest(
             session,
-            build,
-            outputPath: outputPath,
-            additionalDeliveryOutputPath: aFlashCodeOutputPath,
-            outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-            additionalDeliveryOutputPathUsesAutomaticName: aFlashCodeOutputPathUsesAutomaticName,
-            actionReadiness: readiness,
-            outputBundle: outputBundle)
+            destination,
+            actionReadiness: readiness)
         {
             FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
         };

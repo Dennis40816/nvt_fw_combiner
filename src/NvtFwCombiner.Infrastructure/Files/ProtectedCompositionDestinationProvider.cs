@@ -30,7 +30,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
                 nameof(request.OutputFileName));
         }
 
-        string? intermediatePath = EnsureIntermediateDestination(request, protectedPaths);
+        List<ProtectedPathGuard.ProtectedPath> intermediateTargets = EnsureIntermediateDestinations(request, protectedPaths);
         ICompositionOutputWriter outputWriter = request.BundleDelivery is { } bundle
             ? new AtomicBundleCompositionOutputWriter(
                 bundle.ParentDirectory,
@@ -40,7 +40,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
                     source.Summary.OriginalFileName,
                     source.AcceptedIdentity,
                     source.Bytes.Span)),
-                additionalArtifacts: CreatePlannedArtifacts(request),
+                additionalArtifacts: request.RequiredOutputs,
                 additionalProtectedPaths: protectedPaths)
             : new ProtectedCompositionOutputWriter(
                 new AtomicFileCompositionOutputWriter(
@@ -48,10 +48,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
                     overwrite: true),
                 request.OutputDirectory,
                 protectedPaths);
-        if (intermediatePath is not null && request.AdditionalDelivery is not null)
-        {
-            protectedPaths.Add(new(intermediatePath, "mandatory intermediate"));
-        }
+        protectedPaths.AddRange(intermediateTargets);
         ICompositionDeliveryWriter? deliveryWriter = request.AdditionalDelivery is null
             ? null
             : new ProtectedCompositionDeliveryWriter(
@@ -129,7 +126,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             ArgumentNullException.ThrowIfNull(selection);
             ArgumentNullException.ThrowIfNull(protectedPaths);
             ArgumentException.ThrowIfNullOrWhiteSpace(selection.DeliveryKind);
-            ArgumentException.ThrowIfNullOrWhiteSpace(selection.OutputPath);
+            ArgumentException.ThrowIfNullOrWhiteSpace(selection.Target.Directory);
             _primaryOutputDirectory = Path.GetFullPath(primaryOutputDirectory);
             _selection = selection;
             _protectedPaths =
@@ -151,13 +148,9 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             string primaryOutputPath = ProtectedPathGuard.CombineFullPath(
                 _primaryOutputDirectory,
                 primaryOutputFileName);
-            string selectedOutputPath = Path.GetFullPath(_selection.OutputPath);
-            string deliveryOutputPath = !_selection.UsesAutomaticFileName
-                ? selectedOutputPath
-                : Path.Combine(
-                    Path.GetDirectoryName(selectedOutputPath) ?? throw new ArgumentException(
-                        "An automatic additional delivery requires one concrete destination directory."),
-                    suggestedDeliveryFileName);
+            string deliveryOutputPath = Path.Combine(
+                Path.GetFullPath(_selection.Target.Directory),
+                (_selection.Target as OutputTarget.Explicit)?.FileName ?? suggestedDeliveryFileName);
             string outputFileName = Path.GetFileName(deliveryOutputPath);
             AtomicBundlePathRules.EnsureWindowsName(
                 outputFileName, "Additional delivery filename", nameof(suggestedDeliveryFileName));

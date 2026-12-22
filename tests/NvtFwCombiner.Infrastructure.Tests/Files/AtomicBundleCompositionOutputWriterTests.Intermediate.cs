@@ -45,7 +45,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         return new AtomicBundleCompositionOutputWriter(workspace.Root, "bundle",
             [new AtomicBundleArtifact("source", "source.bin", workspace.PathFor("input.bin"), [3])],
             new ThrowingBundleFileWriter(writeNumber),
-            [new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]);
+            [new PreparedOutput("intermediate", "ab-dummy-dp", "dummy.bin")]);
     }
 
     private static Task<CompositionOutputCommitReceipt> CommitIntermediateBundleAsync(AtomicBundleCompositionOutputWriter writer)

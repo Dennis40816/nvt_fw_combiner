@@ -59,7 +59,9 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
             topology,
             ctrlRamVersionEdit,
             _clock.ToLocalTime(resolvedAtUtc));
-        return preparation with { TpFirmwareFileName = _resolveTpFirmwareName(acceptedSession, preparation) };
+        return _resolveTpFirmwareName(acceptedSession, preparation) is { } tpFirmware
+            ? preparation with { RequiredOutputs = [PreparedOutput.TpFirmware(tpFirmware)] }
+            : preparation;
     }
 
     public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(

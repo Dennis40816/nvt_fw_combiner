@@ -70,8 +70,11 @@ public sealed record CompositionOutputPreparation(
         };
     }
 
-    /// <summary>Profile-owned mandatory Normal AB artifact name, resolved from the accepted primary tokens.</summary>
-    public string? TpFirmwareFileName { get; internal init; }
+    /// <summary>Mandatory files of this output beside the primary, named from the accepted primary tokens.</summary>
+    public IReadOnlyList<PreparedOutput> RequiredOutputs { get; internal init; } = [];
+
+    /// <summary>Exact mandatory Normal AB TP-firmware filename; null when the primary already fulfils that role.</summary>
+    public string? TpFirmwareFileName => RequiredOutputs.SingleOrDefault(static output => output.HasFixedName)?.FileName;
 }
 
 /// <summary>One declared optional delivery, or the Application reason it cannot be selected.</summary>

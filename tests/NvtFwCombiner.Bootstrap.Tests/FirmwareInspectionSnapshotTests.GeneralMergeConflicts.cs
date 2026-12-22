@@ -67,8 +67,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         CompositionRunResult result = await host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                build,
-                outputPath: build && !bundle ? outputPath : null, outputBundle: outputBundle),
+                outputBundle is not null ? new RunDestination.Bundle(outputBundle)
+                : build ? new RunDestination.Loose(OutputTarget.FromPath(outputPath)) : new RunDestination.Preview()),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.Equal(!conflict, result.Succeeded);
@@ -79,7 +79,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(expectedIssues, result.Report.Issues.Select(static issue => issue.Code));
         Assert.Equal(expectedOutput, result.OutputBytes.ToArray());
         Assert.Equal(build && !conflict, result.CommittedOutputId is not null);
-        Assert.Empty(result.DeliveryArtifacts);
+        // Only a delivered folder has files beside the primary output: its source copies.
+        Assert.Equal(bundle && !conflict ? proposal.Sources.Select(static input => ("source", input.Sha256)) : [],
+            result.DeliveryArtifacts.Select(static file => (file.Role, file.Sha256)));
     }
 
     /// <summary>The real CLI handler reports the same typed conflict for Preview and Build.</summary>

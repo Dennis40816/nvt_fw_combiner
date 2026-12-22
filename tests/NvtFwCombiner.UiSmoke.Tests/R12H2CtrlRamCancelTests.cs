@@ -50,7 +50,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Task readinessHeld = harness.Readiness.Arm();
         Task firstConfirm = bundle
             ? viewModel.OutputDelivery.ConfirmBundleAsync()
-            : viewModel.OutputDelivery.ConfirmLooseAsync(outputPath, null, false, false);
+            : viewModel.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(outputPath)));
         await readinessHeld.WaitAsync(Wait, cancellationToken);
         viewModel.OutputDelivery.CancelCommand.Execute(null);
         Assert.False(viewModel.OutputDelivery.IsOpen);

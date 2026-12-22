@@ -1,5 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Ports;
+
 namespace NvtFwCombiner.Infrastructure.Files;
 
 internal sealed partial class AtomicBundleCompositionOutputWriter
@@ -31,7 +33,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter
         {
             await _writeFile(path, bytes, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception exception) when (StringComparer.Ordinal.Equals(role, "intermediate") &&
+        catch (Exception exception) when (StringComparer.Ordinal.Equals(role, CompositionOutputBundleCommitArtifact.IntermediateRole) &&
             (exception is IOException or UnauthorizedAccessException or ArgumentException))
         {
             throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,
