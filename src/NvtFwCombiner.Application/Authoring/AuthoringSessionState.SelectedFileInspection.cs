@@ -522,11 +522,7 @@ public sealed partial class AuthoringSessionState
         ActiveSessionSnapshot snapshot)
     {
         return ReferenceEquals(lease.SessionIdentity, _publicationIdentity) &&
-            lease.ResolutionToken == snapshot.ResolutionToken &&
-            lease.AuthoringRevision == snapshot.AuthoringRevision &&
-            StringComparer.Ordinal.Equals(lease.SelectedRouteId, snapshot.SelectedRouteId) &&
-            StringComparer.Ordinal.Equals(lease.CapabilityFingerprint, snapshot.CapabilityFingerprint) &&
-            StringComparer.Ordinal.Equals(lease.CompilationFingerprint, snapshot.CompilationFingerprint) &&
+            lease.PublicationIdentity == snapshot.PublicationIdentity &&
             snapshot.Slots.Any(slot =>
                 StringComparer.Ordinal.Equals(slot.DefinitionId, lease.DefinitionId) &&
                 StringComparer.Ordinal.Equals(slot.SelectedPath, lease.SelectedPath) &&
