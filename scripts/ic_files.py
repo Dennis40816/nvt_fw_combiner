@@ -18,8 +18,9 @@ per listed count, replacing {count} and including rows from since-ic-count on.
 set then replaces at most four existing values of a copy, keyed by JSON pointer.
 A list item is named by its id; a list without ids can only be replaced whole.
 Authoring rule, not checked: use copy-from with set only when the record shrinks
-to at most half its lines and set does not rewrite a whole list; otherwise write
-the record literally.
+to at most half its lines. set may replace a whole list only when that list is
+short and is not the main content of the record; otherwise write the record
+literally.
 An include with fact-sets selects every ID in declaration order. Partial includes
 keep their explicit references. H1 and the lock always cover the expanded tree.
 """
