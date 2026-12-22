@@ -155,7 +155,10 @@ public static class FirmwareConfigGeneralParametersProjector
 
         FirmwareAddressedRange structureRange = resolved.LocatorOutcome.ResolvedRange;
         string sourceHash = entry.IcContext?.IcIdentity is { } identity
-            ? identity.Tree.TreeDigest : entry.FamilyDefinition.FamilyContentHash;
+            ? identity.Tree.TreeDigest
+            : (entry.FamilySource ?? throw new CompilationContextRefusalException(
+                "compilation.context.family-required", "IC metadata has no firmware family identity."))
+                .FamilyContentHash;
         return new(facts, new CanonicalEventBufferFieldObservation(raw, sourceHash,
             entry.StructureDefinition.StructureId, entry.StructureDefinition.Definition.DefinitionId,
             entry.StructureDefinition.ArtifactBindingId,

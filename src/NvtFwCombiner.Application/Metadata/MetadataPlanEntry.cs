@@ -49,9 +49,11 @@ public sealed class MetadataPlanEntry
         IEnumerable<FirmwareMetadataReferenceTarget> targetReferences,
         IEnumerable<MetadataReferencePurpose> purposes,
         IEnumerable<string> evidenceRefs)
-        : this(bindingId, spaceId, slotId, familyDefinition,
-            (resolvedMap ?? throw new ArgumentNullException(nameof(resolvedMap))).ImageMap,
-            resolvedMap.MemberId, resolvedMap, null, null, metadataSetBinding,
+        : this(bindingId, spaceId, slotId,
+            new MetadataPlanMapSource.FamilyMap(
+                familyDefinition ?? throw new ArgumentNullException(nameof(familyDefinition)),
+                resolvedMap ?? throw new ArgumentNullException(nameof(resolvedMap))),
+            resolvedMap.ImageMap, resolvedMap.MemberId, metadataSetBinding,
             structureDefinition, targetReferences, purposes, evidenceRefs)
     {
     }
@@ -63,8 +65,9 @@ public sealed class MetadataPlanEntry
         FirmwareMapFactBinding<FirmwareMetadataSet> metadataSetBinding)
         : this((binding ?? throw new ArgumentNullException(nameof(binding))).BindingId,
             binding.Structure.ArtifactBindingId, binding.Structure.ArtifactBindingId,
-            (context ?? throw new ArgumentNullException(nameof(context))).Family,
-            context.View.ImageMap, context.MemberId, null, context, binding,
+            new MetadataPlanMapSource.FullImageView(
+                context ?? throw new ArgumentNullException(nameof(context)), binding),
+            context.View.ImageMap, context.MemberId,
             metadataSetBinding, binding.Structure, binding.TargetReferences,
             [MetadataReferencePurpose.Inspection], binding.EvidenceRefs)
     {
@@ -76,42 +79,32 @@ public sealed class MetadataPlanEntry
 
     private MetadataPlanEntry(
         string bindingId, string spaceId, string slotId,
-        FirmwareFamilyResolutionDefinition? familyDefinition,
+        MetadataPlanMapSource mapSource,
         FirmwareImageMap imageMap, string memberId,
-        ResolvedFirmwareImageMap? resolvedMap,
-        CanonicalFullImageMetadataContext? fullImageContext,
-        FirmwareFullImageMetadataBinding? fullImageBinding,
         FirmwareMapFactBinding<FirmwareMetadataSet> metadataSetBinding,
         FirmwareMetadataStructure structureDefinition,
         IEnumerable<FirmwareMetadataReferenceTarget> targetReferences,
         IEnumerable<MetadataReferencePurpose> purposes,
-        IEnumerable<string> evidenceRefs,
-        IcPhysicalMapCompilationContext? icContext = null)
+        IEnumerable<string> evidenceRefs)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bindingId);
         ArgumentException.ThrowIfNullOrWhiteSpace(spaceId);
         ArgumentException.ThrowIfNullOrWhiteSpace(slotId);
-        if (icContext is null)
-        {
-            ArgumentNullException.ThrowIfNull(familyDefinition);
-        }
         ArgumentNullException.ThrowIfNull(metadataSetBinding);
         ArgumentNullException.ThrowIfNull(structureDefinition);
         ArgumentNullException.ThrowIfNull(targetReferences);
         ArgumentNullException.ThrowIfNull(purposes);
         ArgumentNullException.ThrowIfNull(evidenceRefs);
 
-        if (icContext is null)
+        MapSource = mapSource;
+        if (FamilySource is { } family &&
+            (!family.ImageMaps.Any(map => ReferenceEquals(map, imageMap)) ||
+             !family.TryResolveStructure(imageMap.MapId, structureDefinition.StructureId,
+                 out FirmwareMetadataStructure? selectedStructure) ||
+             !ReferenceEquals(selectedStructure, structureDefinition)))
         {
-            FirmwareFamilyResolutionDefinition family = familyDefinition ?? throw new ArgumentNullException(nameof(familyDefinition));
-            if (!family.ImageMaps.Any(map => ReferenceEquals(map, imageMap)) ||
-                !family.TryResolveStructure(imageMap.MapId, structureDefinition.StructureId,
-                    out FirmwareMetadataStructure? selectedStructure) ||
-                !ReferenceEquals(selectedStructure, structureDefinition))
-            {
-                throw new ArgumentException(
-                    "Metadata plan structures must be selected by the exact resolved family map.", nameof(structureDefinition));
-            }
+            throw new ArgumentException(
+                "Metadata plan structures must be selected by the exact resolved family map.", nameof(structureDefinition));
         }
 
         if (!imageMap.MetadataSetBindings.Any(binding =>
@@ -190,13 +183,8 @@ public sealed class MetadataPlanEntry
         BindingId = bindingId;
         SpaceId = spaceId;
         SlotId = slotId;
-        FamilySource = familyDefinition;
-        IcContext = icContext;
-        ProfileMap = resolvedMap;
         ImageMap = imageMap;
         MemberId = memberId;
-        FullImageContext = fullImageContext;
-        FullImageBinding = fullImageBinding;
         MetadataSetBinding = metadataSetBinding;
         StructureDefinition = structureDefinition;
         TargetReferences = Array.AsReadOnly(targetReferenceSnapshot);
@@ -213,17 +201,12 @@ public sealed class MetadataPlanEntry
     /// <summary>Authoring slot that supplies the referenced artifact instance.</summary>
     public string SlotId { get; }
 
-    /// <summary>Canonical family definition reference.</summary>
-    public FirmwareFamilyResolutionDefinition FamilyDefinition => FamilySource ??
-        throw new CompilationContextRefusalException(
-            "compilation.context.family-required", "IC metadata has no firmware family identity.");
+    internal MetadataPlanMapSource MapSource { get; }
 
-    private FirmwareFamilyResolutionDefinition? FamilySource { get; }
+    internal FirmwareFamilyResolutionDefinition? FamilySource =>
+        (MapSource as MetadataPlanMapSource.FamilyMap)?.Family ?? FullImageContext?.Family;
 
-    /// <summary>Exact canonical map resolution reference.</summary>
-    public ResolvedFirmwareImageMap ResolvedMap => ProfileMap ?? RefuseFamilyMapRead();
-
-    private ResolvedFirmwareImageMap? ProfileMap { get; }
+    private ResolvedFirmwareImageMap? ProfileMap => (MapSource as MetadataPlanMapSource.FamilyMap)?.ResolvedMap;
 
     /// <summary>Canonical map shared by profile and full-image metadata plans.</summary>
     public FirmwareImageMap ImageMap { get; }
@@ -232,10 +215,12 @@ public sealed class MetadataPlanEntry
     public string MemberId { get; }
 
     /// <summary>Checked full-image context, or null for an accepted profile plan.</summary>
-    public CanonicalFullImageMetadataContext? FullImageContext { get; }
+    public CanonicalFullImageMetadataContext? FullImageContext =>
+        (MapSource as MetadataPlanMapSource.FullImageView)?.Context;
 
     /// <summary>Exact selected view binding, or null for a profile binding.</summary>
-    public FirmwareFullImageMetadataBinding? FullImageBinding { get; }
+    public FirmwareFullImageMetadataBinding? FullImageBinding =>
+        (MapSource as MetadataPlanMapSource.FullImageView)?.Binding;
 
     /// <summary>Applicable canonical metadata-set binding reference.</summary>
     public FirmwareMapFactBinding<FirmwareMetadataSet> MetadataSetBinding { get; }
@@ -254,16 +239,6 @@ public sealed class MetadataPlanEntry
 
     /// <summary>Evidence supporting the typed target references.</summary>
     public IReadOnlyList<string> EvidenceRefs { get; }
-
-    private ResolvedFirmwareImageMap RefuseFamilyMapRead()
-    {
-        if (IcContext is not null)
-        {
-            throw new CompilationContextRefusalException(
-                "compilation.context.family-required", "IC metadata has no firmware family map resolution.");
-        }
-        throw new InvalidOperationException("A full-image metadata view carries no execution map resolution.");
-    }
 
     private static FirmwareMetadataReferenceTarget[] CreateFieldTargets(
         IEnumerable<string> fieldIds)
@@ -301,15 +276,25 @@ public sealed class MetadataPlanEntry
         ArgumentNullException.ThrowIfNull(sourceIdentity);
         return sourceIdentity.IcIdentity != context.IcIdentity
             ? throw new ArgumentException("IC metadata must retain the producer's exact source snapshot.", nameof(sourceIdentity))
-            : new MetadataPlanEntry(bindingId, spaceId, slotId, null, RequireIcMap(context, imageMap),
-                context.MemberId, null, null, null, metadataSetBinding, structureDefinition,
-                targetReferences, purposes, evidenceRefs, context);
+            : new MetadataPlanEntry(bindingId, spaceId, slotId, new MetadataPlanMapSource.IcMap(context),
+                RequireIcMap(context, imageMap), context.MemberId, metadataSetBinding, structureDefinition,
+                targetReferences, purposes, evidenceRefs);
+    }
+
+    /// <summary>The same binding of the same exact map source, supplied by another authoring slot.</summary>
+    public MetadataPlanEntry WithSlot(string slotId)
+    {
+        return FullImageContext is null
+            ? new MetadataPlanEntry(BindingId, SpaceId, slotId, MapSource, ImageMap, MemberId,
+                MetadataSetBinding, StructureDefinition, TargetReferences, Purposes, EvidenceRefs)
+            : throw new InvalidOperationException("A full-image metadata view carries no execution map resolution.");
     }
 
     /// <summary>Exact physical IC context; absent for family-backed entries.</summary>
-    public IcPhysicalMapCompilationContext? IcContext { get; }
+    public IcPhysicalMapCompilationContext? IcContext => (MapSource as MetadataPlanMapSource.IcMap)?.Context;
 
-    internal string ModeId => IcContext?.ModeId ?? ResolvedMap.ModeId;
+    internal string ModeId => IcContext?.ModeId ?? ProfileMap?.ModeId ??
+        throw new InvalidOperationException("A full-image metadata view carries no execution map resolution.");
     internal TopologySelection? TopologySelection => IcContext?.TopologySelection ?? ProfileMap?.TopologySelection;
 
     internal bool HasSameSource(MetadataPlanEntry other)
@@ -328,9 +313,10 @@ public sealed class MetadataPlanEntry
     internal bool MatchesClassificationContext(IPhysicalCompilationContext context)
     {
         return context is MapBoundV2CompilationContext legacy
-            ? ImageMap.MapId == legacy.MapId && MemberId == legacy.MemberId &&
-                legacy.MatchesFamilyContentHash(FamilyDefinition.FamilyContentHash) &&
-                ResolvedMap.ResolutionFingerprint == legacy.ResolvedMap.ResolutionFingerprint
+            ? MapSource is MetadataPlanMapSource.FamilyMap map &&
+                ImageMap.MapId == legacy.MapId && MemberId == legacy.MemberId &&
+                legacy.MatchesFamilyContentHash(map.Family.FamilyContentHash) &&
+                map.ResolvedMap.ResolutionFingerprint == legacy.ResolvedMap.ResolutionFingerprint
             : ReferenceEquals(IcContext, context);
     }
 
@@ -353,8 +339,8 @@ public sealed class MetadataPlanEntry
     internal IReadOnlyList<FirmwareMetadataStructureResolution> ResolveStructures(
         IEnumerable<FirmwareMetadataStructure> structures, FirmwareMapResolutionInputs inputs)
     {
-        return IcContext is null
-            ? FamilyDefinition.ResolveMetadataStructures(ImageMap.MapId,
+        return FamilySource is { } family
+            ? family.ResolveMetadataStructures(ImageMap.MapId,
                 structures.Select(static structure => structure.StructureId), inputs)
             : FirmwareFamilyResolutionDefinition.ResolvePhysicalMetadataStructures(ImageMap, structures, inputs);
     }
@@ -378,4 +364,23 @@ public sealed class MetadataPlanEntry
         FirmwareFamilyResolutionDefinition.ValidatePhysicalMetadataMap(imageMap);
         return imageMap;
     }
+}
+
+/// <summary>Where a metadata plan entry's map comes from; each case carries only its own facts.</summary>
+internal abstract record MetadataPlanMapSource
+{
+    private MetadataPlanMapSource()
+    {
+    }
+
+    /// <summary>An accepted profile plan over one firmware family's resolved map.</summary>
+    internal sealed record FamilyMap(FirmwareFamilyResolutionDefinition Family, ResolvedFirmwareImageMap ResolvedMap)
+        : MetadataPlanMapSource;
+
+    /// <summary>One binding of an inspection-only full-image view.</summary>
+    internal sealed record FullImageView(
+        CanonicalFullImageMetadataContext Context, FirmwareFullImageMetadataBinding Binding) : MetadataPlanMapSource;
+
+    /// <summary>A physical IC map, which has no firmware family.</summary>
+    internal sealed record IcMap(IcPhysicalMapCompilationContext Context) : MetadataPlanMapSource;
 }
