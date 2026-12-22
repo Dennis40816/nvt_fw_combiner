@@ -15,7 +15,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal("Left", (string?)root.Attribute("HorizontalAlignment"));
         Assert.Equal(["Grid", "Border", "Border"], root.Elements().Select(element => element.Name.LocalName));
         XElement notice = Assert.Single(page.Descendants(), element => ((string?)element.Attribute("Classes"))?.Split(' ').Contains("statusNotice") == true);
-        Assert.Null(notice.Attribute("IsVisible"));
+        Assert.Equal("{Binding HasNotice}", (string?)notice.Attribute("IsVisible"));
         Assert.Contains(notice.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Notice}");
         // The base's three disabled placeholders and interpreter section violate these removal checks.
         Assert.DoesNotContain(page.Descendants().Attributes(), attribute => attribute.Value is

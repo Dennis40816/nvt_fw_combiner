@@ -125,8 +125,14 @@ public sealed partial class XamlControlStyleContractTests
                 control => ReferenceEquals(control.Command, viewModel.Settings.DiscardEventBufferFormatChangesCommand));
             Button restore = Assert.Single(editor.GetVisualDescendants().OfType<Button>(),
                 control => ReferenceEquals(control.Command, viewModel.Settings.RestoreEventBufferFormatDefaultsCommand));
-            Assert.Equal(14, Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == viewModel.Text.EventBufferFormatRecognitionValuesHint).FontSize);
+            // The two hints are tooltips of their column headers, not lines under the table.
+            Assert.All(
+                [
+                    (viewModel.Text.EventBufferFormatUniqueIdLabel, viewModel.Text.EventBufferFormatIdentityHint),
+                    (viewModel.Text.EventBufferFormatRecognitionValuesLabel, viewModel.Text.EventBufferFormatRecognitionValuesHint),
+                ],
+                pair => Assert.Equal(pair.Item2, ToolTip.GetTip(Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
+                    block => block.Classes.Contains("configHeader") && block.Text == pair.Item1))));
             Rect saveBounds = EventBufferBounds(save, window);
             Assert.InRange(saveBounds.Bottom, height - 125, height - 5);
             Assert.InRange(Math.Abs(EventBufferBounds(discard, window).Center.Y - saveBounds.Center.Y), 0, 2);

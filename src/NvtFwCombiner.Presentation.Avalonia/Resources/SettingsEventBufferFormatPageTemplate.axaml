@@ -56,9 +56,11 @@
             Text="{Binding Text.EventBufferFormatLoadingLabel}" />
         <Border Background="{DynamicResource NfcSurfaceSubtleBrush}" BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="0,1" Padding="12,16" IsVisible="{Binding Settings.IsEventBufferFormatAvailable}">
           <Grid ColumnDefinitions="1.05*,1.15*,1.7*,.85*" ColumnSpacing="20">
-            <TextBlock Classes="configHeader" Text="{Binding Text.EventBufferFormatUniqueIdLabel}" />
+            <TextBlock Classes="configHeader describedTitle" HorizontalAlignment="Stretch" Text="{Binding Text.EventBufferFormatUniqueIdLabel}"
+                ToolTip.Tip="{Binding Text.EventBufferFormatIdentityHint}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatIdentityHint}" />
             <TextBlock Grid.Column="1" Classes="configHeader" Text="{Binding Text.EventBufferFormatAliasLabel}" />
-            <TextBlock Grid.Column="2" Classes="configHeader" Text="{Binding Text.EventBufferFormatRecognitionValuesLabel}" />
+            <TextBlock Grid.Column="2" Classes="configHeader describedTitle" HorizontalAlignment="Stretch" Text="{Binding Text.EventBufferFormatRecognitionValuesLabel}"
+                ToolTip.Tip="{Binding Text.EventBufferFormatRecognitionValuesHint}" AutomationProperties.HelpText="{Binding Text.EventBufferFormatRecognitionValuesHint}" />
             <TextBlock Grid.Column="3" Classes="configHeader" Text="{Binding Text.EventBufferFormatOutputEffectLabel}" />
           </Grid>
         </Border>
@@ -139,11 +141,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <Path Width="24" Height="24" VerticalAlignment="Top" Data="{StaticResource SettingsInformationIconGeometry}" Stroke="{DynamicResource NfcTextSecondaryBrush}" StrokeThickness="1.6" Stretch="Uniform" />
-          <TextBlock Grid.Column="1" Classes="supportingText" Text="{Binding Text.EventBufferFormatIdentityHint}" TextWrapping="Wrap" />
-        </Grid>
-        <TextBlock Classes="supportingText" FontSize="{StaticResource NfcFontSize14}" Text="{Binding Text.EventBufferFormatRecognitionValuesHint}" TextWrapping="Wrap" />
         <TextBlock AutomationProperties.LiveSetting="Polite" Classes="supportingText"
             IsVisible="{Binding !Settings.IsEventBufferFormatLoading}"
             Text="{Binding Settings.EventBufferFormatStatus}" TextWrapping="Wrap" />

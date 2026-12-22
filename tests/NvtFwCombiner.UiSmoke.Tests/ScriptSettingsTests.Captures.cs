@@ -46,15 +46,17 @@ public sealed partial class ScriptSettingsTests
         Assert.Equal([1, 2], vm.Rows.Select(row => row.Order));
         Assert.Equal([vm.Text.Asks, vm.Text.Asks], vm.Rows.Select(row => row.Badge));
 
-        // The base combines interpreters, disabled actions and two notices on the global page.
+        // The base combines interpreters, disabled actions and notices on the global page.
         Assert.Null(page.FindControl<Button>("ScriptContractAction"));
         Assert.Null(page.FindControl<TextBox>("PythonInterpreter"));
         Assert.Null(page.FindControl<Button>("PythonBrowseAction"));
         Assert.Empty(page.GetVisualDescendants().OfType<ComboBox>());
-        Border notice = Assert.Single(page.GetVisualDescendants().OfType<Border>(),
+        // No plain information banner: the information icon carries that line as its tooltip.
+        Assert.DoesNotContain(page.GetVisualDescendants().OfType<Border>(),
             control => control.IsEffectivelyVisible && control.Classes.Contains("statusNotice"));
-        Assert.Contains(notice.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == vm.Text.ExecutionDisabled);
-        Assert.Equal(chinese ? "全域指令碼僅在 Customized Merge Build 執行，每次 Build 都須同意。" : "Global scripts run only from Customized Merge Build, after consent for each Build.", vm.Notice);
+        Assert.False(vm.HasNotice);
+        var hint = page.FindControl<Avalonia.Controls.Shapes.Path>("ScriptExplanationHint")!;
+        Assert.Equal(chinese ? "在 Customized Merge 映射完成後依此順序執行，每次 Build 都須同意。" : "Run in this order after Customized Merge mappings. Each Build requires consent.", ToolTip.GetTip(hint));
         Assert.Empty(catalog.Saves);
 
         Assert.Equal(32, page.FindControl<Grid>("ScriptTableHeader")!.Bounds.Height);
