@@ -290,18 +290,10 @@ fact-sets:
         origin: "map"
     integrity: []
   -
-    id: "shared-inputs-reference-base-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
-    inputs:
-      -
-        id: "reference-base"
-        kind: "reference-base"
-        required: true
-        sizes: ["0x3C000"]
-        too-short: "reject"
-        too-long: "reject"
-        count:
-          min: 1
-          max: 1
+    copy-from: ["parts/nt51926.facts.yaml", "shared-inputs-reference-base"]
+    set:
+      "/id": "shared-inputs-reference-base-for-nt51926-ctrlram-fw200-tp-work-240k-ic-count1"
+      "/inputs/reference-base/sizes": ["0x3C000"]
   -
     id: "shared-regions-full-flash-dp-code"
     regions:
