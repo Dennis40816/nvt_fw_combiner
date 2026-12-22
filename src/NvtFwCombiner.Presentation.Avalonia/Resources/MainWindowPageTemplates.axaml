@@ -385,7 +385,7 @@
               GroupName="SettingsSections"
               IsChecked="{Binding Settings.IsPreferencesSelected, Mode=OneWay}">
             <Grid ColumnDefinitions="24,*,24" ColumnSpacing="{DynamicResource NfcSpace12}">
-              <Path Width="14" MaxHeight="14" VerticalAlignment="Center" Data="M12 3A9 9 0 1 0 12 21H14A2 2 0 0 0 14 17H13A2 2 0 0 1 13 13H18A3 3 0 0 0 21 10A9 9 0 0 0 12 3Z M7 11V11.2 M10 7V7.2 M15 7V7.2" Stretch="Uniform" />
+              <Path Width="14" MaxHeight="14" VerticalAlignment="Center" Data="M12 3A9 9 0 1 0 12 21H14A2 2 0 0 0 14 17H13A2 2 0 0 1 13 13H18A3 3 0 0 0 21 10A9 9 0 0 0 12 3Z" Stretch="Uniform" />
               <TextBlock Grid.Column="1" HorizontalAlignment="Left" TextAlignment="Left" Text="{Binding Text.SettingsPreferencesNavigationLabel}" />
             </Grid>
           </RadioButton>
