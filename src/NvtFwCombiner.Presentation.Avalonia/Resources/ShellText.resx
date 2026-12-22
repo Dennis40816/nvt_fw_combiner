@@ -46,6 +46,12 @@
   <data name="AbFormatFacts" xml:space="preserve">
     <value>Event Buffer Format is {0:X2}</value>
   </data>
+  <data name="AbFormatFeatureDisabled" xml:space="preserve">
+    <value>Event Buffer Format is off for this IC, so AB Merge is not available.</value>
+  </data>
+  <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
+    <value>The IC profile turns this feature off. It cannot be changed here.</value>
+  </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
     <value>The selected inputs do not match the AB input mode. Select the required inputs again.</value>
   </data>
@@ -2127,6 +2133,12 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   </data>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>Output range will be written from {0}.</value>
+  </data>
+  <data name="MergeFillByteDisabled" xml:space="preserve">
+    <value>Custom fill byte is off for this IC. Standard, AB and Customized Merge use {0} only.</value>
+  </data>
+  <data name="MergeFillByteDisabledAction" xml:space="preserve">
+    <value>Set the fill byte back to {0}.</value>
   </data>
   <data name="MergeIssueIgnoredFacts" xml:space="preserve">
     <value>Ignored trailing range: {0}</value>

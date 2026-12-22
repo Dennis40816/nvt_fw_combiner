@@ -16,6 +16,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
     private readonly Func<GeneralMergeDraftState?>? _generalDraft;
     private CompositionIssueScopedInput<GeneralAuthoringAdmissionResult>? _general;
     private CompositionIssueScopedInput<CompositionOutputNamePreview>? _naming;
+    private (GeneralMergeDraftState Draft, CompositionIssue Issue)? _generalRefusal;
 
     internal MergeIssuePresentationViewModel(MergePresentationViewModel merge,
         Func<GeneralMergeDraftState?> generalDraft)
@@ -91,6 +92,15 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
                         inspection.AuthoringCompilationIssues.Any(static issue =>
                             issue.Severity == CompositionIssueSeverity.Error))));
             OnPropertyChanged(nameof(IsBuildAvailable));
+            OnPropertyChanged(nameof(Text));
+            return;
+        }
+        if (_merge?.IsGeneralMergeModeSelected == true && GeneralRefusal(_generalDraft!()) is { } refusal)
+        {
+            // A refused draft has no session of its own, so its reason is listed like a compilation refusal.
+            Projection.PublishFindings([], Text, LocationName, [refusal]);
+            OnPropertyChanged(nameof(IsBuildAvailable));
+            OnPropertyChanged(nameof(IsCustomized));
             OnPropertyChanged(nameof(Text));
             return;
         }

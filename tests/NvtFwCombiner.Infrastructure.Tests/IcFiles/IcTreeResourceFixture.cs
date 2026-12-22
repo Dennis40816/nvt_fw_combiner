@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Infrastructure.IcFiles;
-using NvtFwCombiner.Profiles.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.IcFiles;
@@ -81,13 +80,6 @@ internal sealed partial class IcTreeResourceFixture
     {
         Assert.Null(result.Refusal);
         return Assert.IsType<BuiltInIcTreeCapture>(result.Capture);
-    }
-
-    internal static IcRuleCatalog Catalog(BuiltInIcTreeCapture capture)
-    {
-        IcFileResult<IcRuleCatalog>.Success loaded = Assert.IsType<IcFileResult<IcRuleCatalog>.Success>(
-            IcFileTreeLoader.Load(capture.Sources));
-        return loaded.Value;
     }
 
     private string[] Names()
