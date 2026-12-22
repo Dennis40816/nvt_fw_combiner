@@ -333,16 +333,17 @@ public sealed partial class CompositionRunService
             : ValidateCommitReceipt(request, commitReceipt, output, bundledDeliveryBytes);
         string? committedOutputId = commitReceipt?.OutputId;
         List<DeliveryArtifactSummary> deliverySummaries = [];
-        List<CompositionDeliveryArtifact> deliveredArtifacts = [];
+        List<CompositionDeliveryArtifact> deliveredArtifacts = commitReceipt?.Bundle is { } committed
+            ? [.. committed.Artifacts.Skip(1).Select(file => new CompositionDeliveryArtifact(
+                file.Role, file.BindingId, Path.Combine(committed.ResolvedDirectory, file.DeliveredFileName),
+                file.DeliveredFileName, file.Sha256))]
+            : [];
         bool isDeliveryComplete = true;
         string? deliveryFailureMessage = null;
         if (bundledDeliveryPlan is not null &&
             commitReceipt?.Bundle is { } committedBundle)
         {
             CompositionOutputBundleArtifactReceipt artifact = committedBundle.Artifacts[1];
-            string deliveryOutputId = Path.Combine(
-                committedBundle.ResolvedDirectory,
-                artifact.DeliveredFileName);
             deliverySummaries.Add(new DeliveryArtifactSummary(
                 bundledDeliveryPlan.DeliveryKind,
                 artifact.DeliveredFileName,
@@ -350,13 +351,6 @@ public sealed partial class CompositionRunService
                 artifact.Sha256,
                 committed: true,
                 bundledDeliveryPlan.SourceRange));
-            deliveredArtifacts.Add(new CompositionDeliveryArtifact(
-                bundledDeliveryPlan.DeliveryKind,
-                deliveryOutputId,
-                artifact.DeliveredFileName,
-                bundledDeliveryBytes.Length,
-                bundledDeliveryPlan.SourceRange,
-                artifact.Sha256));
         }
 
         if (committedOutputId is not null &&
@@ -381,11 +375,10 @@ public sealed partial class CompositionRunService
                     committed: true,
                     deliveryPlan.SourceRange));
                 deliveredArtifacts.Add(new CompositionDeliveryArtifact(
+                    CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
                     deliveryPlan.DeliveryKind,
                     deliveryOutputId,
                     deliveryFileName,
-                    deliveryBytes.Length,
-                    deliveryPlan.SourceRange,
                     deliverySha256));
             }
             catch (Exception exception) when (exception is
@@ -513,7 +506,7 @@ public sealed partial class CompositionRunService
         {
             ValidateBundleArtifact(
                 artifacts[1],
-                expectedRole: "additional-delivery",
+                expectedRole: CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
                 additionalDelivery.DeliveryKind,
                 expectedFileName: null,
                 additionalBytes.Length,
