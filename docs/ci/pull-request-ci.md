@@ -134,6 +134,11 @@ hosted execution.
 - Pull-request jobs receive no release/signing secrets.
 - Action references use full 40-character SHAs; mutable tags are rejected by repository validation.
 - The Polytail semantic review remains required in the PR record in addition to deterministic CI checks.
+- Each test project has a minimum test count, `CI_DOTNET_MINIMUM_TESTS` in
+  `scripts/verify.py`. The finalizer adds up every shard of a project and fails
+  below the minimum, so tests that disappear cannot pass unnoticed. Raise a number
+  when tests are added; lower one only in the change that removes those tests.
+  The finalizer log prints the current count of every project.
 - Producer artifacts contain short-lived logs/TRX/coverage and the bounded CI
   blame-hang diagnostics specified below (decisions 191 and 193). The finalizer
   rejects missing, failed, duplicate, unknown, wrong-SHA, wrong-SDK,

@@ -394,6 +394,7 @@ class CiDotnetRetryTests(unittest.TestCase):
                 "CI_DOTNET_UPLOAD_ROOT": root / "upload",
                 "COVERAGE_ROOT": root / "coverage",
                 "CI_DOTNET_SHARDS": {shard_name: projects},
+                "CI_DOTNET_MINIMUM_TESTS": {item.name: 1 for item in projects},
             }.items():
                 stack.enter_context(patch.object(MODULE, name, value))
             for name, value in {

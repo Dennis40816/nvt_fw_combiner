@@ -50,6 +50,14 @@ class VerifyOrchestrationTests(unittest.TestCase):
             skips = patch.object(MODULE, name, ())
             skips.start()
             self.addCleanup(skips.stop)
+        # Synthetic CI evidence holds a few tests per project, not the recorded minimums.
+        minimums = patch.object(
+            MODULE,
+            "CI_DOTNET_MINIMUM_TESTS",
+            {project.name: 1 for project in MODULE.flatten_ci_dotnet_projects()},
+        )
+        minimums.start()
+        self.addCleanup(minimums.stop)
         # The public inventory counts must not change when the host has a private test-data root.
         environment = patch.dict(os.environ)
         environment.start()
@@ -8255,9 +8263,26 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertEqual(["coverage"], events)
             self.assertEqual(
                 ".NET CI evidence: 8 projects, 50 active tests, 0 excluded skips, "
-                "50 discovered, GoldenRegression 5/5.\n",
+                "50 discovered, GoldenRegression 5/5.\n"
+                "Tests per project: NvtFwCombiner.Application.Tests 3, "
+                "NvtFwCombiner.Architecture.Tests 3, NvtFwCombiner.Bootstrap.Tests 26, "
+                "NvtFwCombiner.Domain.Tests 3, NvtFwCombiner.GoldenRegression.Tests 5, "
+                "NvtFwCombiner.Infrastructure.Tests 3, NvtFwCombiner.ProfileContract.Tests 3, "
+                "NvtFwCombiner.UiSmoke.Tests 4\n",
                 output.getvalue(),
             )
+
+            # One project under its minimum stops the aggregate before coverage.
+            golden = "NvtFwCombiner.GoldenRegression.Tests"
+            with (
+                patch.dict(os.environ, self.ci_finalizer_environment(source_sha), clear=False),
+                patch.dict(MODULE.CI_DOTNET_MINIMUM_TESTS, {golden: 6}),
+                patch.object(MODULE, "repository_sdk_version", return_value="10.0.301"),
+                patch.object(MODULE, "verify_coverage") as coverage,
+                self.assertRaisesRegex(RuntimeError, f"{golden} ran 5, minimum 6"),
+            ):
+                MODULE.finalize_ci_dotnet_evidence(download_root)
+            coverage.assert_not_called()
 
     def test_ci_dotnet_finalizer_rejects_hash_extra_and_job_result_drift(self) -> None:
         source_sha = "2" * 40
@@ -10921,6 +10946,25 @@ class VerifyOrchestrationTests(unittest.TestCase):
             self.assertRaisesRegex(SystemExit, "--internal-lane cannot be combined"),
         ):
             MODULE.main()
+
+
+class CiMinimumTestCountTests(unittest.TestCase):
+    def test_every_ci_project_has_a_recorded_minimum(self) -> None:
+        self.assertEqual(
+            {project.name for project in MODULE.flatten_ci_dotnet_projects()},
+            set(MODULE.CI_DOTNET_MINIMUM_TESTS),
+        )
+        self.assertTrue(all(count > 0 for count in MODULE.CI_DOTNET_MINIMUM_TESTS.values()))
+
+    def test_a_project_below_its_minimum_fails(self) -> None:
+        with patch.object(MODULE, "CI_DOTNET_MINIMUM_TESTS", {"First": 3, "Second": 2}):
+            MODULE.require_ci_minimum_test_counts({"First": 3, "Second": 5})
+            for totals, message in (
+                ({"First": 2, "Second": 2}, "First ran 2, minimum 3"),
+                ({"First": 3}, "Second ran 0, minimum 2"),
+            ):
+                with self.subTest(totals=totals), self.assertRaisesRegex(RuntimeError, message):
+                    MODULE.require_ci_minimum_test_counts(totals)
 
 
 if __name__ == "__main__":
