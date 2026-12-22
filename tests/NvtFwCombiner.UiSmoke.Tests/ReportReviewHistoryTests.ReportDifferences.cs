@@ -23,8 +23,9 @@ public sealed partial class ReportReviewHistoryTests
             accepted, "recorded processor evidence", legacyCause, "Header", "before-hash", "after-hash",
             semantic: semantic ? new OutputDifferenceSemantic(
                 "tp-flash-header", "TP Flash Header", "header-0-dlm-crc", "DLM CRC 0", fieldCause) : null);
-        ReportReviewViewModel.OutputDifferenceProjection live = ReportReviewViewModel.ProjectOutputDifferences(
-            [difference], "reported-output", 32, ShellLanguage.English, TestContext.Current.CancellationToken);
+        ReportReviewViewModel.OutputDifferenceProjection live = ReportReviewViewModel.CreateOutputDifferenceProjection(
+            ReportDifferencesRead.FromReport([difference], TestContext.Current.CancellationToken),
+            "reported-output", 32, ShellLanguage.English, TestContext.Current.CancellationToken);
         JsonNode root = JsonNode.Parse(ReportJsonSamples.ReplaceWithAcceptedOutputDifferences())!;
         root["OutputDifferences"] = new JsonArray(JsonSerializer.SerializeToNode(difference));
         ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(root.ToJsonString(), "legacy-cause.json");
