@@ -21,10 +21,10 @@ public sealed class DiagnosticsExportFailureGuidanceTests
 {
     /// <summary>Localized export failure guidance stays fully visible at the minimum window size.</summary>
     [AvaloniaTheory]
-    [InlineData(false, "Export failed. Select Export and choose another local folder.", false)]
-    [InlineData(true, "匯出失敗。請按「匯出」並選擇其他本機資料夾。", false)]
-    [InlineData(false, "Export failed. Select Export and choose another local folder.", true)]
-    [InlineData(true, "匯出失敗。請按「匯出」並選擇其他本機資料夾。", true)]
+    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.", false)]
+    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。", false)]
+    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.", true)]
+    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。", true)]
     public async Task ExportFailureStatusProvidesVisibleGuidanceAtMinimumWindowSize(
         bool traditionalChinese,
         string expectedStatus,
@@ -175,8 +175,8 @@ public sealed class DiagnosticsExportFailureGuidanceTests
         host.Render();
         host.Capture($"message-center-export-failed-{(dark ? "dark" : "light")}-{(chinese ? "zh" : "en")}");
 
-        string expected = chinese ? "匯出失敗。請按「匯出」並選擇其他本機資料夾。"
-            : "Export failed. Select Export and choose another local folder.";
+        string expected = chinese ? "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。"
+            : "System activity could not be exported.\nSelect Export and choose another local folder.";
         // Before deduplication both the activity row and footer match this visible text.
         _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == expected);
         // Preservation: the existing activity row retains the failure, and the action matches its wording.
@@ -193,8 +193,8 @@ public sealed class DiagnosticsExportFailureGuidanceTests
             bool translatedChinese = change == 0 ? !chinese : chinese;
             host.Shell.SelectedLanguage = translatedChinese ? "Traditional Chinese" : "English";
             host.Render();
-            string translated = translatedChinese ? "匯出失敗。請按「匯出」並選擇其他本機資料夾。"
-                : "Export failed. Select Export and choose another local folder.";
+            string translated = translatedChinese ? "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。"
+                : "System activity could not be exported.\nSelect Export and choose another local folder.";
             // Previously changing language cleared the footer, leaving no failure in the Warnings filter.
             _ = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == translated);
         }

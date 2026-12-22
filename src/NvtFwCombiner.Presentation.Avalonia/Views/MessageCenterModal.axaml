@@ -159,7 +159,7 @@
                 <ItemsControl AutomationProperties.LiveSetting="Polite" ItemsSource="{Binding ActivityItems}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:MessageCenterActivityItem">
-                      <Border Classes="activityRow" AutomationProperties.Name="{Binding AccessibleText}" Focusable="True">
+                      <Border Classes="activityRow" AutomationProperties.Name="{Binding AccessibleText}" ToolTip.Tip="{Binding ToolTip}" Focusable="True">
                         <Grid ColumnDefinitions="72,92,*" ColumnSpacing="{DynamicResource NfcSpace16}">
                           <TextBlock Classes="captionText monoText activityTime" Text="{Binding Time}" />
                           <StackPanel Grid.Column="1" Classes="activitySeverity" Orientation="Horizontal" Spacing="6"

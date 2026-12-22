@@ -15,9 +15,9 @@ public sealed partial class ShellNavigationSystemTests
         ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
         ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
         // Both exact messages fail against the old JSON-heavy copy; the existing action checks still pass.
-        Assert.Equal("The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.", english.GetSystemDiagnosticMessage(diagnostic));
+        Assert.Equal("The prebuilt catalog is not in use.\nRepair the application package.", english.GetSystemDiagnosticMessage(diagnostic));
         Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
-        Assert.Equal("未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。", chinese.GetSystemDiagnosticMessage(diagnostic));
+        Assert.Equal("目前未使用預建目錄。\n請修復應用程式套件。", chinese.GetSystemDiagnosticMessage(diagnostic));
         Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
     }
 
