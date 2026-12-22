@@ -19,7 +19,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class XamlControlStyleContractTests
 {
-    /// <summary>Production report templates expose the concise summary and preserve visible original diagnostics.</summary>
+    /// <summary>Production report templates expose the summary and reveal original diagnostics only on demand.</summary>
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, true)]
@@ -55,18 +55,30 @@ public sealed partial class XamlControlStyleContractTests
         {
             Dispatcher.UIThread.RunJobs();
             TextBlock summary = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.Text == presentation.LoadedReport.SummaryIssueDescriptions);
+                block => block.Text == presentation.LoadedReport.PrimaryIssue.IssueSummary);
             Assert.True(summary.IsEffectivelyVisible);
             Assert.True(summary.Bounds.Height > 0);
             Assert.Equal(TextWrapping.Wrap, summary.TextWrapping);
             Assert.All(summary.TextLayout.TextLines, static line => Assert.False(line.HasCollapsed));
-            Assert.Contains(chinese ? "無法讀取輸入檔" : "Input file cannot be read", summary.Text, StringComparison.Ordinal);
-            Assert.Contains(chinese ? "警告:" : "Warning:", summary.Text, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "無法讀取所選 BIN。" : "The selected BIN could not be read.", summary.Text, StringComparison.Ordinal);
+            Assert.Contains(chinese ? "警告：" : "Warning:", presentation.LoadedReport.SummaryIssueDescriptions, StringComparison.Ordinal);
 
             Assert.True(host.TryGetResource("ReportIssueRowTemplate", host.RequestedThemeVariant, out object? issueTemplate));
             content.ContentTemplate = Assert.IsType<IDataTemplate>(issueTemplate, exactMatch: false);
             content.Content = presentation.LoadedReport.Issues[1];
             Dispatcher.UIThread.RunJobs();
+            Expander disclosure = Assert.Single(content.GetVisualDescendants().OfType<Expander>());
+            Assert.Contains("inlineDisclosure", disclosure.Classes);
+            Assert.False(disclosure.IsExpanded);
+            Assert.Equal(presentation.LoadedReport.Issues[1].CodeBlockLabel, disclosure.Header);
+            Assert.DoesNotContain(content.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.IsEffectivelyVisible && block.Text == presentation.LoadedReport.Issues[1].CodeBlock);
+            ToggleButton toggle = Assert.Single(disclosure.GetVisualDescendants().OfType<ToggleButton>());
+            Assert.True(toggle.Focus());
+            host.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            host.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(disclosure.IsExpanded);
             TextBlock raw = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(),
                 block => block.Text == presentation.LoadedReport.Issues[1].CodeBlock);
             Assert.True(raw.IsEffectivelyVisible);
@@ -80,11 +92,9 @@ public sealed partial class XamlControlStyleContractTests
             Assert.Equal(new Thickness(3, 0, 0, 0), warning.BorderThickness);
             Assert.Contains(content.GetVisualDescendants().OfType<Label>(),
                 label => label.IsEffectivelyVisible && Equals(label.Content, chinese ? "警告" : "Warning"));
-            Assert.Contains(content.GetVisualDescendants().OfType<TextBlock>(),
-                block => block.IsEffectivelyVisible && block.Text == (chinese ? "診斷碼" : "Code"));
-            TextBlock codeFact = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "TP_UNIFORM_CONTENT_WARNING");
-            TextBlock stepFact = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "inspect-tp");
-            Assert.InRange(Math.Abs(codeFact.TranslatePoint(default, content)!.Value.Y - stepFact.TranslatePoint(default, content)!.Value.Y), 0, 2);
+            // The diagnostic code moved from a fact into the raw diagnostic block, so it stays in the original text.
+            Assert.Contains(chinese ? "診斷碼：TP_UNIFORM_CONTENT_WARNING" : "Code: TP_UNIFORM_CONTENT_WARNING", raw.Text, StringComparison.Ordinal);
+            _ = Assert.Single(content.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == "inspect-tp");
             content.Content = presentation.LoadedReport.Issues[2];
             Dispatcher.UIThread.RunJobs();
             Border info = Assert.Single(content.GetVisualDescendants().OfType<Border>(),

@@ -56,8 +56,8 @@ internal sealed partial class SettingsViewModel
                 : null;
         if (failure is not null)
         {
-            string message = text.Format("SelfTestFailure", failure);
-            return replicas.Length == 0 ? message : $"{message} {replicas}";
+            return text.Format("SelfTestFailure", string.Join(" · ", new[] { failure, replicas }
+                .Where(static value => value.Length > 0)));
         }
 
         int verified = result.Attempts.Count(static attempt => attempt.IsVerified);
@@ -68,7 +68,9 @@ internal sealed partial class SettingsViewModel
         string summary = text.Format("SelfTestVerifiedSources", status, count);
         string attempts = string.Join(" · ", result.Attempts.Select(FormatEnvironmentSelfTestAttempt));
         string suffix = string.Join(" · ", new[] { replicas, attempts }.Where(static value => value.Length > 0));
-        return suffix.Length == 0 ? summary : $"{summary} {suffix}";
+        return !result.IsSuccess || verified != result.Attempts.Count
+            ? text.Format("SelfTestResultNeedsAttention", status, count, suffix)
+            : suffix.Length == 0 ? summary : $"{summary} {suffix}";
     }
 
     private string FormatRegistryReplicaHealth(VersionEnvironmentSelfTestResult result)

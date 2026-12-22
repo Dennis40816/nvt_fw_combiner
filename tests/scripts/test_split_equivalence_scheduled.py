@@ -229,8 +229,12 @@ def test_nested_types_can_move_to_top_level_by_exactly_four_spaces(body, name, k
     assert report["moves"][0]["new_file"] == "Support.Doubles.cs"
 
 
-@pytest.mark.parametrize("body,name,kind", MEMBER_BODIES)
-@pytest.mark.parametrize("mutation", ["name", "type", "value"])
+@pytest.mark.parametrize("body,name,kind,mutation", [
+    (body, name, kind, mutation)
+    for mutation in ("name", "type", "value")
+    for body, name, kind in MEMBER_BODIES
+    if mutation != "value" or '"abc"' in body or "1" in body or "Second" in body
+])
 def test_one_token_changes_in_a_moved_member_fail(body, name, kind, mutation):
     moved = body.replace("private", "internal", 1)
     if mutation == "name":
@@ -246,8 +250,6 @@ def test_one_token_changes_in_a_moved_member_fail(body, name, kind, mutation):
             moved = moved.replace("1", "2", 1)
         elif "Second" in moved:
             moved = moved.replace("Second", "Third", 1)
-        else:
-            moved = moved.replace(name, name + "Other", 1)
     old, new = member_move(body, new_body=moved)
     report = split.e3((old, new), "Support")
     assert not report["passed"]

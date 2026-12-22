@@ -8,7 +8,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Exercises CtrlRAM Replace input titles, guidance and typed mapping details.</summary>
 public sealed partial class CtrlRamWorkflowTests
 {
-    /// <summary>One logical CtrlRAM region is one visible item even when write and kept ranges differ.</summary>
+    /// <summary>Each selected CtrlRAM file has one visible node with its exact written range.</summary>
     [Fact]
     public async Task Nt51950GoldenCoverageDoesNotRepeatLogicalCtrlRamRegions()
     {
@@ -45,260 +45,20 @@ public sealed partial class CtrlRamWorkflowTests
                     TestContext.Current.CancellationToken);
             }
         }
-        MemoryCoverageGroupViewModel common = Assert.Single(
-            viewModel.Replace.ReplaceCoverageGroups,
-            group => group.RegionGroup == ReplaceRegionGroup.Common);
-        Assert.Equal(3, common.Items.Count);
-        MemoryCoverageLogicalItemViewModel nf = Assert.Single(
-            common.Items,
-            item => item.DisplayId == "slot:replace-ctrlram-nf");
-        Assert.Equal("NF CtrlRAM", nf.SourceLabel);
-        Assert.False(nf.HasMultipleRanges);
-        MemoryCoverageSegmentViewModel nfRange = Assert.Single(nf.Ranges);
-        Assert.Equal("0x22C00-0x2560F", nfRange.AddressRangeLabel);
-        Assert.Equal("len 0x2A10", nfRange.LengthLabel);
-        Assert.Equal("Partially replaced", nfRange.ChangeLabel);
-        MemoryCoverageLogicalItemViewModel[] allItems =
-        [
-            .. viewModel.Replace.ReplaceCoverageGroups.SelectMany(static group => group.Items),
-        ];
-        MemoryCoverageLogicalItemViewModel baseFirmware = Assert.Single(
-            allItems,
-            item => item.DisplayId == "slot:reference-base");
-        Assert.Equal("Base flash", baseFirmware.SourceLabel);
-        Assert.True(baseFirmware.HasMultipleRanges);
-        Assert.All(
-            baseFirmware.Segments,
-            segment => Assert.Equal("reference-base", segment.SourceSlotId));
-        MemoryCoverageGroupViewModel baseGroup = Assert.Single(
-            viewModel.Replace.ReplaceCoverageGroups,
-            group => group.RegionGroup == ReplaceRegionGroup.Base);
-        Assert.Same(
-            baseFirmware,
-            Assert.Single(
-                baseGroup.Items,
-                item => item.DisplayId == "slot:reference-base"));
-        Assert.Equal(
-            allItems.Length,
-            allItems.Select(static item => item.DisplayId).Distinct(StringComparer.Ordinal).Count());
-        foreach (MemoryCoverageGroupViewModel group in viewModel.Replace.ReplaceCoverageGroups)
-        {
-            Assert.Equal(group.Items.Count, group.Items.Select(item => item.DisplayId).Distinct().Count());
-            Assert.All(
-                group.Items
-                    .SelectMany(item => item.Segments.Select(
-                        segment => (item.DisplayId, segment.RegionId)))
-                    .Where(entry => entry.RegionId is not null)
-                    .GroupBy(entry => entry.RegionId, StringComparer.Ordinal),
-                logicalRegion => Assert.Single(logicalRegion.Select(entry => entry.DisplayId).Distinct()));
-        }
-        MemoryCoverageLogicalItemViewModel[] multiSourceRegionItems =
-        [
-            .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
-                    [
-                        new MemoryCoverageSegmentViewModel(
-                            "0x600-0x60F",
-                            "Source A",
-                            "First source",
-                            MemoryCoverageFillRole.CtrlRamNf,
-                            10,
-                            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                            regionId: "shared-region",
-                            sourceSlotId: "slot-a",
-                            rangeStart: 0x600,
-                            rangeEndExclusive: 0x610, logicalCoverageGroupId: "slot:slot-a"),
-                        new MemoryCoverageSegmentViewModel(
-                            "0x610-0x61F",
-                            "Base flash",
-                            "Kept remainder",
-                            MemoryCoverageFillRole.CtrlRamNf,
-                            10,
-                            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.Kept,
-                            usesBaseFirmwarePattern: true,
-                            regionId: "shared-region",
-                            sourceSlotId: "reference-base",
-                            rangeStart: 0x610,
-                            rangeEndExclusive: 0x620, logicalCoverageGroupId: "slot:reference-base"),
-                        new MemoryCoverageSegmentViewModel(
-                            "0x620-0x62F",
-                            "Source B",
-                            "Second source",
-                            MemoryCoverageFillRole.CtrlRamNf,
-                            10,
-                            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                            regionId: "shared-region",
-                            sourceSlotId: "slot-b",
-                            rangeStart: 0x620,
-                            rangeEndExclusive: 0x630, logicalCoverageGroupId: "slot:slot-b"),
-                    ])
-                .SelectMany(static group => group.Items),
-        ];
-        Assert.Equal(
-            ["slot:reference-base", "slot:slot-a", "slot:slot-b"],
-            multiSourceRegionItems
-                .Select(static item => item.DisplayId)
-                .Order(StringComparer.Ordinal));
-        MemoryCoverageLogicalItemViewModel[] sourceAndOutputItems =
-        [
-            .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
-                    [
-                        new MemoryCoverageSegmentViewModel(
-                            "0x700-0x70F",
-                            "Source A",
-                            "Selected source",
-                            MemoryCoverageFillRole.CtrlRamNf,
-                            10,
-                            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                            regionId: "single-source-region",
-                            sourceSlotId: "slot-a",
-                            rangeStart: 0x700,
-                            rangeEndExclusive: 0x710, logicalCoverageGroupId: "slot:slot-a"),
-                        new MemoryCoverageSegmentViewModel(
-                            "0x710-0x71F",
-                            "Base flash",
-                            "Kept remainder",
-                            MemoryCoverageFillRole.CtrlRamNf,
-                            10,
-                            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.Kept,
-                            usesBaseFirmwarePattern: true,
-                            regionId: "single-source-region",
-                            sourceSlotId: "reference-base",
-                            rangeStart: 0x710,
-                            rangeEndExclusive: 0x720, logicalCoverageGroupId: "slot:slot-a"),
-                        new MemoryCoverageSegmentViewModel(
-                            "0x720-0x72F",
-                            "Output",
-                            "Processor-owned output",
-                            MemoryCoverageFillRole.Source,
-                            10,
-                            disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                            regionId: "single-source-region",
-                            rangeStart: 0x720,
-                            rangeEndExclusive: 0x730, logicalCoverageGroupId: "region:single-source-region"),
-                    ])
-                .SelectMany(static group => group.Items),
-        ];
-        Assert.Equal(
-            ["region:single-source-region", "slot:slot-a"],
-            sourceAndOutputItems
-                .Select(static item => item.DisplayId)
-                .Order(StringComparer.Ordinal));
-        MemoryCoverageFillRole[] sourceRoles =
-        [
-            MemoryCoverageFillRole.Dp,
-            MemoryCoverageFillRole.Tp,
-            MemoryCoverageFillRole.TpBackup,
-            MemoryCoverageFillRole.Ldc,
-            MemoryCoverageFillRole.Source,
-            MemoryCoverageFillRole.CtrlRam,
-            MemoryCoverageFillRole.CtrlRamNf,
-            MemoryCoverageFillRole.CtrlRamNormal,
-            MemoryCoverageFillRole.CtrlRamMp,
-            MemoryCoverageFillRole.CtrlRamVn,
-            MemoryCoverageFillRole.CtrlRamVector,
-            MemoryCoverageFillRole.DiffDlm,
-        ];
-        foreach (MemoryCoverageFillRole role in sourceRoles)
-        {
-            string sourceSlotId = $"replace-ctrlram-{role}";
-            MemoryCoverageGroupViewModel noncontiguous = Assert.Single(
-                MemoryCoverageGroupContractTests.CreateCoverageGroups(
-                [
-                    new MemoryCoverageSegmentViewModel(
-                        "0x100-0x10F",
-                        role.ToString(),
-                        "First destination",
-                        role,
-                        10,
-                        disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                        regionId: $"{role}-left",
-                        sourceSlotId: sourceSlotId,
-                        rangeStart: 0x100,
-                        rangeEndExclusive: 0x110, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                    new MemoryCoverageSegmentViewModel(
-                        "0x200-0x20F",
-                        role.ToString(),
-                        "Second destination",
-                        role,
-                        10,
-                        disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                        regionId: $"{role}-right",
-                        sourceSlotId: sourceSlotId,
-                        rangeStart: 0x200,
-                        rangeEndExclusive: 0x210, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                ]));
-            Assert.Equal(2, Assert.Single(noncontiguous.Items).Ranges.Count);
-            MemoryCoverageGroupViewModel contiguous = Assert.Single(
-                MemoryCoverageGroupContractTests.CreateCoverageGroups(
-                [
-                    new MemoryCoverageSegmentViewModel(
-                        "0x300-0x30F",
-                        role.ToString(),
-                        "First adjacent destination",
-                        role,
-                        10,
-                        disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                        regionId: $"{role}-first",
-                        sourceSlotId: sourceSlotId,
-                        rangeStart: 0x300,
-                        rangeEndExclusive: 0x310, logicalCoverageGroupId: $"slot:{sourceSlotId}", addressSpaceId: "flash"),
-                    new MemoryCoverageSegmentViewModel(
-                        "0x310-0x31F",
-                        role.ToString(),
-                        "Second adjacent destination",
-                        role,
-                        10,
-                        disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                        regionId: $"{role}-second",
-                        sourceSlotId: sourceSlotId,
-                        rangeStart: 0x310,
-                        rangeEndExclusive: 0x320, logicalCoverageGroupId: $"slot:{sourceSlotId}", addressSpaceId: "flash"),
-                ]));
-            Assert.Equal("0x00300-0x0031F", Assert.Single(Assert.Single(contiguous.Items).Ranges).AddressRangeLabel);
-            MemoryCoverageGroupViewModel[] crossGroup =
-            [
-                .. MemoryCoverageGroupContractTests.CreateCoverageGroups(
-                [
-                    new MemoryCoverageSegmentViewModel(
-                        "0x400-0x40F",
-                        role.ToString(),
-                        "Common destination",
-                        role,
-                        10,
-                        disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                        regionId: $"{role}-common",
-                        sourceSlotId: sourceSlotId,
-                        regionGroup: ReplaceRegionGroup.Common,
-                        displayGroup: ReplaceRegionGroup.Common,
-                        rangeStart: 0x400,
-                        rangeEndExclusive: 0x410, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                    new MemoryCoverageSegmentViewModel(
-                        "0x500-0x50F",
-                        role.ToString(),
-                        "Master destination",
-                        role,
-                        10,
-                        disposition: Application.MemoryLayout.MemoryWorkflowDisposition.WillReplace,
-                        regionId: $"{role}-master",
-                        sourceSlotId: sourceSlotId,
-                        regionGroup: ReplaceRegionGroup.Master,
-                        displayGroup: ReplaceRegionGroup.Common,
-                        rangeStart: 0x500,
-                        rangeEndExclusive: 0x510, logicalCoverageGroupId: $"slot:{sourceSlotId}"),
-                ]),
-            ];
-            MemoryCoverageLogicalItemViewModel crossGroupItem = Assert.Single(
-                crossGroup.SelectMany(static group => group.Items),
-                item => item.DisplayId == $"slot:{sourceSlotId}");
-            Assert.True(crossGroupItem.HasMultipleRanges);
-            Assert.Equal("2 ranges · total len 0x20", crossGroupItem.RangeSummaryLabel);
-            Assert.Equal(2, crossGroupItem.Ranges.Count);
-            Assert.Collection(
-                crossGroupItem.Ranges,
-                range => Assert.Equal("Common", range.RegionGroupLabel),
-                range => Assert.Equal("Master", range.RegionGroupLabel));
-        }
+        OutputLayoutPanelModel panel = Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel);
+        Assert.Equal(3, panel.Nodes.Count);
+        OutputLayoutNodeViewModel nf = Assert.Single(panel.Nodes,
+            node => node.Node.SourceSlotId == "replace-ctrlram-nf");
+        Assert.Equal("NF CtrlRAM", nf.DisplayName);
+        Assert.Equal(["0x22C00–0x236FF"], nf.Ranges);
+        Assert.Equal(0xB00, nf.Length);
+        Assert.Equal("NfcMemoryCtrlRamNfFillBrush", nf.FillBrushKey);
+        Assert.Contains(nf.Facts, fact => fact.Label == "Result" && fact.Value == "Replaced");
+        Assert.Equal(["replace-ctrlram-nf", "replace-ctrlram-normal", "replace-ctrlram-vn"],
+            panel.Nodes.Select(node => node.Node.SourceSlotId).Order(StringComparer.Ordinal));
+        Assert.Equal(panel.Nodes.Count, panel.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count());
     }
+
     /// <summary>Partial NT51923 replacement keeps subtype hue and base-owned customer information.</summary>
     [Fact]
     public async Task Nt51923CtrlRamCustomerInformationUsesBaseFirmwarePresentation()
@@ -339,8 +99,8 @@ public sealed partial class CtrlRamWorkflowTests
             keptNf.CompactDetail);
         Assert.Contains("NF CtrlRAM", keptNf.AccessibleDetail, StringComparison.Ordinal);
         Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Nodes);
-        Assert.Contains(viewModel.Replace.ReplaceCoverageGroups, group =>
-            group.Items.Any(item => item.IsSelectedForWrite));
+        Assert.Contains(viewModel.Replace.OutputLayout.Current.Panel!.Nodes,
+            node => node.Node.Coverage.Any(segment => segment.IsPlannedWrite));
         (string SlotId, long MaximumLength)[] replacements =
         [
             .. viewModel.Replace.ReplaceSlots
@@ -438,7 +198,6 @@ public sealed partial class CtrlRamWorkflowTests
             !slot.Description.Contains("VN_Ctrlram.bin", StringComparison.Ordinal) &&
             slot.Description.Contains("Max Size: 5,728\u00a0B", StringComparison.Ordinal));
         Assert.Equal("Waiting for CtrlRAM replacement", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Empty(viewModel.Replace.ReplaceCoverageGroups);
         MemoryCoverageSegmentViewModel pendingCoverage = Assert.Single(
             viewModel.Replace.ReplaceCoverageSegments);
         Assert.Equal("Waiting for CtrlRAM replacement", pendingCoverage.SourceLabel);
@@ -490,7 +249,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.DoesNotContain("base flash", viewModel.Text.CtrlRamInputFilesDetail, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("base flash", traditionalChinese.CtrlRamInputFilesDetail, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("FlashCode", traditionalChinese.CtrlRamFirmwareVersionSourceDetail, StringComparison.Ordinal);
-        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "Base firmware" && row.Meta == "Required reference firmware before any Replace build.");
+        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[0] &&
+            row.Meta == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[2]);
 
         viewModel.SelectedLanguage = "Traditional Chinese";
         Assert.Equal("基底韌體", viewModel.Replace.ReplaceBaseSlot.Title);
@@ -578,7 +338,6 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Contains(cascade.Slots, slot => slot.Title == "DiffDLM");
         Assert.DoesNotContain(common.Slots, slot => slot.Title == "DiffDLM");
         Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Empty(viewModel.Replace.ReplaceCoverageGroups);
         Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
         Assert.DoesNotContain(viewModel.Replace.ReplaceSlotGroups, group => group.Title == "Single IC");
 
@@ -616,7 +375,6 @@ public sealed partial class CtrlRamWorkflowTests
             ["Common", "Master", "Slave R", "Slave L"],
             viewModel.Replace.ReplaceSlotGroups.Select(group => group.Title));
         Assert.NotEmpty(Assert.IsType<OutputLayoutPanelModel>(viewModel.Replace.OutputLayout.Current.Panel).Segments);
-        Assert.Empty(viewModel.Replace.ReplaceCoverageGroups);
         Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
     }
 
@@ -630,7 +388,6 @@ public sealed partial class CtrlRamWorkflowTests
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
 
         Assert.Equal("Waiting for Base BIN", viewModel.Replace.ReplaceMemoryRangeLabel);
-        Assert.Empty(viewModel.Replace.ReplaceCoverageGroups);
         Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, segment =>
             segment.SourceLabel.Contains("Base flash", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(viewModel.Replace.ReplaceMemoryRows, row =>
@@ -651,10 +408,10 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("0 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.DoesNotContain(viewModel.Replace.ReplaceCoverageSegments, static segment => segment.IsChanged);
         Assert.Equal("Waiting for Base BIN", Assert.Single(viewModel.Replace.ReplaceCoverageSegments).SourceLabel);
-        Assert.Equal("DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
+        Assert.Equal(viewModel.Text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
             viewModel.Replace.ReplaceSelectionStatusLabel);
-        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "Base firmware");
-        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == "CtrlRAM replacement");
+        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionBaseMissing").Split('\n')[0]);
+        Assert.Contains(viewModel.Replace.ReplaceSelectionMissingRows, row => row.Title == viewModel.Text.Get("ReplaceSelectionCtrlRamMissing").Split('\n')[0]);
         FirmwareSlotGroupViewModel slaveLGroup = viewModel.Replace.ReplaceSlotGroups.Single(group => group.Title == "Slave L");
         Assert.Equal("0/2", slaveLGroup.CountLabel);
         Assert.Equal("2 areas. None selected.", slaveLGroup.SelectionSummary);
@@ -674,7 +431,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal("1 / 8 targets selected", viewModel.Replace.ReplaceSelectionCountLabel);
         Assert.Equal("1/2", sharedGroup.CountLabel);
         Assert.Equal("1 selected / 2 areas.", sharedGroup.SelectionSummary);
-        Assert.Equal("DP/CtrlRAM Replace is not ready; check the base BIN, CtrlRAM inputs, and Build status.",
+        Assert.Equal(viewModel.Text.Format("CtrlRamNotReady", "NT51927", "DP/CtrlRAM"),
             viewModel.Replace.ReplaceSelectionStatusLabel);
         Assert.Empty(viewModel.Replace.ReplaceSelectionMissingRows);
         ReportLineViewModel selectedRow = Assert.Single(viewModel.Replace.ReplaceSelectionRows);
@@ -693,7 +450,7 @@ public sealed partial class CtrlRamWorkflowTests
             "VN CtrlRAM（右側從屬）：上限 5728 B → 0x25BD0；" +
             "VN CtrlRAM（左側從屬）：上限 5728 B → 0x2EBD0",
             localizedRow.Meta);
-        Assert.Contains("Complete the required inputs", viewModel.Replace.ReplaceSelectionRunHint, StringComparison.Ordinal);
+        Assert.Equal(viewModel.Text.Get("ReplaceSelectionIncomplete"), viewModel.Replace.ReplaceSelectionRunHint);
 
         Assert.False(viewModel.Replace.IsReplaceSelectionModalOpen);
         viewModel.Replace.ShowReplaceSelectionCommand.Execute(null);

@@ -49,13 +49,6 @@ public sealed partial class OutputLayoutPanel : UserControl
     public object? Labels { get => GetValue(LabelsProperty); set => SetValue(LabelsProperty, value); }
     /// <summary>Gets or sets reduced motion. When enabled, disclosures and highlights change immediately.</summary>
     public bool ReducedMotion { get => GetValue(ReducedMotionProperty); set => SetValue(ReducedMotionProperty, value); }
-    /// <summary>Raised by the explicit Issues action, with the existing coverage segment as context.</summary>
-    public event EventHandler<OutputLayoutIssueRequestedEventArgs>? IssueRequested;
-
-    internal void RequestIssue(MemoryCoverageSegmentViewModel segment)
-    {
-        IssueRequested?.Invoke(this, new(segment));
-    }
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -83,18 +76,4 @@ public sealed partial class OutputLayoutPanel : UserControl
         else if (change.Property == IssueSnapshotProperty) { _presenter.RefreshIssueText(); }
         if (change.Property == ModelProperty || change.Property == SelectedIssueRangesProperty) { _presenter.RefreshIssueSelection(); }
     }
-}
-
-/// <summary>Host routing context for an explicit Issues navigation request.</summary>
-public sealed class OutputLayoutIssueRequestedEventArgs : EventArgs
-{
-    internal OutputLayoutIssueRequestedEventArgs(MemoryCoverageSegmentViewModel segment)
-    {
-        Segment = segment;
-    }
-    internal MemoryCoverageSegmentViewModel Segment { get; }
-    /// <summary>Gets the existing profile-owned region identifier, when present.</summary>
-    public string? RegionId => Segment.RegionId;
-    /// <summary>Gets the existing input slot identifier, when present.</summary>
-    public string? SourceSlotId => Segment.SourceSlotId;
 }

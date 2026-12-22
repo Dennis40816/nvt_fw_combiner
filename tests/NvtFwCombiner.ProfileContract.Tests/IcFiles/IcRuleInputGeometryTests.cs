@@ -100,7 +100,7 @@ public sealed partial class IcRuleInputGeometryTests
     [Fact]
     public void BindingNamedAfterAnotherSlotCannotRedirectCopySource()
     {
-        IcRuleCatalog catalog = IcFileAssertions.Success(IcFileTreeLoader.Load(IcFileTreeLoaderTests.Snapshot()));
+        IcRuleCatalog catalog = IcRuleBankTestSupport.Catalog();
         IcRuleSelection selection = IcFileAssertions.Success(IcRuleSelector.Select(catalog, "NT51926",
             "nt51926-standard-merge-gen-flash@nt51926-standard-merge-256k",
             new Dictionary<string, IcFactValue> { ["tp-input"] = IcFactValue.Boolean(true) }));

@@ -4,6 +4,7 @@ using System.Text.Json;
 using NvtFwCombiner.Infrastructure.VersionManagement;
 using Nvt.Core.Launcher.Contracts;
 using Nvt.Core.Launcher.Coordination;
+using NvtFwCombiner.TestSupport;
 using IManagedDistributionPayloadCapture = Nvt.Core.Launcher.Setup.IManagedDistributionPayloadCapture;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
@@ -99,11 +100,4 @@ public sealed partial class ManagedDistributionLauncherRuntimeTests
         Assert.Null(updates[finalizationStarted].Percent);
     }
 
-    private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>
-    {
-        public void Report(T value)
-        {
-            report(value);
-        }
-    }
 }

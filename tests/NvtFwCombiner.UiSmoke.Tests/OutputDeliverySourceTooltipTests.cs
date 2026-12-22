@@ -6,7 +6,6 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Styling;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nvt.Core.Avalonia.Focus;
 using NvtFwCombiner.Application.Authoring;
@@ -15,6 +14,7 @@ using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.UiSmoke.Tests.RunReportsListTests;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -221,12 +221,5 @@ public sealed class OutputDeliverySourceTooltipTests
         window.KeyPress(key, modifiers, physicalKey, null);
         window.KeyRelease(key, modifiers, physicalKey, null);
         Render();
-    }
-
-    private static void Render()
-    {
-        Dispatcher.UIThread.RunJobs();
-        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        Dispatcher.UIThread.RunJobs();
     }
 }

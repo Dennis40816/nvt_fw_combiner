@@ -184,7 +184,7 @@ public sealed partial class HexEditorPanel : UserControl
 
         if (DropZoneDragState.GetSingleLocalFile(e, ShellViewModelLocator.Find(this)) is { } path)
         {
-            await viewModel.LoadAsync(path);
+            await viewModel.LoadFromSelectionAsync(viewModel.BeginSourceSelection(), path);
         }
     }
 

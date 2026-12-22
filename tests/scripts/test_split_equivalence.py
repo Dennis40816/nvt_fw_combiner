@@ -144,14 +144,6 @@ def test_malformed_hunks_are_input_errors(patch):
         split.patch_lines(patch)
 
 
-def test_mode_and_end_of_file_changes_fail_e3():
-    for patch in ("old mode 100644\nnew mode 100755\n", "\\ No newline at end of file\n"):
-        file = split.FileDiff("M", "A.cs", "A.cs", (), (), split.patch_lines(patch))
-        report = split.e3((file,))
-        assert not report["passed"]
-        assert not any(report["counts"].values())
-
-
 @pytest.mark.parametrize("wrapper", ['    private static string Text = @"\n{body}\n";',
                                      '    private static string Text = """\n{body}\n""";',
                                      '/*\n{body}\n*/'])

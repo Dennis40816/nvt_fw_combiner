@@ -271,18 +271,18 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         IReadOnlyCollection<string>? selectedInputSlotIds,
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         return TryCompileSourceEnvelopeExactLength(icId, dpInputLength, selectedInputSlotIds,
-                out composition, out resolvedCapability, out issues) ||
+                out composition, out resolvedCapability, out issues, outputFillByte) ||
             TryCompileStandardWithoutEnvelope(icId, dpInputLength, selectedInputSlotIds,
-                out composition, out resolvedCapability, out issues);
+                out composition, out resolvedCapability, out issues, outputFillByte);
     }
 
     private bool TryCompileStandardWithoutEnvelope(
         string icId, long? dpInputLength, IReadOnlyCollection<string>? selectedInputSlotIds,
         out CompiledComposition? composition, out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         return TryCompilePublishedDynamicCapability(
                 icId,
@@ -292,13 +292,13 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                 selectedInputSlotIds,
                 out composition,
                 out resolvedCapability,
-                out issues) ||
+                out issues, outputFillByte: outputFillByte) ||
             TryCompilePublishedStandardMergeCapability(
                 icId,
                 dpInputLength,
                 out composition,
                 out resolvedCapability,
-                out issues);
+                out issues, outputFillByte);
     }
 
     private bool TryCompileSourceEnvelopeExactLength(
@@ -307,7 +307,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         IReadOnlyCollection<string>? selectedInputSlotIds,
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         composition = null;
         resolvedCapability = null;
@@ -336,7 +336,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
 
         CompileAndBindDynamicRoute(route, dpInputLength, selectedInputSlotIds,
-            out composition, out resolvedCapability, out issues);
+            out composition, out resolvedCapability, out issues, outputFillByte: outputFillByte);
         if (!IsCurrentPublishedRoute(routes.Snapshot, route))
         {
             composition = null;
@@ -365,7 +365,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         IReadOnlyCollection<string> selectedInputSlotIds,
         out CompiledComposition? composition,
         out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+        out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
         if (TryGetPublishedStandardVersionRoute(icId, out ResolvedCapabilityRoute? versionRoute,
             out CanonicalMapSelectionPrerequisite? prerequisite, out issues))
@@ -373,7 +373,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             composition = null;
             resolvedCapability = null;
             return versionRoute is not null && TryCompileStandardVersionSelection(versionRoute, capturedDp, prerequisite!,
-                selectedInputSlotIds, out composition, out resolvedCapability, out issues);
+                selectedInputSlotIds, out composition, out resolvedCapability, out issues, outputFillByte);
         }
         bool declared = TryGetStandardSourceEnvelopeRoutes(
             icId, out StandardSourceEnvelopeRoutes? routes, out issues);
@@ -389,7 +389,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             // Only profiles without a source-envelope declaration retain the legacy exact path.
             return TryCompileStandardWithoutEnvelope(
                 icId, capturedDp.Length, selectedInputSlotIds,
-                out composition, out resolvedCapability, out issues);
+                out composition, out resolvedCapability, out issues, outputFillByte);
         }
 
         if (issues.Count != 0)
@@ -410,7 +410,7 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         }
         CompileAndBindDynamicRoute(route, capturedDp.Length, selectedInputSlotIds,
             out composition, out resolvedCapability, out issues,
-            captured: (routes.Snapshot, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpInput, capturedDp.Span)]));
+            captured: (routes.Snapshot, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpInput, capturedDp.Span)]), outputFillByte: outputFillByte);
         return true;
     }
 }

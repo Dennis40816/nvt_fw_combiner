@@ -34,7 +34,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
         Assert.False(vm.IsBundleDestinationValid);
         Assert.False(vm.CanConfirm);
-        Assert.Equal(shell.Merge.Text.Get("OutputDeliveryFolderNameInvalid"), vm.ValidationMessage);
+        Assert.Equal(shell.Merge.Text.Format("OutputDeliveryFolderNameInvalid", vm.ParentDirectory, vm.BundleFolderName), vm.ValidationMessage);
     }
 
     /// <summary>Reopening an uncommitted valid draft does not promote it to the recovery baseline.</summary>
@@ -107,7 +107,9 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal(invalidPrimary ? "new-folder" : "accepted-folder", vm.BundleFolderName);
         Assert.Equal(invalidPrimary ? "accepted.bin" : "new.bin", vm.OutputFileName);
         Assert.False(vm.OutputFileNameUsesAutomaticName);
-        Assert.Equal(vm.Text.OutputDeliveryNameRestored, vm.ValidationMessage);
+        Assert.Equal(vm.Text.Format("OutputDeliveryNameRestored",
+            invalidPrimary ? vm.Text.OutputDeliveryOutputLabel : vm.Text.OutputDeliveryFolderNameLabel,
+            invalidPrimary ? "CON.bin" : "CON", invalidPrimary ? "accepted.bin" : "accepted-folder"), vm.ValidationMessage);
         Assert.Empty(Directory.EnumerateFileSystemEntries(destination.Root));
     }
 
@@ -210,7 +212,8 @@ public sealed partial class FirmwareInspectionSlotTests
             Dispatcher.UIThread.RunJobs();
             Assert.False(vm.IsOutputFileNameEditing);
             Assert.Equal("accepted.bin", vm.OutputFileName);
-            Assert.Equal(vm.Text.OutputDeliveryNameRestored, vm.ValidationMessage);
+            Assert.Equal(vm.Text.Format("OutputDeliveryNameRestored", vm.Text.OutputDeliveryOutputLabel,
+                new string('x', 252) + ".bin", "accepted.bin"), vm.ValidationMessage);
             Assert.True(vm.CanConfirm, vm.ValidationMessage);
             Assert.True(edit.IsFocused);
             Assert.Empty(Directory.EnumerateFileSystemEntries(destination.Root));
