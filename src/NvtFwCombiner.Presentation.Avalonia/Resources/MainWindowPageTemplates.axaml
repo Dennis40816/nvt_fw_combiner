@@ -454,7 +454,7 @@
               GroupName="SettingsSections"
               IsChecked="{Binding Settings.IsSupportMatrixOpen, Mode=OneWay}">
             <Grid ColumnDefinitions="24,*,24" ColumnSpacing="{DynamicResource NfcSpace12}">
-              <Path Width="14" MaxHeight="14" VerticalAlignment="Center" Data="M3 3H9V9H3Z M15 3H21V9H15Z M3 15H9V21H3Z M15 15H21V21H15Z" Stretch="Uniform" />
+              <Path Width="16" MaxHeight="16" VerticalAlignment="Center" Data="M3 3H9V9H3Z M15 3H21V9H15Z M3 15H9V21H3Z M15 15H21V21H15Z" Stretch="Uniform" />
               <TextBlock Grid.Column="1" HorizontalAlignment="Left" TextAlignment="Left" Text="{Binding Text.SupportMatrixTitle}" />
             </Grid>
           </RadioButton>

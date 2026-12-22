@@ -5,6 +5,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -52,6 +53,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Same(children[0], host.Window.FocusManager.GetFocusedElement());
         // A left bar alone looks like the selection, so keyboard focus needs the whole ring without moving text.
         Assert.Equal(new Thickness(2), selected.BorderThickness);
+        Assert.NotEqual((byte)0, Assert.IsAssignableFrom<ISolidColorBrush>(selected.BorderBrush).Color.A);
         Assert.Equal(resting, children[0].Bounds.Size);
         Assert.Equal(text, host.Bounds(ChildText(children[0])).Position);
         Press(Key.Tab, PhysicalKey.Tab);
