@@ -84,14 +84,14 @@ public sealed class ApprovedNoticeMessageTests
 
     /// <summary>Activity titles preserve the severity, importance and context supplied by Application.</summary>
     [Theory]
-    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview needs attention. Open Run reports for details.")]
-    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview 需要確認。請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview needs attention. Open Run reports for details.")]
-    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview 需要確認。請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build failed. Open Run reports for details.")]
-    [InlineData(true, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build 失敗。請開啟「執行報告」查看詳細內容。")]
-    [InlineData(false, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "Export failed. Select Export and choose another local folder.")]
-    [InlineData(true, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "匯出失敗。請按「匯出」並選擇其他本機資料夾。")]
+    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview needs attention.\nOpen Run reports for details.")]
+    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Warning, "Preview 需要確認。\n請開啟「執行報告」查看詳細內容。")]
+    [InlineData(false, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview needs attention.\nOpen Run reports for details.")]
+    [InlineData(true, "activity.composition.preview-failed", SystemActivitySeverity.Error, "Preview 需要確認。\n請開啟「執行報告」查看詳細內容。")]
+    [InlineData(false, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build failed.\nOpen Run reports for details.")]
+    [InlineData(true, "activity.composition.build-failed", SystemActivitySeverity.Error, "Build 失敗。\n請開啟「執行報告」查看詳細內容。")]
+    [InlineData(false, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "System activity could not be exported.\nSelect Export and choose another local folder.")]
+    [InlineData(true, "activity.diagnostic.export-failed", SystemActivitySeverity.Error, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。")]
     public void ActivitySentenceKeepsSeverity(bool chinese, string code,
         SystemActivitySeverity severity, string expected)
     {
@@ -112,8 +112,8 @@ public sealed class ApprovedNoticeMessageTests
 
     /// <summary>Export failure uses the same approved sentence for the status and activity surfaces.</summary>
     [Theory]
-    [InlineData(false, "Export failed. Select Export and choose another local folder.")]
-    [InlineData(true, "匯出失敗。請按「匯出」並選擇其他本機資料夾。")]
+    [InlineData(false, "System activity could not be exported.\nSelect Export and choose another local folder.")]
+    [InlineData(true, "系統活動無法匯出。\n請按「匯出」並選擇另一個本機資料夾。")]
     public void ExportFailureUsesApprovedSentence(bool chinese, string expected)
     {
         ShellLanguage language = chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;

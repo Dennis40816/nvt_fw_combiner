@@ -74,9 +74,7 @@ public static partial class MemoryLayoutProjector
             banks.Any(bank => !output.Contains(bank.Range)) || banks[0].Range.Overlaps(banks[1].Range) ||
             context.Banks.Any(selected => !banks.Any(bank =>
                 bank.BankId == selected.BankId && bank.Range.Contains(selected.OutputRange) &&
-                selected.OutputRange == new ByteRange(
-                    checked(bank.Range.Start + context.LocalBankRange.Start),
-                    context.LocalBankRange.Length)));
+                selected.OutputRange == context.LocalBankRange.Rebase(0, bank.Range.Start)));
         return invalid
             ? throw new InvalidOperationException("Bank display locators must agree with the complete canonical output and selected bank obligations.")
             : banks;
@@ -111,8 +109,7 @@ public static partial class MemoryLayoutProjector
             {
                 continue;
             }
-            ByteRange[] ranges = [.. operation.DeclaredWriteRanges.Select(range =>
-                new ByteRange(checked(bank.OutputRange.Start + range.Start), range.Length))];
+            ByteRange[] ranges = [.. operation.DeclaredWriteRanges.Select(range => range.Rebase(0, bank.OutputRange.Start))];
             if (ranges.Any(range => !bank.OutputRange.Contains(range)))
             {
                 throw new InvalidOperationException("Bank display effects must remain inside their checked output range.");

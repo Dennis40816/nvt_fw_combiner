@@ -86,14 +86,15 @@ internal sealed partial class ShellTextResources
     }
 
     /// <summary>Returns localized text for a known system code, or null when only producer text is available.</summary>
-    internal string? FindSystemDiagnosticMessage(ActionableSystemDiagnostic diagnostic)
+    internal string? FindSystemDiagnosticMessage(ActionableSystemDiagnostic diagnostic, bool forBuildStatus = false)
     {
+        string suffix = forBuildStatus ? "Build" : string.Empty;
         return diagnostic.Code switch
         {
-            SystemDiagnosticCodes.CapabilityCatalogUnavailable => Get("DiagnosticCapabilityCatalogUnavailable"),
-            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => Get("DiagnosticCapabilityCatalogLastKnownGood"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => Get("DiagnosticExternalProcessorEnvironmentUnavailable"),
-            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => Get("DiagnosticExternalProcessorEnvironmentLastKnownGood"),
+            SystemDiagnosticCodes.CapabilityCatalogUnavailable => Get("DiagnosticCapabilityCatalogUnavailable" + suffix),
+            SystemDiagnosticCodes.CapabilityCatalogLastKnownGood => Get("DiagnosticCapabilityCatalogLastKnownGood" + suffix),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable => Get("DiagnosticExternalProcessorEnvironmentUnavailable" + suffix),
+            SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => Get("DiagnosticExternalProcessorEnvironmentLastKnownGood" + suffix),
             _ => null,
         };
     }

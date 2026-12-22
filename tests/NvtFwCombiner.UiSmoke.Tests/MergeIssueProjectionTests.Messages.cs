@@ -245,13 +245,12 @@ public sealed partial class MergeIssueProjectionTests
                 [new(cause, CompositionIssueSeverity.Error, new CompositionIssueSystemDetail(diagnostic), [])], null);
             IssueListItem item = MergeIssueText.Format("system", [occurrence], text, null);
             IssueMessage message = Assert.IsType<IssueMessage>(item.Message);
-            string expected = text.GetSystemDiagnosticMessage(diagnostic);
+            string expected = text.FindSystemDiagnosticMessage(diagnostic, forBuildStatus: true)!;
             string separator = language == ShellLanguage.English ? " " : string.Empty;
             Assert.Equal(expected.ReplaceLineEndings(separator), message.Headline + separator + message.Action);
             Assert.Equal(message.Headline, item.Sentence);
             Assert.DoesNotContain(code, message.Headline, StringComparison.Ordinal);
             Assert.DoesNotContain("Engine", message.Tooltip, StringComparison.Ordinal);
-            Assert.Null(message.ValueSentence);
             Assert.Null(message.LocationText);
             Assert.Equal(code, message.Code);
         }

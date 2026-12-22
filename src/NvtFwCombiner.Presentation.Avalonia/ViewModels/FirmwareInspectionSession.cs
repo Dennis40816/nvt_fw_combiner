@@ -166,9 +166,9 @@ internal static class FirmwareInspectionProjection
             facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false));
             if (inspection.AbEventBufferDisplay is { } format)
             {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text));
+                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text, showName: inspection.ShowEventBufferNames));
             }
-            if (abInput.TpSvn is { } tpSvn)
+            if (inspection.ShowTpSvn && abInput.TpSvn is { } tpSvn)
             {
                 // Decision 40: each AB TP input labels its own stamp with the input bank.
                 facts.Add(UiCompositionRunner.CreateTpSvnFact(tpSvn, text,

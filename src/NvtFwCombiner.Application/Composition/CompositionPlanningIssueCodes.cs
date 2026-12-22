@@ -31,6 +31,9 @@ public static class CompositionPlanningIssueCodes
     /// <summary>Standard Merge DP Perspective input length is not approved by the profile.</summary>
     public const string StandardMergeDpLengthUnsupported = "standard-merge.dp-length-unsupported";
 
+    /// <summary>The IC turns the custom merge fill byte off, and a byte other than the default was requested.</summary>
+    public const string MergeFillDisabled = "merge.fill-byte.disabled";
+
     /// <summary>The selected IC does not expose the requested Replace workflow.</summary>
     public const string ReplaceWorkflowNotSupported = "replace.workflow.not-supported";
 

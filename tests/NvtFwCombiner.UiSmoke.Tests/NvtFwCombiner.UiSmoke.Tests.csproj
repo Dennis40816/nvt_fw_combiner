@@ -29,6 +29,7 @@
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CliAssemblyGlobalUsings.cs" Link="CliAssemblyGlobalUsings.cs" />
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CliChoiceRecordingExecution.cs" Link="CliChoiceRecordingExecution.cs" />
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\IcFiles\NeutralPlanComparison.cs" Link="NeutralPlanComparison.cs" />
+    <Compile Include="..\NvtFwCombiner.Infrastructure.Tests\IcFiles\IcTreeResourceFixture*.cs" Exclude="..\NvtFwCombiner.Infrastructure.Tests\IcFiles\IcTreeResourceFixture.Catalog.cs" Link="IcFiles\%(Filename)%(Extension)" />
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CliTestHarness.cs" Link="CliTestHarness.cs" />
     <Compile Include="..\NvtFwCombiner.Bootstrap.Tests\CompositionTestHost.cs" Link="CompositionTestHost.cs" />
     <Compile Include="..\NvtFwCombiner.TestSupport\BuiltInFirmwareComparisonTestSupport.cs"

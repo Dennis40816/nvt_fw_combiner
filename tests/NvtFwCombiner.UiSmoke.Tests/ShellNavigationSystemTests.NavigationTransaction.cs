@@ -135,7 +135,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal("Home > Replace", navigation.NavigationPath);
     }
 
-    /// <summary>Both General defaults are acquired before a Merge page activation can commit.</summary>
+    /// <summary>The complete General default is acquired before a Merge page activation can commit.</summary>
     [Fact]
     public void GeneralDefaultsFailureLeavesHomeAndPublishedSelectorUnchanged()
     {
@@ -149,12 +149,12 @@ public sealed partial class ShellNavigationSystemTests
             WorkflowInspectionOwner.Merge);
         string retainedLength = viewModel.Merge.GeneralMergeOutputLength;
         string retainedFill = viewModel.Merge.GeneralMergeOutputFillByte;
-        sentinel.ArmGeneralFailure(nameof(IGeneralAuthoring.GetDefaultOutputFillByte));
+        sentinel.ArmGeneralFailure(nameof(IGeneralAuthoring.GetDefaultOutputInitializer));
 
         InvalidOperationException failure = Assert.Throws<InvalidOperationException>(
             () => viewModel.ShowMergeCommand.Execute(null));
 
-        Assert.Equal("Injected GetDefaultOutputFillByte failure.", failure.Message);
+        Assert.Equal("Injected GetDefaultOutputInitializer failure.", failure.Message);
         Assert.Equal(ShellPage.Home, viewModel.SelectedPage);
         Assert.False(viewModel.WorkflowSession.IsWorkflowLoaded);
         Assert.Equal(retainedToken, viewModel.WorkflowSession.SelectorResolutionToken);

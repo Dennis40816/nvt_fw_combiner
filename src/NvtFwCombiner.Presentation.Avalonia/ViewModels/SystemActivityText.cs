@@ -118,6 +118,6 @@ internal static class SystemActivityText
         };
         return summary is null
             ? $"{diagnostic.Message} {diagnostic.Action}".TrimEnd()
-            : summary + text.Get("ActivityRefreshHint");
+            : summary + "\n" + text.Get("ActivityRefreshHint").Trim();
     }
 }

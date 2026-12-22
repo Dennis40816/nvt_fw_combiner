@@ -1,7 +1,11 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
+using NvtFwCombiner.Contracts.Reports;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
 
@@ -60,6 +64,90 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.Equal(persisted.HexDiff.HasDifferenceWorkspace, live.HexDiff.HasDifferenceWorkspace);
         Assert.Equal(persisted.HexDiff.TotalRowCount, live.HexDiff.TotalRowCount);
         Assert.Equal(persisted.HexDiff.TotalByteCount, live.HexDiff.TotalByteCount);
+    }
+
+    /// <summary>
+    /// Typed and persisted reports are read into one model, so every projected property matches for a report that
+    /// carries commands, provenance, input diagnostics, semantic labels and replay bytes.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RichTypedReportProjectsExactlyLikeItsPersistedJson(bool traditionalChinese)
+    {
+        ShellLanguage language = traditionalChinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English;
+        CompositionRunResult result = CreateRichReportResult();
+        ReportReviewViewModel live = ReportReviewViewModel.FromReportCancellable(
+            result.Report, suppressOutput: false, "report", null, null, language, TestContext.Current.CancellationToken);
+        ReportReviewViewModel reopened = ReportReviewViewModel.FromJson(
+            CompositionRunReportJson.Serialize(result), "report", null, language);
+
+        DeliveredReportComparison.AssertEqual(
+            JsonSerializer.SerializeToNode(reopened), JsonSerializer.SerializeToNode(live), "Report");
+        Assert.Equal(
+            reopened.HexDiff.Ranges.Select(static range => (range.Reason, range.Status, range.Replay?.AfterSha256)),
+            live.HexDiff.Ranges.Select(static range => (range.Reason, range.Status, range.Replay?.AfterSha256)));
+        Assert.Contains(live.HexDiff.Ranges, static range => range.Replay is not null);
+    }
+
+    private static CompositionRunResult CreateRichReportResult()
+    {
+        byte[] before = new byte[256];
+        byte[] after = new byte[256];
+        after[40] = 1;
+        string beforeHash = Convert.ToHexStringLower(SHA256.HashData(before.AsSpan(40, 1)));
+        string afterHash = Convert.ToHexStringLower(SHA256.HashData(after.AsSpan(40, 1)));
+        var report = new CompositionRunReport(
+            "rich-run", "profile", "1.0.0", "NT51929", "general-replace", "general-replace", CompositionKind.Replace,
+            new DateTimeOffset(2026, 9, 6, 1, 2, 3, 450, TimeSpan.FromHours(8)), DateTimeOffset.UnixEpoch,
+            [
+                new InputArtifactSummary("reference-image", "base.bin", 256, beforeHash),
+                new InputArtifactSummary("dp-input", "dp.bin", 1, afterHash),
+            ],
+            [
+                new OperationRunSummary("copy-a", 1, CompositionOperationKind.CopyRange, OperationRunStatus.Succeeded,
+                    "dp-input", new ByteRange(0, 16), "output-image", new ByteRange(0x100, 16), OverlapPolicy.Reject,
+                    null, null, [], [], "Copy DP. Combiner command: tool.exe -a.",
+                    OperationProvenance.SavedRule("rule", "1.0")),
+                new OperationRunSummary("post", 2, CompositionOperationKind.RunExternalProcessor,
+                    OperationRunStatus.Failed, null, null, "output-image", new ByteRange(0, 0x100),
+                    OverlapPolicy.Reject, "proc", "tool", [new ByteRange(0, 4)],
+                    [new ByteRange(8, 4), new ByteRange(16, 2)], "Refresh", null,
+                    [new ExternalProcessInvocation(@"C:\tools\x.exe", @"C:\work", ["-a", "b c"])]),
+            ],
+            [
+                new MutationRunSummary("copy-a", CompositionOperationKind.CopyRange, "output-image",
+                    new ByteRange(40, 1), 1, beforeHash, afterHash, "Copied"),
+            ],
+            [
+                new CompositionIssue("TP_UNIFORM_CONTENT_WARNING", "Identical original", "same-rule", "warning"),
+                new CompositionIssue(CompositionIssueCodes.InputAddressSpaceTruncated, "cut", null, "warning"),
+                new CompositionIssue(CompositionIssueCodes.InputAddressSpaceLengthMismatch, "length", "copy-a"),
+            ],
+            new OutputArtifactSummary("out.bin", 256, Convert.ToHexStringLower(SHA256.HashData(after)), committed: true),
+            [
+                new OutputDifferenceSummary("d1", new ByteRange(40, 1), 1,
+                    OutputDifferenceClassifications.DeclaredReplacement, true, "ev1", "because", "",
+                    beforeHash, afterHash, "00", "01", 1, true,
+                    new OutputDifferenceSemantic("cat", "Category", "subject", "Subject", "Semantic why"),
+                    OutputDifferenceReplaySegment.CreateWithAlignedContext(before, after, new ByteRange(40, 1))),
+                new OutputDifferenceSummary("d2", new ByteRange(48, 4), 2,
+                    OutputDifferenceClassifications.PostbuildCrcHeader, true, "ev2", "postbuild", "Header",
+                    "1111111111111111111111", "2222222222222222222222",
+                    semantic: new OutputDifferenceSemantic(
+                        "cat", "Category", "subject-2", "Subject 2", "why 2", "parent", "Parent")),
+                new OutputDifferenceSummary("d3", new ByteRange(64, 4), 4, OutputDifferenceClassifications.Unexpected,
+                    true, "ev3", "surprise", "Gap", "3333", "4444", "AABB", "CCDD", 2, false),
+            ],
+            inputDiagnostics:
+            [
+                new InputDiagnosticSummary(1, "tp-input",
+                    new InputDiagnosticEvidence("tp-input", null, null, new ByteRange(0x7000, 0x39000), 0xFF)),
+                new InputDiagnosticSummary(2, "tp-input",
+                    new InputDiagnosticEvidence("tp-input", 262143, 262144, new ByteRange(0x7000, 0x39000), null)),
+            ]);
+        return new CompositionRunResult(
+            CompositionExecutionStatus.Succeeded, after, report, null, "output-image", "reference-image", before, after);
     }
 
     private static string ToReportLineSignature(ReportLineViewModel line)

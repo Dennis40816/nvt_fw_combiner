@@ -28,6 +28,19 @@ public sealed class ByteRangeTests
         Assert.False(range.Contains(14));
     }
 
+    /// <summary>Rebase keeps the offset from one start and the length, and swapping the starts maps back.</summary>
+    [Fact]
+    public void RebaseKeepsTheOffsetAndLengthBothWays()
+    {
+        ByteRange source = new(12, 4);
+
+        ByteRange target = source.Rebase(10, 100);
+
+        Assert.Equal(new ByteRange(102, 4), target);
+        Assert.Equal(source, target.Rebase(100, 10));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => source.Rebase(20, 0));
+    }
+
     /// <summary>Verifies intersect returns the shared half-open range.</summary>
     [Fact]
     public void IntersectReturnsSharedRange()

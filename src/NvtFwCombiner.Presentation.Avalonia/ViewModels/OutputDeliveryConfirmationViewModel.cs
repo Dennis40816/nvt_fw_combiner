@@ -302,8 +302,17 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     internal async Task ConfirmLooseAsync(RunDestination.Loose destination, bool prepareModeSpecific = true)
     {
         _ = RefreshValidation();
-        if (!CanConfirm) { return; }
+        await ConfirmAsync(destination, prepareModeSpecific);
+    }
 
+    internal Task ConfirmBundleAsync()
+    {
+        return ConfirmAsync(destination: null, prepareModeSpecific: true);
+    }
+
+    private async Task ConfirmAsync(RunDestination? destination, bool prepareModeSpecific)
+    {
+        if (!CanConfirm) { return; }
         if (prepareModeSpecific && !await PrepareModeSpecificAsync())
         {
             return;
@@ -315,39 +324,18 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             return;
         }
 
-        _ = RefreshValidation();
+        CompositionOutputBundleIntent? intent = RefreshValidation();
         if (!CanConfirm) { return; }
+        if (destination is null)
+        {
+            if (intent is null || !IsBundleDestinationValid) { return; }
+            destination = new RunDestination.Bundle(intent);
+        }
 
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
         await request.ExecuteAsync(destination);
-    }
-
-    internal async Task ConfirmBundleAsync()
-    {
-        if (!CanConfirm) { return; }
-        if (!await PrepareModeSpecificAsync())
-        {
-            return;
-        }
-
-        OutputDeliveryRequest request = RequireOpenRequest();
-        if (!await EnsureCurrentAsync(request))
-        {
-            return;
-        }
-
-        CompositionOutputBundleIntent? intent = RefreshValidation();
-        if (intent is null || !IsBundleDestinationValid || !CanConfirm)
-        {
-            return;
-        }
-
-        VendorOptions.Close(restore: false);
-        IsOpen = false;
-        OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new RunDestination.Bundle(intent));
     }
 
     internal void ApplyLanguageChanged()
