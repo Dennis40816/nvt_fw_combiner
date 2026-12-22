@@ -13,6 +13,21 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Observable Toolchain configuration editing and cross-page draft protection.</summary>
 public sealed class ToolchainSettingsTests
 {
+    /// <summary>Tool and verification-environment failures give relevant recovery actions in both languages.</summary>
+    [Theory]
+    [InlineData("runtime.tool.missing", "The Combiner tool is missing.\nRepair the application package, then try again.", "缺少 Combiner 工具。\n請修復應用程式套件，然後再試一次。")]
+    [InlineData("runtime.trust.staging-failed", "Runtime verification could not start.\nCheck access to the temporary folder, then try again.", "無法啟動 Runtime 驗證。\n請檢查暫存資料夾的存取權限，然後再試一次。")]
+    [InlineData("runtime.trust.probe-failed", "Runtime verification could not complete.\nRestart the application, then try again.", "無法完成 Runtime 驗證。\n請重新啟動應用程式，然後再試一次。")]
+    [InlineData("runtime.trust.timeout", "Runtime verification could not complete.\nRestart the application, then try again.", "無法完成 Runtime 驗證。\n請重新啟動應用程式，然後再試一次。")]
+    [InlineData("runtime.trust.revocation-unavailable", "Windows could not check the runtime certificate revocation status.\nCheck the network connection, then try again.", "Windows 無法查詢 Runtime 憑證的撤銷狀態。\n請檢查網路連線，然後再試一次。")]
+    public void ToolchainFailuresDescribeRelevantRecovery(string code, string english, string chinese)
+    {
+        ToolchainRuntimeConfigurationIssue[] issues = [new(code, "Producer diagnostic")];
+
+        Assert.Equal(english, ShellTextResources.For(ShellLanguage.English).FormatToolchainIssues(issues));
+        Assert.Equal(chinese, ShellTextResources.For(ShellLanguage.ChineseTraditional).FormatToolchainIssues(issues));
+    }
+
     /// <summary>A real published session remains generation-current when the already loaded page opens.</summary>
     [Fact]
     public async Task OpeningPagePreservesRealSessionEnvironmentGeneration()
@@ -53,11 +68,14 @@ public sealed class ToolchainSettingsTests
     }
 
     /// <summary>Rejected detections remain explanatory text, never blank selectable rows.</summary>
-    [Fact]
-    public async Task RejectedDetectionDoesNotRenderBlankCandidate()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RejectedDetectionDoesNotRenderBlankCandidate(bool chinese)
     {
         var session = new ToolchainUiSession { RejectInspection = true };
-        MainWindowViewModel vm = CreateToolchainViewModel(session);
+        MainWindowViewModel vm = CreateToolchainViewModel(session,
+            chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         vm.Settings.SelectSectionCommand.Execute(SettingsSection.Toolchain);
         await vm.Settings.ToolchainLoadTask;
 
@@ -65,7 +83,8 @@ public sealed class ToolchainSettingsTests
 
         Assert.Empty(vm.Settings.ToolchainCandidates);
         Assert.DoesNotContain("untrusted", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
-        Assert.Contains("Microsoft trust unavailable", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
+        Assert.Equal(vm.Text.ToolchainInvalidHint, vm.Settings.ToolchainOperationStatus);
+        Assert.DoesNotContain("Microsoft trust unavailable", vm.Settings.ToolchainOperationStatus, StringComparison.Ordinal);
     }
 
     /// <summary>Detection only observes; explicit selection and Save own the transaction.</summary>
@@ -262,6 +281,8 @@ public sealed class ToolchainSettingsTests
         await vm.Settings.InspectToolchainPathAsync(session.Verified.Identity!.Path);
         await vm.Settings.SaveToolchainCommand.ExecuteAsync(null);
         Assert.True(vm.Settings.HasToolchainUnsavedChanges);
+        Assert.Equal(vm.Text.Get("ToolchainSaveFailed"), vm.Settings.ToolchainIssueTitle + "\n" + vm.Settings.ToolchainIssueText);
+        Assert.Contains("Write failed", vm.Settings.ToolchainIssueCodes, StringComparison.Ordinal);
         Assert.Equal(ToolchainRuntimeSource.Bundled, session.Current.Selection!.Source);
         vm.Settings.SelectSectionCommand.Execute(SettingsSection.Preferences);
         vm.CloseSettingsCommand.Execute(null);
@@ -286,7 +307,8 @@ public sealed class ToolchainSettingsTests
         await vm.Settings.ToolchainLoadTask;
         Assert.True(vm.Settings.IsBundledToolchainSelected);
         Assert.Equal(vm.Text.ToolchainFailedLabel, vm.Settings.ToolchainVerification);
-        Assert.Contains("missing", vm.Settings.ToolchainIssueText, StringComparison.Ordinal);
+        Assert.Equal(vm.Text.ToolchainInvalidHint, vm.Settings.ToolchainIssueTitle + "\n" + vm.Settings.ToolchainIssueText);
+        Assert.Contains("missing", vm.Settings.ToolchainIssueCodes, StringComparison.Ordinal);
         // The code is a hover, not part of the visible sentence.
         Assert.NotEmpty(vm.Settings.ToolchainIssueCodes);
         foreach (string code in vm.Settings.ToolchainIssueCodes.Split(", "))
@@ -437,7 +459,7 @@ internal sealed class ToolchainUiSession : IToolchainRuntimeConfigurationSession
     {
         SaveCount++;
         LastSaved = selection;
-        if (FailSave) { return ValueTask.FromResult(new ToolchainRuntimeConfigurationOperationResult(Current, false, [new("save-failed", "Write failed")])); }
+        if (FailSave) { return ValueTask.FromResult(new ToolchainRuntimeConfigurationOperationResult(Current, false, [new("toolchain-runtime.configuration.save-failed", "Write failed")])); }
         Current = new(Current.Generation + 1, ToolchainRuntimeConfigurationStatus.Current, selection, selection, []);
         return ValueTask.FromResult(new ToolchainRuntimeConfigurationOperationResult(Current, true, []));
     }

@@ -120,19 +120,19 @@ public sealed partial class VersionManagementSettingsTests
         const string unavailable = " · Latest: source folder is unavailable";
 
         await AssertStatusAsync(await VersionSelfTestCases.MissingRegistry,
-            "Self-test failed: the fixed Registry file is missing. " + missing + "Backup 1: the fixed Registry request timed out");
+            "The update environment self-test failed.\nthe fixed Registry file is missing · " + missing + "Backup 1: the fixed Registry request timed out.\nReopen Settings and run self-test again.");
         await AssertStatusAsync(await VersionSelfTestCases.StateUnavailable,
-            "Self-test failed: the durable version state is unavailable. " + missing + selected);
+            "The update environment self-test failed.\nthe durable version state is unavailable · " + missing + selected + ".\nReopen Settings and run self-test again.");
         await AssertStatusAsync(await VersionSelfTestCases.Rollback,
-            "Self-test failed: the selected Registry revision is older than the last accepted revision. " +
-            missing + "Backup 1: stale revision 7 (accepted 8)");
+            "The update environment self-test failed.\nthe selected Registry revision is older than the last accepted revision · " +
+            missing + "Backup 1: stale revision 7 (accepted 8).\nReopen Settings and run self-test again.");
         await AssertStatusAsync(await VersionSelfTestCases.Unverified,
-            "Self-test failed: 0/1 automatic sources verified. " + missing + selected + unavailable);
+            "Self-test failed.\nVerified automatic sources: 0/1; " + missing + selected + unavailable + ".\nCheck the update source.");
         await AssertStatusAsync(await VersionSelfTestCases.Partial,
-            "Self-test needs attention: 1/2 automatic sources verified. " + missing + selected + unavailable +
-            " · Available: version 0.10.6 verified");
+            "Self-test needs attention.\nVerified automatic sources: 1/2; " + missing + selected + unavailable +
+            " · Available: version 0.10.6 verified.\nCheck the update source.");
         await AssertStatusAsync(await VersionSelfTestCases.Partial,
-            "自我測試需要注意：1/2 個自動來源驗證成功。 主要: 找不到固定 Registry 檔案 · 備援 1：已選用版本 8 · 最新：來源資料夾無法使用 · 可用：版本 0.10.6 驗證成功",
+            "自我測試需要注意。\n已驗證的自動來源：1/2；主要: 找不到固定 Registry 檔案 · 備援 1：已選用版本 8 · 最新：來源資料夾無法使用 · 可用：版本 0.10.6 驗證成功。\n請檢查更新來源。",
             "Traditional Chinese");
     }
 

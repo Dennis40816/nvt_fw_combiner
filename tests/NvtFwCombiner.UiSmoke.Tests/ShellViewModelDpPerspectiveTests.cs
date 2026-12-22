@@ -85,7 +85,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.All(viewModel.Merge.OutputLayout.Current.Rows, row => Assert.Equal(
             row.RangeLabel == "0x0A000-0x36FFF (len 0x2D000)" ? "TP BIN" : "DP BIN", row.AfterSource));
         Assert.Collection(
-            viewModel.Merge.OutputLayout.Current.CoverageSegments,
+            viewModel.Merge.OutputLayout.Current.CoverageSegments.Take(3),
             segment => AssertCoverageSegment(
                 segment,
                 "DP BIN",
@@ -103,13 +103,17 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
                 "DP BIN",
                 "0x37000-0x37FFF (len 0x1000)",
                 MemoryCoverageFillRole.Neutral,
-                "Supplied by DP BIN. TP overlay does not write here."),
-            segment => AssertCoverageSegment(
-                segment,
-                "DP BIN",
-                $"0x38000-0x{capacity - 1:X5} (len 0x{capacity - 0x38000:X})",
-                MemoryCoverageFillRole.Dp,
-                "Output range will be copied from DP BIN."));
+                "Supplied by DP BIN. TP overlay does not write here."));
+        string[] dpTailRanges = icId == "NT51951"
+            ? ["0x38000-0x40FFF (len 0x9000)", "0x41000-0x41FFF (len 0x1000)",
+                "0x42000-0x42FFF (len 0x1000)", "0x43000-0x5DFFF (len 0x1B000)",
+                "0x5E000-0x7FFFF (len 0x22000)"]
+            : ["0x38000-0x3FFFF (len 0x8000)"];
+        Assert.Equal(dpTailRanges, viewModel.Merge.OutputLayout.Current.CoverageSegments.Skip(3)
+            .Select(static segment => segment.RangeLabel));
+        Assert.All(viewModel.Merge.OutputLayout.Current.CoverageSegments.Skip(3), segment => AssertCoverageSegment(
+            segment, "DP BIN", segment.RangeLabel, MemoryCoverageFillRole.Dp,
+            "Output range will be copied from DP BIN."));
         Assert.DoesNotContain(viewModel.Merge.OutputLayout.Current.CoverageSegments, segment => segment.IsChanged);
         MemoryMapRowViewModel protectedPlan = Assert.Single(viewModel.Merge.OutputLayout.Current.Rows, row => row.RangeLabel.StartsWith("0x37000-0x37FFF", StringComparison.Ordinal));
         Assert.Equal("Initialization: 0xFF", protectedPlan.BeforeSource);
