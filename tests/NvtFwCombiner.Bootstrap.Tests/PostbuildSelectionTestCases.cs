@@ -22,22 +22,6 @@ internal static class PostbuildSelectionTestCases
         return profile.PlanSelectors.Select(ToPlanSelection);
     }
 
-    public static IcNumberSelection ToNumberChoiceSelection(string token)
-    {
-        return token switch
-        {
-            string value when IcNumberSelectionTokens.IsSingle(value) =>
-                new IcNumberSelection(IcNumberInputMode.SingleSelector, [value]),
-            string value when string.Equals(value, IcNumberSelectionTokens.Cascade, StringComparison.Ordinal) =>
-                new IcNumberSelection(IcNumberInputMode.CascadeSelector, [value]),
-            string value when int.TryParse(value, out _) =>
-                new IcNumberSelection(IcNumberInputMode.NumericSelector, [value]),
-            string value when value.StartsWith("cascade_", StringComparison.Ordinal) =>
-                new IcNumberSelection(IcNumberInputMode.CascadeSelector, [value]),
-            _ => throw new ArgumentException($"Unsupported IC number token '{token}'.", nameof(token)),
-        };
-    }
-
     private static IcNumberSelection ToPlanSelection(LegacyCombinerPostbuildPlanSelector selector)
     {
         return selector.Kind switch

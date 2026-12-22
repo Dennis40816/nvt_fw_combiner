@@ -569,29 +569,6 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
         long KnownBadSize,
         int KnownBadDifferenceBytes);
 
-    private sealed class PassThroughProcessor : IExternalProcessor
-    {
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
-
-    private sealed class CountingPassThroughProcessor : IExternalProcessor
-    {
-        public int CallCount { get; private set; }
-
-        public ValueTask<ExternalProcessorResult> TransformAsync(
-            ExternalProcessorRequest request,
-            CancellationToken cancellationToken)
-        {
-            CallCount++;
-            return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
-        }
-    }
-
     private sealed class PostbuildProcessor(Action<byte[]> transform) : IExternalProcessor
     {
         public ValueTask<ExternalProcessorResult> TransformAsync(

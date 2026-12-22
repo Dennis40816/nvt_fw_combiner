@@ -5,6 +5,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     private string _acceptedOutputFileName = string.Empty;
     private string _acceptedBundleFolderName = string.Empty;
     private bool _nameEditReverted;
+    private (OutputNameField Field, string Entered, string Restored) _revertedName;
     private bool IsOutputNameValid { get; set; }
     private enum OutputNameField { Primary, Additional, Folder }
 
@@ -64,6 +65,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     private (string Name, bool Editing) CompleteNameEdit(OutputNameField field, string name, ref string accepted)
     {
         _nameEditReverted = !IsEditedNameAcceptable(field);
+        if (_nameEditReverted) { _revertedName = (field, name, accepted); }
         return (_nameEditReverted ? accepted : accepted = name, false);
     }
 
@@ -85,12 +87,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
         string additional = field == OutputNameField.Additional ? value : VendorOptions.ResolveOutputFileName(_acceptedAdditionalOutputFileName);
         try
         {
-            CompositionOutputBundleIntent intent = _request.Proposal.CreateIntent(
-                ParentDirectory, folder,
-                AdditionalDeliveryEnabled ? _request.AdditionalDelivery?.DeliveryKind : null,
-                outputFileNameOverride: StringComparer.Ordinal.Equals(primary, CanonicalOutputFileName) ? null : primary,
-                additionalOutputFileNameOverride: AdditionalDeliveryEnabled &&
-                    !StringComparer.Ordinal.Equals(additional, AdditionalSuggestedFileName) ? additional : null);
+            CompositionOutputBundleIntent intent = CreateBundleIntent(folder, primary, additional);
             return !_outputNaming.ValidateBundleDestination(intent).Issues.Any(static issue =>
                 issue.Code is CompositionOutputBundleValidationIssueCodes.NameInvalid or
                     CompositionOutputBundleValidationIssueCodes.NameReserved or
@@ -101,5 +98,16 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
             // Canonical intent admission can reject an override even when its component is legal.
             return false;
         }
+    }
+
+    /// <summary>Overrides a proposed file name only when the delivered name differs from it.</summary>
+    private CompositionOutputBundleIntent CreateBundleIntent(string folder, string primary, string additional)
+    {
+        return _request!.Proposal.CreateIntent(
+            ParentDirectory, folder,
+            AdditionalDeliveryEnabled ? _request.AdditionalDelivery?.DeliveryKind : null,
+            outputFileNameOverride: StringComparer.Ordinal.Equals(primary, CanonicalOutputFileName) ? null : primary,
+            additionalOutputFileNameOverride: AdditionalDeliveryEnabled &&
+                !StringComparer.Ordinal.Equals(additional, AdditionalSuggestedFileName) ? additional : null);
     }
 }

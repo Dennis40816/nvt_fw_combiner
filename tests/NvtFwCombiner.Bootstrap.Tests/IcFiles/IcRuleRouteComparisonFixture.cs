@@ -16,7 +16,17 @@ internal sealed record IcRuleInventoryRoute(
 
 internal static partial class IcRuleRouteComparisonFixture
 {
+    private static readonly Lazy<IcRuleCatalog> SharedCatalog = new(LoadFreshCatalog);
+    private static readonly Lazy<ImmutableArray<IcRuleInventoryRoute>> SharedRoutes = new(BuildRoutes);
+
+    /// <summary>The IC tree catalog that read-only tests share. The catalog is immutable, so one load serves every test.</summary>
     internal static IcRuleCatalog LoadCatalog()
+    {
+        return SharedCatalog.Value;
+    }
+
+    /// <summary>A new load of the IC tree, for a test that needs a catalog from a different capture.</summary>
+    internal static IcRuleCatalog LoadFreshCatalog()
     {
         string root = RepositoryPaths.ExpandedIcTree;
         string[] folders = ["ic", "parts", "definitions", "rules", "tools", "catalog"];
@@ -46,7 +56,13 @@ internal static partial class IcRuleRouteComparisonFixture
         };
     }
 
+    /// <summary>The published routes of the shared catalog, built once.</summary>
     internal static ImmutableArray<IcRuleInventoryRoute> LoadRoutes()
+    {
+        return SharedRoutes.Value;
+    }
+
+    private static ImmutableArray<IcRuleInventoryRoute> BuildRoutes()
     {
         // Historical test grouping labels remain in the checked migration copy.
         // Route membership, selection identities and facts come only from IC declarations.

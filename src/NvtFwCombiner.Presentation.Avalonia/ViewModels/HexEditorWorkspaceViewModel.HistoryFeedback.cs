@@ -16,32 +16,24 @@ internal sealed partial class HexEditorWorkspaceViewModel
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
     {
-        ApplyHistory(_editor.Undo());
+        ApplyOperation(_editor.Undo(), ViewportSnapshot.SelectedAddress, updateHistoryFeedback: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRedo))]
     private void Redo()
     {
-        ApplyHistory(_editor.Redo());
+        ApplyOperation(_editor.Redo(), ViewportSnapshot.SelectedAddress, updateHistoryFeedback: true);
     }
 
-    private void ApplyHistory(RawBinaryEditorOperationResult result)
+    private void UpdateHistoryFeedback(IReadOnlyList<RawBinaryEditorViewportRow> rows)
     {
-        HexViewportSnapshot before = ViewportSnapshot;
-        ApplyOperation(result, before.SelectedAddress);
-        if (!result.Succeeded)
-        {
-            return;
-        }
-
-        HistoryFeedbackAddresses = [.. ViewportSnapshot.Rows.SelectMany(row => row.Cells)
-            .Where(cell => !before.TryGetVisibleCell(cell.Address, out HexViewportCell previous) ||
-                previous.PrimaryValue != cell.PrimaryValue || previous.ComparisonValue != cell.ComparisonValue ||
+        HistoryFeedbackAddresses = [.. rows.SelectMany(row => row.Bytes)
+            .Where(cell => !ViewportSnapshot.TryGetVisibleCell(cell.Address, out HexViewportCell previous) ||
+                previous.PrimaryValue != cell.CurrentValue || previous.ComparisonValue != cell.OriginalValueAtAddress ||
                 previous.IsDataChanged != cell.IsDataChanged || previous.IsStructuralChanged != cell.IsStructuralChanged)
             .Select(cell => cell.Address)];
         OnPropertyChanged(nameof(HistoryFeedbackAddresses));
         HistoryFeedbackVersion++;
         OnPropertyChanged(nameof(HistoryFeedbackVersion));
-        RefreshViewportSnapshot();
     }
 }

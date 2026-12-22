@@ -232,7 +232,7 @@ public static class CompiledFirmwareArtifactClassifier
         foreach (ByteRange range in validations.SelectMany(static validation => validation.Ranges))
         {
             if (range.EndExclusive > candidate.Length ||
-                IsUniform(candidate.Slice(checked((int)range.Start), checked((int)range.Length))))
+                Composition.CompiledInputLoadValidationEvaluator.IsUniform(candidate.Slice(checked((int)range.Start), checked((int)range.Length))))
             {
                 failedRange = range;
                 break;
@@ -249,11 +249,6 @@ public static class CompiledFirmwareArtifactClassifier
                 addressSpaceId,
                 requiredEndExclusive,
                 failedRange));
-    }
-
-    private static bool IsUniform(ReadOnlySpan<byte> bytes)
-    {
-        return bytes.IsEmpty || bytes[1..].IndexOfAnyExcept(bytes[0]) < 0;
     }
 
     private static CompiledFirmwareArtifactClassification Unknown(long capacity)

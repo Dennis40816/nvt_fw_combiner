@@ -10,8 +10,28 @@ public static class VendorFooterReader
     /// <summary>Complete appended footer length in bytes.</summary>
     public const int Length = VendorFooterBuilder.Length;
 
+    /// <summary>Time starts after the four BCD date bytes.</summary>
+    public const int TimeOffset = VendorFooterBuilder.HourOffset;
+
+    /// <summary>Method code follows the three BCD time bytes.</summary>
+    public const int MethodOffset = VendorFooterBuilder.MethodOffset;
+
+    /// <summary>The four stored value bytes follow the method code.</summary>
+    public const int ValueOffset = VendorFooterBuilder.ValueOffset;
+
+    /// <summary>The final four bytes must be zero.</summary>
+    public const int ZeroOffset = VendorFooterBuilder.ZeroOffset;
+
     /// <summary>A formatted, declared footer does not match the payload calculation.</summary>
     public const string ValueMismatchIssueCode = "input.vendor-footer.value-mismatch";
+
+    /// <summary>Decodes an exact footer through the shared format owner; malformed bytes return false.</summary>
+    public static bool TryReadFormat(ReadOnlySpan<byte> footer, out byte methodCode, out VendorFooterTimestamp timestamp)
+    {
+        methodCode = default;
+        timestamp = default;
+        return footer.Length == Length && VendorFooterBuilder.TryReadFormat(footer, out methodCode, out timestamp);
+    }
 
     /// <summary>
     /// Recognizes only declared complete FlashCode lengths plus the footer length and declared method codes.
@@ -32,7 +52,7 @@ public static class VendorFooterReader
         }
 
         ReadOnlySpan<byte> footer = fileBytes[payloadLength..];
-        if (!VendorFooterBuilder.TryReadFormat(footer, out byte methodCode, out VendorFooterTimestamp timestamp) ||
+        if (!TryReadFormat(footer, out byte methodCode, out VendorFooterTimestamp timestamp) ||
             !declaredMethods.TryGetValue(methodCode, out string? algorithm))
         {
             return unchanged;

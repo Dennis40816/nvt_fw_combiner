@@ -17,8 +17,8 @@ public sealed partial class OutputConfirmationTests
 {
     /// <summary>Every AB confirmation shows the A-only choice and a disabled choice opens its localized reason on hover.</summary>
     [AvaloniaTheory]
-    [InlineData("NT51950", false, false, "NT51950 does not support exporting the A code by itself.")]
-    [InlineData("NT51950", true, false, "NT51950 不支援單獨匯出 A code。")]
+    [InlineData("NT51950", false, false, "OutputDeliveryAdditionalUnavailable")]
+    [InlineData("NT51950", true, false, "OutputDeliveryAdditionalUnavailable")]
     [InlineData("NT51929", false, true, "")]
     [InlineData("NT51929", true, true, "")]
     public async Task AbAdditionalChoiceShowsAvailabilityAndHoverReason(string ic, bool chinese, bool supported, string reason)
@@ -46,7 +46,14 @@ public sealed partial class OutputConfirmationTests
             Assert.True(option.TranslatePoint(default, window)!.Value.Y >= bundle.TranslatePoint(new Point(0, bundle.Bounds.Height), window)!.Value.Y);
             Assert.Equal(supported, option.IsEnabled);
             Assert.False(option.IsChecked);
-            Assert.Equal(supported ? null : reason, ToolTip.GetTip(option));
+            Assert.Equal(supported ? null : vm.Text.Format(reason, ic), ToolTip.GetTip(option));
+            if (!supported)
+            {
+                Assert.Equal(chinese
+                    ? "請匯出主要輸出，不另存純 A code 檔案。"
+                    : "Export the main output without a separate A code file.",
+                    ((string)ToolTip.GetTip(option)!).Split('\n')[2]);
+            }
             ToolTip.SetShowDelay(option, 0);
             window.MouseMove(new Point(1, 1));
             window.MouseMove(option.TranslatePoint(new Point(option.Bounds.Width / 2, option.Bounds.Height / 2), window)!.Value);

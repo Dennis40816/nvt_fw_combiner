@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using static NvtFwCombiner.Bootstrap.Tests.CliGoldenByteEvidence;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -415,39 +416,6 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         ];
     }
 
-    private static JsonElement[] ReadProcessorSessions(JsonElement report)
-    {
-        return [
-            .. report.GetProperty("Operations").EnumerateArray().Where(operation =>
-                StringComparer.Ordinal.Equals(operation.GetProperty("Kind").GetString(), "RunExternalProcessor")),
-        ];
-    }
-
-    private static string[][] ReadNormalizedArguments(JsonElement session)
-    {
-        return [
-            .. session.GetProperty("ExecutedCommands").EnumerateArray().Select(command =>
-            {
-                string workingDirectory = command.GetProperty("WorkingDirectory").GetString()!;
-                return command.GetProperty("Arguments").EnumerateArray()
-                    .Select(argument => argument.GetString()!)
-                    .Select(argument => Path.IsPathRooted(argument)
-                        ? Path.GetRelativePath(workingDirectory, argument).Replace('\\', '/')
-                        : argument.Replace('\\', '/'))
-                    .ToArray();
-            }),
-        ];
-    }
-
-    private static ByteRange[] ReadRanges(JsonElement operation, string propertyName)
-    {
-        return [
-            .. operation.GetProperty(propertyName).EnumerateArray()
-                .Select(range => new ByteRange(range.GetProperty("Start").GetInt64(), range.GetProperty("Length").GetInt64()))
-                .OrderBy(static range => range.Start),
-        ];
-    }
-
     private static void AssertProcessorIdentity(JsonElement session, string expectedProcessorId)
     {
         Assert.Equal(expectedProcessorId, session.GetProperty("ProcessorId").GetString());
@@ -476,21 +444,9 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
         Assert.Contains("636416 trailing bytes were discarded", message, StringComparison.Ordinal);
     }
 
-    private static string ReadProfileId(string reportJson)
-    {
-        using var report = JsonDocument.Parse(reportJson);
-        return report.RootElement.GetProperty("ProfileId").GetString()!;
-    }
-
     private static Dictionary<string, string> CreateSlotPaths(OwnerCase evidence, string referencePath)
     {
-        return new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [CompositionSlotIds.ReplaceBase] = referencePath,
-            ["replace-ctrlram-normal"] = evidence.Require("Normal_Ctrlram.bin").Path,
-            ["replace-ctrlram-vn"] = evidence.Require("VN_Ctrlram.bin").Path,
-            ["replace-ctrlram-nf"] = evidence.Require("NF_Ctrlram.bin").Path,
-        };
+        return CliGoldenByteEvidence.CreateSlotPaths(evidence.Require, referencePath);
     }
 
     private static OwnerCase ReadOwnerCase()
@@ -536,35 +492,10 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             bytes);
     }
 
-    private static long CountDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual)
-    {
-        return CountDifferences(expected, actual, new ByteRange(0, Math.Min(expected.Length, actual.Length))) +
-            Math.Abs(expected.Length - actual.Length);
-    }
-
-    private static long CountDifferences(ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual, ByteRange range)
-    {
-        long count = 0;
-        for (int index = checked((int)range.Start); index < checked((int)range.EndExclusive); index++)
-        {
-            count += expected[index] == actual[index] ? 0 : 1;
-        }
-
-        return count;
-    }
-
     private static long CountDifferencesOutside(
-        ReadOnlySpan<byte> expected,
-        ReadOnlySpan<byte> actual,
-        IReadOnlyList<ByteRange> allowed)
+        ReadOnlySpan<byte> expected, ReadOnlySpan<byte> actual, IReadOnlyList<ByteRange> allowed)
     {
-        long count = 0;
-        for (int index = 0; index < Math.Min(expected.Length, actual.Length); index++)
-        {
-            count += expected[index] != actual[index] && !allowed.Any(range => range.Contains(index)) ? 1 : 0;
-        }
-
-        return count + Math.Abs(expected.Length - actual.Length);
+        return CliGoldenByteEvidence.CountDifferencesOutside(expected, actual, allowed);
     }
 
     private static string Hash(ReadOnlySpan<byte> bytes)
@@ -584,8 +515,6 @@ public sealed partial class Nt51929CtrlRamFw200SingleEvidenceTests
             return ValueTask.FromResult(ExternalProcessorResult.Success(request.InputBytes, [], []));
         }
     }
-
-    private sealed record OwnerArtifact(string FileName, string RelativePath, string Role, string Path, byte[] Bytes);
 
     private sealed record OwnerCase(
         IReadOnlyList<OwnerArtifact> Artifacts,

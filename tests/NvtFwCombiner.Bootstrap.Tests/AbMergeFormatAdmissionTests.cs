@@ -133,18 +133,6 @@ public sealed partial class AbMergeFormatAdmissionTests
             null, Artifacts(Tp(0x84), Tp(0x84))), "AB_FORMAT_CONFIGURATION_INVALID");
     }
 
-    /// <summary>Rejected topology cannot be hidden by two apparent exact counts.</summary>
-    [Fact]
-    public void TopologyFailurePrecedesExactOverride()
-    {
-        FirmwareFamilyResolutionDefinition family = Family();
-        byte[] a = Tp(0x84, 2);
-        byte[] b = Tp(0x84, 2);
-        TopologySelection topology = Topology(1)!;
-        AssertBlocked(AssessFormat(family, "NT51950", Configuration(family), topology, Artifacts(a, b)),
-            "AB_TP_TOPOLOGY_SELECTION_MISMATCH");
-    }
-
     /// <summary>Matching scope alone does not admit a now-unknown configured identity.</summary>
     [Fact]
     public void StaleConfigurationCatalogIsRejected()

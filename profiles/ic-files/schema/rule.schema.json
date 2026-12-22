@@ -344,8 +344,7 @@
             }
           },
           "required": [
-            "kind",
-            "fill"
+            "kind"
           ],
           "additionalProperties": false
         },
@@ -530,12 +529,11 @@
           "type": "object",
           "properties": {
             "id": { "const": "requested-fill-byte" },
-            "type": { "const": "fill-byte" },
-            "default": { "type": "integer", "const": 255 }
+            "type": { "const": "fill-byte" }
           },
-          "required": ["id", "type", "default"],
+          "required": ["id", "type"],
           "additionalProperties": false,
-          "description": "Customized Merge blank initializer request fact: integer 0..255, default 255. Publication inherits this fact and its canonical default from the selected rule."
+          "description": "Customized Merge blank initializer request fact: integer 0..255. The Domain initializer owns the default; publication inherits it through the selected rule."
         },
         {
           "type": "object",

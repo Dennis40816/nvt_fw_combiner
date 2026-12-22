@@ -253,7 +253,8 @@ public sealed partial class SupportMatrixInteractionTests
         return new Rect(Assert.IsType<Point>(control.TranslatePoint(default, window)), control.Bounds.Size);
     }
 
-    private static void Render()
+    /// <summary>Pumps dispatcher jobs before the headless render tick.</summary>
+    internal static void Render()
     {
         Dispatcher.UIThread.RunJobs();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

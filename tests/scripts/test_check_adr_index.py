@@ -53,21 +53,13 @@ def test_normalizes_only_the_leading_lifecycle_state(source, expected):
     assert checker.normalize_status(source) == expected
 
 
-def test_missing_index_row_is_a_warning(tmp_path):
+@pytest.mark.parametrize("row_count", [0, 2])
+def test_index_row_count_is_a_warning(tmp_path, row_count):
     write_adr(tmp_path, "0001-example.md", "- Status: Accepted")
-    write_index(tmp_path)
+    write_index(tmp_path, row("0001-example.md") * row_count)
 
     assert checker.check_index(tmp_path) == [
-        "0001-example.md: expected exactly one INDEX row, found 0"
-    ]
-
-
-def test_repeated_row_is_a_warning(tmp_path):
-    write_adr(tmp_path, "0001-example.md", "- Status: Accepted")
-    write_index(tmp_path, row("0001-example.md") * 2)
-
-    assert checker.check_index(tmp_path) == [
-        "0001-example.md: expected exactly one INDEX row, found 2"
+        f"0001-example.md: expected exactly one INDEX row, found {row_count}"
     ]
 
 

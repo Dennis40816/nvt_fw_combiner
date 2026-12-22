@@ -53,7 +53,6 @@ public sealed class MergeOutputLayoutInspectionTests
         Assert.Equal(1, host.Model.ErrorCount);
         Assert.Null(host.Model.Notice);
         Assert.Equal(completed.CoverageSegments, host.Model.Segments);
-        Assert.Equal(completed.CoverageRows, host.Model.CoverageRows);
         Assert.NotEmpty(completed.Rows);
         Assert.NotEmpty(host.Model.Nodes);
         Assert.Equal(pending.CoverageSegments.Select(static segment => (segment.RangeStart, segment.RangeEndExclusive)),

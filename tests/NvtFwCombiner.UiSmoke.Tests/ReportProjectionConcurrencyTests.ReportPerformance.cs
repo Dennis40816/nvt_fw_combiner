@@ -181,8 +181,8 @@ public sealed partial class ReportProjectionConcurrencyTests
         viewModel.Reports.LoadReportJson(json, "legacy-full-hex.json");
 
         ReportLineViewModel difference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
-        Assert.Equal("Before preview, first 64 bytes", difference.BeforeLabel);
-        Assert.Equal("After preview, first 64 bytes", difference.AfterLabel);
+        Assert.Equal("Before preview, first 64 bytes", difference.BeforeLabel);
+        Assert.Equal("After preview, first 64 bytes", difference.AfterLabel);
         Assert.Equal(64, difference.BeforeValue.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(64, difference.AfterValue.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(json, viewModel.Reports.LoadedReportJson);
