@@ -39,6 +39,10 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-sets: ["shared-regions-a-bank", "shared-regions-and-fields-and-extents-tp-a-svn", "shared-inputs-and-integrity-source", "shared-inputs-reference-base"]
     physical-map: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+    additional-delivery-fill:
+      space: "output-image"
+      start: "0x6000"
+      end: "0x7000"
   -
     copy-from: ["ic/nt51929.yaml", "nt51919-ab-merge-512k-ab-merge-ic-count1"]
     rename:
@@ -68,6 +72,10 @@ layouts:
         file: "parts/nt51929.facts.yaml"
         fact-sets: ["shared-regions-a-bank", "shared-regions-and-fields-and-extents-tp-a-svn", "shared-inputs-and-integrity-source", "shared-inputs-reference-base"]
     physical-map: "nt51929-ab-merge-512k-ab-merge-ic-count1"
+    additional-delivery-fill:
+      space: "output-image"
+      start: "0x6000"
+      end: "0x7000"
   -
     id: "nt51929-ctrlram-fw1x-cascade-full-flash-ctrlram-replace-for-nt51919-ic-count2"
     size: "0x40000"

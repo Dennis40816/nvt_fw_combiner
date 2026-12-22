@@ -57,7 +57,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
         }
         CompiledAdditionalDelivery[] deliveries = identity.WorkflowId == ExperienceIds.AbMerge &&
             naming.Value.IsAbFlashCode
-            ? AbAdditionalDeliveryCompiler.Create(context.Geometry.Regions, context.CapacityBytes, namedRegionId: null) : [];
+            ? AbAdditionalDeliveryCompiler.Create(context.Geometry.Regions, context.CapacityBytes, namedRegionId: null,
+                selection.Layout.AdditionalDeliveryFill) : [];
         if (identity.WorkflowId == ExperienceIds.AbMerge && (profile.Ab is null || deliveries.Length == 0))
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].Profile.Ab/AdditionalDeliveries");
