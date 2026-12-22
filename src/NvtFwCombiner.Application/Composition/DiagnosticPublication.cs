@@ -35,7 +35,10 @@ public sealed record PreCompilationRefusal(CompositionIssue Issue, IReadOnlyList
     }
 }
 
-/// <summary>Diagnostics published before an exact compilation exists; they never carry a snapshot, route, revision or publication.</summary>
+/// <summary>
+/// Diagnostics published before an exact compilation exists. The publication has no snapshot or compiled identity of its
+/// own, and the status inside an input's inspection must not be used as one.
+/// </summary>
 public sealed class PreCompilationDiagnostics : DiagnosticPublication
 {
     private PreCompilationDiagnostics(IReadOnlyList<DiagnosticInput> inputs, IEnumerable<CompositionIssue> refusals,
