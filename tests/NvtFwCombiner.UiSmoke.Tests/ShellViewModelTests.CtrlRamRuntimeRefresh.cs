@@ -125,6 +125,35 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(0, readinessNotifications);
     }
 
+    /// <summary>A failed readiness refresh after a cancelled CtrlRAM build reaches the user.</summary>
+    [Fact]
+    public async Task CancelledCtrlRamBuildReportsFailedReadinessRefresh()
+    {
+        using var golden = StandardMergeGoldenManifest.Load();
+        using var workspace = TempWorkspace.Create("ui-ctrlram-cancel-refresh");
+        ICtrlRamAuthoring proxy = DispatchProxy.Create<ICtrlRamAuthoring, GatedCtrlRamReadinessProxy>();
+        var readiness = (GatedCtrlRamReadinessProxy)proxy;
+        MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(
+            golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")), workspace,
+            PresentationTestHost.CreateViewModel(inner =>
+            {
+                readiness.Inner = inner;
+                return proxy;
+            }));
+        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
+        readiness.Arm();
+        Task<bool> build = viewModel.Replace.RequestCtrlRamBuildOutputDeliveryAsync(null);
+        await readiness.Started.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        readiness.Failure = new IOException("readiness broke");
+
+        // Closing the version dialog cancels the pending build and restores the previous readiness.
+        viewModel.Replace.CloseCtrlRamFirmwareVersionModal();
+
+        Assert.Equal("readiness broke", viewModel.Reports.ReportToastText);
+        readiness.Release();
+        Assert.False(await build.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+    }
+
     /// <summary>Delays one CtrlRAM readiness response until the final close decision.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1852:Seal internal types",
         Justification = "DispatchProxy creates a runtime subclass.")]
@@ -134,6 +163,7 @@ public sealed partial class CtrlRamWorkflowTests
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal ICtrlRamAuthoring Inner { get; set; } = null!;
         internal Task Started => _started.Task;
+        internal Exception? Failure { get; set; }
         private bool _armed;
 
         internal void Arm()
@@ -153,11 +183,14 @@ public sealed partial class CtrlRamWorkflowTests
         {
             ArgumentNullException.ThrowIfNull(targetMethod);
             ArgumentNullException.ThrowIfNull(args);
-            return _armed && targetMethod.Name == nameof(ICtrlRamAuthoring.GetActionReadinessAsync)
-                ? ReadAfterGateAsync((string)args[0]!, (string)args[1]!,
-                    (IReadOnlyDictionary<string, string>)args[2]!, (ActiveSessionSnapshot)args[3]!,
-                    (CancellationToken)args[4]!)
-                : targetMethod.Invoke(Inner, args);
+            bool readinessCall = targetMethod.Name == nameof(ICtrlRamAuthoring.GetActionReadinessAsync);
+            return readinessCall && Failure is not null
+                ? ValueTask.FromException<CapabilityActionReadinessSnapshot?>(Failure)
+                : readinessCall && _armed
+                    ? ReadAfterGateAsync((string)args[0]!, (string)args[1]!,
+                        (IReadOnlyDictionary<string, string>)args[2]!, (ActiveSessionSnapshot)args[3]!,
+                        (CancellationToken)args[4]!)
+                    : targetMethod.Invoke(Inner, args);
         }
 
         private async ValueTask<CapabilityActionReadinessSnapshot?> ReadAfterGateAsync(

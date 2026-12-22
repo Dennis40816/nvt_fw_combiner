@@ -97,6 +97,19 @@ internal static class PresentationTestHost
         return PublishCanonicalCatalog(services, viewModel);
     }
 
+    /// <summary>Creates a ready shell whose CtrlRAM authoring goes through <paramref name="decorate"/>.</summary>
+    internal static MainWindowViewModel CreateViewModel(Func<ICtrlRamAuthoring, ICtrlRamAuthoring> decorate)
+    {
+        ArgumentNullException.ThrowIfNull(decorate);
+        CompositionHostServices host = CompositionHostServices.Create(
+            new ExternalProcessorEnvironmentLoader(ExternalEnvironment.Value),
+            IsolatedLocalState.CreateDirectory("ui-host"));
+        PresentationHostServices services = CreateServices(
+            ApplicationVersionProvider.InformationalVersion, host, static authoring => authoring,
+            ctrlRamAuthoring: decorate(host.CtrlRamAuthoring));
+        return PublishCanonicalCatalog(services, ShellViewModelFactory.Create(services, ShellLanguage.English));
+    }
+
     internal static MainWindowViewModel PublishCanonicalCatalog(
         PresentationHostServices services,
         MainWindowViewModel viewModel)

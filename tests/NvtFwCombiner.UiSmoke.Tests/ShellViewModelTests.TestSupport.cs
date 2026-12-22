@@ -11,9 +11,10 @@ public abstract partial class ShellViewModelTestBase
 {
     private protected static MainWindowViewModel CreateCtrlRamVersionReadyViewModel(
         byte[] baseBytes,
-        TempWorkspace workspace)
+        TempWorkspace workspace,
+        MainWindowViewModel? shell = null)
     {
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
+        MainWindowViewModel viewModel = shell ?? PresentationTestHost.CreateViewModel();
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.WorkflowSession.SelectedNumber = "cascade";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
