@@ -145,7 +145,9 @@ internal sealed partial class ReplacePresentationViewModel
                     _ctrlRamReplaceSession.InvalidateCanonicalPublication();
                 }
                 CurrentCtrlRamDraft = previousDraft;
-                _ = RefreshCtrlRamActionReadinessAsync(CancellationToken.None);
+                UiEvents.Run(nameof(RefreshCtrlRamActionReadinessAsync),
+                    () => RefreshCtrlRamActionReadinessAsync(CancellationToken.None),
+                    _stateBindings.ReportUiEventFailure);
             }
         };
         CurrentCtrlRamDraft = transition.Session.DraftState as CtrlRamAuthoringDraftState;
