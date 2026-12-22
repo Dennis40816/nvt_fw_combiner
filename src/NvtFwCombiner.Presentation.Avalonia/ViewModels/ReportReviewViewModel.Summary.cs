@@ -11,7 +11,8 @@ internal sealed partial class ReportReviewViewModel
         {
             return (null, null, null);
         }
-        List<ReportLineViewModel> issues = ParseIssues(root, language, cancellationToken);
+        List<ReportLineViewModel> issues = ReportReadModel.Map(
+            ParseIssues(root, cancellationToken), issue => CreateIssueLine(issue, language), cancellationToken);
         return (issues.Count, CountBlockingIssues(issues) > 0, CountWarnings(issues) > 0);
     }
 
