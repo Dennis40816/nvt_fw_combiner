@@ -27,12 +27,12 @@ internal sealed partial class MergePresentationViewModel
 
     internal bool MirrorsAbTpSelection(string slotId)
     {
-        return UseSameTpForAbMerge && _abMergeAddressSpaceBySlotId.GetValueOrDefault(slotId) == CompositionAddressSpaceIds.TpAInput;
+        return UseSameTpForAbMerge && AbMergeAddressSpaceBySlotId.GetValueOrDefault(slotId) == CompositionAddressSpaceIds.TpAInput;
     }
 
     internal bool BlocksIndependentAbTpSelection(string slotId)
     {
-        return UseSameTpForAbMerge && _abMergeAddressSpaceBySlotId.GetValueOrDefault(slotId) == CompositionAddressSpaceIds.TpBInput;
+        return UseSameTpForAbMerge && AbMergeAddressSpaceBySlotId.GetValueOrDefault(slotId) == CompositionAddressSpaceIds.TpBInput;
     }
 
     private async Task ToggleAbSameTpAsync()
