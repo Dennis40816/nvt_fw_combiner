@@ -196,6 +196,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
     {
         (IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
             FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap physical) = candidate;
+        if (_source.Publication.RefuseMergeFill(identity.IcId, identity.WorkflowId, outputFillByte) is { } fillRefusal)
+        {
+            return DynamicFailure<CanonicalCompiledRoute>(fillRefusal);
+        }
+
         long? observedTpCount = null;
         if (!declarationOnly && selection.Plan.Traits.IsMapBound &&
             selection.Facts.ContainsKey("ldc-input") && selection.Plan.Steps.Any(static step =>

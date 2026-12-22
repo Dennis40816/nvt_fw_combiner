@@ -123,11 +123,13 @@ public sealed partial class AbMergeCliCommandTests
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
     }
 
-    private static async Task<CompositionHostServices> CreateFormatCliHostAsync(TempWorkspace workspace)
+    private static async Task<CompositionHostServices> CreateFormatCliHostAsync(TempWorkspace workspace,
+        IcBuiltInFirmwareSource? source = null)
     {
         CompositionHostServices host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+            loadPolicy: source is null ? null : () => RepinnedPolicy(source), localStateDirectory: IsolatedLocalState.CreateDirectory(),
+            configurationPath: workspace.PathFor("format.json"), builtInFirmwareSource: source);
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null,
             TestContext.Current.CancellationToken)).Succeeded);
         IEventBufferFormatConfigurationSession config = await host.GetEventBufferFormatConfigurationAsync(
