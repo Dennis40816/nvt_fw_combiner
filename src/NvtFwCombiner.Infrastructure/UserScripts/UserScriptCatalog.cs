@@ -70,7 +70,7 @@ internal sealed partial class UserScriptCatalog : IUserScriptCatalog, IUserScrip
 
             byte[] bytes = SerializeGlobals(edit.Entries);
             long revision = await _folder.AdvanceRevisionAsync(cancellationToken).ConfigureAwait(false);
-            await UserScriptUserFolder.WriteGlobalsAsync(Path.Combine(_folder.Root, GlobalsFileName), bytes,
+            await _folder.WriteGlobalsAsync(Path.Combine(_folder.Root, GlobalsFileName), bytes,
                 _seams.BeforeGlobalsReplace, cancellationToken).ConfigureAwait(false);
             return new UserScriptCatalogResult.Ready(before with { Globals = edit.Entries, Revision = revision });
         }

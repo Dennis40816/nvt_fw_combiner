@@ -4757,4 +4757,10 @@ Runtime 選擇已儲存。
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGoodBuild" xml:space="preserve">
     <value>工具重新整理失敗。請檢查工具設定檔再按「重新整理」，目前仍使用先前可用的工具。</value>
   </data>
+  <data name="ldc-primary-low" xml:space="preserve">
+    <value>Ldc Primary</value>
+  </data>
+  <data name="ldc-primary-high" xml:space="preserve">
+    <value>Ldc Primary</value>
+  </data>
 </root>

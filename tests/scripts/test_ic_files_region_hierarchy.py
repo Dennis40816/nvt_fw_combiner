@@ -15,13 +15,13 @@ CTRLRAMS = ("nf-ctrlram", "normal-ctrlram", "vn-ctrlram")
         ("a-customer-info", 0x37000, 0x38000, "data", "customer", "explicit"),
         ("a-dp-after-customer-info", 0x38000, 0x40000, "unmapped", "unknown", "hidden"),
         ("a-dp-header-backup", 0x40000, 0x41000, "data", "dp", "hidden"),
-        ("ldc-primary", 0x41000, 0x5E000, "data", "dp", "hidden"),
+        ("ldc-primary", 0x41000, 0x5E000, "data", "ldc", "hidden"),
         ("a-unmapped-after-ldc", 0x5E000, 0x80000, "unmapped", "unknown", "hidden"),
     ]),
     ("b-dp-after-tp", [
         ("b-customer-info", 0xB7000, 0xB8000, "data", "customer", "explicit"),
         ("b-dp-after-customer-info", 0xB8000, 0xC0000, "unmapped", "unknown", "hidden"),
-        ("ldc-backup", 0xC0000, 0xE1000, "data", "dp", "hidden"),
+        ("ldc-backup", 0xC0000, 0xE1000, "data", "ldc", "hidden"),
         ("b-unmapped-after-ldc", 0xE1000, 0x100000, "unmapped", "unknown", "hidden"),
     ]),
 ])

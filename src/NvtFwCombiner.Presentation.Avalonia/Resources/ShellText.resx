@@ -4757,4 +4757,10 @@ Select Refresh under System activity in Message Center.</value>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGoodBuild" xml:space="preserve">
     <value>Tool refresh failed. Check tool configuration files and select Refresh while the previous tools remain active.</value>
   </data>
+  <data name="ldc-primary-low" xml:space="preserve">
+    <value>Ldc Primary</value>
+  </data>
+  <data name="ldc-primary-high" xml:space="preserve">
+    <value>Ldc Primary</value>
+  </data>
 </root>

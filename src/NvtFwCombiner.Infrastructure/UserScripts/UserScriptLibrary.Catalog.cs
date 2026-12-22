@@ -12,7 +12,7 @@ public sealed partial class UserScriptLibrary
     internal async ValueTask<ImmutableArray<UserScriptIdentity>> ListUnderLockAsync(CancellationToken cancellationToken)
     {
         string scripts = Path.Combine(_folder.Root, "scripts");
-        UserScriptUserFolder.RejectLinkedAncestors(scripts);
+        _folder.RejectLinkedAncestors(scripts);
         FileAttributes attributes;
         try
         {
@@ -31,7 +31,7 @@ public sealed partial class UserScriptLibrary
         ImmutableArray<UserScriptIdentity>.Builder identities = ImmutableArray.CreateBuilder<UserScriptIdentity>();
         foreach (string directory in Directory.EnumerateFileSystemEntries(scripts).Order(StringComparer.Ordinal))
         {
-            UserScriptUserFolder.RejectLinkedAncestors(directory);
+            _folder.RejectLinkedAncestors(directory);
             string name = Path.GetFileName(directory);
             if (!Directory.Exists(directory) || !IsSupportedName(name))
             {
@@ -41,7 +41,7 @@ public sealed partial class UserScriptLibrary
             _ = ResolveNameDirectory(name);
             foreach (string path in Directory.EnumerateFileSystemEntries(directory).Order(StringComparer.Ordinal))
             {
-                UserScriptUserFolder.RejectLinkedAncestors(path);
+                _folder.RejectLinkedAncestors(path);
                 string hash = Path.GetFileName(path);
                 // An interrupted import leaves only the atomic writer's own siblings. They are not versions.
                 if (File.Exists(path) && SiblingDestination(hash) is { } destination &&

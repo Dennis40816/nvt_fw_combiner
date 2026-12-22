@@ -11,9 +11,9 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 /// <summary>Loaded AB inputs retain physical-bank facts in the production layered panel.</summary>
 public sealed class AbMemoryLayoutControlTests
 {
-    /// <summary>LDC input children use bank labels while DP regions retain their declared names.</summary>
+    /// <summary>LDC input children use declared names while DP regions retain their declared names.</summary>
     [AvaloniaFact]
-    public async Task LdcChildrenKeepBankLabelsWithoutRenamingDpRegions()
+    public async Task LdcChildrenUseDeclaredNamesWithoutRenamingDpRegions()
     {
         using TempWorkspace workspace = TempWorkspace.Create("ab-ldc-bank-labels");
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
@@ -26,9 +26,10 @@ public sealed class AbMemoryLayoutControlTests
 
         OutputLayoutNodeViewModel ldc = Assert.Single(host.Model.Nodes, node => node.Node.File == MemoryArtifactKind.Ldc);
         Assert.Equal("LDC AB", ldc.DisplayName);
-        Assert.Equal(["Bank A", "Bank B"], ldc.Children.Select(node => node.DisplayName));
+        Assert.Equal(["Ldc Primary", "Ldc Backup"], ldc.Children.Select(node => node.DisplayName));
         OutputLayoutNodeViewModel dp = Assert.Single(host.Model.Nodes, node => node.Node.File == MemoryArtifactKind.DpAb);
-        Assert.Equal(["DP A (before TP)", "DP A (after TP)", "DP B (before TP)", "DP B (after TP)"],
+        Assert.Equal(["DP A (before TP)", "DP A (after TP)", "Ldc Primary",
+            "DP B (before TP)", "DP B (after TP)", "Ldc Backup"],
             dp.Children.Select(node => node.DisplayName));
     }
 
