@@ -353,13 +353,13 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(healthyShape, build: false, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(healthyShape, new RunDestination.Preview(), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         });
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(healthyShape, build: true, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(healthyShape, new RunDestination.Loose(new OutputTarget.Automatic("output")), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         });
     }

@@ -61,18 +61,15 @@ internal static class CliCompositionRunSupport
         bool replace = session.WorkflowId == ExperienceIds.CtrlRamReplace;
         bool looseBuild = build && bundle is null;
         bool explicitOutput = options.Values.ContainsKey("--output");
-        // A loose secondary requires a primary path even when both names are automatic.
-        bool automaticPair = additionalPath is not null && !explicitOutput;
+        RunDestination destination = bundle is not null ? new RunDestination.Bundle(bundle)
+            : build ? new RunDestination.Loose(
+                OutputTarget.FromPath(target.FullPath, usesAutomaticName: !explicitOutput),
+                additionalPath is null ? null : OutputTarget.FromPath(additionalPath, usesAutomaticName: true))
+            : new RunDestination.Preview(!replace && explicitOutput ? target.FileName : null);
         string? reportPath = options.Values.GetValueOrDefault("--report");
-        var request = new AcceptedCompositionExecutionRequest(session, build,
-            outputPath: looseBuild && (explicitOutput || automaticPair) ? target.FullPath : null,
-            previewOutputFileName: !build && !replace && explicitOutput ? target.FileName : null,
-            additionalDeliveryOutputPath: additionalPath,
-            outputPathUsesAutomaticName: automaticPair,
-            additionalDeliveryOutputPathUsesAutomaticName: additionalPath is not null,
-            automaticOutputDirectory: looseBuild && !explicitOutput && !automaticPair ? target.OutputDirectory : null,
+        var request = new AcceptedCompositionExecutionRequest(session, destination,
             reportPath: build && !replace ? reportPath : null,
-            actionReadiness: readiness, outputBundle: bundle,
+            actionReadiness: readiness,
             allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision,
             skippedScripts: scripts?.SkippedScripts)
         {
@@ -124,7 +121,8 @@ internal static class CliCompositionRunSupport
         {
             if (replace)
             {
-                ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!, request.OutputPath, nameof(reportPath));
+                ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!,
+                    looseBuild && explicitOutput ? target.FullPath : null, nameof(reportPath));
             }
             else if (bindings is not null)
             {

@@ -5,13 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
-internal sealed record OutputDeliveryDecision(
-    string? OutputPath,
-    string? AdditionalOutputPath,
-    bool OutputPathUsesAutomaticName,
-    bool AdditionalOutputPathUsesAutomaticName,
-    CompositionOutputBundleIntent? BundleIntent);
-
 internal sealed record OutputDeliveryRequest(
     CompositionOutputBundleProposal Proposal,
     bool IsReplaceOutput,
@@ -20,7 +13,7 @@ internal sealed record OutputDeliveryRequest(
     ReplacePresentationViewModel? CtrlRamOptions,
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
-    Func<OutputDeliveryDecision, Task> ExecuteAsync,
+    Func<RunDestination, Task> ExecuteAsync,
     UserScriptConfirmations? Scripts = null,
     OutputFillByteOptionsViewModel? FillByte = null);
 
@@ -306,12 +299,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(ParentDirectory));
     }
 
-    internal async Task ConfirmLooseAsync(
-        string outputPath,
-        string? additionalOutputPath,
-        bool outputPathUsesAutomaticName,
-        bool additionalOutputPathUsesAutomaticName,
-        bool prepareModeSpecific = true)
+    internal async Task ConfirmLooseAsync(RunDestination.Loose destination, bool prepareModeSpecific = true)
     {
         _ = RefreshValidation();
         if (!CanConfirm) { return; }
@@ -333,12 +321,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new OutputDeliveryDecision(
-            outputPath,
-            additionalOutputPath,
-            outputPathUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName,
-            BundleIntent: null));
+        await request.ExecuteAsync(destination);
     }
 
     internal async Task ConfirmBundleAsync()
@@ -364,12 +347,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new OutputDeliveryDecision(
-            OutputPath: null,
-            AdditionalOutputPath: null,
-            OutputPathUsesAutomaticName: false,
-            AdditionalOutputPathUsesAutomaticName: false,
-            intent));
+        await request.ExecuteAsync(new RunDestination.Bundle(intent));
     }
 
     internal void ApplyLanguageChanged()

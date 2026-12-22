@@ -101,7 +101,7 @@ public sealed class BuildSettingsFillByteTests
         row.CompleteEdit();
         Assert.True(row.IsEditing);
         Assert.Equal(shell.OutputDelivery.Text.Format("OutputFillByteFix", row.CustomText), shell.OutputDelivery.ValidationMessage);
-        await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
+        await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))));
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
 
         row.CustomText = "0f";
@@ -162,7 +162,7 @@ public sealed class BuildSettingsFillByteTests
         row.CustomText = "00";
         row.CompleteEdit();
 
-        await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
+        await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))));
 
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
         Assert.True(shell.OutputDelivery.IsOpen);

@@ -50,8 +50,7 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
                     actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
@@ -109,10 +108,8 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
-                    actionReadiness: readiness,
-                    outputBundle: outputBundle)
+                    outputBundle is not null ? new RunDestination.Bundle(outputBundle) : CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
+                    actionReadiness: readiness)
                 {
                     DisableFooter = disableFooter,
                     FooterIntent = footerIntent,
@@ -154,8 +151,7 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
                     actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
                 cancellationToken)

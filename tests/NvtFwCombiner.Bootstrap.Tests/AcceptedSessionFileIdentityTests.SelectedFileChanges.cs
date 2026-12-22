@@ -139,7 +139,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
         CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(fixture.Session, build: false,
+            new AcceptedCompositionExecutionRequest(fixture.Session, new RunDestination.Preview(),
                 actionReadiness: fixture.Readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
@@ -276,8 +276,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, "same-length");
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, build: true,
-                    outputPath: workspace.PathFor("not-created/output.bin")), progress,
+            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("not-created/output.bin")))), progress,
                 TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(["tp-a-input", "tp-b-input"], refusal.Issues.Select(static issue => issue.OperationId));
@@ -309,7 +308,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         string outputPath = workspace.PathFor("not-created/output.bin");
 
         CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, build: true, outputPath: outputPath),
+            new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(outputPath))),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
@@ -399,8 +398,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
     private static AcceptedCompositionExecutionRequest CreateFileCheckRequest(BuildFileCase fixture, TempWorkspace workspace)
     {
-        return new AcceptedCompositionExecutionRequest(fixture.Session, build: true,
-            outputPath: workspace.PathFor("not-created/output.bin"), actionReadiness: fixture.Readiness,
+        return new AcceptedCompositionExecutionRequest(fixture.Session, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("not-created/output.bin"))), actionReadiness: fixture.Readiness,
             reportPath: workspace.PathFor("not-created/report.json"));
     }
 

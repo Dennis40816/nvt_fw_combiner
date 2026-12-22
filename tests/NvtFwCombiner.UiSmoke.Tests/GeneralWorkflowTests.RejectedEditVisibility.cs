@@ -92,7 +92,7 @@ public sealed partial class GeneralWorkflowTests
         Assert.Single(host.Shell.Merge.GeneralMergeMappings).TargetStartAddress = rejectedAdmission ? "0x50000" : "0x";
         await host.SettleAsync();
         string output = workspace.PathFor("stale.bin");
-        await host.Shell.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
+        await host.Shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(output)));
 
         Assert.False(File.Exists(output));
         Assert.True(host.Shell.OutputDelivery.IsOpen);

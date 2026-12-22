@@ -89,8 +89,7 @@ internal static class StandardMergeTestSupport
                 .ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         prepared.Snapshot!,
-                        build,
-                        outputPath: outputPath),
+                        CompositionExecutionTestSupport.Destination(build, outputPath, prepared.Snapshot!)),
                     progress ?? new CompositionRunProgressFeed(),
                     cancellationToken)
                 .ConfigureAwait(false)
