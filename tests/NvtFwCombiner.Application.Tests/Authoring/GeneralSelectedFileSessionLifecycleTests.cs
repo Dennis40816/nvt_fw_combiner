@@ -25,7 +25,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         var currentStamp = FileStamp.FromBytes([1, 2, 9, 4]);
         var service = new GeneralSelectedFileInspectionService(new DelayedContentInspector(completion));
         Task<GeneralSelectedFileInspectionResult> pending = service.InspectAsync(
-            "mapping-1", path, older.Revision,
+            "mapping-1", path,
             TestContext.Current.CancellationToken).AsTask();
         Assert.False(pending.IsCompleted);
 
@@ -37,7 +37,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         Assert.Equal(AuthoringSlotLifecycle.Checking, Assert.Single(reload.Snapshot.Slots).Lifecycle);
         GeneralMergePreparationClaim newer = session.BeginGeneralMergePreparation();
         AuthoringSessionTransitionResult accepted = session.TryAcceptGeneralMerge(
-            newer, catalog, Draft(length: 4), Inspections(newer.Revision, path, currentStamp));
+            newer, catalog, Draft(length: 4), Inspections(path, currentStamp));
         Assert.True(accepted.Succeeded);
         ActiveSessionSnapshot beforeLateCompletion = session.CurrentSnapshot!;
 
@@ -402,7 +402,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         var firstStamp = FileStamp.FromBytes([1, 2, 3, 4]);
         Assert.True(session.TryAcceptGeneralMerge(
             firstClaim, catalog, draft,
-            Inspections(firstClaim.Revision, @"C:\firmware\source.bin", firstStamp)).Succeeded);
+            Inspections(@"C:\firmware\source.bin", firstStamp)).Succeeded);
         AuthoringPublicationLease previewLease =
             session.CapturePublicationLease(AuthoringDerivedResultKind.Preview);
         Assert.True(session.TryPublish(
@@ -433,7 +433,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
         AuthoringSessionTransitionResult stale = session.TryAcceptGeneralMerge(
             firstClaim, catalog, draft,
-            Inspections(firstClaim.Revision, @"C:\firmware\source.bin", firstStamp));
+            Inspections(@"C:\firmware\source.bin", firstStamp));
         Assert.False(stale.Succeeded);
         Assert.Equal(
             AuthoringSessionIssueCodes.StalePublication,
@@ -442,7 +442,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
         var mutatedStamp = FileStamp.FromBytes([1, 2, 9, 4]);
         AuthoringSessionTransitionResult accepted = session.TryAcceptGeneralMerge(
             claim, catalog, Assert.IsType<GeneralMergeDraftState>(reload.Snapshot.DraftState),
-            Inspections(claim.Revision, @"C:\firmware\replacement.bin", mutatedStamp));
+            Inspections(@"C:\firmware\replacement.bin", mutatedStamp));
 
         Assert.True(accepted.Succeeded);
         Assert.Equal(mutatedStamp, Assert.Single(accepted.Snapshot!.Slots).FileStamp);
@@ -467,7 +467,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
 
         AuthoringSessionTransitionResult result = session.TryAcceptGeneralMerge(
             claim, catalog, draft,
-            Inspections(claim.Revision, @"C:\firmware\source.bin", FileStamp.FromBytes([1, 2, 3, 4]),
+            Inspections(@"C:\firmware\source.bin", FileStamp.FromBytes([1, 2, 3, 4]),
                 "different-mapping"));
 
         Assert.False(result.Succeeded);
@@ -502,7 +502,7 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
 
         AuthoringSessionTransitionResult result = session.TryAcceptGeneralMerge(
             claim, catalog, draft,
-            Inspections(claim.Revision, @"C:\firmware\source.bin", FileStamp.FromBytes([1, 2, 3, 4])));
+            Inspections(@"C:\firmware\source.bin", FileStamp.FromBytes([1, 2, 3, 4])));
 
         Assert.False(result.Succeeded);
         Assert.Equal(AuthoringSessionIssueCodes.StaleInspection, result.Issue!.Code);
@@ -684,14 +684,13 @@ public sealed class GeneralSelectedFileSessionLifecycleTests
     }
 
     private static Dictionary<string, GeneralSelectedFileInspection> Inspections(
-        AuthoringRevision revision,
         string selectedPath,
         FileStamp fileStamp,
         string mappingId = "mapping-1")
     {
         return new Dictionary<string, GeneralSelectedFileInspection>(StringComparer.Ordinal)
         {
-            [mappingId] = new GeneralSelectedFileInspection(mappingId, revision, selectedPath, fileStamp),
+            [mappingId] = new GeneralSelectedFileInspection(selectedPath, fileStamp),
         };
     }
 
