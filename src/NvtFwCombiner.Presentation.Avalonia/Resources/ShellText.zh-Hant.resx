@@ -201,7 +201,8 @@
     <value>Build 已完成。</value>
   </data>
   <data name="ActivityBuildFailed" xml:space="preserve">
-    <value>Build 失敗。請開啟「執行報告」查看詳細內容。</value>
+    <value>Build 失敗。
+請開啟「執行報告」查看詳細內容。</value>
   </data>
   <data name="ActivityBuildStarted" xml:space="preserve">
     <value>Build 已開始</value>
@@ -234,7 +235,8 @@
     <value>Preview 已完成。</value>
   </data>
   <data name="ActivityPreviewFailed" xml:space="preserve">
-    <value>Preview 需要確認。請開啟「執行報告」查看詳細內容。</value>
+    <value>Preview 需要確認。
+請開啟「執行報告」查看詳細內容。</value>
   </data>
   <data name="ActivityPreviewStarted" xml:space="preserve">
     <value>預覽已開始</value>
@@ -701,26 +703,35 @@ IC：{0}。模式：{1}。
     <value>裝置條件</value>
   </data>
   <data name="DiagnosticCapabilityCatalogLastKnownGood" xml:space="preserve">
-    <value>目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。</value>
+    <value>功能目錄無法重新整理。
+目前仍使用先前有效的目錄。
+請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticCapabilityCatalogUnavailable" xml:space="preserve">
-    <value>無法取得功能目錄。
-請在訊息中心的「系統活動」按「重新整理」。</value>
+    <value>功能目錄無法使用。
+目前沒有有效的目錄快照；Build 需要有效快照。
+請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticCodeLabel" xml:space="preserve">
     <value>診斷代碼</value>
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentLastKnownGood" xml:space="preserve">
-    <value>工具重新整理失敗。請檢查工具設定檔再按「重新整理」，目前仍使用先前可用的工具。</value>
+    <value>外部工具無法重新整理。
+目前仍使用先前的工具環境。
+請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticExternalProcessorEnvironmentUnavailable" xml:space="preserve">
-    <value>外部工具無法使用。請檢查工具設定檔，再按「重新整理」。</value>
+    <value>外部工具無法使用。
+請檢查外部工具設定檔。
+然後在「系統活動」按「重新整理」。</value>
   </data>
   <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
-    <value>未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。</value>
+    <value>目前未使用預建目錄。
+請修復應用程式套件。</value>
   </data>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
-    <value>匯出失敗。請按「匯出」並選擇其他本機資料夾。</value>
+    <value>系統活動無法匯出。
+請按「匯出」並選擇另一個本機資料夾。</value>
   </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>系統活動已匯出。</value>
@@ -813,7 +824,9 @@ IC：{0}。模式：{1}。
     <value>使用內建預設規則；尚無自訂 event-buffer-format.v1.json。修改後須儲存才生效。</value>
   </data>
   <data name="EventBufferFormatConflictingValueLabel" xml:space="preserve">
-    <value>已指派給其他識別碼。</value>
+    <value>辨識值指派給多個識別項。
+項目：{0}；值：0x{1:X2}。
+請將此值只指派給一個識別項。</value>
   </data>
   <data name="EventBufferFormatDiscardChangesLabel" xml:space="preserve">
     <value>捨棄變更</value>
@@ -825,44 +838,55 @@ IC：{0}。模式：{1}。
     <value>捨棄未儲存的變更？</value>
   </data>
   <data name="EventBufferFormatDuplicateIdentityLabel" xml:space="preserve">
-    <value>請選取不同的識別碼。</value>
+    <value>識別項重複指派。
+項目：{0}。
+請選擇不同的識別項。</value>
   </data>
   <data name="EventBufferFormatDuplicateValueLabel" xml:space="preserve">
-    <value>重複的 byte</value>
-  </data>
-  <data name="EventBufferFormatEntryLabel" xml:space="preserve">
-    <value>項目</value>
+    <value>項目含有重複的辨識值。
+項目：{0}；值：0x{1:X2}。
+請移除重複的值。</value>
   </data>
   <data name="EventBufferFormatEntryRequiredLabel" xml:space="preserve">
-    <value>必須有設定項目。</value>
+    <value>缺少 Event Buffer Format 項目。
+請按「還原預設值」。</value>
   </data>
   <data name="EventBufferFormatIdentityHint" xml:space="preserve">
     <value>唯一識別碼決定輸出行為；別名只會變更顯示文字。</value>
   </data>
   <data name="EventBufferFormatIdentityRequiredLabel" xml:space="preserve">
-    <value>請選取清單中的識別碼。</value>
+    <value>項目沒有支援的識別項。
+項目：{0}。
+請選擇清單中的識別項。</value>
   </data>
   <data name="EventBufferFormatInvalidDocumentLabel" xml:space="preserve">
-    <value>設定檔格式無效或不受支援。請修正檔案，或確認預設草稿後儲存以取代原設定。</value>
+    <value>設定檔格式無法使用。
+請確認草稿後按「儲存並套用」以取代設定檔。</value>
   </data>
   <data name="EventBufferFormatInvalidHexLabel" xml:space="preserve">
-    <value>請輸入十六進位 byte。</value>
+    <value>辨識值不是十六進位數字。
+讀取值：{0}；要求：十六進位位元組。
+請輸入如 0x97 的值。</value>
   </data>
   <data name="EventBufferFormatInvalidLabel" xml:space="preserve">
-    <value>已儲存的設定需要處理。
-請檢查並儲存草稿，讓設定生效。</value>
+    <value>已儲存的 Event Buffer Format 設定無法使用。
+畫面中的草稿尚未生效。
+請確認草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatKeepEditingLabel" xml:space="preserve">
     <value>繼續編輯</value>
   </data>
   <data name="EventBufferFormatLoadFailedLabel" xml:space="preserve">
-    <value>無法載入設定。請檢查已安裝檔案；若重試失敗，請重新啟動。</value>
+    <value>Event Buffer Format 設定無法載入。
+請檢查已安裝的應用程式檔案。</value>
   </data>
   <data name="EventBufferFormatLoadingLabel" xml:space="preserve">
     <value>正在載入設定…</value>
   </data>
   <data name="EventBufferFormatMissingLabel" xml:space="preserve">
-    <value>尚未儲存設定；以下預設值在儲存前只是草稿。</value>
+    <value>找不到已儲存的 Event Buffer Format 設定。
+畫面中的預設值是草稿。
+請確認草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatNavigationLabel" xml:space="preserve">
     <value>設定</value>
@@ -880,10 +904,14 @@ IC：{0}。模式：{1}。
     <value>TP B 起始位址</value>
   </data>
   <data name="EventBufferFormatReadFailedLabel" xml:space="preserve">
-    <value>無法讀取設定檔。請檢查檔案位置與存取權限；目前沒有生效的設定。</value>
+    <value>Event Buffer Format 設定無法讀取。
+目前沒有生效的設定。
+請檢查設定檔的讀取權限。</value>
   </data>
   <data name="EventBufferFormatReapplyFailedLabel" xml:space="preserve">
-    <value>設定已儲存，但 AB 輸入未能更新。請先確認輸入問題，再執行 Build。</value>
+    <value>AB 輸入無法重新整理。
+Event Buffer Format 設定已儲存。
+請查看 AB 輸入問題。</value>
   </data>
   <data name="EventBufferFormatRecognitionValueLabel" xml:space="preserve">
     <value>辨識值</value>
@@ -910,7 +938,9 @@ IC：{0}。模式：{1}。
     <value>儲存並套用</value>
   </data>
   <data name="EventBufferFormatSaveFailedLabel" xml:space="preserve">
-    <value>無法儲存設定。草稿仍保留，可繼續修正。</value>
+    <value>Event Buffer Format 設定無法儲存。
+草稿仍保留。
+請再按一次「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatSavedLabel" xml:space="preserve">
     <value>設定已儲存。</value>
@@ -919,7 +949,8 @@ IC：{0}。模式：{1}。
     <value>正在儲存設定…</value>
   </data>
   <data name="EventBufferFormatScopeMismatchLabel" xml:space="preserve">
-    <value>已儲存的檔案屬於不同設定群組。請確認此群組的草稿，再儲存以取代原設定。</value>
+    <value>已儲存的設定屬於另一個群組。
+請確認此群組的草稿後按「儲存並套用」。</value>
   </data>
   <data name="EventBufferFormatSubtitle" xml:space="preserve">
     <value>選擇格式、設定顯示別名，並管理辨識值。</value>
@@ -934,10 +965,14 @@ IC：{0}。模式：{1}。
     <value>有未儲存的變更</value>
   </data>
   <data name="EventBufferFormatValueOutOfRangeLabel" xml:space="preserve">
-    <value>超出 byte 範圍 0–255。</value>
+    <value>辨識值超出位元組範圍。
+項目：{0}；讀取值：{1}；要求：0–255。
+請輸入 0x00 到 0xFF 的值。</value>
   </data>
   <data name="EventBufferFormatValuesRequiredLabel" xml:space="preserve">
-    <value>必須填寫辨識值。</value>
+    <value>項目沒有辨識值。
+項目：{0}。
+請新增一個辨識值。</value>
   </data>
   <data name="EventBufferVersionLabel" xml:space="preserve">
     <value>事件緩衝區版本</value>
@@ -3259,49 +3294,65 @@ IC：{0}。模式：{1}。
     <value>在 Customized Merge 映射完成後依此順序執行，每次 Build 都須同意。</value>
   </data>
   <data name="ScriptFailureDuplicateScript" xml:space="preserve">
-    <value>指令碼已在清單中。</value>
+    <value>指令碼已在清單中。
+請編輯現有的項目。</value>
   </data>
   <data name="ScriptFailureHashMismatch" xml:space="preserve">
-    <value>指令碼已變更。</value>
+    <value>指令碼已變更。
+請重新新增目前的指令碼檔案。</value>
   </data>
   <data name="ScriptFailureInUse" xml:space="preserve">
-    <value>指令碼使用中。</value>
+    <value>指令碼正在使用中。
+請等候目前的指令碼操作完成。</value>
   </data>
   <data name="ScriptFailureInterpreterLanguageMismatch" xml:space="preserve">
-    <value>解譯器語言不符。</value>
+    <value>解譯器語言與指令碼不符。
+請選擇適用於指令碼語言的解譯器。</value>
   </data>
   <data name="ScriptFailureInterpreterNotFound" xml:space="preserve">
-    <value>解譯器無法使用。</value>
+    <value>所需的解譯器無法使用。
+請開啟「解譯器」並選擇已安裝的解譯器。</value>
   </data>
   <data name="ScriptFailureInvalidApprovalDocument" xml:space="preserve">
-    <value>無法讀取指令碼權限。</value>
+    <value>指令碼權限無法讀取。
+請檢查指令碼權限檔的讀取權限。</value>
   </data>
   <data name="ScriptFailureInvalidGlobals" xml:space="preserve">
-    <value>無法儲存全域指令碼清單。</value>
+    <value>全域指令碼清單無法儲存。
+請重新載入指令碼清單後再編輯。</value>
   </data>
   <data name="ScriptFailureInvalidInterpreterPath" xml:space="preserve">
-    <value>解譯器路徑無效。</value>
+    <value>解譯器路徑無法使用。
+請選擇已安裝的解譯器執行檔。</value>
   </data>
   <data name="ScriptFailureInvalidName" xml:space="preserve">
-    <value>請選擇 .py 或 .ps1 指令碼。</value>
+    <value>指令碼檔名不受支援。
+請選擇 .py 或 .ps1 檔案。</value>
   </data>
   <data name="ScriptFailureInvalidTimeout" xml:space="preserve">
-    <value>請輸入 1 至 600 秒的整數。</value>
+    <value>指令碼逾時值無效。
+要求：1 到 600 秒的整數。
+請輸入此範圍內的逾時值。</value>
   </data>
   <data name="ScriptFailureNameCaseConflict" xml:space="preserve">
-    <value>指令碼名稱僅大小寫不同。</value>
+    <value>指令碼檔名只有字母大小寫不同。
+請重新命名後再新增指令碼。</value>
   </data>
   <data name="ScriptFailureNotFound" xml:space="preserve">
-    <value>無法取得指令碼。</value>
+    <value>指令碼無法使用。
+請新增可讀取的指令碼檔案。</value>
   </data>
   <data name="ScriptFailureStaleRevision" xml:space="preserve">
-    <value>指令碼清單已變更。請重新載入後再編輯。</value>
+    <value>指令碼清單已變更。
+請重新載入指令碼清單後再編輯。</value>
   </data>
   <data name="ScriptFailureTooLarge" xml:space="preserve">
-    <value>指令碼過大。</value>
+    <value>指令碼過大，無法匯入。
+請選擇較小的指令碼檔案。</value>
   </data>
   <data name="ScriptFailureUnavailable" xml:space="preserve">
-    <value>指令碼儲存空間無法使用。</value>
+    <value>指令碼儲存空間無法使用。
+請檢查指令碼儲存資料夾的存取權限。</value>
   </data>
   <data name="ScriptFailureUnsafePath" xml:space="preserve">
     <value>此指令碼位置不安全。</value>
@@ -3328,7 +3379,8 @@ IC：{0}。模式：{1}。
     <value>正在載入指令碼…</value>
   </data>
   <data name="ScriptMissingInterpreter" xml:space="preserve">
-    <value>全域指令碼所需的解譯器無法使用。</value>
+    <value>全域指令碼所需的解譯器無法使用。
+請開啟「解譯器」並選擇已安裝的解譯器。</value>
   </data>
   <data name="ScriptNavigation" xml:space="preserve">
     <value>指令碼</value>
@@ -3451,7 +3503,9 @@ IC：{0}。模式：{1}。
     <value>自我測試失敗</value>
   </data>
   <data name="SelfTestFailure" xml:space="preserve">
-    <value>自我測試失敗：{0}。</value>
+    <value>更新環境自我測試失敗。
+{0}。
+請重新開啟「設定」並執行自我測試。</value>
   </data>
   <data name="SelfTestLatest" xml:space="preserve">
     <value>最新</value>
@@ -3730,10 +3784,11 @@ IC：{0}。模式：{1}。
     <value>啟動受阻</value>
   </data>
   <data name="SupportMatrixColdStartDetail" xml:space="preserve">
-    <value>目前沒有有效的 catalog snapshot；請先處理 catalog diagnostic，再使用 Build。</value>
+    <value>目前沒有有效的目錄快照；Build 需要有效快照。
+請在「訊息中心 &gt; 系統活動」按「重新整理」。</value>
   </data>
   <data name="SupportMatrixColdStartTitle" xml:space="preserve">
-    <value>支援矩陣無法使用</value>
+    <value>支援矩陣無法使用。</value>
   </data>
   <data name="SupportMatrixCtrlRamReplace" xml:space="preserve">
     <value>DP/CtrlRAM Replace</value>
@@ -3745,10 +3800,11 @@ IC：{0}。模式：{1}。
     <value>DP Replace</value>
   </data>
   <data name="SupportMatrixEmptyDetail" xml:space="preserve">
-    <value>目前 catalog 完整，但沒有發布任何 exact route。</value>
+    <value>目前的目錄有效，但未包含任何精確路徑。
+請檢查目錄來源。</value>
   </data>
   <data name="SupportMatrixEmptyTitle" xml:space="preserve">
-    <value>沒有 capability 路徑</value>
+    <value>目錄沒有已發佈的路徑。</value>
   </data>
   <data name="SupportMatrixEvidenceLabel" xml:space="preserve">
     <value>證據</value>
@@ -3775,10 +3831,11 @@ IC：{0}。模式：{1}。
     <value>最後可用版本</value>
   </data>
   <data name="SupportMatrixLastKnownGoodDetail" xml:space="preserve">
-    <value>Reload 失敗；保留的矩陣仍完整，但在成功 reload 前屬於過期資料。</value>
+    <value>目前仍使用先前有效的目錄。
+請在「訊息中心 &gt; 系統活動」按「重新整理」。</value>
   </data>
   <data name="SupportMatrixLastKnownGoodTitle" xml:space="preserve">
-    <value>顯示最後可用的 catalog</value>
+    <value>支援矩陣無法重新整理。</value>
   </data>
   <data name="SupportMatrixLegendTitle" xml:space="preserve">
     <value>驗證狀態</value>
@@ -3899,16 +3956,21 @@ IC：{0}。模式：{1}。
     <value>隨應用程式提供</value>
   </data>
   <data name="ToolchainInvalidHint" xml:space="preserve">
-    <value>所選 Runtime 無法使用或未通過驗證。可選取內附 Runtime 以復原。</value>
+    <value>所選 Runtime 無法通過驗證。
+請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainNoCandidatesLabel" xml:space="preserve">
-    <value>找不到本機 Runtime 候選項目。</value>
+    <value>找不到本機 Runtime。
+請選擇「內附 Runtime」。</value>
   </data>
   <data name="ToolchainOperationFailedLabel" xml:space="preserve">
-    <value>無法完成 Runtime 操作，請重試。</value>
+    <value>Runtime 操作無法完成。
+請重試剛才的 Runtime 操作。</value>
   </data>
   <data name="ToolchainRefreshFailedLabel" xml:space="preserve">
-    <value>已儲存。Runtime 可用狀態更新失敗；建立前請重新整理診斷。</value>
+    <value>Runtime 就緒狀態無法重新整理。
+Runtime 選擇已儲存。
+請在「系統活動」按「重新整理」。</value>
   </data>
   <data name="ToolchainRuntimeLabel" xml:space="preserve">
     <value>Runtime</value>
@@ -4067,7 +4129,9 @@ IC：{0}。模式：{1}。
     <value>已驗證</value>
   </data>
   <data name="VersionActivationUnavailable" xml:space="preserve">
-    <value>版本狀態目前無法使用或已變更，因此無法準備啟用。</value>
+    <value>無法準備啟用版本。
+版本狀態無法使用或已變更。
+請重新開啟「設定」以確認操作狀態。</value>
   </data>
   <data name="VersionActive" xml:space="preserve">
     <value>使用中</value>
@@ -4085,7 +4149,8 @@ IC：{0}。模式：{1}。
     <value>可用 · 已驗證</value>
   </data>
   <data name="VersionCleanupIncomplete" xml:space="preserve">
-    <value>需要復原。安裝清理未能完成；請重新啟動啟動器後再試。</value>
+    <value>安裝清理無法完成。
+請重新啟動啟動器後再重試安裝。</value>
   </data>
   <data name="VersionDamaged" xml:space="preserve">
     <value>已損壞</value>
@@ -4097,7 +4162,8 @@ IC：{0}。模式：{1}。
     <value>只會移除已安裝的 {0} 資料夾，且無法復原。</value>
   </data>
   <data name="VersionDeleteFailed" xml:space="preserve">
-    <value>無法刪除此版本。</value>
+    <value>版本無法刪除。
+請重新開啟「設定」後重試刪除。</value>
   </data>
   <data name="VersionDeleteInstalled" xml:space="preserve">
     <value>刪除已安裝版本 {0}</value>
@@ -4112,7 +4178,9 @@ IC：{0}。模式：{1}。
     <value>刪除 {0}？</value>
   </data>
   <data name="VersionDeleteUnavailable" xml:space="preserve">
-    <value>版本狀態目前無法使用。未再執行其他動作；請重新開啟設定以收斂此操作。</value>
+    <value>版本無法刪除。
+版本狀態無法使用。
+請重新開啟「設定」以確認操作狀態。</value>
   </data>
   <data name="VersionDeleted" xml:space="preserve">
     <value>版本 {0} 已刪除。</value>
@@ -4124,7 +4192,9 @@ IC：{0}。模式：{1}。
     <value>安裝 {0}？</value>
   </data>
   <data name="VersionInstallUnavailable" xml:space="preserve">
-    <value>版本狀態目前無法使用。請重新開啟設定以收斂安裝狀態。</value>
+    <value>版本無法安裝。
+版本狀態無法使用。
+請重新開啟「設定」以確認安裝狀態。</value>
   </data>
   <data name="VersionInstalledVerified" xml:space="preserve">
     <value>已安裝 · 已驗證</value>
@@ -4148,16 +4218,24 @@ IC：{0}。模式：{1}。
     <value>版本管理</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
-    <value>無法啟動穩定啟動器。版本切換仍待處理，設定未還原；關閉程式後也會保留。</value>
+    <value>穩定啟動器無法啟動。
+版本切換仍已儲存，關閉應用程式後也會保留。
+請按「重試」啟動啟動器。</value>
   </data>
   <data name="VersionPendingUnknown" xml:space="preserve">
-    <value>無法啟動穩定啟動器，也無法確認待處理的版本切換狀態；已在執行的清除作業仍可能改變它。關閉程式不會啟動啟動器，也不會再開始清除。</value>
+    <value>穩定啟動器無法啟動。
+無法確認已儲存的待切換狀態；進行中的清除仍可能改變狀態。
+請關閉應用程式。</value>
   </data>
   <data name="VersionRecoveryCleared" xml:space="preserve">
-    <value>無法啟動穩定啟動器。應用程式仍保持開啟；請檢查受管資料夾後重試。</value>
+    <value>穩定啟動器無法啟動。
+應用程式仍保持開啟。
+請檢查受管理的應用程式資料夾。</value>
   </data>
   <data name="VersionRecoveryKept" xml:space="preserve">
-    <value>無法啟動穩定啟動器。待處理的版本切換仍保存在設定中，即使關閉應用程式也是如此。重試會啟動穩定啟動器；關閉則不會啟動。</value>
+    <value>穩定啟動器無法啟動。
+待切換狀態仍已儲存；關閉應用程式不會啟動啟動器。
+請按「重試」啟動啟動器。</value>
   </data>
   <data name="VersionRecoveryPending" xml:space="preserve">
     <value>等待復原</value>
@@ -4166,7 +4244,9 @@ IC：{0}。模式：{1}。
     <value>需要復原</value>
   </data>
   <data name="VersionRecoveryUnknown" xml:space="preserve">
-    <value>無法啟動穩定啟動器。目前無法確認已儲存的待處理版本切換。確認狀態前無法重試；關閉不會啟動穩定啟動器。</value>
+    <value>穩定啟動器無法啟動。
+已儲存的待切換狀態尚未確認；目前無法重試。
+請關閉應用程式。</value>
   </data>
   <data name="VersionRestarting" xml:space="preserve">
     <value>正在透過啟動器重新啟動…</value>
@@ -4175,7 +4255,9 @@ IC：{0}。模式：{1}。
     <value>已安裝超過 {0} 個正常版本。可在下方逐一刪除非使用中版本，或全部保留。</value>
   </data>
   <data name="VersionRetentionUnavailable" xml:space="preserve">
-    <value>版本狀態目前無法使用，保留提醒尚未清除；請重新開啟設定後再試一次。</value>
+    <value>無法清除版本保留提醒。
+版本狀態無法使用。
+請重新開啟「設定」後重試。</value>
   </data>
   <data name="VersionRetrying" xml:space="preserve">
     <value>正在透過穩定啟動器重試…</value>
@@ -4184,16 +4266,20 @@ IC：{0}。模式：{1}。
     <value>已連線</value>
   </data>
   <data name="VersionSourceInvalid" xml:space="preserve">
-    <value>驗證失敗</value>
+    <value>更新來源無法通過驗證。
+請按「編輯」選擇有效的更新來源。</value>
   </data>
   <data name="VersionSourceNotConfigured" xml:space="preserve">
-    <value>尚未設定</value>
+    <value>尚未設定更新來源。
+請按「編輯」選擇更新來源。</value>
   </data>
   <data name="VersionSourceOffline" xml:space="preserve">
-    <value>離線</value>
+    <value>無法連線至更新來源。
+請檢查更新來源的連線。</value>
   </data>
   <data name="VersionSourcePermissionDenied" xml:space="preserve">
-    <value>權限不足</value>
+    <value>更新來源無法讀取。
+請允許讀取更新來源。</value>
   </data>
   <data name="VersionSwitch" xml:space="preserve">
     <value>切換</value>
@@ -4214,7 +4300,8 @@ IC：{0}。模式：{1}。
     <value>版本 {0} 已驗證並可安裝。</value>
   </data>
   <data name="VersionVerificationFailed" xml:space="preserve">
-    <value>安裝驗證失敗。</value>
+    <value>安裝無法通過驗證。
+請執行更新環境自我測試。</value>
   </data>
   <data name="ViewInHex" xml:space="preserve">
     <value>以 Hex 檢視</value>
@@ -4286,7 +4373,7 @@ IC：{0}。模式：{1}。
 映射輸出：{0} 位元組。腳本輸出：{1} 位元組。
 請選取「{2}」以發布此輸出。</value></data>
   <data name="ScriptRunRefused" xml:space="preserve"><value>全域指令碼未完成</value></data>
-  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>未發布輸出。請檢查指令碼與直譯器設定，再重新 Build 並同意目前版本。</value></data>
+  <data name="ScriptRunRefusedDetail" xml:space="preserve"><value>未發布輸出。請檢查指令碼與解譯器設定，再重新 Build 並同意目前版本。</value></data>
   <data name="ReplaceInitialCodeTitle" xml:space="preserve"><value>Initial Code</value></data>
   <data name="ReplaceLdcTitle" xml:space="preserve"><value>LDC</value></data>
   <data name="ReplaceCtrlRamGroupTitle" xml:space="preserve"><value>CtrlRAM</value></data>
@@ -4601,8 +4688,74 @@ IC：{0}。模式：{1}。
   <data name="MergeIssueFileFacts" xml:space="preserve">
     <value>{0}：{1}</value>
   </data>
+  <data name="ToolchainSaveFailed" xml:space="preserve">
+    <value>Runtime 選擇無法儲存。
+請再按一次「儲存並套用」。</value>
+  </data>
+  <data name="ToolchainReadFailed" xml:space="preserve">
+    <value>已儲存的 Runtime 選擇無法讀取。
+請檢查 Runtime 設定檔的讀取權限。</value>
+  </data>
+  <data name="ToolchainConfigurationInvalid" xml:space="preserve">
+    <value>已儲存的 Runtime 設定無法使用。
+請選擇「內附 Runtime」。</value>
+  </data>
+  <data name="ToolchainIdentityChanged" xml:space="preserve">
+    <value>所選 Runtime 已變更。
+檢查的檔案不再符合已儲存的路徑與 SHA-256。
+請重新瀏覽選擇 Runtime。</value>
+  </data>
+  <data name="ToolchainBundledMissing" xml:space="preserve">
+    <value>內附 Runtime 無法使用。
+請修復應用程式套件。</value>
+  </data>
+  <data name="ToolchainToolMissing" xml:space="preserve">
+    <value>缺少 Combiner 工具。
+請修復應用程式套件，然後再試一次。</value>
+  </data>
+  <data name="ToolchainVerificationStartFailed" xml:space="preserve">
+    <value>無法啟動 Runtime 驗證。
+請檢查暫存資料夾的存取權限，然後再試一次。</value>
+  </data>
+  <data name="ToolchainVerificationIncomplete" xml:space="preserve">
+    <value>無法完成 Runtime 驗證。
+請重新啟動應用程式，然後再試一次。</value>
+  </data>
+  <data name="ToolchainRevocationUnavailable" xml:space="preserve">
+    <value>Windows 無法查詢 Runtime 憑證的撤銷狀態。
+請檢查網路連線，然後再試一次。</value>
+  </data>
+  <data name="ToolchainInspectFailed" xml:space="preserve">
+    <value>所選 Runtime 無法讀取或檢查。
+請瀏覽選擇可讀取的 Runtime 檔案。</value>
+  </data>
+  <data name="ToolchainImageInvalid" xml:space="preserve">
+    <value>所選檔案不是有效的 Runtime 映像。
+請選擇「內附 Runtime」。</value>
+  </data>
+  <data name="SelfTestResultNeedsAttention" xml:space="preserve">
+    <value>{0}。
+已驗證的自動來源：{1}；{2}。
+請檢查更新來源。</value>
+  </data>
   <data name="HexEditorWorkingLengthTemplate" xml:space="preserve">
     <value>0x{0:X} 位元組</value>
+  </data>
+  <data name="DiagnosticCapabilityCatalogUnavailableBuild" xml:space="preserve">
+    <value>無法取得功能目錄。
+請在訊息中心的「系統活動」按「重新整理」。</value>
+  </data>
+  <data name="DiagnosticPrebuiltCatalogUnusedBuild" xml:space="preserve">
+    <value>未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。</value>
+  </data>
+  <data name="DiagnosticCapabilityCatalogLastKnownGoodBuild" xml:space="preserve">
+    <value>目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。</value>
+  </data>
+  <data name="DiagnosticExternalProcessorEnvironmentUnavailableBuild" xml:space="preserve">
+    <value>外部工具無法使用。請檢查工具設定檔，再按「重新整理」。</value>
+  </data>
+  <data name="DiagnosticExternalProcessorEnvironmentLastKnownGoodBuild" xml:space="preserve">
+    <value>工具重新整理失敗。請檢查工具設定檔再按「重新整理」，目前仍使用先前可用的工具。</value>
   </data>
   <data name="ldc-primary-low" xml:space="preserve">
     <value>Ldc Primary</value>
