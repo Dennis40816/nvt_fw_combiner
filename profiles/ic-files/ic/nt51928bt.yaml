@@ -697,61 +697,13 @@ rules:
             write-locations: []
     contract: "nt51928bt-standard-merge"
   -
-    id: "nt51928bt-standard-merge@nt51928bt-standard-merge-512k"
-    ic-refs: ["NT51928BT"]
-    rule: "standard-merge.nt51928bt"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "dp-input"
-                kind: "present"
-            use: "nt51928bt-standard-merge-512k"
-    plan-bindings:
-      -
-        layout: "nt51928bt-standard-merge-512k"
-        plan: "standard-merge-for-nt51928bt-standard-merge"
-        naming-ref: "nt51928bt-standard-merge-flash-code"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Standard Merge for DP and TP only: the immutable input bytes pass through the 0xFF-initialized overlay. No header CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
-            processor-stages: []
-            write-locations: []
-    contract: "nt51928bt-standard-merge"
+    copy-from: ["ic/nt51928bt.yaml", "nt51928bt-standard-merge@nt51928bt-standard-merge-256k"]
+    rename:
+      "256k": "512k"
   -
-    id: "nt51928bt-standard-merge@nt51928bt-standard-merge-1024k"
-    ic-refs: ["NT51928BT"]
-    rule: "standard-merge.nt51928bt"
-    variants:
-      -
-        id: "layout"
-        cases:
-          -
-            when:
-              -
-                fact: "dp-input"
-                kind: "present"
-            use: "nt51928bt-standard-merge-1024k"
-    plan-bindings:
-      -
-        layout: "nt51928bt-standard-merge-1024k"
-        plan: "standard-merge-for-nt51928bt-standard-merge"
-        naming-ref: "nt51928bt-standard-merge-flash-code"
-        integrity:
-          -
-            id: "header-crc"
-            kind: "preserve"
-            reason: "Standard Merge for DP and TP only: the immutable input bytes pass through the 0xFF-initialized overlay. No header CRC verification or recalculation is claimed."
-            sources: ["dp-input", "tp-input"]
-            processor-stages: []
-            write-locations: []
-    contract: "nt51928bt-standard-merge"
+    copy-from: ["ic/nt51928bt.yaml", "nt51928bt-standard-merge@nt51928bt-standard-merge-256k"]
+    rename:
+      "256k": "1024k"
 metadata-families:
   -
     source-path: "nt51928bt-standard-merge-candidate/families/nt51928bt-standard-merge.json"
