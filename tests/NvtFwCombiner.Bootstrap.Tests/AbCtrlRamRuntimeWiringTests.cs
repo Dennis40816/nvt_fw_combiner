@@ -258,16 +258,16 @@ public sealed class AbCtrlRamRuntimeWiringTests
             BootstrapTestHost.Canonical, session, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        Assert.Equal(reference.AsSpan(0x80000).ToArray(), built.OutputBytes[0x80000..].ToArray());
-        Assert.Equal(selection == AbCtrlRamBankSelection.B ? reference[0x25610] : bytes["replace-ctrlram-normal"][0],
+        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x80000).ToArray(), built.OutputBytes[0x80000..].ToArray());
+        GoldenAssert.AssertValueEqualsGolden(selection == AbCtrlRamBankSelection.B ? reference[0x25610] : bytes["replace-ctrlram-normal"][0],
             built.OutputBytes.Span[0x25610]);
         if (selection != AbCtrlRamBankSelection.A)
         {
-            Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x65610]);
+            GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x65610]);
         }
         else
         {
-            Assert.Equal(reference[0x65610], built.OutputBytes.Span[0x65610]);
+            GoldenAssert.AssertValueEqualsGolden(reference[0x65610], built.OutputBytes.Span[0x65610]);
         }
         Assert.Equal(0x100000, built.Report.SourceEnvelope?.ActualOutputLength);
         Assert.Equal(0x80000, built.Report.SourceEnvelope?.LayoutTemplateCapacity);
@@ -296,7 +296,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.Contains(build.Report.Issues, issue => issue.Code == (corruptBackup ? "test.version-invalid" : "test.tool.failure"));
         Assert.Equal(4, processor.Calls);
         Assert.Equal(0, writer.Count);
-        Assert.Empty(writer.Bytes);
+        Assert.False(writer.Bytes.Length > 0);
     }
 
     /// <summary>Existing input/final validators receive their bank's Reference and restored local view.</summary>

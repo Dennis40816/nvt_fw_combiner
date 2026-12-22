@@ -50,7 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
             byte[] before = ExecuteLdcAb(Comparison.CompilePublishedLdcAb(absentInputs), absentInputs);
             byte[] after = ExecuteLdcAb(Comparison.CompilePublishedLdcAb(inputs), inputs);
             Assert.Equal(0x100000, after.Length);
-            Assert.Equal(before.AsSpan(0xD8000, 0x7000).ToArray(), after.AsSpan(0xD8000, 0x7000).ToArray());
+            GoldenAssert.AssertEqualsGolden(before.AsSpan(0xD8000, 0x7000).ToArray(), after.AsSpan(0xD8000, 0x7000).ToArray());
 
             ByteRange[] windows = count == 1 ? LdcAbWindows1Ic : LdcAbWindows2Ic;
             byte[] expected = [.. before];
@@ -58,12 +58,12 @@ public sealed partial class IcRuleRouteComparisonTests
             {
                 inputs["ldc-input"].AsSpan(checked((int)window.Start), checked((int)window.Length)).CopyTo(expected.AsSpan(checked((int)window.Start)));
             }
-            Assert.Equal(expected, after);
-            Assert.Equal(before.AsSpan(0xA000, 0x2D000).ToArray(), after.AsSpan(0xA000, 0x2D000).ToArray());
-            Assert.Equal(before.AsSpan(0x8A000, 0x2D000).ToArray(), after.AsSpan(0x8A000, 0x2D000).ToArray());
+            GoldenAssert.AssertEqualsGolden(expected, after);
+            GoldenAssert.AssertEqualsGolden(before.AsSpan(0xA000, 0x2D000).ToArray(), after.AsSpan(0xA000, 0x2D000).ToArray());
+            GoldenAssert.AssertEqualsGolden(before.AsSpan(0x8A000, 0x2D000).ToArray(), after.AsSpan(0x8A000, 0x2D000).ToArray());
             if (count == 1)
             {
-                Assert.Equal(before.AsSpan(0x42000, 0x1000).ToArray(), after.AsSpan(0x42000, 0x1000).ToArray());
+                GoldenAssert.AssertEqualsGolden(before.AsSpan(0x42000, 0x1000).ToArray(), after.AsSpan(0x42000, 0x1000).ToArray());
             }
             IReadOnlyList<ByteRange> changed = ByteDiff.FindChangedRanges(before, after);
             Assert.Equal(windows, changed);
@@ -145,7 +145,7 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             inputs["ldc-input"].AsSpan(checked((int)range.Start), checked((int)range.Length)).CopyTo(expected.AsSpan(checked((int)range.Start)));
         }
-        Assert.Equal(expected, ExecuteLdcAb(compiled.Plan, inputs));
+        GoldenAssert.AssertEqualsGolden(expected, ExecuteLdcAb(compiled.Plan, inputs));
         return compiled;
     }
 

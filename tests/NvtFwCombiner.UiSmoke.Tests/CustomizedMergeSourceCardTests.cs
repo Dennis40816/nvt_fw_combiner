@@ -317,7 +317,7 @@ public sealed class CustomizedMergeSourceCardTests
         await merge.RequestBuildOutputDeliveryAsync();
         await host.Shell.ConfirmLooseBuildAsync(output);
         Assert.True(host.Shell.RunSession.LastRunResult.Succeeded, host.Shell.RunSession.LastRunResult.Detail);
-        Assert.Equal(expected, await File.ReadAllBytesAsync(output, cancellationToken));
+        GoldenAssert.AssertEqualsGolden(expected, await File.ReadAllBytesAsync(output, cancellationToken));
     }
 
     /// <summary>Removing a loaded card preserves only the surviving source in the accepted draft and layout.</summary>

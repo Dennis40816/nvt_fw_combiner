@@ -52,7 +52,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(view.Snapshot!.TryGetVisibleCell(Moved, out HexViewportCell written));
         Assert.Equal(0x5A, written.PrimaryValue);
         Assert.True(view.Snapshot.TryGetVisibleCell(0, out HexViewportCell untouched));
-        Assert.Equal(source[0], untouched.PrimaryValue);
+        GoldenAssert.AssertValueEqualsGolden(source[0], untouched.PrimaryValue);
     }
 
     private static void PressKey(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)

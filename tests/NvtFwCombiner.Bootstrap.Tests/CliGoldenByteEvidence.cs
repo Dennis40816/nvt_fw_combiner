@@ -57,14 +57,14 @@ internal static class CliGoldenByteEvidence
     {
         Assert.InRange(range.EndExclusive, 1, expected.LongLength);
         Assert.InRange(range.EndExclusive, 1, actual.LongLength);
-        Assert.Equal(expected.AsSpan(checked((int)range.Start), checked((int)range.Length)).ToArray(),
+        GoldenAssert.AssertEqualsGolden(expected.AsSpan(checked((int)range.Start), checked((int)range.Length)).ToArray(),
             actual.AsSpan(checked((int)range.Start), checked((int)range.Length)).ToArray());
     }
 
     internal static void EqualGolden(JsonElement goldenCase, byte[] actual)
     {
         JsonElement artifact = CanonicalGoldenTestData.Artifact(goldenCase, "expected-output");
-        Assert.Equal(File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact)), actual);
+        GoldenAssert.AssertEqualsGolden(File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(artifact)), actual);
         Assert.Equal(artifact.GetProperty("sha256").GetString(), Hash(actual));
     }
 

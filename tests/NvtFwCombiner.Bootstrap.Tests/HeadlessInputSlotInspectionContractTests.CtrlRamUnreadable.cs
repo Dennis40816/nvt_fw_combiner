@@ -392,11 +392,11 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         }
         if (accepted is null)
         {
-            Assert.Null(status.AcceptedBytes);
+            Assert.True(status.AcceptedBytes is null);
         }
         else
         {
-            Assert.Equal(accepted, Assert.IsType<ReadOnlyMemory<byte>>(status.AcceptedBytes).ToArray());
+            GoldenAssert.AssertEqualsGolden(accepted, Assert.IsType<ReadOnlyMemory<byte>>(status.AcceptedBytes).ToArray());
         }
     }
 

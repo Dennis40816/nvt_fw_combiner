@@ -29,9 +29,9 @@ public sealed partial class GeneralMergeCliCommandTests
         using BinaryReader sourceReader = new(File.OpenRead(source));
         using BinaryReader outputReader = new(File.OpenRead(output));
         using BinaryReader reportReader = new(File.OpenRead(report));
-        Assert.Equal([0x10, 0x11], sourceReader.ReadBytes(16));
-        Assert.Equal([0x77, 0x88], outputReader.ReadBytes(16));
-        Assert.Equal([0x7B, 0x7D], reportReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11], sourceReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x77, 0x88], outputReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x7B, 0x7D], reportReader.ReadBytes(16));
         string[] expectedPaths = [source, output, report];
         Assert.Equal(expectedPaths.Order(StringComparer.Ordinal),
             Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));
@@ -79,10 +79,10 @@ public sealed partial class GeneralMergeCliCommandTests
         using BinaryReader secondReader = new(File.OpenRead(second));
         using BinaryReader outputReader = new(File.OpenRead(output));
         using BinaryReader reportReader = new(File.OpenRead(report));
-        Assert.Equal([0xA5, 0xA5, 0xA5, 0xA5], firstReader.ReadBytes(16));
-        Assert.Equal([0xA5, 0xA5, 0xA5, 0xA5], secondReader.ReadBytes(16));
-        Assert.Equal([0x77, 0x88], outputReader.ReadBytes(16));
-        Assert.Equal([0x7B, 0x7D], reportReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0xA5, 0xA5, 0xA5, 0xA5], firstReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0xA5, 0xA5, 0xA5, 0xA5], secondReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x77, 0x88], outputReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x7B, 0x7D], reportReader.ReadBytes(16));
         string[] expectedPaths = [first, second, output, report];
         Assert.Equal(expectedPaths.Order(StringComparer.Ordinal),
             Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));

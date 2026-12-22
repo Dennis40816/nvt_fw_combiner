@@ -346,7 +346,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Same(before, viewModel.RunSession.LastRunResult);
         Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
         Assert.False(File.Exists(outputPath));
-        Assert.Equal(immutableBase, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(immutableBase, File.ReadAllBytes(basePath));
         Assert.False(viewModel.BuildResult.HasLatestCommittedOutput);
         Assert.False(viewModel.Reports.IsReportModalOpen);
         Assert.False(viewModel.Reports.HasLoadedReport);

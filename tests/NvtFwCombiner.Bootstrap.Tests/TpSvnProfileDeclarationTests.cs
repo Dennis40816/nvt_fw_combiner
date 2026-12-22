@@ -127,11 +127,11 @@ public sealed class TpSvnProfileDeclarationTests
         FirmwareResolvedMetadataStructure resolved = ResolveHeaderCopy(family, map, image);
 
         Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(ownerOffset, 4)), resolved.LocatorOutcome.ResolvedRange);
-        Assert.Equal(Convert.ToHexString(image, (int)ownerOffset, 4), StampHex(resolved));
+        GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(image, (int)ownerOffset, 4), StampHex(resolved));
         if (otherVariantBytes is not null)
         {
             long otherOffset = ownerOffset == 0x32F74 ? 0x32A94 : 0x32F74;
-            Assert.Equal(otherVariantBytes, Convert.ToHexString(image, (int)otherOffset, 4));
+            GoldenAssert.AssertValueEqualsGolden(otherVariantBytes, Convert.ToHexString(image, (int)otherOffset, 4));
             Assert.NotEqual(otherVariantBytes, StampHex(resolved));
         }
     }
@@ -164,7 +164,7 @@ public sealed class TpSvnProfileDeclarationTests
             FirmwareResolvedMetadataStructure resolved = ResolveHeaderCopy(family, map, bankBytes);
             Assert.Equal(new ByteRange(ownerOffset, 4), resolved.LocatorOutcome.ResolvedRange.Range);
             stamps[bank] = StampHex(resolved);
-            Assert.Equal(Convert.ToHexString(image, (int)((bank * bankLength) + ownerOffset), 4), stamps[bank]);
+            GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(image, (int)((bank * bankLength) + ownerOffset), 4), stamps[bank]);
         }
 
         if (goldenPath is null)

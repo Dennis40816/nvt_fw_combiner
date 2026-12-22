@@ -53,12 +53,12 @@ public sealed partial class AbMergeCliCommandTests
         IcFiles.IcRuleRouteComparisonTests.CopyExpectedLdcPrimary(expected, ldc, count);
         ldc.AsSpan(0xC0000, 0x18000).CopyTo(expected.AsSpan(0xC0000));
         ldc.AsSpan(0xDF000, 0x2000).CopyTo(expected.AsSpan(0xDF000));
-        Assert.Equal(expected, bytes);
+        GoldenAssert.AssertEqualsGolden(expected, bytes);
         Assert.Equal(0x100000, bytes.Length);
-        Assert.Equal(0x61, bytes[0x41000]);
-        Assert.Equal(0x71, bytes[0xC0000]);
-        Assert.Equal(0xFF, bytes[0xDF000]);
-        Assert.Equal(dummy ? 0xFF : 0, bytes[0xD8000]);
-        Assert.Equal(count == 1 && !dummy ? 0 : 0xFF, bytes[0x42000]);
+        GoldenAssert.AssertValueEqualsGolden(0x61, bytes[0x41000]);
+        GoldenAssert.AssertValueEqualsGolden(0x71, bytes[0xC0000]);
+        GoldenAssert.AssertValueEqualsGolden(0xFF, bytes[0xDF000]);
+        GoldenAssert.AssertValueEqualsGolden(dummy ? 0xFF : 0, bytes[0xD8000]);
+        GoldenAssert.AssertValueEqualsGolden(count == 1 && !dummy ? 0 : 0xFF, bytes[0x42000]);
     }
 }

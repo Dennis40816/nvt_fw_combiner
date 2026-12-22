@@ -88,7 +88,8 @@ public sealed partial class CtrlRamWorkflowTests
             string outputPath = workspace.PathFor("runtime-refreshed-output.bin");
             Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
             await shell.ConfirmLooseBuildAsync(outputPath);
-            Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.Reports.LoadedReportJson);
+            Assert.True(shell.RunSession.LastRunResult.Succeeded,
+                string.Join(", ", shell.Reports.LoadedReport.Issues.Select(static issue => issue.Title)));
             byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
             Assert.Equal(0x40000, output.Length);
             Assert.Equal(shell.Reports.LoadedReport.OutputSha256,
