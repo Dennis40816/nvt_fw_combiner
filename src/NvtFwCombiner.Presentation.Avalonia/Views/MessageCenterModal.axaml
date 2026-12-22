@@ -130,10 +130,13 @@
                   <TextBlock Classes="captionText" VerticalAlignment="Center" IsVisible="{Binding IsRefreshInProgress}"
                       Text="{Binding RefreshActionLabel}" />
                   <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" Margin="0,0,1,0">
-                    <TextBlock Classes="activitySwitchLabel" VerticalAlignment="Center" Text="{Binding Text.DebugActivitySwitchLabel}" />
-                    <ToggleSwitch x:Name="DebugActivitySwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
+                    <TextBlock x:Name="DebugActivitySwitchText" Classes="activitySwitchLabel" VerticalAlignment="Center"
+                        Text="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
+                        PointerReleased="DebugActivitySwitchText_OnPointerReleased" />
+                    <!-- The name stays the same in both states. The switch itself reports on or off. -->
+                    <ToggleSwitch x:Name="DebugActivitySwitch" Classes="activityDebugSwitch" Width="42" MinHeight="24" VerticalAlignment="Center"
                         OnContent="{x:Null}" OffContent="{x:Null}"
-                        AutomationProperties.Name="{Binding DebugActivityActionLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
+                        AutomationProperties.Name="{Binding Text.DebugActivitySwitchLabel}" ToolTip.Tip="{Binding DebugActivityActionLabel}"
                         IsChecked="{Binding IsDebugActivityExpanded, Mode=TwoWay}" />
                   </StackPanel>
                   <Button x:Name="ExportActivityButton" Classes="semanticAction browseAction" Click="ExportDiagnosticsButton_OnClick"

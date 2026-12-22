@@ -5,26 +5,6 @@
     <ControlTheme x:Key="NfcSemanticButtonTheme" TargetType="Button">
       <Setter Property="Template">
         <ControlTemplate>
-          <ContentPresenter
-              x:Name="PART_ContentPresenter"
-              Padding="{TemplateBinding Padding}"
-              Background="{TemplateBinding Background}"
-              BorderBrush="{TemplateBinding BorderBrush}"
-              BorderThickness="{TemplateBinding BorderThickness}"
-              CornerRadius="{DynamicResource NfcCompactCornerRadius}"
-              Content="{TemplateBinding Content}"
-              ContentTemplate="{TemplateBinding ContentTemplate}"
-              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-              RecognizesAccessKey="True"
-              TextElement.Foreground="{TemplateBinding Foreground}"
-              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
-        </ControlTemplate>
-      </Setter>
-    </ControlTheme>
-    <!-- One navigation rail item for Settings and Message Center: the semantic presenter plus the selection bar. -->
-    <ControlTheme x:Key="NfcRailItemTheme" TargetType="RadioButton">
-      <Setter Property="Template">
-        <ControlTemplate>
           <Panel>
             <ContentPresenter
                 x:Name="PART_ContentPresenter"
@@ -39,13 +19,15 @@
                 RecognizesAccessKey="True"
                 TextElement.Foreground="{TemplateBinding Foreground}"
                 VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <!-- Hidden for actions. Navigation rail styles show it on the selected item. -->
             <Border
                 x:Name="PART_SelectionBar"
                 Width="2"
                 Margin="0,6"
                 HorizontalAlignment="Left"
                 Background="{DynamicResource NfcAccentBrush}"
-                IsHitTestVisible="False" />
+                IsHitTestVisible="False"
+                IsVisible="False" />
           </Panel>
         </ControlTemplate>
       </Setter>
@@ -60,7 +42,7 @@
     <Setter Property="FocusAdorner" Value="{x:Null}" />
   </Style>
   <Style Selector="RadioButton.settingsNavItem">
-    <Setter Property="Theme" Value="{StaticResource NfcRailItemTheme}" />
+    <Setter Property="Theme" Value="{StaticResource NfcSemanticButtonTheme}" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
   </Style>
   <Style Selector="Button.semanticAction, RadioButton.settingsNavItem">
@@ -158,10 +140,7 @@
   <Style Selector="Button.settingsNavItem.selected Path, RadioButton.settingsNavItem.selected Path">
     <Setter Property="Stroke" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
-  <Style Selector="RadioButton.settingsNavItem /template/ Border#PART_SelectionBar">
-    <Setter Property="IsVisible" Value="False" />
-  </Style>
-  <Style Selector="RadioButton.settingsNavItem.selected /template/ Border#PART_SelectionBar">
+  <Style Selector="RadioButton.settingsNavItem.selected /template/ Border#PART_SelectionBar, Button.settingsChildItem.selected /template/ Border#PART_SelectionBar">
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <Style Selector="Button.settingsNavItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter, RadioButton.settingsNavItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
@@ -187,11 +166,11 @@
   <Style Selector="RadioButton.settingsParentItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
   </Style>
+  <!-- The left padding puts child text 30 px right of its parent's text. -->
   <Style Selector="Button.settingsChildItem">
     <Setter Property="MinHeight" Value="32" />
-    <Setter Property="Padding" Value="86,6,12,6" />
+    <Setter Property="Padding" Value="78,4,10,4" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
-    <Setter Property="BorderThickness" Value="2,0,0,0" />
     <Setter Property="FontWeight" Value="Normal" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextSecondaryBrush}" />
   </Style>
@@ -207,11 +186,6 @@
   </Style>
   <Style Selector="Button.settingsChildItem.selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
-  </Style>
-  <Style Selector="Button.settingsChildItem:focus-visible">
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="Padding" Value="86,4,10,4" />
   </Style>
   <Style Selector="Button.settingsChildItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />

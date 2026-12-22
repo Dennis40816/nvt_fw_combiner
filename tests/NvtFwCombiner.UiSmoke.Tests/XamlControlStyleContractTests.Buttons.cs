@@ -208,7 +208,7 @@ public sealed partial class XamlControlStyleContractTests
         });
 
         string radioOwner = ExtractStyle(styles, "RadioButton.settingsNavItem");
-        Assert.Contains("Theme\" Value=\"{StaticResource NfcRailItemTheme}", radioOwner, StringComparison.Ordinal);
+        Assert.Contains("Theme\" Value=\"{StaticResource NfcSemanticButtonTheme}", radioOwner, StringComparison.Ordinal);
         Assert.Contains("FocusAdorner\" Value=\"{x:Null}", radioOwner, StringComparison.Ordinal);
         string selectedNavigationStyle = ExtractStyle(
             styles,
@@ -294,6 +294,8 @@ public sealed partial class XamlControlStyleContractTests
         ContentPresenter ordinaryPresenter = Assert.Single(
             ordinaryAction.GetVisualDescendants().OfType<ContentPresenter>(),
             static candidate => candidate.Name == "PART_ContentPresenter");
+        Assert.False(Assert.Single(ordinaryAction.GetVisualDescendants().OfType<Border>(),
+            static candidate => candidate.Name == "PART_SelectionBar").IsVisible);
         Assert.Equal(new Thickness(2), ordinaryAction.BorderThickness);
         Assert.Equal(new Thickness(2), ordinaryPresenter.BorderThickness);
         Assert.Equal(new CornerRadius(999), ordinaryPresenter.CornerRadius);

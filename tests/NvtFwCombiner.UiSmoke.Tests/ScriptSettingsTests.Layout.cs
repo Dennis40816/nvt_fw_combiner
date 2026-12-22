@@ -5,6 +5,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -38,11 +39,13 @@ public sealed partial class ScriptSettingsTests
         Assert.Contains("selected", children[0].Classes);
         Assert.DoesNotContain("selected", children[1].Classes);
         // The base has no indented flat child rows or left selection bar.
-        Assert.All(children, child => Assert.Equal(new Thickness(2, 0, 0, 0), child.BorderThickness));
+        Assert.Equal([true, false], children.Select(child => Assert.Single(
+            child.GetVisualDescendants().OfType<Border>(), bar => bar.Name == "PART_SelectionBar").IsVisible));
         ContentPresenter selected = Assert.Single(children[0].GetVisualDescendants().OfType<ContentPresenter>(),
             presenter => presenter.Name == "PART_ContentPresenter");
-        Assert.Equal(new Thickness(2, 0, 0, 0), selected.BorderThickness);
-        Assert.True(children[0].Padding.Left > parents[1].Padding.Left + 40);
+        // Child text starts 30 px right of its parent's text, as it did before the rail restyle.
+        double parentText = host.Bounds(Assert.Single(parents[1].GetVisualDescendants().OfType<TextBlock>())).X;
+        Assert.Equal(parentText + 30, host.Bounds(ChildText(children[0])).X, 0.5);
         Assert.True(parents[1].Focus());
         Size resting = children[0].Bounds.Size;
         Point text = host.Bounds(ChildText(children[0])).Position;
@@ -50,6 +53,7 @@ public sealed partial class ScriptSettingsTests
         Assert.Same(children[0], host.Window.FocusManager.GetFocusedElement());
         // A left bar alone looks like the selection, so keyboard focus needs the whole ring without moving text.
         Assert.Equal(new Thickness(2), selected.BorderThickness);
+        Assert.NotEqual((byte)0, Assert.IsAssignableFrom<ISolidColorBrush>(selected.BorderBrush).Color.A);
         Assert.Equal(resting, children[0].Bounds.Size);
         Assert.Equal(text, host.Bounds(ChildText(children[0])).Position);
         Press(Key.Tab, PhysicalKey.Tab);

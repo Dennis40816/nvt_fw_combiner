@@ -190,7 +190,8 @@ public sealed partial class ScriptSettingsTests
         // The base has no shared child role, so it cannot show a flat selected row with only a left bar.
         Button selected = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(), item =>
             item.IsEffectivelyVisible && item.Classes.Contains("settingsChildItem") && item.Classes.Contains("selected"));
-        Assert.Equal(new Thickness(2, 0, 0, 0), selected.BorderThickness);
+        Assert.True(Assert.Single(selected.GetVisualDescendants().OfType<Border>(),
+            bar => bar.Name == "PART_SelectionBar").IsVisible);
     }
 
     private static void CaptureSettings(MergeOutputLayoutTestHost host, string name, bool dark)

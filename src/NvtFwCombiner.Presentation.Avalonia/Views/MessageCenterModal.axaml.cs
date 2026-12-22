@@ -19,6 +19,16 @@ public sealed partial class MessageCenterModal : UserControl
         LoadReportRequested?.Invoke(sender, e);
     }
 
+    // Every release counts, as on a button. Tapped is not raised for the second click of a quick pair.
+    private void DebugActivitySwitchText_OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Left && sender is Control text &&
+            new Rect(text.Bounds.Size).Contains(e.GetPosition(text)))
+        {
+            (DataContext as MessageCenterViewModel)?.ToggleDebugActivityCommand.Execute(null);
+        }
+    }
+
     /// <inheritdoc />
     protected override Size MeasureOverride(Size availableSize)
     {
