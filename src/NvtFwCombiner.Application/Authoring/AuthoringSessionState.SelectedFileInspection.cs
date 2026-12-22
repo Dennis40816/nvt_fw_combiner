@@ -107,13 +107,7 @@ public sealed partial class AuthoringSessionState
                     selectedPath);
             }
 
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision.Next(),
-                slots,
-                pendingDraft,
-                _current.DraftCapabilityFingerprint,
-                []);
+            ActiveSessionSnapshot snapshot = Advance(_current, slots, pendingDraft, _current.DraftCapabilityFingerprint);
             ReviewedDiscoveryTransition? discoveryTransition = _catalog?.Routes
                 .SingleOrDefault(route => StringComparer.Ordinal.Equals(
                     route.Identity.RouteId,
@@ -436,13 +430,7 @@ public sealed partial class AuthoringSessionState
                 inspection.FileStamp,
                 AuthoringSlotLifecycle.Verified,
                 acceptedBytes: inspection.AcceptedByteArray);
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision,
-                slots,
-                acceptedDraft,
-                _current.DraftCapabilityFingerprint,
-                []);
+            ActiveSessionSnapshot snapshot = Settle(_current, slots, acceptedDraft, []);
             Volatile.Write(ref _current, snapshot);
             return new AuthoringSessionTransitionResult(snapshot, null);
         }
@@ -482,12 +470,10 @@ public sealed partial class AuthoringSessionState
                     AuthoringDerivedResultKind.Inspection,
                     resultReference,
                     issue.Code));
-            ActiveSessionSnapshot snapshot = CopySnapshot(
+            ActiveSessionSnapshot snapshot = Settle(
                 _current,
-                _current.AuthoringRevision,
                 slots,
                 _current.DraftState,
-                _current.DraftCapabilityFingerprint,
                 [new AuthoringDerivedPublication(
                     AuthoringDerivedResultKind.Inspection,
                     resultReference,

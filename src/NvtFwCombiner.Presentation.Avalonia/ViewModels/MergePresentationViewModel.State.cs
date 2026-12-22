@@ -12,7 +12,6 @@ internal sealed partial class MergePresentationViewModel
     private const string NormalMergeMode = ExperienceIds.StandardMerge;
     private const string AbCodeMergeMode = ExperienceIds.AbMerge;
     private const string GeneralMergeMode = ExperienceIds.GeneralMerge;
-    private readonly Dictionary<string, string> _abMergeAddressSpaceBySlotId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, CompiledAuthoringInputBinding> _abMergeBindingsByAddressSpace = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FirmwareSlotViewModel> _abMergeSlotsByAddressSpace = new(StringComparer.Ordinal);
     private readonly AuthoringSessionState _standardMergeSession = new(ExperienceIds.StandardMerge);
@@ -252,7 +251,8 @@ internal sealed partial class MergePresentationViewModel
 
     public IAsyncRelayCommand BuildMergeCommand { get; }
 
-    internal IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId => _abMergeAddressSpaceBySlotId;
+    internal IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId => _abMergeBindingsByAddressSpace.Values
+        .ToDictionary(static input => input.SlotId, static input => input.AddressSpaceId, StringComparer.Ordinal);
 
     internal IEnumerable<FirmwareSlotViewModel> AbMergeSlots => _abMergeSlotsByAddressSpace
         .Where(pair => _abMergeBindingsByAddressSpace.ContainsKey(pair.Key))
