@@ -38,8 +38,6 @@ internal sealed class StartupTraceSession(StartupTrace trace)
         }
         Mark(admission.Source switch
         {
-            BuiltInProfileAdmissionSource.Prebuilt => "startup-warmup.catalog-admission.prebuilt",
-            BuiltInProfileAdmissionSource.Json => "startup-warmup.catalog-admission.json",
             BuiltInProfileAdmissionSource.EmbeddedIc => "startup-warmup.catalog-admission.embedded-ic",
             _ => throw new ArgumentOutOfRangeException(nameof(admission)),
         });
