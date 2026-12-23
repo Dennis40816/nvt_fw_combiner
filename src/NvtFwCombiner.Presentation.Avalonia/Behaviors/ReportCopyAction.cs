@@ -46,10 +46,18 @@ public sealed class ReportCopyAction : AvaloniaObject
         }
     }
 
-    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "An optional OS clipboard operation must not escape the async UI event; failure is reported through the existing shell toast.")]
-    private static async void CopyButton_OnClick(object? sender, RoutedEventArgs e)
+    private static void CopyButton_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button button || GetText(button) is not { } text || string.IsNullOrWhiteSpace(text))
+        if (sender is Button button)
+        {
+            UiEvents.Run(button, () => CopyAsync(button));
+        }
+    }
+
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "An optional OS clipboard operation must not escape the async UI event; failure is reported through the existing shell toast.")]
+    private static async Task CopyAsync(Button button)
+    {
+        if (GetText(button) is not { } text || string.IsNullOrWhiteSpace(text))
         {
             return;
         }

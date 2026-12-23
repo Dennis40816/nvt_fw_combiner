@@ -9,7 +9,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class FirmwareInspectionSlotTests
 {
-    /// <summary>DP and TP slots show the footer they carry, and the Build still equals the complete Golden without a footer.</summary>
+    /// <summary>DP and TP slots show the footer they carry, and the Build with the footer switched off equals the complete Golden.</summary>
     [Fact]
     public async Task MergeSlotsShowInputFootersAndBuildThePayload()
     {
@@ -36,6 +36,8 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.True(viewModel.Merge.CanBuildMerge);
         string outputPath = workspace.PathFor("merge.bin");
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
+        Assert.True(viewModel.OutputDelivery.VendorOptions.ShowsBaseFooter);
+        viewModel.OutputDelivery.VendorOptions.RecalculateFooter = false;
         await viewModel.ConfirmLooseBuildAsync(outputPath);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         GoldenAssert.AssertEqualsGolden(golden.ReadExpectedOutput(goldenCase), File.ReadAllBytes(outputPath));
@@ -85,6 +87,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal("The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.",
             issue.Message?.ValueSentence);
         Assert.Equal("Select a BIN with a correct INX Footer, or one without an INX Footer.", issue.Message?.Action);
+        Assert.StartsWith("dp.bin", issue.Message?.LocationText, StringComparison.Ordinal);
         // No shipped profile can reach this refusal, so only its wording is checked.
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {

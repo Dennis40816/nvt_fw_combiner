@@ -83,7 +83,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    build: false),
+                    new RunDestination.Preview()),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
 
@@ -105,8 +105,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    build: true,
-                    outputPath: outputPath),
+                    new RunDestination.Loose(OutputTarget.FromPath(outputPath))),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
 

@@ -35,12 +35,13 @@ public sealed partial class AbMergeCliCommandTests
         AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
         CompositionOutputBundleProposal proposal = host.CompositionOutputNaming.ResolveAcceptedBundleProposal(request.AcceptedSession);
         Assert.Equal(!dummy, proposal.DefaultBundleEnabled);
-        Assert.Equal(expectedBundle, request.OutputBundle is not null);
-        Assert.Equal(expectedBundle ? proposal.FolderName : null, request.OutputBundle?.FolderName);
+        CompositionOutputBundleIntent? bundle = (request.Destination as RunDestination.Bundle)?.Intent;
+        Assert.Equal(expectedBundle, bundle is not null);
+        Assert.Equal(expectedBundle ? proposal.FolderName : null, bundle?.FolderName);
         string date = Assert.Single(proposal.OutputPreparation.OutputName.OutputNaming!.Tokens, static token => token.TokenId == "date").Value;
         Assert.Equal(dummy ? null : $"NT51929_TPFW_A_T8001_B_T8102_{date}.bin", proposal.TpFirmwareFileName);
         Assert.Equal(expectedBundle ? proposal.TpFirmwareFileName : null,
-            request.OutputBundle?.Admission.OutputPreparation.TpFirmwareFileName);
+            bundle?.Admission.OutputPreparation.TpFirmwareFileName);
         Assert.Empty(Directory.EnumerateDirectories(workspace.Root));
     }
 
@@ -65,7 +66,7 @@ public sealed partial class AbMergeCliCommandTests
 
         Assert.Equal(1, result.ExitCode);
         Assert.Equal($"error: test.capture: Captured before writing.{Environment.NewLine}", result.Error);
-        CompositionOutputBundleIntent bundle = Assert.IsType<CompositionOutputBundleIntent>(Assert.Single(execution.Requests).OutputBundle);
+        CompositionOutputBundleIntent bundle = Assert.IsType<RunDestination.Bundle>(Assert.Single(execution.Requests).Destination).Intent;
         CompositionOutputPreparation prepared = bundle.Admission.OutputPreparation;
         CompositionAdditionalDeliveryPlan offer = Assert.Single(prepared.AdditionalDeliveries);
         string date = Assert.Single(prepared.OutputName.OutputNaming!.Tokens, static token => token.TokenId == "date").Value;
@@ -120,12 +121,9 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(1, run.ExitCode);
         AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
         CompositionOutputPreparation prepared = host.CompositionOutputNaming.ResolveAcceptedOutput(request.AcceptedSession);
-        Assert.Null(request.OutputBundle);
-        Assert.Null(request.AutomaticOutputDirectory);
-        Assert.True(request.OutputPathUsesAutomaticName);
-        Assert.True(request.AdditionalDeliveryOutputPathUsesAutomaticName);
-        Assert.Equal(Path.GetFullPath(prepared.OutputName.FileName), request.OutputPath);
-        Assert.Equal(Path.GetFullPath(Assert.Single(prepared.AdditionalDeliveries).SuggestedFileName), request.AdditionalDeliveryOutputPath);
+        _ = Assert.Single(prepared.AdditionalDeliveries);
+        OutputTarget.Automatic beside = new(Path.GetFullPath("."));
+        Assert.Equal(new RunDestination.Loose(beside, beside), request.Destination);
     }
 
     /// <summary>A failed loose A FlashCode write fails the command but keeps the committed primary output.</summary>
@@ -277,7 +275,7 @@ public sealed partial class AbMergeCliCommandTests
         AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
         Assert.Equal(enabled ? new VendorFooterIntent("inx", "inx-footer", "checksum32") : null, request.FooterIntent);
         CompositionRunResult expected = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(request.AcceptedSession, false, actionReadiness: request.ActionReadiness)
+            new AcceptedCompositionExecutionRequest(request.AcceptedSession, new RunDestination.Preview(), actionReadiness: request.ActionReadiness)
             {
                 FooterIntent = request.FooterIntent,
             }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);

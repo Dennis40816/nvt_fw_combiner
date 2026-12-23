@@ -61,13 +61,7 @@ internal sealed partial class ReplacePresentationViewModel
                 ? PrepareCtrlRamBuildSettingsAsync
                 : null,
             Cancel: IsCtrlRamReplaceModeSelected ? CloseCtrlRamFirmwareVersionModal : null,
-            decision => RunReplaceAsync(
-                build: true,
-                decision.OutputPath,
-                edit,
-                decision.OutputPathUsesAutomaticName,
-                decision.BundleIntent,
-                preparedSession)),
+            destination => RunReplaceAsync(destination, edit, preparedSession)),
             preserveDeliveryState: preparedSession is not null, preparedSuccessor: preparedSession is not null);
     }
 
@@ -167,8 +161,7 @@ internal sealed partial class ReplacePresentationViewModel
 
     private Task PreviewReplaceAsync()
     {
-        return RunReplaceAsync(
-            build: false, outputPath: null, ctrlRamFirmwareVersionEdit: null, outputPathUsesAutomaticName: false);
+        return RunReplaceAsync(new RunDestination.Preview(), ctrlRamFirmwareVersionEdit: null);
     }
 
     private bool CanRunReplace()
@@ -193,13 +186,11 @@ internal sealed partial class ReplacePresentationViewModel
     }
 
     private async Task RunReplaceAsync(
-        bool build,
-        string? outputPath,
+        RunDestination destination,
         CtrlRamAuthoringDraftState? ctrlRamFirmwareVersionEdit,
-        bool outputPathUsesAutomaticName,
-        CompositionOutputBundleIntent? outputBundle = null,
         ActiveSessionSnapshot? exactPreparedSession = null)
     {
+        bool build = destination.IsBuild;
         CloseSelectionForRun();
         string icId = SelectedIc;
         string number = SelectedNumber;
@@ -273,11 +264,8 @@ internal sealed partial class ReplacePresentationViewModel
                 CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             compiledSession,
-                            build,
-                             outputPath: outputPath,
-                             outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                             actionReadiness: actionReadiness,
-                             outputBundle: outputBundle)
+                            destination,
+                            actionReadiness: actionReadiness)
                         {
                             FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
                             DisableFooter = build && _stateBindings.OutputDelivery.VendorOptions.DisableFooter,

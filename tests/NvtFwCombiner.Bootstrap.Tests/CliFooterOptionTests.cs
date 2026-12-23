@@ -56,7 +56,7 @@ public sealed class CliFooterOptionTests
         AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
         Assert.Equal(enabled ? new VendorFooterIntent("inx", "inx-footer", "checksum32") : null, request.FooterIntent);
         CompositionRunResult expected = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(request.AcceptedSession, false, actionReadiness: request.ActionReadiness)
+            new AcceptedCompositionExecutionRequest(request.AcceptedSession, new RunDestination.Preview(), actionReadiness: request.ActionReadiness)
             {
                 FooterIntent = request.FooterIntent,
             }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);

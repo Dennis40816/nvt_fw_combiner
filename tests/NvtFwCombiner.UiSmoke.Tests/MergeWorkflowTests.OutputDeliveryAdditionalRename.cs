@@ -297,7 +297,8 @@ public sealed partial class MergeWorkflowTests
         model.OutputDelivery.SetBundleEnabled(false);
         model.OutputDelivery.SetAdditionalDeliveryEnabled(true);
         // The primary write creates this directory, so it cannot also be the A FlashCode file.
-        await model.OutputDelivery.ConfirmLooseAsync(primary, workspace.PathFor("output"), false, false);
+        await model.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(
+            OutputTarget.FromPath(primary), OutputTarget.FromPath(workspace.PathFor("output"))));
 
         Assert.True(File.Exists(primary), model.RunSession.LastRunResult.Detail);
         Assert.Equal(primary, model.BuildResult.LatestCommittedOutputPath);

@@ -161,7 +161,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
         CompositionRunResult result = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
-            fixture.Session, build: false), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            fixture.Session, new RunDestination.Preview()), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
         Assert.Empty(inspector.Paths);

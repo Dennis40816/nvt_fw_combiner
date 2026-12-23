@@ -3,9 +3,9 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Profiles.Composition;
 
@@ -51,14 +51,14 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             return Failed(CompositionPlanningIssueCodes.InputMissing, "AB Reference BIN is required.");
         }
         expected.Add(CompositionAddressSpaceIds.ReferenceBase, ProtectedPathGuard.CombineFullPath(".", path));
-        (VendorFooterReadResult payload, VendorFooterIntent? intent) = ReadBaseFooter(icId, bytes);
-        if (payload.Issue is { } footerIssue)
+        CapturedBase capturedBase = CapturedBase.From(bytes, ReadBaseFooter(icId, bytes));
+        if (capturedBase.Issue is { } footerIssue)
         {
             return new(null, expected, [footerIssue]);
         }
-        if (intent is not null && payload.PayloadRange is { } payloadRange)
+        if (capturedBase.Footer is not null)
         {
-            bytes = bytes.AsSpan(0, checked((int)payloadRange.Length)).ToArray();
+            bytes = capturedBase.Payload.ToArray();
         }
         try
         {

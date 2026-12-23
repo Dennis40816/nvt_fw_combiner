@@ -35,7 +35,7 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
             () => CanChangeAbDummyDp && IsAbDummyDpPromptOpen);
         CancelAbDummyDpCommand = new RelayCommand(CancelAbDummyDp);
         AddGeneralMergeMappingCommand = new RelayCommand(AddGeneralMergeMapping);
-        PreviewMergeCommand = new AsyncRelayCommand(() => RunMergeAsync(build: false, outputPath: null), CanRunMerge);
+        PreviewMergeCommand = new AsyncRelayCommand(() => RunMergeAsync(new RunDestination.Preview()), CanRunMerge);
         BuildMergeCommand = new AsyncRelayCommand(RequestBuildOutputDeliveryAsync, CanRunMerge);
     }
 

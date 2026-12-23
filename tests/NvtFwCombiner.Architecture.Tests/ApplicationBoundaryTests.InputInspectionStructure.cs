@@ -144,18 +144,16 @@ public sealed partial class ApplicationBoundaryTests
             "CompiledInputArtifactInspectionService",
             presentation,
             StringComparison.Ordinal);
-        Assert.Contains(
-            "CompiledInputArtifactObservationService.DecodeDpRegion(",
-            abOutputNaming,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "CompiledInputArtifactObservationService.DecodeTp(",
-            abOutputNaming,
-            StringComparison.Ordinal);
-        Assert.DoesNotContain(
-            "FirmwareConfigMetadataReader.TryReadBackup",
-            abOutputNaming,
-            StringComparison.Ordinal);
+        // R13-22: AB naming reads the versions the input inspection observed; it decodes and reads no input byte.
+        Assert.Contains(".ObservedVersions", abOutputNaming, StringComparison.Ordinal);
+        foreach (string byteRead in (string[])
+            [
+                "CompiledInputArtifactObservationService", "DecodeDpRegion", "DecodeTp", "FirmwareConfigMetadataReader",
+                "TryReadBackup", "BinaryPrimitives", ".Span", ".AsSpan(", ".AsMemory(", "input[",
+            ])
+        {
+            Assert.DoesNotContain(byteRead, abOutputNaming, StringComparison.Ordinal);
+        }
         Assert.DoesNotContain("ImageMap.Regions", abOutputNaming, StringComparison.Ordinal);
     }
 

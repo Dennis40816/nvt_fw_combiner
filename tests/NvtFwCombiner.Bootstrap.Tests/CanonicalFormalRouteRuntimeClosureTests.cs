@@ -129,7 +129,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         CompositionRunResult preview = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                build: false,
+                new RunDestination.Preview(),
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
@@ -138,8 +138,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         CompositionRunResult build = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                build: true,
-                outputPath: outputPath,
+                new RunDestination.Loose(OutputTarget.FromPath(outputPath)),
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);

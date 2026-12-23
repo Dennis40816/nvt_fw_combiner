@@ -26,13 +26,12 @@ public sealed partial class IcRuleRouteComparisonTests
         ActiveSessionSnapshot actualSession = Assert.IsType<ActiveSessionSnapshot>(actual.AcceptedSession);
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(actual.Readiness);
         CompositionRunResult preview = await current.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(actualSession, false, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(actualSession, new RunDestination.Preview(), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         string directory = workspace.PathFor("ic");
         _ = Directory.CreateDirectory(directory);
         CompositionRunResult build = await current.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(actualSession, true,
-                automaticOutputDirectory: directory, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(actualSession, new RunDestination.Loose(new OutputTarget.Automatic(directory)), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         ResolvedCapability publication = Assert.IsType<ResolvedCapability>(actualSession.ExactCapability);
         IcStoredGeneralMergeDeliveryExpectations.AssertRun(stored["preview"]!.AsObject(), preview, publication);

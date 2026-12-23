@@ -367,8 +367,9 @@ public sealed partial class MergeWorkflowTests
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         viewModel.OutputDelivery.SetBundleEnabled(false);
         viewModel.OutputDelivery.SetAdditionalDeliveryEnabled(true);
-        await viewModel.OutputDelivery.ConfirmLooseAsync(
-            automaticOutputPath, automaticAFlashCodeOutputPath, true, true);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(
+            OutputTarget.FromPath(automaticOutputPath, usesAutomaticName: true),
+            OutputTarget.FromPath(automaticAFlashCodeOutputPath, usesAutomaticName: true)));
         Assert.False(viewModel.OutputDelivery.IsOpen, viewModel.OutputDelivery.ValidationMessage);
 
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
