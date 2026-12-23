@@ -73,7 +73,10 @@ public static class AcceptedSessionOutputNameResolver
                     inputBytes.Add(addressSpaceId, bytes);
                 }
                 summaries.Add(new InputArtifactSummary(addressSpaceId, status.SlotId, bytes.LongLength, stamp.Sha256,
-                    executionSnapshot: status.Inspection?.ExecutionSnapshot));
+                    executionSnapshot: status.Inspection?.ExecutionSnapshot)
+                {
+                    ObservedVersions = status.Observation.Versions,
+                });
             }
         }
 
