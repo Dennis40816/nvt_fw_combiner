@@ -11,7 +11,7 @@ public sealed partial class ApplicationBoundaryTests
         string applicationExecution = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
-        Assert.Equal(1, CountOccurrences(ports, "ValueTask<CompositionRunResult>"));
+        Assert.Equal(1, CountOccurrences(ports, "ValueTask<CompositionRunOutcome>"));
         Assert.Contains(
             "ExecuteAsync(\n        AcceptedCompositionExecutionRequest request,",
             ports.ReplaceLineEndings("\n"),
@@ -22,7 +22,7 @@ public sealed partial class ApplicationBoundaryTests
             1,
             CountOccurrences(
                 applicationExecution,
-                "public ValueTask<CompositionRunResult>"));
+                "public ValueTask<CompositionRunOutcome>"));
         Assert.DoesNotContain(
             "RunStandardMergeAcceptedSessionWithProgressAsync",
             applicationExecution,

@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Domain;
 
 namespace NvtFwCombiner.Application.Ports;
@@ -5,8 +6,8 @@ namespace NvtFwCombiner.Application.Ports;
 /// <summary>Commits successful build output bytes through an infrastructure adapter.</summary>
 public interface ICompositionOutputWriter
 {
-    /// <summary>Writes output bytes atomically and returns typed delivery evidence.</summary>
-    ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    /// <summary>Writes output bytes atomically and returns typed delivery evidence or the refusal that kept them unpublished.</summary>
+    ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         CancellationToken cancellationToken);
@@ -16,7 +17,7 @@ public interface ICompositionOutputWriter
 public interface ICompositionOutputBundleWriter : ICompositionOutputWriter
 {
     /// <summary>Stages exact artifacts; loose delivery compensates failed publication and reports leftover paths without claiming atomicity.</summary>
-    ValueTask<CompositionOutputCommitReceipt> CommitBundleAsync(
+    ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitBundleAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         IReadOnlyList<CompositionOutputBundleCommitArtifact> additionalArtifacts,

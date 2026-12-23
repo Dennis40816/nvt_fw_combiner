@@ -4,7 +4,7 @@ namespace NvtFwCombiner.Infrastructure.Files;
 
 internal sealed partial class ProtectedCompositionDestinationProvider
 {
-    private static void EnsurePrimaryDoesNotAlias(
+    private static CompositionRefusal? EnsurePrimaryDoesNotAlias(
         string outputPath,
         IReadOnlyList<ProtectedPathGuard.ProtectedPath> protectedPaths,
         string parameterName)
@@ -16,10 +16,11 @@ internal sealed partial class ProtectedCompositionDestinationProvider
                 "Output path",
                 protectedPaths,
                 parameterName);
+            return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(
+            return AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(
                 "output.destination-refused",
                 "The primary output destination failed protection checks",
                 exception);

@@ -55,9 +55,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
             "NT51929", tpPaths, TestContext.Current.CancellationToken, dpMode: AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output/dummy.bin")))),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Null(result.Report.BundleDelivery);
@@ -92,9 +92,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompositionRunResult dummy = await PreviewDummyIntermediateAsync("NT51929", paths);
         string primary = workspace.PathFor("output/" + ExpectedTpFirmwareName("NT51929", dummy));
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
-                TestContext.Current.CancellationToken, outputPath: primary).AsTask());
+        CompositionRefusal refusal = await RefuseBuildAsync(paths, primary);
 
         Assert.Equal("ab-merge.intermediate.path-collision", Assert.Single(refusal.Issues).Code);
         Assert.False(File.Exists(primary));
@@ -111,9 +109,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         string primary = workspace.PathFor("output/normal.bin");
         string report = workspace.PathFor("output/" + ExpectedTpFirmwareName("NT51929", dummy));
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
-                TestContext.Current.CancellationToken, outputPath: primary, reportPath: report).AsTask());
+        CompositionRefusal refusal = await RefuseBuildAsync(paths, primary, report);
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
         Assert.False(File.Exists(primary));
@@ -159,9 +155,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         paths[CompositionAddressSpaceIds.TpAInput] = workspace.Write("output/" + ExpectedTpFirmwareName("NT51929", dummy), tp);
         string primary = workspace.PathFor("output/normal.bin");
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", paths, true,
-                TestContext.Current.CancellationToken, outputPath: primary).AsTask());
+        CompositionRefusal refusal = await RefuseBuildAsync(paths, primary);
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
         Assert.Equal(tp, (await new FileArtifactReader([workspace.Root]).ReadAsync(
@@ -179,10 +173,10 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
             "NT51929", paths, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
-        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+        CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!).Proposal!;
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Bundle(proposal.CreateIntent(workspace.Root, "bundle"))),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         CompositionOutputBundleDeliverySummary manifest = Assert.IsType<CompositionOutputBundleDeliverySummary>(result.Report.BundleDelivery);
@@ -202,17 +196,31 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(BootstrapTestHost.Services,
             "NT51929", paths, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!);
+        CompositionOutputBundleProposal proposal = BootstrapTestHost.Services.CompositionOutputNaming.ResolveAcceptedBundleProposal(prepared.Snapshot!).Proposal!;
         string report = workspace.PathFor("bundle/" + ExpectedTpFirmwareName("NT51929", dummy));
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Bundle(proposal.CreateIntent(workspace.Root, "bundle")), reportPath: report),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
         Assert.False(Directory.Exists(workspace.PathFor("bundle")));
         Assert.False(File.Exists(report));
+    }
+
+    private static async Task<CompositionRefusal> RefuseBuildAsync(
+        Dictionary<string, string> paths, string outputPath, string? reportPath = null)
+    {
+        CompositionHostServices host = BootstrapTestHost.Services;
+        CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(
+            host, "NT51929", paths, TestContext.Current.CancellationToken);
+        Assert.True(prepared.Succeeded);
+        Application.Capabilities.CapabilityActionReadinessSnapshot? readiness =
+            await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        return Assert.IsType<CompositionRefusal>(await host.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
+                new RunDestination.Loose(OutputTarget.FromPath(outputPath)), reportPath: reportPath, actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
     }
 
     private static string ExpectedTpFirmwareName(string icId, CompositionRunResult dummy)
@@ -232,9 +240,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.True(prepared.Succeeded);
         Application.Capabilities.CapabilityActionReadinessSnapshot? readiness =
             await services.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
-        CompositionRunResult result = await services.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Preview(), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         return result;
     }

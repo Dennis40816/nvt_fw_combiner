@@ -58,9 +58,9 @@ public sealed class CtrlRamVendorFooterBaseGoldenTests
             RuntimeDependencyReadinessRequest.FromResolvedCapability(capability, accepted.AuthoringRevision),
             runtime.ReadinessProvider, runtime.Generation, host.ExternalEnvironment.IsCurrent, cancellationToken);
 
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), cancellationToken);
+            new CompositionRunProgressFeed(), cancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         // Only the captured run time comes from the report, never the generated payload or footer.

@@ -305,7 +305,7 @@ public sealed partial class OutputConfirmationTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", workspace.PathFor("a.bin"), CreateLegacyTp()), new("tp-b-input", workspace.PathFor("b.bin"), CreateLegacyTp())], AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        return await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        return (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
     }
 
     private static byte[] CreateLegacyTp()
@@ -320,7 +320,7 @@ public sealed partial class OutputConfirmationTests
     private sealed class DelayedConfirmationNaming(ICompositionOutputNaming inner) : ICompositionOutputNaming
     {
         /// <summary>Forwards snapshot-aware preparation without changing the existing test gate.</summary>
-        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+        public ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
             ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
             CompositionIssueSnapshot issues, CancellationToken cancellationToken)
         {
@@ -346,7 +346,7 @@ public sealed partial class OutputConfirmationTests
             Entered.SetResult();
             return await Completed.Task.WaitAsync(cancellationToken);
         }
-        public ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken, CtrlRamFirmwareVersionDraftState? edit = null)
+        public ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken, CtrlRamFirmwareVersionDraftState? edit = null)
         {
             return inner.PrepareBundleProposalAsync(session, cancellationToken, edit);
         }
@@ -354,7 +354,7 @@ public sealed partial class OutputConfirmationTests
         {
             return inner.ResolveAcceptedOutput(session, edit);
         }
-        public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(ActiveSessionSnapshot session, CtrlRamFirmwareVersionDraftState? edit = null)
+        public (CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal) ResolveAcceptedBundleProposal(ActiveSessionSnapshot session, CtrlRamFirmwareVersionDraftState? edit = null)
         {
             return inner.ResolveAcceptedBundleProposal(session, edit);
         }
@@ -403,7 +403,7 @@ public sealed partial class OutputConfirmationTests
         string ic = additional ? "NT51932" : icId;
         (CompositionHostServices host, CompiledAuthoringSessionPreparation prepared) = await PrepareConfirmationSessionAsync(
             workspace, ic, additional, countA, countB, oversizedTp, rawA, rawB, customAlias);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         ShellTextResources text = ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming, () => text);
         vm.Open(new OutputDeliveryRequest(proposal, false,

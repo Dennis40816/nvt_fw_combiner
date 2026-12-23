@@ -59,11 +59,19 @@ internal sealed partial class IcBuiltInFirmwareSource
                 referenceLength > selectedRule.Layout.Size.Length && selectedRule.Layout.SourceEnvelope is { } envelope
                     ? new V2RuntimeReferenceReplaceSourceEnvelope(selectedRule.Layout.Size.Length.Value,
                         envelope.Binding.ExpectedOuterLengths, envelope.Binding.UnexpectedLengthIssueCode) : null,
-                metadata.Require(), (topology, reference, request) => Compilation.CompileRuntimeReferenceReplace(
-                    selectedIdentity, selectedDeclaration, [reference], request, topology)));
+                metadata.Require(), (topology, reference, request) => IcDocument.Bind(() => Compilation.CompileRuntimeReferenceReplace(
+                    selectedIdentity, selectedDeclaration, [reference], request, topology),
+                    IcBuiltInFirmwareRouteCompilation.DynamicFailure<CompiledComposition>)));
     }
 
     internal BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>> ReadCtrlRamCandidates(
+        LegacyCombinerPostbuildCommandPlan plan)
+    {
+        return IcDocument.Bind(() => MatchCtrlRamCandidates(plan), IcBuiltInFirmwareRouteCompilation.DynamicFailure<List<(CapabilityRouteIdentity Identity,
+            IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>>);
+    }
+
+    private BuiltInFirmwareSourceResult<List<(CapabilityRouteIdentity Identity, IcCatalogSelectionDeclaration Declaration, IcRuleSelection Selection)>> MatchCtrlRamCandidates(
         LegacyCombinerPostbuildCommandPlan plan)
     {
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)

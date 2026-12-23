@@ -335,12 +335,12 @@ public interface IFirmwareInspection
 public interface ICompositionOutputNaming
 {
     /// <summary>Captures current accepted output and format facts without reopening input files.</summary>
-    ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+    ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CancellationToken cancellationToken,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
     /// <summary>Prepares confirmation using the exact published output and authoring issues without reevaluating their owners.</summary>
-    ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+    ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
         CompositionIssueSnapshot issues, CancellationToken cancellationToken);
 
@@ -358,7 +358,7 @@ public interface ICompositionOutputNaming
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
     /// <summary>Resolves one editable bundle default from the same accepted output-name facts and UTC instant.</summary>
-    CompositionOutputBundleProposal ResolveAcceptedBundleProposal(
+    (CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal) ResolveAcceptedBundleProposal(
         ActiveSessionSnapshot acceptedSession,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null);
 
@@ -380,7 +380,7 @@ public interface ICompositionOutputNaming
 public interface ICompositionExecution
 {
     /// <summary>Executes any accepted workflow through the single shared Application operation.</summary>
-    ValueTask<CompositionRunResult> ExecuteAsync(
+    ValueTask<CompositionRunOutcome> ExecuteAsync(
         AcceptedCompositionExecutionRequest request,
         CompositionRunProgressFeed progress,
         CancellationToken cancellationToken);

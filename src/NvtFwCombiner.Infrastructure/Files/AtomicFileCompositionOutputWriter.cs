@@ -22,7 +22,7 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
     }
 
     /// <inheritdoc />
-    public async ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         CancellationToken cancellationToken)
@@ -35,7 +35,7 @@ public sealed partial class AtomicFileCompositionOutputWriter : ICompositionOutp
 
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(tempPath, destinationPath, _overwrite);
-            return CompositionOutputCommitReceipt.CreateLoose(destinationPath, fileName, outputBytes.Span);
+            return (CompositionOutputCommitReceipt.CreateLoose(destinationPath, fileName, outputBytes.Span), null);
         }
         catch
         {

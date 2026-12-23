@@ -534,10 +534,10 @@ public sealed class TpSvnInputInspectionTests
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             prepared.Snapshot, TestContext.Current.CancellationToken);
         string output = workspace.PathFor("output.bin");
-        CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult run = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot,
                 new RunDestination.Loose(OutputTarget.FromPath(output)), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
         Assert.Equal("desay", run.Report.AbMergeFormat!.FormatId);
 
