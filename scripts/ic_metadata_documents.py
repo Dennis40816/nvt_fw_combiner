@@ -1,8 +1,8 @@
 """The metadata family documents the current IC loader reads, written from a family's facts.
 
 scripts/ic_targets.py calls document_text with its Family. This module imports nothing from it
-and reads public members only. Delete this module, and the compat "metadata-documents" block,
-when the loader no longer needs the documents.
+and reads public members only. It goes when the loader no longer needs the documents. The compat
+"metadata-documents" block also feeds other output of ic_targets.py, so remove both together.
 """
 
 from __future__ import annotations

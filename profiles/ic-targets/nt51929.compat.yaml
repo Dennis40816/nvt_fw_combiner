@@ -181,9 +181,9 @@ evidence:                               # the run or decision behind each claim
   full-image-view: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
   full-image-view-metadata: [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10]
 
-# Only the current loader reads this block: scripts/ic_targets.py writes the metadata documents from the
-# memory map, the fields, the definitions and these values. Delete the whole block when the loader
-# no longer needs the documents.
+# For the current loader only. scripts/ic_targets.py writes the metadata documents from these values, and
+# takes the family id and version of read views and routes from them. Delete the block together with
+# that code when the loader no longer needs the documents.
 metadata-documents:                    # by source folder, in the order of the IC file
   nt51919-nt51929-nt51932-shared-facts:
     version: 1.4.0
@@ -192,7 +192,7 @@ metadata-documents:                    # by source folder, in the order of the I
     declares: [dpcmi, tp-svn]          # written in full here; other documents refer to them
     region-sets:                       # id: evidence
       nt51929-nt51932-standard-merge-flash: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden]
-    metadata-sets:                     # [id, field, evidence, input when the reads name none]
+    metadata-sets:                     # [id, field, evidence, input if not the one the reads name]
       - [nt51929-initial-code-metadata, dpcmi, [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10], dp-replacement]
       - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, owner-decision-2026-09-25-tp-svn-flags, ic-flashmap-mmap-autobuild-svn]]
     perfect-map:                       # one map for every IC; dp-replace: no route publishes it
