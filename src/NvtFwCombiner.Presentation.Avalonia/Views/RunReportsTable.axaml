@@ -23,7 +23,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource NfcSuccessAccentBrush}" />
     </Style>
     <Style Selector="Border.reportResult.success views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
-    <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
+    <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
     <Style Selector="Border.reportResult.error views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   </UserControl.Styles>
   <Border x:Name="RunReportsTableSurface" MaxWidth="1152" HorizontalAlignment="Stretch" VerticalAlignment="Top"

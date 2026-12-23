@@ -369,10 +369,12 @@ internal static class CliCompositionRunSupport
                     $"committed bundle {artifact.Role} artifact '{artifact.DeliveredFileName}'")));
         }
 
-        committedFiles.AddRange(result.DeliveryArtifacts.Select(static artifact =>
-            new ProtectedPathGuard.ProtectedPath(
-                artifact.OutputPath,
-                $"committed {artifact.DeliveryKind} delivery '{artifact.OutputFileName}'")));
+        // A bundle's other files are already listed from its manifest above.
+        committedFiles.AddRange(result.DeliveryArtifacts
+            .Where(static file => file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole)
+            .Select(static file => new ProtectedPathGuard.ProtectedPath(
+                file.OutputPath,
+                $"committed {file.BindingId} delivery '{file.OutputFileName}'")));
         return committedFiles;
     }
 
