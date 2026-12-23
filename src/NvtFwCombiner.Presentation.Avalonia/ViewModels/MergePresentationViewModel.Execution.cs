@@ -163,7 +163,7 @@ internal sealed partial class MergePresentationViewModel
                         "Standard Merge requires one accepted authoring session."),
                     destination)
                 {
-                    FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+                    FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.EffectiveFooter : null,
                 },
                 progress,
                 cancellationToken),
@@ -265,7 +265,7 @@ internal sealed partial class MergePresentationViewModel
             destination,
             actionReadiness: readiness)
         {
-            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.FooterIntent : null,
+            FooterIntent = build ? _stateBindings.OutputDelivery.VendorOptions.EffectiveFooter : null,
         };
         await RunCompositionAsync(
             context,

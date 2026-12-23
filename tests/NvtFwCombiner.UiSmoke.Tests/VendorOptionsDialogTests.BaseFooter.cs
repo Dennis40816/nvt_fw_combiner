@@ -53,12 +53,12 @@ public sealed partial class VendorOptionsDialogTests
         }
     }
 
-    /// <summary>Merge dialogs retain None and no method row when no Base footer is accepted.</summary>
+    /// <summary>Merge dialogs retain None and no method row when no input carries a footer.</summary>
     [AvaloniaTheory]
     [InlineData(ExperienceIds.StandardMerge)]
     [InlineData(ExperienceIds.AbMerge)]
     [InlineData(ExperienceIds.GeneralMerge)]
-    public async Task MergeDoesNotPreselectABaseVendor(string mode)
+    public async Task MergeWithoutAnInputFooterPreselectsNoVendor(string mode)
     {
         using TempWorkspace workspace = TempWorkspace.CreateShort();
         await using MergeOutputLayoutTestHost host = await MergeOutputLayoutTestHost.CreateAsync(workspace);
@@ -239,11 +239,12 @@ public sealed partial class VendorOptionsDialogTests
         Assert.Equal(1, output[^9]);
     }
 
-    private static string CreateFooterBase(TempWorkspace workspace, string plainBase)
+    private static string CreateFooterBase(TempWorkspace workspace, string plainBase,
+        byte methodCode = 0, string algorithm = "checksum32")
     {
         byte[] payload = File.ReadAllBytes(plainBase);
         CompositionExecutionResult footer = CompositionEngine.FinishVendorFooter(
-            CompositionExecutionResult.Succeeded(payload, []), new VendorFooterDefinition(0, "checksum32", "INX"),
+            CompositionExecutionResult.Succeeded(payload, []), new VendorFooterDefinition(methodCode, algorithm, "INX"),
             CompositionAddressSpaceIds.OutputImage, new DateTimeOffset(2026, 12, 18, 10, 20, 30, TimeSpan.Zero),
             TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, footer.Status);
