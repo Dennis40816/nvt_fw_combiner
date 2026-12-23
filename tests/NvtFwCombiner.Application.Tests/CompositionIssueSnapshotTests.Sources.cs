@@ -185,7 +185,7 @@ public sealed partial class CompositionIssueSnapshotTests
         ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
             validationRequirement: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
                 "input.uniform", TpSpace, [new ByteRange(0, 4)]),
-            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CapabilityPlan(), sourceSpaceId: TpSpace);
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, Identity.Revision,
             new InputSelectionMemberReadiness(TpSlot, true, ResolvedChildReadiness.Ready, true, null, null),
             TpSpace, new byte[4], "source.bin");

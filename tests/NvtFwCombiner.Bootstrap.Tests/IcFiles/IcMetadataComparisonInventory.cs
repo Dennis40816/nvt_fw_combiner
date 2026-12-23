@@ -132,11 +132,6 @@ internal static partial class IcMetadataComparisonInventory
     private static readonly string[] LdcVersionLayouts =
         ["nt51951-ab-merge-1024k-ab-merge-ic-count1-banks", "nt51951-standard-merge-512k", "nt51951-standard-merge-1024k"];
 
-    internal static bool HasLdcVersionDifference(string mapId)
-    {
-        return Rows().Any(row => row.Map == mapId && LdcVersionLayouts.Contains(row.Layout));
-    }
-
     internal static string[] Expected(int key, string layoutId)
     {
         return LdcVersionLayouts.Contains(layoutId) ? [.. Expected(key), "Structures[ldc-version]: <absent> != <present>"] : Expected(key);

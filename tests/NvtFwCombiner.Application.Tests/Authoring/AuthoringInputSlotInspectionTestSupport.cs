@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Application.Tests.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests.Authoring;
@@ -122,6 +123,12 @@ internal static class AuthoringInputSlotInspectionTestSupport
                 ? new CompiledSourceViewCoverageInputLengthRequirement(
                     maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes)
                 : null);
+        // An IC metadata plan is admitted only beside the exact IC context its entries were declared from.
+        if (metadataPlan?.Entries is [{ IcContext: { } context }, ..])
+        {
+            composition = IcCompilationContractTestFixture.Recontextualize(composition, context);
+            mapId = context.MapId;
+        }
         var identity = new CapabilityRouteIdentity(
             "NT-HEADLESS",
             workflowId,

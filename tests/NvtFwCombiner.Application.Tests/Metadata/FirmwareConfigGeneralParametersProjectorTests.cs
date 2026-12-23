@@ -3,8 +3,6 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
-using ResolvedFirmwareImageMap =
-    NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
 
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
@@ -14,8 +12,6 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
     private const int CapacityBytes = 0x40;
     private const int StructureLengthBytes = 25;
     private const string ArtifactBindingId = "tp-firmware";
-    private const string FamilyHash =
-        "abababababababababababababababababababababababababababababababab";
 
     private static readonly FieldDefinition[] FieldDefinitions =
     [
@@ -261,7 +257,7 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             "flash",
             new FirmwareMapApplicability(
                 ["NT51927"],
-                ["standard"],
+                [ExperienceIds.StandardMerge],
                 TopologyRequirement.NoTopologyConstraint(),
                 CapacityBytes),
             FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
@@ -282,37 +278,21 @@ public sealed partial class FirmwareConfigGeneralParametersProjectorTests
             ],
             [metadataSet],
             ["synthetic-projector-contract"]);
-        var family = new FirmwareFamilyResolutionDefinition(
-            "synthetic-firmware-config",
-            "1.0.0",
-            FamilyHash,
-            [map],
-            [metadataSet]);
         byte[] artifactBytes = CreateArtifactBytes(
             validComplement,
             reportIrqType,
             outermostIcMasterEnable);
         var artifact = new FirmwareArtifactPayload(ArtifactBindingId, artifactBytes);
-        ResolvedFirmwareImageMap resolvedMap = Assert.IsType<ResolvedFirmwareImageMap>(
-            family.ResolveMap(new FirmwareMapResolutionInputs(
-                "NT51927",
-                "standard",
-                CapacityBytes,
-                requestedTopology: null,
-                artifacts: [artifact])).ResolvedMap);
-        FirmwareMapFactBinding<FirmwareMetadataSet> metadataBinding =
-            Assert.Single(map.MetadataSetBindings);
-        var entry = new MetadataPlanEntry(
+        IcPhysicalMapCompilationContext context = IcMetadataTestEntries.Context(map, "NT51927");
+        MetadataPlanEntry entry = IcMetadataTestEntries.Entry(
             "firmware-config-inspection",
             ArtifactBindingId,
             ArtifactBindingId,
-            family,
-            resolvedMap,
-            metadataBinding,
+            context,
             structure,
-            selectedDefinitions.Select(static field => field.FieldId),
+            IcMetadataTestEntries.Fields(selectedDefinitions.Select(static field => field.FieldId)),
             [MetadataReferencePurpose.Display, MetadataReferencePurpose.Version]);
-        ResolvedMetadataPlan plan = new MetadataPlanDefinition([entry])
+        ResolvedMetadataPlan plan = new MetadataPlanDefinition([entry], IcMetadataTestEntries.Source(context))
             .Resolve(new ResolutionToken("test-catalog:firmware-config"));
         return FirmwareMetadataInspector.Inspect(plan, [artifact]);
     }

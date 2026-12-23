@@ -3,8 +3,6 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
-using ResolvedFirmwareImageMap =
-    NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
 
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
@@ -96,7 +94,7 @@ public sealed class FirmwareMetadataInspectorTests
                 fixture,
                 bindingId: "output-naming",
                 purposes: [MetadataReferencePurpose.OutputNaming]),
-        ]).Resolve(new ResolutionToken("test-catalog:formatting"));
+        ], IcMetadataTestEntries.Source(fixture.Context)).Resolve(new ResolutionToken("test-catalog:formatting"));
         byte[] dp = new byte[0x80];
         dp[0x36] = 0x2E;
         dp[0x37] = 0x03;
@@ -221,7 +219,7 @@ public sealed class FirmwareMetadataInspectorTests
         _ = Assert.Throws<ArgumentException>(() =>
             CreateDpcmiEntry(
                 fixture,
-                familyDefinition: otherFixture.Family));
+                map: otherFixture.Map));
         _ = Assert.Throws<ArgumentException>(() =>
             CreateDpcmiEntry(
                 fixture,
@@ -266,35 +264,23 @@ public sealed class FirmwareMetadataInspectorTests
         MetadataPlanEntry second = CreateDpcmiEntry(
             secondFixture,
             bindingId: "other-dpcmi-inspection");
-        ResolvedFirmwareImageMap secondResolution = Assert.IsType<ResolvedFirmwareImageMap>(
-            firstFixture.Family.ResolveMap(new FirmwareMapResolutionInputs(
-                "NT51929",
-                "dp-replace",
-                0x80,
-                requestedTopology: null,
-                artifacts:
-                [
-                    new FirmwareArtifactPayload(
-                        CompositionAddressSpaceIds.DpReplacement,
-                        new byte[0x80]),
-                ])).ResolvedMap);
-        MetadataPlanEntry sameFamilyOtherResolution = CreateDpcmiEntry(
-            firstFixture with { ResolvedMap = secondResolution },
-            bindingId: "same-family-other-resolution");
+        MetadataPlanEntry sameMapOtherContext = CreateDpcmiEntry(
+            firstFixture with { Context = IcMetadataTestEntries.Context(firstFixture.Map, "NT51929") },
+            bindingId: "same-map-other-context");
 
         _ = Assert.Throws<ArgumentException>(() =>
             new MetadataPlanDefinition([null!]));
         _ = Assert.Throws<ArgumentException>(() =>
             new MetadataPlanDefinition([first, first]));
-        _ = Assert.Throws<ArgumentException>(() =>
-            new MetadataPlanDefinition([first, second]));
-        _ = Assert.Throws<ArgumentException>(() =>
-            new MetadataPlanDefinition([first, sameFamilyOtherResolution]));
+        foreach (MetadataPlanEntry other in new[] { second, sameMapOtherContext })
+        {
+            ArgumentException mixed = Assert.Throws<ArgumentException>(() =>
+                new MetadataPlanDefinition([first, other]));
+            Assert.StartsWith("One metadata plan cannot mix family or map resolutions.", mixed.Message,
+                StringComparison.Ordinal);
+        }
 
-        var source = new MetadataPlanSourceIdentity(
-            "synthetic-profile",
-            "1.0.0",
-            new string('a', 64));
+        MetadataPlanSourceIdentity source = IcMetadataTestEntries.Source(firstFixture.Context);
         var projection = new MetadataPlanReportProjection(
             CompositionAddressSpaceIds.TpInput,
             CompositionAddressSpaceIds.ReferenceBase);
@@ -395,7 +381,7 @@ public sealed class FirmwareMetadataInspectorTests
         var definition = new MetadataPlanDefinition(
         [
             CreateDpcmiEntry(fixture),
-        ]);
+        ], IcMetadataTestEntries.Source(fixture.Context));
         ResolvedMetadataPlan original = definition.Resolve(
             new ResolutionToken("catalog:1"));
         ResolvedMetadataPlan reloaded = definition.Resolve(
@@ -418,13 +404,14 @@ public sealed class FirmwareMetadataInspectorTests
             [artifact]));
     }
 
-    internal static ResolvedMetadataPlan CreateDpcmiPlan(byte? expectedFirstByte = null)
+    internal static ResolvedMetadataPlan CreateDpcmiPlan(byte? expectedFirstByte = null,
+        string modeId = ExperienceIds.StandardMerge, string memberId = "NT51929")
     {
-        DpcmiFixture fixture = CreateDpcmiFixture(expectedFirstByte);
+        DpcmiFixture fixture = CreateDpcmiFixture(expectedFirstByte, modeId: modeId, memberId: memberId);
         var definition = new MetadataPlanDefinition(
         [
             CreateDpcmiEntry(fixture),
-        ]);
+        ], IcMetadataTestEntries.Source(fixture.Context));
         return definition.Resolve(new ResolutionToken("test-catalog:1"));
     }
 
@@ -488,10 +475,10 @@ public sealed class FirmwareMetadataInspectorTests
         MetadataPlanEntry profileEntry = CreateDpcmiEntry(fixture);
         var binding = new FirmwareFullImageMetadataBinding(profileEntry.BindingId, fixture.Structure,
             profileEntry.TargetReferences, ["evidence"]);
-        var view = new FirmwareFullImageMetadataView(viewId, fixture.ResolvedMap.ImageMap,
+        var view = new FirmwareFullImageMetadataView(viewId, fixture.Map,
             ["NT51929"], empty ? [] : [binding], ["evidence"]);
         var family = new FirmwareFamilyResolutionDefinition("nt51929", "1.0.0", FamilyHash,
-            fixture.Family.ImageMaps, fixture.Family.MetadataSets, [], [], null, [view]);
+            [fixture.Map], [fixture.MetadataSet], [], [], null, [view]);
         var context = new CanonicalFullImageMetadataContext(family, view, "NT51929", new string('b', 64));
         return new MetadataPlanDefinition(context,
             empty ? [] : [new MetadataPlanEntry(context, binding, fixture.MetadataBinding)]);
@@ -503,26 +490,25 @@ public sealed class FirmwareMetadataInspectorTests
         string? spaceId = null,
         IEnumerable<string>? fieldIds = null,
         IEnumerable<MetadataReferencePurpose>? purposes = null,
-        FirmwareFamilyResolutionDefinition? familyDefinition = null,
-        ResolvedFirmwareImageMap? resolvedMap = null,
+        FirmwareImageMap? map = null,
         FirmwareMapFactBinding<FirmwareMetadataSet>? metadataSetBinding = null,
         FirmwareMetadataStructure? structureDefinition = null)
     {
-        return new MetadataPlanEntry(
+        return MetadataPlanEntry.ForIcContext(
             bindingId,
             spaceId ?? CompositionAddressSpaceIds.DpReplacement,
             CompositionAddressSpaceIds.DpReplacement,
-            familyDefinition ?? fixture.Family,
-            resolvedMap ?? fixture.ResolvedMap,
+            fixture.Context,
+            map ?? fixture.Map,
             metadataSetBinding ?? fixture.MetadataBinding,
             structureDefinition ?? fixture.Structure,
-            fieldIds ??
+            IcMetadataTestEntries.Fields(fieldIds ??
             [
                 DpcmiMetadataContract.JiraLowFieldId,
                 DpcmiMetadataContract.MajorVersionFieldId,
                 DpcmiMetadataContract.MinorVersionFieldId,
                 DpcmiMetadataContract.JiraHighFieldId,
-            ],
+            ]),
             purposes ??
             [
                 MetadataReferencePurpose.Validation,
@@ -530,12 +516,16 @@ public sealed class FirmwareMetadataInspectorTests
                 MetadataReferencePurpose.Display,
                 MetadataReferencePurpose.Version,
                 MetadataReferencePurpose.Formatting,
-            ]);
+            ],
+            [],
+            IcMetadataTestEntries.Source(fixture.Context));
     }
 
     private static DpcmiFixture CreateDpcmiFixture(
         byte? expectedFirstByte = null,
-        string structureId = DpcmiMetadataContract.StructureId)
+        string structureId = DpcmiMetadataContract.StructureId,
+        string modeId = ExperienceIds.StandardMerge,
+        string memberId = "NT51929")
     {
         FirmwareMetadataByteAssertion[] assertions = expectedFirstByte is { } expected
             ? [FirmwareMetadataByteAssertion.Exact(0, [expected])]
@@ -610,41 +600,16 @@ public sealed class FirmwareMetadataInspectorTests
             "map",
             "flash",
             new FirmwareMapApplicability(
-                ["NT51929"],
-                ["dp-replace"],
+                [memberId],
+                [modeId],
                 TopologyRequirement.NoTopologyConstraint(),
                 0x80),
             FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
             [regionSet],
             [metadataSet],
             ["owner-map-evidence"]);
-        var family = new FirmwareFamilyResolutionDefinition(
-            "nt51929",
-            "1.0.0",
-            FamilyHash,
-            [map],
-            [metadataSet]);
-        byte[] resolutionBytes = new byte[0x80];
-        if (expectedFirstByte is { } required)
-        {
-            resolutionBytes[0x36] = required;
-        }
-
-        ResolvedFirmwareImageMap resolvedMap = Assert.IsType<ResolvedFirmwareImageMap>(
-            family.ResolveMap(new FirmwareMapResolutionInputs(
-                "NT51929",
-                "dp-replace",
-                0x80,
-                requestedTopology: null,
-                artifacts:
-                [
-                    new FirmwareArtifactPayload(
-                        CompositionAddressSpaceIds.DpReplacement,
-                        resolutionBytes),
-                ])).ResolvedMap);
-        FirmwareMapFactBinding<FirmwareMetadataSet> metadataBinding =
-            Assert.Single(map.MetadataSetBindings);
-        return new DpcmiFixture(family, resolvedMap, metadataBinding, dpcmi);
+        return new DpcmiFixture(map, IcMetadataTestEntries.Context(map, memberId, modeId),
+            Assert.Single(map.MetadataSetBindings), dpcmi, metadataSet);
     }
 
     private static FirmwareMetadataField Unsigned(
@@ -662,8 +627,9 @@ public sealed class FirmwareMetadataInspectorTests
     }
 
     private sealed record DpcmiFixture(
-        FirmwareFamilyResolutionDefinition Family,
-        ResolvedFirmwareImageMap ResolvedMap,
+        FirmwareImageMap Map,
+        IcPhysicalMapCompilationContext Context,
         FirmwareMapFactBinding<FirmwareMetadataSet> MetadataBinding,
-        FirmwareMetadataStructure Structure);
+        FirmwareMetadataStructure Structure,
+        FirmwareMetadataSet MetadataSet);
 }

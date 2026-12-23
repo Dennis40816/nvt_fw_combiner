@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Application.Tests.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Tests;
@@ -231,28 +232,20 @@ public sealed partial class CompositionOutputNameResolverTests
         MetadataPlanEntry firmwareConfig =
             fixture.Plan.Definition.Entries.Single(entry =>
                 entry.BindingId == "firmware-config-general-parameters-naming");
-        MetadataPlanMapSource.FamilyMap dpcmiSource =
-            Assert.IsType<MetadataPlanMapSource.FamilyMap>(dpcmi.MapSource);
-        MetadataPlanMapSource.FamilyMap configSource =
-            Assert.IsType<MetadataPlanMapSource.FamilyMap>(firmwareConfig.MapSource);
-        var repurposedDpcmi = new MetadataPlanEntry(
+        MetadataPlanEntry repurposedDpcmi = IcMetadataTestEntries.Entry(
             dpcmi.BindingId,
             dpcmi.SpaceId,
             dpcmi.SlotId,
-            dpcmiSource.Family,
-            dpcmiSource.ResolvedMap,
-            dpcmi.MetadataSetBinding,
+            dpcmi.IcContext!,
             dpcmi.StructureDefinition,
             dpcmi.TargetReferences,
             [MetadataReferencePurpose.Inspection],
             dpcmi.EvidenceRefs);
-        var reboundDpcmi = new MetadataPlanEntry(
+        MetadataPlanEntry reboundDpcmi = IcMetadataTestEntries.Entry(
             dpcmi.BindingId,
             firmwareConfig.SpaceId,
             firmwareConfig.SlotId,
-            configSource.Family,
-            configSource.ResolvedMap,
-            firmwareConfig.MetadataSetBinding,
+            firmwareConfig.IcContext!,
             firmwareConfig.StructureDefinition,
             firmwareConfig.TargetReferences,
             [MetadataReferencePurpose.OutputNaming],
@@ -262,7 +255,7 @@ public sealed partial class CompositionOutputNameResolverTests
                  new[] { repurposedDpcmi, reboundDpcmi })
         {
             var definition = new MetadataPlanDefinition(
-                [invalidDpcmi, firmwareConfig]);
+                [invalidDpcmi, firmwareConfig], fixture.Plan.Definition.SourceIdentity);
             _ = Assert.Throws<ArgumentException>(() =>
                 CreateAdmissionDefinition(
                     composition,
