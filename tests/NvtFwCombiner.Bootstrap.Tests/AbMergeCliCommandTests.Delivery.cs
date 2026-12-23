@@ -93,6 +93,49 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(Path.GetFullPath(Assert.Single(prepared.AdditionalDeliveries).SuggestedFileName), request.AdditionalDeliveryOutputPath);
     }
 
+    /// <summary>Either loose output aliasing an input must block both deliveries and preserve the firmware.</summary>
+    [Theory]
+    [InlineData(true, "A FlashCode output path must not overwrite AB input artifact")]
+    [InlineData(false, "Output path must not overwrite input artifact 'tp-b-input'")]
+    public async Task LooseBuildRejectsOutputPathThatAliasesInputAsync(bool aliasAFlashCode, string expectedError)
+    {
+        using var workspace = TempWorkspace.Create("ab-cli-loose-alias");
+        byte[] dp = new byte[0x80000];
+        byte[] tpA = CreateTp(0x80, 1);
+        byte[] tpB = CreateTp(0x81, 2);
+        string dpPath = workspace.Write("dp.bin", dp);
+        string tpAPath = workspace.Write("a.bin", tpA);
+        string tpBPath = workspace.Write("b.bin", tpB);
+        var slots = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [CompositionAddressSpaceIds.DpAbInput] = dpPath,
+            [CompositionAddressSpaceIds.TpAInput] = tpAPath,
+            [CompositionAddressSpaceIds.TpBInput] = tpBPath,
+        };
+        CompositionOutputPreparation prepared = await AbMergeTestSupport.PrepareOutputAsync(
+            BootstrapTestHost.Services, "NT51929", slots, TestContext.Current.CancellationToken);
+        string aPath = workspace.PathFor(Assert.Single(prepared.AdditionalDeliveries).SuggestedFileName);
+        string primaryPath = aliasAFlashCode ? workspace.PathFor("ab.bin") : tpBPath;
+        if (aliasAFlashCode)
+        {
+            // The CLI always places A under its prepared name beside --output.
+            File.Move(dpPath, aPath);
+            dpPath = aPath;
+        }
+
+        CliRunResult result = await CliTestHarness.RunAsync(
+            ["ab-merge", "build", "--profile", "NT51929", "--loose-files", "--include-a-flashcode",
+                "--dp-ab", dpPath, "--tp-a", tpAPath, "--tp-b", tpBPath, "--output", primaryPath],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(70, result.ExitCode);
+        Assert.Contains(expectedError, result.Error, StringComparison.Ordinal);
+        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
+        Assert.Equal(tpA, await File.ReadAllBytesAsync(tpAPath, TestContext.Current.CancellationToken));
+        Assert.Equal(tpB, await File.ReadAllBytesAsync(tpBPath, TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(aliasAFlashCode ? primaryPath : aPath));
+    }
+
     /// <summary>An old explicit loose path requires an explicit loose-files option for Normal AB.</summary>
     [Fact]
     public async Task NormalOutputPathRequiresLooseFilesOptionAsync()
