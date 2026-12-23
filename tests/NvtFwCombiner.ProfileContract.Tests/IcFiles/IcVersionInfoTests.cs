@@ -40,7 +40,7 @@ public sealed class IcVersionInfoTests
     [Fact]
     public void UnknownBankReferenceFailsClosed()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51929.facts.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml",
             "range-from: \"dp.initial-code.a\"", "range-from: \"dp.initial-code.c\"");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.InvalidField);
@@ -66,7 +66,7 @@ public sealed class IcVersionInfoTests
     [Fact]
     public void UndeclaredSourceFailsWithTypedReferenceError()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51929.facts.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml",
             "range-from: \"dp.initial-code.a\"", "range-from: \"dp.other.a\"");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DanglingReference);
@@ -78,7 +78,7 @@ public sealed class IcVersionInfoTests
     [Fact]
     public void MissingDeclaredBankFailsWithTypedReferenceError()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51929.facts.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml",
             "range-from: \"dp.initial-code.a\"", "range-from: \"dp.initial-code.single\"");
 
         IcFileError error = IcFileAssertions.Failure(IcFileTreeLoader.Load(sources), IcFileErrorCode.DanglingReference);
@@ -109,7 +109,7 @@ public sealed class IcVersionInfoTests
     [Fact]
     public void VersionRangeOutsideDeclaredInputLengthFailsClosed()
     {
-        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("parts/nt51929.facts.yaml",
+        IcFileSource[] sources = IcFileTreeLoaderTests.ReplaceOnce("ic/nt51929.yaml",
             "id: \"dp-ab-input\"\n        kind: \"dp-ab\"\n        required: false\n        sizes: [\"0x80000\"]",
             "id: \"dp-ab-input\"\n        kind: \"dp-ab\"\n        required: false\n        sizes: [\"0x4401B\"]");
 
