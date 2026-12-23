@@ -9,7 +9,7 @@ internal sealed record OutputConfirmationInputRow(string FileName, string Size, 
 }
 
 internal sealed record OutputConfirmationCheck(string Label, string Value);
-internal sealed record OutputConfirmationWarningRow(string Role, string Detail);
+internal sealed record OutputConfirmationWarningRow(string Role, string Detail, string? Code = null);
 
 internal sealed partial class OutputDeliveryConfirmationViewModel
 {
@@ -53,8 +53,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel
     public int WarningCount => UsesIssueSnapshot ? Confirmation!.IssueSnapshot!.WarningOccurrenceCount : WarningRows.Count;
     public IReadOnlyList<OutputConfirmationWarningRow> WarningRows => IssueSnapshot is { } snapshot
         ? MergeIssueProjection.FormatWarningRows(snapshot, Text, _issueLocationName) : Confirmation?.Inputs.SelectMany(input =>
-        Text.FormatOutputInputWarnings(input).Select(detail =>
-            new OutputConfirmationWarningRow(ShellTextResources.GetOutputInputLabel(input.BindingId), detail))).ToArray() ?? [];
+        Text.FormatOutputInputWarnings(input).Select(warning => new OutputConfirmationWarningRow(
+            ShellTextResources.GetOutputInputLabel(input.BindingId), warning.Detail, warning.Code))).ToArray() ?? [];
     public bool HasInputWarnings => WarningCount > 0;
     public string BuildWarningsTitle => Text.FormatOutputWarningsTitle(WarningCount);
     public string BuildReadinessSummary => HasVendorWarning ? VendorOptions.Warning : HasInputWarnings

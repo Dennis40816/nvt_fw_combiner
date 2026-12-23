@@ -1,5 +1,10 @@
 using System.Text.Json;
 using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
@@ -7,6 +12,7 @@ using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -125,33 +131,51 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(0, readinessNotifications);
     }
 
-    /// <summary>A failed readiness refresh after a cancelled CtrlRAM build reaches the user.</summary>
-    [Fact]
-    public async Task CancelledCtrlRamBuildReportsFailedReadinessRefresh()
+    /// <summary>Confirming a CtrlRAM build whose readiness query fails tells the user and can be retried.</summary>
+    [AvaloniaFact]
+    public async Task FailedReadinessFromTheCtrlRamBuildConfirmationIsReported()
     {
-        using var golden = StandardMergeGoldenManifest.Load();
-        using var workspace = TempWorkspace.Create("ui-ctrlram-cancel-refresh");
+        using var workspace = TempWorkspace.Create("ui-ctrlram-confirm-failure");
+        var host = CompositionHostServices.Create(
+            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
+            IsolatedLocalState.CreateDirectory());
         ICtrlRamAuthoring proxy = DispatchProxy.Create<ICtrlRamAuthoring, GatedCtrlRamReadinessProxy>();
         var readiness = (GatedCtrlRamReadinessProxy)proxy;
-        MainWindowViewModel viewModel = CreateCtrlRamVersionReadyViewModel(
-            golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")), workspace,
-            PresentationTestHost.CreateViewModel(inner =>
-            {
-                readiness.Inner = inner;
-                return proxy;
-            }));
-        Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
-        readiness.Arm();
-        Task<bool> build = viewModel.Replace.RequestCtrlRamBuildOutputDeliveryAsync(null);
-        await readiness.Started.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        readiness.Inner = host.CtrlRamAuthoring;
+        PresentationHostServices services = await Task.Run(
+            () => PresentationTestHost.CreateServices(
+                "confirm-failure", host, static authoring => authoring, ctrlRamAuthoring: proxy),
+            TestContext.Current.CancellationToken);
+        await using ReplaceOutputLayoutTestHost page = await ReplaceOutputLayoutTestHost.CreateAsync(
+            workspace, prebuilt: services);
+        await page.LoadCtrlRamAsync();
+        BuildActions actions = Assert.Single(page.Window.GetVisualDescendants().OfType<BuildActions>(),
+            static view => view.IsEffectivelyVisible);
+        actions.FindControl<Button>("BuildButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await PumpUntilAsync(() => page.Shell.OutputDelivery.IsOpen);
+        page.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(
+            page.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        Button confirm = modal.FindControl<Button>("ConfirmButton")!;
         readiness.Failure = new IOException("readiness broke");
 
-        // Closing the version dialog cancels the pending build and restores the previous readiness.
-        viewModel.Replace.CloseCtrlRamFirmwareVersionModal();
+        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await PumpUntilAsync(() => page.Shell.Reports.HasReportToast);
 
-        Assert.Equal("readiness broke", viewModel.Reports.ReportToastText);
-        readiness.Release();
-        Assert.False(await build.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.Equal("readiness broke", page.Shell.Reports.ReportToastText);
+        Assert.True(page.Shell.OutputDelivery.IsOpen);
+        Assert.True(confirm.IsEnabled);
+
+        static async Task PumpUntilAsync(Func<bool> condition)
+        {
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            wait.CancelAfter(TimeSpan.FromSeconds(10));
+            while (!condition())
+            {
+                await Task.Delay(10, wait.Token);
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
     }
 
     /// <summary>Delays one CtrlRAM readiness response until the final close decision.</summary>

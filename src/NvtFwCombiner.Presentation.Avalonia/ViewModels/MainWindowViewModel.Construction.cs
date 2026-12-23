@@ -115,8 +115,7 @@ internal sealed partial class MainWindowViewModel
                 () => WorkflowSession!.RefreshSelectedReplaceFirmwareInspectionsAsync(),
                 ResetRunResultForContextChange,
                 () => RefreshCommandState(refreshReplaceReadiness: false),
-                OutputDelivery,
-                ReportUiEventFailure));
+                OutputDelivery));
         Replace.PropertyChanged += Replace_OnPropertyChanged;
         foreach (MergeIssueProjection projection in new[] { Merge.Issues.Projection, Replace.Issues.Projection })
         {

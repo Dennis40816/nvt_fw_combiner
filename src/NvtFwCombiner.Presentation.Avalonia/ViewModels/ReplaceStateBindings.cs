@@ -19,5 +19,4 @@ internal sealed record ReplaceStateBindings(
     Func<Task> RefreshReplaceInspectionsAsync,
     Action<CompositionRunContext> ResetRunResult,
     Action RefreshShellCommandState,
-    OutputDeliveryConfirmationViewModel OutputDelivery,
-    Action<string, Exception> ReportUiEventFailure);
+    OutputDeliveryConfirmationViewModel OutputDelivery);

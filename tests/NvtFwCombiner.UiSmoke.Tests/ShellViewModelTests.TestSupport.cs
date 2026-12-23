@@ -12,9 +12,11 @@ public abstract partial class ShellViewModelTestBase
     private protected static MainWindowViewModel CreateCtrlRamVersionReadyViewModel(
         byte[] baseBytes,
         TempWorkspace workspace,
-        MainWindowViewModel? shell = null)
+        PresentationHostServices? services = null)
     {
-        MainWindowViewModel viewModel = shell ?? PresentationTestHost.CreateViewModel();
+        MainWindowViewModel viewModel = services is null
+            ? PresentationTestHost.CreateViewModel()
+            : PresentationTestHost.PublishCanonicalCatalog(services, ShellViewModelFactory.Create(services, ShellLanguage.English));
         viewModel.WorkflowSession.SelectedIc = "NT51926";
         viewModel.WorkflowSession.SelectedNumber = "cascade";
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);

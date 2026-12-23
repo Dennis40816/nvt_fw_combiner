@@ -14,13 +14,13 @@ public sealed class GeneralSelectedFileContentTests
         byte[] empty = [];
         byte[] bytes = [0x10, 0x20, 0x30];
         GeneralSelectedFileInspection missing = new(
-            "mapping-1", new AuthoringRevision(1), "source.bin",
+            "source.bin",
             FileStamp.FromBytes(empty), acceptedBytes: null);
         GeneralSelectedFileInspection emptyInspection = new(
-            "mapping-1", new AuthoringRevision(1), "source.bin",
+            "source.bin",
             FileStamp.FromBytes(empty), acceptedBytes: empty);
         GeneralSelectedFileInspection populated = new(
-            "mapping-1", new AuthoringRevision(1), "source.bin",
+            "source.bin",
             FileStamp.FromBytes(bytes), acceptedBytes: bytes);
 
         ReadOnlyMemory<byte>? missingBytes = missing.AcceptedBytes;
@@ -98,7 +98,7 @@ public sealed class GeneralSelectedFileContentTests
         var service = new GeneralSelectedFileInspectionService(inspector);
 
         GeneralSelectedFileInspectionResult result = await service.InspectAsync(
-            "mapping-1", @"C:\firmware\source.bin", new AuthoringRevision(4),
+            "mapping-1", @"C:\firmware\source.bin",
             TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded);
@@ -116,7 +116,7 @@ public sealed class GeneralSelectedFileContentTests
                 new SelectedFileChangedDuringInspectionException(SelectedFileContentChangeKind.ShortRead)));
 
         GeneralSelectedFileInspectionResult result = await service.InspectAsync(
-            "mapping-1", @"C:\firmware\source.bin", new AuthoringRevision(4),
+            "mapping-1", @"C:\firmware\source.bin",
             TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
@@ -148,7 +148,6 @@ public sealed class GeneralSelectedFileContentTests
             await service.InspectAsync(
                 "mapping-1",
                 @"C:\firmware\source.bin",
-                new AuthoringRevision(4),
                 CancellationToken.None);
 
         Assert.True(accepted.Succeeded);
@@ -159,7 +158,6 @@ public sealed class GeneralSelectedFileContentTests
             await service.InspectAsync(
                 "mapping-1",
                 @"C:\firmware\source.bin",
-                new AuthoringRevision(5),
                 CancellationToken.None);
 
         Assert.True(reloaded.Succeeded);
@@ -178,7 +176,6 @@ public sealed class GeneralSelectedFileContentTests
             await service.InspectAsync(
                 "mapping-1",
                 @"C:\firmware\source.bin",
-                new AuthoringRevision(7),
                 CancellationToken.None);
 
         Assert.False(result.Succeeded);
@@ -204,7 +201,6 @@ public sealed class GeneralSelectedFileContentTests
             await service.InspectAsync(
                 "mapping-1",
                 @"C:\firmware\source.bin",
-                new AuthoringRevision(8),
                 CancellationToken.None);
 
         GeneralSelectedFileInspectionIssue issue = Assert.IsType<GeneralSelectedFileInspectionIssue>(
@@ -226,7 +222,7 @@ public sealed class GeneralSelectedFileContentTests
             maximumFileBytes: long.MaxValue);
 
         GeneralSelectedFileInspectionResult result = await service.InspectAsync(
-            "mapping-1", @"C:\firmware\source.bin", new AuthoringRevision(8),
+            "mapping-1", @"C:\firmware\source.bin",
             TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
@@ -250,7 +246,6 @@ public sealed class GeneralSelectedFileContentTests
             await service.InspectAsync(
                 "mapping-1",
                 @"C:\firmware\source.bin",
-                new AuthoringRevision(12),
                 CancellationToken.None);
 
         Assert.False(result.Succeeded);
@@ -277,7 +272,6 @@ public sealed class GeneralSelectedFileContentTests
             service.InspectAsync(
                     "mapping-1",
                     @"C:\firmware\source.bin",
-                    new AuthoringRevision(13),
                     cancellation.Token)
                 .AsTask());
     }
@@ -289,14 +283,10 @@ public sealed class GeneralSelectedFileContentTests
         var stamp = FileStamp.FromBytes([1, 2, 3, 4]);
 
         _ = Assert.Throws<ArgumentException>(() => new GeneralSelectedFileInspection(
-            "mapping-1",
-            new AuthoringRevision(1),
             @"C:\firmware\source.bin",
             stamp,
             displayNameHint: " "));
         _ = Assert.Throws<ArgumentException>(() => new GeneralSelectedFileInspection(
-            "mapping-1",
-            new AuthoringRevision(1),
             @"C:\firmware\source.bin",
             stamp,
             lastWriteTimeUtcHint: new DateTimeOffset(

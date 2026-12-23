@@ -1613,6 +1613,24 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
     <value>請選擇使用允許副檔名的 BIN。</value>
   </data>
+  <data name="InputIssueFooterNotChecked" xml:space="preserve">
+    <value>無法檢查 INX Footer 值。</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedDetail" xml:space="preserve">
+    <value>請選擇不含 INX Footer 的 BIN，或確認 IC profile 是最新版本。</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedFacts" xml:space="preserve">
+    <value>無法算出此檔案 INX Footer 應有的值。</value>
+  </data>
+  <data name="InputIssueFooterValueMismatch" xml:space="preserve">
+    <value>INX Footer 值與檔案內容不符。</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchDetail" xml:space="preserve">
+    <value>請選擇 INX Footer 正確的 BIN，或不含 INX Footer 的 BIN。</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchFacts" xml:space="preserve">
+    <value>INX Footer（檔案最後 16 位元組）記錄的值，與依前面資料算出的值不同。</value>
+  </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>第一個未通過的來源區段</value>
   </data>
@@ -1716,7 +1734,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無法讀取所選 BIN。</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
-    <value>The current capability has not resolved this input</value>
+    <value>目前還無法判定此輸入。</value>
   </data>
   <data name="InspectionStatusCollapseLabel" xml:space="preserve">
     <value>收合檢查狀態</value>
@@ -2484,9 +2502,6 @@ IC：{0}。
   </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>輸出影響</value>
-  </data>
-  <data name="OutputInputWarnings" xml:space="preserve">
-    <value>Build 前請確認輸入（{0}）。</value>
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>輸出</value>
@@ -4099,6 +4114,9 @@ Runtime 選擇已儲存。
   </data>
   <data name="VendorOptionsNone" xml:space="preserve">
     <value>無</value>
+  </data>
+  <data name="IssueHexReadOnly" xml:space="preserve">
+    <value>唯讀</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
     <value>此廠商設定無法變更。

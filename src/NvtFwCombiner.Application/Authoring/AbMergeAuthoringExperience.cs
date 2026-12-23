@@ -142,7 +142,7 @@ internal sealed partial class AbMergeAuthoringExperience :
             AuthoringSessionTransitionResult invalidated = session.Activate(declaration.Catalog);
             return new(invalidated.Snapshot, declaration, null, invalidated.Issue);
         }
-        CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(inputs);
+        CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(icId, inputs);
         FormatResolution resolved = ResolveCapturedFormat(route, definition, topology, captured, dpMode, null, session.OutputFillByte);
         return PrepareResolvedSession(session, icId, topology, captured, dpMode, resolved);
     }

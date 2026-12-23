@@ -30,8 +30,7 @@ internal sealed partial class GeneralAuthoringExperience
                 selected.AcceptedBytes is { } bytes)
             {
                 inspections.Add(row.MappingId, new GeneralSelectedFileInspection(
-                    row.MappingId, currentSession!.AuthoringRevision, row.Source.Reference,
-                    stamp, acceptedBytes: bytes));
+                    row.Source.Reference, stamp, acceptedBytes: bytes));
             }
         }
 
