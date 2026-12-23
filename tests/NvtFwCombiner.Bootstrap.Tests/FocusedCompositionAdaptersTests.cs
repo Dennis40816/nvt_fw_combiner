@@ -28,7 +28,7 @@ public sealed class FocusedCompositionAdaptersTests
         ];
         MethodInfo execution = Assert.Single(
             typeof(ICompositionExecution).GetMethods(),
-            static method => method.ReturnType == typeof(ValueTask<CompositionRunResult>));
+            static method => method.ReturnType == typeof(ValueTask<CompositionRunOutcome>));
 
         Assert.Empty(publicStaticRuns);
         Assert.Equal("ExecuteAsync", execution.Name);
@@ -228,10 +228,10 @@ public sealed class FocusedCompositionAdaptersTests
         string path = CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(golden, artifactId));
 
         FirmwareInspectionBatchResult batch = await BootstrapTestHost.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync(icId,
+            .InspectFirmwareBatchAsync(icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new FirmwareInspectionSnapshotInput(CompositionSlotIds.ReplaceBase, path,
                     CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 TestContext.Current.CancellationToken);
         FirmwareInspectionSnapshot inspection = batch.InspectionsById[CompositionSlotIds.ReplaceBase];
 

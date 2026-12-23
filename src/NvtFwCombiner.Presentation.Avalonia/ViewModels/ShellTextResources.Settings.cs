@@ -85,11 +85,9 @@ internal sealed partial class ShellTextResources
     public string EventBufferFormatDiscardConfirmationTitle => Get(nameof(EventBufferFormatDiscardConfirmationTitle));
     public string EventBufferFormatDiscardConfirmationDetail => Get(nameof(EventBufferFormatDiscardConfirmationDetail));
     public string EventBufferFormatKeepEditingLabel => Get(nameof(EventBufferFormatKeepEditingLabel));
-    public string SettingsOverviewTitle => Get(nameof(SettingsOverviewTitle));
     public string SettingsOverviewSubtitle => Get(nameof(SettingsOverviewSubtitle));
     public string SettingsCapabilitiesTitle => Get(nameof(SettingsCapabilitiesTitle));
     public string SettingsCapabilitiesSubtitle => Get(nameof(SettingsCapabilitiesSubtitle));
-    public string SettingsPreferencesTitle => Get(nameof(SettingsPreferencesTitle));
     public string SettingsPreferencesSubtitle => Get(nameof(SettingsPreferencesSubtitle));
     public string ThemeLabel => Get(nameof(ThemeLabel));
     public string LanguageLabel => Get(nameof(LanguageLabel));

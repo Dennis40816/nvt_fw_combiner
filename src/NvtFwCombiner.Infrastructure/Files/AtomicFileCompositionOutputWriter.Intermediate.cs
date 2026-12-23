@@ -9,7 +9,7 @@ namespace NvtFwCombiner.Infrastructure.Files;
 public sealed partial class AtomicFileCompositionOutputWriter
 {
     /// <summary>Stages a non-atomic loose delivery, publishes the primary last, and reports any failed compensation.</summary>
-    public async ValueTask<CompositionOutputCommitReceipt> CommitBundleAsync(
+    public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitBundleAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         IReadOnlyList<CompositionOutputBundleCommitArtifact> additionalArtifacts,
@@ -23,7 +23,11 @@ public sealed partial class AtomicFileCompositionOutputWriter
 
         string primaryPath = RootedPathGuard.ResolveFileNameUnderRoot(fileName, _outputRoot);
         EnsurePairDestinationCanCommit(primaryPath, "primary");
-        EnsurePairIntermediateDestinations(fileName, additionalArtifacts);
+        if (EnsurePairIntermediateDestinations(fileName, additionalArtifacts) is { } destinationRefusal)
+        {
+            return (null, destinationRefusal);
+        }
+
         CompositionOutputCommitReceipt receipt = CreateBundleReceipt(_outputRoot, [
             CreateArtifactReceipt("output", null, fileName, outputBytes.Span),
             .. additionalArtifacts.Select(static artifact => CreateArtifactReceipt(
@@ -36,6 +40,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
         List<(string Staged, string Destination, byte[]? Previous)> staged = [];
         List<(string Destination, byte[]? Previous)> promoted = [];
         string? intermediateFailureCode = null;
+        CompositionRefusal? collision;
         try
         {
             foreach ((string name, ReadOnlyMemory<byte> bytes) in files)
@@ -53,33 +58,38 @@ public sealed partial class AtomicFileCompositionOutputWriter
             }
             intermediateFailureCode = null;
             // Once publication starts, finish the pair even if cancellation is requested.
-            EnsurePublishedIntermediatesDoNotAliasPrimary(primaryPath, promoted);
-            File.Move(staged[^1].Staged, primaryPath, _overwrite);
-            return receipt;
+            collision = EnsurePublishedIntermediatesDoNotAliasPrimary(primaryPath, promoted);
+            if (collision is null)
+            {
+                File.Move(staged[^1].Staged, primaryPath, _overwrite);
+                return (receipt, null);
+            }
         }
         catch (Exception exception)
         {
             // Compensate every file owned by this run, including staging, for any publication failure.
-            List<CompositionIssue> cleanupIssues = await CompensatePairAsync(promoted, staged, exception).ConfigureAwait(false);
+            List<CompositionIssue> cleanupIssues = await CompensatePairAsync(promoted, staged).ConfigureAwait(false);
             if (cleanupIssues.Count != 0)
             {
-                throw new CompositionPreRunRefusalException([
-                    new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCommitFailed,
-                        $"The loose delivery failed ({exception.GetType().Name}): {exception.Message}"),
-                    .. cleanupIssues,
-                ]);
+                return (null, CreateCleanupRefusal(exception.GetType().Name, exception.Message, cleanupIssues));
             }
             if (intermediateFailureCode is not null &&
                 (exception is IOException or UnauthorizedAccessException or ArgumentException))
             {
-                throw CreateIntermediateRefusal(intermediateFailureCode,
-                    "The mandatory intermediate could not be published", exception);
+                return (null, CreateIntermediateRefusal(intermediateFailureCode,
+                    "The mandatory intermediate could not be published", exception));
             }
             throw;
         }
+
+        // Only an alias collision gets here. Its diagnostic keeps the published failure name.
+        List<CompositionIssue> leftovers = await CompensatePairAsync(promoted, staged).ConfigureAwait(false);
+        return (null, leftovers.Count == 0
+            ? collision
+            : CreateCleanupRefusal("CompositionPreRunRefusalException", collision.Message, leftovers));
     }
 
-    private void EnsurePairIntermediateDestinations(string primaryFileName,
+    private CompositionRefusal? EnsurePairIntermediateDestinations(string primaryFileName,
         IReadOnlyList<CompositionOutputBundleCommitArtifact> artifacts)
     {
         HashSet<string> names = new(StringComparer.OrdinalIgnoreCase) { primaryFileName };
@@ -96,10 +106,12 @@ public sealed partial class AtomicFileCompositionOutputWriter
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
             {
-                throw CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+                return CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
                     "The mandatory intermediate could not be published", exception);
             }
         }
+
+        return null;
     }
 
     private async ValueTask StagePairFileAsync(string fileName, ReadOnlyMemory<byte> bytes, bool isIntermediate,
@@ -114,7 +126,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
         await WriteStagedFileAsync(temporaryPath, bytes, cancellationToken).ConfigureAwait(false);
     }
 
-    private void EnsurePublishedIntermediatesDoNotAliasPrimary(string primaryPath,
+    private CompositionRefusal? EnsurePublishedIntermediatesDoNotAliasPrimary(string primaryPath,
         List<(string Destination, byte[]? Previous)> promoted)
     {
         // A short-name alias can first appear when an intermediate is promoted.
@@ -122,17 +134,19 @@ public sealed partial class AtomicFileCompositionOutputWriter
         {
             if (RefersToSameFile(primaryPath, intermediatePath))
             {
-                throw new CompositionPreRunRefusalException([
+                return new CompositionRefusal([
                     new CompositionIssue(CompositionRunIssueCodes.AbIntermediatePathCollision,
                         $"The primary destination aliases the published intermediate '{intermediatePath}'."),
                 ]);
             }
         }
+
+        return null;
     }
 
     private async ValueTask<List<CompositionIssue>> CompensatePairAsync(
         List<(string Destination, byte[]? Previous)> promoted,
-        List<(string Staged, string Destination, byte[]? Previous)> staged, Exception exception)
+        List<(string Staged, string Destination, byte[]? Previous)> staged)
     {
         List<CompositionIssue> cleanupIssues = [];
         foreach ((string path, byte[]? previous) in promoted.AsEnumerable().Reverse()
@@ -152,7 +166,6 @@ public sealed partial class AtomicFileCompositionOutputWriter
             }
             catch (Exception cleanupException) when (cleanupException is IOException or UnauthorizedAccessException)
             {
-                exception.Data[$"OutputPairCleanupFailure:{path}"] = cleanupException;
                 cleanupIssues.Add(new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCleanupFailed,
                     $"Output cleanup failed; leftover path '{path}' ({cleanupException.GetType().Name})."));
             }
@@ -160,9 +173,18 @@ public sealed partial class AtomicFileCompositionOutputWriter
         return cleanupIssues;
     }
 
-    internal static CompositionPreRunRefusalException CreateIntermediateRefusal(string code, string reason, Exception exception)
+    private static CompositionRefusal CreateCleanupRefusal(string failure, string message, List<CompositionIssue> cleanupIssues)
     {
-        return new CompositionPreRunRefusalException([
+        return new CompositionRefusal([
+            new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCommitFailed,
+                $"The loose delivery failed ({failure}): {message}"),
+            .. cleanupIssues,
+        ]);
+    }
+
+    internal static CompositionRefusal CreateIntermediateRefusal(string code, string reason, Exception exception)
+    {
+        return new CompositionRefusal([
             new CompositionIssue(code, $"{reason} ({exception.GetType().Name}): {exception.Message}"),
         ]);
     }

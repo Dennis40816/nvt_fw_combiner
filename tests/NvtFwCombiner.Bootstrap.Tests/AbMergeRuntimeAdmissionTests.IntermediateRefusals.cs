@@ -45,8 +45,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.True(session.HasCurrentInputInspection);
         AbMergeAuthoringExperience authoring = Assert.IsType<AbMergeAuthoringExperience>(host.AbMergeAuthoring);
 
-        CompositionPreRunRefusalException refusal = Assert.Throws<CompositionPreRunRefusalException>(() =>
-            authoring.CompileIntermediateCapability(session, out _));
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(authoring.CompileIntermediateCapability(session).Refusal);
 
         Assert.Equal("ab-merge.intermediate.dp-required", Assert.Single(refusal.Issues).Code);
     }

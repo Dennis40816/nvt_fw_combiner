@@ -47,11 +47,11 @@ public sealed partial class CompositionRunExecutionMetricsTests
             clock,
             writer);
 
-        CompositionRunResult result = await service
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service
             .PreviewOrBuildAsync(
                 request,
                 build: true,
-                CancellationToken.None);
+                CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(
@@ -82,11 +82,11 @@ public sealed partial class CompositionRunExecutionMetricsTests
         var clock = new CountingClock();
         var service = new CompositionRunService(reader, clock, writer);
 
-        CompositionRunResult result = await service
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service
             .PreviewOrBuildAsync(
                 CreateReferenceCloneRequest(outputLength),
                 build: false,
-                CancellationToken.None);
+                CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(1, clock.RunCount);
@@ -108,11 +108,11 @@ public sealed partial class CompositionRunExecutionMetricsTests
         var clock = new CountingClock();
         var service = new CompositionRunService(reader, clock, writer);
 
-        CompositionRunResult result = await service
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service
             .PreviewOrBuildAsync(
                 CreateReferenceCloneRequest(outputLength),
                 build: true,
-                CancellationToken.None);
+                CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(1, clock.RunCount);
@@ -162,11 +162,11 @@ public sealed partial class CompositionRunExecutionMetricsTests
             writer,
             processor);
 
-        CompositionRunResult result = await service
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service
             .PreviewOrBuildAsync(
                 request,
                 build: true,
-                CancellationToken.None);
+                CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(replacementBytes, result.OutputBytes[..ctrlRamLength].ToArray());
@@ -190,11 +190,11 @@ public sealed partial class CompositionRunExecutionMetricsTests
         CompositionRunService service,
         CompositionRunRequest request)
     {
-        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
-        return await service.PreviewOrBuildAsync(
+        return Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request, build: true,
-            CancellationToken.None);
+            CancellationToken.None));
     }
 
     private static void AssertRunParity(CompositionRunResult baseline, CompositionRunResult optimized)
@@ -416,14 +416,14 @@ public sealed partial class CompositionRunExecutionMetricsTests
     {
         internal int CallCount { get; private set; }
 
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
         {
             CallCount++;
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose(
-                $"committed:{fileName}", fileName, outputBytes.Span));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose(
+                $"committed:{fileName}", fileName, outputBytes.Span), null));
         }
     }
 

@@ -37,10 +37,10 @@ public sealed partial class CompositionOutputNameResolverTests
                 composition,
                 fixture));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request,
             build: true,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.True(writer.WasCalled);
@@ -83,8 +83,8 @@ public sealed partial class CompositionOutputNameResolverTests
             outputNamingInspection: accepted,
             outputNamingAdmission: CreateAdmission(composition, fixture));
 
-        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
-        CompositionRunResult build = await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None);
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", preview.Report.Output.FileName);
@@ -131,10 +131,10 @@ public sealed partial class CompositionOutputNameResolverTests
             PreparedOutputName = prepared,
         };
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request,
             build: true,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728.bin", writer.FileName);
@@ -172,10 +172,10 @@ public sealed partial class CompositionOutputNameResolverTests
                 composition,
                 fixture));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request,
             build: true,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.False(writer.WasCalled);
@@ -333,10 +333,10 @@ public sealed partial class CompositionOutputNameResolverTests
                 }),
                 new FakeClock([RunTime, RunTime.AddSeconds(1)]),
                 new RecordingOutputWriter());
-            return await service.PreviewOrBuildAsync(
+            return Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
                 request,
                 build: false,
-                CancellationToken.None);
+                CancellationToken.None));
         }
     }
 }

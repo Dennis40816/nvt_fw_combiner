@@ -128,7 +128,7 @@ internal sealed class StandardMergeAuthoringExperience :
     {
         FirmwareInspectionSnapshotInput[] selected =
         [
-            .. inputs.Where(static input => input.StandardMergeAddressSpaceId is not null),
+            .. inputs.Where(static input => input.AddressSpaceId is not null),
         ];
         if (selected.Length == 0)
         {
@@ -148,7 +148,7 @@ internal sealed class StandardMergeAuthoringExperience :
             authoringRevision,
             [
                 .. selected.Select(input => SplitFooter(icId, new CompiledAuthoringSelectedInput(
-                    input.StandardMergeAddressSpaceId!,
+                    input.AddressSpaceId!,
                     input.Path,
                     readFirmwareImage(input.Path) is { } image
                         ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null))),
@@ -156,10 +156,10 @@ internal sealed class StandardMergeAuthoringExperience :
             exactCapability);
         return new FirmwareInspectionStatusBatch(
             batch.Catalog,
-            selected.Where(input => batch.Statuses.ContainsKey(input.StandardMergeAddressSpaceId!))
+            selected.Where(input => batch.Statuses.ContainsKey(input.AddressSpaceId!))
                 .ToDictionary(
                 static input => input.InspectionId,
-                input => batch.Statuses[input.StandardMergeAddressSpaceId!],
+                input => batch.Statuses[input.AddressSpaceId!],
                 StringComparer.Ordinal),
             batch.Issues)
         {

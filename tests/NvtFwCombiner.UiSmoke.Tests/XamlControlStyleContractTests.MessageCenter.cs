@@ -54,7 +54,7 @@ public sealed partial class XamlControlStyleContractTests
         var modalDocument = XDocument.Parse(modal);
         XElement body = Assert.Single(modalDocument.Descendants(), element =>
             element.Attribute(x + "Name")?.Value == "MessageCenterBody");
-        Assert.Equal("324,*", body.Attribute("ColumnDefinitions")?.Value);
+        Assert.Equal("296,*", body.Attribute("ColumnDefinitions")?.Value);
         _ = Assert.Single(modalDocument.Descendants(), element =>
             element.Attribute(x + "Name")?.Value == "MessageCenterNavigationRail");
         _ = Assert.Single(modalDocument.Descendants(), element =>
@@ -76,12 +76,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ItemsSource=\"{Binding ActivityItems}\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:DataType=\"vm:MessageCenterActivityItem\"", modal, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleText}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding ToggleDebugActivityCommand}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding IsDebugActivityExpanded, Mode=TwoWay}\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding IsImportantActivitySelected, Mode=OneWay}\"", modal,
             StringComparison.Ordinal);
         Assert.DoesNotContain("systemFactCard", modal, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(modal, "Command=\"{Binding CloseCommand}\""));
-        Assert.Contains("Content=\"{Binding RefreshActionLabel}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding RefreshActionLabel}\"", modal, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", modal, StringComparison.Ordinal);
         string activityStyles = ReadPresentationFile("Styles/MessageCenterStyles.axaml");
         string controlStyles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
@@ -129,11 +129,12 @@ public sealed partial class XamlControlStyleContractTests
     [InlineData(true)]
     public void MessageCenterWarningMarksKeepAVisibleHue(bool dark)
     {
-        var status = new TextBlock { Classes = { "activityStatus", "warning" } };
-        var dot = new Border { Classes = { "activityDot", "warning" } };
+        var status = new TextBlock { Classes = { "activityStatus" } };
+        var dot = new Border { Classes = { "activityDot" } };
         var window = new Window
         {
-            Content = new StackPanel { Children = { status, dot } },
+            // The severity class sits on the row's severity column, which holds the dot and the status text.
+            Content = new StackPanel { Classes = { "activitySeverity", "warning" }, Children = { status, dot } },
             RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
         };
         Uri styles = new("avares://NvtFwCombiner.Presentation.Avalonia/Styles/MessageCenterStyles.axaml");

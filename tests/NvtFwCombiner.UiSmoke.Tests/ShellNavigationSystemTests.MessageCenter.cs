@@ -29,7 +29,7 @@ public sealed partial class ShellNavigationSystemTests
         MainWindowViewModel shell = new(
             "test", "0.10.3-test", ShellLanguage.English,
             PresentationTestHost.CreateServices("0.10.3-test"),
-            new DelegatingFirmwareInspection(TestHost.FirmwareInspectionExperience, batchReader: static (_, _) => []),
+            new DelegatingFirmwareInspection(TestHost.FirmwareInspectionExperience, batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: exporter);
         MessageCenterViewModel viewModel = shell.MessageCenter;
@@ -88,7 +88,7 @@ public sealed partial class ShellNavigationSystemTests
         MainWindowViewModel shell = new(
             "test", "0.10.3-test", ShellLanguage.English,
             PresentationTestHost.CreateServices("0.10.3-test"),
-            new DelegatingFirmwareInspection(TestHost.FirmwareInspectionExperience, batchReader: static (_, _) => []),
+            new DelegatingFirmwareInspection(TestHost.FirmwareInspectionExperience, batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: exporter);
         MessageCenterViewModel viewModel = shell.MessageCenter;
@@ -264,7 +264,7 @@ public sealed partial class ShellNavigationSystemTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: static (_, _) => []),
+                batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: exporter);
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -317,7 +317,7 @@ public sealed partial class ShellNavigationSystemTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: static (_, _) => []),
+                batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: new CapturingDiagnosticsExporter());
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -357,7 +357,7 @@ public sealed partial class ShellNavigationSystemTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: static (_, _) => []),
+                batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: new CapturingDiagnosticsExporter());
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -404,7 +404,7 @@ public sealed partial class ShellNavigationSystemTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: static (_, _) => []),
+                batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: new CapturingDiagnosticsExporter());
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -611,7 +611,7 @@ public sealed partial class ShellNavigationSystemTests
             PresentationTestHost.CreateServices("0.10.3-test"),
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: static (_, _) => []),
+                batchReader: static (_, _, _) => []),
             systemInformationService: diagnostics,
             systemDiagnosticsExporter: exporter);
 

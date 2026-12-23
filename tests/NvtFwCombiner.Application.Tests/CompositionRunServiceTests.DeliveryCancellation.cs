@@ -58,7 +58,7 @@ public sealed partial class CompositionRunServiceTests
             externalProcessor: null,
             deliveryWriter);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, cancellation.Token);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, cancellation.Token));
 
         Assert.True(outputWriter.WasCalled);
         Assert.Equal(1, deliveryWriter.CommitCalls);

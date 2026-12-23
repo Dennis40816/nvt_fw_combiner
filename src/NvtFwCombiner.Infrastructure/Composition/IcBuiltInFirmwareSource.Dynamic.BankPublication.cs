@@ -45,10 +45,6 @@ internal sealed partial class IcBuiltInFirmwareSource
                     [identity.MapVariant], CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId, bindings)
                     .WithBankDefinitions(definitions.Require()), memory: memory.Require());
         }
-        catch (IcBindingException exception)
-        {
-            return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>(exception.Error);
-        }
         catch (ArgumentException)
         {
             return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>("Dynamic.Publication.BankDefinitionInvalid");

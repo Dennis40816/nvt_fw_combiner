@@ -195,17 +195,17 @@ public sealed partial class FirmwareInspectionSnapshotTests
         IReadOnlyList<FirmwareInspectionSnapshotResult> typedResults =
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 exactInspection,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.StandardMerge,
                 [
                     new FirmwareInspectionSnapshotInput(
                         "merge-dp",
                         dpPath,
                         tpPath,
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.DpInput),
                     new FirmwareInspectionSnapshotInput(
                         "merge-tp",
                         tpPath,
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.TpInput),
                 ],
                 static path => File.ReadAllBytes(path));
         FirmwareInspectionSnapshot typedInspection = typedResults
@@ -234,11 +234,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
         FirmwareInspectionSnapshot dpOnly = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.ProductCanonical,
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "merge-dp",
                     dpPath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
             .Inspection;
 
         Assert.Null(dpOnly.DpVersion);
@@ -251,12 +251,12 @@ public sealed partial class FirmwareInspectionSnapshotTests
         FirmwareInspectionSnapshot paired = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.ProductCanonical,
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "merge-dp",
                     dpPath,
                     tpPath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
             .Inspection;
 
         Assert.Null(paired.DpMetadataPrerequisite);
@@ -287,13 +287,13 @@ public sealed partial class FirmwareInspectionSnapshotTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 genericInspection,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new FirmwareInspectionSnapshotInput(
                     "replace-base",
                     basePath,
                     CtrlRamRequest: new CtrlRamInspectionRequest(
                         IcNumberSelectionTokens.Cascade),
-                    CtrlRamReplaceAddressSpaceId:
+                    AddressSpaceId:
                         CompositionAddressSpaceIds.ReferenceBase)],
                 static path => File.ReadAllBytes(path)))
             .Inspection;
@@ -702,7 +702,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         IReadOnlyList<FirmwareInspectionSnapshotResult> results =
             BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical,
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.MetadataOnly,
                 [
                     new FirmwareInspectionSnapshotInput("tp", "tp.bin"),
                     new FirmwareInspectionSnapshotInput("dp", "dp.bin", "tp.bin"),
@@ -726,7 +726,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         int reads = 0;
         ArgumentException exception = Assert.Throws<ArgumentException>(() =>
             BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
                 [
                     new FirmwareInspectionSnapshotInput("slot", "first.bin"),
                     new FirmwareInspectionSnapshotInput("slot", "second.bin"),
@@ -749,7 +749,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         _ = Assert.Throws<ArgumentNullException>(() =>
             BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
                 [
                     new FirmwareInspectionSnapshotInput("first", "first.bin"),
                     null!,

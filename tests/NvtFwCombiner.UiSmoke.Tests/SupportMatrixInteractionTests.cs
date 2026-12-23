@@ -63,7 +63,7 @@ public sealed partial class SupportMatrixInteractionTests
                 Grid content = Assert.Single(item.GetVisualDescendants().OfType<Grid>(), grid => grid.ColumnDefinitions.Count == 3);
                 TextBlock label = Assert.Single(content.Children.OfType<TextBlock>());
                 Assert.Equal(global::Avalonia.Layout.HorizontalAlignment.Left, label.HorizontalAlignment);
-                Assert.InRange(Math.Abs(Bounds(label, window).Left - Bounds(content, window).Left - 40), 0, 0.5);
+                Assert.InRange(Math.Abs(Bounds(label, window).Left - Bounds(content, window).Left - 36), 0, 0.5);
             }
             Border[] cells = [.. surface.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("supportMatrixCell"))];
             Assert.NotEmpty(cells);

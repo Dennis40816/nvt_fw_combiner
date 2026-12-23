@@ -26,38 +26,33 @@ internal sealed partial class MergePresentationViewModel
         ActiveSessionSnapshot session = exactSession ?? context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Merge session.");
         long preparation = preparationGeneration ?? _stateBindings.OutputDelivery.BeginPreparation();
-        CompositionOutputBundleProposal proposal;
         UserScriptRunPreparationResult.ConfirmationRequired? scripts = carriedScripts;
-        try
+        (CompositionOutputBundleProposal? proposal, CompositionRefusal? refusal) =
+            await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
+        if (refusal is null && context.Mode == GeneralMergeMode && _scriptPreparation is not null && carriedScripts is null)
         {
-            proposal = await Issues.PrepareConfirmationAsync(_compositionServices.OutputNaming, session);
-            if (context.Mode == GeneralMergeMode && _scriptPreparation is not null && carriedScripts is null)
+            UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(new(), CancellationToken.None);
+            if (result is UserScriptRunPreparationResult.Refused refused)
             {
-                UserScriptRunPreparationResult result = await _scriptPreparation.PrepareRunAsync(new(), CancellationToken.None);
-                if (result is UserScriptRunPreparationResult.Refused refused)
-                {
-                    throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.preparation-required",
-                        new ScriptTextResources(Text.Language).Failure(refused.Failure))]);
-                }
-                scripts = result as UserScriptRunPreparationResult.ConfirmationRequired;
+                refusal = new CompositionRefusal([new CompositionIssue("composition.script.preparation-required",
+                    new ScriptTextResources(Text.Language).Failure(refused.Failure))]);
             }
-        }
-        catch (CompositionPreRunRefusalException exception)
-        {
-            if (IsAcceptedMergeSessionCurrent(context) && _stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
-            {
-                _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel("Build blocked", exception.Message, "No output", succeeded: false));
-                await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
-            }
-            return false;
+            scripts = result as UserScriptRunPreparationResult.ConfirmationRequired;
         }
         if (!IsAcceptedMergeSessionCurrent(context) || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
             return false;
         }
+        if (proposal is null || refusal is not null)
+        {
+            _stateBindings.PublishRunResult(context.Owner, new UiRunResultViewModel("Build blocked", refusal!.Message, "No output", succeeded: false));
+            await RefreshAbMergeActionReadinessAsync(CancellationToken.None);
+            return false;
+        }
         OutputFillByteOptionsViewModel? fill = context.Mode != GeneralMergeMode ? null : carriedFill ??
             new OutputFillByteOptionsViewModel(() => Text, GeneralMergeOutputFillByte,
                 _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(context.Ic), _stateBindings.OutputDelivery.RefreshFillByte);
+        _scriptSkips.Ic = context.Ic;
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
             IsReplaceOutput: false,
@@ -72,7 +67,8 @@ internal sealed partial class MergePresentationViewModel
                     allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
                     skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
             scripts?.Confirmation,
-            fill), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
+            fill,
+            _scriptSkips), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
         return true;
     }
 
@@ -194,7 +190,7 @@ internal sealed partial class MergePresentationViewModel
             build,
             async (progress, cancellationToken) =>
             {
-                CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
+                CompositionRunOutcome outcome = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
                             destination,
@@ -209,7 +205,7 @@ internal sealed partial class MergePresentationViewModel
                         cancellationToken)
                     .ConfigureAwait(false);
 
-                if (result.AcceptedGeneralMappingDraft is { } accepted &&
+                if (outcome is CompositionRunResult { AcceptedGeneralMappingDraft: { } accepted } &&
                     ReferenceEquals(draft, _generalMergeDraft) &&
                     context.IsPublicationCurrent)
                 {
@@ -217,7 +213,7 @@ internal sealed partial class MergePresentationViewModel
                         draft.OutputInitializer,
                         accepted);
                 }
-                return result;
+                return outcome;
             },
             (action, errorMessage) => Reports.LoadRunErrorReport(
                 action,

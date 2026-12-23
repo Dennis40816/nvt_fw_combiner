@@ -288,10 +288,7 @@ internal static class FirmwareInspectionProjection
         ShellTextResources text)
     {
         bool applied = false;
-        foreach (FirmwareInspectionItemRequest item in request.Items.Where(static item =>
-                     item.AbMergeAddressSpaceId is not null ||
-                     item.CtrlRamReplaceAddressSpaceId is not null ||
-                     item.StandardMergeAddressSpaceId is not null))
+        foreach (FirmwareInspectionItemRequest item in request.Items.Where(static item => item.AddressSpaceId is not null))
         {
             FirmwareSlotViewModel? slot = slots.FirstOrDefault(candidate =>
                 string.Equals(candidate.SlotId, item.SlotId, StringComparison.Ordinal));
@@ -328,6 +325,10 @@ internal readonly record struct WorkflowInspectionContext(
     internal bool IsAbMerge => IsMerge && Mode == ExperienceIds.AbMerge;
     internal bool IsGeneralMerge => IsMerge && Mode == ExperienceIds.GeneralMerge;
     internal bool IsCtrlRamReplace => IsReplace && Mode == ExperienceIds.CtrlRamReplace;
+    internal FirmwareInspectionWorkflow InspectionWorkflow => IsStandardMerge ? FirmwareInspectionWorkflow.StandardMerge
+        : IsAbMerge ? FirmwareInspectionWorkflow.AbMerge
+        : IsCtrlRamReplace ? FirmwareInspectionWorkflow.CtrlRamReplace
+        : FirmwareInspectionWorkflow.MetadataOnly;
 }
 
 internal readonly record struct FirmwareInspectionBatchRequest(
@@ -335,7 +336,10 @@ internal readonly record struct FirmwareInspectionBatchRequest(
     string IcId,
     string Number,
     WorkflowInspectionContext Context,
-    IReadOnlyList<FirmwareInspectionItemRequest> Items);
+    IReadOnlyList<FirmwareInspectionItemRequest> Items)
+{
+    internal bool BindsInputs => Items.Any(static item => item.AddressSpaceId is not null);
+}
 
 internal readonly record struct FirmwareInspectionItemRequest(
     string SlotId,
@@ -346,8 +350,6 @@ internal readonly record struct FirmwareInspectionItemRequest(
     bool PublishFacts,
     bool PromptForMismatch,
     bool ApplyVerifiedContext,
-    string? AbMergeAddressSpaceId,
+    string? AddressSpaceId,
     string? AbMergeTopologyToken,
-    string? StandardMergeAddressSpaceId,
-    string? CtrlRamReplaceAddressSpaceId = null,
     AuthoringSlotInspectionLease? InspectionLease = null);

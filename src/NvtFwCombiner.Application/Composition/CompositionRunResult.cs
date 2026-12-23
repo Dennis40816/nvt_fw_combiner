@@ -5,7 +5,7 @@ using NvtFwCombiner.Domain.Composition;
 namespace NvtFwCombiner.Application.Composition;
 
 /// <summary>Application-level preview or build result with report summary.</summary>
-public sealed class CompositionRunResult
+public sealed class CompositionRunResult : CompositionRunOutcome
 {
     internal CompositionRunResult(
         CompositionExecutionStatus status,

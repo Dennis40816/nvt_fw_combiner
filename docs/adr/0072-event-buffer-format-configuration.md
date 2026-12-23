@@ -155,6 +155,11 @@ account below; the current persistence contract defines the effective rules.
 
 ## 2026-09-26 amendment: execution admission refusal (decision 68)
 
+Amended by: [ADR 0097](0097-pre-run-refusal-result.md), refusal transport only.
+Application returns the refusal as a `CompositionRefusal` result instead of
+throwing `CompositionPreRunRefusalException`. The admission order, issues,
+messages, UI state and CLI exits below stay in force.
+
 Owner decision 68 (`CLI-EXEC-REFUSAL-1113-01`) extends the pre-run refusal
 boundary of this ADR from the AB format admission to every accepted execution:
 Standard, AB and General Merge, CtrlRAM and General Replace.

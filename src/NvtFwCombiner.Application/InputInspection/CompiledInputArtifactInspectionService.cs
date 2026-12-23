@@ -190,14 +190,15 @@ public static class CompiledInputArtifactInspectionService
     /// <summary>Returns the strictest read ceiling for one logical path across its exact non-AB bindings.</summary>
     public static long ResolveMaximumContentReadBytes(
         string path,
+        FirmwareInspectionWorkflow workflow,
         IEnumerable<FirmwareInspectionSnapshotInput> inputs)
     {
         long maximum = MaximumContentReadBytes;
         foreach (FirmwareInspectionSnapshotInput input in inputs.Where(input =>
                      StringComparer.Ordinal.Equals(path, input.Path)))
         {
-            string? addressSpaceId = ResolveCompiledAddressSpaceId(input);
-            if (input.ExactCapability is null || addressSpaceId is null || input.AbMergeAddressSpaceId is not null)
+            if (input.ExactCapability is null || input.AddressSpaceId is not { } addressSpaceId ||
+                workflow == FirmwareInspectionWorkflow.AbMerge)
             {
                 continue;
             }
@@ -210,24 +211,6 @@ public static class CompiledInputArtifactInspectionService
         }
 
         return maximum;
-    }
-
-    private static string? ResolveCompiledAddressSpaceId(FirmwareInspectionSnapshotInput input)
-    {
-        string?[] candidates =
-        [
-            input.AbMergeAddressSpaceId,
-            input.StandardMergeAddressSpaceId,
-            input.CtrlRamReplaceAddressSpaceId,
-        ];
-        string[] declared = [.. candidates.OfType<string>()];
-        return declared.Length switch
-        {
-            0 => null,
-            1 => declared[0],
-            _ => throw new InvalidOperationException(
-                "A firmware inspection input cannot declare multiple compiled address-space bindings."),
-        };
     }
 
     /// <summary>

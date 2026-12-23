@@ -191,8 +191,8 @@ public sealed class OutputDeliverySourceTooltipTests
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(Environment.NewLine, prepared.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.AcceptedSession!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.AcceptedSession!, TestContext.Current.CancellationToken)).Proposal!;
         var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming,
             () => ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English));
         vm.Open(new OutputDeliveryRequest(proposal, false, null, () => true, null, null, null, _ => Task.CompletedTask));

@@ -103,7 +103,7 @@ public sealed class UiCommandFailureTests
     {
         internal int Calls { get; private set; }
 
-        public ValueTask<CompositionRunResult> ExecuteAsync(
+        public ValueTask<CompositionRunOutcome> ExecuteAsync(
             AcceptedCompositionExecutionRequest request, CompositionRunProgressFeed progress,
             CancellationToken cancellationToken)
         {
