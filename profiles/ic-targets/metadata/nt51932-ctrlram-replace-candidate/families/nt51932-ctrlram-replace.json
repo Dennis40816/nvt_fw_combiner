@@ -1,0 +1,647 @@
+{
+  "schemaVersion": "1.1",
+  "familyId": "nt51932-ctrlram-replace",
+  "familyVersion": "0.4.1",
+  "members": [
+    {
+      "memberId": "NT51932",
+      "displayName": "NT51932"
+    }
+  ],
+  "capabilities": [],
+  "regionSets": [
+    {
+      "regionSetId": "nt51932-ctrlram-fw1x-single-full-flash",
+      "addressSpaceId": "flash",
+      "regions": [
+        {
+          "regionId": "flash-image",
+          "owner": "system",
+          "kind": "image",
+          "range": {
+            "start": 0,
+            "length": 262144
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-prefix-0000",
+          "parentRegionId": "flash-image",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 0,
+            "length": 28672
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "tp-region",
+          "parentRegionId": "flash-image",
+          "owner": "tp",
+          "kind": "image",
+          "range": {
+            "start": 28672,
+            "length": 233472
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-7000",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28672,
+            "length": 256
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-crc-7100",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 28928,
+            "length": 4
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-7104",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28932,
+            "length": 20
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-crc-7118",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 28952,
+            "length": 4
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-711c-to-fwconfig",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28956,
+            "length": 98532
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "fw-config-source",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "firmware-config",
+          "range": {
+            "start": 127488,
+            "length": 124
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-fwconfig-to-nf",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 127612,
+            "length": 2436
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "nf-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 130048,
+            "length": 8080
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "normal-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 138128,
+            "length": 18944
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "vn-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 157072,
+            "length": 6496
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-copy",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 163568,
+            "length": 512
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-280f0-to-fwconfig-backup",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 164080,
+            "length": 24336
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "fw-config-backup",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "firmware-config",
+          "range": {
+            "start": 188416,
+            "length": 4096
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-tail-after-fwconfig-backup",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 192512,
+            "length": 69632
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        }
+      ],
+      "evidenceRefs": [
+        "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+      ]
+    },
+    {
+      "regionSetId": "nt51932-ctrlram-fw200-full-flash",
+      "addressSpaceId": "flash",
+      "regions": [
+        {
+          "regionId": "flash-image",
+          "owner": "system",
+          "kind": "image",
+          "range": {
+            "start": 0,
+            "length": 262144
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-prefix-0000",
+          "parentRegionId": "flash-image",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 0,
+            "length": 28672
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "tp-region",
+          "parentRegionId": "flash-image",
+          "owner": "tp",
+          "kind": "image",
+          "range": {
+            "start": 28672,
+            "length": 233472
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-7000",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28672,
+            "length": 256
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-crc-7100",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 28928,
+            "length": 4
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-7104",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28932,
+            "length": 20
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-crc-7118",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 28952,
+            "length": 4
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-711c-to-7128",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28956,
+            "length": 12
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-dlm-crc-7128-7144",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 28968,
+            "length": 28
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-7144-to-fwconfig",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 28996,
+            "length": 98492
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "fw-config-source",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "firmware-config",
+          "range": {
+            "start": 127488,
+            "length": 124
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-fwconfig-to-nf",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 127612,
+            "length": 2436
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "nf-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 130048,
+            "length": 8080
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "normal-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 138128,
+            "length": 18944
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "vn-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 157072,
+            "length": 6496
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "header-copy",
+          "parentRegionId": "tp-region",
+          "owner": "system",
+          "kind": "header",
+          "range": {
+            "start": 163568,
+            "length": 512
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-280f0",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 164080,
+            "length": 20496
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "diff-ctrlram",
+          "parentRegionId": "tp-region",
+          "owner": "tp",
+          "kind": "ctrlram",
+          "range": {
+            "start": 184576,
+            "length": 35840
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "dynamic-diffdlm-layout-authority-tail",
+          "parentRegionId": "tp-region",
+          "owner": "shared",
+          "kind": "data",
+          "range": {
+            "start": 220416,
+            "length": 4864
+          },
+          "writeConstraint": "explicit-range",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-37000",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 225280,
+            "length": 32768
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        },
+        {
+          "regionId": "gap-tail-3f000",
+          "parentRegionId": "tp-region",
+          "owner": "unknown",
+          "kind": "unmapped",
+          "range": {
+            "start": 258048,
+            "length": 4096
+          },
+          "writeConstraint": "forbidden",
+          "alignment": 1
+        }
+      ],
+      "evidenceRefs": [
+        "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+      ]
+    }
+  ],
+  "metadataSets": [
+    {
+      "metadataSetId": "nt51932-fwconfig-backup-locator",
+      "structures": [
+        {
+          "structureId": "nt51932-fwconfig-backup-envelope",
+          "artifactBindingId": "reference-base",
+          "length": 4096,
+          "locator": {
+            "kind": "marker-relative",
+            "searchRange": {
+              "addressSpaceId": "flash",
+              "start": 0,
+              "length": 262144
+            },
+            "markerHex": "004e5654",
+            "selection": {
+              "kind": "unique"
+            },
+            "resultOffset": -4092,
+            "allowedResultRegionId": "flash-image"
+          },
+          "fields": [
+            {
+              "fieldId": "chip-count",
+              "offset": 23,
+              "widthBytes": 1,
+              "encoding": "unsigned-integer",
+              "byteOrder": "little"
+            },
+            {
+              "fieldId": "common-fw-major",
+              "offset": 26,
+              "widthBytes": 1,
+              "encoding": "unsigned-integer",
+              "byteOrder": "little"
+            },
+            {
+              "fieldId": "common-fw-minor",
+              "offset": 27,
+              "widthBytes": 1,
+              "encoding": "unsigned-integer",
+              "byteOrder": "little"
+            },
+            {
+              "fieldId": "common-fw-additional",
+              "offset": 28,
+              "widthBytes": 1,
+              "encoding": "unsigned-integer",
+              "byteOrder": "little"
+            },
+            {
+              "fieldId": "project-id",
+              "offset": 34,
+              "widthBytes": 2,
+              "encoding": "unsigned-integer",
+              "byteOrder": "little"
+            }
+          ],
+          "assertions": [
+            {
+              "offset": 4092,
+              "expectedHex": "004e5654"
+            }
+          ]
+        }
+      ],
+      "evidenceRefs": [
+        "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+      ]
+    },
+    {
+      "metadataSetId": "tp-svn-header-copy-metadata",
+      "structures": [
+        {
+          "structureId": "tp-svn-header-copy",
+          "artifactBindingId": "reference-base",
+          "definitionReference": {
+            "familyId": "nt51929-nt51932",
+            "familyVersion": "1.4.0",
+            "familyContentHash": "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a",
+            "structureId": "tp-svn"
+          },
+          "locator": {
+            "kind": "region-relative",
+            "regionId": "header-copy",
+            "offset": 36,
+            "allowedResultRegionId": "header-copy"
+          }
+        }
+      ],
+      "evidenceRefs": [
+        "owner-decision-2026-09-26-tp-svn-header-copy",
+        "owner-decision-2026-09-25-tp-svn-location-encoding"
+      ]
+    }
+  ],
+  "imageMaps": [
+    {
+      "mapId": "nt51932-ctrlram-fw1x-single-full-flash",
+      "addressSpaceId": "flash",
+      "applicability": {
+        "memberIds": [
+          "NT51932"
+        ],
+        "modeIds": [
+          "ctrlram-replace"
+        ],
+        "topologyRequirement": {
+          "kind": "single"
+        },
+        "capacityBytes": 262144
+      },
+      "coveragePolicy": "complete-with-explicit-gaps",
+      "regionSetIds": [
+        "nt51932-ctrlram-fw1x-single-full-flash"
+      ],
+      "metadataSetIds": [
+        "nt51932-fwconfig-backup-locator",
+        "tp-svn-header-copy-metadata"
+      ],
+      "evidenceRefs": [
+        "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+      ]
+    },
+    {
+      "mapId": "nt51932-ctrlram-fw200-cascade-full-flash",
+      "addressSpaceId": "flash",
+      "applicability": {
+        "memberIds": [
+          "NT51932"
+        ],
+        "modeIds": [
+          "ctrlram-replace"
+        ],
+        "topologyRequirement": {
+          "kind": "cascade",
+          "minimumChipCount": 2,
+          "maximumChipCount": 8
+        },
+        "capacityBytes": 262144
+      },
+      "coveragePolicy": "complete-with-explicit-gaps",
+      "regionSetIds": [
+        "nt51932-ctrlram-fw200-full-flash"
+      ],
+      "metadataSetIds": [
+        "nt51932-fwconfig-backup-locator",
+        "tp-svn-header-copy-metadata"
+      ],
+      "evidenceRefs": [
+        "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718"
+      ]
+    }
+  ],
+  "factAliases": [],
+  "evidenceRefs": [
+    "nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718",
+    "owner-decision-2026-09-26-tp-svn-header-copy",
+    "owner-decision-2026-09-25-tp-svn-location-encoding"
+  ]
+}

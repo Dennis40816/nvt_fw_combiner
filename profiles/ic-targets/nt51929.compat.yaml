@@ -49,6 +49,15 @@ contracts:                             # Standard Merge names its own profile; a
   ctrlram-cascade: {NT51932: nt51932-ctrlram-replace-fw200-cascade}
   ab-replace:      {NT51919: nt51919-ctrlram-replace-fw200-single, NT51932: nt51932-ctrlram-replace-fw1x-single}
 
+rule-contracts:   # per rules file: the contract written in full (the others extend it) and the file default
+  ab-merge:        {base: nt51919-ab-merge-alias, default: nt51929-ab-merge}
+  ab-replace:      {base: nt51929-ctrlram-replace-fw200-single, default: nt51929-ctrlram-replace-fw200-single}
+  ctrlram-replace: {base: nt51919-ctrlram-replace-fw200-single, default: nt51919-ctrlram-replace-fw1x-cascade}
+
+route-order:                           # order of the routes in each catalog file; the loader keeps it
+  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge, ab-ctrlram-single, ab-ctrlram-cascade]
+  NT51929: [ab-merge, ab-ctrlram-single, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge, ab-ctrlram-cascade]
+
 field-order:                           # order in which layouts list their fields
   standard-merge:  [version-info, fw-general, dpcmi, tp-svn, tp-flash-header]
   ab:              [version-info, tp-flash-header, tp-svn]          # each for bank A, then bank B
@@ -56,7 +65,8 @@ field-order:                           # order in which layouts list their field
 
 envelope-definition: nt51927-fwconfig-backup-envelope
 
-relocation-parts: [ilm, dlm, diff]     # one name per address of the ab-merge relocate step
+# one {name: word in reports} per address of the ab-merge relocate step, in its order
+relocation-parts: {ilm: ILM, dlm: DLM, diff: difference}
 
 tool:                                  # Legacy Combiner: one run per CtrlRAM layout, id {run}-for-{layout}
   run: "{ic}-{fw}-{shape}-combiner"
@@ -87,7 +97,7 @@ renamed-ids:                           # old saved ids still accepted
 gap-ids:
   single:          [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0-to-fwconfig-backup, gap-tail-after-fwconfig-backup]
   cascade:         [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-offset7128, gap-offset7144-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0-to-diff, gap-tail-offset37000]
-  cascade-NT51932: [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-offset7128, gap-offset7144-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0, gap-offset37000, gap-tail-offset3f000@0x3F000]
+  cascade-NT51932: [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-offset7128, gap-offset7144-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0, gap-offset37000, gap-tail-offset3f000]
 
 publishes:                             # how CtrlRAM Replace links back to the Standard Merge layout
   NT51929: {ctrlram: report-metadata}
@@ -154,10 +164,11 @@ flash-map-proof:
 full-image-view:
   map: nt51919-nt51929-nt51932-perfect-map-256k
   metadata-evidence: [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10]
-  content-hash: 0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a  # pinned hash of the source family
   evidence: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
 
-metadata-documents:                     # [path, version, gives-metadata, gives-disclosure]; 5 JSON files moved out unchanged
+# [path, version, gives-metadata, gives-disclosure]. The files are exact copies under metadata/; a merge
+# reads the one whose folder ends in its name. Their source hashes: pins/nt51929.yaml
+metadata-documents:
   - [nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json,          1.4.0, yes, yes]
   - [nt51929-standard-merge/families/nt51929-nt51932.json,                        1.2.2, yes, no]
   - [nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json,     0.5.1, no,  no]
