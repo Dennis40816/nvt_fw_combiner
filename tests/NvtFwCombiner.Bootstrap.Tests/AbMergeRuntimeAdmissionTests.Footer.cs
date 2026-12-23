@@ -50,6 +50,14 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         byte[] main = File.ReadAllBytes(result.CommittedOutputId!);
         CompositionDeliveryArtifact a = Assert.Single(result.DeliveryArtifacts,
             static file => file.Role == "additional-delivery");
+        CompositionDeliveryArtifact tpFirmware = Assert.Single(result.DeliveryArtifacts,
+            static file => file.Role == "intermediate");
+        Assert.All(result.DeliveryArtifacts.Where(file => file != a && file != tpFirmware),
+            static file => Assert.Equal("source", file.Role));
+        if (!bundle)
+        {
+            Assert.Equal([tpFirmware, a], result.DeliveryArtifacts);
+        }
         byte[] aside = File.ReadAllBytes(a.OutputPath);
         int aLength = checked((int)Assert.Single(result.Report.DeliveryArtifacts!).SourceRange.Length);
         Assert.Equal(off.OutputBytes.ToArray(), main[..off.OutputBytes.Length]);
