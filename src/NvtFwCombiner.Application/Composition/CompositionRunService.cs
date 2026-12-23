@@ -88,7 +88,7 @@ public sealed partial class CompositionRunService
         return new CompositionOutputNamePreview(
             outputName,
             [.. boundInputs.Issues, .. boundInputs.AdvisoryIssues],
-            boundInputs.IssueCauses);
+            [.. boundInputs.Findings.Select(static finding => finding.Cause)]);
     }
 
     private static OutputNameResolution NameOutput(
@@ -399,7 +399,7 @@ public sealed partial class CompositionRunService
             ],
             executedCommandsByOperationId: executedCommandsByOperationId,
             bundleDelivery: bundleDeliverySummary,
-            inputDiagnosticIssues: boundInputs.InputDiagnosticIssues,
+            inputFindings: boundInputs.Findings,
             userScripts: userScripts,
             mappingExecution: mappingExecution);
 
@@ -436,7 +436,8 @@ public sealed partial class CompositionRunService
         if (runStatus == CompositionExecutionStatus.Succeeded && additionalDelivery is { } additional)
         {
             CompositionExecutionResult finished = CompositionEngine.FinishVendorFooter(
-                CompositionExecutionResult.Succeeded(SliceDeliveryBytes(payload.OutputBytes, additional.SourceRange, additional.DeliveryKind).ToArray(), []),
+                CompositionExecutionResult.Succeeded(SliceDeliveryBytes(payload.OutputBytes, additional,
+                    request.CompiledComposition.Plan.OutputInitialization.FillByte), []),
                 request.VendorFooter, request.CompiledComposition.Plan.OutputSpaceId, runDateLocal, cancellationToken);
             if (finished.Status != CompositionExecutionStatus.Succeeded)
             {
@@ -563,14 +564,24 @@ public sealed partial class CompositionRunService
         }
     }
 
-    private static ReadOnlyMemory<byte> SliceDeliveryBytes(
+    private static byte[] SliceDeliveryBytes(
         ReadOnlyMemory<byte> output,
-        ByteRange range,
-        string deliveryKind)
+        CompositionAdditionalDeliveryPlan delivery,
+        byte fillByte)
     {
-        return range.EndExclusive > output.Length || range.Start > int.MaxValue || range.Length > int.MaxValue
-            ? throw new InvalidOperationException(
-                $"Compiled delivery '{deliveryKind}' is outside the completed primary output.")
-            : output.Slice(checked((int)range.Start), checked((int)range.Length));
+        ByteRange range = delivery.SourceRange;
+        if (range.EndExclusive > output.Length || range.Start > int.MaxValue || range.Length > int.MaxValue)
+        {
+            throw new InvalidOperationException(
+                $"Compiled delivery '{delivery.DeliveryKind}' is outside the completed primary output.");
+        }
+
+        byte[] bytes = output.Slice(checked((int)range.Start), checked((int)range.Length)).ToArray();
+        if (delivery.FillRange is { } fill)
+        {
+            bytes.AsSpan(checked((int)(fill.Start - range.Start)), checked((int)fill.Length)).Fill(fillByte);
+        }
+
+        return bytes;
     }
 }

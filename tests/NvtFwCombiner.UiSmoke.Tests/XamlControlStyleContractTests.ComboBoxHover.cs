@@ -149,6 +149,43 @@ public sealed partial class XamlControlStyleContractTests
         }
     }
 
+    /// <summary>A normal row of an open drop-down list uses the app text color, not the Fluent default.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ComboBoxNormalRowUsesTheAppTextColor(bool useDarkTheme)
+    {
+        var comboBox = new ComboBox { ItemsSource = new[] { "NT51950", "NT51990" }, SelectedIndex = 0 };
+        var host = new Window
+        {
+            Width = 280,
+            Height = 200,
+            RequestedThemeVariant = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = comboBox,
+        };
+        host.Styles.Add(new StyleInclude(ProductionMainWindowStylesUri)
+        {
+            Source = ProductionMainWindowStylesUri,
+        });
+
+        try
+        {
+            host.Show();
+            comboBox.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+
+            ComboBoxItem row = Assert.IsType<ComboBoxItem>(comboBox.ContainerFromIndex(1));
+            TextBlock text = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>());
+            AssertBrushMatchesThemeToken(text.Foreground, "NfcTextBrush", useDarkTheme);
+        }
+        finally
+        {
+            comboBox.IsDropDownOpen = false;
+            host.Close();
+        }
+    }
+
     private static ContentPresenter GetComboBoxItemPresenter(ComboBoxItem item)
     {
         return Assert.Single(

@@ -74,7 +74,7 @@ public sealed partial class MergeWorkflowTests
             report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
         Assert.Equal(0, delivery.GetProperty("SourceRange").GetProperty("Start").GetInt64());
         Assert.Equal(0x40000, delivery.GetProperty("SourceRange").GetProperty("Length").GetInt64());
-        Assert.Equal(primaryBytes[..0x40000], additionalBytes);
+        Assert.Equal(AFlashCodeByteOracle.Create(primaryBytes), additionalBytes);
         Assert.Equal(
             Convert.ToHexStringLower(SHA256.HashData(additionalBytes)),
             delivery.GetProperty("Sha256").GetString());

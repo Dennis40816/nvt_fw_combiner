@@ -181,8 +181,7 @@ public static partial class MemoryLayoutProjector
             {
                 ByteRange kept = detail.ResolvedRange.Intersect(range)!.Value;
                 return new MemoryLayoutPreservationDetail(detail.DetailId, detail.BlockIndex, detail.Endpoint,
-                    detail.SourceSpaceId, new ByteRange(checked(detail.ArtifactRelativeRange.Start + kept.Start -
-                        detail.ResolvedRange.Start), kept.Length), kept);
+                    detail.SourceSpaceId, kept.Rebase(detail.ResolvedRange.Start, detail.ArtifactRelativeRange.Start), kept);
             }), segment.LogicalCoverageGroupId, segment.RegionGroup, segment.CtrlRamRegionRole,
             segment.ContentSource, segment.BankRegion, segment.InitializationFillByte);
     }

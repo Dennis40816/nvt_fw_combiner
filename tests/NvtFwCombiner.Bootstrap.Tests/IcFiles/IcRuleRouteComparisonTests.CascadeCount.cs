@@ -108,7 +108,7 @@ public sealed partial class IcRuleRouteComparisonTests
     private static IcPublishedRoute[] OrdinaryCascadeRows(IcRuleCatalog catalog)
     {
         return [.. catalog.PublishedRoutes.Where(static row => row.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&
-            row.DynamicPublication is { CompositeProfileId: null } && row.Profiles.Length == 1 &&
+            row.DynamicPublication is IcReferencePublication { Composite: null } && row.Profiles.Length == 1 &&
             IcRuleSelector.ParseInteger(row.Publication.Selections[0].Facts["ic-count"]) > 1)];
     }
 }

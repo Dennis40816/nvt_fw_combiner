@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -33,6 +34,26 @@ public sealed class IcGeneralMergeAuthoringTests(BuiltInFirmwareSourceFixture fi
         IcBuiltInFirmwareSource source = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic);
         Assert.Equal(GeneralMergeMembers,
             source.ReadGeneralMergeSavedRuleParents().Require().Keys.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>A new draft starts with the fill byte its selected rule resolves when the request omits one.</summary>
+    [Fact]
+    public void DefaultFillMatchesTheSelectedRule()
+    {
+        const string fillFact = "setting.requested-fill-byte";
+        IcRuleCatalog catalog = Assert.IsType<IcBuiltInFirmwareSource>(fixture.Ic).Catalog.Require();
+        foreach (string icId in GeneralMergeMembers)
+        {
+            IcPublishedRoute route = Assert.Single(catalog.PublishedRoutes, row =>
+                row.Publication.Axes.IcId == icId && row.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge);
+            IcCatalogSelectionDeclaration declaration = Assert.Single(route.Publication.Selections);
+            IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
+                catalog, icId, declaration.BindingId, declaration.Facts.Remove(fillFact)
+                    .SetItem("setting.requested-output-length", IcFactValue.String("0x4")))).Value;
+
+            Assert.Equal(selection.Plan.Initial.Fill,
+                fixture.IcGeneral.GetGeneralMergeDefaultOutputInitializer(icId).FillByte);
+        }
     }
 
     /// <summary>The same draft retains the complete plan and output, with each fingerprint bound to its own source.</summary>

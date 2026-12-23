@@ -18,7 +18,7 @@ public sealed partial class CompositionIssueSnapshotTests
 
     private static CapabilityActionAvailability Availability(params CapabilityActionBlocker[] blockers)
     {
-        return new CapabilityActionAvailability(blockers.Select(static (blocker, index) => new RankedBlocker(index, blocker)));
+        return new CapabilityActionAvailability(blockers.Select(static (blocker, index) => new RankedBlocker((BlockerRank)index, blocker)));
     }
 
     private static AuthoringInputSlotStatus Slot(

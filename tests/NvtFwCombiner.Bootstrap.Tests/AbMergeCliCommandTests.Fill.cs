@@ -35,4 +35,35 @@ public sealed partial class AbMergeCliCommandTests
         expected[0x4716E] = 0x04;
         Assert.Equal(expected, await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken));
     }
+
+    /// <summary>A code only fills the customer region with the effective fill; every other byte and the AB output keep the DP copy.</summary>
+    [Theory]
+    [InlineData("NT51919", null, 0xFF)]
+    [InlineData("NT51929", null, 0xFF)]
+    [InlineData("NT51932", null, 0xFF)]
+    [InlineData("NT51919", "0x5A", 0x5A)]
+    [InlineData("NT51929", "0x5A", 0x5A)]
+    [InlineData("NT51932", "0x5A", 0x5A)]
+    public async Task AFlashCodeFillsOnlyTheCustomerRegion(string icId, string? fill, byte expectedFill)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        // Values stay in [0x01, 0x4F], so no DP byte can equal either fill value.
+        byte[] dp = [.. Enumerable.Range(0, 0x80000).Select(static index => (byte)((index % 0x4F) + 1))];
+        byte[] tpA = CreateTp(0x80, 0);
+        string output = workspace.PathFor("out/ab.bin");
+        string[] fillOptions = fill is null ? [] : ["--fill", fill];
+
+        CliRunResult result = await CliTestHarness.RunAsync(
+            ["ab-merge", "build", "--profile", icId, "--loose-files", "--include-a-flashcode",
+                "--dp-ab", workspace.Write("dp.bin", dp), "--tp-a", workspace.Write("a.bin", tpA),
+                "--tp-b", workspace.Write("b.bin", CreateTp(0x81, 2)), "--output", output, .. fillOptions],
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.ExitCode == 0, result.Error);
+        byte[] expected = [.. dp.AsSpan(0, 0x7000), .. tpA.AsSpan(0x7000)];
+        Assert.Equal(expected, (await File.ReadAllBytesAsync(output, TestContext.Current.CancellationToken))[..0x40000]);
+        expected.AsSpan(0x6000, 0x1000).Fill(expectedFill);
+        string aFlashCode = Assert.Single(Directory.EnumerateFiles(workspace.PathFor("out"), $"{icId}_FlashCode_D*.bin"));
+        Assert.Equal(expected, await File.ReadAllBytesAsync(aFlashCode, TestContext.Current.CancellationToken));
+    }
 }

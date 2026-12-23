@@ -156,15 +156,15 @@ internal sealed partial class FirmwareArtifactClassificationResolver
         {
             if (!_compiler.TryCompileAbMergeCapability(icId, selection, ["dp-ab-input"],
                     out _, out ResolvedCapability? published, out _) || published is null ||
-                !_compiler.TryCompilePublishedDynamicCapability(published.Identity, reference.Length,
-                    [new FirmwareArtifactPayload("dp-ab-input", reference.Span)], ["dp-ab-input"],
-                    out CompiledComposition? candidate, out ResolvedCapability? captured, out _, selection) ||
-                candidate is null || captured is null ||
-                candidate.Plan.OutputInitialization.Capacity != reference.Length)
+                _compiler.CompilePublishedDynamic(new(published.Identity, ["dp-ab-input"], selection,
+                    MapCapacity: reference.Length,
+                    CapturedArtifacts: [new FirmwareArtifactPayload("dp-ab-input", reference.Span)])).Capability
+                    is not { } captured ||
+                captured.CompiledComposition.Plan.OutputInitialization.Capacity != reference.Length)
             {
                 continue;
             }
-            candidates.Add((candidate, captured));
+            candidates.Add((captured.CompiledComposition, captured));
         }
         return candidates;
     }

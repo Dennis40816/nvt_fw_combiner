@@ -61,7 +61,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         byte[] aside = File.ReadAllBytes(a.OutputPath);
         int aLength = checked((int)Assert.Single(result.Report.DeliveryArtifacts!).SourceRange.Length);
         Assert.Equal(off.OutputBytes.ToArray(), main[..off.OutputBytes.Length]);
-        Assert.Equal(off.OutputBytes[..aLength].ToArray(), aside[..aLength]);
+        Assert.Equal(AFlashCodeByteOracle.Create(off.OutputBytes.ToArray()), aside[..aLength]);
         Assert.Equal(off.OutputBytes.Length + (enabled ? 16 : 0), main.Length);
         Assert.Equal(aLength + (enabled ? 16 : 0), aside.Length);
         Assert.Equal(CanonicalSha256.Compute(main), result.Report.Output.Sha256);

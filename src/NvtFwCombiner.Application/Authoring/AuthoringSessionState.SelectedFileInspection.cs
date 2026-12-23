@@ -107,13 +107,7 @@ public sealed partial class AuthoringSessionState
                     selectedPath);
             }
 
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision.Next(),
-                slots,
-                pendingDraft,
-                _current.DraftCapabilityFingerprint,
-                []);
+            ActiveSessionSnapshot snapshot = Advance(_current, slots, pendingDraft, _current.DraftCapabilityFingerprint);
             ReviewedDiscoveryTransition? discoveryTransition = _catalog?.Routes
                 .SingleOrDefault(route => StringComparer.Ordinal.Equals(
                     route.Identity.RouteId,
@@ -367,87 +361,6 @@ public sealed partial class AuthoringSessionState
         }
     }
 
-    /// <summary>
-    /// Accepts an inspected content stamp only for the exact current
-    /// definition, revision, route, and selected-path hint.
-    /// </summary>
-    public AuthoringSessionTransitionResult TryAcceptSlotFileInspection(
-        AuthoringSlotInspectionLease lease,
-        GeneralSelectedFileInspection inspection)
-    {
-        ArgumentNullException.ThrowIfNull(lease);
-        ArgumentNullException.ThrowIfNull(inspection);
-        lock (_transitionLock)
-        {
-            if (_current is null ||
-                !InspectionLeaseMatches(lease, _current) ||
-                _current.CompilationFingerprint is null ||
-                !StringComparer.Ordinal.Equals(
-                    lease.DefinitionId,
-                    inspection.DefinitionId) ||
-                lease.AuthoringRevision != inspection.AuthoringRevision ||
-                !StringComparer.Ordinal.Equals(
-                    lease.SelectedPath,
-                    inspection.SelectedPathHint))
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    "The selected-file inspection belongs to older authoring state.",
-                    inspection.DefinitionId);
-            }
-
-            AuthoringSlotDefinitionReference definition = _catalog!.Routes
-                .Single(route => StringComparer.Ordinal.Equals(
-                    route.Identity.RouteId,
-                    _current.SelectedRouteId))
-                .SlotDefinitions.Single(slot => StringComparer.Ordinal.Equals(
-                    slot.DefinitionId,
-                    lease.DefinitionId));
-            if (definition.ExpectedLength is { } expectedLength &&
-                inspection.FileStamp.AcceptedLength != expectedLength)
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    "The selected-file length no longer matches its exact compiled input contract.",
-                    inspection.DefinitionId);
-            }
-
-            AuthoringDraftState? acceptedDraft = AcceptGeneralDraftStamp(
-                _current.DraftState,
-                lease.DefinitionId,
-                lease.SelectedPath,
-                inspection.FileStamp);
-            GeneralMappingDraftState? generalMappings = GetGeneralMappings(_current.DraftState);
-            if (generalMappings is not null && acceptedDraft is null)
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    "The selected-file inspection no longer matches the General mapping draft.",
-                    inspection.DefinitionId);
-            }
-            acceptedDraft ??= _current.DraftState;
-
-            AuthoringSlotState[] slots = [.. _current.Slots];
-            int index = Array.FindIndex(slots, slot =>
-                StringComparer.Ordinal.Equals(slot.DefinitionId, lease.DefinitionId));
-            slots[index] = new AuthoringSlotState(
-                lease.DefinitionId,
-                lease.SelectedPath,
-                inspection.FileStamp,
-                AuthoringSlotLifecycle.Verified,
-                acceptedBytes: inspection.AcceptedByteArray);
-            ActiveSessionSnapshot snapshot = CopySnapshot(
-                _current,
-                _current.AuthoringRevision,
-                slots,
-                acceptedDraft,
-                _current.DraftCapabilityFingerprint,
-                []);
-            Volatile.Write(ref _current, snapshot);
-            return new AuthoringSessionTransitionResult(snapshot, null);
-        }
-    }
-
     /// <summary>Publishes one typed inspection failure only for its current lease.</summary>
     public AuthoringSessionTransitionResult TryRejectSlotFileInspection(
         AuthoringSlotInspectionLease lease,
@@ -482,12 +395,10 @@ public sealed partial class AuthoringSessionState
                     AuthoringDerivedResultKind.Inspection,
                     resultReference,
                     issue.Code));
-            ActiveSessionSnapshot snapshot = CopySnapshot(
+            ActiveSessionSnapshot snapshot = Settle(
                 _current,
-                _current.AuthoringRevision,
                 slots,
                 _current.DraftState,
-                _current.DraftCapabilityFingerprint,
                 [new AuthoringDerivedPublication(
                     AuthoringDerivedResultKind.Inspection,
                     resultReference,
@@ -581,28 +492,6 @@ public sealed partial class AuthoringSessionState
             : ReplaceGeneralMappings(draftState!, updated);
     }
 
-    private static AuthoringDraftState? AcceptGeneralDraftStamp(
-        AuthoringDraftState? draftState,
-        string definitionId,
-        string selectedPath,
-        FileStamp fileStamp)
-    {
-        GeneralMappingDraftState? mappings = GetGeneralMappings(draftState);
-        if (mappings is null)
-        {
-            return draftState;
-        }
-
-        GeneralMappingDraftState? updated = ReplaceGeneralDraftRow(
-                mappings,
-                definitionId,
-                selectedPath,
-                row => row.WithAcceptedFileStamp(fileStamp));
-        return updated is null
-            ? null
-            : ReplaceGeneralMappings(draftState!, updated);
-    }
-
     private static GeneralMappingDraftState? GetGeneralMappings(
         AuthoringDraftState? draftState)
     {
@@ -626,24 +515,6 @@ public sealed partial class AuthoringSessionState
             _ => throw new InvalidOperationException(
                 "The draft does not own General mapping rows."),
         };
-    }
-
-    private static GeneralMappingDraftState? ReplaceGeneralDraftRow(
-        GeneralMappingDraftState draft,
-        string definitionId,
-        string selectedPath,
-        Func<GeneralMappingDraftRow, GeneralMappingDraftRow> replace)
-    {
-        GeneralMappingDraftRow? selected = draft.Rows.SingleOrDefault(row =>
-            StringComparer.Ordinal.Equals(row.MappingId, definitionId) &&
-            StringComparer.Ordinal.Equals(row.Source.Reference, selectedPath));
-        return selected is null
-            ? null
-            : new GeneralMappingDraftState(
-                draft.Rows.Select(row =>
-                    ReferenceEquals(row, selected)
-                        ? replace(row)
-                        : row));
     }
 
     private static GeneralMappingDraftState? ReplaceGeneralDraftRowByDefinition(
