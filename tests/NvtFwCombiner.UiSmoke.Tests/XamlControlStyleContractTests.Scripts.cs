@@ -11,11 +11,11 @@ public sealed partial class XamlControlStyleContractTests
         XDocument page = XDocument.Parse(ReadPresentationFile("Views/ScriptSettingsPage.axaml"));
         XElement root = Assert.Single(page.Root!.Elements());
         // The base has neither the 880px cap nor this title/notice/list-only sequence.
-        Assert.Equal("880", (string?)root.Attribute("MaxWidth"));
+        Assert.Equal("{StaticResource NfcSettingsPageMaxWidth}", (string?)root.Attribute("MaxWidth"));
         Assert.Equal("Left", (string?)root.Attribute("HorizontalAlignment"));
         Assert.Equal(["Grid", "Border", "Border"], root.Elements().Select(element => element.Name.LocalName));
         XElement notice = Assert.Single(page.Descendants(), element => ((string?)element.Attribute("Classes"))?.Split(' ').Contains("statusNotice") == true);
-        Assert.Null(notice.Attribute("IsVisible"));
+        Assert.Equal("{Binding HasNotice}", (string?)notice.Attribute("IsVisible"));
         Assert.Contains(notice.Descendants(), element => (string?)element.Attribute("Text") == "{Binding Notice}");
         // The base's three disabled placeholders and interpreter section violate these removal checks.
         Assert.DoesNotContain(page.Descendants().Attributes(), attribute => attribute.Value is

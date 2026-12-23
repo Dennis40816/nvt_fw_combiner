@@ -62,9 +62,12 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.True(origin.Y + surface.Bounds.Height <= 640);
                 Assert.InRange(rail.Bounds.Width, 295.5, 296.5);
                 Assert.True(content.Bounds.Width > 480);
-                Assert.Contains(
+                // The page title is the rail name, and its helper line is the title's tooltip.
+                TextBlock title = Assert.Single(
                     modal.GetVisualDescendants().OfType<TextBlock>(),
-                    text => text.IsVisible && text.Text == viewModel.Text.SettingsPreferencesTitle);
+                    text => text.IsEffectivelyVisible && text.Classes.Contains("describedTitle"));
+                Assert.Equal(viewModel.Text.SettingsPreferencesNavigationLabel, title.Text);
+                Assert.Equal(viewModel.Text.SettingsPreferencesSubtitle, ToolTip.GetTip(title));
 
                 RadioButton selected = Assert.Single(
                     modal.GetVisualDescendants().OfType<RadioButton>(),

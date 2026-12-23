@@ -4,9 +4,6 @@
   <Style Selector="TextBlock.versionPageTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize16}" />
   </Style>
-  <Style Selector="TextBlock.versionPageSubtitle">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
-  </Style>
   <Style Selector="TextBlock.versionSectionTitle">
     <Setter Property="FontSize" Value="18" />
   </Style>
@@ -76,7 +73,7 @@
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <Style Selector="TextBlock.versionCaption, TextBlock.versionOfflineHint, TextBlock.versionRowPrimary, TextBlock.versionRowStatus, TextBlock.versionRowPublished">
+  <Style Selector="TextBlock.versionCaption, TextBlock.versionRowPrimary, TextBlock.versionRowStatus, TextBlock.versionRowPublished">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
   </Style>
   <Style Selector="Border.versionTableRow">

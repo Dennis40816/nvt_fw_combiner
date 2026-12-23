@@ -4,7 +4,7 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ScriptSettingsPage"
     x:DataType="vm:ScriptSettingsViewModel">
-  <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="880" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
+  <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
     <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="{DynamicResource NfcSpace8}">
       <TextBlock Classes="sectionTitle modalPageTitle" VerticalAlignment="Center" Text="{Binding Text.Globals}" />
       <Path Grid.Column="1" x:Name="ScriptExplanationHint" Width="16" Height="16" VerticalAlignment="Center"
@@ -12,13 +12,15 @@
           Stroke="{DynamicResource NfcTextMutedBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform"
           Focusable="True" focus:FocusToolTipBehavior.IsEnabled="True"
           ToolTip.Tip="{Binding Text.Explanation}" AutomationProperties.Name="{Binding Text.Explanation}" />
+      <!-- The height of a plain header action, so this page's title sits at the same height as the others. -->
       <Button Grid.Column="3" Classes="semanticAction" x:Name="AddScriptAction" Content="{Binding Text.Add}"
+          MinHeight="34" Padding="14,8"
           Classes.primary="{Binding !CanRecoverInterpreter}" Classes.secondary="{Binding CanRecoverInterpreter}"
           AutomationProperties.Name="{Binding Text.Add}" IsEnabled="{Binding CanAdd}" Click="Add_OnClick" />
     </Grid>
     <Border Classes="statusNotice" Classes.error="{Binding HasError}" Classes.warning="{Binding ShowsMissingInterpreter}"
         Classes.info="{Binding ShowsInformation}"
-        Padding="12">
+        Padding="12" IsVisible="{Binding HasNotice}">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <!-- The gaps sit on the optional icon and button, so a hidden one leaves no indent. -->
         <Path Width="16" Height="16" Margin="0,0,12,0" Data="{DynamicResource SettingsInformationIconGeometry}" Stretch="Uniform"

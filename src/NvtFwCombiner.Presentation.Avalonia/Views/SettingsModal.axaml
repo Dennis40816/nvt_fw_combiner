@@ -19,35 +19,38 @@
       Padding="0"
       HorizontalAlignment="Stretch"
       VerticalAlignment="Stretch">
-    <Grid RowDefinitions="64,*">
-      <Border x:Name="SettingsHeader" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,2">
-        <Grid
-            Margin="28,0,20,0"
-            ColumnDefinitions="*,Auto">
-          <TextBlock
-              VerticalAlignment="Center"
-              FontSize="24"
-              FontWeight="Bold"
-              Foreground="{DynamicResource NfcTextStrongBrush}"
-              Text="{Binding SettingsPreview.Title}" />
-          <Button
-              x:Name="CloseButton"
-              Grid.Column="1"
-              Classes="semanticAction closeButton compact"
-              AutomationProperties.Name="{Binding Text.CloseLabel}"
-              Command="{Binding CloseSettingsCommand}"
-              ToolTip.Tip="{Binding Text.CloseLabel}">
-            <Path Width="12" Height="12" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
-          </Button>
-        </Grid>
-      </Border>
+    <!-- Keeps the header and rail fills inside the surface's 2px rounded border. -->
+    <Border CornerRadius="{DynamicResource NfcCompactCornerRadius}" ClipToBounds="True">
+      <Grid RowDefinitions="64,*">
+        <Border x:Name="SettingsHeader" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,0,0,2">
+          <Grid
+              Margin="28,0,20,0"
+              ColumnDefinitions="*,Auto">
+            <TextBlock
+                VerticalAlignment="Center"
+                FontSize="24"
+                FontWeight="Bold"
+                Foreground="{DynamicResource NfcTextStrongBrush}"
+                Text="{Binding SettingsPreview.Title}" />
+            <Button
+                x:Name="CloseButton"
+                Grid.Column="1"
+                Classes="semanticAction closeButton compact"
+                AutomationProperties.Name="{Binding Text.CloseLabel}"
+                Command="{Binding CloseSettingsCommand}"
+                ToolTip.Tip="{Binding Text.CloseLabel}">
+              <Path Width="12" Height="12" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
+            </Button>
+          </Grid>
+        </Border>
 
-      <Border
-          x:Name="SettingsBody"
-          Grid.Row="1"
-          Classes="settingsBodySurface">
-        <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource SettingsModalContentTemplate}" />
-      </Border>
-    </Grid>
+        <Border
+            x:Name="SettingsBody"
+            Grid.Row="1"
+            Classes="settingsBodySurface">
+          <ContentControl Content="{Binding}" ContentTemplate="{DynamicResource SettingsModalContentTemplate}" />
+        </Border>
+      </Grid>
+    </Border>
   </Border>
 </UserControl>

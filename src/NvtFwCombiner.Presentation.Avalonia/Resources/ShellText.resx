@@ -3320,9 +3320,6 @@ Save a local copy.</value>
   <data name="ScriptEmpty" xml:space="preserve">
     <value>No global scripts.</value>
   </data>
-  <data name="ScriptExecutionDisabled" xml:space="preserve">
-    <value>Global scripts run only from Customized Merge Build, after consent for each Build.</value>
-  </data>
   <data name="ScriptExplanation" xml:space="preserve">
     <value>Run in this order after Customized Merge mappings. Each Build requires consent.</value>
   </data>
@@ -3689,9 +3686,6 @@ Reopen Settings and run self-test again.</value>
   </data>
   <data name="SettingsOverviewSubtitle" xml:space="preserve">
     <value>Installed version and authoring availability from the current catalog.</value>
-  </data>
-  <data name="SettingsOverviewTitle" xml:space="preserve">
-    <value>Product information</value>
   </data>
   <data name="SettingsPreferencesNavigationLabel" xml:space="preserve">
     <value>Appearance</value>
@@ -4249,9 +4243,6 @@ Reopen Settings to reconcile the installation.</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>
-  </data>
-  <data name="VersionPageTitle" xml:space="preserve">
-    <value>Version management</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>The stable launcher could not be started.

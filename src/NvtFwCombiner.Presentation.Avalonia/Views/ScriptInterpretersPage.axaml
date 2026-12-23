@@ -6,7 +6,7 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     x:Class="NvtFwCombiner.Presentation.Avalonia.Views.ScriptInterpretersPage"
     x:DataType="vm:ScriptInterpretersViewModel">
-  <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="880" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
+  <StackPanel Width="{Binding $parent[UserControl].Bounds.Width}" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" HorizontalAlignment="Left" Spacing="{DynamicResource NfcSpace16}">
     <TextBlock Classes="sectionTitle modalPageTitle" Text="{Binding Text.Interpreters}" />
     <Border Classes="statusNotice info" Classes.error="{Binding HasError}" Padding="12" IsVisible="{Binding HasNotice}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource NfcSpace12}">

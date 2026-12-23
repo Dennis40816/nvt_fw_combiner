@@ -42,7 +42,8 @@ internal sealed partial class ScriptSettingsViewModel(
     public bool HasNoInterpreters => Interpreters.Count == 0;
     public string Notice => _failure is { } failure ? Text.Failure(failure)
         : _staleReloaded ? Text.StaleReloaded
-        : HasMissingInterpreter ? Text.MissingInterpreter : Text.ExecutionDisabled;
+        : HasMissingInterpreter ? Text.MissingInterpreter : string.Empty;
+    public bool HasNotice => Notice.Length > 0;
     public IReadOnlyList<ScriptInterpreterRowViewModel> Interpreters => _snapshot is { } snapshot
         ? [.. snapshot.Interpreters.Select(item => new ScriptInterpreterRowViewModel(
             item.Name, string.IsNullOrWhiteSpace(item.Version) ? "—" : item.Version))]
@@ -72,6 +73,7 @@ internal sealed partial class ScriptSettingsViewModel(
         OnPropertyChanged(nameof(CommonText));
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(Notice));
+        OnPropertyChanged(nameof(HasNotice));
         OnPropertyChanged(nameof(ShowsMissingInterpreter));
         OnPropertyChanged(nameof(ShowsInformation));
         foreach (ScriptGlobalRowViewModel row in Rows)
@@ -229,6 +231,7 @@ internal sealed partial class ScriptSettingsViewModel(
     private void NotifyNotice()
     {
         OnPropertyChanged(nameof(Notice));
+        OnPropertyChanged(nameof(HasNotice));
         OnPropertyChanged(nameof(HasError));
         OnPropertyChanged(nameof(CanRecoverInterpreter));
         OnPropertyChanged(nameof(ShowsMissingInterpreter));

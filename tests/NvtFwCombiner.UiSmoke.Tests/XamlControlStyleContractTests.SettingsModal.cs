@@ -110,9 +110,6 @@ public sealed partial class XamlControlStyleContractTests
             TextBlock pageTitle = Assert.Single(
                 modal.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("versionPageTitle"));
-            TextBlock pageSubtitle = Assert.Single(
-                modal.GetVisualDescendants().OfType<TextBlock>(),
-                control => control.Classes.Contains("versionPageSubtitle"));
             TextBlock updateMessage = Assert.Single(
                 modal.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("versionUpdateMessage"));
@@ -160,9 +157,9 @@ public sealed partial class XamlControlStyleContractTests
             Point bannerOrigin = Assert.IsType<Point>(updateBanner.TranslatePoint(new Point(2, 2), body));
             Point sourceOrigin = Assert.IsType<Point>(sourceSection.TranslatePoint(new Point(2, 2), body));
             Point tableOrigin = Assert.IsType<Point>(versionTable.TranslatePoint(new Point(2, 2), body));
-            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 151, 1172, 74);
-            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 253, 1172, 64);
-            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 345, 1172, 110);
+            AssertControlGeometry(currentOrigin, currentSection.Bounds.Size, 330, 119, 880, 74);
+            AssertControlGeometry(bannerOrigin, updateBanner.Bounds.Size, 330, 221, 880, 64);
+            AssertControlGeometry(sourceOrigin, sourceSection.Bounds.Size, 330, 313, 880, 110);
             Assert.InRange(Math.Abs(sourceEditor.Bounds.Width - versionTable.Bounds.Width), 0, 0.5);
             StackPanel tableSection = versionTable.GetVisualAncestors().OfType<StackPanel>().First();
             Grid tableHeading = tableSection.Children.OfType<Grid>().First();
@@ -179,14 +176,14 @@ public sealed partial class XamlControlStyleContractTests
             Assert.All(tableHeading.GetVisualDescendants().OfType<TextBlock>(),
                 static text => Assert.InRange(text.TextLayout.Height, 0, text.Bounds.Height));
             Point headingOrigin = Assert.IsType<Point>(tableHeading.TranslatePoint(new Point(2, 2), body));
-            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 483, 1172, headingHeight);
+            AssertControlGeometry(headingOrigin, tableHeading.Bounds.Size, 330, 451, 880, headingHeight);
             // The approved 1.1.4 reference keeps the modal/rail/current-version
             // anchors and gives the list heading its own secondary check action.
-            double tableY = 345 + 110 + 28 + headingHeight + 12;
-            AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 330, tableY, 1172, 225);
+            double tableY = 313 + 110 + 28 + headingHeight + 12;
+            AssertControlGeometry(tableOrigin, versionTable.Bounds.Size, 330, tableY, 880, 225);
             Assert.Equal(16, pageTitle.FontSize);
             Assert.Equal(FontWeight.Bold, pageTitle.FontWeight);
-            Assert.Equal(13, pageSubtitle.FontSize);
+            Assert.Equal(viewModel.Settings.VersionPageSubtitle, ToolTip.GetTip(pageTitle));
             Assert.Equal(14, updateMessage.FontSize);
             Assert.Equal(new Thickness(2), updateBanner.BorderThickness);
             Assert.Equal(new CornerRadius(6), updateBanner.CornerRadius);
@@ -325,7 +322,6 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ColumnDefinitions=\"40,*,Auto,Auto\"", versionPage, StringComparison.Ordinal);
         Assert.Equal(2, CountOccurrences(pageTemplates + versionPage, "ColumnDefinitions=\"1.1*,1.4*,1*,Auto,32,32\""));
         Assert.Contains("NfcFontSize16", ExtractStyle(versionStyles, "TextBlock.versionPageTitle"), StringComparison.Ordinal);
-        Assert.Contains("NfcFontSize13", ExtractStyle(versionStyles, "TextBlock.versionPageSubtitle"), StringComparison.Ordinal);
         Assert.Contains("FontSize\" Value=\"18", ExtractStyle(versionStyles, "TextBlock.versionSectionTitle"), StringComparison.Ordinal);
         Assert.Contains("BorderThickness\" Value=\"2", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
         Assert.Contains("NfcCompactCornerRadius", ExtractStyle(versionStyles, "Border.versionSourceEditor"), StringComparison.Ordinal);
