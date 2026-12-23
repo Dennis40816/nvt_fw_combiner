@@ -105,9 +105,8 @@ public sealed class CompositionExecutionBundleDeliveryTests
             CompositionRunService.ValidateBundleReceipt(
                 receipt,
                 [source],
-                additional,
-                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true),
-                output.AsMemory(0, 2));
+                [Prepared(additional, output.AsMemory(0, 2))],
+                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true));
 
         Assert.Equal(
             ["output", "additional-delivery", "source"],
@@ -140,9 +139,13 @@ public sealed class CompositionExecutionBundleDeliveryTests
             CompositionRunService.ValidateBundleReceipt(
                 receipt,
                 [],
-                additional,
-                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true),
-                output.AsMemory(0, 1)));
+                [Prepared(additional, output.AsMemory(0, 1))],
+                new OutputArtifactSummary("output.bin", output.Length, TestSha256.Compute(output), committed: true)));
+    }
+
+    private static PreparedOutput Prepared(CompositionAdditionalDeliveryPlan delivery, ReadOnlyMemory<byte> bytes)
+    {
+        return CompositionOutputSet.FromDelivery(delivery, delivery.FileName) with { Bytes = bytes };
     }
 
     private static CompositionOutputBundleArtifactReceipt Artifact(

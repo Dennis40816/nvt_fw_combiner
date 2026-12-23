@@ -29,7 +29,7 @@ public sealed partial class AtomicFileCompositionOutputWriter
         }
 
         CompositionOutputCommitReceipt receipt = CreateBundleReceipt(_outputRoot, [
-            CreateArtifactReceipt("output", null, fileName, outputBytes.Span),
+            CreateArtifactReceipt(CompositionOutputBundleCommitArtifact.PrimaryRole, null, fileName, outputBytes.Span),
             .. additionalArtifacts.Select(static artifact => CreateArtifactReceipt(
                 artifact.Role, artifact.BindingId, artifact.SuggestedFileName, artifact.Bytes.Span)),
         ]);

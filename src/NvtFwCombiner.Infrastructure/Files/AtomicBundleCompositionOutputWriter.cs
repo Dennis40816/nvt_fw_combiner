@@ -36,12 +36,6 @@ internal sealed class AtomicBundleArtifact
     internal ReadOnlyMemory<byte> Bytes { get; }
 }
 
-/// <summary>Path-free metadata for one dynamic artifact admitted before execution.</summary>
-internal sealed record AtomicBundlePlannedArtifact(
-    string Role,
-    string BindingId,
-    string SuggestedFileName);
-
 /// <summary>Writes one file into a host-owned bundle staging directory.</summary>
 internal interface IAtomicBundleFileWriter
 {
@@ -57,7 +51,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
     ICompositionOutputCommitPreflight
 {
     private readonly IReadOnlyList<AtomicBundleArtifact> _artifacts;
-    private readonly IReadOnlyList<AtomicBundlePlannedArtifact> _additionalArtifacts;
+    private readonly IReadOnlyList<PreparedOutput> _additionalArtifacts;
     private readonly IReadOnlyList<ProtectedPathGuard.ProtectedPath> _additionalProtectedPaths;
     private readonly ProtectedPathGuard.ProtectedPath[] _sourcePaths;
     private readonly string _folderName;
@@ -69,7 +63,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         string folderName,
         IEnumerable<AtomicBundleArtifact> artifacts,
         IAtomicBundleFileWriter? fileWriter = null,
-        IEnumerable<AtomicBundlePlannedArtifact>? additionalArtifacts = null,
+        IEnumerable<PreparedOutput>? additionalArtifacts = null,
         IEnumerable<ProtectedPathGuard.ProtectedPath>? additionalProtectedPaths = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
@@ -134,7 +128,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         try
         {
             List<CompositionOutputBundleArtifactReceipt> receipts = [];
-            await StageAsync("output", null, fileName, outputBytes).ConfigureAwait(false);
+            await StageAsync(CompositionOutputBundleCommitArtifact.PrimaryRole, null, fileName, outputBytes).ConfigureAwait(false);
             int nameIndex = 0;
             foreach (CompositionOutputBundleCommitArtifact artifact in additionalArtifacts)
             {
@@ -231,12 +225,12 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         for (int index = 0; index < additionalArtifacts.Count; index++)
         {
             CompositionOutputBundleCommitArtifact actual = additionalArtifacts[index];
-            AtomicBundlePlannedArtifact expected = _additionalArtifacts[index];
+            PreparedOutput expected = _additionalArtifacts[index];
             if (!StringComparer.Ordinal.Equals(actual.Role, expected.Role) ||
                 !StringComparer.Ordinal.Equals(actual.BindingId, expected.BindingId) ||
                 !StringComparer.Ordinal.Equals(
                     actual.SuggestedFileName,
-                    expected.SuggestedFileName))
+                    expected.FileName))
             {
                 throw new InvalidOperationException(
                     "Bundle commit artifacts do not match the admitted dynamic artifact plan.");
@@ -261,8 +255,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         for (int index = 0; index < sourceNames.Count; index++)
         {
             if (ValidateArtifactPath(directory, sourceNames[index], _sourcePaths, nameof(sourceNames),
-                index < _additionalArtifacts.Count &&
-                StringComparer.Ordinal.Equals(_additionalArtifacts[index].Role, "intermediate")) is { } refusal)
+                index < _additionalArtifacts.Count && _additionalArtifacts[index].HasFixedName) is { } refusal)
             {
                 return refusal;
             }
@@ -277,12 +270,12 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
             outputFileName,
             "Output filename",
             nameof(outputFileName));
-        foreach (AtomicBundlePlannedArtifact artifact in _additionalArtifacts)
+        foreach (PreparedOutput artifact in _additionalArtifacts)
         {
             AtomicBundlePathRules.EnsureWindowsName(
-                artifact.SuggestedFileName,
+                artifact.FileName,
                 "Bundle additional-delivery filename",
-                nameof(artifact.SuggestedFileName));
+                nameof(CompositionOutputBundleCommitArtifact.SuggestedFileName));
         }
 
         foreach (AtomicBundleArtifact artifact in _artifacts)
@@ -295,7 +288,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
 
         List<string> names = AtomicBundlePathRules.AllocateArtifactNames(
             outputFileName,
-            _additionalArtifacts.Select(static artifact => artifact.SuggestedFileName),
+            _additionalArtifacts.Select(static artifact => artifact.FileName),
             _artifacts.Select(static artifact => artifact.OriginalFileName));
         foreach (string name in names)
         {
