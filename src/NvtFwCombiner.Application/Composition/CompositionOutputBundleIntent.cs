@@ -68,8 +68,9 @@ public sealed class CompositionOutputBundleIntent
     /// <summary>Effective primary output filename used by destination preflight and execution.</summary>
     public string OutputFileName => PreparedOutputName.FileName;
 
-    /// <summary>Locked Normal AB intermediate name from the same accepted preparation as the primary.</summary>
-    public string? TpFirmwareFileName => Admission.OutputPreparation.TpFirmwareFileName;
+    /// <summary>Files promoted together with the primary, in receipt order; their bytes do not exist yet.</summary>
+    public IReadOnlyList<PreparedOutput> RequiredOutputs =>
+        CompositionOutputSet.OrderRequired(AdditionalDelivery, Admission.OutputPreparation.RequiredOutputs);
 
     /// <summary>Accepted immutable sources used by destination preflight.</summary>
     public IReadOnlyList<CompositionExecutionBundleSource> Sources => Admission.Sources;

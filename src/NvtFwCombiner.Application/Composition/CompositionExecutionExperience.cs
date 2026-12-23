@@ -354,16 +354,18 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             return admissionRefusal!;
         }
 
-        (CompositionOutputBundleCommitArtifact? intermediate, DateTimeOffset? namingInstant, CompositionRefusal? intermediateRefusal) =
+        (IReadOnlyList<PreparedOutput> intermediates, DateTimeOffset? namingInstant, CompositionRefusal? intermediateRefusal) =
             intermediateCapability is not null
             ? await AbDummyIntermediatePreparation.PrepareAsync(admitted, intermediateCapability, intermediateNaming!, abMergeTopologySelection,
                 bundleDelivery?.PreparedOutputName.Summary?.ResolvedAtUtc, _clock, cancellationToken).ConfigureAwait(false)
-            : (null, null, null);
+            : ([], null, null);
         if (intermediateRefusal is not null)
         {
             return intermediateRefusal;
         }
 
+        IReadOnlyList<PreparedOutput> requiredOutputs =
+            CompositionOutputSet.OrderRequired(bundleDelivery?.AdditionalDelivery, intermediates);
         CompositionExecutionDestination destination = _destinations.Prepare(
             new CompositionExecutionDestinationRequest(
                 request.Build,
@@ -374,7 +376,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 additionalProtectedPaths,
                 additionalDelivery,
                 bundleDelivery,
-                intermediate));
+                requiredOutputs));
         if (destination.Refusal is { } destinationRefusal)
         {
             return destinationRefusal;
@@ -404,7 +406,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 progress,
                 cancellationToken,
                 abMergeFormat,
-                intermediate,
+                requiredOutputs,
                 namingInstant,
                 footer,
                 scripts, _scriptPreparation, scriptHost, _scriptLibrary, request.ConfirmScriptOutputLengthAsync)

@@ -10,7 +10,7 @@ namespace NvtFwCombiner.Application.Composition;
 /// <summary>Renders the mandatory Dummy intermediate in memory before any destination is prepared.</summary>
 internal static class AbDummyIntermediatePreparation
 {
-    internal static async ValueTask<(CompositionOutputBundleCommitArtifact? Artifact, DateTimeOffset? NamingInstant, CompositionRefusal? Refusal)> PrepareAsync(
+    internal static async ValueTask<(IReadOnlyList<PreparedOutput> Outputs, DateTimeOffset? NamingInstant, CompositionRefusal? Refusal)> PrepareAsync(
         AcceptedSessionExecutionInputs admitted,
         ResolvedCapability capability,
         CompiledOutputNamingRequirement naming,
@@ -36,14 +36,13 @@ internal static class AbDummyIntermediatePreparation
         // The service refuses only at commit, so this in-memory preview always completes with a report.
         var result = (CompositionRunResult)await service.PreviewOrBuildAsync(request, build: false, cancellationToken).ConfigureAwait(false);
         return !result.Succeeded
-            ? (null, null, new CompositionRefusal([
+            ? ([], null, new CompositionRefusal([
                 new CompositionIssue(CompositionRunIssueCodes.AbIntermediateExecutionFailed,
                     "The mandatory Dummy intermediate failed validation or execution; no output was published."),
                 .. result.Report.Issues.Where(static issue => issue.Severity == CompositionIssueSeverity.Error),
             ]))
-            : (new CompositionOutputBundleCommitArtifact(
-                "intermediate", "ab-dummy-dp",
+            : ([PreparedOutput.TpFirmware(
                 CompiledOutputNameResolver.ResolveAbTpFirmwareFileName(naming, result.Report.OutputNaming!),
-                result.OutputBytes), namingInstant, null);
+                result.OutputBytes)], namingInstant, null);
     }
 }
