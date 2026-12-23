@@ -139,7 +139,7 @@ public sealed class MergeVendorFooterInputTests
                 "--mapping", $"0+0+0x14={workspace.Write("source.bin", source)}"], automaticName: true);
 
         Assert.Equal(0x40, build.Bytes.Length);
-        Assert.Equal(source, build.Bytes[..source.Length]);
+        GoldenAssert.AssertEqualsGolden(source, build.Bytes[..source.Length]);
         AssertUnmarked(build.Report);
     }
 

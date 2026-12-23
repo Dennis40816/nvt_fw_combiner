@@ -86,6 +86,7 @@ public sealed class CustomizedMergeInputFooterTests
         Assert.True(host.Shell.Merge.CanBuildMerge);
 
         await SelectAsync(host, row, flaggedPath);
+        Assert.True(row.HasFooterFacts);
         await SelectAsync(host, row, workspace.Write("plain.bin", new byte[Flagged.Length]));
         Assert.False(row.HasFooterFacts);
     }

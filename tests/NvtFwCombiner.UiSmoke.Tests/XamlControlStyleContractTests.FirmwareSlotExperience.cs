@@ -89,7 +89,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.DoesNotContain("Content=\"{Binding FirmwareFactsDisclosureLabel}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding IsAdditionalFirmwareFactsExpanded}\"", slotCard, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding AdditionalFirmwareFactsLabel}\"", slotCard, StringComparison.Ordinal);
-        Assert.Equal(3, CountOccurrences(
+        // A Customized Merge source card adds the footer fields of its file through the same grid.
+        Assert.Contains("ItemsSource=\"{Binding Display.Source.FooterFacts, ElementName=Root}\"", slotCard, StringComparison.Ordinal);
+        Assert.Equal(4, CountOccurrences(
             slotCard,
             "<UniformGrid Columns=\"{Binding FactColumnCount, ElementName=Root}\""));
         Assert.DoesNotContain("Rows=", slotCard, StringComparison.Ordinal);
