@@ -2199,12 +2199,12 @@ Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
     <value>A file or folder name is invalid
-Entered names: {2}.
+Entered: {2}.
 Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>A file or folder name is reserved by Windows
-Entered names: {2}.
+Entered: {2}.
 Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
@@ -2445,6 +2445,9 @@ Complete the bundle destination.</value>
     <value>The edited name was not applied
 {0}: entered “{1}”; restored “{2}”.
 Enter a different name.</value>
+  </data>
+  <data name="OutputDeliveryRefusedName" xml:space="preserve">
+    <value>“{1}” ({0})</value>
   </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>Parent folder</value>

@@ -2446,6 +2446,9 @@ IC：{0}。
 {0}：輸入「{1}」；已還原為「{2}」。
 請輸入其他名稱。</value>
   </data>
+  <data name="OutputDeliveryRefusedName" xml:space="preserve">
+    <value>「{1}」（{0}）</value>
+  </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>上層資料夾</value>
   </data>
