@@ -130,6 +130,39 @@ public sealed partial class RunReportsListTests
         finally { await CloseAndFlushAsync(window); }
     }
 
+    /// <summary>A warning-only report result keeps a visible hue in both themes instead of reading as body text.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunReportWarningResultKeepsAVisibleHue(bool dark)
+    {
+        using var workspace = TempWorkspace.Create("run-report-warning");
+        PresentationHostServices services = await CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
+        var shell = (MainWindowViewModel)window.DataContext!;
+        window.Width = 1440;
+        window.Height = 900;
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            shell.Reports.LoadReportJson(ReportJsonSamples.CtrlRamWarning(), "warning.json");
+            shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+            Render();
+            RunReportsTable table = window.GetVisualDescendants().OfType<RunReportsTable>().Single();
+            MergeOutputLayoutTestHost.Capture(window, $"run-reports-warning-{(dark ? "dark" : "light")}", Render);
+            Border result = table.GetVisualDescendants().OfType<Border>().Single(border =>
+                border.Classes.Contains("reportResult") && border.Classes.Contains("warning"));
+            Color text = Assert.IsType<ISolidColorBrush>(
+                result.GetVisualDescendants().OfType<ReportTableText>().Single().Foreground, exactMatch: false).Color;
+            // A near-white tint has almost no channel spread and cannot be told apart from body text.
+            int spread = Math.Max(text.R, Math.Max(text.G, text.B)) - Math.Min(text.R, Math.Min(text.G, text.B));
+            Assert.True(spread >= 128, $"Warning result {text} has channel spread {spread}.");
+        }
+        finally { await CloseAndFlushAsync(window); }
+    }
+
     /// <summary>Pumps dispatcher jobs before and after the headless render tick.</summary>
     internal static void Render()
     {
