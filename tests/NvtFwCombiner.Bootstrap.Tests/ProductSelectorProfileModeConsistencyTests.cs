@@ -86,11 +86,10 @@ public sealed class ProductSelectorProfileModeConsistencyTests
             Assert.NotEmpty(routes);
             foreach (ResolvedCapabilityRoute route in routes)
             {
-                Assert.True(host.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                    out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues,
-                    route.AbMergeTopologyChoice!.Selection),
-                    string.Join(',', issues.Select(static issue => issue.Code)));
-                CompiledComposition compiled = Assert.IsType<CompiledComposition>(composition);
+                (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Compiler.CompilePublishedDynamic(
+                    new(route.Identity, Topology: route.AbMergeTopologyChoice!.Selection));
+                Assert.True(capability is not null, string.Join(',', issues.Select(static issue => issue.Code)));
+                CompiledComposition compiled = capability.CompiledComposition;
                 Assert.True(compiled.V2Details.Provenance.ResolvedMap.ImageMap.Applicability
                     .TopologyRequirement.Matches(choice.Selection));
                 Assert.Null(compiled.V2Details.IcNumberInputMode);

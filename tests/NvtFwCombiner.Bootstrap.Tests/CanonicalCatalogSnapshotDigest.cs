@@ -518,14 +518,14 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
         }
         else
         {
-            writer.Line(prefix + ".family-id", entry.FamilyDefinition.FamilyId);
-            writer.Line(prefix + ".family-version", entry.FamilyDefinition.FamilyVersion);
-            writer.Line(prefix + ".family-content-hash", entry.FamilyDefinition.FamilyContentHash);
+            writer.Line(prefix + ".family-id", entry.FamilySource!.FamilyId);
+            writer.Line(prefix + ".family-version", entry.FamilySource!.FamilyVersion);
+            writer.Line(prefix + ".family-content-hash", entry.FamilySource!.FamilyContentHash);
             writer.Line(prefix + ".image-map-id", entry.ImageMap.MapId);
             writer.Line(prefix + ".member-id", entry.MemberId);
             writer.Line(
                 prefix + ".profile-map-fingerprint",
-                entry.FullImageContext is null ? entry.ResolvedMap.ResolutionFingerprint : null);
+                (entry.MapSource as MetadataPlanMapSource.FamilyMap)?.ResolvedMap.ResolutionFingerprint);
         }
         writer.Line(prefix + ".full-image-binding-id", entry.FullImageBinding?.BindingId);
         WriteFactKey(writer, prefix + ".metadata-set.effective", entry.MetadataSetBinding.EffectiveKey);

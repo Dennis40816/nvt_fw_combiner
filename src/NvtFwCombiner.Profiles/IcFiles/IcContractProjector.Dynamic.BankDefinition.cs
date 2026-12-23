@@ -40,7 +40,8 @@ internal static partial class IcContractProjector
         string? namedRegionId = !selection.Layout.AdditionalDeliveryKinds.IsDefault &&
             selection.Layout.AdditionalDeliveryKinds.Contains(CompiledAdditionalDelivery.AbAFlashCodeKind) ? "a-bank" : null;
         CompiledAdditionalDelivery[] deliveries = AbAdditionalDeliveryCompiler.Create(
-            physical.Geometry.Regions, physical.CapacityBytes, namedRegionId, additionalFlashCodeEnabled);
+            physical.Geometry.Regions, physical.CapacityBytes, namedRegionId, additionalFlashCodeEnabled,
+            selection.Layout.AdditionalDeliveryFill);
         ImmutableArray<string> required = !additionalFlashCodeEnabled ? [] : selection.Layout.AdditionalDeliveryKinds.IsDefault
             ? [CompiledAdditionalDelivery.AbAFlashCodeKind] : selection.Layout.AdditionalDeliveryKinds;
         return deliveries.Select(static delivery => delivery.Kind).SequenceEqual(required, StringComparer.Ordinal)

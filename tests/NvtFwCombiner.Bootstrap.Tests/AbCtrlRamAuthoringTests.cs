@@ -432,6 +432,45 @@ public sealed class AbCtrlRamAuthoringTests
         Assert.Same(changed.Session, first.CurrentSnapshot);
     }
 
+    /// <summary>A bank version edit never changes which external processors an AB route runs.</summary>
+    [Theory]
+    [InlineData("NT51929", AbCtrlRamBankSelection.A)]
+    [InlineData("NT51929", AbCtrlRamBankSelection.B)]
+    [InlineData("NT51929", AbCtrlRamBankSelection.Both)]
+    [InlineData("NT51950", AbCtrlRamBankSelection.A)]
+    [InlineData("NT51950", AbCtrlRamBankSelection.B)]
+    [InlineData("NT51950", AbCtrlRamBankSelection.Both)]
+    public void BankVersionEditKeepsTheExternalProcessorList(string ic, AbCtrlRamBankSelection selection)
+    {
+        (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = Inputs();
+        if (ic == "NT51950")
+        {
+            byte[] reference = File.ReadAllBytes(Directory.GetFiles(Path.Combine(CanonicalGoldenTestData.Root,
+                "NT51950", "ab-merge", "boe-d82t80", "topology-unscoped", "nt51950-ab-boe-d82t80", "expected"),
+                "*.bin").Single());
+            bytes[CompositionSlotIds.ReplaceBase] = reference;
+            paths["replace-ctrlram-normal"] = Path.Combine(Path.GetTempPath(), "captured-950-normal.bin");
+            bytes["replace-ctrlram-normal"] = reference.AsSpan(0x25610, 0x5C00).ToArray();
+        }
+        var state = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
+        ICtrlRamAuthoring owner = BootstrapTestHost.Canonical.CtrlRamAuthoring;
+        CtrlRamAuthoringSessionPreparation prepared =
+            owner.PrepareSession(state, ic, "single", paths, bytes, new AbCtrlRamDraftState(selection));
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
+        var desired = new AbCtrlRamDraftState(selection,
+            aVersion: selection == AbCtrlRamBankSelection.B ? null : new(0x27, 0x04),
+            bVersion: selection == AbCtrlRamBankSelection.A ? null : new(0x29, 0x41));
+
+        CtrlRamAuthoringTransitionResult edited =
+            owner.TransitionFirmwareVersionCompilation(state, ic, "single", paths, desired);
+
+        Assert.True(edited.Succeeded, string.Join("; ", edited.Issues.Select(static issue => issue.Message)));
+        Assert.NotEqual(prepared.AcceptedSession!.CompilationFingerprint, edited.Session!.CompilationFingerprint);
+        (string, string)[] before = CtrlRamReplaceTestSupport.ProcessorList(prepared.AcceptedSession);
+        Assert.NotEmpty(before);
+        Assert.Equal(before, CtrlRamReplaceTestSupport.ProcessorList(edited.Session));
+    }
+
     /// <summary>Single Reference callers retain their old null and version-draft behavior.</summary>
     [Theory]
     [InlineData(false)]

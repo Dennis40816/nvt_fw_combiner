@@ -7,8 +7,9 @@ namespace NvtFwCombiner.Application.Authoring;
 
 internal sealed partial class GeneralAuthoringExperience
 {
-    private async ValueTask<GeneralAuthoringSessionPreparation> PrepareMergeCandidateAsync(
+    private async ValueTask<GeneralAuthoringSessionPreparation> PrepareAndAcceptMergeAsync(
         AuthoringSessionState session,
+        GeneralMergePreparationClaim claim,
         string icId,
         GeneralMergeDraftState draft,
         CancellationToken cancellationToken,
@@ -18,7 +19,7 @@ internal sealed partial class GeneralAuthoringExperience
         GeneralMappingDraftRow[] fileRows = [.. draft.Mappings.Rows];
         IProgress<AuthoringInspectionProgress>? itemProgress = fileRows.Length == 0 ? null : progress;
         Dictionary<string, GeneralSelectedFileInspection> inspections = [];
-        ActiveSessionSnapshot? currentSession = session.CurrentSnapshot;
+        ActiveSessionSnapshot? currentSession = claim.Snapshot;
         foreach (GeneralMappingDraftRow row in fileRows)
         {
             AuthoringSlotState? selected = currentSession?.SelectedIc == icId
@@ -29,8 +30,7 @@ internal sealed partial class GeneralAuthoringExperience
                 selected.AcceptedBytes is { } bytes)
             {
                 inspections.Add(row.MappingId, new GeneralSelectedFileInspection(
-                    row.MappingId, currentSession!.AuthoringRevision, row.Source.Reference,
-                    stamp, acceptedBytes: bytes));
+                    row.Source.Reference, stamp, acceptedBytes: bytes));
             }
         }
 
@@ -44,13 +44,8 @@ internal sealed partial class GeneralAuthoringExperience
             return captureFailure;
         }
 
-        (Dictionary<string, long> observedLengths, ResolvedCapability? retained) =
-            ResolveMappingInputs(session, draft.Mappings, fileRows, inspections);
-        ResolvedCapability? retainedCapability = retained is not null &&
-            session.CurrentSnapshot?.DraftState is GeneralMergeDraftState current &&
-            current.OutputInitializer == draft.OutputInitializer
-                ? retained
-                : null;
+        (Dictionary<string, long> observedLengths, ResolvedCapability? retainedCapability) =
+            ResolveMappingInputs(claim.Snapshot, draft, fileRows, inspections);
         GeneralMergeAuthoringPlanResult candidate = _planner.PlanGeneralMerge(
             icId,
             draft,
@@ -61,38 +56,29 @@ internal sealed partial class GeneralAuthoringExperience
             return Failed(candidate.Issues, candidate.Admission);
         }
 
-        if (!session.Activate(CreateExactCatalog(
-                plan.Capability,
-                plan.InputResources,
-                plan.MappingDraft)).Succeeded)
-        {
-            return Failed("The selected Customized Merge route is unavailable.");
-        }
-
-        AuthoringSessionTransitionResult drafted = session.SetDraft(draft);
-        GeneralAuthoringSessionPreparation? transitionFailure = drafted.Succeeded
-            ? AcceptSelectedFiles(session, fileRows, inspections)
-            : Failed(drafted.Issue!);
-        if (transitionFailure is not null)
-        {
-            return transitionFailure;
-        }
-
-        var acceptedDraft =
-            (GeneralMergeDraftState)session.CurrentSnapshot!.DraftState!;
-        if (!plan.MappingDraft.HasSameCompilationInputs(acceptedDraft.Mappings))
+        if (!plan.MappingDraft.HasSameCompilationInputs(draft.Mappings))
         {
             return Failed("The selected Customized Merge mapping compilation became stale.");
         }
 
-        CapabilityActionReadinessSnapshot? readiness =
-            PublishGeneralMergeReadiness(session, plan);
-        return readiness is not null && readiness.Build.IsAvailable
-            ? new GeneralAuthoringSessionPreparation(
-                session.CurrentSnapshot,
-                [],
-                candidate.Admission,
-                readiness)
-            : Failed("Customized Merge readiness could not be published.");
+        CapabilityActionReadinessSnapshot readiness = ResolveGeneralMergeReadiness(plan, claim.Revision);
+        if (!readiness.Build.IsAvailable)
+        {
+            return Failed("Customized Merge readiness could not be published.");
+        }
+
+        AuthoringSessionTransitionResult accepted = session.TryAcceptGeneralMerge(
+            claim,
+            CreateExactCatalog(plan.Capability, plan.InputResources, plan.MappingDraft),
+            draft,
+            inspections);
+        return accepted.Issue switch
+        {
+            null => new GeneralAuthoringSessionPreparation(accepted.Snapshot, [], candidate.Admission, readiness),
+            { Code: AuthoringSessionIssueCodes.StalePublication } issue => Failed(issue),
+            { Code: AuthoringSessionIssueCodes.StaleInspection } issue =>
+                Failed("The selected Customized Merge input became stale.", issue.Subject),
+            _ => Failed("The selected Customized Merge route is unavailable."),
+        };
     }
 }

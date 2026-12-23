@@ -47,6 +47,21 @@ public sealed class AbAdditionalDeliveryCompilerTests
         Assert.Empty(AbAdditionalDeliveryCompiler.Create([region], 0x4F, "a-bank"));
     }
 
+    /// <summary>A declared fill reaches the delivery unchanged, and a fill outside the source range is refused.</summary>
+    [Theory]
+    [InlineData(0x10, 0x10, true)]
+    [InlineData(0x30, 0x10, true)]
+    [InlineData(0x3F, 0x02, false)]
+    public void DeclaredFillStaysInsideTheDelivery(long start, long length, bool accepted)
+    {
+        ByteRange fill = new(start, length);
+
+        CompiledAdditionalDelivery[] deliveries =
+            AbAdditionalDeliveryCompiler.Create([Region("a-bank", 0, 0x40)], 0x80, "a-bank", fillRange: fill);
+
+        Assert.Equal<ByteRange?>(accepted ? [fill] : [], deliveries.Select(static delivery => delivery.FillRange));
+    }
+
     /// <summary>The original contiguous four-region contract retains its prefix range.</summary>
     [Fact]
     public void PerfectFamilyGeometryRetainsExistingDelivery()

@@ -20,10 +20,8 @@ public sealed class AbMergeExactRouteTests
         var identity = new CapabilityRouteIdentity(icId, ExperienceIds.AbMerge, countVariant, mapSet);
         Assert.DoesNotContain(catalog.GetCurrentSnapshot().DynamicRoutes, route => route.Identity == identity);
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require());
-        Assert.True(compiler.TryCompilePublishedDynamicCapability(identity, null, [],
-            out CompiledComposition? composition, out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues));
-        Assert.Null(composition);
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) =
+            compiler.CompilePublishedDynamic(new(identity, []));
         Assert.Null(capability);
         Assert.Equal(CapabilityCatalogIssueCodes.RouteUnavailable, Assert.Single(issues).Code);
     }
@@ -42,13 +40,12 @@ public sealed class AbMergeExactRouteTests
             candidate.Identity.IcCountVariant == countVariant && candidate.Identity.MapVariant == mapSet);
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, CompositionHostServices.CreateBuiltInFirmwareSource().CreateDynamicCompiler().Require());
 
-        Assert.True(compiler.TryCompilePublishedDynamicCapability(route.Identity, null, [],
-            out CompiledComposition? composition, out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues, route.AbMergeTopologyChoice?.Selection));
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = compiler.CompilePublishedDynamic(
+            new(route.Identity, [], route.AbMergeTopologyChoice?.Selection));
 
         Assert.Empty(issues);
-        Assert.NotNull(composition);
         Assert.NotNull(capability);
+        CompiledComposition composition = capability.CompiledComposition;
         Assert.Same(route.Identity, capability.Identity);
         Assert.Equal(route.ResolutionToken, capability.ResolutionToken);
         Assert.Equal(route.CompilationContract.ProfileId, composition.V2Details.ProfileId);

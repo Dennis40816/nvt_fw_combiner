@@ -120,7 +120,7 @@ public sealed partial class CtrlRamIssueTests
         CompositionIssueSnapshot fallback = CompositionIssueSnapshotProjector.Project(identity,
             new(identity, host.Shell.Replace.BuildAvailability), []);
         MergeIssueProjection projection = new();
-        projection.Publish(fallback, host.Shell.Text);
+        projection.Present(fallback, host.Shell.Text);
         Assert.Contains(projection.Model!.Issues, item => item.DetailLines.Contains(CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted));
 
         string Artifact(string id)

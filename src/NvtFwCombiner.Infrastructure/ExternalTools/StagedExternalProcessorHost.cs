@@ -132,7 +132,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
             }
 
             await File.WriteAllBytesAsync(session.InputPath, session.Request.InputBytes, cancellationToken).ConfigureAwait(false);
-            CompositionIssue? executionIssue = await LegacyCombinerProcessorAdapter.ExecuteAsync(session, cancellationToken).ConfigureAwait(false);
+            CompositionIssue? executionIssue = await session.Invocation.ExecuteAsync(session, cancellationToken).ConfigureAwait(false);
             return executionIssue is not null
                 ? ExternalProcessorResult.Failed([executionIssue], session.ExecutedCommands)
                 : await ImportOutputAsync(session, cancellationToken).ConfigureAwait(false);
@@ -160,7 +160,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
     {
         if (!File.Exists(session.OutputPath))
         {
-            return Fail("external-tool.output.missing", LegacyCombinerProcessorAdapter.DescribeMissingOutput(session.Invocation), session.ExecutedCommands);
+            return Fail("external-tool.output.missing", session.Invocation.MissingOutputMessage, session.ExecutedCommands);
         }
 
         byte[] outputBytes = await File.ReadAllBytesAsync(session.OutputPath, cancellationToken).ConfigureAwait(false);
@@ -178,7 +178,7 @@ public sealed partial class StagedExternalProcessorHost : IExternalProcessor
             ? ExternalProcessorResult.Success(outputBytes, changedRanges, session.ExecutedCommands)
             : Fail(
                 "external-tool.write-range.violation",
-                LegacyCombinerProcessorAdapter.DescribeWriteViolation(session.Invocation, verdict),
+                session.Invocation.DescribeWriteViolation(verdict),
                 session.ExecutedCommands);
     }
 

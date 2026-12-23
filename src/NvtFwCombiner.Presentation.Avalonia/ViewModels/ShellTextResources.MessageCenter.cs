@@ -1,7 +1,6 @@
 // Resource bags intentionally expose many concise bindable labels; XML comments on each label add noise.
 #pragma warning disable CS1591
 
-using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
 
@@ -40,18 +39,6 @@ internal sealed partial class ShellTextResources
         return activeCount == 0
             ? NoActiveDiagnosticsLabel
             : Format("SystemDiagnosticAnnouncement", activeCount);
-    }
-
-    public string GetCatalogStateLabel(CanonicalSupportMatrixCatalogState state)
-    {
-        return state switch
-        {
-            CanonicalSupportMatrixCatalogState.Loading => Get("LoadingLabel"),
-            CanonicalSupportMatrixCatalogState.Current => Get("CurrentLabel"),
-            CanonicalSupportMatrixCatalogState.LastKnownGood => Get("LastKnownGoodLabel"),
-            CanonicalSupportMatrixCatalogState.ColdStartBlocked => Get("UnavailableLabel"),
-            _ => throw new ArgumentOutOfRangeException(nameof(state), state, null),
-        };
     }
 
     public string FormatExternalEnvironmentSummary(ExternalProcessorEnvironmentStatus status)

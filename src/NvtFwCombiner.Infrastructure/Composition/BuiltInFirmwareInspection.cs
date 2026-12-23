@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 using System.Text.RegularExpressions;
@@ -143,7 +144,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                     ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
                 input.StandardMergeAddressSpaceId is not null
                     ? standardMergeStatus?.TpSvnObservations ?? [] : null,
-                abStatus);
+                abStatus,
+                (abStatus ?? standardMergeStatus)?.Inspection?.FooterFields is not null);
             if (!string.IsNullOrWhiteSpace(input.AbMergeAddressSpaceId))
             {
                 AuthoringInputSlotStatus status = abStatus!;
@@ -253,7 +255,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         FirmwareMetadataPlanAuthority? metadataAuthority = null,
         CtrlRamBaseInspection? baseInspection = null,
         IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null,
-        AuthoringInputSlotStatus? abStatus = null)
+        AuthoringInputSlotStatus? abStatus = null,
+        bool hasFooter = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -275,6 +278,10 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             };
         }
 
+        FileStamp imageStamp = FileStamp.FromBytes(image);
+        var capture = new FirmwareInspectionCapture(imageStamp, image);
+        // Only the payload identifies the firmware; the stamp and the capture keep the whole file.
+        image = hasFooter ? image[..^VendorFooterReader.Length] : image;
         metadataAuthority ??= inspection._metadataPlanAuthority.Resolve(
             icId,
             new FirmwareInspectionSnapshotInput(
@@ -320,7 +327,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             standardMergeAddressSpaceId == CompositionAddressSpaceIds.TpInput && metadataAuthority.IsApplicable
                 ? metadataAuthority.Plan : null;
         FirmwareConfigGeneralParametersFacts? parameters = null;
-        FileStamp imageStamp = FileStamp.FromBytes(image);
         FirmwareConfigMetadata? firmwareConfig = null;
         if (!isAbReference && inspection._projection.IsKnownIcId(icId))
         {
@@ -388,7 +394,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             DetectedIcHintSource = detectedIcHintSource,
             ArtifactClassification = artifactClassification,
             FileStamp = imageStamp,
-            Capture = new FirmwareInspectionCapture(imageStamp, image),
+            Capture = capture,
             StandardEventBufferFormatVersion = standardEventBufferFormat,
             StandardTpSvn = standardTpSvn,
             ShowEventBufferNames = inspection._firmwareSource.Features?.IsEnabled(icId, FeatureScope.Display, "NfcEventBufferNames") != false,
