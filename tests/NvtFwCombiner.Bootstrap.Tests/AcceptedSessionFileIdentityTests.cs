@@ -44,19 +44,19 @@ public sealed partial class AcceptedSessionFileIdentityTests
         }
 
         CompositionRunResult before = await ExecuteAsync(session);
-        Assert.True(before.Succeeded, CompositionRunReportJson.Serialize(before));
+        Assert.True(before.Succeeded, CompositionExecutionTestSupport.FormatIssues(before.Report.Issues));
         foreach (string path in session.Slots.Select(static slot => slot.SelectedPath).OfType<string>().Distinct(StringComparer.Ordinal))
         {
             MutateFirstByte(path);
         }
 
         CompositionRunResult after = await ExecuteAsync(session);
-        Assert.True(after.Succeeded, CompositionRunReportJson.Serialize(after));
+        Assert.True(after.Succeeded, CompositionExecutionTestSupport.FormatIssues(after.Report.Issues));
         Assert.NotEmpty(after.Report.Inputs);
         Assert.Equal(before.Report.Inputs.Select(static input => (input.AddressSpaceId, input.Sha256)),
             after.Report.Inputs.Select(static input => (input.AddressSpaceId, input.Sha256)));
         AssertOperationProjection(session, after);
-        Assert.Equal(before.OutputBytes.ToArray(), after.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(before.OutputBytes.ToArray(), after.OutputBytes.ToArray());
     }
 
     /// <summary>Standard Merge executes retained immutable bytes when the accepted path later changes.</summary>
@@ -76,8 +76,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunResult afterMutation = await ExecuteAsync(accepted);
         CompositionRunResult refreshed = await ExecuteAsync(await AcceptStandardSessionAsync(paths));
 
-        Assert.True(beforeMutation.Succeeded, CompositionRunReportJson.Serialize(beforeMutation));
-        Assert.True(afterMutation.Succeeded, CompositionRunReportJson.Serialize(afterMutation));
+        Assert.True(beforeMutation.Succeeded, CompositionExecutionTestSupport.FormatIssues(beforeMutation.Report.Issues));
+        Assert.True(afterMutation.Succeeded, CompositionExecutionTestSupport.FormatIssues(afterMutation.Report.Issues));
         Assert.Equal(beforeMutation.OutputSha256, afterMutation.OutputSha256);
         Assert.NotEqual(beforeMutation.OutputSha256, refreshed.OutputSha256);
         AssertAcceptedSourceByteProjected(
@@ -102,8 +102,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
             build: true,
             outputPath: outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
-        Assert.Equal(result.OutputBytes.ToArray(), File.ReadAllBytes(outputPath));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
+        GoldenAssert.AssertEqualsGolden(result.OutputBytes.ToArray(), File.ReadAllBytes(outputPath));
         Assert.Equal(
             [CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
             result.Report.Inputs.Select(static input => input.AddressSpaceId).Order(StringComparer.Ordinal));
@@ -136,10 +136,10 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunResult shared = await ExecuteAsync(sharedSession);
         CompositionRunResult distinct = await ExecuteAsync(distinctSession);
 
-        Assert.True(shared.Succeeded, CompositionRunReportJson.Serialize(shared));
-        Assert.True(distinct.Succeeded, CompositionRunReportJson.Serialize(distinct));
+        Assert.True(shared.Succeeded, CompositionExecutionTestSupport.FormatIssues(shared.Report.Issues));
+        Assert.True(distinct.Succeeded, CompositionExecutionTestSupport.FormatIssues(distinct.Report.Issues));
         Assert.Equal(distinct.OutputSha256, shared.OutputSha256);
-        Assert.Equal(distinct.OutputBytes.ToArray(), shared.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(distinct.OutputBytes.ToArray(), shared.OutputBytes.ToArray());
         Assert.Equal(
             distinct.Report.Inputs.Select(static input => input.AddressSpaceId).Order(StringComparer.Ordinal),
             shared.Report.Inputs.Select(static input => input.AddressSpaceId).Order(StringComparer.Ordinal));
@@ -164,8 +164,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunResult afterMutation = await ExecuteAsync(accepted);
         CompositionRunResult refreshed = await ExecuteAsync(await AcceptAbSessionAsync(paths));
 
-        Assert.True(beforeMutation.Succeeded, CompositionRunReportJson.Serialize(beforeMutation));
-        Assert.True(afterMutation.Succeeded, CompositionRunReportJson.Serialize(afterMutation));
+        Assert.True(beforeMutation.Succeeded, CompositionExecutionTestSupport.FormatIssues(beforeMutation.Report.Issues));
+        Assert.True(afterMutation.Succeeded, CompositionExecutionTestSupport.FormatIssues(afterMutation.Report.Issues));
         Assert.Equal(beforeMutation.OutputSha256, afterMutation.OutputSha256);
         Assert.NotEqual(beforeMutation.OutputSha256, refreshed.OutputSha256);
         AssertAcceptedSourceByteProjected(
@@ -186,7 +186,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
         CompositionRunResult result = await ExecuteAsync(accepted);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(3, result.Report.Inputs.Count);
         InputArtifactSummary tpA = Assert.Single(result.Report.Inputs, static input =>
             input.AddressSpaceId == CompositionAddressSpaceIds.TpAInput);
@@ -251,7 +251,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionOperation operation = accepted.ExactCapability!.CompiledComposition.Plan
             .OrderedOperations.Single(candidate => candidate.SourceSpaceId is not null &&
                 candidate.SourceSpaceId != accepted.ExactCapability.CompiledComposition.Plan.OutputInitialization.ReferenceSpaceId);
-        Assert.Equal(
+        GoldenAssert.AssertValueEqualsGolden(
             replacement.AcceptedBytes!.Value.Span[0],
             result.OutputBytes.Span[checked((int)operation.TargetRange.Start)]);
     }
@@ -548,7 +548,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
             : addressSpaceId;
         CompositionOperation operation = accepted.ExactCapability!.CompiledComposition.Plan
             .OrderedOperations.Last(candidate => candidate.SourceSpaceId == operationSource);
-        Assert.Equal(
+        GoldenAssert.AssertValueEqualsGolden(
             status.AcceptedBytes!.Value.Span[checked((int)operation.SourceRange!.Value.Start)],
             result.OutputBytes.Span[checked((int)operation.TargetRange.Start)]);
     }

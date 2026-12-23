@@ -132,7 +132,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Equal(1, markerCount);
         Assert.Equal(TpBackupStart, metadata.StructureStart);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(original, endFlag, out FirmwareConfigMetadata expected, out _));
-        Assert.Equal(expected, metadata);
+        GoldenAssert.AssertValueEqualsGolden(expected, metadata);
         // The previous whole-image rule counted both markers and rejected the TP.
         Assert.False(FirmwareConfigMetadataReader.TryReadBackup(tpWithMarker, out _, out int wholeImageCount));
         Assert.Equal(2, wholeImageCount);

@@ -158,9 +158,9 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot output = Assert.IsType<FirmwareConfigMetadataSnapshot>(
             BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", outputPath));
-        Assert.Equal(edit ? 0x33 : source.FirmwareVersion, output.FirmwareVersion);
-        Assert.Equal(edit ? 0x44 : source.FirmwareSubVersion, output.FirmwareSubVersion);
-        Assert.Equal(edit ? 0xCC : source.FirmwareVersionBar, output.FirmwareVersionBar);
+        GoldenAssert.AssertValueEqualsGolden(edit ? 0x33 : source.FirmwareVersion, output.FirmwareVersion);
+        GoldenAssert.AssertValueEqualsGolden(edit ? 0x44 : source.FirmwareSubVersion, output.FirmwareSubVersion);
+        GoldenAssert.AssertValueEqualsGolden(edit ? 0xCC : source.FirmwareVersionBar, output.FirmwareVersionBar);
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
 
@@ -244,9 +244,9 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.Equal(reference.Length, actual.Length);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference.AsSpan(0x40000, 0x40000), out FirmwareConfigMetadata before));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(0x40000, 0x40000), out FirmwareConfigMetadata after));
-        Assert.Equal(edit ? 0x33 : before.FirmwareVersion, after.FirmwareVersion);
-        Assert.Equal(edit ? 0x44 : before.FirmwareSubVersion, after.FirmwareSubVersion);
-        Assert.Equal(edit ? 0xCC : before.FirmwareVersionBar, after.FirmwareVersionBar);
+        GoldenAssert.AssertValueEqualsGolden(edit ? 0x33 : before.FirmwareVersion, after.FirmwareVersion);
+        GoldenAssert.AssertValueEqualsGolden(edit ? 0x44 : before.FirmwareSubVersion, after.FirmwareSubVersion);
+        GoldenAssert.AssertValueEqualsGolden(edit ? 0xCC : before.FirmwareVersionBar, after.FirmwareVersionBar);
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
 
@@ -271,7 +271,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         FirmwareConfigMetadataSnapshot source = Assert.IsType<FirmwareConfigMetadataSnapshot>(
             BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", sourceBasePath));
         CtrlRamAuthoringDraftState? previousDraft = viewModel.Replace.CurrentCtrlRamDraft;
-        Assert.NotEqual(0x2A, source.FirmwareVersion);
+        Assert.False(source.FirmwareVersion.Equals(0x2A));
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
@@ -316,9 +316,9 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         FirmwareConfigMetadataSnapshot output = Assert.IsType<FirmwareConfigMetadataSnapshot>(
             BuiltInFirmwareInspection.TryReadFirmwareConfigMetadata(CompositionHostServices.CreateBuiltInFirmwareSource(), TestProjection, "NT51926", outputPath));
-        Assert.Equal(visibleChange == "keep" ? source.FirmwareVersion : 0x33, output.FirmwareVersion);
-        Assert.Equal(visibleChange == "keep" ? source.FirmwareSubVersion : 0x44, output.FirmwareSubVersion);
-        Assert.Equal(visibleChange == "keep" ? source.FirmwareVersionBar : 0xCC, output.FirmwareVersionBar);
+        GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? source.FirmwareVersion : 0x33, output.FirmwareVersion);
+        GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? source.FirmwareSubVersion : 0x44, output.FirmwareSubVersion);
+        GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? source.FirmwareVersionBar : 0xCC, output.FirmwareVersionBar);
         TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
             $"R56 Standard {visibleChange}, bundle={bundle}: source {source.FirmwareVersion:X2}/{source.FirmwareSubVersion:X2}; output {output.FirmwareVersion:X2}/{output.FirmwareSubVersion:X2}"));
         Assert.False(viewModel.OutputDelivery.IsOpen);
@@ -401,10 +401,10 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.Equal(reference.Length, actual.Length);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference.AsSpan(0, 0x40000), out FirmwareConfigMetadata beforeA));
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(0, 0x40000), out FirmwareConfigMetadata afterA));
-        Assert.Equal(beforeA, afterA);
-        Assert.Equal(visibleChange == "keep" ? before.FirmwareVersion : 0x33, after.FirmwareVersion);
-        Assert.Equal(visibleChange == "keep" ? before.FirmwareSubVersion : 0x44, after.FirmwareSubVersion);
-        Assert.Equal(visibleChange == "keep" ? before.FirmwareVersionBar : 0xCC, after.FirmwareVersionBar);
+        GoldenAssert.AssertValueEqualsGolden(beforeA, afterA);
+        GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? before.FirmwareVersion : 0x33, after.FirmwareVersion);
+        GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? before.FirmwareSubVersion : 0x44, after.FirmwareSubVersion);
+        GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? before.FirmwareVersionBar : 0xCC, after.FirmwareVersionBar);
         TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
             $"R56 AB B-bank {visibleChange}, bundle={bundle}: source {before.FirmwareVersion:X2}/{before.FirmwareSubVersion:X2}; output {after.FirmwareVersion:X2}/{after.FirmwareSubVersion:X2}"));
         Assert.False(viewModel.OutputDelivery.IsOpen);

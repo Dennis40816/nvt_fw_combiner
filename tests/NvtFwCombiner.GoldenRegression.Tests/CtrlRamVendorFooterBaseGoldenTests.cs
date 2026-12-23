@@ -62,7 +62,7 @@ public sealed class CtrlRamVendorFooterBaseGoldenTests
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))), actionReadiness: readiness),
             new CompositionRunProgressFeed(), cancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, string.Join(" | ", result.Report.Issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
         // Only the captured run time comes from the report, never the generated payload or footer.
         DateTime localRunTime = result.Report.StartedAtUtc.LocalDateTime;
         byte[] actual = File.ReadAllBytes(Assert.IsType<string>(result.CommittedOutputId));
@@ -73,7 +73,7 @@ public sealed class CtrlRamVendorFooterBaseGoldenTests
             Convert.ToHexStringLower(SHA256.HashData(payload)));
         Assert.Equal(16, CanonicalGoldenTestData.AssertAllowedByteDifferences(
             goldenCase, expectedPayload, payload).DifferenceCount);
-        Assert.Equal(AppendInxFooter(payload, localRunTime), actual);
+        GoldenAssert.AssertEqualsGolden(AppendInxFooter(payload, localRunTime), actual);
         Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(actual)), result.OutputSha256);
     }
 

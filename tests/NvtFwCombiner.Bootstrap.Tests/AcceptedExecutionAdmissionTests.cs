@@ -67,11 +67,11 @@ public sealed class AcceptedExecutionAdmissionTests
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(outputPath, result.CommittedOutputId);
         byte[] committed = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(accepted.OutputLength, committed.Length);
-        Assert.Equal(Replacement, committed.AsSpan(TargetStart, Replacement.Length).ToArray());
+        GoldenAssert.AssertEqualsGolden(Replacement, committed.AsSpan(TargetStart, Replacement.Length).ToArray());
         Assert.Equal(1, destinations.Calls);
 
         string nextOutputPath = workspace.PathFor("next.bin");

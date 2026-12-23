@@ -61,7 +61,7 @@ public sealed class CliFooterOptionTests
                 FooterIntent = request.FooterIntent,
             }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Report.Issues));
-        Assert.Equal(expected.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor(enabled ? "out_INX.bin" : "out.bin")));
+        GoldenAssert.AssertEqualsGolden(expected.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor(enabled ? "out_INX.bin" : "out.bin")));
         Assert.Equal(enabled, expected.Report.Mutations.Any(static mutation => mutation.Kind == CompositionOperationKind.AppendVendorFooter));
     }
 

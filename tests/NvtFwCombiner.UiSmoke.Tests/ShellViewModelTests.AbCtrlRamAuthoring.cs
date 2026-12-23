@@ -80,8 +80,8 @@ public sealed partial class CtrlRamWorkflowTests
         IReadOnlyList<FirmwareSlotFactViewModel> facts = viewModel.Replace.ReplaceBaseSlot.PrimaryFirmwareFacts;
         foreach (string bank in new[] { "A", "B" })
         {
-            Assert.Equal("Common (0x84)", Assert.Single(facts, fact => fact.Label == $"Event Buffer Version ({bank})").Value);
-            Assert.Equal("C0 19 54 17", Assert.Single(facts, fact => fact.Label == $"TP SVN ({bank})").Value);
+            GoldenAssert.AssertValueEqualsGolden("Common (0x84)", Assert.Single(facts, fact => fact.Label == $"Event Buffer Version ({bank})").Value);
+            GoldenAssert.AssertValueEqualsGolden("C0 19 54 17", Assert.Single(facts, fact => fact.Label == $"TP SVN ({bank})").Value);
         }
         await viewModel.WorkflowSession.SetSlotFileAsync("replace-ctrlram-nf", AbCtrlRamNfPath, TestContext.Current.CancellationToken);
         await viewModel.Replace.SelectCtrlRamBanksCommand.ExecuteAsync(AbCtrlRamBankSelection.A);
@@ -167,19 +167,19 @@ public sealed partial class CtrlRamWorkflowTests
                 (start == 0 ? selection == AbCtrlRamBankSelection.A : selection == AbCtrlRamBankSelection.B);
             if (!selected)
             {
-                Assert.Equal(reference.AsSpan(start, 0x40000).ToArray(), actual.AsSpan(start, 0x40000).ToArray());
+                GoldenAssert.AssertEqualsGolden(reference.AsSpan(start, 0x40000).ToArray(), actual.AsSpan(start, 0x40000).ToArray());
             }
             else
             {
-                Assert.Equal(nf, actual.AsSpan(start + 0x1FC00, nf.Length).ToArray());
+                GoldenAssert.AssertEqualsGolden(nf, actual.AsSpan(start + 0x1FC00, nf.Length).ToArray());
             }
-            Assert.Equal(reference.AsSpan(start + 0x7164, 12).ToArray(), actual.AsSpan(start + 0x7164, 12).ToArray());
+            GoldenAssert.AssertEqualsGolden(reference.AsSpan(start + 0x7164, 12).ToArray(), actual.AsSpan(start + 0x7164, 12).ToArray());
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(reference.AsSpan(start, 0x40000), out FirmwareConfigMetadata before));
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(actual.AsSpan(start, 0x40000), out FirmwareConfigMetadata after));
             bool edited = editedBank == (start == 0 ? "a-bank" : "b-bank");
-            Assert.Equal(edited ? 0x2A : before.FirmwareVersion, after.FirmwareVersion);
-            Assert.Equal(edited ? 0xD5 : before.FirmwareVersionBar, after.FirmwareVersionBar);
-            Assert.Equal(edited ? 0x0C : before.FirmwareSubVersion, after.FirmwareSubVersion);
+            GoldenAssert.AssertValueEqualsGolden(edited ? 0x2A : before.FirmwareVersion, after.FirmwareVersion);
+            GoldenAssert.AssertValueEqualsGolden(edited ? 0xD5 : before.FirmwareVersionBar, after.FirmwareVersionBar);
+            GoldenAssert.AssertValueEqualsGolden(edited ? 0x0C : before.FirmwareSubVersion, after.FirmwareSubVersion);
         }
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
@@ -192,8 +192,8 @@ public sealed partial class CtrlRamWorkflowTests
         MainWindowViewModel other = PresentationTestHost.CreateViewModel();
         Assert.True(other.Replace.IsStandardCtrlRamReference);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
-        Assert.Equal([("a-bank", "TPA Version", "05 / 00"), ("b-bank", "TPB Version", "05 / 00")],
-            viewModel.Replace.AbCtrlRamVersionEditors.Select(static editor => (editor.BankId, editor.Title, editor.CurrentValue)));
+        Assert.True(viewModel.Replace.AbCtrlRamVersionEditors.Select(static editor => (editor.BankId, editor.Title, editor.CurrentValue))
+            .SequenceEqual([("a-bank", "TPA Version", "05 / 00"), ("b-bank", "TPB Version", "05 / 00")]));
         Assert.All(viewModel.Replace.AbCtrlRamVersionEditors, static editor => Assert.True(editor.IsPreserveSelected));
         CtrlRamFirmwareVersionEditorViewModel a = viewModel.Replace.AbCtrlRamVersionEditors[0];
         CtrlRamFirmwareVersionEditorViewModel b = viewModel.Replace.AbCtrlRamVersionEditors[1];

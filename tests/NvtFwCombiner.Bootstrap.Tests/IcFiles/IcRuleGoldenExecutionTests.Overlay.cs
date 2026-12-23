@@ -84,7 +84,7 @@ public sealed partial class IcRuleGoldenExecutionTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, actual.Status);
-        Assert.Equal(expected, actual.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, actual.OutputBytes.ToArray());
         Assert.Null(actual.CommittedOutputId);
         Assert.DoesNotContain(actual.Report.Issues, static issue =>
             issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
@@ -124,6 +124,6 @@ public sealed partial class IcRuleGoldenExecutionTests
         CompositionExecutionResult result = CompositionEngine.Execute(actual.Composition.Plan,
             new CompositionExecutionInput(new Dictionary<string, byte[]> { ["dp-input"] = dp, ["tp-input"] = tp }));
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
     }
 }

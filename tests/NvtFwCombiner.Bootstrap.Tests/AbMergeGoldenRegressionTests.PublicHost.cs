@@ -121,8 +121,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Preview(), actionReadiness: readiness),
             new CompositionRunProgressFeed(), token);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
-        Assert.Equal(ReadExpected(golden), result.OutputBytes.ToArray());
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
+        GoldenAssert.AssertEqualsGolden(ReadExpected(golden), result.OutputBytes.ToArray());
         Assert.Equal("71de58a5f9a2ca2cb0d51789794af64586435b09e4ca61d176b6cd41b4990136", result.OutputSha256);
         CompositionRunReport report = result.Report;
         SourceEnvelopeRunSummary envelope = Assert.IsType<SourceEnvelopeRunSummary>(report.SourceEnvelope);
@@ -155,8 +155,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             AuthoringInputSlotStatus status = Assert.Single(accepted.InputSlotStatuses, slot => slot.AddressSpaceId == id);
             InputArtifactBinding binding = Assert.Single(destinations.Bindings, candidate => candidate.AddressSpaceId == id);
             CompiledInputArtifactInspectionResult inspection = Assert.IsType<CompiledInputArtifactInspectionResult>(status.Inspection);
-            Assert.Equal(originals[id], unchanged[id]);
-            Assert.Equal(originals[id], File.ReadAllBytes(paths[id]));
+            GoldenAssert.AssertEqualsGolden(originals[id], unchanged[id]);
+            GoldenAssert.AssertEqualsGolden(originals[id], File.ReadAllBytes(paths[id]));
             Assert.Equal(id, inspection.AddressSpaceId);
             Assert.Equal(id, input.ArtifactId);
             Assert.Equal(paths[id], binding.ArtifactId);
@@ -221,12 +221,12 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal);
         byte[] output = File.ReadAllBytes(outputPath);
         byte[] expected = ReadExpected(goldenCase);
-        Assert.Equal(expected, output);
+        GoldenAssert.AssertEqualsGolden(expected, output);
         Assert.Equal(Hash(expected), Hash(output));
-        Assert.Equal(originalDp, File.ReadAllBytes(selectedDpPath));
-        Assert.Equal(originalTp, File.ReadAllBytes(selectedTpPath));
-        Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
-        Assert.Equal(originalTp, File.ReadAllBytes(tpAPath));
+        GoldenAssert.AssertEqualsGolden(originalDp, File.ReadAllBytes(selectedDpPath));
+        GoldenAssert.AssertEqualsGolden(originalTp, File.ReadAllBytes(selectedTpPath));
+        GoldenAssert.AssertEqualsGolden(originalDp, File.ReadAllBytes(dpPath));
+        GoldenAssert.AssertEqualsGolden(originalTp, File.ReadAllBytes(tpAPath));
         string reportJson = await File.ReadAllTextAsync(
             reportPath, TestContext.Current.CancellationToken);
         return (output, reportJson);
@@ -307,18 +307,18 @@ public sealed partial class AbMergeGoldenRegressionTests
             Assert.Contains("AB_FORMAT_PRIMARY_INVALID", result.Error + result.Output, StringComparison.Ordinal);
             Assert.False(File.Exists(outputPath));
             Assert.False(File.Exists(reportPath));
-            Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
-            Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
+            GoldenAssert.AssertEqualsGolden(originalDp, File.ReadAllBytes(dpPath));
+            GoldenAssert.AssertEqualsGolden(originalTp, File.ReadAllBytes(sharedTpPath));
             return;
         }
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         Assert.Contains($"Committed: {outputPath}", result.Output, StringComparison.Ordinal);
         byte[] output = File.ReadAllBytes(outputPath);
-        Assert.Equal(expected, output);
+        GoldenAssert.AssertEqualsGolden(expected, output);
         Assert.Equal(Hash(expected), Hash(output));
         AssertPostbuildMpeg2Crc(output, bTpCodeStart: 0x8A000);
-        Assert.Equal(originalDp, File.ReadAllBytes(dpPath));
-        Assert.Equal(originalTp, File.ReadAllBytes(sharedTpPath));
+        GoldenAssert.AssertEqualsGolden(originalDp, File.ReadAllBytes(dpPath));
+        GoldenAssert.AssertEqualsGolden(originalTp, File.ReadAllBytes(sharedTpPath));
         using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath,
             TestContext.Current.CancellationToken));

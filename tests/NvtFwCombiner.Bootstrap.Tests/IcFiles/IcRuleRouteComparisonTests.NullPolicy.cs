@@ -50,11 +50,11 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine($"external audit result: {result.Succeeded}; issues: {CompositionExecutionTestSupport.FormatIssues(result.Issues)}");
             Assert.True(allowed == result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Issues));
             Assert.NotEmpty(result.ExecutedCommands);
-            Assert.Equal(original, input);
+            GoldenAssert.AssertEqualsGolden(original, input);
             Assert.Equal(allowed ? Array.Empty<string>() : ["external-tool.write-range.violation"],
                 result.Issues.Select(static issue => issue.Code));
             Assert.All(result.Issues, issue => Assert.Contains($"0x{changed.Start:X}-0x{changed.Start:X}", issue.Message, StringComparison.Ordinal));
-            Assert.Equal(allowed ? replacement : default,
+            GoldenAssert.AssertValueEqualsGolden(allowed ? replacement : default,
                 result.OutputBytes.IsEmpty ? default : result.OutputBytes.Span[checked((int)changed.Start)]);
             Assert.Equal(!allowed, result.OutputBytes.IsEmpty);
             Comparison.CapturedOutput.WriteLine($"synthetic external audit {operation.TargetSpaceId} [0x{changed.Start:X},0x{changed.EndExclusive:X}): allowed={allowed}");

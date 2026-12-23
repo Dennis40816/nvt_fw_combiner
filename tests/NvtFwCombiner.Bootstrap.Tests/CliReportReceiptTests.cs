@@ -75,8 +75,8 @@ public sealed class CliReportReceiptTests
         _ = await AssertCommittedReceiptAsync(result.Output, outputPath);
         AssertReportFailedAfterCommit(result.Output, result.Error, reportPath);
         Assert.False(File.Exists(reportPath));
-        Assert.Equal(
-            [0x42],
+        GoldenAssert.AssertEqualsGolden(
+            (byte[])[0x42],
             await File.ReadAllBytesAsync(blockingFile, TestContext.Current.CancellationToken));
     }
 
@@ -201,7 +201,7 @@ public sealed class CliReportReceiptTests
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
         await AssertBundleArtifactMatchesReceiptAsync(result.Output, "source", sourceCopyPath);
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             CreateStandardMergeDp(),
             await File.ReadAllBytesAsync(sourceCopyPath, TestContext.Current.CancellationToken));
         AssertReportFailedAfterCommit(result.Output, result.Error, sourceCopyPath);
@@ -275,7 +275,7 @@ public sealed class CliReportReceiptTests
             result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("Committed:", result.Output, StringComparison.Ordinal);
         Assert.False(File.Exists(primary));
-        Assert.Equal(original, await File.ReadAllBytesAsync(input, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(original, await File.ReadAllBytesAsync(input, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Execution refuses a report that names the loose A before commit and commits the A beside its primary.</summary>
@@ -302,7 +302,7 @@ public sealed class CliReportReceiptTests
 
         CompositionRunResult run = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", inputs,
             true, token, outputPath: primary, aFlashCodeOutputPath: additional);
-        Assert.True(run.Succeeded && run.IsDeliveryComplete, CompositionRunReportJson.Serialize(run));
+        Assert.True(run.Succeeded && run.IsDeliveryComplete, CompositionExecutionTestSupport.FormatIssues(run.Report.Issues));
         CompositionDeliveryArtifact delivered = Assert.Single(run.DeliveryArtifacts);
         Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivered.DeliveryKind);
         Assert.Equal(additional, delivered.OutputPath);

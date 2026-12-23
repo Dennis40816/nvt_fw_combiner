@@ -147,7 +147,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         Assert.True(build.Succeeded, Failure(runtimeCase, build));
         Assert.Same(capability, preview.ResolvedCapability);
         Assert.Same(capability, build.ResolvedCapability);
-        Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
         string computedOutputSha256 = Convert.ToHexStringLower(
             SHA256.HashData(preview.OutputBytes.Span));
         Assert.Equal(computedOutputSha256, preview.OutputSha256);
@@ -156,7 +156,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         Assert.Equal(build.OutputBytes.Length, build.OutputSize);
         Assert.Equal(preview.OutputSha256, build.OutputSha256);
         Assert.Equal(preview.OutputSize, build.OutputSize);
-        Assert.Equal(preview.OutputBytes.ToArray(), File.ReadAllBytes(outputPath));
+        GoldenAssert.AssertEqualsGolden(preview.OutputBytes.ToArray(), File.ReadAllBytes(outputPath));
         Assert.Equal(capability.CompiledComposition.CompilationFingerprint,
             preview.Report.CompilationFingerprint);
         Assert.Equal(preview.Report.CompilationFingerprint, build.Report.CompilationFingerprint);
@@ -246,8 +246,8 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
                 abBase.AsSpan(0, bankLength), out FirmwareConfigMetadata a));
             Assert.True(FirmwareConfigMetadataReader.TryReadBackup(
                 abBase.AsSpan(bankLength, bankLength), out FirmwareConfigMetadata b));
-            Assert.Equal(expectedChipCount!.Value, a.ChipNumber);
-            Assert.Equal(expectedChipCount.Value, b.ChipNumber);
+            GoldenAssert.AssertValueEqualsGolden(expectedChipCount!.Value, a.ChipNumber);
+            GoldenAssert.AssertValueEqualsGolden(expectedChipCount.Value, b.ChipNumber);
             return;
         }
         string[] metadataSlots = workflowId switch
@@ -269,11 +269,11 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
                 out FirmwareConfigMetadata metadata));
             if (runtimeCase.ExpectedFirmwareConfigChipCounts is { } expectedBySlot)
             {
-                Assert.Equal(expectedBySlot[slotId], metadata.ChipNumber);
+                GoldenAssert.AssertValueEqualsGolden(expectedBySlot[slotId], metadata.ChipNumber);
                 return;
             }
 
-            Assert.Equal(expectedChipCount!.Value, metadata.ChipNumber);
+            GoldenAssert.AssertValueEqualsGolden(expectedChipCount!.Value, metadata.ChipNumber);
         });
     }
 
@@ -500,7 +500,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         CompositionRunResult result)
     {
         return $"{runtimeCase.CaseId}{Environment.NewLine}" +
-            CompositionRunReportJson.Serialize(result);
+            CompositionExecutionTestSupport.FormatIssues(result.Report.Issues);
     }
 
     private static string HashFile(string path)

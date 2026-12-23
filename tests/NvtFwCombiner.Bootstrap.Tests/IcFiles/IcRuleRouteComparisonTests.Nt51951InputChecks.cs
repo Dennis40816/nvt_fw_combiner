@@ -78,8 +78,8 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expectedCodes, build.Report.Issues.Select(static issue => issue.Code).Distinct().Order(StringComparer.Ordinal));
             Assert.All(preview.Report.Issues, static issue => Assert.Equal("warning", issue.Severity));
             Assert.All(build.Report.Issues, static issue => Assert.Equal("warning", issue.Severity));
-            Assert.Equal(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
-            Assert.Equal(build.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(output));
+            GoldenAssert.AssertEqualsGolden(preview.OutputBytes.ToArray(), build.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(build.OutputBytes.ToArray(), IcRuleGoldenExecutionTests.ReadPath(output));
             Assert.Equal(bytes["dp-input"].Length, build.OutputBytes.Length);
             Assert.Equal(preview.OutputFileName, build.OutputFileName);
             Assert.Equal(preview.OutputSha256, build.OutputSha256);
@@ -203,7 +203,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, before.Status);
             Assert.Equal(CompositionExecutionStatus.Succeeded, after.Status);
-            Assert.Equal(before.OutputBytes.ToArray(), after.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(before.OutputBytes.ToArray(), after.OutputBytes.ToArray());
             CompositionIssue issue = Assert.Single(refusal.Issues);
             Assert.Equal("input.artifact.content-snapshot-mismatch", issue.Code);
             Assert.Equal("error", issue.Severity);
@@ -341,8 +341,8 @@ public sealed partial class IcRuleRouteComparisonTests
         const int start = 0x36000;
         const int chipNumberOffset = 0x017;
         const int firmwareVersionBarOffset = 0x001;
-        Assert.Equal([0x00, 0x4E, 0x56, 0x54], tp[0x36FFC..0x37000]);
-        Assert.Equal(unchecked((byte)~tp[start]), tp[start + firmwareVersionBarOffset]);
+        GoldenAssert.AssertEqualsGolden((byte[])[0x00, 0x4E, 0x56, 0x54], tp[0x36FFC..0x37000]);
+        GoldenAssert.AssertValueEqualsGolden(unchecked((byte)~tp[start]), tp[start + firmwareVersionBarOffset]);
         switch (scenario)
         {
             case "dp-empty": bytes["dp-input"] = []; break;

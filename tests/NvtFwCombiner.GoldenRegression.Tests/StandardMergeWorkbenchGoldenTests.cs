@@ -80,7 +80,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         string outputPath = result.CommittedOutputId ?? result.OutputFileName;
         Assert.True(result.Succeeded, result.OutcomeStatus);
         Assert.True(File.Exists(outputPath), outputPath);
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             File.ReadAllBytes(RepositoryPaths.ManifestPath(goldenRoot, goldenCase.GetProperty("expectedOutput"))),
             File.ReadAllBytes(outputPath));
     }
@@ -134,7 +134,7 @@ public sealed class StandardMergeWorkbenchGoldenTests
         string outputPath = result.CommittedOutputId ?? result.OutputFileName;
         Assert.True(result.Succeeded, result.OutcomeStatus);
         Assert.True(File.Exists(outputPath), outputPath);
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             File.ReadAllBytes(RepositoryPaths.ManifestPath(goldenRoot, goldenCase.GetProperty("expectedOutput"))),
             File.ReadAllBytes(outputPath));
         if (StringComparer.Ordinal.Equals(ic, "51929"))

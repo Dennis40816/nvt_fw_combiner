@@ -299,7 +299,7 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         byte[] actual = File.ReadAllBytes(outputPath);
         Assert.Equal(tpLength, actual.Length);
         string actualSha256 = Hash(actual);

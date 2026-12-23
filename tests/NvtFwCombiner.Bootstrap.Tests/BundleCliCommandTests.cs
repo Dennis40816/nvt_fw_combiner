@@ -153,9 +153,9 @@ public sealed partial class BundleCliCommandTests
         string canonicalBin = artifacts[0].GetProperty("DeliveredFileName").GetString()!;
         Assert.Matches("^NT51923_FlashCode_DB60DTA7C9_[0-9]{8}\\.bin$", canonicalBin);
         Assert.True(File.Exists(Path.Combine(firstDirectory, canonicalBin)));
-        Assert.Equal(dp, await File.ReadAllBytesAsync(
+        GoldenAssert.AssertEqualsGolden(dp, await File.ReadAllBytesAsync(
             Path.Combine(firstDirectory, "dp.bin"), TestContext.Current.CancellationToken));
-        Assert.Equal(tp, await File.ReadAllBytesAsync(
+        GoldenAssert.AssertEqualsGolden(tp, await File.ReadAllBytesAsync(
             Path.Combine(firstDirectory, "tp.bin"), TestContext.Current.CancellationToken));
         Assert.Equal(
             canonicalBin,
@@ -255,7 +255,7 @@ public sealed partial class BundleCliCommandTests
         Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivery.GetProperty("DeliveryKind").GetString());
         Assert.Equal(0, delivery.GetProperty("SourceRange").GetProperty("Start").GetInt64());
         Assert.Equal(additionalBytes.LongLength, delivery.GetProperty("SourceRange").GetProperty("Length").GetInt64());
-        Assert.Equal(AFlashCodeByteOracle.Create(primaryBytes), additionalBytes);
+        GoldenAssert.AssertEqualsGolden(AFlashCodeByteOracle.Create(primaryBytes), additionalBytes);
         Assert.Equal(
             Convert.ToHexStringLower(SHA256.HashData(additionalBytes)),
             delivery.GetProperty("Sha256").GetString());
@@ -278,10 +278,10 @@ public sealed partial class BundleCliCommandTests
         string additionalName = additional.GetProperty("DeliveredFileName").GetString()!;
         string intermediateName = intermediate.GetProperty("DeliveredFileName").GetString()!;
         Assert.Equal(3, Directory.EnumerateFiles(directory).Count());
-        Assert.Equal(primaryBytes, await File.ReadAllBytesAsync(primaryPath, TestContext.Current.CancellationToken));
-        Assert.Equal(additionalBytes, await File.ReadAllBytesAsync(
+        GoldenAssert.AssertEqualsGolden(primaryBytes, await File.ReadAllBytesAsync(primaryPath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(additionalBytes, await File.ReadAllBytesAsync(
             Path.Combine(directory, additionalName), TestContext.Current.CancellationToken));
-        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(bundleDirectory, intermediateName), TestContext.Current.CancellationToken),
+        GoldenAssert.AssertEqualsGolden(await File.ReadAllBytesAsync(Path.Combine(bundleDirectory, intermediateName), TestContext.Current.CancellationToken),
             await File.ReadAllBytesAsync(Path.Combine(directory, intermediateName), TestContext.Current.CancellationToken));
         using var looseJson = JsonDocument.Parse(await File.ReadAllTextAsync(looseReport, TestContext.Current.CancellationToken));
         Assert.Equal(delivery.GetRawText(), Assert.Single(looseJson.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray()).GetRawText());
@@ -382,8 +382,8 @@ public sealed partial class BundleCliCommandTests
                 Convert.ToHexStringLower(SHA256.HashData(delivered)),
                 artifact.GetProperty("Sha256").GetString());
         }
-        Assert.Equal(dp, await ReadDeliveredAsync(sharedBundle, sources[0]));
-        Assert.Equal(tp, await ReadDeliveredAsync(sharedBundle, sources[1]));
+        GoldenAssert.AssertEqualsGolden(dp, await ReadDeliveredAsync(sharedBundle, sources[0]));
+        GoldenAssert.AssertEqualsGolden(tp, await ReadDeliveredAsync(sharedBundle, sources[1]));
 
         JsonElement additional = Assert.Single(
             artifacts,
@@ -407,11 +407,11 @@ public sealed partial class BundleCliCommandTests
         Assert.Equal(sharedAdditional.LongLength, additional.GetProperty("Size").GetInt64());
         Assert.Equal(additionalSha256, additional.GetProperty("Sha256").GetString());
         Assert.Equal(additionalSha256, delivery.GetProperty("Sha256").GetString());
-        Assert.Equal(AFlashCodeByteOracle.Create(sharedOutput), sharedAdditional);
+        GoldenAssert.AssertEqualsGolden(AFlashCodeByteOracle.Create(sharedOutput), sharedAdditional);
         byte[] distinctOutput = await ReadDeliveredAsync(
             distinctBundle,
             Assert.Single(distinctArtifacts, artifact => artifact.GetProperty("Role").GetString() == "output"));
-        Assert.Equal(distinctOutput, sharedOutput);
+        GoldenAssert.AssertEqualsGolden(distinctOutput, sharedOutput);
 
         static async Task<(string ReportJson, string BundleDirectory)> BuildBundleAsync(
             TempWorkspace workspace,
@@ -499,7 +499,7 @@ public sealed partial class BundleCliCommandTests
         CliGoldenByteEvidence.BuildEvidence dummy = await CliGoldenByteEvidence.BuildAsync(workspace, "dummy",
             ["ab-merge", "build", "--profile", "NT51929", "--dp-mode", "dummy", "--acknowledge-non-tp-ff",
                 "--tp-a", tp, "--tp-b", tpB]);
-        Assert.Equal(dummy.Bytes, File.ReadAllBytes(Path.Combine(directory, intermediateName)));
+        GoldenAssert.AssertEqualsGolden(dummy.Bytes, File.ReadAllBytes(Path.Combine(directory, intermediateName)));
         string[] sources = sharedTp ? [dp, tp] : [dp, tp, tpB];
         int sourceIndex = 0;
         foreach (JsonElement artifact in artifacts)
@@ -512,7 +512,7 @@ public sealed partial class BundleCliCommandTests
             {
                 string source = sources[sourceIndex++];
                 Assert.Equal(Path.GetFileName(source), name);
-                Assert.Equal(File.ReadAllBytes(source), bytes);
+                GoldenAssert.AssertEqualsGolden(File.ReadAllBytes(source), bytes);
             }
         }
         Assert.Equal(sources.Length, sourceIndex);
@@ -645,8 +645,8 @@ public sealed partial class BundleCliCommandTests
                 .EnumerateArray(),
         ];
         string outputName = artifacts[0].GetProperty("DeliveredFileName").GetString()!;
-        Assert.Equal(
-            [0xFF, 0x10, 0x11, 0xFF],
+        GoldenAssert.AssertEqualsGolden(
+            (byte[])[0xFF, 0x10, 0x11, 0xFF],
             await File.ReadAllBytesAsync(
                 Path.Combine(bundleDirectory, outputName),
                 TestContext.Current.CancellationToken));
@@ -697,7 +697,7 @@ public sealed partial class BundleCliCommandTests
         ];
         Assert.Equal(3, artifacts.Length);
         string outputName = artifacts[0].GetProperty("DeliveredFileName").GetString()!;
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             await File.ReadAllBytesAsync(expectedPath, TestContext.Current.CancellationToken),
             await File.ReadAllBytesAsync(
                 Path.Combine(workspace.Root, "ctrlram_bundle", outputName),

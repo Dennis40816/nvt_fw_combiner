@@ -84,7 +84,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
              CompositionPlanningIssueCodes.ReplaceCtrlRamSourceUnavailable,
              CompositionPlanningIssueCodes.ReplaceCtrlRamNoRegionInput],
             inspection.Issues.Select(static issue => issue.Code));
-        Assert.Equal("b-bank: NT51929 Common FW 0.0.0 is below the minimum supported version 1.0.0.", inspection.Issues[0].Message);
+        GoldenAssert.AssertValueEqualsGolden("b-bank: NT51929 Common FW 0.0.0 is below the minimum supported version 1.0.0.", inspection.Issues[0].Message);
         // The bank copy keeps the published reason that selects the localized sentence.
         Assert.Equal(["profile.v2.compile.common-fw-version-below-minimum", "b-bank"], inspection.Issues[0].Arguments);
         Assert.Equal(2, results.Count);
@@ -396,7 +396,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(expectedTrailing, inspection.IgnoredTrailingRange);
         Assert.Equal(truncated ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes : CompiledInputArtifactInspectionNextAction.None,
             status.InspectionNextAction);
-        Assert.Equal(source, Assert.IsType<ReadOnlyMemory<byte>>(status.AcceptedBytes).ToArray());
+        GoldenAssert.AssertEqualsGolden(source, Assert.IsType<ReadOnlyMemory<byte>>(status.AcceptedBytes).ToArray());
     }
 
     private void AssertCtrlRamInspectionNamingRefused(ResolvedCapability capability, ActiveSessionSnapshot session,
@@ -503,16 +503,16 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         {
             nf.AsSpan(0, copiedLength).CopyTo(expected.AsSpan(0x40000 + 0x1FC00));
         }
-        Assert.True(adoptedBuild.Succeeded, CompositionRunReportJson.Serialize(adoptedBuild));
-        Assert.True(repairedBuild.Succeeded, CompositionRunReportJson.Serialize(repairedBuild));
-        Assert.True(cleanBuild.Succeeded, CompositionRunReportJson.Serialize(cleanBuild));
+        Assert.True(adoptedBuild.Succeeded, CompositionExecutionTestSupport.FormatIssues(adoptedBuild.Report.Issues));
+        Assert.True(repairedBuild.Succeeded, CompositionExecutionTestSupport.FormatIssues(repairedBuild.Report.Issues));
+        Assert.True(cleanBuild.Succeeded, CompositionExecutionTestSupport.FormatIssues(cleanBuild.Report.Issues));
         Assert.NotNull(adoptedBuild.CommittedOutputId);
         Assert.NotNull(repairedBuild.CommittedOutputId);
         Assert.NotNull(cleanBuild.CommittedOutputId);
-        Assert.Equal(expected, adoptedBuild.OutputBytes.ToArray());
-        Assert.Equal(expected, repairedBuild.OutputBytes.ToArray());
-        Assert.Equal(expected, cleanBuild.OutputBytes.ToArray());
-        Assert.Equal(cleanBuild.OutputBytes.ToArray(), repairedBuild.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, adoptedBuild.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, repairedBuild.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, cleanBuild.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(cleanBuild.OutputBytes.ToArray(), repairedBuild.OutputBytes.ToArray());
     }
 
     private static CapabilityActionReadinessSnapshot CtrlRamReadyDependencies(ResolvedCapability capability, AuthoringRevision revision)

@@ -42,14 +42,14 @@ public sealed class TpSvnInputInspectionTests
         TpSvnObservation stamp = Assert.IsType<TpSvnObservation>(inspection.StandardTpSvn);
 
         Assert.Equal(new FirmwareAddressedRange("flash", new ByteRange(offset, 4)), stamp.Range);
-        Assert.Equal(Convert.ToHexString(tp, (int)offset, 4), Hex(stamp));
-        Assert.Equal(expected, Hex(stamp));
+        GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(tp, (int)offset, 4), Hex(stamp));
+        GoldenAssert.AssertValueEqualsGolden(expected, Hex(stamp));
         Assert.Equal(expected == "00000000" ? TpSvnAnomaly.NotStamped
             : expected.StartsWith("C3", StringComparison.Ordinal) ? TpSvnAnomaly.UndefinedFlagBits : TpSvnAnomaly.None,
             stamp.Anomaly);
         AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(inspection.InputSlotStatus);
-        Assert.Equal([new AuthoringTpSvnObservation(null, stamp)], status.TpSvnObservations);
-        Assert.Same(stamp, Assert.Single(status.TpSvnObservations).Observation);
+        Assert.True(status.TpSvnObservations.SequenceEqual([new AuthoringTpSvnObservation(null, stamp)]));
+        Assert.True(ReferenceEquals(stamp, Assert.Single(status.TpSvnObservations).Observation));
         Assert.Equal(FileStamp.FromBytes(tp), status.FileStamp);
         Assert.Equal(new AuthoringRevision(1), status.AuthoringRevision);
         Assert.Equal(inspection.InputSlotCatalog!.ResolutionToken, status.ResolutionToken);
@@ -64,13 +64,13 @@ public sealed class TpSvnInputInspectionTests
     {
         byte[] tp = ReadGolden("NT51950/ab-merge/boe-d82t80/topology-unscoped/nt51950-ab-boe-d82t80/inputs/nt51950_fw_T80.bin");
         byte[] dp = ReadGolden("NT51950/standard-merge/dp-256k/topology-unscoped/51950-dp-256k/inputs/nt51950-dp-input.bin");
-        Assert.Equal("00000000", Convert.ToHexString(tp, 0x24, 4));
+        GoldenAssert.AssertValueEqualsGolden("00000000", Convert.ToHexString(tp, 0x24, 4));
 
         TpSvnObservation stamp = Assert.IsType<TpSvnObservation>(InspectStandard("NT51950", tp, dp).StandardTpSvn);
 
         Assert.Equal(new ByteRange(0xA024, 4), stamp.Range.Range);
-        Assert.Equal("C0194914", Hex(stamp));
-        Assert.Equal("194914", stamp.RevisionDigits);
+        GoldenAssert.AssertValueEqualsGolden("C0194914", Hex(stamp));
+        GoldenAssert.AssertValueEqualsGolden("194914", stamp.RevisionDigits);
         Assert.Equal(TpSvnAnomaly.None, stamp.Anomaly);
     }
 
@@ -116,10 +116,10 @@ public sealed class TpSvnInputInspectionTests
         Assert.True(baseInspection.Kind is CtrlRamBaseKind.StandardTp or CtrlRamBaseKind.StandardFlash, baseInspection.Kind.ToString());
         TpSvnObservation stamp = Assert.IsType<TpSvnObservation>(inspection.StandardTpSvn);
         Assert.Equal(new ByteRange(0x24, 4), stamp.Range.Range);
-        Assert.Equal(Convert.ToHexString(image, 0x24, 4), Hex(stamp));
-        Assert.Equal(expected, Hex(stamp));
+        GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(image, 0x24, 4), Hex(stamp));
+        GoldenAssert.AssertValueEqualsGolden(expected, Hex(stamp));
         Assert.Equal(anomaly, stamp.Anomaly);
-        Assert.Equal(revision, stamp.RevisionDigits);
+        GoldenAssert.AssertValueEqualsGolden(revision, stamp.RevisionDigits);
     }
 
     /// <summary>Full CtrlRAM preparation retains the same main-stamp contract for Standard TP and Flash references.</summary>
@@ -154,13 +154,13 @@ public sealed class TpSvnInputInspectionTests
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         Assert.Equal(expectedKind, display.CtrlRamBaseInspection!.Kind);
         AuthoringInputSlotStatus displayed = Assert.IsType<AuthoringInputSlotStatus>(display.InputSlotStatus);
-        Assert.Same(display.StandardTpSvn, Assert.Single(displayed.TpSvnObservations).Observation);
+        Assert.True(ReferenceEquals(display.StandardTpSvn, Assert.Single(displayed.TpSvnObservations).Observation));
         AuthoringInputSlotStatus retained = Assert.Single(prepared.AcceptedSession!.InputSlotStatuses,
             static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
         AuthoringTpSvnObservation entry = Assert.Single(retained.TpSvnObservations);
         (string? RegionId, string Raw, FirmwareAddressedRange Range) expected =
             (null, "C0193916", new FirmwareAddressedRange("flash", new ByteRange(0x24, 4)));
-        Assert.Equal(expected, (entry.RegionId, Hex(entry.Observation), entry.Observation.Range));
+        GoldenAssert.AssertValueEqualsGolden(expected, (entry.RegionId, Hex(entry.Observation), entry.Observation.Range));
         Assert.Equal(FileStamp.FromBytes(reference), retained.FileStamp);
     }
 
@@ -173,7 +173,7 @@ public sealed class TpSvnInputInspectionTests
     {
         byte[] original = ReadGolden("NT51927/ctrlram-replace/fw1.4.1/single/nt51927-fw141-single-auto-prj-529-20260717/expected/NT51927_Flashcode_TM_TL113UFKS01_GM_D04T01_20260612.bin");
         byte[] changed = (byte[])original.Clone();
-        Assert.Equal(Convert.ToHexString(original, 0x24, 4), Convert.ToHexString(original, 0x32DE4, 4));
+        GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(original, 0x24, 4), Convert.ToHexString(original, 0x32DE4, 4));
         changed.AsSpan(0x32DE4, 4).Clear();
 
         FirmwareInspectionSnapshot before = InspectBase("NT51927", original);
@@ -181,14 +181,14 @@ public sealed class TpSvnInputInspectionTests
 
         TpSvnObservation stamp = Assert.IsType<TpSvnObservation>(after.StandardTpSvn);
         Assert.Equal(new ByteRange(0x24, 4), stamp.Range.Range);
-        Assert.Equal("60183151", Hex(stamp));
+        GoldenAssert.AssertValueEqualsGolden("60183151", Hex(stamp));
         Assert.Equal(TpSvnAnomaly.None, stamp.Anomaly);
         CtrlRamBaseInspection first = Assert.IsType<CtrlRamBaseInspection>(before.CtrlRamBaseInspection);
         CtrlRamBaseInspection second = Assert.IsType<CtrlRamBaseInspection>(after.CtrlRamBaseInspection);
         Assert.Equal(first.Kind, second.Kind);
         Assert.Equal(first.Issues.Select(static issue => issue.Code), second.Issues.Select(static issue => issue.Code));
-        Assert.Equal(first.StandardEventBufferFormatVersion, second.StandardEventBufferFormatVersion);
-        Assert.Equal(before.FirmwareConfig, after.FirmwareConfig);
+        GoldenAssert.AssertValueEqualsGolden(first.StandardEventBufferFormatVersion, second.StandardEventBufferFormatVersion);
+        GoldenAssert.AssertValueEqualsGolden(before.FirmwareConfig, after.FirmwareConfig);
     }
 
     /// <summary>
@@ -216,14 +216,16 @@ public sealed class TpSvnInputInspectionTests
         TpSvnObservation stampB = Assert.IsType<TpSvnObservation>(batch.Facts["b"].TpSvn);
         Assert.Equal(new ByteRange(offset, 4), stampA.Range.Range);
         Assert.Equal(new ByteRange(offset, 4), stampB.Range.Range);
-        Assert.Equal(expected, Hex(stampA));
-        Assert.Equal("00000000", Hex(stampB));
+        GoldenAssert.AssertValueEqualsGolden(expected, Hex(stampA));
+        GoldenAssert.AssertValueEqualsGolden("00000000", Hex(stampB));
         Assert.Equal(TpSvnAnomaly.NotStamped, stampB.Anomaly);
         Assert.Equal(batch.Statuses["a"].BlocksBuild, batch.Statuses["b"].BlocksBuild);
-        Assert.Equal([new AuthoringTpSvnObservation(null, stampA)], batch.Statuses["a"].TpSvnObservations);
-        Assert.Equal([new AuthoringTpSvnObservation(null, stampB)], batch.Statuses["b"].TpSvnObservations);
-        Assert.Same(stampA, Assert.Single(batch.Statuses["a"].TpSvnObservations).Observation);
-        Assert.Same(stampB, Assert.Single(batch.Statuses["b"].TpSvnObservations).Observation);
+        Assert.True(batch.Statuses["a"].TpSvnObservations
+            .SequenceEqual([new AuthoringTpSvnObservation(null, stampA)]));
+        Assert.True(batch.Statuses["b"].TpSvnObservations
+            .SequenceEqual([new AuthoringTpSvnObservation(null, stampB)]));
+        Assert.True(ReferenceEquals(stampA, Assert.Single(batch.Statuses["a"].TpSvnObservations).Observation));
+        Assert.True(ReferenceEquals(stampB, Assert.Single(batch.Statuses["b"].TpSvnObservations).Observation));
         Assert.Equal(FileStamp.FromBytes(a), batch.Statuses["a"].FileStamp);
         Assert.Equal(FileStamp.FromBytes(b), batch.Statuses["b"].FileStamp);
         Assert.Equal(batch.Catalog!.ResolutionToken, batch.Statuses["a"].ResolutionToken);
@@ -246,9 +248,9 @@ public sealed class TpSvnInputInspectionTests
         Assert.Equal(1, reads);
         TpSvnObservation[] observations = [batch.Facts["a"].TpSvn!, batch.Facts["b"].TpSvn!];
         AuthoringInputSlotStatus[] statuses = [batch.Statuses["a"], batch.Statuses["b"]];
-        Assert.Equal(["C0195417", "C0195417"], observations.Select(Hex));
-        Assert.Same(batch.Facts["a"].TpSvn, Assert.Single(batch.Statuses["a"].TpSvnObservations).Observation);
-        Assert.Same(batch.Facts["b"].TpSvn, Assert.Single(batch.Statuses["b"].TpSvnObservations).Observation);
+        Assert.True(observations.Select(Hex).SequenceEqual(["C0195417", "C0195417"]));
+        Assert.True(ReferenceEquals(batch.Facts["a"].TpSvn, Assert.Single(batch.Statuses["a"].TpSvnObservations).Observation));
+        Assert.True(ReferenceEquals(batch.Facts["b"].TpSvn, Assert.Single(batch.Statuses["b"].TpSvnObservations).Observation));
         string?[] expectedBankIds = [null, null];
         Assert.Equal(expectedBankIds, statuses.Select(static status => Assert.Single(status.TpSvnObservations).RegionId));
     }
@@ -270,13 +272,13 @@ public sealed class TpSvnInputInspectionTests
         AuthoringTpSvnObservation entry = Assert.Single(status.TpSvnObservations);
         (string? RegionId, string Raw, FirmwareAddressedRange Range) expected =
             (null, "C0192152", new FirmwareAddressedRange("flash", new ByteRange(0xA024, 4)));
-        Assert.Equal(expected,
+        GoldenAssert.AssertValueEqualsGolden(expected,
             (entry.RegionId, Hex(entry.Observation), entry.Observation.Range));
         Assert.Empty(Assert.Single(session.InputSlotStatuses, static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.DpInput).TpSvnObservations);
         CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
             session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
-        Assert.Equal([new CompositionIssueTpSvnInput(identity, status.SlotId, entry.Observation)],
-            CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity));
+        Assert.True(CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity)
+            .SequenceEqual([new CompositionIssueTpSvnInput(identity, status.SlotId, entry.Observation)]));
         Assert.True(session.HasCurrentInputInspection);
     }
 
@@ -307,8 +309,8 @@ public sealed class TpSvnInputInspectionTests
         (string? RegionId, string Raw, FirmwareAddressedRange Range, TpSvnAnomaly Anomaly) expected =
             (null, "00000000", new FirmwareAddressedRange("flash", new ByteRange(0xA024, 4)), TpSvnAnomaly.NotStamped);
         AuthoringTpSvnObservation entry = Assert.Single(status.TpSvnObservations);
-        Assert.Equal(expected, (entry.RegionId, Hex(entry.Observation), entry.Observation.Range, entry.Observation.Anomaly));
-        Assert.Same(observation, entry.Observation);
+        GoldenAssert.AssertValueEqualsGolden(expected, (entry.RegionId, Hex(entry.Observation), entry.Observation.Range, entry.Observation.Anomaly));
+        Assert.True(ReferenceEquals(observation, entry.Observation));
         Assert.Equal(AuthoringSlotLifecycle.Error, status.InspectionLifecycle);
         Assert.Equal(InputArtifactInspectionIssueCodes.ExtensionNotAccepted, status.InspectionIssueCode);
         Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, status.InspectionNextAction);
@@ -320,15 +322,15 @@ public sealed class TpSvnInputInspectionTests
         Assert.True(status.BlocksBuild);
         Assert.Null(status.FileStamp);
         Assert.Null(status.Inspection);
-        Assert.Null(status.AcceptedBytes);
+        Assert.True(status.AcceptedBytes is null);
         Assert.False(session.HasCurrentInputInspection);
         AuthoringInputSlotStatus retained = Assert.Single(session.InputSlotStatuses,
             static slot => slot.AddressSpaceId == CompositionAddressSpaceIds.TpInput);
-        Assert.Same(entry, Assert.Single(retained.TpSvnObservations));
+        Assert.True(ReferenceEquals(entry, Assert.Single(retained.TpSvnObservations)));
         CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
             session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
-        Assert.Equal([new CompositionIssueTpSvnInput(identity, retained.SlotId, observation)],
-            CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity));
+        Assert.True(CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity)
+            .SequenceEqual([new CompositionIssueTpSvnInput(identity, retained.SlotId, observation)]));
         Assert.Equal(2, reads);
     }
 
@@ -372,21 +374,23 @@ public sealed class TpSvnInputInspectionTests
         (string? RegionId, FirmwareAddressedRange Range, string Raw)[] expected =
         [("a-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417"),
          ("b-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417")];
-        Assert.Equal(expected, retained.TpSvnObservations.Select(static entry =>
-            (entry.RegionId, entry.Observation.Range, Hex(entry.Observation))));
-        Assert.Same(classification.Banks[0].TpSvn, status.TpSvnObservations[0].Observation);
-        Assert.Same(classification.Banks[1].TpSvn, status.TpSvnObservations[1].Observation);
-        Assert.Same(status.TpSvnObservations[0], retained.TpSvnObservations[0]);
-        Assert.Same(status.TpSvnObservations[1], retained.TpSvnObservations[1]);
-        Assert.Same(status.AcceptedByteArray, retained.AcceptedByteArray);
+        Assert.True(retained.TpSvnObservations.Select(static entry =>
+            (entry.RegionId, entry.Observation.Range, Hex(entry.Observation)))
+            .SequenceEqual(expected));
+        Assert.True(ReferenceEquals(classification.Banks[0].TpSvn, status.TpSvnObservations[0].Observation));
+        Assert.True(ReferenceEquals(classification.Banks[1].TpSvn, status.TpSvnObservations[1].Observation));
+        Assert.True(ReferenceEquals(status.TpSvnObservations[0], retained.TpSvnObservations[0]));
+        Assert.True(ReferenceEquals(status.TpSvnObservations[1], retained.TpSvnObservations[1]));
+        Assert.True(ReferenceEquals(status.AcceptedByteArray, retained.AcceptedByteArray));
         Assert.Equal(FileStamp.FromBytes(bytes[CompositionSlotIds.ReplaceBase]), retained.FileStamp);
         CompositionIssueSnapshotIdentity identity = new(session.WorkflowId, session.SelectedRouteId,
             session.AuthoringRevision, session.ResolutionToken, CompositionIssueStage.Authoring);
         IReadOnlyList<CompositionIssueTpSvnInput> first = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
         IReadOnlyList<CompositionIssueTpSvnInput> second = CompositionIssueSnapshotProjector.CreateTpSvnInputs(session, identity);
-        Assert.Equal([new CompositionIssueTpSvnInput(identity, retained.SlotId, retained.TpSvnObservations[0].Observation, "a-bank"),
-            new CompositionIssueTpSvnInput(identity, retained.SlotId, retained.TpSvnObservations[1].Observation, "b-bank")], first);
-        Assert.Equal(first, second);
+        Assert.True(first
+            .SequenceEqual([new CompositionIssueTpSvnInput(identity, retained.SlotId, retained.TpSvnObservations[0].Observation, "a-bank"),
+            new CompositionIssueTpSvnInput(identity, retained.SlotId, retained.TpSvnObservations[1].Observation, "b-bank")]));
+        Assert.True(second.SequenceEqual(first));
         Assert.Equal(2, reads);
     }
 
@@ -408,12 +412,13 @@ public sealed class TpSvnInputInspectionTests
         (string? RegionId, FirmwareAddressedRange Range, string Raw)[] expected =
         [("a-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417"),
          ("b-bank", new FirmwareAddressedRange("flash", new ByteRange(0x7024, 4)), "C0195417")];
-        Assert.Equal(expected, reference.TpSvnObservations.Select(static entry =>
-            (entry.RegionId, entry.Observation.Range, Hex(entry.Observation))));
+        Assert.True(reference.TpSvnObservations.Select(static entry =>
+            (entry.RegionId, entry.Observation.Range, Hex(entry.Observation)))
+            .SequenceEqual(expected));
         Assert.Equal(FileStamp.FromBytes(bytes[CompositionSlotIds.ReplaceBase]), reference.FileStamp);
         Assert.Equal(session.ResolutionToken, reference.ResolutionToken);
         Assert.Equal(session.AuthoringRevision, reference.AuthoringRevision);
-        Assert.Equal(bytes[CompositionSlotIds.ReplaceBase], reference.AcceptedBytes!.Value.ToArray());
+        GoldenAssert.AssertEqualsGolden(bytes[CompositionSlotIds.ReplaceBase], reference.AcceptedBytes!.Value.ToArray());
     }
 
     /// <summary>A classification from another complete Reference capture or catalog cannot be attached to an input status.</summary>
@@ -436,7 +441,7 @@ public sealed class TpSvnInputInspectionTests
         _ = Assert.Throws<ArgumentException>(() => CtrlRamAuthoringExperience.RetainCtrlRamTpSvn(reference, stale));
 
         Assert.Equal(2, reference.TpSvnObservations.Count);
-        Assert.Equal(bytes[CompositionSlotIds.ReplaceBase], reference.AcceptedBytes!.Value.ToArray());
+        GoldenAssert.AssertEqualsGolden(bytes[CompositionSlotIds.ReplaceBase], reference.AcceptedBytes!.Value.ToArray());
     }
 
     /// <summary>One observed bank is retained when its sibling has no declared readable stamp.</summary>
@@ -460,9 +465,9 @@ public sealed class TpSvnInputInspectionTests
 
         AuthoringInputSlotStatus retained = CtrlRamAuthoringExperience.RetainCtrlRamTpSvn(reference, single);
 
-        Assert.Equal([new AuthoringTpSvnObservation(bankId, observation)], retained.TpSvnObservations);
-        Assert.Same(observation, Assert.Single(retained.TpSvnObservations).Observation);
-        Assert.Same(reference.AcceptedByteArray, retained.AcceptedByteArray);
+        Assert.True(retained.TpSvnObservations.SequenceEqual([new AuthoringTpSvnObservation(bankId, observation)]));
+        Assert.True(ReferenceEquals(observation, Assert.Single(retained.TpSvnObservations).Observation));
+        Assert.True(ReferenceEquals(reference.AcceptedByteArray, retained.AcceptedByteArray));
         Assert.Equal(reference.InspectionLifecycle, retained.InspectionLifecycle);
         Assert.Equal(reference.BlocksBuild, retained.BlocksBuild);
     }
@@ -487,7 +492,7 @@ public sealed class TpSvnInputInspectionTests
 
         CtrlRamBaseInspection baseInspection = Assert.IsType<CtrlRamBaseInspection>(inspection.CtrlRamBaseInspection);
         Assert.Equal(CtrlRamBaseKind.AbFlash, baseInspection.Kind);
-        Assert.Null(inspection.StandardTpSvn);
+        Assert.True(inspection.StandardTpSvn is null);
         CtrlRamBaseBankInspection bankA = Assert.Single(baseInspection.Banks, static bank => bank.BankId == "a-bank");
         CtrlRamBaseBankInspection bankB = Assert.Single(baseInspection.Banks, static bank => bank.BankId == "b-bank");
         Assert.Equal(bankStart, bankB.Range.Start);
@@ -495,11 +500,11 @@ public sealed class TpSvnInputInspectionTests
         TpSvnObservation stampB = Assert.IsType<TpSvnObservation>(bankB.TpSvn);
         Assert.Equal(new ByteRange(localOffset, 4), stampA.Range.Range);
         Assert.Equal(new ByteRange(localOffset, 4), stampB.Range.Range);
-        Assert.Equal(Convert.ToHexString(image, localOffset, 4), Hex(stampA));
-        Assert.Equal(Convert.ToHexString(image, bankStart + localOffset, 4), Hex(stampB));
+        GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(image, localOffset, 4), Hex(stampA));
+        GoldenAssert.AssertValueEqualsGolden(Convert.ToHexString(image, bankStart + localOffset, 4), Hex(stampB));
         if (referencePath is null)
         {
-            Assert.NotEqual(Hex(stampA), Hex(stampB));
+            Assert.True(Hex(stampA) != Hex(stampB));
         }
     }
 
@@ -538,14 +543,14 @@ public sealed class TpSvnInputInspectionTests
             new AcceptedCompositionExecutionRequest(prepared.Snapshot,
                 new RunDestination.Loose(OutputTarget.FromPath(output)), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-        Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
+        Assert.True(run.Succeeded, CompositionExecutionTestSupport.FormatIssues(run.Report.Issues));
         Assert.Equal("desay", run.Report.AbMergeFormat!.FormatId);
 
         byte[] image = File.ReadAllBytes(output);
         Assert.Equal(0x100000, image.Length);
-        Assert.Equal("C0202601", Convert.ToHexString(image, 0xA024, 4));
-        Assert.Equal("80202602", Convert.ToHexString(image, 0x8A024, 4));
-        Assert.NotEqual("80202602", Convert.ToHexString(image, 0x4A024, 4));
+        GoldenAssert.AssertValueEqualsGolden("C0202601", Convert.ToHexString(image, 0xA024, 4));
+        GoldenAssert.AssertValueEqualsGolden("80202602", Convert.ToHexString(image, 0x8A024, 4));
+        Assert.False(string.Equals("80202602", Convert.ToHexString(image, 0x4A024, 4), StringComparison.Ordinal));
     }
 
     /// <summary>T4: a Reference no layout recognizes shows no stamp and no bank; no position is guessed.</summary>
@@ -558,9 +563,9 @@ public sealed class TpSvnInputInspectionTests
 
         CtrlRamBaseInspection baseInspection = Assert.IsType<CtrlRamBaseInspection>(inspection.CtrlRamBaseInspection);
         Assert.Equal(CtrlRamBaseKind.Unknown, baseInspection.Kind);
-        Assert.Null(inspection.StandardTpSvn);
-        Assert.Null(baseInspection.StandardTpSvn);
-        Assert.All(baseInspection.Banks, static bank => Assert.Null(bank.TpSvn));
+        Assert.True(inspection.StandardTpSvn is null);
+        Assert.True(baseInspection.StandardTpSvn is null);
+        Assert.All(baseInspection.Banks, static bank => Assert.True(bank.TpSvn is null));
     }
 
     private static FirmwareInspectionSnapshot InspectStandard(string icId, byte[] tp, byte[] dp)

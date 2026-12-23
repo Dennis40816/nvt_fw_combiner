@@ -32,12 +32,12 @@ public sealed partial class VendorFooterSharedHostTests
             { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32") }, new(), TestContext.Current.CancellationToken);
         Assert.True(off.Succeeded, CompositionExecutionTestSupport.FormatIssues(off.Report.Issues));
         Assert.True(on.Succeeded, CompositionExecutionTestSupport.FormatIssues(on.Report.Issues));
-        Assert.Equal(off.OutputBytes.ToArray(), on.OutputBytes[..off.OutputBytes.Length].ToArray());
+        GoldenAssert.AssertEqualsGolden(off.OutputBytes.ToArray(), on.OutputBytes[..off.OutputBytes.Length].ToArray());
         Assert.Equal(off.OutputBytes.Length + 16, on.OutputBytes.Length);
         Assert.Equal(off.Report.CompilationFingerprint, on.Report.CompilationFingerprint);
-        Assert.Equal(off.InspectionSnapshot!.ReferenceBytes.ToArray(), on.InspectionSnapshot!.ReferenceBytes.ToArray());
-        Assert.Equal(off.OutputBytes.ToArray(), on.InspectionSnapshot.OutputBytes.ToArray());
-        foreach (KeyValuePair<string, string> pair in paths) { Assert.Equal(bytes[pair.Key], File.ReadAllBytes(pair.Value)); }
+        GoldenAssert.AssertEqualsGolden(off.InspectionSnapshot!.ReferenceBytes.ToArray(), on.InspectionSnapshot!.ReferenceBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(off.OutputBytes.ToArray(), on.InspectionSnapshot.OutputBytes.ToArray());
+        foreach (KeyValuePair<string, string> pair in paths) { GoldenAssert.AssertEqualsGolden(bytes[pair.Key], File.ReadAllBytes(pair.Value)); }
     }
 
     /// <summary>General Merge retains its accepted mapping, initializer and payload when the finishing intent is enabled.</summary>
@@ -67,8 +67,8 @@ public sealed partial class VendorFooterSharedHostTests
         source.CopyTo(expected, 3);
         Assert.True(off.Succeeded, CompositionExecutionTestSupport.FormatIssues(off.Report.Issues));
         Assert.True(on.Succeeded, CompositionExecutionTestSupport.FormatIssues(on.Report.Issues));
-        Assert.Equal(expected, off.OutputBytes.ToArray());
-        Assert.Equal(expected, on.OutputBytes[..16].ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, off.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, on.OutputBytes[..16].ToArray());
         Assert.Equal(32, on.OutputBytes.Length);
         Assert.Equal(off.Report.CompilationFingerprint, on.Report.CompilationFingerprint);
         Assert.Equal("INX.bin", on.Report.Output.FileName[^7..]);
