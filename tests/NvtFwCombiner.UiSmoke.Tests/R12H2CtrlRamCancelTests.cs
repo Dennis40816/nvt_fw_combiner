@@ -319,8 +319,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? source.FirmwareVersion : 0x33, output.FirmwareVersion);
         GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? source.FirmwareSubVersion : 0x44, output.FirmwareSubVersion);
         GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? source.FirmwareVersionBar : 0xCC, output.FirmwareVersionBar);
-        TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
-            $"R56 Standard {visibleChange}, bundle={bundle}: source {source.FirmwareVersion:X2}/{source.FirmwareSubVersion:X2}; output {output.FirmwareVersion:X2}/{output.FirmwareSubVersion:X2}"));
+        TestContext.Current.TestOutputHelper?.WriteLine($"R56 Standard {visibleChange}, bundle={bundle}");
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
 
@@ -405,8 +404,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? before.FirmwareVersion : 0x33, after.FirmwareVersion);
         GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? before.FirmwareSubVersion : 0x44, after.FirmwareSubVersion);
         GoldenAssert.AssertValueEqualsGolden(visibleChange == "keep" ? before.FirmwareVersionBar : 0xCC, after.FirmwareVersionBar);
-        TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
-            $"R56 AB B-bank {visibleChange}, bundle={bundle}: source {before.FirmwareVersion:X2}/{before.FirmwareSubVersion:X2}; output {after.FirmwareVersion:X2}/{after.FirmwareSubVersion:X2}"));
+        TestContext.Current.TestOutputHelper?.WriteLine($"R56 AB B-bank {visibleChange}, bundle={bundle}");
         Assert.False(viewModel.OutputDelivery.IsOpen);
     }
 
