@@ -31,7 +31,8 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             return new CompositionExecutionDestination(null, null) { Refusal = primaryRefusal };
         }
 
-        (string? intermediatePath, CompositionRefusal? intermediateRefusal) = EnsureIntermediateDestination(request, protectedPaths);
+        (List<ProtectedPathGuard.ProtectedPath> intermediateTargets, CompositionRefusal? intermediateRefusal) =
+            EnsureIntermediateDestinations(request, protectedPaths);
         if (intermediateRefusal is not null)
         {
             return new CompositionExecutionDestination(null, null) { Refusal = intermediateRefusal };
@@ -46,7 +47,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
                     source.Summary.OriginalFileName,
                     source.AcceptedIdentity,
                     source.Bytes.Span)),
-                additionalArtifacts: CreatePlannedArtifacts(request),
+                additionalArtifacts: request.RequiredOutputs,
                 additionalProtectedPaths: protectedPaths)
             : new ProtectedCompositionOutputWriter(
                 new AtomicFileCompositionOutputWriter(
@@ -54,10 +55,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
                     overwrite: true),
                 request.OutputDirectory,
                 protectedPaths);
-        if (intermediatePath is not null && request.AdditionalDelivery is not null)
-        {
-            protectedPaths.Add(new(intermediatePath, "mandatory intermediate"));
-        }
+        protectedPaths.AddRange(intermediateTargets);
         ICompositionDeliveryWriter? deliveryWriter = request.AdditionalDelivery is null
             ? null
             : new ProtectedCompositionDeliveryWriter(

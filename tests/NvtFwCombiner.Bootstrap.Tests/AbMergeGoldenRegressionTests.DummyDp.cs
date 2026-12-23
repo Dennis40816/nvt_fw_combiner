@@ -64,9 +64,9 @@ public sealed partial class AbMergeGoldenRegressionTests
             }, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Empty(result.Issues);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
-        Assert.Equal(originalA, tpA);
-        Assert.Equal(originalB, tpB);
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(originalA, tpA);
+        GoldenAssert.AssertEqualsGolden(originalB, tpB);
         Assert.NotNull(postbuild);
         Assert.True(postbuild.Succeeded);
         Assert.Equal([new ByteRange(bankOffset + 0xA102, 1), new ByteRange(bankOffset + 0xA112, 1), new ByteRange(bankOffset + 0xA130, 4)],

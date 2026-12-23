@@ -60,7 +60,11 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
             ctrlRamVersionEdit,
             _clock.ToLocalTime(resolvedAtUtc));
         (string? tpFirmwareFileName, CompositionRefusal? refusal) = _resolveTpFirmwareName(acceptedSession, preparation);
-        return preparation with { TpFirmwareFileName = tpFirmwareFileName, Refusal = refusal };
+        return preparation with
+        {
+            RequiredOutputs = tpFirmwareFileName is null ? [] : [PreparedOutput.TpFirmware(tpFirmwareFileName)],
+            Refusal = refusal,
+        };
     }
 
     public (CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal) ResolveAcceptedBundleProposal(

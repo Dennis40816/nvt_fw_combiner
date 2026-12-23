@@ -59,8 +59,8 @@ public sealed partial class IcRuleRouteComparisonTests
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(length, result.OutputBytes.Length);
-        Assert.Equal(expected, result.OutputBytes.ToArray());
-        Assert.Equal(originalLdc, ldc);
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(originalLdc, ldc);
         Assert.DoesNotContain(result.Issues, static issue =>
             issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
 
@@ -69,7 +69,7 @@ public sealed partial class IcRuleRouteComparisonTests
         ldc[0xA000] = 5;
         CompositionExecutionResult outsideWindow = CompositionEngine.Execute(plan, new CompositionExecutionInput(inputs));
         Assert.Equal(CompositionExecutionStatus.Succeeded, outsideWindow.Status);
-        Assert.Equal(expected, outsideWindow.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, outsideWindow.OutputBytes.ToArray());
         Assert.DoesNotContain(outsideWindow.Issues, static issue =>
             issue.Code is CompositionIssueCodes.ExecutionExclusiveMergeOverlap or CompositionIssueCodes.ExecutionExclusiveMergeEqualValues);
     }

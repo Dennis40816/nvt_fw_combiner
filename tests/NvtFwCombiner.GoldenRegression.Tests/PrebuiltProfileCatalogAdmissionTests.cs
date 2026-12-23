@@ -17,6 +17,5 @@ public sealed class PrebuiltProfileCatalogAdmissionTests
         }
         Assert.True(terminal?.Succeeded);
         Assert.Equal("embedded-ic", GoldenTestHost.Services.FirmwareAdmissionStatus.Current?.SourceToken);
-        Assert.Null(GoldenTestHost.Services.FirmwareAdmissionStatus.Current?.RejectionCode);
     }
 }

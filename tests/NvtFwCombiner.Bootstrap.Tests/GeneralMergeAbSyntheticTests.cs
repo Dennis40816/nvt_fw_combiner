@@ -62,11 +62,11 @@ public sealed class GeneralMergeAbSyntheticTests
 
         Assert.True(app.Succeeded, CompositionExecutionTestSupport.FormatIssues(app.Report.Issues));
         Assert.Equal(0, cli.ExitCode);
-        Assert.Equal(expected, app.OutputBytes.ToArray());
-        Assert.Equal(expected, ReadPath(appOutput));
-        Assert.Equal(expected, ReadPath(cliOutput));
-        Assert.Equal(a, ReadPath(aPath));
-        Assert.Equal(b, ReadPath(bPath));
+        GoldenAssert.AssertEqualsGolden(expected, app.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, ReadPath(appOutput));
+        GoldenAssert.AssertEqualsGolden(expected, ReadPath(cliOutput));
+        GoldenAssert.AssertEqualsGolden(a, ReadPath(aPath));
+        GoldenAssert.AssertEqualsGolden(b, ReadPath(bPath));
         (string, ByteRange)[] expectedRanges =
         [
             (CompositionAddressSpaceIds.OutputImage, new ByteRange(0, header + 0x20)),
@@ -96,7 +96,7 @@ public sealed class GeneralMergeAbSyntheticTests
         string path = workspace.Write("synthetic-ab.bin", source);
         await AssertOverlapRefusedAsync(workspace, icId, capacity, path, bankB + header, bankB + header + 2, "inside-b");
         await AssertOverlapRefusedAsync(workspace, icId, capacity, path, bankB - 4, bankB - 2, "across-boundary");
-        Assert.Equal(source, ReadPath(path));
+        GoldenAssert.AssertEqualsGolden(source, ReadPath(path));
     }
 
     private static async Task AssertOverlapRefusedAsync(TempWorkspace workspace, string icId,

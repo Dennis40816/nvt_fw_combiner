@@ -12,8 +12,6 @@ public sealed class StartupTraceSessionTests
 {
     /// <summary>Only a resolved typed decision produces one source point, before catalog state application.</summary>
     [Theory]
-    [InlineData(BuiltInProfileAdmissionSource.Prebuilt, "prebuilt")]
-    [InlineData(BuiltInProfileAdmissionSource.Json, "json")]
     [InlineData(BuiltInProfileAdmissionSource.EmbeddedIc, "embedded-ic")]
     public void AdmissionMarkerIsTypedPassiveAndOnceOnly(BuiltInProfileAdmissionSource source, string token)
     {

@@ -238,11 +238,9 @@ public sealed class CompositionOutputBundleDestinationValidationTests
 
     private static CompositionExecutionDestination Prepare(CompositionOutputBundleIntent intent)
     {
-        CompositionOutputBundleCommitArtifact? intermediate = intent.TpFirmwareFileName is { } name
-            ? new("intermediate", "ab-dummy-dp", name, new byte[] { 4 }) : null;
         return new ProtectedCompositionDestinationProvider().Prepare(
             new CompositionExecutionDestinationRequest(true, intent.ParentDirectory, intent.OutputFileName, false,
-                [], [], null, intent, intermediate));
+                [], [], null, intent, intent.RequiredOutputs));
     }
 
     private static CompositionOutputBundleIntent CreateIntent(string parent, string folder, string output,
@@ -260,7 +258,7 @@ public sealed class CompositionOutputBundleDestinationValidationTests
             [new CompositionAdditionalDeliveryPlan("test-profile", "test-delivery", new ByteRange(0, 1), additional)];
         var preparation = new CompositionOutputPreparation(new CompositionOutputNamePreview(output, null, []),
             additionalPlans)
-        { TpFirmwareFileName = intermediate };
+        { RequiredOutputs = intermediate is null ? [] : [PreparedOutput.TpFirmware(intermediate)] };
         var admission = new CompositionOutputBundleAdmission(session, preparation,
             [.. sources.Select((name, index) => new CompositionExecutionBundleSource($"source-{index}", $"slot-{index}",
                 acceptedIdentity ?? Path.Combine(parent, $"accepted-{index}.bin"), FileStamp.FromBytes([(byte)(index + 1)]), name,

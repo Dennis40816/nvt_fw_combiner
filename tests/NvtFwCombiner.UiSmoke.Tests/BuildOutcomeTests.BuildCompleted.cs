@@ -57,7 +57,7 @@ public sealed partial class BuildOutcomeTests
         Assert.False(shell.RunSession.IsRunInProgress);
         Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
         Assert.False(shell.BuildResult.HasLatestCommittedOutput);
-        Assert.Equal([0x42, 0x17], await File.ReadAllBytesAsync(outputPath,
+        GoldenAssert.AssertEqualsGolden((byte[])[0x42, 0x17], await File.ReadAllBytesAsync(outputPath,
             TestContext.Current.CancellationToken));
     }
 

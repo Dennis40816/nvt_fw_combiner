@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -32,7 +33,7 @@ public sealed partial class IcRuleRouteComparisonTests
             CompositionExecutionResult result = CompositionEngine.Execute(compiled.Plan, new CompositionExecutionInput(inputs));
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-            Assert.Equal(0x29, result.OutputBytes.Span[0x41000]);
+            GoldenAssert.AssertValueEqualsGolden(0x29, result.OutputBytes.Span[0x41000]);
             Assert.Equal(4, compiled.Plan.OrderedOperations.Count);
             Assert.All(compiled.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
         }
@@ -51,7 +52,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             CompositionExecutionResult result = CompositionEngine.Execute(candidate.Plan, new CompositionExecutionInput(inputs));
 
-            Assert.Equal(expected, result.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
             Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
             Assert.Equal(2, candidate.Plan.OrderedOperations.Count);
             Assert.All(candidate.Plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
@@ -99,7 +100,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(CompositionExecutionStatus.Succeeded, exactResult.Status);
             Assert.Equal(CompositionExecutionStatus.Succeeded, longResult.Status);
             Assert.Empty(longResult.Issues);
-            Assert.Equal(exactResult.OutputBytes.ToArray(), longResult.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(exactResult.OutputBytes.ToArray(), longResult.OutputBytes.ToArray());
         }
 
         /// <summary>Standard Merge pastes uniform LDC bytes without a plausibility warning; AB is unchanged.</summary>

@@ -13,24 +13,20 @@ public sealed partial class SystemInformationServiceTests
     /// <summary>Each diagnostic producer carries its original immutable cause and typed remedy into activity history.</summary>
     [Theory]
     [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, ExternalProcessorEnvironmentState.Current,
-        false, SystemDiagnosticCodes.CapabilityCatalogLastKnownGood, SystemDiagnosticNextAction.ReviewCatalogAndReload,
+        SystemDiagnosticCodes.CapabilityCatalogLastKnownGood, SystemDiagnosticNextAction.ReviewCatalogAndReload,
         SystemActivitySeverity.Warning)]
     [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, ExternalProcessorEnvironmentState.Current,
-        false, SystemDiagnosticCodes.CapabilityCatalogUnavailable, SystemDiagnosticNextAction.ReviewCatalogAndReload,
+        SystemDiagnosticCodes.CapabilityCatalogUnavailable, SystemDiagnosticNextAction.ReviewCatalogAndReload,
         SystemActivitySeverity.Error)]
     [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.LastKnownGood,
-        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
+        SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
         SystemActivitySeverity.Warning)]
     [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.Unavailable,
-        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
-        SystemActivitySeverity.Warning)]
-    [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.Current,
-        true, SystemDiagnosticCodes.PrebuiltCatalogUnused, SystemDiagnosticNextAction.RepairPackageAndRestart,
+        SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
         SystemActivitySeverity.Warning)]
     public void ActivatedDiagnosticCarriesItsCauseAndTypedNextAction(
         CanonicalSupportMatrixCatalogState catalogState,
         ExternalProcessorEnvironmentState externalState,
-        bool useJsonAdmission,
         string expectedCode,
         SystemDiagnosticNextAction expectedNextAction,
         SystemActivitySeverity expectedSeverity)
@@ -39,16 +35,8 @@ public sealed partial class SystemInformationServiceTests
             catalogState == CanonicalSupportMatrixCatalogState.ColdStartBlocked ? null : Matrix()),
             Result(CanonicalSupportMatrixCatalogState.Current, Matrix()));
         StubExternalEnvironmentLoader environment = new(externalState);
-        StubAdmissionStatus admission = new()
-        {
-            Current = useJsonAdmission
-                ? new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
-                    BuiltInProfileAdmissionRejectionReason.Missing)
-                : null,
-        };
         SystemInformationService service = new(
-            "test", catalog, catalog, environment, new StubRuntimeProbe(), new StubClock(),
-            admissionStatus: admission);
+            "test", catalog, catalog, environment, new StubRuntimeProbe(), new StubClock());
 
         ActionableSystemDiagnostic diagnostic = Assert.Single(service.Current.ActiveDiagnostics);
         SystemActivityEntry activated = Assert.Single(service.Activity,
@@ -75,7 +63,6 @@ public sealed partial class SystemInformationServiceTests
         Assert.Same(diagnostic, activated.Diagnostic);
         ActionableSystemDiagnostic previousDiagnostic = Assert.Single(service.Current.ActiveDiagnostics);
         environment.Current = environment.Current with { State = ExternalProcessorEnvironmentState.Current };
-        admission.Current = null;
 
         _ = service.Refresh(reloadCatalog: true, TestContext.Current.CancellationToken);
         SystemActivityEntry resolved = Assert.Single(service.Activity,
@@ -106,31 +93,25 @@ public sealed partial class SystemInformationServiceTests
         SystemInformationService service = new(
             "test", catalog, catalog,
             new StubExternalEnvironmentLoader(ExternalProcessorEnvironmentState.Unavailable),
-            new StubRuntimeProbe(), new StubClock(),
-            admissionStatus: new StubAdmissionStatus
-            {
-                Current = new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
-                    BuiltInProfileAdmissionRejectionReason.Missing),
-            });
+            new StubRuntimeProbe(), new StubClock());
 
         SystemActivityEntry[] activated = [.. service.Activity.Where(
             static activity => activity.Code == SystemActivityCodes.DiagnosticActivated)];
 
         Assert.Equal([
-            SystemDiagnosticCodes.PrebuiltCatalogUnused,
             SystemDiagnosticCodes.CapabilityCatalogUnavailable,
             SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable,
         ], activated.Select(static activity => activity.SubjectId));
-        Assert.Equal([2L, 3L, 4L], activated.Select(static activity => activity.Sequence));
+        Assert.Equal([2L, 3L], activated.Select(static activity => activity.Sequence));
         Assert.All(activated, activity => Assert.Contains(
             service.Current.ActiveDiagnostics, diagnostic => ReferenceEquals(diagnostic, activity.Diagnostic)));
     }
 
-    /// <summary>Source observation never reloads and repeated refresh retains exactly one warning activation.</summary>
+    /// <summary>Source observation never reloads and each refresh carries the live fact.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AdmissionObservationIsPassiveAndFallbackWarningIsDeduplicated(bool blocked)
+    public void AdmissionObservationIsPassive(bool blocked)
     {
         var status = new StubAdmissionStatus();
         var catalog = new StubCatalog(Result(blocked ? CanonicalSupportMatrixCatalogState.ColdStartBlocked :
@@ -138,47 +119,31 @@ public sealed partial class SystemInformationServiceTests
         var service = new SystemInformationService("test", catalog, catalog,
             new StubExternalEnvironmentLoader(), new StubRuntimeProbe(), new StubClock(), admissionStatus: status);
         Assert.Null(service.BuiltInProfileAdmission);
-        Assert.DoesNotContain(service.Current.ActiveDiagnostics, d => d.Code == SystemDiagnosticCodes.PrebuiltCatalogUnused);
-        status.Current = new(BuiltInProfileAdmissionSource.Json, BuiltInProfileAdmissionRejectionReason.Missing);
+        status.Current = new(BuiltInProfileAdmissionSource.EmbeddedIc);
         Assert.Same(status.Current, service.BuiltInProfileAdmission);
         Assert.Null(service.Current.BuiltInProfileAdmission);
         for (int i = 0; i < 3; i++)
         {
             SystemInformationSnapshot snapshot = service.Refresh(reloadCatalog: i == 2, TestContext.Current.CancellationToken);
             Assert.Same(status.Current, snapshot.BuiltInProfileAdmission);
-            ActionableSystemDiagnostic warning = Assert.Single(snapshot.ActiveDiagnostics, d => d.Code == SystemDiagnosticCodes.PrebuiltCatalogUnused);
-            Assert.Equal(SystemDiagnosticSeverity.Warning, warning.Severity);
-            Assert.Equal(SystemDiagnosticCategory.CapabilityCatalog, warning.Category);
-            Assert.Contains("restart", warning.Action, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(blocked, snapshot.IsBuildBlocked);
         }
-        _ = Assert.Single(service.Activity, a => a.Code == SystemActivityCodes.DiagnosticActivated &&
-            a.SubjectId == SystemDiagnosticCodes.PrebuiltCatalogUnused);
         Assert.Equal(1, catalog.ReloadCount);
     }
 
-    /// <summary>Closed source and reason facts cannot render arbitrary diagnostics.</summary>
+    /// <summary>The closed source fact keeps its stable token and raises no diagnostic.</summary>
     [Fact]
-    public void AcceptedAdmissionHasNoWarningAndClosedTokensRejectInvalidFacts()
+    public void EmbeddedAdmissionHasNoWarningAndAClosedToken()
     {
-        var fact = new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Prebuilt);
+        var fact = new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.EmbeddedIc);
         var catalog = new StubCatalog(Result(CanonicalSupportMatrixCatalogState.Current, Matrix()));
         var service = new SystemInformationService("test", catalog, catalog,
             new StubExternalEnvironmentLoader(), new StubRuntimeProbe(), new StubClock(),
             admissionStatus: new StubAdmissionStatus { Current = fact });
         Assert.Same(fact, service.Current.BuiltInProfileAdmission);
         Assert.Empty(service.Current.ActiveDiagnostics);
-        Assert.Equal("prebuilt", fact.SourceToken);
-        Assert.Null(fact.RejectionCode);
+        Assert.Equal("embedded-ic", fact.SourceToken);
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => new BuiltInProfileAdmission((BuiltInProfileAdmissionSource)99));
-        _ = Assert.Throws<ArgumentException>(() => new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Prebuilt,
-            BuiltInProfileAdmissionRejectionReason.Format));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json,
-            (BuiltInProfileAdmissionRejectionReason)99));
-        Assert.Equal(["missing", "file-access", "file-bound", "format", "body-integrity", "trust-index-mismatch",
-            "bundle-set-mismatch", "manifest-set-mismatch", "manifest-admission", "document-set-mismatch",
-            "document-integrity", "entry-limits"], Enum.GetValues<BuiltInProfileAdmissionRejectionReason>()
-                .Select(reason => new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.Json, reason).RejectionCode));
     }
 
     private sealed class StubAdmissionStatus : IBuiltInProfileAdmissionStatus

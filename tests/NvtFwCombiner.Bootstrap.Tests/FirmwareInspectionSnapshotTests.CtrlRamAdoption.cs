@@ -253,10 +253,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.True(first.Succeeded, first.Issue?.Message);
         ActiveSessionSnapshot firstSnapshot = first.Snapshot!;
         Assert.Equal(new AuthoringRevision(2), firstSnapshot.AuthoringRevision);
-        Assert.All(firstStatuses, status => Assert.Same(
-            status.AcceptedByteArray,
-            firstSnapshot.InputSlotStatuses.Single(adopted =>
-                adopted.SlotId == status.SlotId).AcceptedByteArray));
+        Assert.All(firstStatuses, status => Assert.True(ReferenceEquals(status.AcceptedByteArray, firstSnapshot.InputSlotStatuses.Single(adopted =>
+                adopted.SlotId == status.SlotId).AcceptedByteArray)));
         AuthoringTpSvnObservation firstObservation = Assert.Single(firstStatuses.SelectMany(static status => status.TpSvnObservations));
         Assert.Same(firstObservation, Assert.Single(firstSnapshot.InputSlotStatuses.SelectMany(static status => status.TpSvnObservations)));
         CompositionIssueSnapshotIdentity firstIdentity = new(firstSnapshot.WorkflowId, firstSnapshot.SelectedRouteId,
@@ -279,10 +277,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(
             [secondBasePath, secondNormalPath],
             secondSnapshot.Slots.Select(static slot => slot.SelectedPath).Order(StringComparer.Ordinal));
-        Assert.All(secondStatuses, status => Assert.Same(
-            status.AcceptedByteArray,
-            secondSnapshot.InputSlotStatuses.Single(adopted =>
-                adopted.SlotId == status.SlotId).AcceptedByteArray));
+        Assert.All(secondStatuses, status => Assert.True(ReferenceEquals(status.AcceptedByteArray, secondSnapshot.InputSlotStatuses.Single(adopted =>
+                adopted.SlotId == status.SlotId).AcceptedByteArray)));
         Assert.Same(Assert.Single(secondStatuses.SelectMany(static status => status.TpSvnObservations)),
             Assert.Single(secondSnapshot.InputSlotStatuses.SelectMany(static status => status.TpSvnObservations)));
         _ = Assert.Throws<ArgumentException>(() => CompositionIssueSnapshotProjector.CreateTpSvnInputs(secondSnapshot, firstIdentity));

@@ -41,7 +41,7 @@ public sealed class Nt51925CanonicalGoldenTests
             build: true,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(goldenCase.GetProperty("profileId").GetString(), result.ProfileId);
         byte[] actual = ReadBytes(workspace.PathFor(result.OutputFileName));
         AssertOwnerOutput(goldenCase, actual);
@@ -75,7 +75,7 @@ public sealed class Nt51925CanonicalGoldenTests
             build: true,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(goldenCase.GetProperty("profileId").GetString(), result.ProfileId);
         byte[] actual = ReadBytes(workspace.PathFor(result.OutputFileName));
         AssertOwnerOutput(goldenCase, actual);
@@ -166,7 +166,7 @@ public sealed class Nt51925CanonicalGoldenTests
         }
 
         actual = StandardMergeTestSupport.PreviousBlankFill("NT51925", actual);
-        Assert.Equal(expected, actual);
+        GoldenAssert.AssertEqualsGolden(expected, actual);
         Assert.Equal(CanonicalSha256.Compute(expected), CanonicalSha256.Compute(actual));
     }
 

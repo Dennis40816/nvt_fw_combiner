@@ -22,8 +22,8 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Equal(0, preview.ExitCode);
         Assert.Equal(0, build.ExitCode);
         CancellationToken token = TestContext.Current.CancellationToken;
-        Assert.Equal([0xA5, 0x10, 0xA5, 0xA5], await File.ReadAllBytesAsync(output, token));
-        Assert.Equal([0x10], await File.ReadAllBytesAsync(source, token));
+        GoldenAssert.AssertEqualsGolden((byte[])[0xA5, 0x10, 0xA5, 0xA5], await File.ReadAllBytesAsync(output, token));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x10], await File.ReadAllBytesAsync(source, token));
         using var previewDocument = JsonDocument.Parse(await File.ReadAllTextAsync(previewReport, token));
         using var buildDocument = JsonDocument.Parse(await File.ReadAllTextAsync(buildReport, token));
         JsonElement root = buildDocument.RootElement;

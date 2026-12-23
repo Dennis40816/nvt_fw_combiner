@@ -734,10 +734,6 @@ IC：{0}。模式：{1}。
 請檢查外部工具設定檔。
 然後在「系統活動」按「重新整理」。</value>
   </data>
-  <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
-    <value>目前未使用預建目錄。
-請修復應用程式套件。</value>
-  </data>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>系統活動無法匯出。
 請按「匯出」並選擇另一個本機資料夾。</value>
@@ -1449,12 +1445,6 @@ Event Buffer Format 設定已儲存。
   </data>
   <data name="HistoryExternalProcessorEnvironmentUnavailableResolved" xml:space="preserve">
     <value>外部工具可用性警告已解除。</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedActive" xml:space="preserve">
-    <value>當時未使用預建目錄。</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedResolved" xml:space="preserve">
-    <value>預建目錄警告已解除。</value>
   </data>
   <data name="HomeLabel" xml:space="preserve">
     <value>首頁</value>
@@ -2455,6 +2445,9 @@ IC：{0}。
     <value>編輯的名稱未套用
 {0}：輸入「{1}」；已還原為「{2}」。
 請輸入其他名稱。</value>
+  </data>
+  <data name="OutputDeliveryRefusedName" xml:space="preserve">
+    <value>「{1}」（{0}）</value>
   </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>上層資料夾</value>
@@ -4771,9 +4764,6 @@ Runtime 選擇已儲存。
   <data name="DiagnosticCapabilityCatalogUnavailableBuild" xml:space="preserve">
     <value>無法取得功能目錄。
 請在訊息中心的「系統活動」按「重新整理」。</value>
-  </data>
-  <data name="DiagnosticPrebuiltCatalogUnusedBuild" xml:space="preserve">
-    <value>未使用預建目錄。請修復或重新安裝套件，再重新啟動應用程式。</value>
   </data>
   <data name="DiagnosticCapabilityCatalogLastKnownGoodBuild" xml:space="preserve">
     <value>目錄重新整理失敗。請檢查來源再按「重新整理」，目前仍使用先前可用的目錄。</value>

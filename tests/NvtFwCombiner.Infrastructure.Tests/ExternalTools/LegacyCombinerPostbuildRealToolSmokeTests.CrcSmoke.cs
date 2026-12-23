@@ -86,7 +86,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
 
             Assert.True(result.Succeeded, string.Join("; ", result.Issues.Select(issue => $"{issue.Code}: {issue.Message}")));
             Assert.Empty(result.ChangedRanges);
-            Assert.Equal(goldenBytes, result.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(goldenBytes, result.OutputBytes.ToArray());
         }
         finally
         {
