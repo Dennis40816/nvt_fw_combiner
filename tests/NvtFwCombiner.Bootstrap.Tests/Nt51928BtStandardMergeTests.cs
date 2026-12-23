@@ -76,6 +76,25 @@ public sealed class Nt51928BtStandardMergeTests
         Assert.True(refusal is not null || result is { Succeeded: false });
     }
 
+    /// <summary>The map follows the DP payload length, so a DP footer neither refuses the input nor reaches the output.</summary>
+    [Theory]
+    [InlineData(FlashLength)]
+    [InlineData(0x80000)]
+    [InlineData(0x100000)]
+    public async Task DpFooterIsSplitBeforeTheMapIsChosen(int dpLength)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nt51928bt-standard-merge-footer");
+        byte[] dp = Dp(dpLength);
+        byte[] tp = Tp(TpOverlayEndExclusive);
+        byte[] expected = [.. dp];
+        tp.AsSpan(TpOverlayStart).CopyTo(expected.AsSpan(TpOverlayStart));
+
+        CompositionRunResult result = await RunAsync(workspace, ChecksumFooter.AppendTo(dp), tp);
+
+        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.Equal(expected, result.OutputBytes.ToArray());
+    }
+
     /// <summary>The TP range replaces whatever the DP image holds there, a blank TP byte included.</summary>
     [Theory]
     [InlineData(TpOverlayStart)]

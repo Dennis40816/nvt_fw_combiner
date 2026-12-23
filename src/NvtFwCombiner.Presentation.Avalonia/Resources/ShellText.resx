@@ -46,6 +46,12 @@
   <data name="AbFormatFacts" xml:space="preserve">
     <value>Event Buffer Format is {0:X2}</value>
   </data>
+  <data name="AbFormatFeatureDisabled" xml:space="preserve">
+    <value>Event Buffer Format is off for this IC, so AB Merge is not available.</value>
+  </data>
+  <data name="AbFormatFeatureDisabledAction" xml:space="preserve">
+    <value>The IC profile turns this feature off. It cannot be changed here.</value>
+  </data>
   <data name="AbFormatInputInvalid" xml:space="preserve">
     <value>The selected inputs do not match the AB input mode. Select the required inputs again.</value>
   </data>
@@ -735,6 +741,9 @@ Repair the application package.</value>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>System activity could not be exported.
 Select Export and choose another local folder.</value>
+  </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>Unexpected error</value>
   </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>System activity exported.</value>
@@ -1607,6 +1616,24 @@ Correct the selected Input before Build.</value>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
     <value>Select a BIN with an accepted extension.</value>
   </data>
+  <data name="InputIssueFooterNotChecked" xml:space="preserve">
+    <value>The INX Footer value cannot be checked.</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedDetail" xml:space="preserve">
+    <value>Select a BIN without an INX Footer, or check that the IC profile is up to date.</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedFacts" xml:space="preserve">
+    <value>The value of the INX Footer in this file could not be calculated.</value>
+  </data>
+  <data name="InputIssueFooterValueMismatch" xml:space="preserve">
+    <value>The INX Footer value does not match the file.</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchDetail" xml:space="preserve">
+    <value>Select a BIN with a correct INX Footer, or one without an INX Footer.</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchFacts" xml:space="preserve">
+    <value>The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.</value>
+  </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>First failing source range</value>
   </data>
@@ -2131,6 +2158,12 @@ Change one mapping’s Start or Length to remove the overlap.</value>
   <data name="MemoryWrittenFrom" xml:space="preserve">
     <value>Output range will be written from {0}.</value>
   </data>
+  <data name="MergeFillByteDisabled" xml:space="preserve">
+    <value>Custom fill byte is off for this IC. Standard, AB and Customized Merge use {0} only.</value>
+  </data>
+  <data name="MergeFillByteDisabledAction" xml:space="preserve">
+    <value>Set the fill byte back to {0}.</value>
+  </data>
   <data name="MergeIssueIgnoredFacts" xml:space="preserve">
     <value>Ignored trailing range: {0}</value>
   </data>
@@ -2472,9 +2505,6 @@ Correct the fill byte.</value>
   </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>Output impact</value>
-  </data>
-  <data name="OutputInputWarnings" xml:space="preserve">
-    <value>Review input before Build ({0}).</value>
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>Output</value>
@@ -4081,6 +4111,9 @@ Select a footer method.</value>
   </data>
   <data name="VendorOptionsNone" xml:space="preserve">
     <value>None</value>
+  </data>
+  <data name="IssueHexReadOnly" xml:space="preserve">
+    <value>Read only</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
     <value>This vendor setting cannot be changed.

@@ -54,7 +54,7 @@ public sealed partial class IcRuleRouteComparisonTests
         string directory = workspace.PathFor(side);
         _ = Directory.CreateDirectory(directory);
 
-        CompositionRunResult build = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, build: true, actionReadiness: readiness, outputBundle: prepared.CreateIntent(directory, prepared.FolderName, additional)),
+        CompositionRunResult build = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, new RunDestination.Bundle(prepared.CreateIntent(directory, prepared.FolderName, additional)), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         return (prepared, build, [validation, invalid]);

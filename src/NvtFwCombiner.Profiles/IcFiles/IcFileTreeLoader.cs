@@ -311,6 +311,7 @@ internal static partial class IcFileTreeLoader
                 MetadataMembership = ReadMetadataMembership(node),
                 ReadViewId = OptionalText(node, "read-view"),
                 AdditionalDeliveryKinds = IcContractProjector.ReadAdditionalDeliveryKinds(node),
+                AdditionalDeliveryFill = Optional(node, "additional-delivery-fill") is { } fill ? IcRuleBinder.AddressedRange(fill).Range : null,
                 SourceEnvelope = IcSourceContracts.Envelope(node),
                 SourceChecks = IcSourceContracts.Checks(node),
                 MutableSpaceOrder = Strings(node, "mutable-space-order"),

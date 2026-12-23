@@ -18,7 +18,7 @@ public sealed class AtomicBundleDestinationProviderTests
         CompositionExecutionDestination destination = provider.Prepare(
             new CompositionExecutionDestinationRequest(true, workspace.Root, "output.bin", false,
                 [], [], new CompositionExecutionDeliveryTarget("ab-a-flashcode",
-                    Path.Combine(workspace.Root, automatic ? "a.bin" : "CON.bin"), automatic, []), null));
+                    automatic ? new OutputTarget.Automatic(workspace.Root) : new OutputTarget.Explicit(workspace.Root, "CON.bin"), []), null));
 
         _ = Assert.Throws<ArgumentException>(() =>
             destination.DeliveryWriter!.EnsureCanCommit("output.bin", automatic ? "CON.bin" : "a.bin"));

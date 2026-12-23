@@ -1144,7 +1144,7 @@ public sealed partial class RunAndHexEditorTests
                     (progress, cancellationToken) => TestHost.CompositionExecution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            build: false),
+                            new RunDestination.Preview()),
                         progress,
                         cancellationToken),
                     (_, _) => { }));

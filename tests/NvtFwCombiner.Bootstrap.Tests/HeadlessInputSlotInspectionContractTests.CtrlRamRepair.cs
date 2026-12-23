@@ -347,19 +347,19 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         _ = Assert.Throws<InvalidOperationException>(() => AcceptedSessionExecutionInputs.RequireCapability(
             healthyShape, ExperienceIds.CtrlRamReplace, "NT51929", AuthoringDerivedResultKind.Inspection));
         InvalidOperationException refusedAdmission = Assert.Throws<InvalidOperationException>(() => AcceptedSessionExecutionInputs.Create(
-            _host.Canonical.Catalog, healthyShape, capability, [], bytes, processorLease: null));
+            _host.Canonical.Catalog, healthyShape, capability, [], processorLease: null));
         Assert.Equal("Execution requires one current admitted inspection or validation publication.", refusedAdmission.Message);
         ICompositionExecution executor = _host.Services.CompositionExecution;
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(healthyShape, build: false, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(healthyShape, new RunDestination.Preview(), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         });
         _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
         {
             _ = await executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(healthyShape, build: true, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(healthyShape, new RunDestination.Loose(new OutputTarget.Automatic("output")), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         });
     }

@@ -34,7 +34,7 @@ public sealed partial class StagedExternalProcessorHost
         internal List<ExternalProcessInvocation> ExecutedCommands { get; } = [];
 
         internal IReadOnlyList<ExternalProcessInvocation> ExceptionCommands =>
-            Invocation.ManifestInvocation is null ? ExecutedCommands : [];
+            Invocation.ReportsCommandsOnException ? ExecutedCommands : [];
 
         internal async ValueTask<CompositionIssue?> RunAsync(
             IReadOnlyList<string> arguments,

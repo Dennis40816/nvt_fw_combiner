@@ -67,8 +67,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         CompositionRunResult result = await host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                build,
-                outputPath: build && !bundle ? outputPath : null, outputBundle: outputBundle),
+                outputBundle is not null ? new RunDestination.Bundle(outputBundle)
+                : build ? new RunDestination.Loose(OutputTarget.FromPath(outputPath)) : new RunDestination.Preview()),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.Equal(!conflict, result.Succeeded);

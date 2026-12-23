@@ -48,6 +48,9 @@ internal sealed record SavedCompositionRuleV2AdmissionResult(
 /// </summary>
 internal static partial class SavedCompositionRuleV2Admission
 {
+    // Fixed by the v2 file contract. A new authoring default must not change the bytes of saved files.
+    private const byte OmittedFillByte = 0xFF;
+
     internal static SavedCompositionRuleV2AdmissionResult ValidateGeneralMerge(
         JsonElement root,
         SavedRuleV2GeneralMergeAdmissionContext context)
@@ -146,7 +149,7 @@ internal static partial class SavedCompositionRuleV2Admission
         JsonElement initialization,
         List<SavedRuleValidationIssue> issues)
     {
-        byte fillByte = GeneralMergeOutputInitializer.DefaultFillByte;
+        byte fillByte = OmittedFillByte;
         if (!initialization.GetProperty("capacity").TryGetInt64(out long capacity) ||
             (initialization.TryGetProperty("fillByte", out JsonElement fill) &&
              !fill.TryGetByte(out fillByte)))

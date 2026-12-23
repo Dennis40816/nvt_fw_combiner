@@ -74,7 +74,7 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             images.Add(path, readFirmwareImage(path));
         }
-        return new(selected, CaptureAbInputs([.. selected.Select(input => new CompiledAuthoringSelectedInput(
+        return new(selected, CaptureAbInputs(icId, [.. selected.Select(input => new CompiledAuthoringSelectedInput(
             input.AbMergeAddressSpaceId!, input.Path, images[input.Path] is { } image ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null))]), revision, topology, mode);
     }
 
@@ -103,9 +103,10 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         return new(declaration.Catalog, normalized.ToDictionary(static input => input.SlotId, input =>
         {
-            FileStamp? stamp = input.Bytes is { } bytes ? FileStamp.FromBytes(bytes.Span) : null;
+            ReadOnlyMemory<byte>? source = input.SplitSource?.Source ?? input.Bytes;
+            FileStamp? stamp = source is { } bytes ? FileStamp.FromBytes(bytes.Span) : null;
             SelectedFileContentInspection? capture = stamp is { } identity
-                ? new SelectedFileContentInspection(identity, acceptedBytes: input.Bytes) : null;
+                ? new SelectedFileContentInspection(identity, acceptedBytes: source) : null;
             string space = resolution.Definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId;
             CompiledInputArtifactInspectionFinding[] findings = [.. (resolution.Findings ?? [])
                 .Where(finding => finding.Identity.AddressSpaceId == space)

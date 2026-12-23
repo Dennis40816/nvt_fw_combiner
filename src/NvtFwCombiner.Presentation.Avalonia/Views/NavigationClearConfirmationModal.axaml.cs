@@ -4,7 +4,7 @@ using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 namespace NvtFwCombiner.Presentation.Avalonia.Views;
 
-/// <summary>Confirms page navigation or application exit using the shared safe-focus surface.</summary>
+/// <summary>Confirms page navigation, application exit or discarding Hex edits on the shared safe-focus surface.</summary>
 public sealed partial class NavigationClearConfirmationModal : UserControl
 {
     /// <summary>Initializes the generated Avalonia view.</summary>

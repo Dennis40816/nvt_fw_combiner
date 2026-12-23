@@ -15,7 +15,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
     {
         (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
-        if (row.DynamicPublication is not { } publication)
+        if (row.DynamicPublication is not IcReferencePublication publication)
         {
             return Missing<CanonicalDynamicRoute>($"Routes[{identity.RouteId}].DynamicPublication.Counterparts");
         }
@@ -73,14 +73,13 @@ internal sealed partial class IcBuiltInFirmwareSource
     }
 
     private BuiltInFirmwareSourceResult<MemoryLayoutContextMap?> ReadDynamicCounterparts(
-        CapabilityRouteIdentity identity, IcDynamicRoutePublication publication, List<string> bindings)
+        CapabilityRouteIdentity identity, IcReferencePublication publication, List<string> bindings)
     {
-        if (publication.ReportMetadataRoutes is [IcDynamicCounterpart reportCounterpart] &&
-            publication.MemoryLayoutRoutes is [IcDynamicCounterpart memoryCounterpart] && reportCounterpart.MapId != memoryCounterpart.MapId)
+        if (publication is { Report: { } reportRoute, Memory: { } layoutRoute } && reportRoute.MapId != layoutRoute.MapId)
         {
             return Missing<MemoryLayoutContextMap?>("Dynamic.Publication.CounterpartCoherence");
         }
-        foreach (IcDynamicCounterpart counterpart in publication.ReportMetadataRoutes)
+        if (publication.Report is { } counterpart)
         {
             BuiltInFirmwareSourceResult<CanonicalCompiledRoute> result = ReadDynamicCounterpart(identity, counterpart);
             if (result is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused refused)
@@ -99,11 +98,11 @@ internal sealed partial class IcBuiltInFirmwareSource
             bindings.AddRange(metadata.Entries.Where(static entry => entry.Purposes.Contains(MetadataReferencePurpose.ReportClassification))
                 .Select(static entry => "report-metadata-map:" + entry.ImageMap.MapId).Distinct(StringComparer.Ordinal));
         }
-        if (publication.MemoryLayoutRoutes.IsEmpty)
+        if (publication.Memory is not { } memoryCounterpart)
         {
             return new BuiltInFirmwareSourceResult<MemoryLayoutContextMap?>.Available(null);
         }
-        BuiltInFirmwareSourceResult<CanonicalCompiledRoute> memoryResult = ReadDynamicCounterpart(identity, publication.MemoryLayoutRoutes[0]);
+        BuiltInFirmwareSourceResult<CanonicalCompiledRoute> memoryResult = ReadDynamicCounterpart(identity, memoryCounterpart);
         if (memoryResult is BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused memoryRefused)
         {
             return new BuiltInFirmwareSourceResult<MemoryLayoutContextMap?>.Refused(memoryRefused.Refusal);

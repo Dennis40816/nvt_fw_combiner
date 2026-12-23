@@ -82,11 +82,11 @@ public static partial class MemoryLayoutProjector
                 companion.Map, addressSpaceId, companion.Map.CapacityBytes);
             return [.. banks.SelectMany(bank =>
                 localSections.Select(section => new MemoryLayoutSectionLocator(addressSpaceId,
-                    new ByteRange(checked(bank.Range.Start + section.Range.Start), section.Range.Length),
+                    section.Range.Rebase(0, bank.Range.Start),
                     companion.Map, section.CanonicalRegion, bank,
                     [.. section.Fields.Select(field => field with
                     {
-                        Range = new ByteRange(checked(bank.Range.Start + field.Range.Start), field.Range.Length),
+                        Range = field.Range.Rebase(0, bank.Range.Start),
                     })]))),
                 .. bankProjection.SourceEnvelope is { } envelope && envelope.ActualOutputLength > envelope.LayoutTemplateCapacity
                     ? new[] { new MemoryLayoutSectionLocator(addressSpaceId,

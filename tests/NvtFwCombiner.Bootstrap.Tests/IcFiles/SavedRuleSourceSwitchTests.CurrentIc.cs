@@ -36,7 +36,7 @@ public sealed partial class SavedRuleSourceSwitchTests
         ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(preparation.AcceptedSession);
         ResolvedCapability current = Assert.IsType<ResolvedCapability>(session.ExactCapability);
         CompositionRunResult run = await fixture.Production.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(session, false),
+            new AcceptedCompositionExecutionRequest(session, new RunDestination.Preview()),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         JsonObject expected = StoredGeneralMergeExpectations.Get(nameof(CurrentIcSavedMergeReloadsUnchangedAndRefusesRetainedV2Compilation),
             "route=NT51950-general-merge-retained-v2");

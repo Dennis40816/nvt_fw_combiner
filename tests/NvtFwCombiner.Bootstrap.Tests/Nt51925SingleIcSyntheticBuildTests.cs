@@ -51,7 +51,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         Assert.All(plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
 
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, build: true, automaticOutputDirectory: workspace.Root),
+            new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(new OutputTarget.Automatic(workspace.Root))),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         byte[] actual = AssertCommitted(result, workspace, checked((int)map.CapacityBytes));
@@ -94,8 +94,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         Assert.True(readiness.Build.IsAvailable, string.Join("; ", readiness.Build.Blockers.Select(static blocker => blocker.Code)));
 
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, build: true,
-                automaticOutputDirectory: workspace.Root, actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(new OutputTarget.Automatic(workspace.Root)), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         byte[] actual = AssertCommitted(result, workspace, capacity);

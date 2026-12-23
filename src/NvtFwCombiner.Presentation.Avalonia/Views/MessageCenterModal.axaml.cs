@@ -68,9 +68,12 @@ public sealed partial class MessageCenterModal : UserControl
         }
     }
 
-    private async void ExportDiagnosticsButton_OnClick(
-        object? sender,
-        RoutedEventArgs e)
+    private void ExportDiagnosticsButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, ExportDiagnosticsAsync);
+    }
+
+    private async Task ExportDiagnosticsAsync()
     {
         if (TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider)
         {

@@ -33,7 +33,7 @@ public sealed class ApprovedBuildMessageTests
             SubjectId = "second",
             Message = "Second detail: 456 bytes",
         };
-        CapabilityActionAvailability availability = new([new RankedBlocker(1, next), new RankedBlocker(0, blocker)]);
+        CapabilityActionAvailability availability = new([new RankedBlocker(BlockerRank.Execution, next), new RankedBlocker(BlockerRank.Authoring, blocker)]);
         ShellTextResources text = ShellTextResources.For(language);
 
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);

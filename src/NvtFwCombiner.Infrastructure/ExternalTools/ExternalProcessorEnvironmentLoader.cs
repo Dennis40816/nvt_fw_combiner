@@ -216,85 +216,87 @@ internal sealed class ExternalProcessorEnvironmentLoader :
                 return;
             }
 
-            long completed = -1;
-            long total = -1;
-            ExternalProcessorRuntimeEnvironment candidate = await _load((nextCompleted, nextTotal) =>
-            {
-                if (nextTotal <= 0 || nextCompleted < 0 || nextCompleted > nextTotal ||
-                    (total >= 0 && nextTotal != total) || nextCompleted < completed)
-                {
-                    throw new InvalidOperationException(
-                        "External environment progress must be monotonic with one positive total.");
-                }
-
-                completed = nextCompleted;
-                total = nextTotal;
-                Write(updates, new(nextCompleted, nextTotal, null));
-            }, requestCancellation.Token).ConfigureAwait(false) ??
-                throw new InvalidOperationException(
-                    "External environment loading returned no candidate.");
+            ExternalProcessorRuntimeEnvironment candidate =
+                await LoadCandidateAsync(updates, requestCancellation.Token).ConfigureAwait(false);
             requestCancellation.Token.ThrowIfCancellationRequested();
 
-            ExternalProcessorEnvironmentLoadResult result;
-            lock (_gate)
-            {
-                if (requestGeneration != _requestGeneration)
-                {
-                    result = Superseded(requestGeneration);
-                }
-                else if (!IsConfigurationCurrent(candidate))
-                {
-                    RestoreCurrentState(requestGeneration);
-                    result = Superseded(requestGeneration);
-                }
-                else
-                {
-                    _publicationGeneration = checked(_publicationGeneration + 1);
-                    _environment = candidate;
-                    CurrentState = Status(
-                        ExternalProcessorEnvironmentState.Current,
-                        requestGeneration,
-                        _publicationGeneration,
-                        candidate.ManifestCount,
-                        []);
-                    result = new(
-                        ExternalProcessorEnvironmentLoadOutcome.Succeeded,
-                        requestGeneration,
-                        _publicationGeneration,
-                        candidate.ManifestCount,
-                        RetainedLastKnownGood: false,
-                        []);
-                }
-            }
-            WriteTerminal(updates, result);
+            WriteTerminal(updates, PublishCandidate(requestGeneration, candidate));
         }
         catch (OperationCanceledException exception)
         {
             if (!IsCurrentRequest(requestGeneration))
             {
                 WriteTerminal(updates, Superseded(requestGeneration));
-            }
-            else
-            {
-                RestoreAfterCancellation(requestGeneration);
-                _ = updates.TryComplete(exception);
                 return;
             }
+            RestoreAfterCancellation(requestGeneration);
+            _ = updates.TryComplete(exception);
         }
         catch (Exception exception)
         {
-            if (!IsCurrentRequest(requestGeneration))
-            {
-                WriteTerminal(updates, Superseded(requestGeneration));
-            }
-            else
-            {
-                WriteTerminal(updates, Failed(requestGeneration, IssueFor(exception)));
-            }
+            WriteTerminal(updates, !IsCurrentRequest(requestGeneration)
+                ? Superseded(requestGeneration)
+                : Failed(requestGeneration, IssueFor(exception)));
         }
         finally
         {
             _ = updates.TryComplete();
+        }
+    }
+
+    private async ValueTask<ExternalProcessorRuntimeEnvironment> LoadCandidateAsync(
+        ChannelWriter<ExternalProcessorEnvironmentLoadUpdate> updates,
+        CancellationToken cancellationToken)
+    {
+        long completed = -1;
+        long total = -1;
+        return await _load((nextCompleted, nextTotal) =>
+        {
+            if (nextTotal <= 0 || nextCompleted < 0 || nextCompleted > nextTotal ||
+                (total >= 0 && nextTotal != total) || nextCompleted < completed)
+            {
+                throw new InvalidOperationException(
+                    "External environment progress must be monotonic with one positive total.");
+            }
+
+            completed = nextCompleted;
+            total = nextTotal;
+            Write(updates, new(nextCompleted, nextTotal, null));
+        }, cancellationToken).ConfigureAwait(false) ??
+            throw new InvalidOperationException(
+                "External environment loading returned no candidate.");
+    }
+
+    private ExternalProcessorEnvironmentLoadResult PublishCandidate(
+        long requestGeneration,
+        ExternalProcessorRuntimeEnvironment candidate)
+    {
+        lock (_gate)
+        {
+            if (requestGeneration != _requestGeneration)
+            {
+                return Superseded(requestGeneration);
+            }
+            if (!IsConfigurationCurrent(candidate))
+            {
+                RestoreCurrentState(requestGeneration);
+                return Superseded(requestGeneration);
+            }
+            _publicationGeneration = checked(_publicationGeneration + 1);
+            _environment = candidate;
+            CurrentState = Status(
+                ExternalProcessorEnvironmentState.Current,
+                requestGeneration,
+                _publicationGeneration,
+                candidate.ManifestCount,
+                []);
+            return new(
+                ExternalProcessorEnvironmentLoadOutcome.Succeeded,
+                requestGeneration,
+                _publicationGeneration,
+                candidate.ManifestCount,
+                RetainedLastKnownGood: false,
+                []);
         }
     }
 

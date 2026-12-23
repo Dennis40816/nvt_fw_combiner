@@ -163,7 +163,8 @@ public sealed partial class AuthoringInputSlotInspectionTests
     [Fact]
     public void CtrlRamDeclaredDpcmiPlanDoesNotUseGenericMetadata()
     {
-        ResolvedMetadataPlan source = Metadata.FirmwareMetadataInspectorTests.CreateDpcmiPlan(expectedFirstByte: 0xAA);
+        ResolvedMetadataPlan source = Metadata.FirmwareMetadataInspectorTests.CreateDpcmiPlan(expectedFirstByte: 0xAA,
+            modeId: ExperienceIds.CtrlRamReplace, memberId: "NT-HEADLESS");
         ResolvedCapability capability = CreateCapability(ExperienceIds.CtrlRamReplace, metadataPlan: source.Definition);
         var query = new RecordingMetadataQuery(MetadataPlanDefinition.Empty.Resolve(new ResolutionToken("unused")));
         var resolver = new FirmwareMetadataPlanAuthorityResolver(query, query);

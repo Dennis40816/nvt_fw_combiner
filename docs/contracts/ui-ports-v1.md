@@ -227,7 +227,7 @@ Owner approval: 2026-12-02; [ADR 0092](../adr/0092-generic-vendor-options-port.m
 replaces the footer-only selection design before any production implementation.
 Port: `IVendorOptionsSession` (`Vendors`, `SelectedVendor`, `Capabilities`,
 `SetToggle`, `SetChoice`, `BaseFooter`, `SetBaseFooter`, `DisableFooter`,
-`OutputLength`, `Problem`, `Changed`).
+`EffectiveFooter`, `OutputLength`, `Problem`, `Changed`).
 The dialog, synthetic fake and production vendor session consume this contract.
 
 `VendorChoice(Id, Kind, DisplayName)` publishes literal names in `VendorKind`
@@ -235,21 +235,31 @@ order (`PanelMaker`, `Tier1`, `Oem`), preserving data order within each group.
 `Vendors` is owned and read-only. It is empty when the IC/mode declares no vendor
 capability; temporarily unavailable vendors remain listed. Presentation omits
 empty group captions and does not sort or filter the list. `SelectedVendor`
-accepts a published value or null (None). None activates no capabilities and
-leaves the existing output unchanged. Selection writes immediately. A new
+accepts a published value or null (None). None activates no capabilities;
+it does not turn off a footer proposed from an input. Selection writes
+immediately. A new
 session, IC or mode starts with no vendor selected; selection is never persisted.
 Switching vendors retains their settings within the current context.
 
-`BaseFooter` is the accepted Base inspection's `ReferenceFooter`, or null for
-no Base/footer. `SetBaseFooter` publishes observation changes through `Changed`
-without changing the independent `DisableFooter` choice. New vendor sessions
-default `DisableFooter` to false (Append footer on). Capture it in
+`BaseFooter` is the footer an accepted input brings, or null without one. In
+CtrlRAM Replace it is the Base inspection's `ReferenceFooter`. In Standard and
+AB Merge it is the footer of the deciding input: DP, or TP when DP has none, and
+only with method 0x0 on a route that declares its vendor. Customized Merge has
+none. See [ADR 0103](../adr/0103-merge-input-footer-proposal.md).
+`SetBaseFooter` publishes observation changes through `Changed` without changing
+the independent `DisableFooter` choice. New vendor sessions default
+`DisableFooter` to false (Append footer on). Capture it in
 `AcceptedCompositionExecutionRequest.DisableFooter`: true skips explicit intent
 and Base fallback, leaving the complete payload without a footer, footer
 mutation or filename mark. False retains explicit `FooterIntent` first, then
 the Base footer fallback. Another method chosen on the Base's own footer is
-explicit intent without the enabled toggle. Saved Rule and run-report schemas
-are unchanged.
+explicit intent without the enabled toggle. `EffectiveFooter` is that result:
+null when `DisableFooter` is true, else `FooterIntent`, else `BaseFooter`.
+Standard and AB Merge pass `EffectiveFooter` as the request's `FooterIntent`;
+execution and the CLI have no Merge input fallback. Only the switch
+(`DisableFooter`) turns off a footer proposed from an input. Selecting vendor
+None keeps it, in Merge and in CtrlRAM Replace. Saved Rule and run-report
+schemas are unchanged.
 
 While a dialog is open, the host keeps the IC and mode fixed, and a setting the
 dialog has changed stays writable until the dialog closes, so Cancel can write
@@ -280,7 +290,8 @@ null; a foreign value refuses with `Problem`.
 
 The shared `VendorFooterOptionIds` identify TypeId `appended-footer`, TitleKey
 `vendor.append-footer`, toggle `enabled` and choice `method`. Footer switches
-start off in each new context. The method defaults to the published `checksum32`
+start off in each new context; `BaseFooter` offers its own switch, which starts
+on. The method defaults to the published `checksum32`
 value regardless of position. A missing default leaves it null, never row zero.
 A footer cannot enable without a published selected method. Clearing the method
 disables its toggle; disabling the toggle retains the accepted method.

@@ -29,9 +29,9 @@ internal sealed class ReplaceOutputLayoutTestHost(MainWindow window) : IAsyncDis
         Justification = "The returned host closes and disposes the window in DisposeAsync.")]
     internal static async Task<ReplaceOutputLayoutTestHost> CreateAsync(TempWorkspace workspace,
         int width = 1280, int height = 1000, bool dark = false, bool chinese = false,
-        CompositionHostServices? compositionHost = null)
+        CompositionHostServices? compositionHost = null, PresentationHostServices? prebuilt = null)
     {
-        PresentationHostServices services = await ReportControlTestHost.CreateServicesAsync(
+        PresentationHostServices services = prebuilt ?? await ReportControlTestHost.CreateServicesAsync(
             workspace, compositionHost: compositionHost);
         MainWindow? window = null;
         try

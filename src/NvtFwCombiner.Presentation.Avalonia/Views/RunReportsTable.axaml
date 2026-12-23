@@ -25,6 +25,7 @@
       <Setter Property="Background" Value="{DynamicResource NfcSuccessSurfaceBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource NfcSuccessAccentBrush}" />
     </Style>
+    <Style Selector="Border.reportResult views|ReportTableText"><Setter Property="FontWeight" Value="Medium" /></Style>
     <Style Selector="Border.reportResult.success views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
     <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
     <Style Selector="Border.reportResult.error views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>

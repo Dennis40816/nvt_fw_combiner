@@ -29,8 +29,7 @@ public sealed partial class MergeIssueProjectionTests
             string sentence = language == ShellLanguage.English ? english : chinese;
             CompositionIssue issue = new(code, "Raw producer diagnostic.");
             MergeIssueProjection projection = new();
-            projection.PublishFindings([], text, static _ => null,
-                [issue, new(code, issue.Message), issue]);
+            projection.Present(PreCompilationDiagnostics.FromRefusals([issue, new(code, issue.Message), issue]), text);
             IssueListItem item = Assert.Single(projection.Model!.Issues);
             Assert.Equal(IssueListSeverity.Error, item.Severity);
             Assert.Equal(sentence, item.Sentence);
@@ -57,7 +56,7 @@ public sealed partial class MergeIssueProjectionTests
                 Assert.Empty(slot.InputInspectionStatus);
                 Assert.Empty(slot.InputAuthoringIssues);
             }
-            projection.PublishFindings([], text, static _ => null);
+            projection.Present(PreCompilationDiagnostics.FromRefusals([]), text);
             Assert.Null(projection.Model);
         }
     }
@@ -73,7 +72,7 @@ public sealed partial class MergeIssueProjectionTests
         CompositionIssue a = new(code, "Raw diagnostic.", "tp-a-input");
         CompositionIssue b = new(code, "Raw diagnostic.", "tp-b-input");
         MergeIssueProjection projection = new();
-        projection.PublishFindings([], text, id => id == "tp-a-input" ? "TPA" : "TPB", [a, b, a, b, a, b]);
+        projection.Present(PreCompilationDiagnostics.FromRefusals([a, b, a, b, a, b]), text, id => id == "tp-a-input" ? "TPA" : "TPB");
         IssueListItem[] items = [.. projection.Model!.Issues];
         Assert.Equal(2, items.Length);
         Assert.Equal(["TPA"], items[0].LocationChips);

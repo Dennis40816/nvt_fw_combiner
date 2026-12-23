@@ -97,7 +97,7 @@ public sealed partial class OutputConfirmationTests
             workspace, "NT51950", false, 1, 1, false, 0x97, 0xA6, false);
         CompositionOutputBundleProposal unsupported = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
             prepared.Snapshot!, TestContext.Current.CancellationToken);
-        OutputDeliveryDecision? decision = null;
+        RunDestination? decision = null;
         OutputDeliveryConfirmationViewModel vm = new(host.CompositionOutputNaming,
             () => ShellTextResources.For(ShellLanguage.English));
         OutputDeliveryRequest request = new(supported, false, Assert.Single(supported.OutputPreparation.AdditionalDeliveries),
@@ -112,9 +112,9 @@ public sealed partial class OutputConfirmationTests
         Assert.False(vm.AdditionalDeliveryEnabled);
         Assert.False(vm.OffersAdditionalDelivery);
         if (bundle) { await vm.ConfirmBundleAsync(); }
-        else { await vm.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, true, false, prepareModeSpecific: false); }
+        else { await vm.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"), usesAutomaticName: true)), prepareModeSpecific: false); }
         Assert.NotNull(decision);
-        Assert.Null(decision.AdditionalOutputPath);
-        Assert.Null(decision.BundleIntent?.AdditionalDelivery);
+        if (bundle) { Assert.Null(Assert.IsType<RunDestination.Bundle>(decision).Intent.AdditionalDelivery); }
+        else { Assert.Null(Assert.IsType<RunDestination.Loose>(decision).AdditionalDelivery); }
     }
 }

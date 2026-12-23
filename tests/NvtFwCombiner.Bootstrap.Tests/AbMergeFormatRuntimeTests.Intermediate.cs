@@ -37,8 +37,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         }, host.ExternalEnvironment.IsCurrent);
 
         CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
-                outputPath: workspace.PathFor("output/normal.bin"), actionReadiness: readiness),
+            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output/normal.bin"))), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
 
         Assert.Contains(refusal.Issues, static issue => issue.Code == "ab-merge.intermediate.execution-failed");

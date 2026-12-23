@@ -17,9 +17,10 @@ public sealed class CompiledInputArtifactResourceCeilingTests
             CompiledInputArtifactInspectionService.MaximumContentReadBytes);
     }
 
-    /// <summary>Exact containers narrow below the hard bound but cannot expand it.</summary>
+    /// <summary>Exact Merge containers narrow below the hard bound, leave room for one 16-byte footer, and cannot expand the bound.</summary>
     [Theory]
-    [InlineData(99_999_999, 99_999_999)]
+    [InlineData(99_999_000, 99_999_016)]
+    [InlineData(99_999_999, 100_000_000)]
     [InlineData(100_000_000, 100_000_000)]
     [InlineData(100_000_001, 100_000_000)]
     public void ExactCompleteContainerNarrowsAtTheHardCeiling(
@@ -37,7 +38,7 @@ public sealed class CompiledInputArtifactResourceCeilingTests
         Assert.Equal(expectedMaximum, maximum);
     }
 
-    /// <summary>Padding permits short input only and does not admit an oversized file.</summary>
+    /// <summary>Padding permits short input only: the read admits no more than one footer beyond the exact length.</summary>
     [Fact]
     public void PaddedExactInputStillUsesItsExactLengthAsTheMaximum()
     {
@@ -47,7 +48,7 @@ public sealed class CompiledInputArtifactResourceCeilingTests
             composition,
             InputSpaceId);
 
-        Assert.Equal(64, maximum);
+        Assert.Equal(64 + 16, maximum);
     }
 
     /// <summary>Explicit compiled maxima are reused as narrower resource limits.</summary>
@@ -61,12 +62,12 @@ public sealed class CompiledInputArtifactResourceCeilingTests
                 maximumBytes: 200_000));
 
         Assert.Equal(
-            75_000_000,
+            75_000_016,
             CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
                 bounded,
                 InputSpaceId));
         Assert.Equal(
-            200_000,
+            200_016,
             CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
                 sourceView,
                 InputSpaceId));
