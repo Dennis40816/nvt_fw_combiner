@@ -271,10 +271,9 @@ public sealed partial class MergeIssueProjectionTests
             ? CompiledInputArtifactInspectionNextAction.SelectCompatibleInput
             : CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes;
         string hash = new('a', 64);
-        CompiledInputArtifactInspectionResult inspection = new("input-space", "input", error ? 2 : 6, hash,
-            4, MessageExpectedLengths, new ByteRange(0, error ? 2 : 4), hash, error ? null : new ByteRange(4, 2),
-            error ? CompiledInputArtifactInspectionSeverity.Blocking : CompiledInputArtifactInspectionSeverity.Warning,
-            "future.input-finding", error, action);
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new("input-space", "input", error ? 2 : 6, hash, 4, MessageExpectedLengths, new ByteRange(0, error ? 2 : 4), hash,
+                error ? null : new ByteRange(4, 2)), "future.input-finding", severity, action);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, inspection.IssueCode, "input");
         CompositionIssueOccurrence occurrence = new(new(Identity, cause), severity,
             [new(cause, severity, new CompositionIssueInputDetail(inspection, action),
