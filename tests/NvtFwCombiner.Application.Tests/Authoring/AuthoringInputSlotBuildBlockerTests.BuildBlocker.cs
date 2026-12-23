@@ -101,7 +101,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 "runtime.missing",
                 "The required CRC worker is unavailable.")]);
         CapabilityActionReadinessSnapshot readiness =
-            PrimaryBuildBlocker(
+            CapabilityActionReadinessResolver.Resolve(
                 admission,
                 [],
                 runtime,
@@ -154,7 +154,7 @@ public sealed partial class AuthoringInputSlotBuildBlockerTests
                 "runtime.stale",
                 "The stale runtime observation must not be reused.")]);
         CapabilityActionReadinessSnapshot staleReadiness =
-            PrimaryBuildBlocker(
+            CapabilityActionReadinessResolver.Resolve(
                 staleAdmission,
                 [],
                 staleRuntime,
