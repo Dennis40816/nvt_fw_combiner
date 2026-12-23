@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -113,6 +116,37 @@ public sealed partial class XamlControlStyleContractTests
             modal.IsVisible = true;
             Dispatcher.UIThread.RunJobs();
             Assert.True(close.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Warning marks keep a visible hue in both themes instead of reading as body text.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MessageCenterWarningMarksKeepAVisibleHue(bool dark)
+    {
+        var status = new TextBlock { Classes = { "activityStatus", "warning" } };
+        var dot = new Border { Classes = { "activityDot", "warning" } };
+        var window = new Window
+        {
+            Content = new StackPanel { Children = { status, dot } },
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        Uri styles = new("avares://NvtFwCombiner.Presentation.Avalonia/Styles/MessageCenterStyles.axaml");
+        window.Styles.Add(new StyleInclude(styles) { Source = styles });
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Color text = Assert.IsType<ISolidColorBrush>(status.Foreground, exactMatch: false).Color;
+            // A near-white tint has almost no channel spread and cannot be told apart from body text.
+            int spread = Math.Max(text.R, Math.Max(text.G, text.B)) - Math.Min(text.R, Math.Min(text.G, text.B));
+            Assert.True(spread >= 128, $"Warning text {text} has channel spread {spread}.");
+            Assert.Equal(text, Assert.IsType<ISolidColorBrush>(dot.Background, exactMatch: false).Color);
         }
         finally
         {

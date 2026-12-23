@@ -303,14 +303,15 @@ public sealed class CliReportReceiptTests
         CompositionRunResult run = await AbMergeTestSupport.RunAsync(BootstrapTestHost.Services, "NT51929", inputs,
             true, token, outputPath: primary, aFlashCodeOutputPath: additional);
         Assert.True(run.Succeeded && run.IsDeliveryComplete, CompositionRunReportJson.Serialize(run));
-        CompositionDeliveryArtifact delivered = Assert.Single(run.DeliveryArtifacts);
-        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivered.DeliveryKind);
+        Assert.Equal(["intermediate", "additional-delivery"], run.DeliveryArtifacts.Select(static file => file.Role));
+        CompositionDeliveryArtifact delivered = run.DeliveryArtifacts[1];
+        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, delivered.BindingId);
         Assert.Equal(additional, delivered.OutputPath);
         byte[] expected = await File.ReadAllBytesAsync(primary, token);
         CliGoldenByteEvidence.EqualGolden(golden, expected);
         byte[] actual = await File.ReadAllBytesAsync(additional, token);
         Assert.Equal(AFlashCodeByteOracle.Create(expected), actual);
-        Assert.Equal(actual.LongLength, delivered.OutputSize);
+        Assert.Equal(actual.LongLength, Assert.Single(run.Report.DeliveryArtifacts!).Size);
         Assert.Equal(CliGoldenByteEvidence.Hash(actual), delivered.Sha256);
         Assert.Equal(3, Directory.EnumerateFiles(workspace.Root).Count());
     }
