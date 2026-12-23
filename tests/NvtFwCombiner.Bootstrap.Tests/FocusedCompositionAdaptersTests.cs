@@ -28,7 +28,7 @@ public sealed class FocusedCompositionAdaptersTests
         ];
         MethodInfo execution = Assert.Single(
             typeof(ICompositionExecution).GetMethods(),
-            static method => method.ReturnType == typeof(ValueTask<CompositionRunResult>));
+            static method => method.ReturnType == typeof(ValueTask<CompositionRunOutcome>));
 
         Assert.Empty(publicStaticRuns);
         Assert.Equal("ExecuteAsync", execution.Name);

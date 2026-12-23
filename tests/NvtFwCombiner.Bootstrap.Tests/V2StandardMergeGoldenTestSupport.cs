@@ -86,8 +86,8 @@ internal static class V2StandardMergeGoldenTestSupport
             outputNamingInspection: acceptedNaming,
             outputNamingAdmission: namingAdmission,
             resolvedCapability: acceptedCapability);
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false,
-            TestContext.Current.CancellationToken).ConfigureAwait(false);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false,
+            TestContext.Current.CancellationToken).ConfigureAwait(false));
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         return result;
     }

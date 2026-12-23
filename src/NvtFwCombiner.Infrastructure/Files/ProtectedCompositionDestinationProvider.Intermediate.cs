@@ -20,10 +20,11 @@ internal sealed partial class ProtectedCompositionDestinationProvider
         return [.. artifacts];
     }
 
-    private static string? EnsureIntermediateDestination(CompositionExecutionDestinationRequest request,
+    private static (string? Path, CompositionRefusal? Refusal) EnsureIntermediateDestination(
+        CompositionExecutionDestinationRequest request,
         List<ProtectedPathGuard.ProtectedPath> protectedPaths)
     {
-        if (request.Intermediate is not { } intermediate) { return null; }
+        if (request.Intermediate is not { } intermediate) { return (null, null); }
         try
         {
             AtomicBundlePathRules.EnsureWindowsName(intermediate.SuggestedFileName, "Intermediate filename", nameof(request));
@@ -31,33 +32,43 @@ internal sealed partial class ProtectedCompositionDestinationProvider
             {
                 return AtomicBundlePathRules.IntermediateNameConflict(bundle, intermediate.SuggestedFileName) is { } conflict
                     ? throw new ArgumentException(conflict.Message)
-                    : null;
+                    : (null, null);
             }
             string path = ProtectedPathGuard.CombineFullPath(request.OutputDirectory, intermediate.SuggestedFileName);
             ProtectedPathGuard.EnsureDoesNotAlias(path, "Intermediate output", protectedPaths, nameof(request));
-            return path;
+            return (path, null);
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
-                "The mandatory intermediate destination failed protection checks", exception);
+            return (null, AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+                "The mandatory intermediate destination failed protection checks", exception));
         }
     }
 
     private sealed partial class ProtectedCompositionOutputWriter
     {
-        public ValueTask<CompositionOutputCommitReceipt> CommitBundleAsync(string fileName,
+        public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitBundleAsync(string fileName,
             ReadOnlyMemory<byte> outputBytes, IReadOnlyList<CompositionOutputBundleCommitArtifact> additionalArtifacts,
             CancellationToken cancellationToken)
         {
-            string primary = EnsurePrimaryOutputPath(fileName);
+            (string? primary, CompositionRefusal? refusal) = EnsurePrimaryOutputPath(fileName);
+            if (primary is null)
+            {
+                return (null, refusal);
+            }
+
             foreach (CompositionOutputBundleCommitArtifact artifact in additionalArtifacts)
             {
-                string path = EnsurePrimaryOutputPath(artifact.SuggestedFileName);
+                (string? path, refusal) = EnsurePrimaryOutputPath(artifact.SuggestedFileName);
+                if (path is null)
+                {
+                    return (null, refusal);
+                }
+
                 ProtectedPathGuard.EnsureDoesNotAlias(path, "Intermediate output",
                     [new ProtectedPathGuard.ProtectedPath(primary, "primary output")], nameof(additionalArtifacts));
             }
-            return _inner.CommitBundleAsync(fileName, outputBytes, additionalArtifacts, cancellationToken);
+            return await _inner.CommitBundleAsync(fileName, outputBytes, additionalArtifacts, cancellationToken).ConfigureAwait(false);
         }
     }
 }

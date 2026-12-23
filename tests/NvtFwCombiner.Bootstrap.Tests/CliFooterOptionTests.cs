@@ -55,11 +55,11 @@ public sealed class CliFooterOptionTests
         Assert.True(run.ExitCode == 0, run.Error);
         AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
         Assert.Equal(enabled ? new VendorFooterIntent("inx", "inx-footer", "checksum32") : null, request.FooterIntent);
-        CompositionRunResult expected = await execution.ExecuteAsync(
+        CompositionRunResult expected = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(request.AcceptedSession, new RunDestination.Preview(), actionReadiness: request.ActionReadiness)
             {
                 FooterIntent = request.FooterIntent,
-            }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Report.Issues));
         Assert.Equal(expected.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor(enabled ? "out_INX.bin" : "out.bin")));
         Assert.Equal(enabled, expected.Report.Mutations.Any(static mutation => mutation.Kind == CompositionOperationKind.AppendVendorFooter));
