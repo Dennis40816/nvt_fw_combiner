@@ -13,7 +13,7 @@ public sealed class LockedMergeDestinationTests
 {
     private readonly ITestOutputHelper _output;
 
-    /// <summary>Captures exception and CLI evidence for the delivery regression.</summary>
+    /// <summary>Captures refusal and CLI evidence for the delivery regression.</summary>
     public LockedMergeDestinationTests(ITestOutputHelper output)
     {
         _output = output;
@@ -31,12 +31,11 @@ public sealed class LockedMergeDestinationTests
         string[] before = Directory.GetFileSystemEntries(workspace.Root);
         using FileStream locked = new(destination, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        Exception? failure = await Record.ExceptionAsync(async () =>
-            _ = await RunApplicationAsync(inputs, destination, general));
+        CompositionRunOutcome outcome = await RunApplicationAsync(inputs, destination, general);
 
-        _output.WriteLine(failure?.ToString() ?? "No exception");
         AssertEarlierDeliveryUnchanged(locked, workspace, before);
-        CompositionPreRunRefusalException refusal = Assert.IsType<CompositionPreRunRefusalException>(failure);
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(outcome);
+        _output.WriteLine(refusal.Message);
         CompositionIssue issue = Assert.Single(refusal.Issues);
         Assert.Equal("output.destination-refused", issue.Code);
         Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
@@ -101,10 +100,10 @@ public sealed class LockedMergeDestinationTests
             destination.OutputWriter, exactMatch: false);
         using FileStream locked = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
-        Exception? failure = Record.Exception(() => preflight.EnsureCanCommit("output.bin", null));
+        CompositionRefusal? refusal = preflight.EnsureCanCommit("output.bin", null);
 
         AssertEarlierDeliveryUnchanged(locked, workspace, before);
-        CompositionPreRunRefusalException refusal = Assert.IsType<CompositionPreRunRefusalException>(failure);
+        Assert.NotNull(refusal);
         Assert.Equal("output.destination-refused", Assert.Single(refusal.Issues).Code);
     }
 
@@ -119,13 +118,13 @@ public sealed class LockedMergeDestinationTests
         };
     }
 
-    private static async Task<CompositionRunResult> RunApplicationAsync(
+    private static async Task<CompositionRunOutcome> RunApplicationAsync(
         Dictionary<string, string> inputs,
         string destination,
         bool general)
     {
-        return general
-            ? await GeneralWorkflowTestSupport.RunGeneralMergeAsync(
+        ActiveSessionSnapshot? session = general
+            ? (await GeneralWorkflowTestSupport.PrepareGeneralMergeAsync(
                 BootstrapTestHost.Canonical,
                 "NT51950",
                 GeneralTestDraftFactory.CreateMergeDraft("4",
@@ -133,16 +132,19 @@ public sealed class LockedMergeDestinationTests
                     GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
                         "map-1", inputs[CompositionAddressSpaceIds.DpInput], "0", "0", "2"),
                 ]),
-                build: true,
-                TestContext.Current.CancellationToken,
-                outputPath: destination)
-            : await StandardMergeTestSupport.RunAsync(
-                BootstrapTestHost.Services,
+                TestContext.Current.CancellationToken)).AcceptedSession
+            : BootstrapTestHost.Services.StandardMergeAuthoring.PrepareSession(
+                new AuthoringSessionState(ExperienceIds.StandardMerge),
                 "NT51923",
-                inputs,
-                build: true,
-                TestContext.Current.CancellationToken,
-                outputPath: destination);
+                [.. inputs.Select(static pair => new CompiledAuthoringSelectedInput(pair.Key, pair.Value, File.ReadAllBytes(pair.Value)))])
+                .Snapshot;
+        ICompositionExecution execution = general
+            ? CompositionExecutionTestSupport.Create(BootstrapTestHost.Canonical)
+            : BootstrapTestHost.Services.CompositionExecution;
+        return await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(Assert.IsType<ActiveSessionSnapshot>(session),
+                new RunDestination.Loose(OutputTarget.FromPath(destination))),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
     }
 
     private static void AssertEarlierDeliveryUnchanged(

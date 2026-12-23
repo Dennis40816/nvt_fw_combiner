@@ -33,7 +33,7 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(1, result.ExitCode);
         Assert.Contains("test.capture", result.Error, StringComparison.Ordinal);
         AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
-        CompositionOutputBundleProposal proposal = host.CompositionOutputNaming.ResolveAcceptedBundleProposal(request.AcceptedSession);
+        CompositionOutputBundleProposal proposal = host.CompositionOutputNaming.ResolveAcceptedBundleProposal(request.AcceptedSession).Proposal!;
         Assert.Equal(!dummy, proposal.DefaultBundleEnabled);
         CompositionOutputBundleIntent? bundle = (request.Destination as RunDestination.Bundle)?.Intent;
         Assert.Equal(expectedBundle, bundle is not null);
@@ -95,7 +95,7 @@ public sealed partial class AbMergeCliCommandTests
         CancellationToken token = TestContext.Current.CancellationToken;
         CompiledAuthoringSessionPreparation prepared = await AbMergeTestSupport.PrepareAsync(host, "NT51929", inputs, token);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, token);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, token)).Proposal!;
         CompositionOutputConfirmationSummary confirmation = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
         Assert.Equal(inputs.Keys, confirmation.Inputs.Select(static input => input.BindingId));
         Assert.Equal(["dp.bin", "tp.bin", "tp.bin"], confirmation.Inputs.Select(static input => input.SourceFileName));
@@ -250,7 +250,7 @@ public sealed partial class AbMergeCliCommandTests
     private static CliChoiceRecordingExecution CaptureDeliveryExecution(CompositionHostServices host)
     {
         return new CliChoiceRecordingExecution(host.CompositionExecution,
-            static () => throw new CompositionPreRunRefusalException([new CompositionIssue("test.capture", "Captured before writing.")]));
+            refusal: new CompositionRefusal([new CompositionIssue("test.capture", "Captured before writing.")]));
     }
 
     /// <summary>AB Build forwards optional intent through the same execution as the other commands.</summary>
@@ -274,11 +274,11 @@ public sealed partial class AbMergeCliCommandTests
         Assert.True(run.ExitCode == 0, run.Error);
         AcceptedCompositionExecutionRequest request = Assert.Single(recording.Requests);
         Assert.Equal(enabled ? new VendorFooterIntent("inx", "inx-footer", "checksum32") : null, request.FooterIntent);
-        CompositionRunResult expected = await execution.ExecuteAsync(
+        CompositionRunResult expected = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(request.AcceptedSession, new RunDestination.Preview(), actionReadiness: request.ActionReadiness)
             {
                 FooterIntent = request.FooterIntent,
-            }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            }, new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(expected.Succeeded, CompositionExecutionTestSupport.FormatIssues(expected.Report.Issues));
         Assert.Equal(expected.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor(enabled ? "out_INX.bin" : "out.bin")));
         Assert.Equal(enabled ? 0x80010 : 0x80000, expected.OutputSize);

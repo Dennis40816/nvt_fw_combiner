@@ -33,7 +33,7 @@ public sealed partial class CompositionRunServiceTests
                 CompiledInputArtifactClass.Auxiliary, acceptedContentStamp: conflicting),
         ]);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(1, reader.ReadCount);
@@ -87,12 +87,12 @@ public sealed partial class CompositionRunServiceTests
                 acceptedContentStamp: FileStamp.FromBytes([9, 8, 7, 6])),
         ]);
         CompositionRunResult preview =
-            await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None);
+            Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, CancellationToken.None));
         reader.Set("dp-artifact", [1, 2, 9, 4]);
 
-        CompositionRunResult build = await service.PreviewOrBuildAsync(
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request, build: true,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Failed, build.Status);
         Assert.False(writer.WasCalled);

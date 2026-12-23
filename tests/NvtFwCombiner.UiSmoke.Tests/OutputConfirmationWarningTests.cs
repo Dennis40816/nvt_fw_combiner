@@ -47,8 +47,8 @@ public sealed class OutputConfirmationWarningTests
              new("tp-b-input", Input("tp-b-input"), File.ReadAllBytes(Input("tp-b-input")))],
             AbMergeDpMode.Normal, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Code)));
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         var vm = new OutputDeliveryConfirmationViewModel(host.CompositionOutputNaming,
             () => ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English));
         Open(vm, proposal);
@@ -201,8 +201,8 @@ public sealed class OutputConfirmationWarningTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", path, bytes), new("tp-b-input", path, bytes)], AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         if (!hasWarnings) { return proposal; }
         // Inject accepted typed warnings at the UI boundary, not a firmware-support/inspection fixture.
         // Current profiles accept extra TP bytes silently; invalid TP version bars block IC Count admission.

@@ -36,8 +36,8 @@ public sealed partial class VendorFooterSharedHostTests
         options.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
         AcceptedCompositionExecutionRequest request = new(session, new RunDestination.Preview()) { FooterIntent = options.FooterIntent };
 
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request, new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request, new CompositionRunProgressFeed(),
+            TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         byte[] expected = [.. inputs["dp-input"]];
@@ -134,32 +134,32 @@ public sealed partial class VendorFooterSharedHostTests
 
     private static void AssertBlocked(FooterFixture fixture, string code, TempWorkspace workspace)
     {
-        try
-        {
-            _ = Bind(fixture);
-            Assert.Fail("The host accepted a refused footer.");
-        }
-        catch (CompositionPreRunRefusalException refusal)
-        {
-            Assert.Equal(code, Assert.Single(refusal.Issues).Code);
-        }
+        (CompositionRunRequest? request, CompositionRefusal? refusal) = TryBind(fixture);
+        Assert.Null(request);
+        Assert.Equal(code, Assert.Single(refusal!.Issues).Code);
         Assert.False(Directory.Exists(workspace.PathFor("output")));
     }
 
     private static CompositionRunRequest Bind(FooterFixture fixture)
     {
+        return Assert.IsType<CompositionRunRequest>(TryBind(fixture).Request);
+    }
+
+    private static (CompositionRunRequest? Request, CompositionRefusal? Refusal) TryBind(FooterFixture fixture)
+    {
         return AcceptedSessionCompositionExecution.BindVendorFooter(fixture.Host, fixture.RouteId, fixture.Intent,
             Source.Compilation.CreateAdapter());
     }
 
-    private static ValueTask<CompositionRunResult> BuildAsync(FooterFixture fixture, TempWorkspace workspace,
+    private static async ValueTask<CompositionRunResult> BuildAsync(FooterFixture fixture, TempWorkspace workspace,
         CompositionRunRequest request, CancellationToken? token = null)
     {
         DateTimeOffset utc = fixture.Started.ToUniversalTime();
         FakeClock clock = new([utc, utc.AddSeconds(2)], TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
         CompositionRunService service = new(new FakeArtifactReader(fixture.Artifacts), clock,
             new AtomicFileCompositionOutputWriter(workspace.PathFor("output")));
-        return service.PreviewOrBuildAsync(request, build: true, token ?? TestContext.Current.CancellationToken);
+        return Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true,
+            token ?? TestContext.Current.CancellationToken));
     }
 
     private static readonly IcBuiltInFirmwareSource Source = new(BuiltInIcTreeSource.Instance);
