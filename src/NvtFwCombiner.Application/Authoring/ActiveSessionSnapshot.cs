@@ -1,4 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -93,6 +94,9 @@ public sealed class ActiveSessionSnapshot
     /// <summary>Exact compiled-composition identity for the active slot definitions.</summary>
     public string? CompilationFingerprint { get; }
 
+    internal CapabilityPublicationIdentity PublicationIdentity =>
+        new(SelectedRouteId, CapabilityFingerprint, CompilationFingerprint, ResolutionToken, AuthoringRevision);
+
     /// <summary>The one exact immutable capability owned by this compiled session.</summary>
     public ResolvedCapability? ExactCapability { get; }
 
@@ -134,6 +138,24 @@ public sealed class ActiveSessionSnapshot
     /// <summary>The INX footer recognized on the accepted Base, or null when the Base has none.</summary>
     public VendorFooterIntent? ReferenceFooter => InputSlotStatuses
         .SingleOrDefault(static status => status.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase)?.Inspection?.ReferenceFooter;
+
+    /// <summary>
+    /// The footer a Standard or AB Merge input proposes for the output, or null. DP decides; TP only when DP has none.
+    /// A method other than 0x0 proposes nothing. Execution never reads this, so only an explicit choice appends a footer.
+    /// </summary>
+    internal VendorFooterIntent? MergeOutputFooter
+    {
+        get
+        {
+            if (WorkflowId is not (ExperienceIds.StandardMerge or ExperienceIds.AbMerge)) { return null; }
+            string[] deciders = [CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.DpAbInput,
+                CompositionAddressSpaceIds.TpInput, CompositionAddressSpaceIds.TpAInput, CompositionAddressSpaceIds.TpBInput];
+            CompiledInputArtifactInspectionResult? source = deciders
+                .Select(id => InputSlotStatuses.SingleOrDefault(status => status.AddressSpaceId == id)?.Inspection)
+                .FirstOrDefault(static inspection => inspection?.FooterFields is not null);
+            return source?.FooterFields?.MethodCode == 0 ? source.ReferenceFooter : null;
+        }
+    }
 
     /// <summary>Canonical metadata inspection published with this exact input batch.</summary>
     public MetadataInspectionSnapshot? MetadataInspection { get; }

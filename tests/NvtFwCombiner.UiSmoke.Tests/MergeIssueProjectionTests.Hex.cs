@@ -17,7 +17,7 @@ public sealed partial class MergeIssueProjectionTests
     {
         var projection = new MergeIssueProjection();
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
-        projection.Publish(Project([Slot("a"), Slot("b")]), text, hexRange: location =>
+        projection.Present(Project([Slot("a"), Slot("b")]), text, hexRange: location =>
             new IssueHexRangeViewModel(location.SlotId + ".bin", location.AddressSpaceId!, location.SourceRange!.Value,
                 new(FileStamp.FromBytes(new byte[6]), new byte[6]), text, projection.CloseHex));
         IssueListItem item = Assert.Single(projection.Model!.Issues);
@@ -39,7 +39,7 @@ public sealed partial class MergeIssueProjectionTests
     {
         var projection = new MergeIssueProjection();
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
-        projection.Publish(Project([Slot("a")]), text, hexRange: location =>
+        projection.Present(Project([Slot("a")]), text, hexRange: location =>
             new IssueHexRangeViewModel("a.bin", location.AddressSpaceId!, location.SourceRange!.Value,
                 new(FileStamp.FromBytes(new byte[6]), new byte[6]), text, projection.CloseHex));
         IssueListItem item = Assert.Single(projection.Model!.Issues);
@@ -54,7 +54,7 @@ public sealed partial class MergeIssueProjectionTests
             "publication" => Identity with { Publication = new ResolutionToken("new-publication") },
             _ => Identity,
         };
-        projection.Publish(NamingSnapshot(identity), text);
+        projection.Present(NamingSnapshot(identity), text);
         Assert.False(projection.IsHexDialogOpen);
     }
 }

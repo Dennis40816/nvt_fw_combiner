@@ -109,7 +109,7 @@ public sealed class AcceptedExecutionAdmissionTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
-                        prepared.AcceptedSession!, build: true, outputPath: outputPath, actionReadiness: null),
+                        prepared.AcceptedSession!, new RunDestination.Loose(OutputTarget.FromPath(outputPath)), actionReadiness: null),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());

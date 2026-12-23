@@ -47,7 +47,17 @@ public sealed partial class CompositionOutputNameResolverTests
             [CompositionAddressSpaceIds.TpBInput] = [1, 2, 3, 4],
         };
         InputArtifactSummary[] summaries = acceptedSnapshot
-            ? [.. bytes.Select(pair => new InputArtifactSummary(pair.Key, pair.Key, pair.Value.LongLength, CapabilityFingerprint))]
+            ? [.. bytes.Select(pair => new InputArtifactSummary(pair.Key, pair.Key, pair.Value.LongLength, CapabilityFingerprint)
+            {
+                // Inspection observed the input and could not read a version.
+                ObservedVersions = pair.Key switch
+                {
+                    CompositionAddressSpaceIds.DpAbInput =>
+                        [new(CompiledInputVersionKind.DpA, null, null), new(CompiledInputVersionKind.DpB, null, null)],
+                    CompositionAddressSpaceIds.TpAInput => [new(CompiledInputVersionKind.TpA, null, null)],
+                    _ => [new(CompiledInputVersionKind.TpB, null, null)],
+                },
+            })]
             : [];
 
         OutputNameResolution resolved = CompiledOutputNameResolver.Resolve(composition,

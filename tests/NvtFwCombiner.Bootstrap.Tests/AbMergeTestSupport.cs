@@ -58,10 +58,7 @@ internal static class AbMergeTestSupport
         TopologySelection? topologySelection = null,
         string? aFlashCodeOutputPath = null,
         bool outputPathUsesAutomaticName = false,
-        bool aFlashCodeOutputPathUsesAutomaticName = false,
         CompositionRunProgressFeed? progress = null,
-        string? previewOutputFileName = null,
-        string? automaticOutputDirectory = null,
         string? reportPath = null)
     {
         CompiledAuthoringSessionPreparation prepared = await PrepareAsync(
@@ -84,17 +81,17 @@ internal static class AbMergeTestSupport
             await host.AbMergeAuthoring.GetActionReadinessAsync(
                 prepared.Snapshot!,
                 cancellationToken).ConfigureAwait(false);
+        RunDestination destination = CompositionExecutionTestSupport.Destination(build, outputPath, prepared.Snapshot!);
+        if (destination is RunDestination.Loose loose)
+        {
+            destination = new RunDestination.Loose(
+                outputPathUsesAutomaticName ? new OutputTarget.Automatic(loose.Primary.Directory) : loose.Primary,
+                aFlashCodeOutputPath is null ? null : OutputTarget.FromPath(aFlashCodeOutputPath));
+        }
         return await host.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
-                    build,
-                    outputPath: outputPath,
-                    previewOutputFileName: previewOutputFileName,
-                    additionalDeliveryOutputPath: aFlashCodeOutputPath,
-                    outputPathUsesAutomaticName: outputPathUsesAutomaticName,
-                    additionalDeliveryOutputPathUsesAutomaticName:
-                        aFlashCodeOutputPathUsesAutomaticName,
-                    automaticOutputDirectory: automaticOutputDirectory,
+                    destination,
                     reportPath: reportPath,
                     actionReadiness: readiness),
                 progress ?? new CompositionRunProgressFeed(),

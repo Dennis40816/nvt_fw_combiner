@@ -65,6 +65,20 @@ internal sealed partial class MergeIssuePresentationViewModel
         mapping.ApplyAuthoringIssue(Text.Format("RuleMissingBin", mapping.SlotName));
     }
 
+    /// <summary>Keeps why a preparation refused this draft's fill byte, so Issues can say it.</summary>
+    internal void AcceptGeneralRefusal(GeneralMergeDraftState draft, IReadOnlyList<CompositionIssue> issues)
+    {
+        CompositionIssue? refusal = issues.FirstOrDefault(static issue =>
+            issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled);
+        _generalRefusal = refusal is null ? null : (draft, refusal);
+    }
+
+    /// <summary>Returns the fill byte refusal of exactly this draft, or null.</summary>
+    internal CompositionIssue? GeneralRefusal(GeneralMergeDraftState? draft)
+    {
+        return _generalRefusal is { } refused && ReferenceEquals(refused.Draft, draft) ? refused.Issue : null;
+    }
+
     internal void AcceptGeneralDraft(GeneralMergeDraftPreparation? preparation)
     {
         InitializerCode = preparation?.Initializer.Issue?.Code;

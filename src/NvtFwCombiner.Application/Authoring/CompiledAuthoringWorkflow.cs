@@ -78,8 +78,10 @@ public sealed partial class CompiledAuthoringWorkflowService
                 activated.Issue);
         }
 
+        Dictionary<string, CompiledAuthoringSelectedInput> selectedBySlotId = selected.ToDictionary(
+            static input => input.SlotId, StringComparer.Ordinal);
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(
-            selected.ToDictionary(
+            selectedBySlotId.Values.ToDictionary(
                 static input => input.SlotId,
                 static input => input.SelectedPathHint,
                 StringComparer.Ordinal));
@@ -95,8 +97,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         CompiledAuthoringInspectionBatch inspection = InspectExactBatch(
             started.Snapshot!.ExactCapability!,
             started.Snapshot.AuthoringRevision,
-            selected,
-            [.. selected.Select(static input => input.SlotId)],
+            selectedBySlotId,
             selection.Catalog.Routes.Single().DiscoveryTransition);
         AuthoringSessionTransitionResult completed =
             session.TryCompleteSlotFileInspectionBatch(
@@ -135,7 +136,8 @@ public sealed partial class CompiledAuthoringWorkflowService
             string[] slots = [.. retained.Select(static input => input.SlotId)];
             if (CanInspectRetainedExactCapability(retainedCapability, icId, slots, retained))
             {
-                return InspectExactBatch(retainedCapability, authoringRevision, retained, slots);
+                return InspectExactBatch(retainedCapability, authoringRevision,
+                    retained.ToDictionary(static input => input.SlotId, StringComparer.Ordinal));
             }
         }
 
@@ -213,8 +215,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         return InspectExactBatch(
             capability,
             authoringRevision,
-            selected,
-            selectedSlotIds,
+            selected.ToDictionary(static input => input.SlotId, StringComparer.Ordinal),
             // IC still resolves captured inputs above. An equivalent retained fixed-map inspection (a static IC
             // context keeps no resolver map) publishes the same exact catalog as V2, without a discovery transition.
             !retainedSourceEnvelope && !retainedVersionSelection &&
@@ -250,33 +251,29 @@ public sealed partial class CompiledAuthoringWorkflowService
     private CompiledAuthoringInspectionBatch InspectExactBatch(
         ResolvedCapability capability,
         AuthoringRevision authoringRevision,
-        IReadOnlyCollection<CompiledAuthoringSelectedInput> selected,
-        IReadOnlyCollection<string> selectedSlotIds,
+        Dictionary<string, CompiledAuthoringSelectedInput> selectedBySlotId,
         ReviewedDiscoveryTransition? discoveryTransition = null)
     {
-        var selectedBySlotId =
-            selected.ToDictionary(
-                static input => input.SlotId,
-                StringComparer.Ordinal);
-        CompiledInputSpaceBinding[] selectedBindings =
-        [
-            .. capability.CompiledComposition.V2Details.InputContract.SpaceBindings
-                .Where(binding => selectedBySlotId.ContainsKey(binding.SlotId)),
-        ];
-        Dictionary<string, ReadOnlyMemory<byte>?> sources = selectedBindings.ToDictionary(
-            static binding => binding.AddressSpaceId,
-            binding => selectedBySlotId[binding.SlotId].Bytes,
-            StringComparer.Ordinal);
+        Dictionary<string, ReadOnlyMemory<byte>?> sources = new(StringComparer.Ordinal);
+        Dictionary<string, string> paths = new(StringComparer.Ordinal);
+        Dictionary<string, InputVendorFooter?> footers = new(StringComparer.Ordinal);
+        foreach (CompiledInputSpaceBinding binding in capability.CompiledComposition.V2Details.InputContract.SpaceBindings)
+        {
+            if (selectedBySlotId.TryGetValue(binding.SlotId, out CompiledAuthoringSelectedInput? input))
+            {
+                sources.Add(binding.AddressSpaceId, input.SplitSource?.Source ?? input.Bytes);
+                paths.Add(binding.AddressSpaceId, input.SelectedPathHint);
+                footers.Add(binding.AddressSpaceId, input.SplitSource?.Footer);
+            }
+        }
+
         IReadOnlyDictionary<string, AuthoringInputSlotStatus> statuses =
             AuthoringInputSlotInspectionService.InspectBatch(
                 capability,
                 authoringRevision,
                 sources,
-                selectedBindings.ToDictionary(
-                    static binding => binding.AddressSpaceId,
-                    binding => selectedBySlotId[binding.SlotId].SelectedPathHint,
-                    StringComparer.Ordinal),
-                selectedSlotIds, TpPair)
+                paths,
+                selectedBySlotId.Keys, TpPair, addressSpaceId => footers[addressSpaceId])
                 .ToDictionary(
                     static pair => pair.Key,
                     pair => _resolver.RetainInputObservations(

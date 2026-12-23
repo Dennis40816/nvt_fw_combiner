@@ -4,8 +4,6 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
-using ResolvedFirmwareImageMap =
-    NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
 
 namespace NvtFwCombiner.Application.Tests.Metadata;
 
@@ -14,8 +12,6 @@ public sealed partial class TpSvnMetadataProjectorTests
 {
     private const int CapacityBytes = 0x40;
     private const string SpaceId = "tp-input";
-    private const string FamilyHash =
-        "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd";
 
     /// <summary>Standard and AB inspection transport the complete unchanged decoder vocabulary without changing slot health.</summary>
     [Theory]
@@ -31,7 +27,7 @@ public sealed partial class TpSvnMetadataProjectorTests
         byte undefinedBits, string? revision, TpSvnAnomaly anomaly, string? code, string? severity)
     {
         ResolvedCapability capability = CreateCapability(workflowId,
-            metadataPlan: CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: CapabilityPlan(workflowId), sourceSpaceId: TpSpace);
         byte[] bytes = Convert.FromHexString(rawHex);
 
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, new AuthoringRevision(7),
@@ -61,7 +57,7 @@ public sealed partial class TpSvnMetadataProjectorTests
         ResolvedCapability capability = CreateCapability(ExperienceIds.AbMerge,
             validationRequirement: CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
                 "input.uniform", TpSpace, [new ByteRange(0, 4)]),
-            metadataPlan: CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: CapabilityPlan(ExperienceIds.AbMerge), sourceSpaceId: TpSpace);
 
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, new AuthoringRevision(7),
             new InputSelectionMemberReadiness(TpSlot, true, ResolvedChildReadiness.Ready, true, null, null),
@@ -81,7 +77,7 @@ public sealed partial class TpSvnMetadataProjectorTests
     public void UnreadableOrUndeclaredInputHasNoTpSvnObservation(bool unreadable)
     {
         ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
-            metadataPlan: unreadable ? CreatePlan(0, spaceId: TpSpace).Definition : MetadataPlanDefinition.Empty, sourceSpaceId: TpSpace);
+            metadataPlan: unreadable ? CapabilityPlan() : MetadataPlanDefinition.Empty, sourceSpaceId: TpSpace);
 
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, new AuthoringRevision(7),
             new InputSelectionMemberReadiness(TpSlot, true, ResolvedChildReadiness.Ready, true, null, null),
@@ -97,7 +93,7 @@ public sealed partial class TpSvnMetadataProjectorTests
     public void LaterSourceBufferChangesPreserveTheCapturedTpSvnAndAcceptedBytes()
     {
         ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
-            metadataPlan: CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: CapabilityPlan(), sourceSpaceId: TpSpace);
         byte[] source = [0xC0, 0x19, 0x49, 0x14];
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, new AuthoringRevision(7),
             new InputSelectionMemberReadiness(TpSlot, true, ResolvedChildReadiness.Ready, true, null, null),
@@ -119,7 +115,7 @@ public sealed partial class TpSvnMetadataProjectorTests
     public void StandardNonTpInputHasNoObservationDespiteItsDisplayDeclaration()
     {
         ResolvedCapability capability = CreateCapability(ExperienceIds.StandardMerge,
-            metadataPlan: CreatePlan(0, spaceId: SourceSpace).Definition);
+            metadataPlan: CapabilityPlan(spaceId: SourceSpace));
         byte[] bytes = [0xC0, 0x19, 0x49, 0x14];
 
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, new AuthoringRevision(7),
@@ -141,7 +137,7 @@ public sealed partial class TpSvnMetadataProjectorTests
     public void SharedSlotInspectionDoesNotReadTpSvn(string workflowId)
     {
         ResolvedCapability capability = CreateCapability(workflowId,
-            metadataPlan: CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: CapabilityPlan(workflowId), sourceSpaceId: TpSpace);
         byte[] bytes = [0xC0, 0x19, 0x49, 0x14];
 
         AuthoringInputSlotStatus status = AuthoringInputSlotInspectionService.Inspect(capability, new AuthoringRevision(7),
@@ -253,8 +249,16 @@ public sealed partial class TpSvnMetadataProjectorTests
         return image;
     }
 
+    /// <summary>The same declaration for the member the capability fixtures publish.</summary>
+    internal static MetadataPlanDefinition CapabilityPlan(
+        string workflowId = ExperienceIds.StandardMerge, string spaceId = TpSpace)
+    {
+        return CreatePlan(0, spaceId: spaceId, workflowId: workflowId, memberId: "NT-HEADLESS").Definition;
+    }
+
     internal static ResolvedMetadataPlan CreatePlan(
-        long offset, MetadataReferencePurpose[]? purposes = null, string spaceId = SpaceId)
+        long offset, MetadataReferencePurpose[]? purposes = null, string spaceId = SpaceId,
+        string workflowId = ExperienceIds.StandardMerge, string memberId = "NT51923")
     {
         FirmwareMetadataStructure structure = new(
             TpSvnMetadataContract.DefinitionId,
@@ -271,11 +275,11 @@ public sealed partial class TpSvnMetadataProjectorTests
             relations: []);
         var metadataSet = new FirmwareMetadataSet("tp-svn-metadata", [structure], ["synthetic-tp-svn-contract"]);
         FirmwareImageMap map = FirmwareImageMapTestFactory.CreateDirect(
-            "map",
+            $"{workflowId}-map",
             "flash",
             new FirmwareMapApplicability(
-                ["NT51923"],
-                ["standard"],
+                [memberId],
+                [workflowId],
                 TopologyRequirement.NoTopologyConstraint(),
                 CapacityBytes),
             FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
@@ -296,21 +300,16 @@ public sealed partial class TpSvnMetadataProjectorTests
             ],
             [metadataSet],
             ["synthetic-tp-svn-contract"]);
-        var family = new FirmwareFamilyResolutionDefinition("synthetic-tp-svn", "1.0.0", FamilyHash, [map], [metadataSet]);
-        ResolvedFirmwareImageMap resolvedMap = Assert.IsType<ResolvedFirmwareImageMap>(
-            family.ResolveMap(new FirmwareMapResolutionInputs(
-                "NT51923", "standard", CapacityBytes, requestedTopology: null,
-                artifacts: [new FirmwareArtifactPayload(spaceId, new byte[CapacityBytes])])).ResolvedMap);
-        var entry = new MetadataPlanEntry(
+        IcPhysicalMapCompilationContext context = IcMetadataTestEntries.Context(map, memberId, workflowId);
+        MetadataPlanEntry entry = IcMetadataTestEntries.Entry(
             "tp-svn-display",
             spaceId,
             spaceId,
-            family,
-            resolvedMap,
-            Assert.Single(map.MetadataSetBindings),
+            context,
             structure,
-            [TpSvnMetadataContract.FlagsFieldId, TpSvnMetadataContract.RevisionFieldId],
+            IcMetadataTestEntries.Fields([TpSvnMetadataContract.FlagsFieldId, TpSvnMetadataContract.RevisionFieldId]),
             purposes ?? [MetadataReferencePurpose.Display]);
-        return new MetadataPlanDefinition([entry]).Resolve(new ResolutionToken("test-catalog:tp-svn"));
+        return new MetadataPlanDefinition([entry], IcMetadataTestEntries.Source(context))
+            .Resolve(new ResolutionToken("test-catalog:tp-svn"));
     }
 }

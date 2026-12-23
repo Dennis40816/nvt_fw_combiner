@@ -222,7 +222,7 @@ public sealed partial class OutputConfirmationTests
         var request = new OutputDeliveryRequest(proposal, false, null, () => current, null, null, null,
             _ => { executions++; return Task.CompletedTask; });
         vm.Open(request);
-        Task confirmation = vm.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, true, false, prepareModeSpecific: false);
+        Task confirmation = vm.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"), usesAutomaticName: true)), prepareModeSpecific: false);
         await naming.Entered.Task;
         if (change == "reopen") { vm.Open(request with { IsReplaceOutput = true }); }
         if (change == "cancel") { vm.CancelCommand.Execute(null); }

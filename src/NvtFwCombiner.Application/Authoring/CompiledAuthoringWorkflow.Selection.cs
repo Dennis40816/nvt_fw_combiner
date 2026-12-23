@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -80,7 +81,10 @@ public sealed partial class CompiledAuthoringWorkflowService
             discovery.CompilationPrerequisiteSlotId is null
                 ? discovery.DiscoveryCapability!
                 : null);
-        long? prerequisiteLength = prerequisiteStamp?.AcceptedLength;
+        // The stamp covers the whole file; an inspected footer in it never selects a map.
+        long? prerequisiteLength = prerequisiteStamp?.AcceptedLength - (retainedSession?.InputSlotStatuses.Any(status =>
+            status.SlotId == discovery.CompilationPrerequisiteSlotId && status.FileStamp == prerequisiteStamp &&
+            status.Inspection?.FooterFields is not null) == true ? VendorFooterReader.Length : 0);
         CompiledAuthoringWorkflowResolution exact = retained is null
             ? _resolver.ResolveExact(icId, authoringRevision, prerequisiteLength, selectedSlotIds)
             : new CompiledAuthoringWorkflowResolution(retained, []);

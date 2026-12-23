@@ -111,13 +111,19 @@ internal static class FirmwareInspectionProjection
         ShellTextResources text)
     {
         return !SupportsFacts(slot, inspection) ? []
-            : slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
+            : slot.SlotKind == FirmwareSlotKind.Base
+                ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
+            : UiCompositionRunner.WithInputFooterFacts(GetMergeInputFacts(slot, inspection, text), inspection, text);
+    }
+
+    private static IReadOnlyList<FirmwareSlotFactViewModel> GetMergeInputFacts(
+        FirmwareSlotViewModel slot, FirmwareInspectionSnapshot inspection, ShellTextResources text)
+    {
+        return slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
                 ? inspection.LdcVersion is { } ldcVersion
                     ? [new FirmwareSlotFactViewModel(text.LdcVersionLabel,
                         FormattableString.Invariant($"{ldcVersion:X2}"), priority: FirmwareSlotFactPriority.Primary)]
                     : []
-            : slot.SlotKind == FirmwareSlotKind.Base
-                ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
             : inspection.AbMergeFacts is not null
                 ? GetAbInputFacts(slot.SlotKind, inspection, text)
             : slot.SlotKind == FirmwareSlotKind.Dp
@@ -166,9 +172,9 @@ internal static class FirmwareInspectionProjection
             facts.AddRange(UiCompositionRunner.GetFirmwareSlotFacts(inspection, text: text, includeTpVersion: false));
             if (inspection.AbEventBufferDisplay is { } format)
             {
-                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text));
+                facts.Add(UiCompositionRunner.CreateEventBufferFact(format.RawByte, format.DisplayName, text, showName: inspection.ShowEventBufferNames));
             }
-            if (abInput.TpSvn is { } tpSvn)
+            if (inspection.ShowTpSvn && abInput.TpSvn is { } tpSvn)
             {
                 // Decision 40: each AB TP input labels its own stamp with the input bank.
                 facts.Add(UiCompositionRunner.CreateTpSvnFact(tpSvn, text,

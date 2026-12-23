@@ -15,6 +15,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     private readonly List<ShellPage> _pageHistory = [ShellPage.Home];
     private PendingNavigation? _pendingNavigation;
     private Action? _pendingExit;
+    private TaskCompletionSource<bool>? _pendingHexDiscard;
 
     internal ShellNavigationViewModel(ShellNavigationBindings bindings)
     {
@@ -28,13 +29,19 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public ShellTextResources Text => _bindings.Text();
 
     public bool IsExitConfirmationOpen => _pendingExit is not null;
-    public bool IsRetainedPageNavigation => !IsExitConfirmationOpen && _bindings.SelectedPage() == ShellPage.HexEditor;
+    internal bool IsHexDiscardConfirmation => _pendingHexDiscard is not null;
+    public bool IsRetainedPageNavigation => !IsExitConfirmationOpen && !IsHexDiscardConfirmation &&
+        _bindings.SelectedPage() == ShellPage.HexEditor;
     public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
+        IsHexDiscardConfirmation ? Text.HexEditorDiscardTitle :
         IsRetainedPageNavigation ? Text.LeaveEditorTitle : Text.NavigationClearTitle;
     public string ConfirmationDetail => IsExitConfirmationOpen ? Text.ExitDetail :
+        IsHexDiscardConfirmation ? Text.HexEditorDiscardDetail :
         IsRetainedPageNavigation ? Text.LeaveEditorDetail : Text.NavigationClearDetail;
-    public string ConfirmationCancelLabel => IsExitConfirmationOpen ? Text.OutputDeliveryCancelLabel : Text.NavigationClearCancelLabel;
+    public string ConfirmationCancelLabel => IsExitConfirmationOpen ? Text.OutputDeliveryCancelLabel :
+        IsHexDiscardConfirmation ? Text.HexEditorDiscardCancelLabel : Text.NavigationClearCancelLabel;
     public string ConfirmationAcceptLabel => IsExitConfirmationOpen ? Text.ExitConfirmLabel :
+        IsHexDiscardConfirmation ? Text.HexEditorDiscardConfirmLabel :
         IsRetainedPageNavigation ? Text.LeaveEditorConfirmLabel : Text.NavigationClearConfirmLabel;
 
     public ObservableCollection<ShellNavigationEntryViewModel> NavigationTrail { get; } = [];
@@ -43,6 +50,9 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
 
     public string NavigationClearRoute => IsExitConfirmationOpen ? "NVT FW Combiner" : _pendingNavigation is { } pending
         ? $"{_bindings.PageLabel(_bindings.SelectedPage())} → {_bindings.PageLabel(pending.Target)}" : NavigationPath;
+
+    /// <summary>A Hex discard question goes nowhere, so it has no route to show.</summary>
+    public bool ShowsNavigationRoute => !IsHexDiscardConfirmation;
 
     public bool CanGoBack => _pageHistory.Count > 1;
 
@@ -54,11 +64,36 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
             return;
         }
         // Exit replaces a pending page change with a fresh safe-focus confirmation.
+        // It also answers a pending Hex discard with "keep", so only the exit question remains.
         IsNavigationClearConfirmationOpen = false;
+        CompleteHexDiscard(false);
         _pendingNavigation = null;
         _pendingExit = exit;
         RefreshConfirmation();
         IsNavigationClearConfirmationOpen = true;
+    }
+
+    /// <summary>Asks whether unsaved Hex Editor edits may be discarded; false keeps the current document.</summary>
+    internal Task<bool> RequestHexDiscardConfirmationAsync()
+    {
+        // A question already on screen keeps its answer; the new request leaves the document alone.
+        if (IsNavigationClearConfirmationOpen)
+        {
+            return Task.FromResult(false);
+        }
+
+        TaskCompletionSource<bool> pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pendingHexDiscard = pending;
+        RefreshConfirmation();
+        IsNavigationClearConfirmationOpen = true;
+        return pending.Task;
+    }
+
+    private void CompleteHexDiscard(bool discard)
+    {
+        TaskCompletionSource<bool>? pending = _pendingHexDiscard;
+        _pendingHexDiscard = null;
+        pending?.SetResult(discard);
     }
 
     private void RefreshConfirmation()
@@ -70,6 +105,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         OnPropertyChanged(nameof(ConfirmationCancelLabel));
         OnPropertyChanged(nameof(ConfirmationAcceptLabel));
         OnPropertyChanged(nameof(NavigationClearRoute));
+        OnPropertyChanged(nameof(ShowsNavigationRoute));
     }
 
     [RelayCommand]
@@ -139,6 +175,12 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
             exit();
             return;
         }
+        if (IsHexDiscardConfirmation)
+        {
+            IsNavigationClearConfirmationOpen = false;
+            CompleteHexDiscard(true);
+            return;
+        }
 
         PendingNavigation? pending = _pendingNavigation;
         _pendingNavigation = null;
@@ -155,6 +197,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
         _pendingNavigation = null;
         _pendingExit = null;
         IsNavigationClearConfirmationOpen = false;
+        CompleteHexDiscard(false);
         // Re-run activation for the unchanged page: the opening click already flipped its own
         // ToggleButton locally, and only ApplySelectedPage corrects that (F-6, review of edd9a71b4).
         _bindings.ApplySelectedPage(_bindings.SelectedPage());

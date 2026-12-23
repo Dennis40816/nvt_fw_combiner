@@ -158,9 +158,7 @@ internal sealed class AcceptedSessionExecutionInputs
 
     internal IArtifactReader Reader { get; }
 
-    internal static (
-        InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateBindings(
+    internal static InputArtifactBinding[] CreateBindings(
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession)
     {
@@ -169,8 +167,6 @@ internal sealed class AcceptedSessionExecutionInputs
         Dictionary<string, AuthoringInputSlotStatus> statuses = acceptedSession.InputSlotStatuses
             .ToDictionary(static status => status.AddressSpaceId, StringComparer.Ordinal);
         List<InputArtifactBinding> bindings = [];
-        Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
-        Dictionary<string, FileStamp> stamps = new(ArtifactLocatorComparer);
         // A Dummy intermediate consumes the same captures under its own input contract.
         bool sameCompilation = ReferenceEquals(acceptedSession.ExactCapability?.CompiledComposition, compiledComposition);
         foreach (string id in compiledComposition.Plan.RequiredInputAddressSpaceIds.Order(StringComparer.Ordinal))
@@ -188,17 +184,22 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             InputArtifactBinding binding = CreateCompiledBinding(
-                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null);
-            AddAcceptedArtifact(artifacts, stamps, binding, bytes);
+                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null,
+                status.Inspection?.PayloadStamp, bytes);
+            if (bindings.Any(other => ArtifactLocatorComparer.Equals(other.ArtifactId, binding.ArtifactId) &&
+                (other.AcceptedContentStamp != stamp || !other.AcceptedBytes.AsSpan().SequenceEqual(bytes))))
+            {
+                throw new InvalidOperationException(
+                    $"Input binding '{binding.BindingId}' has conflicting accepted snapshots.");
+            }
+
             bindings.Add(binding);
         }
 
-        return ([.. bindings], artifacts);
+        return [.. bindings];
     }
 
-    internal static (
-        InputArtifactBinding[] Bindings,
-        IReadOnlyDictionary<string, byte[]> Artifacts) CreateGeneralBindings(
+    internal static InputArtifactBinding[] CreateGeneralBindings(
         CompiledComposition compiledComposition,
         ActiveSessionSnapshot acceptedSession,
         IEnumerable<InputArtifactBinding> plannedBindings)
@@ -211,24 +212,24 @@ internal sealed class AcceptedSessionExecutionInputs
             GeneralMergeDraftState merge => merge.Mappings,
             _ => throw new InvalidOperationException("The accepted General session has no typed mapping draft."),
         };
+        Dictionary<string, AuthoringSlotState> slots = acceptedSession.Slots
+            .ToDictionary(static slot => slot.DefinitionId, StringComparer.Ordinal);
+        Dictionary<string, GeneralMappingDraftRow> rows = draft.Rows
+            .ToDictionary(static row => row.MappingId, StringComparer.Ordinal);
         List<InputArtifactBinding> bindings = [];
-        Dictionary<string, byte[]> artifacts = new(ArtifactLocatorComparer);
         foreach (InputArtifactBinding planned in plannedBindings)
         {
-            AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.DefinitionId, planned.BindingId)) ??
+            AuthoringSlotState slot = slots.GetValueOrDefault(planned.BindingId) ??
                 throw new InvalidOperationException(
                     $"The accepted session does not contain General input '{planned.BindingId}'.");
-            GeneralMappingDraftRow row = draft.Rows.SingleOrDefault(candidate =>
-                StringComparer.Ordinal.Equals(candidate.MappingId, planned.BindingId)) ??
+            GeneralMappingDraftRow row = rows.GetValueOrDefault(planned.BindingId) ??
                 throw new InvalidOperationException(
                     $"The accepted General draft does not contain file input '{planned.BindingId}'.");
             InputArtifactBinding binding = CreateBinding(
                 compiledComposition,
                 planned.AddressSpaceId,
                 row.Source.Reference,
-                acceptedSession,
-                planned.BindingId);
+                slot);
             if ((planned.AcceptedContentStamp is { } plannedStamp &&
                  plannedStamp != binding.AcceptedContentStamp) ||
                 slot.AcceptedByteArray is null)
@@ -238,12 +239,9 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             bindings.Add(binding);
-            // Mapping captures are independent. The run service checks every binding's
-            // accepted stamp against this one reader snapshot, including cache hits.
-            _ = artifacts.TryAdd(binding.ArtifactId, slot.AcceptedByteArray);
         }
 
-        return ([.. bindings], artifacts);
+        return [.. bindings];
     }
 
     internal static ResolvedCapability RequireCapability(
@@ -267,22 +265,16 @@ internal sealed class AcceptedSessionExecutionInputs
                     "The run requires one exact current accepted authoring compilation.");
     }
 
-    internal static InputArtifactBinding CreateBinding(
+    private static InputArtifactBinding CreateBinding(
         CompiledComposition compiledComposition,
         string addressSpaceId,
         string selectedPath,
-        ActiveSessionSnapshot acceptedSession,
-        string? slotDefinitionId = null)
+        AuthoringSlotState slot)
     {
-        ArgumentNullException.ThrowIfNull(acceptedSession);
         string definitionId = ResolveSlotDefinitionId(
             compiledComposition.V2Details.InputContract.SpaceBindings,
             addressSpaceId,
-            slotDefinitionId);
-        AuthoringSlotState slot = acceptedSession.Slots.SingleOrDefault(candidate =>
-            StringComparer.Ordinal.Equals(candidate.DefinitionId, definitionId)) ??
-            throw new InvalidOperationException(
-                $"The accepted session does not contain input slot '{definitionId}'.");
+            slot.DefinitionId);
         string fullPath = Path.GetFullPath(selectedPath);
         bool pathMatches = slot.SelectedPath is { } acceptedPath &&
             ArtifactLocatorComparer.Equals(Path.GetFullPath(acceptedPath), fullPath);
@@ -297,31 +289,8 @@ internal sealed class AcceptedSessionExecutionInputs
             compiledComposition,
             addressSpaceId,
             fullPath,
-            stamp);
-    }
-
-    private static void AddAcceptedArtifact(
-        Dictionary<string, byte[]> artifacts,
-        Dictionary<string, FileStamp> stamps,
-        InputArtifactBinding binding,
-        byte[] bytes)
-    {
-        FileStamp stamp = binding.AcceptedContentStamp ??
-            throw new InvalidOperationException(
-                $"Input binding '{binding.BindingId}' has no accepted content identity.");
-        if (artifacts.TryGetValue(binding.ArtifactId, out byte[]? existingBytes))
-        {
-            if (stamps[binding.ArtifactId] != stamp || !existingBytes.AsSpan().SequenceEqual(bytes))
-            {
-                throw new InvalidOperationException(
-                    $"Input binding '{binding.BindingId}' has conflicting accepted snapshots.");
-            }
-
-            return;
-        }
-
-        artifacts.Add(binding.ArtifactId, bytes);
-        stamps.Add(binding.ArtifactId, stamp);
+            stamp,
+            acceptedBytes: slot.AcceptedByteArray);
     }
 
     internal static string ResolveSlotDefinitionId(
@@ -340,7 +309,9 @@ internal sealed class AcceptedSessionExecutionInputs
         string addressSpaceId,
         string artifactId,
         FileStamp? acceptedContentStamp = null,
-        AuthoringInputSlotStatus? inspected = null)
+        AuthoringInputSlotStatus? inspected = null,
+        FileStamp? payloadStamp = null,
+        byte[]? acceptedBytes = null)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -369,6 +340,8 @@ internal sealed class AcceptedSessionExecutionInputs
             {
                 AcceptedInspection = inspected?.Inspection,
                 InspectedComposition = inspected is null ? null : compiledComposition,
+                PayloadStamp = payloadStamp,
+                AcceptedBytes = acceptedBytes,
             };
     }
 
@@ -377,14 +350,12 @@ internal sealed class AcceptedSessionExecutionInputs
         ActiveSessionSnapshot acceptedSession,
         ResolvedCapability acceptedCapability,
         IReadOnlyList<InputArtifactBinding> bindings,
-        IReadOnlyDictionary<string, byte[]> acceptedArtifacts,
         ProcessorLeaseAdmission? processorLease)
     {
         ArgumentNullException.ThrowIfNull(capabilities);
         ArgumentNullException.ThrowIfNull(acceptedSession);
         ArgumentNullException.ThrowIfNull(acceptedCapability);
         ArgumentNullException.ThrowIfNull(bindings);
-        ArgumentNullException.ThrowIfNull(acceptedArtifacts);
         CompiledComposition composition = acceptedCapability.CompiledComposition;
 
         // RequireCapability selected the workflow-specific publication before acquiring the lease.
@@ -396,20 +367,12 @@ internal sealed class AcceptedSessionExecutionInputs
 
         InputArtifactBinding[] copiedBindings = [.. bindings];
         var copiedArtifacts = new Dictionary<string, byte[]>(ArtifactLocatorComparer);
-        foreach ((string artifactId, byte[] bytes) in acceptedArtifacts)
-        {
-            ArgumentException.ThrowIfNullOrWhiteSpace(artifactId);
-            ArgumentNullException.ThrowIfNull(bytes);
-            copiedArtifacts.Add(artifactId, [.. bytes]);
-        }
-
+        // Rows that share a path keep the first capture; the run checks every binding's stamp against it.
         foreach (InputArtifactBinding binding in copiedBindings)
         {
-            if (!copiedArtifacts.ContainsKey(binding.ArtifactId))
-            {
-                throw new InvalidOperationException(
-                    $"Accepted execution input '{binding.ArtifactId}' has no immutable bytes.");
-            }
+            byte[] bytes = binding.AcceptedBytes ?? throw new InvalidOperationException(
+                $"Accepted execution input '{binding.ArtifactId}' has no immutable bytes.");
+            _ = copiedArtifacts.TryAdd(binding.ArtifactId, [.. bytes]);
         }
 
         // A catalog or tool-configuration reload since acceptance is an expected concurrent change, not

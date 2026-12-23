@@ -129,7 +129,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             ArgumentNullException.ThrowIfNull(selection);
             ArgumentNullException.ThrowIfNull(protectedPaths);
             ArgumentException.ThrowIfNullOrWhiteSpace(selection.DeliveryKind);
-            ArgumentException.ThrowIfNullOrWhiteSpace(selection.OutputPath);
+            ArgumentException.ThrowIfNullOrWhiteSpace(selection.Target.Directory);
             _primaryOutputDirectory = Path.GetFullPath(primaryOutputDirectory);
             _selection = selection;
             _protectedPaths =
@@ -151,13 +151,9 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             string primaryOutputPath = ProtectedPathGuard.CombineFullPath(
                 _primaryOutputDirectory,
                 primaryOutputFileName);
-            string selectedOutputPath = Path.GetFullPath(_selection.OutputPath);
-            string deliveryOutputPath = !_selection.UsesAutomaticFileName
-                ? selectedOutputPath
-                : Path.Combine(
-                    Path.GetDirectoryName(selectedOutputPath) ?? throw new ArgumentException(
-                        "An automatic additional delivery requires one concrete destination directory."),
-                    suggestedDeliveryFileName);
+            string deliveryOutputPath = Path.Combine(
+                Path.GetFullPath(_selection.Target.Directory),
+                (_selection.Target as OutputTarget.Explicit)?.FileName ?? suggestedDeliveryFileName);
             string outputFileName = Path.GetFileName(deliveryOutputPath);
             AtomicBundlePathRules.EnsureWindowsName(
                 outputFileName, "Additional delivery filename", nameof(suggestedDeliveryFileName));

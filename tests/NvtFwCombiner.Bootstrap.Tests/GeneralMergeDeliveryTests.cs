@@ -43,8 +43,7 @@ public sealed class GeneralMergeDeliveryTests
             throughCli ? CliTestHarness.RunAsync(BootstrapTestHost.Services, ExperienceIds.GeneralMerge,
                 BuildArguments(source, output, report)[1..], cancellation.Token, execution) : execution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.AcceptedSession!,
-                    build: true,
-                    outputPath: output, reportPath: report),
+                    new RunDestination.Loose(OutputTarget.FromPath(output)), reportPath: report),
                 new CompositionRunProgressFeed(), cancellation.Token).AsTask());
 
         Assert.Equal(cancellation.Token, failure.CancellationToken);

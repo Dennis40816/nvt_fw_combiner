@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-07-15
 - Amended: 2026-07-29 for author-selected blank fill
+- Amended: 2026-12-21 for the default blank fill, now `0xFF` (N-118)
 - Owners: Product owner + architecture owner
 - Amends: ADR 0015 and ADR 0018
 - Amended by: ADR 0020
@@ -37,7 +38,7 @@ The context is admitted only when the trusted V2 profile declares all of the fol
 - `compositionKind = merge`, `experienceId = general-merge`, `layoutPolicy = user-defined`, and
   `inputPolicy = extensible`;
 - one `output-image` with a new `runtime-request` capacity policy and one
-  request-selected blank fill byte; omission resolves to `0x00`, while an
+  request-selected blank fill byte; omission resolves to `0xFF`, while an
   explicit value may be any byte in `0x00..0xFF`;
 - an auxiliary `one-or-more` input slot with `per-binding` instance materialization;
 - explicit `copy-range` mappings only, with `reject` overlap policy; and
@@ -54,7 +55,7 @@ existing operation algebra. No General Merge executor, operation kind, or fallba
 introduced.
 
 The output capacity must be in `1..Int32.MaxValue`, and the blank fill must be
-one checked byte; omitted fill resolves to `0x00`. The pair is one immutable
+one checked byte; omitted fill resolves to `0xFF`. The pair is one immutable
 General Merge initializer and participates in compilation fingerprint, Preview
 token, report provenance, and output identity. Source and target ranges are
 half-open and use
@@ -89,7 +90,7 @@ aliases during the cutover.
 
 ## Consequences
 
-- Existing callers that omit the blank fill retain the canonical `0x00`
+- Callers that omit the blank fill get the canonical `0xFF`
   default. The versioned request/schema migration is complete: an explicit
   General Merge fill may be any byte in `0x00..0xFF`, and only otherwise
   unmapped output bytes retain that fill.
@@ -123,5 +124,5 @@ aliases during the cutover.
 Issue #249 completed the fixed-fill compatibility deletion on 2026-07-30. The former
 Bootstrap `GeneralMergeFillByte` constant had two callers: the General Merge Memory Layout
 initialization row and its blank coverage segment. Both now consume the same typed initializer as
-compilation; the architecture test rejects restoration of that constant. Omitted UI/CLI fill still
-projects the typed `0x00` default and does not restore another byte owner.
+compilation; the architecture test rejects restoration of that constant. Omitted UI/CLI fill
+projects the typed `0xFF` default and does not restore another byte owner.

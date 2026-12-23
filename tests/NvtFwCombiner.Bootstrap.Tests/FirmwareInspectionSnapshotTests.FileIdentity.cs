@@ -193,7 +193,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             second.InspectionsById["base"].FileStamp);
     }
 
-    /// <summary>Bindings without format reapplication reuse the shared compiled ceiling owner.</summary>
+    /// <summary>Bindings without format reapplication reuse the shared compiled ceiling owner, which admits one 16-byte footer.</summary>
     [Theory]
     [InlineData("standard")]
     [InlineData("ctrlram-replace")]
@@ -231,7 +231,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 [input],
                 TestContext.Current.CancellationToken).AsTask());
 
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
     }
 
     /// <summary>AB retains full bounded sources even when its current map has a smaller slot ceiling.</summary>
@@ -246,9 +246,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 route.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 route.Identity.MapVariant == "nt51950-ab-merge-maps" &&
                 route.Identity.IcCountVariant == "1-ic");
-        Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-            out _, out ResolvedCapability? capability, out IReadOnlyList<CompositionIssue> issues,
-            route.AbMergeTopologyChoice!.Selection));
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Canonical.Compiler.CompilePublishedDynamic(
+            new(route.Identity, Topology: route.AbMergeTopologyChoice!.Selection));
         Assert.Empty(issues);
         Assert.NotNull(capability);
         long observedMaximum = 0;
@@ -334,7 +333,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 ExactCapability: capability)],
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(0x40000, maxima["dp.bin"]);
+        Assert.Equal(0x40000 + 16, maxima["dp.bin"]);
         Assert.Equal(100_000_000, maxima["tp-metadata.bin"]);
         FirmwareInspectionSnapshot snapshot = batch.InspectionsById["dp"];
         Assert.Equal(FileStamp.FromBytes([1]), snapshot.FileStamp);
@@ -395,7 +394,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(1, reads);
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
     }
 
     /// <summary>Windows path casing aliases one physical source without losing either logical result key.</summary>
@@ -442,7 +441,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reads);
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
         Assert.Equal(FileStamp.FromBytes(bytes), batch.FileStamps[mixedCasePath]);
         Assert.Equal(batch.FileStamps[mixedCasePath], batch.FileStamps[upperCasePath]);
     }
@@ -484,7 +483,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reads);
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
         Assert.Equal(FileStamp.FromBytes(bytes), batch.FileStamps[relativePath]);
         Assert.Equal(batch.FileStamps[relativePath], batch.FileStamps[absolutePath]);
     }

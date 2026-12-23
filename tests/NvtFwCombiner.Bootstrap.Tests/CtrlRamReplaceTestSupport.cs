@@ -50,8 +50,7 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
                     actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
@@ -109,10 +108,8 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
-                    actionReadiness: readiness,
-                    outputBundle: outputBundle)
+                    outputBundle is not null ? new RunDestination.Bundle(outputBundle) : CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
+                    actionReadiness: readiness)
                 {
                     DisableFooter = disableFooter,
                     FooterIntent = footerIntent,
@@ -154,12 +151,24 @@ internal static class CtrlRamReplaceTestSupport
         return await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
                     actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>Ordered processor and tool identities of an accepted CtrlRAM compilation.</summary>
+    internal static (string ProcessorId, string ToolBindingId)[] ProcessorList(ActiveSessionSnapshot session)
+    {
+        return
+        [
+            .. session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection)!
+                .CompiledComposition.Plan.OrderedOperations
+                .Select(static operation => operation.ExternalProcessorInvocation)
+                .Where(static invocation => invocation is not null)
+                .Select(static invocation => (invocation!.ProcessorId, invocation.ToolBindingId)),
+        ];
     }
 
     internal static (ActiveSessionSnapshot? Snapshot, IReadOnlyList<CompositionIssue> Issues) Prepare(

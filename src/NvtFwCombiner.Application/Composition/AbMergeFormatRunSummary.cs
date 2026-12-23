@@ -81,7 +81,7 @@ public sealed class AbMergeFormatRunSummary
         FirmwareArtifactIdentity identity = resolved.ArtifactIdentity;
         return canonical.ArtifactBindingId != expectedSpace || primary.ArtifactBindingId != expectedSpace ||
             !ReferenceEquals(canonical, resolved.StructureDefinition) || identity.ArtifactId != space.AddressSpaceId ||
-            binding.AcceptedContentStamp is not FileStamp stamp ||
+            (binding.PayloadStamp ?? binding.AcceptedContentStamp) is not FileStamp stamp ||
             stamp.AcceptedLength != identity.LengthBytes || stamp.Sha256 != identity.Sha256
                 ? throw new InvalidOperationException("Captured primary evidence must match the immutable execution input.")
                 : new PrimaryEvidence(binding.BindingId, primary.MetadataStructureId,

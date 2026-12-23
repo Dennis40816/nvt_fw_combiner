@@ -83,7 +83,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    build: false),
+                    new RunDestination.Preview()),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
 
@@ -105,8 +105,7 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
             await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     acceptedSession,
-                    build: true,
-                    outputPath: outputPath),
+                    new RunDestination.Loose(OutputTarget.FromPath(outputPath))),
                 new CompositionRunProgressFeed(),
                 TestContext.Current.CancellationToken);
 
@@ -181,6 +180,30 @@ public sealed class GeneralSelectedFileExecutionLifecycleTests
         Assert.True(prepared.Readiness!.Build.IsAvailable);
         Assert.NotNull(prepared.AcceptedSession.GetAcceptedCapability(
             AuthoringDerivedResultKind.Validation));
+    }
+
+    /// <summary>One source that changed length makes the whole Customized Merge compile again.</summary>
+    [Fact]
+    public async Task GeneralMergeOneChangedSourceLengthCompilesAgain()
+    {
+        using var workspace = TempWorkspace.Create("nfc-customized-merge-length-change");
+        string firstPath = workspace.Write("first.bin", [0x11, 0x12]);
+        string secondPath = workspace.Write("second.bin", [0x21, 0x22]);
+        GeneralMergeDraftState draft = GeneralTestDraftFactory.CreateMergeDraft(
+            "0x10",
+            [
+                GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
+                    "mapping-1", firstPath, "0x0", "0x0", "0x2"),
+                GeneralAuthoringMappingUseCase.CreateGeneralMergeAuthoringState(
+                    "mapping-2", secondPath, "0x0", "0x2", "0x2"),
+            ]);
+        var session = new AuthoringSessionState(ExperienceIds.GeneralMerge);
+        ActiveSessionSnapshot first = await AcceptGeneralMergeSessionAsync(session, "NT51950", draft);
+        await File.WriteAllBytesAsync(secondPath, [0x21, 0x22, 0x23, 0x24], TestContext.Current.CancellationToken);
+
+        ActiveSessionSnapshot second = await AcceptGeneralMergeSessionAsync(session, "NT51950", draft);
+
+        Assert.NotSame(first.ExactCapability, second.ExactCapability);
     }
 
     private static async Task<ActiveSessionSnapshot> AcceptGeneralMergeSessionAsync(

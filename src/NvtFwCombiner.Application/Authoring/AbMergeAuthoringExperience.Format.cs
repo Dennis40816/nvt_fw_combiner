@@ -116,6 +116,13 @@ internal sealed partial class AbMergeAuthoringExperience
                 definition.InputBindings.First(binding => binding.SlotId == input.SlotId).AddressSpaceId, input.Bytes!.Value.Span))];
         if (definition.Family.AbFormatPolicy is not null)
         {
+            // Without the format decision there is no authority to choose a map, so nothing is compiled.
+            if (!definition.EventBufferFormatEnabled)
+            {
+                return new(declarationRoute, definition, null, null, [new CompositionIssue("AB_FORMAT_FEATURE_DISABLED",
+                    $"NfcEventBufferFormat is off for {declarationRoute.Identity.IcId}: AB Merge cannot select an output map.")]);
+            }
+
             var candidates = new List<CompiledComposition>();
             foreach (ResolvedCapabilityRoute candidate in GetAbRoutes(declarationRoute.Identity.IcId, topology))
             {
@@ -125,13 +132,13 @@ internal sealed partial class AbMergeAuthoringExperience
                 {
                     return StaleAbPublication(declarationRoute, definition);
                 }
-                if (!_compiler.TryCompilePublishedDynamicCapability(candidate.Identity, null,
-                        selectedSlots,
-                        out CompiledComposition? candidateComposition, out _, out IReadOnlyList<CompositionIssue> candidateIssues, topology))
+                DynamicCompilation candidateResult = _compiler.CompilePublishedDynamic(
+                    new(candidate.Identity, selectedSlots, topology));
+                if (candidateResult.Capability is not { } compiledCandidate)
                 {
-                    return new(declarationRoute, definition, null, null, candidateIssues);
+                    return new(declarationRoute, definition, null, null, candidateResult.Issues);
                 }
-                candidates.Add(candidateComposition!);
+                candidates.Add(compiledCandidate.CompiledComposition);
             }
             FirmwareBinInspectionArtifact[] artifacts = [.. normalized.Where(static input => input.Bytes is { Length: > 0 })
                 .Select(input => new FirmwareBinInspectionArtifact(
@@ -162,9 +169,8 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             return StaleAbPublication(declarationRoute, definition);
         }
-        _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity, null,
-            selectedSlots, out _, out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues, topology, outputFillByte);
+        DynamicCompilationRequest request = new(route.Identity, selectedSlots, topology, outputFillByte);
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = _compiler.CompilePublishedDynamic(request);
         CompiledAuthoringSelectedInput? selectedDp = format is null ? null : normalized.FirstOrDefault(input =>
             definition.InputBindings.Any(binding => binding.SlotId == input.SlotId &&
                 binding.AddressSpaceId == CompositionAddressSpaceIds.DpAbInput));
@@ -172,10 +178,11 @@ internal sealed partial class AbMergeAuthoringExperience
             (captures.Any(static artifact => artifact.ArtifactId == CompositionAddressSpaceIds.LdcInput) ||
                 (selectedDp?.Bytes is { } dpBytes && dpBytes.Length != capability.CompiledComposition.Plan.OutputInitialization.Capacity)))
         {
-            _ = _compiler.TryCompilePublishedDynamicCapability(route.Identity,
-                selectedDp?.Bytes is { } selectedDpBytes ? selectedDpBytes.Length : capability.CompiledComposition.Plan.OutputInitialization.Capacity,
-                captures,
-                selectedSlots, out _, out capability, out issues, topology, outputFillByte);
+            (capability, issues) = _compiler.CompilePublishedDynamic(request with
+            {
+                MapCapacity = selectedDp?.Bytes is { } selectedDpBytes ? selectedDpBytes.Length : capability.CompiledComposition.Plan.OutputInitialization.Capacity,
+                CapturedArtifacts = captures,
+            });
         }
         AbMergeTopologyAdmissionResult? topologyAdmission = null;
         if (capability is not null && issues.Count == 0 && definition.Family.AbFormatPolicy is null &&
@@ -204,16 +211,16 @@ internal sealed partial class AbMergeAuthoringExperience
             [new CompositionIssue("AB_FORMAT_PUBLICATION_STALE", "The AB profile publication changed during format capture. Inspect the inputs again.")]);
     }
 
-    private static CompiledAuthoringSelectedInput[] CaptureAbInputs(IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
+    private CompiledAuthoringSelectedInput[] CaptureAbInputs(string icId, IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         bool invalid = inputs.Any(static input => input is null || string.IsNullOrWhiteSpace(input.SlotId) ||
                 string.IsNullOrWhiteSpace(input.SelectedPathHint));
         return invalid ? throw new ArgumentException("AB inputs require slot identifiers and explicit paths.", nameof(inputs))
-            : [.. inputs.Select(static input => input with
+            : [.. inputs.Select(input => (input with
         {
             Bytes = input.Bytes is { } bytes ? new ReadOnlyMemory<byte>(bytes.ToArray()) : (ReadOnlyMemory<byte>?)null,
-        })];
+        }).SplitVendorFooter(_compiler.DynamicCompiler.Value, icId, ExperienceIds.AbMerge))];
     }
 
     private static CompiledAuthoringSelectionSnapshot DeclarationSelection(ResolvedCapabilityRoute route,
@@ -237,7 +244,7 @@ internal sealed partial class AbMergeAuthoringExperience
     {
         ArgumentNullException.ThrowIfNull(session);
         cancellationToken.ThrowIfCancellationRequested();
-        CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(inputs);
+        CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(icId, inputs);
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
         FormatResolution resolved = await ResolveAbFormatAsync(icId, topology, captured, dpMode, cancellationToken, session.OutputFillByte).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
@@ -294,7 +301,7 @@ internal sealed partial class AbMergeAuthoringExperience
         AbMergeDpMode mode = GetDeclaredAbDpMode(original.Slots.Select(static slot => slot.DefinitionId), definition);
         CompiledAuthoringSelectedInput[] inputs = accepted is not null
             ? CaptureAcceptedAbInputs(original)
-            : CaptureAbInputs([.. original.InputSlotStatuses.Select(static status =>
+            : CaptureAbInputs(original.SelectedIc, [.. original.InputSlotStatuses.Select(static status =>
                 new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.CapturedSource?.AcceptedBytes))]);
         CompiledAuthoringSelectionSnapshot declaration = DeclarationSelection(route, definition,
             [.. inputs.Select(static input => input.SlotId)], mode);

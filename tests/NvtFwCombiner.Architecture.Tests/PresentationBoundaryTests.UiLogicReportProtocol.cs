@@ -9,8 +9,8 @@ public sealed partial class PresentationBoundaryTests
     {
         (string Path, string Symbol, int Count)[] allowed = UiReportProtocolLogicAllowances;
 
-        Assert.InRange(allowed.Length, 0, 34);
-        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 56);
+        Assert.InRange(allowed.Length, 0, 30);
+        Assert.InRange(allowed.Sum(reference => reference.Count), 0, 48);
         Assert.Empty(UiLogicMismatchMessages(allowed, ReadUiLogicReferences(UiReportProtocolLogicRule())));
     }
 
@@ -69,13 +69,7 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.Operations.cs",
             "root.TryGetProperty", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceReplay.cs",
-            "candidate.MatchesDifferenceEvidence", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceReplay.cs",
-            "candidate.MatchesPersistableAlignedContext", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceReplay.cs",
             "difference.TryGetProperty", 1),
-        (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceReplay.cs",
-            "JsonDocument.Parse", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceReplay.cs",
             "OutputDifferenceReplaySegment", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.OutputDifferenceReplay.cs",
@@ -95,9 +89,9 @@ public sealed partial class PresentationBoundaryTests
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.Parsing.cs",
             "envelope.TryGetProperty", 3),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.Parsing.cs",
-            "output.TryGetProperty", 2),
+            "output.TryGetProperty", 1),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.Parsing.cs",
-            "root.TryGetProperty", 8),
+            "root.TryGetProperty", 5),
         (UiLogicSourceDirectory + "/ViewModels/ReportReviewViewModel.Summary.cs",
             "CompositionRunReportJson.AssessReadCompleteness", 1),
     ];

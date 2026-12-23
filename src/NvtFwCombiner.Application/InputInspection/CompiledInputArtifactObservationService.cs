@@ -212,14 +212,6 @@ internal static class CompiledInputArtifactObservationService
             : FirmwareNvtEndFlagResolution.Unresolved;
     }
 
-    internal static CompiledInputVersionObservation DecodeTp(
-        CompiledInputVersionKind kind,
-        ReadOnlyMemory<byte> snapshot,
-        FirmwareNvtEndFlagResolution declaredEndFlag)
-    {
-        return DecodeTp(kind, snapshot, declaredEndFlag, out _);
-    }
-
     private static CompiledInputVersionObservation DecodeTp(CompiledInputVersionKind kind,
         ReadOnlyMemory<byte> snapshot, FirmwareNvtEndFlagResolution declaredEndFlag, out FirmwareConfigMetadata? backup)
     {

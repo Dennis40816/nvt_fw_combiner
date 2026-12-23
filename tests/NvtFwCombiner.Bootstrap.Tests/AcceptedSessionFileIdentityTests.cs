@@ -584,8 +584,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
         return _host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 session,
-                build,
-                outputPath, actionReadiness: actionReadiness),
+                CompositionExecutionTestSupport.Destination(build, outputPath, session), actionReadiness: actionReadiness),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
     }

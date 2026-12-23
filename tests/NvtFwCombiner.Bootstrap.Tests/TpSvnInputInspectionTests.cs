@@ -536,7 +536,7 @@ public sealed class TpSvnInputInspectionTests
         string output = workspace.PathFor("output.bin");
         CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot,
-                build: true, outputPath: output, actionReadiness: readiness),
+                new RunDestination.Loose(OutputTarget.FromPath(output)), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
         Assert.Equal("desay", run.Report.AbMergeFormat!.FormatId);

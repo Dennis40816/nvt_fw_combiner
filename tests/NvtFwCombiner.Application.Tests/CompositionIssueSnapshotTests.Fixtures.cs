@@ -18,7 +18,7 @@ public sealed partial class CompositionIssueSnapshotTests
 
     private static CapabilityActionAvailability Availability(params CapabilityActionBlocker[] blockers)
     {
-        return new CapabilityActionAvailability(blockers.Select(static (blocker, index) => new RankedBlocker(index, blocker)));
+        return new CapabilityActionAvailability(blockers.Select(static (blocker, index) => new RankedBlocker((BlockerRank)index, blocker)));
     }
 
     private static AuthoringInputSlotStatus Slot(
@@ -77,8 +77,11 @@ public sealed partial class CompositionIssueSnapshotTests
         AuthoringRevision? revision = null, string workflowId = ExperienceIds.StandardMerge,
         bool includeStatuses = true, ResolvedCapability? exactCapability = null, ResolutionToken? publication = null)
     {
+        // General Merge has no physical map, so it cannot carry a declaration. Its owner never reads one.
         ResolvedCapability capability = exactCapability ?? CreateCapability(workflowId,
-            metadataPlan: Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: TpSpace).Definition, sourceSpaceId: TpSpace);
+            metadataPlan: workflowId == ExperienceIds.GeneralMerge ? MetadataPlanDefinition.Empty
+                : Metadata.TpSvnMetadataProjectorTests.CapabilityPlan(workflowId),
+            sourceSpaceId: TpSpace);
         AuthoringRevision currentRevision = revision ?? Identity.Revision;
         CompiledInputSpaceBinding binding = Assert.Single(capability.CompiledComposition.V2Details.InputContract.SpaceBindings);
         status ??= InspectWithWorkflowOwner(capability, currentRevision,

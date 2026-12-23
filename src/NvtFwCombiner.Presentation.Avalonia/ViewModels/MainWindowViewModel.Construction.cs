@@ -62,8 +62,10 @@ internal sealed partial class MainWindowViewModel
             hostServices)
         {
             ToolchainAppliedAsync = ReloadRuntimeEnvironmentAndRefreshReadinessAsync,
+            ConfirmRestartAsync = () => LoadedHexEditorWorkspace?.CanDiscardChangesAsync() ?? Task.FromResult(true),
         };
         Settings.EventBufferFormatCloseAccepted += Settings_EventBufferFormatCloseAccepted;
+        Settings.ReportUiFailure = ReportUiEventFailure;
         OutputDelivery = new OutputDeliveryConfirmationViewModel(
             _compositionServices.OutputNaming, () => Text,
             id => Merge!.Issues.LocationName(id), hostServices.VendorOptionsSession);
