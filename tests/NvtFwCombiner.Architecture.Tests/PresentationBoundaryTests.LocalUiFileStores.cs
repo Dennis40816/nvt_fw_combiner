@@ -45,11 +45,11 @@ public sealed partial class PresentationBoundaryTests
         AssertDoesNotContainAny(ReadPresentationSources(), "DllImport(", "LibraryImport(");
         AssertContainsAll(stores, "using static Nvt.Core.Persistence.LocalJsonDocument;",
             "DeserializeAsync<", "CreateOptions()");
-        AssertContainsAll(mainWindow, "_reportHistoryPersistence.Queue", "_shellPreferencePersistence.Queue",
-            "e.Cancel = true", "IsEnabled = false", "CloseAttempt = RunCloseAttemptAsync();");
+        AssertContainsAll(mainWindow, "_reportHistoryPersistence.Queue", "_shellPreferencePersistence.Queue");
         string lifetime = ReadText(
             "src/NvtFwCombiner.Presentation.Avalonia/MainWindow.Lifetime.cs");
-        AssertContainsAll(lifetime, "viewModel.RunSession.CancelActiveRun();",
+        AssertContainsAll(lifetime, "e.Cancel = true", "IsEnabled = false", "CloseAttempt = RunCloseAttemptAsync();",
+            "viewModel.RunSession.CancelActiveRun();",
             "viewModel.RunSession.RevokeActiveRun();", "Task.WhenAll(",
             "WaitWithinCloseDeadlineAsync(work)", "WaitWithinCloseDeadlineAsync(completion)",
             "_reportHistoryPersistence.CompleteAsync()",

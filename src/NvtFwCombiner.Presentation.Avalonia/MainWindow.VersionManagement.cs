@@ -1,7 +1,6 @@
 using VersionManagementSnapshot = Nvt.Core.Launcher.Integration.VersionManagementSnapshot;
 using ManagedApplicationStartupResult = Nvt.Core.Launcher.Coordination.ManagedApplicationStartupResult;
 using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using Nvt.Core.Launcher.Transport;
 
@@ -266,55 +265,6 @@ public sealed partial class MainWindow
             }
             _ = ObserveLateCompletionAsync(recovery, recoveryCancellation, "pending activation recovery");
         }
-        CancellationTokenSource previousSession = _startupLoadCancellation;
-        previousSession.Cancel();
-        _preloadSession.StopAcceptingAndRevoke();
-        _startupLoadCancellation = new();
-        RetireSession(previousSession);
-        OptionalPreloadStatusHost.DataContext = null;
-        _reportHistoryPersistence.Reopen();
-        _shellPreferencePersistence.Reopen();
-        _localStateSealed = false;
-        if (DataContext is MainWindowViewModel dirtyViewModel)
-        {
-            if (_preferenceChangedWhileSealed)
-            {
-                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(dirtyViewModel.ExportShellPreferences()));
-                _preferenceChangedWhileSealed = false;
-            }
-            if (_historyChangedWhileSealed)
-            {
-                LaunchCoordinator.Persistence.QueueLocalState(() => _reportHistoryPersistence.Queue(dirtyViewModel.Reports.ExportReportHistory()));
-                _historyChangedWhileSealed = false;
-            }
-        }
-        _isReportHistoryPersistenceComplete = false;
-        _isReportHistoryClosePending = false;
-        _isExitConfirmed = false;
-        // A later Close is an ordinary exit. Only a new Settings activation or Retry
-        // can request another launcher handoff.
-        _restartThroughStableLauncher = false;
-        _closeAfterFailedHandoff = false;
-        ClosePhase = WindowClosePhase.Open;
-        _finalClosePosted = false;
-        IsEnabled = true;
-        _windowPublication.Resume();
-        if (DataContext is MainWindowViewModel viewModel)
-        {
-            viewModel.RunSession.PublishCurrentState();
-            viewModel.Merge.InspectionLifecycles.ForEach(lifecycle => lifecycle.PublishCurrentState());
-            viewModel.Replace.InspectionLifecycles.ForEach(lifecycle => lifecycle.PublishCurrentState());
-            viewModel.Settings.PublishPendingRecoveryStatus();
-        }
-        if (_deferredActivationRequested)
-        {
-            _deferredActivationRequested = false;
-            if (DataContext is MainWindowViewModel deferredViewModel &&
-                deferredViewModel.Settings.CanRetryPendingActivation)
-            {
-                _restartThroughStableLauncher = true;
-                Dispatcher.UIThread.Post(Close);
-            }
-        }
+        ReopenWindowAfterFailedHandoff();
     }
 }
