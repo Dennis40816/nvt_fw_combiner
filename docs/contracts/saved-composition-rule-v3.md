@@ -15,7 +15,7 @@
 }
 ```
 
-All fields are required. Use a nonblank display name and the exact IC ID.
+All fields shown are required. Use a nonblank display name and the exact IC ID.
 Each use checks the current built-in catalog for `customized-merge`, the only
 mode. The file contains no IC data hash, parent binding, profile ID or paths.
 
@@ -29,6 +29,34 @@ Comparison is ordinal and case-sensitive.
 Each script entry contains only `name` (a plain imported script filename) and `sha256`
 (64 lowercase hex digits). NFC validates and preserves the ordered entries.
 It does not run them or store consent, interpreters or script bodies.
+
+## Skipped global scripts
+
+One optional field may follow `scripts`. It names the configured global scripts
+this rule leaves unchecked in Build settings:
+
+```json
+  "skippedGlobalScripts": [
+    { "name": "tail_mark.py", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }
+  ]
+```
+
+Entries have the same two fields as `scripts`. The array may be empty. The same
+name and hash twice refuses the file. Writers omit the field when nothing is
+skipped, so such a file is the same as before. NFC 1.3.0 refuses a file that has
+it and therefore never runs a script the file asks it to leave out.
+
+A skip matches the exact name and hash. It grants no consent: every Build still
+asks for consent to the scripts it runs.
+
+- Open rule: a matching script starts unchecked in each Build settings list.
+- Save stores the choice of the last Build. With no Build since the rule was
+  opened, it keeps the stored entries.
+- A Build replaces the entries of every script name it lists. Entries for names
+  this computer does not configure are kept.
+- A name that is configured only with other content is listed checked in the app.
+  CLI `run` refuses it, also with `--allow-global-scripts`, until the rule is
+  saved again. A name that is not configured is ignored.
 
 ## Reading and writing
 

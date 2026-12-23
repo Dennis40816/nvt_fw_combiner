@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -15,9 +16,31 @@ internal sealed record OutputDeliveryRequest(
     Action? Cancel,
     Func<RunDestination, Task> ExecuteAsync,
     UserScriptConfirmations? Scripts = null,
-    OutputFillByteOptionsViewModel? FillByte = null);
+    OutputFillByteOptionsViewModel? FillByte = null,
+    ScriptSkipChoice? ScriptSkips = null);
 
-internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged) : ObservableObject
+/// <summary>The global scripts a Saved Rule of the current layout leaves unchecked (ADR 0086).</summary>
+internal sealed class ScriptSkipChoice
+{
+    public ImmutableArray<UserScriptIdentity> Skipped { get; set; } = [];
+
+    // With no rule open every new Build starts with all scripts checked.
+    public bool HasRule { get; set; }
+
+    public bool Runs(UserScriptIdentity script)
+    {
+        return !HasRule || !Skipped.Contains(script);
+    }
+
+    // A listed name takes the choice of this Build; a script this computer does not list keeps its entry.
+    public void TakeBuild(IReadOnlyList<ScriptRunRow> listed)
+    {
+        Skipped = [.. Skipped.Where(old => listed.All(row => row.Identity.Name != old.Name)),
+            .. listed.Where(static row => !row.IsRun).Select(static row => row.Identity).Distinct()];
+    }
+}
+
+internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged, bool run) : ObservableObject
 {
     public UserScriptIdentity Identity { get; } = new(confirmation.Subject, confirmation.Sha256!);
 
@@ -28,7 +51,7 @@ internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action s
         {
             if (SetProperty(ref field, value)) { selectionChanged(); }
         }
-    } = true;
+    } = run;
 }
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
@@ -201,7 +224,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (!keepConsent)
         {
             ScriptRows = request.Scripts is { } scripts
-                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged))] : [];
+                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged,
+                    request.ScriptSkips?.Runs(new(item.Subject, item.Sha256!)) ?? true))] : [];
             ScriptSelectionChanged();
             OnPropertyChanged(nameof(ScriptRows));
             OnPropertyChanged(nameof(HasScripts));
@@ -329,6 +353,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
+        request.ScriptSkips?.TakeBuild(ScriptRows);
         await request.ExecuteAsync(destination);
     }
 

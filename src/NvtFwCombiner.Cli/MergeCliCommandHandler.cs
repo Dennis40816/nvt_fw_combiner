@@ -45,13 +45,13 @@ internal static partial class MergeCliCommandHandler
         return !TryCreateGeneralMergeDraft(options, error, out GeneralMergeDraftState? draft)
             ? UsageError
             : await ExecuteDraftAsync(services, scriptPreparation, icId, draft, options, args[0] == "build", rulePath: null,
-                output, error, cancellationToken).ConfigureAwait(false);
+                ruleSkips: [], output, error, cancellationToken).ConfigureAwait(false);
     }
 
     internal static async Task<int> ExecuteDraftAsync(
         CliCompositionServices services, IUserScriptRunPreparation scriptPreparation, string icId,
         GeneralMergeDraftState draft,
-        ParsedCliOptions options, bool build, string? rulePath,
+        ParsedCliOptions options, bool build, string? rulePath, ImmutableArray<UserScriptIdentity> ruleSkips,
         TextWriter output, TextWriter error, CancellationToken cancellationToken)
     {
         UserScriptRunPreparationRequest? scripts = null;
@@ -61,8 +61,9 @@ internal static partial class MergeCliCommandHandler
             {
                 return UsageError;
             }
+            UserScriptIdentity[] allSkips = [.. skipped, .. ruleSkips];
             UserScriptRunPreparationResult preparation = await scriptPreparation.PrepareRunAsync(
-                new(skippedScripts: skipped), cancellationToken).ConfigureAwait(false);
+                new(skippedScripts: allSkips), cancellationToken).ConfigureAwait(false);
             if (preparation is UserScriptRunPreparationResult.Refused refused)
             {
                 await CliCompositionRunSupport.PrintIssuesAsync(error, [new CompositionIssue(
@@ -80,6 +81,10 @@ internal static partial class MergeCliCommandHandler
             {
                 return UsageError;
             }
+            if (await ReportChangedRuleSkipAsync(ruleSkips, configuredGlobals, error).ConfigureAwait(false))
+            {
+                return CompositionFailed;
+            }
             if (preparation is UserScriptRunPreparationResult.ConfirmationRequired confirmation)
             {
                 if (!options.Flags.Contains(AllowGlobalScriptsOption))
@@ -91,7 +96,7 @@ internal static partial class MergeCliCommandHandler
                     return CompositionFailed;
                 }
                 scripts = new(confirmation.Preparation.Revision, confirmation.Confirmation.Confirmations.Select(static item => item.Sha256!),
-                    skipped);
+                    allSkips);
             }
         }
         CliOutputTarget outputTarget = CliCompositionRunSupport.ResolveOutputTarget(

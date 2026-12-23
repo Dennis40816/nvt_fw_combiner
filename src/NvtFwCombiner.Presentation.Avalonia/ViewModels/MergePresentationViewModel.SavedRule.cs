@@ -11,6 +11,7 @@ internal sealed partial class MergePresentationViewModel
     private GeneralMergeDraftState? _saveDraft;
     private string? _rulePath;
     private string? _ruleIc;
+    private readonly ScriptSkipChoice _scriptSkips = new();
 
     public string? CurrentRuleName { get; private set; }
     // The view pads empty addresses to the width of the output size, so compare values, not text.
@@ -65,6 +66,7 @@ internal sealed partial class MergePresentationViewModel
             AddGeneralMergeRow(copy);
         }
         SetCurrentRule(fullPath, rule.Name);
+        _scriptSkips.Skipped = rule.SkippedGlobalScripts;
         ApplyGeneralMergeOutputInitializer(FormatHex(rule.Layout.OutputInitializer.Capacity, 5),
             FormatHex(rule.Layout.OutputInitializer.FillByte, 2), publishChanges: true);
         return true;
@@ -121,7 +123,10 @@ internal sealed partial class MergePresentationViewModel
             copies.Add(draft.Mappings.Rows[copies.Count].RebindSelectedFile(slot));
         }
 
-        SavedRuleV3 rule = new(name, SelectedIc, new(draft.OutputInitializer, new GeneralMappingDraftState(copies)), []);
+        SavedRuleV3 rule = new(name, SelectedIc, new(draft.OutputInitializer, new GeneralMappingDraftState(copies)), [])
+        {
+            SkippedGlobalScripts = _scriptSkips.Skipped,
+        };
         string[] selected = [.. rows.Where(row => row.HasFile).Select(row => row.FilePath!),
             .. StandardMergeSlots.Concat(AbMergeSlots).Where(slot => slot.HasFile).Select(slot => slot.FilePath!)];
         SavedRuleValidationIssue? issue = await rule.SaveAsync(
@@ -145,6 +150,11 @@ internal sealed partial class MergePresentationViewModel
         _rulePath = path;
         _ruleIc = path is null ? null : SelectedIc;
         CurrentRuleName = name;
+        _scriptSkips.HasRule = path is not null;
+        if (path is null)
+        {
+            _scriptSkips.Skipped = [];
+        }
         Issues.SetRuleMessage(null, null);
         OnPropertyChanged(nameof(CurrentRuleName));
     }

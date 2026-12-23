@@ -72,7 +72,8 @@ internal sealed partial class MergePresentationViewModel
                     allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
                     skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
             scripts?.Confirmation,
-            fill), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
+            fill,
+            _scriptSkips), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
         return true;
     }
 
