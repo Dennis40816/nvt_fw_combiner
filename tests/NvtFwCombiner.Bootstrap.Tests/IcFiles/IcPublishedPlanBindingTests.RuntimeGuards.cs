@@ -143,4 +143,39 @@ public sealed partial class IcPublishedPlanBindingTests
         Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, metadata.Kind);
         Assert.Equal(Assert.Single(IcMetadataProjector.Project(unknown).Errors), metadata.IcError);
     }
+
+    /// <summary>Route metadata reads the bound map only for a declaration that names its source and that map.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RouteMetadataRefusesADeclarationOutsideTheBoundMap(bool withoutSource)
+    {
+        (IcRuleCatalog catalog, IcPublishedRoute runtime, IcCatalogSelectionDeclaration declaration) = RuntimeCase();
+        IcTreeSourceIdentity source = new(new string('a', 64), 1, 1);
+        IcPublishedPlanBinding binding = AssertRuntimeSuccess(
+            IcPublishedPlanBinding.Admit(runtime, declaration, catalog, source,
+                new IcRuntimePlanAuthority(IcRuntimePlanKind.Logical, source.TreeDigest, runtime.RouteId), RuntimeRequest(1, 0),
+                RuntimeOutputFacts(declaration))).Value.Binding;
+        CapabilityRouteIdentity identity = new("NT51926", ExperienceIds.StandardMerge, "selector-free", "nt51926-standard-merge-256k");
+        IcPublishedRoute route = catalog.PublishedRoutes.Single(candidate => candidate.Publication.Axes.IcId == identity.IcId &&
+            candidate.Publication.Axes.WorkflowId == identity.WorkflowId && candidate.Publication.Axes.MapVariant == identity.MapVariant);
+        IcRuleSelection selection = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.SelectPublished(
+            catalog, route, route.Publication.Selections[0], [])).Value;
+        IcBuiltInFirmwareSource host = new(BuiltInIcTreeSource.Instance);
+        CanonicalCompiledRoute product = host.ReadCompiledRoute(identity).Require();
+        IcPublishedProfile profile = route.Profiles[0] with
+        {
+            MetadataPlan = [.. route.Profiles[0].MetadataPlan.Select(entry => withoutSource
+                ? entry with { Source = null }
+                : entry with { MapId = "synthetic-other-map" })],
+        };
+
+        BuiltInFirmwareSourceRefusal refusal = Assert.IsType<BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused>(
+            host.Publication.CreateStaticMetadata(identity, selection, profile,
+                Assert.IsType<IcPhysicalMapCompilationContext>(product.Composition.V2Details.Provenance.Context),
+                product.Composition.V2Details.InputContract, binding)).Refusal;
+
+        Assert.Equal(BuiltInFirmwareSourceRefusalKind.MissingFact, refusal.Kind);
+        Assert.EndsWith(".MetadataPlan.ExactMapSource", refusal.Fact, StringComparison.Ordinal);
+    }
 }
