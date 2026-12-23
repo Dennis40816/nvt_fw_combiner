@@ -26,6 +26,9 @@ public interface ICompositionOutputBundleWriter : ICompositionOutputWriter
 /// <summary>One Application-prepared dynamic artifact committed within an atomic output bundle.</summary>
 public sealed class CompositionOutputBundleCommitArtifact
 {
+    /// <summary>Receipt role of a delivery the operator asked for beside the primary output.</summary>
+    public const string AdditionalDeliveryRole = "additional-delivery";
+
     /// <summary>Creates one immutable dynamic bundle artifact.</summary>
     public CompositionOutputBundleCommitArtifact(
         string role,

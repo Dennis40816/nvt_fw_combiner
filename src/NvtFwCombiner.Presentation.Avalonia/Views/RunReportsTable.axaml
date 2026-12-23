@@ -27,7 +27,7 @@
     </Style>
     <Style Selector="Border.reportResult views|ReportTableText"><Setter Property="FontWeight" Value="Medium" /></Style>
     <Style Selector="Border.reportResult.success views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
-    <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
+    <Style Selector="Border.reportResult.warning views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
     <Style Selector="Border.reportResult.error views|ReportTableText"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   </UserControl.Styles>
   <!-- A stretched element with MaxWidth is centred; the capped column keeps the table left aligned with the page title. -->

@@ -54,11 +54,11 @@
   </Style>
   <Style Selector="StackPanel.activitySeverity.info Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" /></Style>
   <Style Selector="StackPanel.activitySeverity.success Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcSuccessAccentBrush}" /></Style>
-  <Style Selector="StackPanel.activitySeverity.warning Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.warning Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
   <Style Selector="StackPanel.activitySeverity.error Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   <Style Selector="StackPanel.activitySeverity.info TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" /></Style>
   <Style Selector="StackPanel.activitySeverity.success TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
-  <Style Selector="StackPanel.activitySeverity.warning TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.warning TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
   <Style Selector="StackPanel.activitySeverity.error TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   <Style Selector="TextBlock.activityTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
