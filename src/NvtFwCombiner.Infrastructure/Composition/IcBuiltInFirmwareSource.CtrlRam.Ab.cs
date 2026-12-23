@@ -14,6 +14,11 @@ internal sealed partial class IcBuiltInFirmwareSource
 {
     public BuiltInFirmwareSourceResult<CapabilityRouteIdentity> ResolveAbReferenceRoute(string icId, string number)
     {
+        return IcDocument.Bind(() => MatchAbReferenceRoute(icId, number), IcBuiltInFirmwareRouteCompilation.DynamicFailure<CapabilityRouteIdentity>);
+    }
+
+    private BuiltInFirmwareSourceResult<CapabilityRouteIdentity> MatchAbReferenceRoute(string icId, string number)
+    {
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)
         {
             return new BuiltInFirmwareSourceResult<CapabilityRouteIdentity>.Refused(refused.Refusal);
@@ -60,6 +65,13 @@ internal sealed partial class IcBuiltInFirmwareSource
     }
 
     internal BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute> ReadAbCtrlRamRoute(
+        CapabilityRouteIdentity identity, FirmwareArtifactPayload reference, bool canonicalLayoutTopology)
+    {
+        return IcDocument.Bind(() => InspectAbCtrlRamRoute(identity, reference, canonicalLayoutTopology),
+            IcBuiltInFirmwareRouteCompilation.DynamicFailure<BuiltInAbCtrlRamRoute>);
+    }
+
+    private BuiltInFirmwareSourceResult<BuiltInAbCtrlRamRoute> InspectAbCtrlRamRoute(
         CapabilityRouteIdentity identity, FirmwareArtifactPayload reference, bool canonicalLayoutTopology)
     {
         if (_catalog.Value is BuiltInFirmwareSourceResult<IcRuleCatalog>.Refused refused)

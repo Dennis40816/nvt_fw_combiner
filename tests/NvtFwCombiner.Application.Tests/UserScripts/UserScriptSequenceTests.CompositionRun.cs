@@ -37,7 +37,7 @@ public sealed partial class UserScriptSequenceTests
                     return ValueTask.FromResult(confirm.Value);
                 });
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(confirm == true, result.Succeeded);
         Assert.Equal(1, processor.CallCount);
@@ -90,7 +90,7 @@ public sealed partial class UserScriptSequenceTests
                 new(7, [second.Script.Sha256], [first.Script]), library: library,
                 confirmLength: static (_, _, _) => ValueTask.FromResult(true));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.True(writer.WasCalled);
@@ -117,7 +117,7 @@ public sealed partial class UserScriptSequenceTests
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [first, second],
                 new(7, skippedScripts: [first.Script, second.Script]), library: library);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.True(writer.WasCalled);
@@ -139,7 +139,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [first, second], intent: new());
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.False(result.Succeeded);
         Assert.False(writer.WasCalled);
@@ -164,7 +164,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(new(), [step], new(6, [step.Script.Sha256]));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(UserScriptStoreFailure.StaleRevision, result.Report.UserScripts!.StoreFailure);
         Assert.Equal(0, processor.CallCount);
@@ -182,7 +182,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [step], preparation: preparation, library: library);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(UserScriptStoreFailure.StaleRevision, result.Report.UserScripts!.StoreFailure);
         Assert.Equal(UserScriptSequenceCode.MappingFailed, result.Report.UserScripts.Code);
@@ -200,7 +200,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(new(), [step], new(null, [step.Script.Sha256]));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(UserScriptStoreFailure.StaleRevision, result.Report.UserScripts!.StoreFailure);
         Assert.Equal(0, processor.CallCount);
@@ -222,7 +222,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [first, second]);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.False(result.Succeeded);
         Assert.Empty(result.OutputBytes.ToArray());
@@ -255,7 +255,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [Step("global.py")]);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, cancellation.Token);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, cancellation.Token));
 
         Assert.False(result.Succeeded);
         Assert.Equal(UserScriptSequenceCode.Cancelled, result.Report.UserScripts!.Code);
@@ -272,7 +272,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, []);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Equal<byte>([0, 3, 4, 0], result.OutputBytes.ToArray());
@@ -297,7 +297,7 @@ public sealed partial class UserScriptSequenceTests
             request.PreparedOutputName = OutputNameResolution.Static(expected);
         }
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Equal(expected, Assert.Single(host.Requests).Rule.FileName);
@@ -313,7 +313,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [step], library: library);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(UserScriptSequenceCode.LibraryFailure, result.Report.UserScripts!.Code);
         Assert.Equal(UserScriptStoreFailure.HashMismatch, result.Report.UserScripts.StoreFailure);
@@ -332,7 +332,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor _, Preparation _) = CompositionRun(host, [Step("global.py")], processor: processor);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(UserScriptSequenceCode.MappingFailed, result.Report.UserScripts!.Code);
         Assert.Contains(result.Report.Issues, static issue => issue.Code == "synthetic.mapping.failed");
@@ -360,7 +360,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation _) = CompositionRun(host, [step], payload: payload);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.False(result.Succeeded);
         Assert.Equal(UserScriptSequenceCode.Complete, result.Report.UserScripts!.Code);
@@ -380,7 +380,7 @@ public sealed partial class UserScriptSequenceTests
         CompositionRunService service = new(new FakeArtifactReader(new Dictionary<string, byte[]> { ["payload"] = [3, 4] }),
             new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch]), writer);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal("composition.script.host-required", Assert.Single(result.Report.Issues).Code);
         Assert.False(writer.WasCalled);
@@ -396,7 +396,7 @@ public sealed partial class UserScriptSequenceTests
         CompositionRunRequest request = new(scripted.RunId, scripted.CompiledComposition,
             scripted.ArtifactBindings.Values, scripted.OutputFileName);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Equal<byte>([0, 3, 4, 0], result.OutputBytes.ToArray());
@@ -421,7 +421,7 @@ public sealed partial class UserScriptSequenceTests
         (CompositionRunService service, CompositionRunRequest request,
             RecordingOutputWriter writer, CompositionProcessor processor, Preparation preparation) = CompositionRun(host, [Step("global.py")], experience: experience);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.False(result.Succeeded);
         Assert.Equal("composition.script.route-unsupported", Assert.Single(result.Report.Issues).Code);

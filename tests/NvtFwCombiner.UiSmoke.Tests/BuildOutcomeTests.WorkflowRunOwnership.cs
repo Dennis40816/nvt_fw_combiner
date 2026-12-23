@@ -280,7 +280,7 @@ public sealed partial class BuildOutcomeTests
         UiRunResultViewModel untouched = b.Owner.LastRunResult;
 
         _ = await first.RunSession.RunCompositionAsync(a, false,
-            (_, _) => ValueTask.FromResult(CreateRunResult(true, null)), (_, _) => { });
+            (_, _) => ValueTask.FromResult<CompositionRunOutcome>(CreateRunResult(true, null)), (_, _) => { });
         UiRunResultViewModel completed = a.Owner.LastRunResult;
         Assert.True(completed.Succeeded);
         Assert.Same(untouched, b.Owner.LastRunResult);
@@ -316,7 +316,7 @@ public sealed partial class BuildOutcomeTests
             return outcome switch
             {
                 "exception" => throw new IOException("captured failure"),
-                "refusal" => throw new CompositionPreRunRefusalException([new CompositionIssue("refused", "captured refusal")]),
+                "refusal" => new CompositionRefusal([new CompositionIssue("refused", "captured refusal")]),
                 "partial" => WithDelivery(CreateRunResult(true, "primary.bin"), [], false, "second delivery failed"),
                 "blocked" => CreateRunResult(false, null, [new CompositionIssue("blocked", "captured blocker")]),
                 _ => CreateRunResult(true, "primary.bin"),
@@ -383,7 +383,7 @@ public sealed partial class BuildOutcomeTests
                 UiRunResultViewModel otherRetained = other.Owner.LastRunResult;
                 int rejectedWork = 0;
                 UiRunResultViewModel? rejected = await shell.RunSession.RunCompositionAsync(other, true,
-                    (_, _) => { rejectedWork++; return ValueTask.FromResult(CreateRunResult(true, null)); }, (_, _) => { });
+                    (_, _) => { rejectedWork++; return ValueTask.FromResult<CompositionRunOutcome>(CreateRunResult(true, null)); }, (_, _) => { });
                 Assert.Null(rejected);
                 Assert.Equal(0, rejectedWork);
                 Assert.Same(retained, first.Owner.LastRunResult);
@@ -426,12 +426,12 @@ public sealed partial class BuildOutcomeTests
         }
         shell.RunSession.PropertyChanged += Fail;
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => shell.RunSession.RunCompositionAsync(
-            context, false, (_, _) => ValueTask.FromResult(CreateRunResult(true, null)), (_, _) => { }));
+            context, false, (_, _) => ValueTask.FromResult<CompositionRunOutcome>(CreateRunResult(true, null)), (_, _) => { }));
         Assert.False(shell.RunSession.IsRunInProgress);
         Assert.Null(context.Owner.ActiveAttemptId);
         shell.RunSession.PropertyChanged -= Fail;
         UiRunResultViewModel? next = await shell.RunSession.RunCompositionAsync(
-            context, false, (_, _) => ValueTask.FromResult(CreateRunResult(true, null)), (_, _) => { });
+            context, false, (_, _) => ValueTask.FromResult<CompositionRunOutcome>(CreateRunResult(true, null)), (_, _) => { });
         Assert.True(next?.Succeeded);
     }
 

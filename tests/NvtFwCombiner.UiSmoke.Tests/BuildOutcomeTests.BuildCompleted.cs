@@ -176,8 +176,8 @@ public sealed partial class BuildOutcomeTests
         _ = await viewModel.RunSession.RunCompositionAsync(
                     viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode),
             build,
-            (_, _) => throw new CompositionPreRunRefusalException(
-                [new CompositionIssue("AB_FORMAT_CHANGED", "The accepted format publication changed.")]),
+            (_, _) => ValueTask.FromResult<CompositionRunOutcome>(new CompositionRefusal(
+                [new CompositionIssue("AB_FORMAT_CHANGED", "The accepted format publication changed.")])),
             (_, _) => reportLoads++);
 
         Assert.Equal(0, reportLoads);
