@@ -38,7 +38,7 @@ public sealed partial class FirmwareInspectionSlotTests
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         await viewModel.ConfirmLooseBuildAsync(outputPath);
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
-        Assert.Equal(golden.ReadExpectedOutput(goldenCase), File.ReadAllBytes(outputPath));
+        GoldenAssert.AssertEqualsGolden(golden.ReadExpectedOutput(goldenCase), File.ReadAllBytes(outputPath));
     }
 
     /// <summary>A DP selected first with a footer keeps choosing the map by payload length when TP is added.</summary>

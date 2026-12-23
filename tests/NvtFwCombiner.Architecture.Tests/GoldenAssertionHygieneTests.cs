@@ -89,7 +89,7 @@ public sealed partial class GoldenAssertionHygieneTests
     [GeneratedRegex(@"\bbyte\[\]\??\s+(?<name>\w+)\b(?!\s*[(<])")]
     private static partial Regex DeclaredByteArrays();
 
-    [GeneratedRegex("CanonicalGoldenTestData|ConfidentialReferenceTestData|GoldenTestSupport")]
+    [GeneratedRegex("CanonicalGoldenTestData|ConfidentialReferenceTestData|GoldenTestSupport|StandardMergeGoldenManifest")]
     private static partial Regex LoadsFirmwareFixtures();
 
     // Either a byte expression that is itself an argument of Assert.Equal or NotEqual (the balancing group rejects

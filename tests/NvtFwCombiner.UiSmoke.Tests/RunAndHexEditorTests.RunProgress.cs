@@ -136,7 +136,7 @@ public sealed partial class RunAndHexEditorTests
                 ? viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null)
                 : viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null));
 
-            Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.Reports.LoadedReportJson);
+            Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.False(viewModel.RunSession.IsRunInProgress);
             Assert.All(snapshots, snapshot => Assert.Equal(uiThread.ThreadId, snapshot.Thread));
             if (run == 1)
