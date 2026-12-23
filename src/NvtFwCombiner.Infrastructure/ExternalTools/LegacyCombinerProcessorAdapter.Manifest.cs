@@ -10,10 +10,10 @@ internal sealed partial class LegacyCombinerProcessorAdapter
 {
     private static async ValueTask<CompositionIssue?> ExecuteManifestAsync(
         StagedExternalProcessorHost.Session session,
+        ExternalCombinerInvocationProfile invocation,
         CancellationToken cancellationToken)
     {
         ExternalProcessorRequest request = session.Request;
-        ExternalCombinerInvocationProfile invocation = session.Invocation.ManifestInvocation!;
         Dictionary<string, string> stagedArtifactPaths = await MaterializeStagedArtifactsAsync(
             request,
             session.RunDirectory,

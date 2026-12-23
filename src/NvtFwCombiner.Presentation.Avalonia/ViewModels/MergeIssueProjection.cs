@@ -77,10 +77,24 @@ internal sealed partial class MergeIssueProjection : ObservableObject
             ? new(fileName, addressSpace, range, capture, text, CloseHex, marks) : null;
     }
 
-    internal void Publish(CompositionIssueSnapshot? snapshot, ShellTextResources text,
+    /// <summary>Formats one publication; null withdraws every row.</summary>
+    internal void Present(DiagnosticPublication? publication, ShellTextResources text,
         Func<string, string?>? locationName = null,
         Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange = null,
-        GeneralAuthoringAdmissionResult? general = null, Func<string, string?>? fileName = null)
+        GeneralAuthoringAdmissionResult? general = null, Func<string, string?>? fileName = null, string? selectedTopology = null,
+        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace = null)
+    {
+        string? selected = _selectedKey;
+        PresentSnapshot(publication as CompositionIssueSnapshot, text, locationName, hexRange, general, fileName);
+        if (publication is PreCompilationDiagnostics diagnostics)
+        {
+            PresentPreCompilation(diagnostics, selected, text, locationName ?? (static _ => null), selectedTopology, inputForSpace);
+        }
+    }
+
+    private void PresentSnapshot(CompositionIssueSnapshot? snapshot, ShellTextResources text, Func<string, string?>? locationName,
+        Func<CompositionIssueLocation, IssueHexRangeViewModel?>? hexRange,
+        GeneralAuthoringAdmissionResult? general, Func<string, string?>? fileName)
     {
         CloseHex();
         if (Snapshot?.Identity != snapshot?.Identity)
@@ -92,16 +106,10 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         _rows.Clear();
         _inputMessages.Clear();
         List<IssueListItem> items = [];
-        bool blockedInput = snapshot?.Occurrences.Any(static occurrence => occurrence.Severity == CompositionIssueSeverity.Error &&
-            occurrence.Details.OfType<CompositionIssueInputDetail>().Any()) == true;
-        foreach (CompositionIssueGroup group in (snapshot?.Groups ?? []).Where(static group =>
-            group.Key.Severity is CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning))
+        foreach (CompositionIssueGroup group in snapshot?.ListedGroups ?? [])
         {
             CompositionIssueOccurrence[] members = [.. group.Members.Select(id =>
                 snapshot!.Occurrences.Single(occurrence => occurrence.OccurrenceId == id))];
-            // A specific input error already explains the generic execution refusal.
-            if (blockedInput && members.All(static occurrence => occurrence.Details.All(static detail =>
-                detail is CompositionIssueBlockerDetail { Blocker.Code: CapabilityActionReadinessIssueCodes.ExecutionNotAdmitted }))) { continue; }
             if (!_keys.TryGetValue(group.Key, out string? key))
             {
                 key = (++_nextKey).ToString(CultureInfo.InvariantCulture);
@@ -125,45 +133,34 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         OnPropertyChanged(nameof(SelectedOutputRanges));
     }
 
-    internal void PublishFindings(IEnumerable<(string FileName, FirmwareInspectionSnapshot? Inspection)> inputs,
-        ShellTextResources text, Func<string, string?> locationName,
-        IEnumerable<CompositionIssue>? compilationIssues = null,
-        Func<CompositionIssue, IEnumerable<string>>? affectedInputs = null, string? selectedTopology = null,
-        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace = null)
+    private void PresentPreCompilation(PreCompilationDiagnostics diagnostics, string? selected, ShellTextResources text,
+        Func<string, string?> locationName, string? selectedTopology,
+        Func<string, (string FileName, FirmwareInspectionSnapshot? Inspection)?>? inputForSpace)
     {
-        string? selected = _selectedKey;
-        Publish(null, text);
         Dictionary<object, string> previous = _findingKeys;
         _findingKeys = [];
         List<IssueListItem> items = [];
-        (string FileName, FirmwareInspectionSnapshot? Inspection)[] inspected = [.. inputs];
-        // A compilation refusal may precede per-input findings. Keep it unless a finding already owns it.
-        CompositionIssue[] unlisted = [.. inspected.SelectMany(static input =>
-            input.Inspection?.AuthoringCompilationIssues ?? []).Where(issue => !inspected.Any(input =>
-                input.Inspection?.AuthoringCompilationFindings.Any(finding => ReferenceEquals(finding.Issue, issue)) == true))];
-        CompositionIssue[] refusals = [.. (compilationIssues ?? []).Concat(unlisted).DistinctBy(static issue =>
-            (issue.Code, issue.OperationId, issue.Severity, issue.Message))];
-        foreach (CompositionIssue issue in refusals)
+        (string FileName, FirmwareInspectionSnapshot? Inspection)[] inspected = [.. diagnostics.Inputs.Select(static input =>
+            (input.FileName, input.Inspection))];
+        foreach (PreCompilationRefusal refusal in diagnostics.Refusals)
         {
-            if (issue.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning)) { continue; }
-            CompiledInputArtifactInspectionFinding[] findings = [.. inspected.SelectMany(static input =>
-                input.Inspection?.AuthoringCompilationFindings ?? []).Where(finding => ReferenceEquals(finding.Issue, issue))];
-            IssueListItem item = MergeIssueText.Format(FindingKey((issue.Code, issue.OperationId, issue.Severity, issue.Message)),
-                issue, text, locationName, affectedInputs?.Invoke(issue), inputRefusal: compilationIssues is null && unlisted.Contains(issue),
+            CompositionIssue issue = refusal.Issue;
+            CompiledInputArtifactInspectionFinding[] findings = [.. refusal.Findings.Select(static item => item.Finding)];
+            IssueListItem item = MergeIssueText.Format(FindingKey(refusal.Key), issue, text, locationName,
+                refusal.AffectedSlotIds?.Select(id => locationName(id) ?? id), refusal.IsInputRefusal,
                 // A finding carries the refusal's operation id, which can name the other TP; the slot names its file.
                 locations: findings.Select(static finding => finding.ToLocation(finding.Identity.SlotId)));
-            item.HexLocations = [.. inspected.SelectMany(input => findings
-                .Where(finding => input.Inspection?.AuthoringCompilationFindings.Contains(finding) == true)
-                .Select(finding => HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text)))
-                .OfType<IssueHexRangeViewModel>().Select(HexLocation)];
+            item.HexLocations = [.. refusal.Findings.Select(item => HexRange(item.Input.FileName, item.Finding.ToLocation(),
+                item.Input.Inspection!, text)).OfType<IssueHexRangeViewModel>().Select(HexLocation)];
             if (item.Message is { } message)
             {
                 item.Message = MergeIssueText.FindingMessage(message, issue, inspected, findings, text, selectedTopology, inputForSpace);
             }
             if (issue.Code == "AB_FORMAT_PRIMARY_INVALID")
             {
-                CompiledInputArtifactInspectionFinding? finding = findings.FirstOrDefault();
-                (string fileName, FirmwareInspectionSnapshot? inspection) = inspected.FirstOrDefault(input => input.Inspection?.AuthoringCompilationFindings.Contains(finding!) == true);
+                PreCompilationFinding? primary = refusal.Findings is [{ } first, ..] ? first : null;
+                CompiledInputArtifactInspectionFinding? finding = primary?.Finding;
+                (string? fileName, FirmwareInspectionSnapshot? inspection) = (primary?.Input.FileName, primary?.Input.Inspection);
                 string name = finding is null ? "TPA / TPB" : locationName(finding.Identity.SlotId)!.Replace(" BIN", "", StringComparison.Ordinal);
                 string? prefix = null, value = null, suffix = null;
                 IssueListHexLocation? eye = null;
@@ -179,7 +176,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
                         ((Math.Max(facts.VersionAddress, facts.ComplementAddress) / 16) + 1) * 16);
                     IssueHexMark[] marks = [new(facts.VersionAddress, false, text.FormatInvariant("AbPrimaryVersionMark", facts.VersionAddress, facts.Version)),
                         new(facts.ComplementAddress, true, text.FormatInvariant("AbPrimaryComplementMark", facts.ComplementAddress, facts.Complement, facts.ExpectedComplement))];
-                    if (inspection is not null && HexRange(fileName, finding.Identity.AddressSpaceId,
+                    if (inspection is not null && HexRange(fileName!, finding.Identity.AddressSpaceId,
                         new(start, end - start), inspection, text, marks) is { } hex)
                     {
                         eye = HexLocation(hex) with { Label = location };
@@ -193,30 +190,25 @@ internal sealed partial class MergeIssueProjection : ObservableObject
             }
             items.Add(item);
         }
-        foreach ((string fileName, FirmwareInspectionSnapshot? inspection) in inspected)
+        foreach ((DiagnosticInput input, CompiledInputArtifactInspectionFinding finding) in diagnostics.Findings)
         {
-            foreach (CompiledInputArtifactInspectionFinding finding in inspection?.AuthoringCompilationFindings ?? [])
+            IssueListItem item = MergeIssueText.Format(FindingKey(finding.Identity), finding, text, locationName);
+            if (item.Message is { ValueSentence: not null } message)
             {
-                if (finding.Severity is not (CompositionIssueSeverity.Error or CompositionIssueSeverity.Warning) ||
-                    refusals.Contains(finding.Issue)) { continue; }
-                IssueListItem item = MergeIssueText.Format(FindingKey(finding.Identity), finding, text, locationName);
-                if (item.Message is { ValueSentence: not null } message)
+                item.Message = message with
                 {
-                    item.Message = message with
-                    {
-                        LocationText = fileName + (finding.Identity.SourceRange is { } source
-                            ? " · " + MergeIssueText.SourceRange(source, text) : string.Empty),
-                    };
-                }
-                if (HexRange(fileName, finding.ToLocation(), inspection!, text) is { } range)
-                {
-                    item.HexLocations = [HexLocation(range)];
-                }
-                items.Add(item);
+                    LocationText = input.FileName + (finding.Identity.SourceRange is { } source
+                        ? " · " + MergeIssueText.SourceRange(source, text) : string.Empty),
+                };
             }
+            if (HexRange(input.FileName, finding.ToLocation(), input.Inspection!, text) is { } range)
+            {
+                item.HexLocations = [HexLocation(range)];
+            }
+            items.Add(item);
         }
         Model = items.Count == 0 ? null : new(items);
-        // A refresh that still lists the open finding keeps it open, as Publish keeps a surviving occurrence.
+        // A refresh that still lists the open finding keeps it open, as PresentSnapshot keeps a surviving occurrence.
         _ = SetProperty(ref _selectedKey, items.Any(item => item.Key == selected) ? selected : null, nameof(SelectedKey));
         OnPropertyChanged(nameof(Model));
 
@@ -241,7 +233,7 @@ internal sealed partial class MergeIssueProjection : ObservableObject
         CompositionIssueSnapshot snapshot, ShellTextResources text, Func<string, string?>? locationName)
     {
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, text, locationName);
+        projection.Present(snapshot, text, locationName);
         // Keep the list's group sentence, but show each occurrence so rows and the badge count agree.
         return [.. (projection.Model?.Issues ?? []).Where(static item => item.Severity == IssueListSeverity.Warning)
             .SelectMany(item => projection._rows[item.Key].Select(occurrence => new OutputConfirmationWarningRow(

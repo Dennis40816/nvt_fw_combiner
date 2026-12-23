@@ -288,7 +288,7 @@ public sealed class MergeWorkspaceNarrowTests
         CompositionOutputNamePreview naming = new("fixture.bin", null, [warning],
             [new(warning, new(CompositionIssueSource.OutputNaming, warning.Code, "resize"), "resize",
                 new CompositionIssueLocation("output-image", outputRange: new ByteRange(0x100, 1)))]);
-        projection.Publish(CompositionIssueSnapshotProjector.Project(identity,
+        projection.Present(CompositionIssueSnapshotProjector.Project(identity,
             new(identity, host.Shell.Merge.BuildAvailability), [], naming: new(identity, naming)), host.Shell.Text);
     }
 

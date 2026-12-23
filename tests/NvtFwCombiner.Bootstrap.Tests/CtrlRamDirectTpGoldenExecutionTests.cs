@@ -192,6 +192,49 @@ public sealed class CtrlRamDirectTpGoldenExecutionTests
         Assert.Equal("NT51929", alias.SourceIc);
     }
 
+    /// <summary>A firmware-version edit never changes which external processors a route runs.</summary>
+    [Theory]
+    [InlineData("nt51923-fw141-single-auto-prj-662-20260717", "NT51923", "single", "tp-input")]
+    [InlineData("nt51923-fw141-cascade3-auto-prj-734-20260717", "NT51923", "cascade", "tp-input")]
+    [InlineData("nt51926-fw141-single-auto-prj-747-20260717", "NT51926", "single", "tp-input")]
+    [InlineData("nt51926-fw141-cascade2-auto-prj-597-20260717", "NT51926", "cascade", "tp-input")]
+    [InlineData("nt51926-fw200-single-auto-prj-597-20260718", "NT51926", "single", "tp-input")]
+    [InlineData("nt51926-fw200-cascade3-auto-prj-597-20260718", "NT51926", "cascade", "tp-input")]
+    [InlineData("nt51927-fw141-single-auto-prj-529-20260717", "NT51927", "single", "tp-input")]
+    [InlineData("nt51929-fw200-single-auto-prj-594-20260717", "NT51919", "single", "tp-input")]
+    [InlineData("nt51929-fw200-single-auto-prj-594-20260717", "NT51929", "single", "tp-input")]
+    [InlineData("nt51932-fw200-cascade3-auto-prj-525-20260718", "NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "tp-input")]
+    [InlineData("nt51950-fw200-single-auto-prj-676-20260717", "NT51950", "single", "tp-input")]
+    [InlineData("nt51951-fw200-single-auto-prj-695-20260718", "NT51951", "single", "tp-input")]
+    [InlineData("nt51951-fw200-cascade2-auto-prj-599-20260731", "NT51951", "cascade", "tp-firmware-input")]
+    public void VersionEditKeepsTheExternalProcessorList(string caseId, string icId, string number, string tpArtifactId)
+    {
+        OwnerArtifact[] artifacts =
+        [
+            .. CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId).GetProperty("artifacts").EnumerateArray()
+                .Where(artifact => !CanonicalGoldenTestData.IsPrivateReference(artifact, caseId))
+                .Select(ReadArtifact),
+        ];
+        Dictionary<string, string> slotPaths =
+            CreateSlotPaths(artifacts, RequireArtifact(artifacts, tpArtifactId).Path, icId, number);
+        Dictionary<string, byte[]> bytes = slotPaths.ToDictionary(
+            static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value), StringComparer.Ordinal);
+        var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
+            session, icId, number, slotPaths, bytes);
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
+
+        CtrlRamAuthoringTransitionResult edited = BootstrapTestHost.Canonical.CtrlRamAuthoring
+            .TransitionFirmwareVersionCompilation(
+                session, icId, number, slotPaths, new CtrlRamFirmwareVersionDraftState(0x27, 0x04));
+
+        Assert.True(edited.Succeeded, string.Join("; ", edited.Issues.Select(static issue => issue.Message)));
+        Assert.NotEqual(prepared.AcceptedSession!.CompilationFingerprint, edited.Session!.CompilationFingerprint);
+        (string, string)[] before = CtrlRamReplaceTestSupport.ProcessorList(prepared.AcceptedSession);
+        Assert.NotEmpty(before);
+        Assert.Equal(before, CtrlRamReplaceTestSupport.ProcessorList(edited.Session));
+    }
+
     private static async Task<RouteExecution> ExecuteRouteAsync(
         string caseId,
         string icId,

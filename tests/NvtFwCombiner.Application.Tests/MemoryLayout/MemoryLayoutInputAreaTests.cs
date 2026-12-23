@@ -179,8 +179,8 @@ public sealed partial class MemoryLayoutInputAreaTests
         else
         {
             long capacity = artifacts.Single(static input => input.ArtifactId is "dp-input" or "dp-ab-input").LengthBytes;
-            _ = Compiler.TryCompilePublishedDynamicCapability(route, capacity, artifacts, paths.Keys,
-                out _, out capability, out issues);
+            (capability, issues) = Compiler.CompilePublishedDynamic(new(route, paths.Keys,
+                MapCapacity: capacity, CapturedArtifacts: artifacts));
         }
         Assert.Empty(issues.Select(static issue => issue.Code));
         Assert.NotNull(capability);

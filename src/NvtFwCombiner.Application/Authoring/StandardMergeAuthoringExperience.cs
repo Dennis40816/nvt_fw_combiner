@@ -317,10 +317,9 @@ internal sealed class StandardMergeAuthoringExperience :
                 .Select(static input => new FirmwareArtifactPayload(input.SlotId, input.Bytes!.Value.Span))];
             IPhysicalCompilationContext context = (IPhysicalCompilationContext)capability.CompiledComposition.V2Details.Provenance.Context;
             long sourceLength = context.SourceEnvelope?.ActualSourceLength ?? context.Geometry.CapacityBytes;
-            bool compiled = owner._compiler.TryCompilePublishedDynamicCapability(
-                capability.Identity, sourceLength, captures, selectedSlotIds,
-                out _, out ResolvedCapability? resolved, out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
-            return new CompiledAuthoringWorkflowResolution(compiled ? resolved : null, issues);
+            DynamicCompilation exact = owner._compiler.CompilePublishedDynamic(new(capability.Identity, selectedSlotIds,
+                OutputFillByte: outputFillByte, MapCapacity: sourceLength, CapturedArtifacts: captures));
+            return new CompiledAuthoringWorkflowResolution(exact.Capability, exact.Issues);
         }
     }
 }

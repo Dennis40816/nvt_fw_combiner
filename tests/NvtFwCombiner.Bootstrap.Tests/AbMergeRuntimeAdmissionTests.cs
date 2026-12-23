@@ -465,10 +465,10 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Equal(expectedRoutes, routes.Length);
         Assert.All(routes, route =>
         {
-            Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues, route.AbMergeTopologyChoice?.Selection),
-                string.Join(',', issues.Select(static issue => issue.Code)));
-            Assert.Empty(Assert.IsType<CompiledComposition>(composition).V2Details.AdditionalDeliveries);
+            (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Canonical.Compiler.CompilePublishedDynamic(
+                new(route.Identity, Topology: route.AbMergeTopologyChoice?.Selection));
+            Assert.True(capability is not null, string.Join(',', issues.Select(static issue => issue.Code)));
+            Assert.Empty(capability.CompiledComposition.V2Details.AdditionalDeliveries);
         });
     }
 

@@ -194,7 +194,7 @@ public sealed class CustomizedMergeSourceCardTests
         CompositionOutputNamePreview naming = new("fixture.bin", null, [warning],
             [new(warning, new(CompositionIssueSource.OutputNaming, warning.Code, "source"), "source",
                 new CompositionIssueLocation(mappingId: second.MappingId))]);
-        projection.Publish(CompositionIssueSnapshotProjector.Project(identity,
+        projection.Present(CompositionIssueSnapshotProjector.Project(identity,
             new(identity, host.Shell.Merge.BuildAvailability), [], naming: new(identity, naming)), host.Shell.Text);
         host.Render();
         projection.SelectedKey = Assert.Single(projection.Model!.Issues).Key;

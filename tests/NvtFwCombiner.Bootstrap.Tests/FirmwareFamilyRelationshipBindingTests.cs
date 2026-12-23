@@ -22,13 +22,13 @@ public sealed class FirmwareFamilyRelationshipBindingTests
         MetadataPlanDefinition nt51929 = CreateFullImagePlan("NT51929");
         MetadataPlanDefinition nt51932 = CreateFullImagePlan("NT51932");
         FirmwareFamilyResolutionDefinition family =
-            Assert.Single(nt51929.Entries).FamilyDefinition;
+            Assert.Single(nt51929.Entries).FamilySource!;
         PerfectFamilyRelationship relationship =
             Assert.IsType<PerfectFamilyRelationship>(
                 Assert.Single(family.FamilyRelationships));
 
-        Assert.Same(family, Assert.Single(nt51919.Entries).FamilyDefinition);
-        Assert.Same(family, Assert.Single(nt51932.Entries).FamilyDefinition);
+        Assert.Same(family, Assert.Single(nt51919.Entries).FamilySource);
+        Assert.Same(family, Assert.Single(nt51932.Entries).FamilySource);
         Assert.Equal(
             ["NT51919", "NT51929", "NT51932"],
             relationship.MemberIds);

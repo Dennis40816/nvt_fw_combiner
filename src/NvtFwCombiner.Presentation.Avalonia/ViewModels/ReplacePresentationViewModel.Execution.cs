@@ -6,7 +6,7 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReplacePresentationViewModel
 {
-    private Action? _restoreCtrlRamBuildPreparation;
+    private long _ctrlRamBuildPreparation;
 
     public string ReplaceReadinessStatus => !HasSelectedIc ? Text.NotAvailableLabel
         : Inspection.IsRunning ? Text.FirmwareInspectionLoadingStatus
@@ -27,33 +27,29 @@ internal sealed partial class ReplacePresentationViewModel
         _ = await RequestBuildOutputDeliveryAsync();
     }
 
-    internal async Task<bool> RequestBuildOutputDeliveryAsync(
-        CtrlRamAuthoringDraftState? ctrlRamFirmwareVersionEdit = null,
-        ActiveSessionSnapshot? exactSession = null,
-        long? preparationGeneration = null)
+    internal async Task<bool> RequestBuildOutputDeliveryAsync()
     {
         CompositionRunContext context = CaptureRunContext(SelectedReplaceMode, build: true);
-        if (exactSession is not null && !ReferenceEquals(exactSession, context.AcceptedSession))
-        {
-            return false;
-        }
-        ActiveSessionSnapshot session = exactSession ?? context.AcceptedSession ?? throw new InvalidOperationException(
+        ActiveSessionSnapshot session = context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Replace session.");
-        long preparation = preparationGeneration ?? _stateBindings.OutputDelivery.BeginPreparation();
+        long preparation = _stateBindings.OutputDelivery.BeginPreparation();
         CompositionOutputBundleProposal proposal =
-            await _compositionServices.OutputNaming.PrepareBundleProposalAsync(
-                session,
-                CancellationToken.None,
-                exactSession is null ? ctrlRamFirmwareVersionEdit as CtrlRamFirmwareVersionDraftState : null);
+            await _compositionServices.OutputNaming.PrepareBundleProposalAsync(session, CancellationToken.None);
         if (!IsAcceptedReplaceSessionCurrent(context) || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
             return false;
         }
-        if (exactSession is not null)
-        {
-            // The exact successor takes ownership before Open invalidates its preparation.
-            _restoreCtrlRamBuildPreparation = null;
-        }
+        OpenOutputDelivery(context, proposal, edit: null, preparedSession: null);
+        return true;
+    }
+
+    // A prepared session is the successor of a confirmation that is already open.
+    private void OpenOutputDelivery(
+        CompositionRunContext context,
+        CompositionOutputBundleProposal proposal,
+        CtrlRamAuthoringDraftState? edit,
+        ActiveSessionSnapshot? preparedSession)
+    {
         CloseSelectionForRun();
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
@@ -61,19 +57,18 @@ internal sealed partial class ReplacePresentationViewModel
             AdditionalDelivery: null,
             () => IsAcceptedReplaceSessionCurrent(context),
             CtrlRamOptions: IsCtrlRamReplaceModeSelected ? this : null,
-            PrepareModeSpecificAsync: IsCtrlRamReplaceModeSelected && exactSession is null
+            PrepareModeSpecificAsync: IsCtrlRamReplaceModeSelected && preparedSession is null
                 ? PrepareCtrlRamBuildSettingsAsync
                 : null,
             Cancel: IsCtrlRamReplaceModeSelected ? CloseCtrlRamFirmwareVersionModal : null,
             decision => RunReplaceAsync(
                 build: true,
                 decision.OutputPath,
-                ctrlRamFirmwareVersionEdit,
+                edit,
                 decision.OutputPathUsesAutomaticName,
                 decision.BundleIntent,
-                exactSession)),
-            preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
-        return true;
+                preparedSession)),
+            preserveDeliveryState: preparedSession is not null, preparedSuccessor: preparedSession is not null);
     }
 
     internal async Task<bool> RequestCtrlRamBuildSettingsAsync()
@@ -103,7 +98,8 @@ internal sealed partial class ReplacePresentationViewModel
     internal async Task<bool> RequestCtrlRamBuildOutputDeliveryAsync(
         CtrlRamAuthoringDraftState? edit)
     {
-        long preparation = _stateBindings.OutputDelivery.BeginPreparation(RestoreCancelledCtrlRamBuildPreparation);
+        long preparation = _stateBindings.OutputDelivery.BeginPreparation();
+        _ctrlRamBuildPreparation = preparation;
         if (!IsCtrlRamReplaceModeSelected ||
             !await IsCtrlRamFirmwareVersionBuildConfirmationCurrentAsync() ||
             !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
@@ -111,65 +107,59 @@ internal sealed partial class ReplacePresentationViewModel
             return false;
         }
 
-        CtrlRamAuthoringDraftState? previousDraft = CurrentCtrlRamDraft;
+        // The edit compiles on a copy. The page session changes only when the successor is ready to open.
+        AuthoringSessionState candidate = _ctrlRamReplaceSession.Fork();
+        ActiveSessionSnapshot claimed = candidate.CurrentSnapshot!;
         string icId = SelectedIc;
         string number = SelectedNumber;
         IReadOnlyDictionary<string, string> slotPaths = CreateReplaceSlotPaths();
         CtrlRamAuthoringTransitionResult transition =
             _compositionServices.CtrlRamAuthoring.TransitionFirmwareVersionCompilation(
-                _ctrlRamReplaceSession,
+                candidate,
                 icId,
                 number,
                 slotPaths,
                 edit);
-        if (!transition.Succeeded || transition.Session is null)
+        if (!transition.Succeeded || transition.Session is not { } successor)
         {
             return false;
         }
 
-        _restoreCtrlRamBuildPreparation = () =>
+        CapabilityActionReadinessSnapshot? readiness = await _compositionServices.CtrlRamAuthoring
+            .GetActionReadinessAsync(icId, number, slotPaths, successor, CancellationToken.None);
+        if (!_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
-            // Restore synchronously at invalidation, while the preparation still owns
-            // the session. A newer authoring session must never be replaced.
-            if (ReferenceEquals(transition.Session, _ctrlRamReplaceSession.CurrentSnapshot))
-            {
-                CtrlRamAuthoringTransitionResult restored =
-                    _compositionServices.CtrlRamAuthoring.TransitionFirmwareVersionCompilation(
-                        _ctrlRamReplaceSession,
-                        icId,
-                        number,
-                        slotPaths,
-                        previousDraft);
-                if (!restored.Succeeded || restored.Session is null)
-                {
-                    _ctrlRamReplaceSession.InvalidateCanonicalPublication();
-                }
-                CurrentCtrlRamDraft = previousDraft;
-                _ = RefreshCtrlRamActionReadinessAsync(CancellationToken.None);
-            }
-        };
-        CurrentCtrlRamDraft = transition.Session.DraftState as CtrlRamAuthoringDraftState;
-        await RefreshCtrlRamActionReadinessAsync(CancellationToken.None);
-        if (_stateBindings.OutputDelivery.IsPreparationCurrent(preparation) &&
-            CanBuildReplace &&
-            await RequestBuildOutputDeliveryAsync(edit, transition.Session, preparation))
-        {
-            CloseCtrlRamFirmwareVersionModal();
-            return true;
+            return false;
         }
-        return false;
-    }
+        if (!IsReplaceScreenIdle() || !CapabilityActionReadinessResolver.ResolveActions(
+                successor, CtrlRamReplaceMode, selectionIsCurrent: true, readiness).CanOpenBuildSettings)
+        {
+            await RefreshCtrlRamActionReadinessAsync(CancellationToken.None);
+            return false;
+        }
+        CompositionOutputBundleProposal proposal =
+            await _compositionServices.OutputNaming.PrepareBundleProposalAsync(successor, CancellationToken.None);
+        if (WindowPublication is not null &&
+            !await WindowPublication.WaitToPublishAsync(static () => true, CancellationToken.None))
+        {
+            return false;
+        }
+        if (!IsCtrlRamReplaceModeSelected || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation) ||
+            !_ctrlRamReplaceSession.TryAdopt(claimed, candidate))
+        {
+            return false;
+        }
 
-    private void RestoreCancelledCtrlRamBuildPreparation()
-    {
-        Action? restore = _restoreCtrlRamBuildPreparation;
-        _restoreCtrlRamBuildPreparation = null;
-        restore?.Invoke();
+        CurrentCtrlRamDraft = successor.DraftState as CtrlRamAuthoringDraftState;
+        PublishCtrlRamActionReadiness(readiness, successor, icId, number);
+        OpenOutputDelivery(CaptureRunContext(CtrlRamReplaceMode, build: true), proposal, edit, successor);
+        CloseCtrlRamFirmwareVersionModal();
+        return true;
     }
 
     private void InvalidatePendingCtrlRamBuildPreparation()
     {
-        if (_restoreCtrlRamBuildPreparation is not null)
+        if (_stateBindings.OutputDelivery.IsPreparationCurrent(_ctrlRamBuildPreparation))
         {
             _ = _stateBindings.OutputDelivery.BeginPreparation();
         }
@@ -183,9 +173,13 @@ internal sealed partial class ReplacePresentationViewModel
 
     private bool CanRunReplace()
     {
+        return IsReplaceScreenIdle() && Actions.CanPreview;
+    }
+
+    private bool IsReplaceScreenIdle()
+    {
         return !_stateBindings.IsGlobalBuildBlocked() &&
-            !_stateBindings.IsRunInProgress() && !Inspection.IsRunning &&
-            Actions.CanPreview;
+            !_stateBindings.IsRunInProgress() && !Inspection.IsRunning;
     }
 
     private void ResetReplaceInputSelectionReadiness()

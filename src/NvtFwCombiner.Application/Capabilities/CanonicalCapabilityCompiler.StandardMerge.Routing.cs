@@ -284,21 +284,21 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
         out CompiledComposition? composition, out ResolvedCapability? resolvedCapability,
         out IReadOnlyList<CompositionIssue> issues, byte? outputFillByte = null)
     {
-        return TryCompilePublishedDynamicCapability(
-                icId,
-                ExperienceIds.StandardMerge,
-                "selector-free",
-                dpInputLength,
-                selectedInputSlotIds,
-                out composition,
-                out resolvedCapability,
-                out issues, outputFillByte: outputFillByte) ||
-            TryCompilePublishedStandardMergeCapability(
-                icId,
-                dpInputLength,
-                out composition,
-                out resolvedCapability,
-                out issues, outputFillByte);
+        string normalizedIcId = IcIdentifier.Normalize(icId);
+        ResolvedCapabilityRoute[] matches = [.. (_catalog.TryGetCurrentSnapshot()?.DynamicRoutes ?? [])
+            .Where(route => route.Identity.IcId == normalizedIcId &&
+                route.Identity.WorkflowId == ExperienceIds.StandardMerge &&
+                route.Identity.IcCountVariant == SelectorFreeIcCountVariant)];
+        if (matches.Length != 1)
+        {
+            return TryCompilePublishedStandardMergeCapability(
+                icId, dpInputLength, out composition, out resolvedCapability, out issues, outputFillByte);
+        }
+
+        CompilePublishedDynamic(new(matches[0].Identity, selectedInputSlotIds,
+            OutputFillByte: outputFillByte, MapCapacity: dpInputLength))
+            .CopyTo(out composition, out resolvedCapability, out issues);
+        return true;
     }
 
     private bool TryCompileSourceEnvelopeExactLength(
@@ -335,20 +335,17 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return true;
         }
 
-        CompileAndBindDynamicRoute(route, dpInputLength, selectedInputSlotIds,
-            out composition, out resolvedCapability, out issues, outputFillByte: outputFillByte);
+        DynamicCompilation exact = CompileAndBindDynamicRoute(route, new(route.Identity, selectedInputSlotIds,
+            OutputFillByte: outputFillByte, MapCapacity: dpInputLength));
         if (!IsCurrentPublishedRoute(routes.Snapshot, route))
         {
-            composition = null;
-            resolvedCapability = null;
             issues = [new CompositionIssue(AuthoringSessionIssueCodes.StalePublication,
                 "The canonical Standard publication changed during exact-capacity compilation.")];
             return true;
         }
 
-        if (composition is not null && issues.Count == 0 &&
-            (resolvedCapability is null ||
-             !HasSelectedExactMap(composition, route, dpInputLength.Value)))
+        exact.CopyTo(out composition, out resolvedCapability, out issues);
+        if (composition is not null && !HasSelectedExactMap(composition, route, dpInputLength.Value))
         {
             composition = null;
             resolvedCapability = null;
@@ -408,9 +405,10 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                 "The selected Standard route is unavailable for authoring.")];
             return true;
         }
-        CompileAndBindDynamicRoute(route, capturedDp.Length, selectedInputSlotIds,
-            out composition, out resolvedCapability, out issues,
-            captured: (routes.Snapshot, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpInput, capturedDp.Span)]), outputFillByte: outputFillByte);
+        CompileAndBindDynamicRoute(route, new(route.Identity, selectedInputSlotIds,
+                OutputFillByte: outputFillByte, MapCapacity: capturedDp.Length),
+            captured: (routes.Snapshot, [new FirmwareArtifactPayload(CompositionAddressSpaceIds.DpInput, capturedDp.Span)]))
+            .CopyTo(out composition, out resolvedCapability, out issues);
         return true;
     }
 }

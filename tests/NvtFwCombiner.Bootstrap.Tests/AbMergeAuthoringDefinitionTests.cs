@@ -41,10 +41,10 @@ public sealed class AbMergeAuthoringDefinitionTests
         Assert.Equal(hasPolicy, declaration.TpAInputBinding is not null);
         Assert.Equal(hasPolicy, declaration.TpBInputBinding is not null);
 
-        Assert.True(compiler.TryCompilePublishedDynamicCapability(route.Identity, null, declaration.SelectionGroupMemberSlotIds,
-            out CompiledComposition? normal, out _, out issues, route.AbMergeTopologyChoice?.Selection));
+        (ResolvedCapability? bound, issues) = compiler.CompilePublishedDynamic(new(
+            route.Identity, declaration.SelectionGroupMemberSlotIds, route.AbMergeTopologyChoice?.Selection));
         Assert.Empty(issues);
-        Assert.NotNull(normal);
+        CompiledComposition normal = Assert.IsType<ResolvedCapability>(bound).CompiledComposition;
         Assert.Equal(normal.V2Details.InputContract.SpaceBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order(),
             declaration.InputBindings.Select(binding => (binding.SlotId, binding.AddressSpaceId)).Order());
         Assert.Equal(route.CompilationContract.OfferedSelectionGroupMemberSlotIds, declaration.SelectionGroupMemberSlotIds);

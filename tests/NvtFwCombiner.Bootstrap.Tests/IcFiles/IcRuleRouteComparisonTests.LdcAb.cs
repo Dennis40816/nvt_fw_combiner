@@ -15,25 +15,25 @@ public sealed partial class IcRuleRouteComparisonTests
     // Synthetic sample: built here, never a Golden. Each 4 KiB LDC page carries its own fill byte.
     private const string LdcAbSyntheticSample = "synthetic-ldc-ab-1024k";
 
-    // Owner map 2026-12-10, columns F and K (W/i BK & W/i LDC), half-open flash ranges.
-    private static readonly ByteRange[] LdcAbWindows1Ic =
-        [new(0x41000, 0x1000), new(0x43000, 0x1B000), new(0xC0000, 0x18000), new(0xDF000, 0x2000)];
-
-    private static readonly ByteRange[] LdcAbWindows2Ic =
-        [new(0x41000, 0x1D000), new(0xC0000, 0x18000), new(0xDF000, 0x2000)];
-
     /// <summary>Runs a duration-balanced comparison group in its own xUnit collection.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Synthetic LDC: the TP IC count selects the AB windows; every other byte keeps the no-LDC output.</summary>
+        /// <summary>
+        /// Synthetic LDC: the TP IC count selects the AB windows, and the complete output equals the image built
+        /// from the inputs alone. An 8M (<c>0x100000</c>) LDC pastes the same windows and keeps the output length:
+        /// ADR 0090 requires an AB LDC to cover <c>0xE1000</c>, accepts longer containers for Standard Merge, and
+        /// records the owner decision "AB is Standard plus the LDC applied once more".
+        /// </summary>
         [Theory]
-        [InlineData(1, true)]
-        [InlineData(2, true)]
-        [InlineData(1, false)]
-        [InlineData(2, false)]
-        public void SyntheticLdcAbPastesOnlyTheMapWindows(int count, bool includeDp)
+        [InlineData(1, true, 0xE1000)]
+        [InlineData(2, true, 0xE1000)]
+        [InlineData(1, false, 0xE1000)]
+        [InlineData(2, false, 0xE1000)]
+        [InlineData(1, true, 0x100000)]
+        [InlineData(2, false, 0x100000)]
+        public void SyntheticLdcAbPastesOnlyTheMapWindows(int count, bool includeDp, int ldcLength)
         {
-            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcAbCase(count, 0xE1000);
+            (IcRuleSelection rule, IcRuleCompileRequest request) = Comparison.LdcAbCase(count, ldcLength);
             Dictionary<string, byte[]> inputs = LdcAbSyntheticInputs(request, count);
             Dictionary<string, byte[]> absentInputs = new(inputs, StringComparer.Ordinal);
             _ = absentInputs.Remove("ldc-input");
@@ -49,24 +49,15 @@ public sealed partial class IcRuleRouteComparisonTests
             Comparison.CapturedOutput.WriteLine($"AB LDC template | count={count} | dp={includeDp} | fingerprint={CompiledComposition.FingerprintRulePlan(template.Plan)}");
             byte[] before = ExecuteLdcAb(Comparison.CompilePublishedLdcAb(absentInputs), absentInputs);
             byte[] after = ExecuteLdcAb(Comparison.CompilePublishedLdcAb(inputs), inputs);
-            Assert.Equal(0x100000, after.Length);
-            GoldenAssert.AssertEqualsGolden(before.AsSpan(0xD8000, 0x7000).ToArray(), after.AsSpan(0xD8000, 0x7000).ToArray());
+            byte[]? dp = inputs.GetValueOrDefault("dp-ab-input");
+            GoldenAssert.AssertEqualsGolden(
+                SyntheticAbLdcImage.Assemble(dp, inputs["tp-a-input"], inputs["tp-b-input"], null, count), before);
+            GoldenAssert.AssertEqualsGolden(
+                SyntheticAbLdcImage.Assemble(dp, inputs["tp-a-input"], inputs["tp-b-input"], inputs["ldc-input"], count),
+                after);
 
-            ByteRange[] windows = count == 1 ? LdcAbWindows1Ic : LdcAbWindows2Ic;
-            byte[] expected = [.. before];
-            foreach (ByteRange window in windows)
-            {
-                inputs["ldc-input"].AsSpan(checked((int)window.Start), checked((int)window.Length)).CopyTo(expected.AsSpan(checked((int)window.Start)));
-            }
-            GoldenAssert.AssertEqualsGolden(expected, after);
-            GoldenAssert.AssertEqualsGolden(before.AsSpan(0xA000, 0x2D000).ToArray(), after.AsSpan(0xA000, 0x2D000).ToArray());
-            GoldenAssert.AssertEqualsGolden(before.AsSpan(0x8A000, 0x2D000).ToArray(), after.AsSpan(0x8A000, 0x2D000).ToArray());
-            if (count == 1)
-            {
-                GoldenAssert.AssertEqualsGolden(before.AsSpan(0x42000, 0x1000).ToArray(), after.AsSpan(0x42000, 0x1000).ToArray());
-            }
             IReadOnlyList<ByteRange> changed = ByteDiff.FindChangedRanges(before, after);
-            Assert.Equal(windows, changed);
+            Assert.Equal(SyntheticAbLdcImage.LdcWindows(count), changed);
             Comparison.CapturedOutput.WriteLine($"{LdcAbSyntheticSample} | ic-count={count} | changed={string.Join(", ", changed.Select(static range => $"[0x{range.Start:X}, 0x{range.EndExclusive:X})"))}");
         }
 
@@ -107,10 +98,7 @@ public sealed partial class IcRuleRouteComparisonTests
             byte[] bytes = new byte[checked((int)input.Length)];
             if (input.SlotId == "ldc-input")
             {
-                for (int page = 0; page < bytes.Length; page += 0x1000)
-                {
-                    bytes.AsSpan(page, Math.Min(0x1000, bytes.Length - page)).Fill(checked((byte)(0x80 | ((page >> 12) & 0x7F))));
-                }
+                bytes = SyntheticAbLdcImage.CreateLdc(bytes.Length);
             }
             else
             {
@@ -134,17 +122,10 @@ public sealed partial class IcRuleRouteComparisonTests
     private IcCompiledRulePlan CompareIndependentAbLdcTemplate(IcRuleSelection rule, IcRuleCompileRequest request)
     {
         int count = checked((int)IcRuleSelector.ParseInteger(rule.Facts["tp-ic-count"]));
-        bool includeDp = rule.Facts.ContainsKey("dp-ab-input");
         IcCompiledRulePlan compiled = CompileLdcCase(rule, request);
         Dictionary<string, byte[]> inputs = LdcAbSyntheticInputs(request, count);
-        Dictionary<string, byte[]> baselineInputs = new(inputs, StringComparer.Ordinal);
-        _ = baselineInputs.Remove("ldc-input");
-        (IcRuleSelection baseline, IcRuleCompileRequest baselineRequest) = LdcCase(LdcAbLayout, false, includeDp);
-        byte[] expected = ExecuteLdcAb(CompileLdcCase(baseline, baselineRequest).Plan, baselineInputs);
-        foreach (ByteRange range in count == 1 ? LdcAbWindows1Ic : LdcAbWindows2Ic)
-        {
-            inputs["ldc-input"].AsSpan(checked((int)range.Start), checked((int)range.Length)).CopyTo(expected.AsSpan(checked((int)range.Start)));
-        }
+        byte[] expected = SyntheticAbLdcImage.Assemble(inputs.GetValueOrDefault("dp-ab-input"),
+            inputs["tp-a-input"], inputs["tp-b-input"], inputs["ldc-input"], count);
         GoldenAssert.AssertEqualsGolden(expected, ExecuteLdcAb(compiled.Plan, inputs));
         return compiled;
     }

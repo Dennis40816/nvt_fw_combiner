@@ -49,7 +49,7 @@ public sealed partial class ShellNavigationSystemTests
         Dictionary<string, string> inputs = shell.Replace.ReplaceSlots
             .Where(static slot => slot.HasFile && slot.SlotId != CompositionSlotIds.ReplaceBase)
             .ToDictionary(static slot => slot.SlotId, static slot => Assert.IsType<string>(slot.FilePath));
-        Task<bool> preparing = shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(shell);
         Task changing = Task.CompletedTask;
         try
         {
@@ -124,7 +124,6 @@ public sealed partial class ShellNavigationSystemTests
         ActiveSessionSnapshot current = Assert.IsType<ActiveSessionSnapshot>(
             shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace).AcceptedSession);
         Assert.NotSame(previous, current);
-        Assert.False(await shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: previous));
         string recoveredOutput = workspace.PathFor("recovered.bin");
         Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
         await shell.ConfirmLooseBuildAsync(recoveredOutput);

@@ -66,7 +66,6 @@ internal sealed partial class MergePresentationViewModel
             MergeSlots.Clear();
             AbMergeTopologyChoices.Clear();
             _abMergeTopologyChoicesIcId = null;
-            _abMergeAddressSpaceBySlotId.Clear();
             _abMergeBindingsByAddressSpace.Clear();
             RefreshGeneralMergeAuthoringState();
             return;
@@ -96,7 +95,6 @@ internal sealed partial class MergePresentationViewModel
     private void RefreshAbMergeInputSlots()
     {
         List<FirmwareSlotViewModel> slots = [];
-        _abMergeAddressSpaceBySlotId.Clear();
         _abMergeBindingsByAddressSpace.Clear();
         CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot();
         foreach (CompiledAuthoringInputBinding input in projection.InputBindings)
@@ -114,7 +112,6 @@ internal sealed partial class MergePresentationViewModel
             }
 
             ApplyAbSlotText(slot, input);
-            _abMergeAddressSpaceBySlotId[input.SlotId] = input.AddressSpaceId;
             slots.Add(slot);
         }
 

@@ -76,14 +76,10 @@ public sealed partial class IcRuleRouteComparisonTests
 
     internal static void CopyExpectedLdcPrimary(byte[] expected, byte[] ldc, byte count)
     {
-        if (count == 1)
+        foreach (ByteRange window in SyntheticAbLdcImage.LdcPrimaryWindows(count))
         {
-            ldc.AsSpan(0x41000, 0x1000).CopyTo(expected.AsSpan(0x41000));
-            ldc.AsSpan(0x43000, 0x1B000).CopyTo(expected.AsSpan(0x43000));
-        }
-        else
-        {
-            ldc.AsSpan(0x41000, 0x1D000).CopyTo(expected.AsSpan(0x41000));
+            ldc.AsSpan(checked((int)window.Start), checked((int)window.Length))
+                .CopyTo(expected.AsSpan(checked((int)window.Start)));
         }
     }
 }
