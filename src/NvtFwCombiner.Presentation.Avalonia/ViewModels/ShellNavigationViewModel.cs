@@ -29,7 +29,7 @@ internal sealed partial class ShellNavigationViewModel : ObservableObject
     public ShellTextResources Text => _bindings.Text();
 
     public bool IsExitConfirmationOpen => _pendingExit is not null;
-    private bool IsHexDiscardConfirmation => _pendingHexDiscard is not null;
+    internal bool IsHexDiscardConfirmation => _pendingHexDiscard is not null;
     public bool IsRetainedPageNavigation => !IsExitConfirmationOpen && !IsHexDiscardConfirmation &&
         _bindings.SelectedPage() == ShellPage.HexEditor;
     public string ConfirmationTitle => IsExitConfirmationOpen ? Text.ExitTitle :
