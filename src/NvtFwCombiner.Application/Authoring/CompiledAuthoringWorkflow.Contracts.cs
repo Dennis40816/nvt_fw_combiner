@@ -24,37 +24,37 @@ public interface ICompiledAuthoringWorkflowResolver
     /// <summary>Returns the reviewed route and complete authoring membership before exact compilation.</summary>
     CompiledAuthoringWorkflowDiscovery Discover(string icId);
 
-    /// <summary>Compiles one exact selected-input state without fallback.</summary>
+    /// <summary>Compiles one exact selected-input state from what is known of its prerequisite, without fallback.</summary>
     CompiledAuthoringWorkflowResolution ResolveExact(
         string icId,
         AuthoringRevision authoringRevision,
-        long? prerequisiteLength,
+        CompilationPrerequisite prerequisite,
         IReadOnlyCollection<string> selectedSlotIds);
-
-    /// <summary>Compiles a definition-level discovery from captured immutable prerequisite bytes.</summary>
-    CompiledAuthoringWorkflowResolution ResolveExact(
-        string icId,
-        AuthoringRevision authoringRevision,
-        ReadOnlyMemory<byte> capturedPrerequisite,
-        IReadOnlyCollection<string> selectedSlotIds)
-    {
-        return new CompiledAuthoringWorkflowResolution(null, [new CompositionIssue(
-            "authoring.compilation.captured-prerequisite-unsupported",
-            "This authoring resolver does not support captured prerequisite bytes.")]);
-    }
-
-    /// <summary>Compiles the complete captured batch through the workflow's existing exact resolver.</summary>
-    CompiledAuthoringWorkflowResolution ResolveExact(
-        string icId,
-        AuthoringRevision authoringRevision,
-        ReadOnlyMemory<byte> capturedPrerequisite,
-        IReadOnlyCollection<string> selectedSlotIds,
-        IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
-    {
-        return ResolveExact(icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
-    }
-
 }
+
+/// <summary>What a compilation needs to know first; a resolve call adds what is known of the deciding input.</summary>
+public abstract record CompilationPrerequisite
+{
+    private protected CompilationPrerequisite(string? slotId)
+    {
+        SlotId = slotId;
+    }
+
+    /// <summary>The deciding input, when one is declared.</summary>
+    public string? SlotId { get; }
+}
+
+/// <summary>Nothing decides the compilation.</summary>
+public sealed record NoPrerequisite() : CompilationPrerequisite((string?)null);
+
+/// <summary>The deciding input's length selects the compilation.</summary>
+public sealed record LengthPrerequisite(string SlotId, long? Length = null) : CompilationPrerequisite(SlotId);
+
+/// <summary>The deciding input's content selects the compilation.</summary>
+public sealed record ContentPrerequisite(
+    string? SlotId,
+    ReadOnlyMemory<byte>? Content = null,
+    IReadOnlyCollection<CompiledAuthoringSelectedInput>? Inputs = null) : CompilationPrerequisite(SlotId);
 
 /// <summary>Reviewed pre-compilation facts exposed by a compiler adapter.</summary>
 public sealed record CompiledAuthoringWorkflowDiscovery(
@@ -64,7 +64,16 @@ public sealed record CompiledAuthoringWorkflowDiscovery(
     ReviewedDiscoveryTransition? DiscoveryTransition = null,
     IReadOnlyList<CompiledAuthoringInputBinding>? AvailableInputBindings = null,
     ResolvedCapabilityRoute? DiscoveryRoute = null,
-    InputSelectionPrerequisiteReason CompilationPrerequisiteReason = InputSelectionPrerequisiteReason.Unspecified);
+    InputSelectionPrerequisiteReason CompilationPrerequisiteReason = InputSelectionPrerequisiteReason.Unspecified)
+{
+    /// <summary>A definition-level route is decided by content; a compiled one by a length or by nothing.</summary>
+    internal CompilationPrerequisite Prerequisite => (DiscoveryRoute, CompilationPrerequisiteSlotId) switch
+    {
+        (not null, var slotId) => new ContentPrerequisite(slotId),
+        (null, { } slotId) => new LengthPrerequisite(slotId),
+        _ => new NoPrerequisite(),
+    };
+}
 
 /// <summary>One exact compiler result with its original issues retained.</summary>
 public sealed record CompiledAuthoringWorkflowResolution(

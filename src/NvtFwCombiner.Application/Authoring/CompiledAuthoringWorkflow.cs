@@ -48,8 +48,8 @@ public sealed partial class CompiledAuthoringWorkflowService
         CompiledAuthoringWorkflowDiscovery discovery = _resolver.Discover(icId);
         string[] slotIds = [.. selected.Select(static input => input.SlotId)];
         CompiledAuthoringSelectionSnapshot selection =
-            discovery.DiscoveryRoute is not null &&
-            selected.SingleOrDefault(input => input.SlotId == discovery.CompilationPrerequisiteSlotId)?.Bytes is { } prerequisite
+            discovery.Prerequisite is ContentPrerequisite byContent &&
+            selected.SingleOrDefault(input => input.SlotId == byContent.SlotId)?.Bytes is { } prerequisite
                 ? ProjectCapturedSelection(discovery, icId, session.CurrentAuthoringRevision, slotIds, prerequisite, selected)
                 : ProjectSelection(discovery, icId, session.CurrentAuthoringRevision, slotIds,
                     selected.Where(static input => input.Bytes is not null).ToDictionary(
@@ -145,33 +145,28 @@ public sealed partial class CompiledAuthoringWorkflowService
         ValidateDiscovery(discovery);
         CompiledAuthoringSelectedInput[] selected = NormalizeSelectedInputs(captured, ProjectInputBindings(discovery));
         string[] selectedSlotIds = [.. selected.Select(static input => input.SlotId)];
-        CompiledAuthoringSelectedInput? prerequisiteInput =
-            discovery.CompilationPrerequisiteSlotId is { } prerequisiteSlotId
-                ? selected.SingleOrDefault(input => StringComparer.Ordinal.Equals(
-                    input.SlotId,
-                    prerequisiteSlotId))
-                : null;
-        long? prerequisiteLength = prerequisiteInput?.Bytes?.Length;
+        CompilationPrerequisite prerequisite = discovery.Prerequisite;
+        ReadOnlyMemory<byte>? deciding = selected.SingleOrDefault(input => StringComparer.Ordinal.Equals(
+            input.SlotId,
+            prerequisite.SlotId))?.Bytes;
         CompiledAuthoringWorkflowResolution exact =
-            discovery.CompilationPrerequisiteSlotId is not null && prerequisiteLength is null
+            prerequisite.SlotId is not null && deciding is null
                 ? new CompiledAuthoringWorkflowResolution(
                     null,
                     [new CompositionIssue(
                         InputArtifactInspectionIssueCodes.CompilationPrerequisiteUnavailable,
                         "The exact authoring compilation prerequisite is unreadable.",
-                        discovery.CompilationPrerequisiteSlotId)])
-                : discovery.DiscoveryRoute is not null
-                    ? _resolver.ResolveExact(
-                        icId,
-                        authoringRevision,
-                        prerequisiteInput!.Bytes!.Value,
-                        selectedSlotIds,
-                        selected)
-                    : _resolver.ResolveExact(
-                        icId,
-                        authoringRevision,
-                        prerequisiteLength,
-                        selectedSlotIds);
+                        prerequisite.SlotId)])
+                : _resolver.ResolveExact(
+                    icId,
+                    authoringRevision,
+                    prerequisite switch
+                    {
+                        LengthPrerequisite byLength => byLength with { Length = deciding!.Value.Length },
+                        ContentPrerequisite byContent => byContent with { Content = deciding!.Value, Inputs = selected },
+                        _ => prerequisite,
+                    },
+                    selectedSlotIds);
         if (!exact.Succeeded || !ContainsEverySelectedSlot(exact.Capability, selectedSlotIds) ||
             !MatchesDiscovery(discovery, exact.Capability))
         {
@@ -185,7 +180,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                         InputSelectionReadinessIssueCodes.SelectionNotApplicable,
                         "The exact compilation does not contain every selected input.")];
             CompositionIssue primary = issues[0];
-            return discovery.DiscoveryRoute is not null
+            return prerequisite is ContentPrerequisite
                 ? new CompiledAuthoringInspectionBatch(
                     DiscoveryCatalog(discovery),
                     new Dictionary<string, AuthoringInputSlotStatus>(StringComparer.Ordinal),
@@ -359,7 +354,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         ResolvedCapability capability,
         AuthoringRevision authoringRevision,
         IReadOnlyCollection<string> selectedSlotIds,
-        long? prerequisiteLength)
+        CompilationPrerequisite prerequisite)
     {
         CompiledInputContract contract = capability.CompiledComposition.V2Details.InputContract;
         var groupMembers = contract.SelectionGroups
@@ -399,7 +394,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                         !_resolver.ResolveExact(
                             capability.Identity.IcId,
                             authoringRevision,
-                            prerequisiteLength,
+                            prerequisite,
                             [.. selectedSlotIds, slotId]).Succeeded))
                 {
                     return member;
@@ -422,7 +417,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 bool alternate = !selected && _resolver.ResolveExact(
                     capability.Identity.IcId,
                     authoringRevision,
-                    prerequisiteLength,
+                    prerequisite,
                     [.. selectedSlotIds, slotId]).Succeeded;
                 return new InputSelectionMemberReadiness(
                     slotId,
@@ -540,7 +535,7 @@ public sealed partial class CompiledAuthoringWorkflowService
         CompiledAuthoringWorkflowDiscovery discovery,
         AuthoringRevision authoringRevision,
         IReadOnlyCollection<string> selectedSlotIds,
-        long? prerequisiteLength,
+        CompilationPrerequisite prerequisite,
         IReadOnlyList<CompositionIssue> issues,
         InputSelectionReadinessSnapshot? exactSelectionReadiness)
     {
@@ -591,7 +586,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 bool alternate = !selected && _resolver.ResolveExact(
                     discovery.DiscoveryCapability.Identity.IcId,
                     authoringRevision,
-                    prerequisiteLength,
+                    prerequisite,
                     [.. selectedSlotIds, slotId]).Succeeded;
                 return new InputSelectionMemberReadiness(
                     slotId,
