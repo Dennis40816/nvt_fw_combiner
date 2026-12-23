@@ -1,0 +1,460 @@
+"""The metadata family documents the current IC loader reads, written from a family's facts.
+
+scripts/ic_targets.py calls document_text with its Family. This module imports nothing from it
+and reads public members only. Delete this module, and the compat "metadata-documents" block,
+when the loader no longer needs the documents.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, NamedTuple
+
+# a layout record states access; a document states what may be written
+WRITE_BY_ACCESS = {"explicit": "explicit-range", "whole": "whole-region", "hidden": "forbidden"}
+
+
+class MetadataDocument(NamedTuple):
+    """compat metadata-documents, by source folder."""
+
+    folder: str
+    facts: dict[str, Any]
+
+    @property
+    def function(self) -> str:
+        """The function the folder name ends in; any other folder is a Standard Merge one."""
+        if self.folder.endswith("-ab-merge"):
+            return "ab-merge"
+        if self.folder.endswith("-ctrlram-replace-candidate"):
+            return "ctrlram-replace"
+        return "standard-merge"
+
+    @property
+    def path(self) -> str:
+        return f"{self.folder}/families/{self.facts['file']}.json"
+
+    @property
+    def version(self) -> str:
+        return self.facts["version"]
+
+    @property
+    def metadata(self) -> bool:
+        return "metadata" in self.facts.get("gives", [])
+
+    @property
+    def disclosure(self) -> bool:
+        return "disclosure" in self.facts.get("gives", [])
+
+
+def document_text(document: MetadataDocument, family: Any) -> str:
+    """One metadata family document, byte for byte as the current loader has read it."""
+    content = _document(document, family)
+    if document.function == "ctrlram-replace":
+        return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
+    return json.dumps(content, separators=(",", ":"), ensure_ascii=False)
+
+
+def _document(document: MetadataDocument, family: Any) -> dict[str, Any]:
+    target, function, facts = family.target, document.function, document.facts
+    ics, ab, ctrlram = sorted(target.ics), function == "ab-merge", function == "ctrlram-replace"
+    base = document.folder.split("-")[0].upper()  # the IC a CtrlRAM Replace folder names
+    names = list(facts["region-sets"])
+    perfect = facts.get("perfect-map")
+    cases = []  # (map id, members, region set, topology, evidence)
+    if ctrlram:
+        ics = [ic for ic in ics if (target.chips[ic].alias_of or ic) == base]
+        proof = _union(*(family.evidence(function, ic) for ic in ics))
+        for (shape, counts), name in zip(target.counts.items(), names, strict=True):
+            topology = {"kind": shape}
+            if shape == "cascade":
+                topology |= {"minimumChipCount": counts[0], "maximumChipCount": counts[-1]}
+            cases.append((family.map_variant(function, base, shape), ics, name, topology, proof))
+    elif perfect:  # one map for every IC
+        map_id = family.compat["full-image-view"]["map"]
+        cases.append((map_id, ics, names[0], {"kind": "none"}, perfect["evidence"]))
+    else:
+        for ic in ics:
+            aliased = target.chips[ic].alias_of
+            name = f"{ic.lower()}-{function}-flash" if aliased else names[0]
+            proof = family.evidence(function, ic)
+            cases.append((family.map_variant(function, ic), [ic], name, {"kind": "none"}, proof))
+
+    if ab:
+        views = [_ab_region_set(target)]
+    else:
+        calls = [(base, shape, n[0]) for shape, n in target.counts.items()] if ctrlram else [()]
+        views = [{"regions": _document_regions(family, *call)} for call in calls]
+    region_sets = [
+        {"regionSetId": name, "addressSpaceId": "flash", **view}
+        | {"evidenceRefs": facts["region-sets"][name]}
+        for name, view in zip(names, views, strict=True)
+    ]
+    metadata_sets = [_metadata_set(document, base, row, family) for row in facts["metadata-sets"]]
+    capacity = target.image if ab else target.bank
+    maps = []
+    for map_id, members, name, topology, proof in cases:
+        skipped = target.chips[members[0]].skips if function == "standard-merge" else []
+        applicability = {
+            "memberIds": members,
+            "modeIds": perfect["modes"] if perfect else [function],
+            "topologyRequirement": topology,
+            "capacityBytes": capacity,
+        }
+        maps.append(
+            {
+                "mapId": map_id,
+                "addressSpaceId": "flash",
+                "applicability": applicability,
+                "coveragePolicy": "complete-with-explicit-gaps",
+                "regionSetIds": [name],
+                "metadataSetIds": [
+                    row[0] for row in facts["metadata-sets"] if row[1] not in skipped
+                ],
+                "evidenceRefs": proof,
+            }
+        )
+    aliases = []
+    if "alias" in facts:
+        alias_id, reason = facts["alias"]
+        ic = next(ic for ic in ics if target.chips[ic].alias_of)
+        source = target.chips[ic].alias_of
+        aliases.append(
+            {
+                "aliasId": alias_id,
+                "factKind": "region-set",
+                "targetMemberId": ic,
+                "targetMapId": family.map_variant(function, ic),
+                "targetRegionSetId": f"{ic.lower()}-{function}-flash",
+                "sourceMemberId": source,
+                "sourceMapId": family.map_variant(function, source),
+                "sourceRegionSetId": names[0],
+                "applicability": {
+                    "modeIds": [function],
+                    "topologyRequirement": {"kind": "none"},
+                    "capacityBytes": capacity,
+                },
+                "reason": reason,
+                "evidenceRefs": family.evidence(function, ic),
+            }
+        )
+    relationships, full_image = {}, {}
+    if perfect:
+        relation_id, reason, proof = perfect["relationship"]
+        relationship = {
+            "relationshipId": relation_id,
+            "relationshipKind": "perfect-like-family",
+            "memberIds": ics,
+            "reason": reason,
+            "evidenceRefs": proof,
+        }
+        relationships = {"familyRelationships": [relationship]}
+        full_image = {"fullImageMetadataViews": _document_views(family)}
+    stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
+    return {
+        "schemaVersion": "1.2" if ab else "1.1",  # region templates need 1.2
+        "familyId": facts["file"],
+        "familyVersion": document.version,
+        "members": [{"memberId": ic, "displayName": ic} for ic in ics],
+        "capabilities": [],
+        "regionSets": region_sets,
+        "metadataSets": metadata_sets,
+        "imageMaps": maps,
+        "factAliases": aliases,
+        **relationships,
+        "evidenceRefs": facts.get("evidence-order") or _union(*stated),
+        **full_image,
+    }
+
+
+def _document_regions(family: Any, *layout: Any) -> list[dict[str, Any]]:
+    """The map regions of a layout, under the ids saved before the renames."""
+    saved = {new: old for old, new in family.compat["renamed-ids"].items()}
+    return [
+        _document_region(
+            saved.get(item["id"], item["id"]),
+            saved.get(item.get("parent"), item.get("parent")),
+            item["owner"],
+            item["kind"],
+            int(item["start"], 16),
+            int(item["end"], 16),
+            item.get("write-constraint", WRITE_BY_ACCESS[item["access"]]),
+        )
+        for item in family.document_records(*layout)
+        if item["origin"] == "map"
+    ]
+
+
+def _document_region(
+    region_id: str, parent: str | None, owner: str, kind: str, start: int, end: int, write: str
+) -> dict[str, Any]:
+    return {
+        "regionId": region_id,
+        **({"parentRegionId": parent} if parent else {}),
+        "owner": owner,
+        "kind": kind,
+        "range": {"start": start, "length": end - start},
+        "writeConstraint": write,
+        "alignment": 1,
+    }
+
+
+def _ab_region_set(target: Any) -> dict[str, Any]:
+    """One bank as a template, placed twice."""
+    bank, rows = target.bank, target.dp_ab
+
+    def template_id(name: str) -> str:
+        return name.removeprefix("X-").replace("-X-", "-").replace("X", "")
+
+    template = [_document_region("bank", None, "system", "image", 0, bank, "explicit-range")]
+    for row in rows:
+        write = "whole-region" if row.owner == "tp" else "forbidden"
+        write = "explicit-range" if row.kind == "command" else write
+        template.append(
+            _document_region(
+                template_id(row.name), "bank", row.owner, row.kind, row.start, row.end, write
+            )
+        )
+    instances = [
+        {
+            "instanceId": f"{letter}-bank",
+            "templateId": "ab-bank",
+            "baseOffset": base,
+            "parentRegionId": "ab-image",
+            "resolvedRegionIds": [
+                {"templateRegionId": "bank", "resolvedRegionId": f"{letter}-bank"},
+                *(
+                    {
+                        "templateRegionId": template_id(row.name),
+                        "resolvedRegionId": row.name.replace("X", letter),
+                    }
+                    for row in rows
+                ),
+            ],
+        }
+        for letter, base in (("a", 0), ("b", bank))
+    ]
+    whole = (0, target.image)
+    return {
+        "regions": [
+            _document_region("ab-image", None, "system", "image", *whole, "explicit-range")
+        ],
+        "regionTemplates": [{"templateId": "ab-bank", "capacityBytes": bank, "regions": template}],
+        "regionInstances": instances,
+    }
+
+
+def _metadata_set(
+    document: MetadataDocument, base: str, row: list[Any], family: Any
+) -> dict[str, Any]:
+    """One field as a document states it: once, or once per bank for AB Merge."""
+    set_id, name, proof, *stated = row
+    ab = document.function == "ab-merge"
+    copy = name.endswith("-header-copy")  # the TP header copy holds the field at its offset
+    structure = name.removesuffix("-header-copy")
+    if structure == "fwconfig":
+        field = family.target.envelope(base)
+        structure_id = field.layout
+    else:
+        field = family.target.fields[structure]
+        structure_id = family.field_id(structure) + ("-header-copy" if copy else "")
+    if ab:
+        template = family.structures[structure]["ab"]
+        cases = [
+            (
+                template.replace("{tpa|tpb}", f"tp{bank}").replace("{tp-a|tp-b}", f"tp-{bank}"),
+                f"tp-{bank}-input",
+            )
+            for bank in "ab"
+        ]
+    elif document.function == "ctrlram-replace":
+        cases = [(structure_id, "reference-base")]
+    else:  # the file Standard Merge reads it from
+        read = [
+            f"{item.files[0]}-input"
+            for item in family.reads
+            if (item.function, item.structure) == ("standard-merge", structure)
+        ]
+        cases = [(structure_id, (stated or read)[0])]
+    structures = []
+    for identifier, binding in cases:
+        locator = _locator(family.target, field, ab, copy, binding == "reference-base")
+        record = {"structureId": identifier, "artifactBindingId": binding}
+        if name in document.facts.get("declares", []):
+            record["length"] = field.length or family.target.dp_version.length
+            record |= {"locator": locator} | _declared_fields(structure, field, family)
+        else:
+            reference = {"definitionReference": _reference(structure, family)}
+            # the AB header pair lists its locator first; the others list the definition first
+            if ab and structure == "tp-flash-header":
+                record |= {"locator": locator} | reference
+            else:
+                record |= reference | {"locator": locator}
+        structures.append(record)
+    return {"metadataSetId": set_id, "structures": structures, "evidenceRefs": proof}
+
+
+def _locator(target: Any, field: Any, ab: bool, copy: bool, reference: bool) -> dict[str, Any]:
+    bank, tp_start = target.bank, target.tp_start
+    if ab:  # a TP file of AB Merge is laid out like bank A
+        return {
+            "kind": "absolute-range",
+            "range": _flash(tp_start + field.tp_offset, field.length),
+            "allowedResultRegionId": "tpa-code",
+        }
+    if field.marker[0]:  # a reference is a whole image; a TP file is searched in its TP area
+        data, offset = field.marker
+        return {
+            "kind": "marker-relative",
+            "searchRange": _flash(0, bank) if reference else _flash(tp_start, bank - tp_start),
+            "markerHex": data,
+            "selection": {"kind": "unique"},
+            "resultOffset": offset,
+            "allowedResultRegionId": "flash-image" if reference else "tp-code",
+        }
+    region, offset = ("header-copy" if copy else "tp-code"), field.tp_offset
+    if field.region:  # the DP version inside its command row
+        region = field.region
+        offset = target.dp_version.address - target.dp[region].start
+    return {
+        "kind": "region-relative",
+        "regionId": region,
+        "offset": offset,
+        "allowedResultRegionId": region,
+    }
+
+
+def _declared_fields(structure: str, field: Any, family: Any) -> dict[str, Any]:
+    """A structure written in full: fields, asserts and header facts from its definition."""
+    layout = family.compat["envelope-definition"] if structure == "fwconfig" else field.layout
+    definition = family.definitions[layout]
+    if "format" in definition:  # named bytes and bits, in the field order of the reads
+        parts = family.definitions[definition["format"]]["fields"]
+        names = ("jira-low", "jira-high", "dp-major", "dp-minor")
+        values = parts["jira"] + parts["major"] + parts["minor"]
+        places = dict(zip(names, values, strict=True))
+        fields = []
+        for name in family.structures[structure]["fields"]:
+            high, low = (int(bit) for bit in str(places[name]["bits"]).split(":"))
+            bits = None if (high, low) == (7, 0) else (low, high - low + 1)
+            offset = int(str(places[name]["byte"]), 0)
+            fields.append(_document_field(name, offset, 1, "u8le", bits))
+    else:
+        fields = []
+        for item in definition["fields"]:
+            start, end = (int(str(item["at"][key]), 0) for key in ("start", "end"))
+            fields.append(_document_field(item["id"], start, end - start, item["decoder"]))
+    record = {
+        "fields": fields,
+        "assertions": [
+            {"offset": int(str(item["at"]["start"]), 0), "expectedHex": item["equals"]}
+            for item in definition.get("asserts", [])
+        ],
+    }
+    if "semantics" in definition:
+        record |= {"relations": [], "structureKind": structure}
+        record["tpFlashHeader"] = _header_facts(definition)
+    return record
+
+
+def _document_field(
+    name: str, offset: int, width: int, decoder: str, bits: tuple[int, int] | None = None
+) -> dict[str, Any]:
+    record = {"fieldId": name, "offset": offset, "widthBytes": width}
+    number = {"encoding": "unsigned-integer", "byteOrder": "little"}
+    record |= {"encoding": "bytes"} if decoder == "bytes" else number
+    if bits:
+        record["bitSlice"] = {"leastSignificantBit": bits[0], "bitCount": bits[1]}
+    return record
+
+
+def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
+    """What the TP flash header definition says about its fields, in a document's words."""
+    spans = []
+    for span in definition["spans"]:
+        start, end = (int(str(span["at"][key]), 0) for key in ("start", "end"))
+        spans.append({"spanId": span["id"], "range": {"start": start, "length": end - start}})
+    indexes = {
+        entry["field"]: entry["index"]
+        for series in definition["series"]
+        for entry in series["entries"]
+    }
+    fields = []
+    for item in definition["semantics"]:
+        row = {"fieldId": item["id"], "spanId": item["span"]}
+        row |= {"subject": item["subject"], "role": item["role"]}
+        if "space" in item:
+            row["storedAddress"] = {"addressSpaceId": item["space"], "basis": item["basis"]}
+        if item["id"] in indexes:
+            row["logicalIndex"] = indexes[item["id"]]
+        fields.append(row)
+    series = [
+        {
+            "seriesId": entry["id"],
+            "members": [{"index": m["index"], "fieldId": m["field"]} for m in entry["entries"]],
+            "applicability": [
+                {"icCount": case["when"]["equals"], "activeIndices": case["indices"]}
+                for case in entry["cases"]
+            ],
+        }
+        for entry in definition["series"]
+    ]
+    groups = [
+        {
+            "groupId": group["id"],
+            "fieldIds": [item["field"] for item in group["members"] if "field" in item],
+            "seriesIds": [item["series-ref"] for item in group["members"] if "series-ref" in item],
+        }
+        for group in definition["groups"]
+    ]
+    return {"spans": spans, "fieldSemantics": fields, "fieldSeries": series, "fieldGroups": groups}
+
+
+def _reference(structure: str, family: Any) -> dict[str, str]:
+    """The document that declares a structure: one of this family, else another family's."""
+    home = next(
+        (item for item in family.metadata if structure in item.facts.get("declares", [])), None
+    )
+    if home:
+        family_id, version, key = home.facts["file"], home.version, home.path
+    else:
+        family_id, version = family.compat["other-family-documents"][structure]
+        key = family_id
+    return {
+        "familyId": family_id,
+        "familyVersion": version,
+        "familyContentHash": family.pins["source-content-hash"][key],
+        "structureId": family.field_id(structure),
+    }
+
+
+def _document_views(family: Any) -> list[dict[str, Any]]:
+    """The full-image views in a document's words."""
+    return [
+        {
+            "viewId": view["id"],
+            "mapId": view["map"],
+            "memberIds": view["members"],
+            "metadataBindings": [
+                {
+                    "bindingId": item["binding-id"],
+                    "structureId": item["structure-id"],
+                    "targetReferences": [
+                        {"targetKind": ref["target-kind"], "targetId": ref["target-id"]}
+                        for ref in item["target-references"]
+                    ],
+                    "evidenceRefs": item["evidence-refs"],
+                }
+                for item in view["metadata"]
+            ],
+            "evidenceRefs": view["evidence-refs"],
+        }
+        for view in family.read_views()
+    ]
+
+
+def _flash(start: int, length: int) -> dict[str, Any]:
+    return {"addressSpaceId": "flash", "start": start, "length": length}
+
+
+def _union(*lists: list[str]) -> list[str]:
+    return list(dict.fromkeys(item for items in lists for item in items))
