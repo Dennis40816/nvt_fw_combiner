@@ -60,7 +60,7 @@ public sealed partial class XamlControlStyleContractTests
                 Assert.True(origin.X >= 0 && origin.Y >= 0);
                 Assert.True(origin.X + surface.Bounds.Width <= 980);
                 Assert.True(origin.Y + surface.Bounds.Height <= 640);
-                Assert.InRange(rail.Bounds.Width, 317.5, 318.5);
+                Assert.InRange(rail.Bounds.Width, 295.5, 296.5);
                 Assert.True(content.Bounds.Width > 480);
                 Assert.Contains(
                     modal.GetVisualDescendants().OfType<TextBlock>(),

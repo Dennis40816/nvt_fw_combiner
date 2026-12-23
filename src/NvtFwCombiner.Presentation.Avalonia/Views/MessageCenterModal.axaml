@@ -25,29 +25,29 @@
       Classes="modalSurface"
       MaxWidth="1570"
       MaxHeight="910"
-      Margin="32,24"
+      Margin="24,16"
       Padding="0"
       HorizontalAlignment="Stretch"
       VerticalAlignment="Stretch">
-    <Grid RowDefinitions="90,*">
+    <Grid RowDefinitions="64,*">
       <Border Classes="messageCenterHeader">
-        <Grid Margin="32,0,24,0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
+        <Grid Margin="28,0,20,0" ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
           <StackPanel VerticalAlignment="Center" Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="modalTitle" FontSize="24" Text="{Binding Text.MessageCenterTitle}" ToolTip.Tip="{Binding Text.MessageCenterTooltip}" />
+            <TextBlock Classes="modalTitle" FontSize="24" FontWeight="Bold" Text="{Binding Text.MessageCenterTitle}" ToolTip.Tip="{Binding Text.MessageCenterTooltip}" />
           </StackPanel>
           <Button
               x:Name="CloseButton"
               Grid.Column="1"
-              Classes="semanticAction closeButton"
+              Classes="semanticAction closeButton compact"
               AutomationProperties.Name="{Binding Text.CloseLabel}"
               Command="{Binding CloseCommand}"
               ToolTip.Tip="{Binding Text.CloseLabel}">
-            <Path Width="16" Height="16" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
+            <Path Width="12" Height="12" Data="{StaticResource NfcCloseIconGeometry}" Stretch="Uniform" />
           </Button>
         </Grid>
       </Border>
 
-      <Grid x:Name="MessageCenterBody" Grid.Row="1" ColumnDefinitions="324,*">
+      <Grid x:Name="MessageCenterBody" Grid.Row="1" ColumnDefinitions="296,*">
         <Border x:Name="MessageCenterNavigationRail" Classes="messageCenterNavigationSurface">
           <StackPanel Spacing="{DynamicResource NfcSpace12}">
             <TextBlock Margin="12,0,0,8" Classes="sectionLabel" Text="{Binding Text.MessageCenterTitle}" ToolTip.Tip="{Binding Text.MessageCenterTooltip}" />
@@ -74,11 +74,11 @@
           </StackPanel>
         </Border>
 
-        <Grid x:Name="MessageCenterContent" Grid.Column="1" Margin="44,30,50,24">
+        <Grid x:Name="MessageCenterContent" Grid.Column="1" Margin="32,24">
           <Grid IsVisible="{Binding IsRunReportsSelected}" RowDefinitions="Auto,*" RowSpacing="20">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
               <StackPanel Spacing="{DynamicResource NfcSpace4}">
-                <TextBlock Classes="pageTitle" FontSize="28" FontWeight="SemiBold" Text="{Binding Text.RunReportsLabel}" />
+                <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.RunReportsLabel}" />
               </StackPanel>
               <Button x:Name="LoadRunReportButton" Grid.Column="1" Classes="semanticAction secondary reportLoad" Width="172" Height="52"
                   VerticalAlignment="Center" Click="LoadReportButton_OnClick"
@@ -115,7 +115,7 @@
               RowSpacing="{DynamicResource NfcSpace16}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
               <StackPanel Spacing="{DynamicResource NfcSpace4}">
-                <TextBlock Classes="pageTitle" Text="{Binding Text.SystemActivityTitle}" ToolTip.Tip="{Binding Text.SystemActivitySubtitle}" />
+                <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SystemActivityTitle}" ToolTip.Tip="{Binding Text.SystemActivitySubtitle}" />
               </StackPanel>
               <Border Grid.Column="1" IsVisible="{Binding IsDebugActivityExpanded}" Classes="activitySessionPill" VerticalAlignment="Center">
                 <TextBlock Classes="infoText" Text="{Binding SessionActivitySummary}" />

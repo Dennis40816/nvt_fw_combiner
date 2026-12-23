@@ -23,10 +23,10 @@ public sealed partial class MessageCenterModal : UserControl
     protected override Size MeasureOverride(Size availableSize)
     {
         bool compact = availableSize.Width < 1200;
-        MessageCenterSurface.Margin = compact ? new Thickness(14, 10, 14, 12) : new Thickness(32, 24);
-        MessageCenterBody.ColumnDefinitions[0].Width = new GridLength(compact ? 200 : 324);
+        MessageCenterSurface.Margin = compact ? new Thickness(14, 10, 14, 12) : new Thickness(24, 16);
+        MessageCenterBody.ColumnDefinitions[0].Width = new GridLength(compact ? 200 : 296);
         MessageCenterNavigationRail.Padding = compact ? new Thickness(8, 30, 8, 30) : new Thickness(18, 30, 36, 30);
-        MessageCenterContent.Margin = compact ? new Thickness(24, 24, 24, 20) : new Thickness(44, 30, 50, 24);
+        MessageCenterContent.Margin = compact ? new Thickness(24, 24, 24, 20) : new Thickness(32, 24);
         return base.MeasureOverride(availableSize);
     }
 

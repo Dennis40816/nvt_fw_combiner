@@ -77,14 +77,14 @@ public sealed partial class XamlControlStyleContractTests
                 .OfType<Grid>()
                 .Single(grid => grid.Name == "EventBufferFormatPageRoot");
             Border rail = Assert.Single(window.GetVisualDescendants().OfType<Border>(), control => control.Name == "SettingsNavigationRail");
-            Assert.InRange(rail.Bounds.Width, 317.5, 318.5);
+            Assert.InRange(rail.Bounds.Width, 295.5, 296.5);
             Rect editorBounds = EventBufferBounds(editor, window);
             Assert.InRange(editorBounds.Right, width - 80, width);
             TextBlock pageTitle = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("pageTitle"));
             TextBlock pageSubtitle = Assert.Single(editor.GetVisualDescendants().OfType<TextBlock>(),
                 control => control.Classes.Contains("pageSubtitle"));
-            Assert.Equal(24, pageTitle.FontSize);
+            Assert.Equal(16, pageTitle.FontSize);
             Assert.Equal(13, pageSubtitle.FontSize);
             AssertEventBufferFits(EventBufferBounds(pageTitle, window), editorBounds);
             AssertEventBufferFits(EventBufferBounds(pageSubtitle, window), editorBounds);

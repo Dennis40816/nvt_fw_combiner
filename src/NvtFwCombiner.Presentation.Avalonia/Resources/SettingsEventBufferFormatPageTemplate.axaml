@@ -6,7 +6,7 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels">
 
   <DataTemplate x:Key="SettingsEventBufferFormatPageTemplate" DataType="vm:MainWindowViewModel">
-    <Grid x:Name="EventBufferFormatPageRoot" Margin="36,20,36,32" RowDefinitions="Auto,*,Auto" RowSpacing="28">
+    <Grid x:Name="EventBufferFormatPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="28">
       <Grid.Styles>
         <Style Selector="TextBox">
           <Setter Property="Height" Value="44" />
@@ -39,7 +39,7 @@
           <TextBlock Classes="supportingText" Text="{Binding Text.EventBufferFormatTitle}" />
         </StackPanel>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace12}">
-          <TextBlock Classes="pageTitle" Text="{Binding Text.EventBufferFormatTitle}" TextWrapping="Wrap" />
+          <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.EventBufferFormatTitle}" TextWrapping="Wrap" />
           <Button Grid.Column="1" Classes="semanticAction secondary"
               AutomationProperties.Name="{Binding Text.EventBufferFormatReloadLabel}"
               AutomationProperties.HelpText="{Binding Text.EventBufferFormatReloadHint}"

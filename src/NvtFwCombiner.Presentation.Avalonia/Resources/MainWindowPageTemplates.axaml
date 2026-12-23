@@ -351,7 +351,7 @@
   </Grid>
 </DataTemplate>
 <DataTemplate x:Key="SettingsModalContentTemplate" DataType="vm:MainWindowViewModel">
-  <Grid ColumnDefinitions="318,*">
+  <Grid ColumnDefinitions="296,*">
       <Border
           x:Name="SettingsNavigationRail"
           Classes="settingsNavigationSurface"
@@ -466,13 +466,13 @@
           Grid.Column="1"
           Classes="contentScrollSurface"
           IsVisible="{Binding !Settings.IsConfigSelected}"
-          Margin="43,18,42,24"
+          Margin="32,24"
           HorizontalScrollBarVisibility="Disabled"
           VerticalScrollBarVisibility="Auto">
       <Grid>
         <StackPanel IsVisible="{Binding Settings.IsOverviewSelected}" Spacing="{DynamicResource NfcSpace16}">
           <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="sectionTitle" Text="{Binding Text.SettingsOverviewTitle}" />
+            <TextBlock Classes="sectionTitle modalPageTitle" Text="{Binding Text.SettingsOverviewTitle}" />
             <TextBlock Classes="supportingText" Text="{Binding Text.SettingsOverviewSubtitle}" TextWrapping="Wrap" />
           </StackPanel>
           <Border Classes="panelSurface roomyPanel">
@@ -489,7 +489,7 @@
 
         <StackPanel IsVisible="{Binding Settings.IsPreferencesSelected}" Spacing="{DynamicResource NfcSpace16}">
           <StackPanel Spacing="{DynamicResource NfcSpace4}">
-            <TextBlock Classes="sectionTitle" Text="{Binding Text.SettingsPreferencesTitle}" />
+            <TextBlock Classes="sectionTitle modalPageTitle" Text="{Binding Text.SettingsPreferencesTitle}" />
             <TextBlock Classes="supportingText" Text="{Binding Text.SettingsPreferencesSubtitle}" TextWrapping="Wrap" />
           </StackPanel>
           <Border Classes="panelSurface roomyPanel">
@@ -594,7 +594,7 @@
         <StackPanel x:Name="SupportMatrixPage" IsVisible="{Binding Settings.IsSupportMatrixOpen}" Margin="0,0,12,0" Spacing="{DynamicResource NfcSpace12}">
           <StackPanel Spacing="{DynamicResource NfcSpace4}">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
-              <TextBlock Classes="pageTitle" Text="{Binding Text.SupportMatrixTitle}" />
+              <TextBlock Classes="pageTitle modalPageTitle" Text="{Binding Text.SupportMatrixTitle}" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}" VerticalAlignment="Center">
                 <TextBlock Classes="strongText" VerticalAlignment="Center" Text="{Binding Settings.SupportMatrix.UserText.DeveloperDetails}" />
                 <ToggleSwitch x:Name="SupportMatrixDeveloperToggle"
