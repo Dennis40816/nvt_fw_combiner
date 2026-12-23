@@ -14,7 +14,8 @@ internal sealed partial class MainWindowViewModel
         _deferredState.GetHexEditorWorkspace(
             Text,
             _rawBinaryEditorFileSessions,
-            HexEditorWorkspace_OnPropertyChanged);
+            HexEditorWorkspace_OnPropertyChanged,
+            Navigation.RequestHexDiscardConfirmationAsync);
 
     internal HexEditorWorkspaceViewModel? LoadedHexEditorWorkspace => _deferredState.LoadedHexEditorWorkspace;
 
