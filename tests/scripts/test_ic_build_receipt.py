@@ -232,12 +232,20 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(sorted(entry["Path"] for entry in receipt["Files"]),
                          [entry["Path"] for entry in receipt["Files"]])
 
-    def test_check_compares_two_generations_and_all_existing_build_products(self):
+    def test_check_compares_one_generation_with_all_existing_build_products(self):
         version = self.output.with_suffix(".g.cs")
         embedded = Path(self.workspace.name) / "embedded"
         build_receipt.generate(self.root, self.output, embedded)
         build_receipt.write_loader_version(version)
-        build_receipt.check(self.root, self.output, version, embedded)
+        with mock.patch.object(build_receipt, "generate", wraps=build_receipt.generate) as generate:
+            build_receipt.check(self.root, self.output, version, embedded)
+        self.assertEqual(1, generate.call_count)
+
+    def test_check_generates_twice_when_it_lacks_an_existing_output(self):
+        self.generate()
+        with mock.patch.object(build_receipt, "generate", wraps=build_receipt.generate) as generate:
+            build_receipt.check(self.root, self.output, None)
+        self.assertEqual(2, generate.call_count)
 
     def test_check_refuses_changed_receipt_without_rewriting_it(self):
         self.generate()
