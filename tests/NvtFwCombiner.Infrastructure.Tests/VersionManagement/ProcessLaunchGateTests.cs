@@ -238,6 +238,7 @@ public sealed class ProcessLaunchGateTests
         using var releaseFirstValidation = new ManualResetEventSlim();
         using var secondAttemptingStart = new ManualResetEventSlim();
         using var secondValidationEntered = new ManualResetEventSlim();
+        int firstMayStart = 0;
         int secondMayStart = 1;
 
         Task<Process?> firstStart = Task.Factory.StartNew(
@@ -248,13 +249,13 @@ public sealed class ProcessLaunchGateTests
                 {
                     firstValidationEntered.Set();
                     releaseFirstValidation.Wait(TestContext.Current.CancellationToken);
-                    return true;
+                    return Volatile.Read(ref firstMayStart) != 0;
                 }),
             TestContext.Current.CancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default);
-        // The first start holds the process-wide gate until it is released. A failed assertion must
-        // not leave the gate held for every later start in this test process.
+        // The first start holds the process-wide gate until it is released. A failed assertion must not
+        // leave the gate held for later starts, or a child running in the workspace that is then deleted.
         Task<Process?> secondStart;
         try
         {
@@ -284,10 +285,11 @@ public sealed class ProcessLaunchGateTests
             Assert.False(secondValidationEntered.Wait(
                 TimeSpan.FromMilliseconds(200),
                 TestContext.Current.CancellationToken));
-            Volatile.Write(ref secondMayStart, 0);
+            Volatile.Write(ref firstMayStart, 1);
         }
         finally
         {
+            Volatile.Write(ref secondMayStart, 0);
             releaseFirstValidation.Set();
         }
 
