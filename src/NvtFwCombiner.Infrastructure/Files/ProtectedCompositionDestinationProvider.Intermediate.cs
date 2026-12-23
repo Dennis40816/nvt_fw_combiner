@@ -11,7 +11,8 @@ internal sealed partial class ProtectedCompositionDestinationProvider
         List<AtomicBundlePlannedArtifact> artifacts = [];
         if (request.BundleDelivery?.AdditionalDelivery is { } additional)
         {
-            artifacts.Add(new("additional-delivery", additional.DeliveryKind, additional.FileName));
+            artifacts.Add(new(CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
+                additional.DeliveryKind, additional.FileName));
         }
         if (request.Intermediate is { } intermediate)
         {
