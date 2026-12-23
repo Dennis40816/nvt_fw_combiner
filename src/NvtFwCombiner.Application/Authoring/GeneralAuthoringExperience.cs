@@ -60,29 +60,19 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
         draft = session.OutputFillByte is { } fill
             ? new GeneralMergeDraftState(new GeneralMergeOutputInitializer(draft.OutputInitializer.Capacity, fill), draft.Mappings)
             : draft;
-        AuthoringSessionState candidate = session.BeginGeneralMergePreparation();
-        ActiveSessionSnapshot? expected = candidate.CurrentSnapshot;
-        GeneralAuthoringSessionPreparation prepared = await PrepareMergeCandidateAsync(
-                candidate, icId, draft, cancellationToken, progress)
+        GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
+        return await PrepareAndAcceptMergeAsync(session, claim, icId, draft, cancellationToken, progress)
             .ConfigureAwait(false);
-        if (!prepared.Succeeded)
-        {
-            return prepared;
-        }
-
-        AuthoringSessionTransitionResult adopted = session.TryAdoptGeneralMergePreparation(candidate, expected);
-        return adopted.Succeeded ? prepared : Failed(adopted.Issue!);
     }
 
-    private static CapabilityActionReadinessSnapshot? PublishGeneralMergeReadiness(
-        AuthoringSessionState session,
-        GeneralMergeAuthoringPlan plan)
+    private static CapabilityActionReadinessSnapshot ResolveGeneralMergeReadiness(
+        GeneralMergeAuthoringPlan plan,
+        AuthoringRevision revision)
     {
-        ActiveSessionSnapshot current = session.CurrentSnapshot!;
         var admission =
             CapabilityAdmissionSnapshot.FromResolvedCapability(
                 plan.Capability,
-                current.AuthoringRevision);
+                revision);
         var runtime = new RuntimeDependencyReadinessSnapshot(
             admission.RouteId,
             admission.CapabilityFingerprint,
@@ -92,25 +82,13 @@ internal sealed partial class GeneralAuthoringExperience : IGeneralAuthoring
             generation: 1,
             DateTimeOffset.UnixEpoch,
             []);
-        CapabilityActionReadinessSnapshot readiness =
-            CapabilityActionReadinessResolver.Resolve(
-                admission,
-                plan.MappingDraft.Rows.Select(static row =>
-                    new CapabilityChildReadiness(
-                        row.MappingId,
-                        ResolvedChildReadiness.Ready)),
-                runtime,
-                currentRuntimeDependencyGeneration: 1);
-        AuthoringPublicationLease lease = session.CapturePublicationLease(
-            AuthoringDerivedResultKind.Validation,
-            plan.Capability.CompiledComposition.CompilationFingerprint);
-        return session.TryPublish(
-            lease,
-            new AuthoringDerivedPublication(
-                AuthoringDerivedResultKind.Validation,
-                $"{ExperienceIds.GeneralMerge}-readiness:{current.AuthoringRevision.Value}",
-                plan.Capability.CompiledComposition.CompilationFingerprint)).Succeeded
-                    ? readiness
-                    : null;
+        return CapabilityActionReadinessResolver.Resolve(
+            admission,
+            plan.MappingDraft.Rows.Select(static row =>
+                new CapabilityChildReadiness(
+                    row.MappingId,
+                    ResolvedChildReadiness.Ready)),
+            runtime,
+            currentRuntimeDependencyGeneration: 1);
     }
 }

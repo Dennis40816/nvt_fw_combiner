@@ -28,7 +28,7 @@ internal sealed partial class IcBuiltInFirmwareSource
                 published.Route.Profiles is not [IcPublishedProfile profile] ||
                 profile.Promotion.Stage != SavedRuleSchemaTokens.PromotionStageExecutableCandidate ||
                 published.Facts.Selections is not [IcCatalogSelectedFacts selected] ||
-                published.Route.DynamicPublication?.LogicalFamilyId is not { Length: > 0 } family)
+                published.Route.DynamicPublication is not IcLogicalPublication { FamilyId: { Length: > 0 } family })
             {
                 return Missing<ImmutableDictionary<string, SavedRuleV2GeneralMergeAdmissionContext>>("SavedRule.GeneralMerge.ParentDeclaration");
             }

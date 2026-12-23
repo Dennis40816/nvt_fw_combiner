@@ -21,7 +21,6 @@ internal sealed partial class GeneralAuthoringExperience
                 await _selectedFileInspector.InspectAsync(
                         row.MappingId,
                         row.Source.Reference,
-                        new AuthoringRevision(1),
                         cancellationToken)
                     .ConfigureAwait(false);
             completedWork++;
@@ -39,7 +38,7 @@ internal sealed partial class GeneralAuthoringExperience
     }
 
     private static (Dictionary<string, long> ObservedLengths, ResolvedCapability? Retained) ResolveMappingInputs(
-        AuthoringSessionState session,
+        ActiveSessionSnapshot? snapshot,
         GeneralMergeDraftState draft,
         GeneralMappingDraftRow[] fileRows,
         Dictionary<string, GeneralSelectedFileInspection> inspections)
@@ -50,7 +49,7 @@ internal sealed partial class GeneralAuthoringExperience
             StringComparer.Ordinal);
         // The accepted compilation is kept only as a whole: same output, mappings and source lengths.
         ResolvedCapability? retained =
-            session.CurrentSnapshot is { ExactCapability: { } exact, DraftState: GeneralMergeDraftState accepted } &&
+            snapshot is { ExactCapability: { } exact, DraftState: GeneralMergeDraftState accepted } &&
             accepted.OutputInitializer == draft.OutputInitializer &&
             accepted.Mappings.HasSameCompilationInputs(draft.Mappings) &&
             fileRows.Length > 0 &&
@@ -69,35 +68,6 @@ internal sealed partial class GeneralAuthoringExperience
                 StringComparer.Ordinal.Equals(candidate.AddressSpaceId, input.AddressSpaceId))
                 is { Mutability: AddressSpaceMutability.Immutable } space &&
             space.Length == observedLength;
-    }
-
-    private static GeneralAuthoringSessionPreparation? AcceptSelectedFiles(
-        AuthoringSessionState session,
-        IReadOnlyList<GeneralMappingDraftRow> rows,
-        Dictionary<string, GeneralSelectedFileInspection> inspections)
-    {
-        foreach (GeneralMappingDraftRow row in rows)
-        {
-            AuthoringSlotInspectionStartResult started =
-                session.BeginSlotFileInspection(row.MappingId, row.Source.Reference);
-            if (!started.Succeeded)
-            {
-                return Failed(started.Issue!);
-            }
-
-            if (!session.TryAcceptSlotFileInspection(
-                    started.Lease!,
-                    AtRevision(
-                        inspections[row.MappingId],
-                        started.Snapshot!.AuthoringRevision)).Succeeded)
-            {
-                return Failed(
-                    "The selected Customized Merge input became stale.",
-                    row.MappingId);
-            }
-        }
-
-        return null;
     }
 
     private static AuthoringCapabilityCatalogSnapshot CreateExactCatalog(
@@ -119,19 +89,5 @@ internal sealed partial class GeneralAuthoringExperience
         return AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
             capability,
             slotLengths);
-    }
-
-    private static GeneralSelectedFileInspection AtRevision(
-        GeneralSelectedFileInspection inspection,
-        AuthoringRevision revision)
-    {
-        return new GeneralSelectedFileInspection(
-            inspection.DefinitionId,
-            revision,
-            inspection.SelectedPathHint,
-            inspection.FileStamp,
-            inspection.DisplayNameHint,
-            inspection.LastWriteTimeUtcHint,
-            inspection.AcceptedBytes);
     }
 }

@@ -48,6 +48,48 @@ public sealed partial class AuthoringSessionState
     }
 
     /// <summary>
+    /// Copies this session so a change can be tried without publishing it. The copy issues its own leases and
+    /// does not take over a pending General Merge preparation.
+    /// </summary>
+    public AuthoringSessionState Fork()
+    {
+        lock (_transitionLock)
+        {
+            return new AuthoringSessionState(WorkflowId)
+            {
+                OutputFillByte = OutputFillByte,
+                _catalog = _catalog,
+                _current = _current,
+                _emptySessionRevision = _emptySessionRevision,
+            };
+        }
+    }
+
+    /// <summary>
+    /// Publishes the state of <paramref name="fork"/> only while this session still holds
+    /// <paramref name="claimed"/>, the snapshot the copy started from. Otherwise nothing changes.
+    /// </summary>
+    public bool TryAdopt(ActiveSessionSnapshot claimed, AuthoringSessionState fork)
+    {
+        ArgumentNullException.ThrowIfNull(claimed);
+        ArgumentNullException.ThrowIfNull(fork);
+        ArgumentOutOfRangeException.ThrowIfNotEqual(fork.WorkflowId, WorkflowId);
+        lock (_transitionLock)
+        {
+            if (!ReferenceEquals(_current, claimed))
+            {
+                return false;
+            }
+
+            _catalog = fork._catalog;
+            _emptySessionRevision = fork._emptySessionRevision;
+            _generalMergePreparationIdentity = null;
+            Volatile.Write(ref _current, fork._current);
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Invalidates the retained canonical publication and every result derived
     /// from it. Hosts use this fail-closed transition before rebinding visible
     /// selections after a canonical catalog reload.
@@ -91,14 +133,7 @@ public sealed partial class AuthoringSessionState
     public AuthoringSessionTransitionResult Activate(
         AuthoringCapabilityCatalogSnapshot catalog)
     {
-        ArgumentNullException.ThrowIfNull(catalog);
-        if (!StringComparer.Ordinal.Equals(WorkflowId, catalog.WorkflowId))
-        {
-            throw new ArgumentException(
-                "An authoring session can activate only its own workflow catalog.",
-                nameof(catalog));
-        }
-
+        RequireOwnCatalog(catalog);
         lock (_transitionLock)
         {
             if (catalog.Routes.Count == 0)
@@ -388,26 +423,16 @@ public sealed partial class AuthoringSessionState
         }
 
         AuthoringCapabilityRoute route = routes[0];
-        ActiveSessionSnapshot? previous = _current;
-        bool sameSelection = previous is not null &&
-            previous.SelectedRouteId == route.Identity.RouteId &&
-            previous.CompilationFingerprint == route.CompilationFingerprint &&
-            previous.Slots.Select(static slot => slot.DefinitionId)
-                .SequenceEqual(route.SlotDefinitions.Select(static slot => slot.DefinitionId));
-        if (sameSelection && previous!.ResolutionToken == catalog.ResolutionToken)
+        if (KeepUnchangedSelection(catalog, route) is { } unchanged)
         {
-            return ReferenceEquals(previous.ExactCapability, route.ExactCapability)
-                ? new AuthoringSessionTransitionResult(previous, null)
-                : Failure(
-                    AuthoringSessionIssueCodes.InvalidPublication,
-                    "Matching fingerprints cannot replace the retained exact compilation instance.",
-                    route.Identity.RouteId);
+            return unchanged;
         }
 
+        ActiveSessionSnapshot? previous = _current;
         AuthoringDraftState? draftState = ProjectDraft(route, previous);
         AuthoringRevision revision = previous is null
             ? _emptySessionRevision
-            : sameSelection && previous.CapabilityFingerprint == route.CapabilityFingerprint
+            : IsSameSelection(previous, route) && previous.CapabilityFingerprint == route.CapabilityFingerprint
                 ? previous.AuthoringRevision
                 : previous.AuthoringRevision.Next();
         ActiveSessionSnapshot snapshot = CreateSnapshot(
@@ -416,6 +441,43 @@ public sealed partial class AuthoringSessionState
         _catalog = catalog;
         Volatile.Write(ref _current, snapshot);
         return new AuthoringSessionTransitionResult(snapshot, null);
+    }
+
+    private void RequireOwnCatalog(AuthoringCapabilityCatalogSnapshot catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        if (!StringComparer.Ordinal.Equals(WorkflowId, catalog.WorkflowId))
+        {
+            throw new ArgumentException(
+                "An authoring session can activate only its own workflow catalog.",
+                nameof(catalog));
+        }
+    }
+
+    // Null means the route needs a new snapshot. An unchanged selection under the same publication keeps
+    // the retained exact compilation and refuses a second instance with matching fingerprints.
+    private AuthoringSessionTransitionResult? KeepUnchangedSelection(
+        AuthoringCapabilityCatalogSnapshot catalog,
+        AuthoringCapabilityRoute route)
+    {
+        return _current is not { } previous ||
+            !IsSameSelection(previous, route) ||
+            previous.ResolutionToken != catalog.ResolutionToken
+                ? null
+                : ReferenceEquals(previous.ExactCapability, route.ExactCapability)
+                    ? new AuthoringSessionTransitionResult(previous, null)
+                    : Failure(
+                        AuthoringSessionIssueCodes.InvalidPublication,
+                        "Matching fingerprints cannot replace the retained exact compilation instance.",
+                        route.Identity.RouteId);
+    }
+
+    private static bool IsSameSelection(ActiveSessionSnapshot previous, AuthoringCapabilityRoute route)
+    {
+        return previous.SelectedRouteId == route.Identity.RouteId &&
+            previous.CompilationFingerprint == route.CompilationFingerprint &&
+            previous.Slots.Select(static slot => slot.DefinitionId)
+                .SequenceEqual(route.SlotDefinitions.Select(static slot => slot.DefinitionId));
     }
 
     private static AuthoringSlotState[] ProjectSlots(

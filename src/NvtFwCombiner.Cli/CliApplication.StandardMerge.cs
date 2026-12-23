@@ -90,11 +90,7 @@ public static partial class CliApplication
 
                 byte[] bytes = await CliFixedWorkflowInputReader.ReadSlotAsync(
                     localFiles, prerequisite, path, cancellationToken).ConfigureAwait(false);
-                selection = profile.DeclarationReady && !profile.CompileSucceeded
-                    ? services.StandardMergeAuthoring.ResolveCapturedDpSelection(icId, bytes, slots, revision)
-                    : services.StandardMergeAuthoring.GetAuthoringSnapshot(icId, slots,
-                        new Dictionary<string, FileStamp>(StringComparer.Ordinal) { [prerequisite] = FileStamp.FromBytes(bytes) },
-                        revision);
+                selection = services.StandardMergeAuthoring.ResolveCapturedDpSelection(icId, bytes, slots, revision);
 
                 if (selection.Catalog.Routes.SingleOrDefault()?.ExactCapability is null)
                 {

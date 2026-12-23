@@ -452,7 +452,8 @@ public sealed class FirmwareMetadataInspectorTests
         _ = Assert.Throws<ArgumentException>(() => FirmwareMetadataInspector.InspectFullImage(plan,
             new FirmwareArtifactPayload("reference", new byte[0x40])));
         MetadataPlanEntry entry = Assert.Single(definition.Entries);
-        _ = Assert.Throws<InvalidOperationException>(() => entry.ResolvedMap);
+        _ = Assert.IsType<MetadataPlanMapSource.FullImageView>(entry.MapSource);
+        _ = Assert.Throws<InvalidOperationException>(() => entry.ModeId);
         var foreign = new FirmwareFullImageMetadataBinding(entry.BindingId, entry.StructureDefinition,
             [new(FirmwareMetadataReferenceTargetKind.Field, DpcmiMetadataContract.MajorVersionFieldId)], ["evidence"]);
         _ = Assert.Throws<ArgumentException>(() => new MetadataPlanEntry(definition.FullImageContext!, foreign, entry.MetadataSetBinding));
