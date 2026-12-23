@@ -253,34 +253,43 @@ public sealed class ProcessLaunchGateTests
             TestContext.Current.CancellationToken,
             TaskCreationOptions.LongRunning,
             TaskScheduler.Default);
-        Assert.True(firstValidationEntered.Wait(
-            TimeSpan.FromSeconds(2),
-            TestContext.Current.CancellationToken));
+        // The first start holds the process-wide gate until it is released. A failed assertion must
+        // not leave the gate held for every later start in this test process.
+        Task<Process?> secondStart;
+        try
+        {
+            Assert.True(firstValidationEntered.Wait(
+                TimeSpan.FromSeconds(2),
+                TestContext.Current.CancellationToken));
 
-        Task<Process?> secondStart = Task.Factory.StartNew(
-            () =>
-            {
-                secondAttemptingStart.Set();
-                return ProcessLaunchGate.StartContained(
-                    CreateArgumentProbe(secondMarker, workspace.Root, "second", []),
-                    [],
-                    () =>
-                    {
-                        secondValidationEntered.Set();
-                        return Volatile.Read(ref secondMayStart) != 0;
-                    });
-            },
-            TestContext.Current.CancellationToken,
-            TaskCreationOptions.LongRunning,
-            TaskScheduler.Default);
-        Assert.True(secondAttemptingStart.Wait(
-            TimeSpan.FromSeconds(2),
-            TestContext.Current.CancellationToken));
-        Assert.False(secondValidationEntered.Wait(
-            TimeSpan.FromMilliseconds(200),
-            TestContext.Current.CancellationToken));
-        Volatile.Write(ref secondMayStart, 0);
-        releaseFirstValidation.Set();
+            secondStart = Task.Factory.StartNew(
+                () =>
+                {
+                    secondAttemptingStart.Set();
+                    return ProcessLaunchGate.StartContained(
+                        CreateArgumentProbe(secondMarker, workspace.Root, "second", []),
+                        [],
+                        () =>
+                        {
+                            secondValidationEntered.Set();
+                            return Volatile.Read(ref secondMayStart) != 0;
+                        });
+                },
+                TestContext.Current.CancellationToken,
+                TaskCreationOptions.LongRunning,
+                TaskScheduler.Default);
+            Assert.True(secondAttemptingStart.Wait(
+                TimeSpan.FromSeconds(2),
+                TestContext.Current.CancellationToken));
+            Assert.False(secondValidationEntered.Wait(
+                TimeSpan.FromMilliseconds(200),
+                TestContext.Current.CancellationToken));
+            Volatile.Write(ref secondMayStart, 0);
+        }
+        finally
+        {
+            releaseFirstValidation.Set();
+        }
 
         using Process first = await firstStart ??
             throw new InvalidOperationException("First gated probe did not start.");
