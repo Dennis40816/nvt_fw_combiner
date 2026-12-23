@@ -63,6 +63,7 @@ ab-merge:
     - [relocate, tp-b,  [tp+0x164, tp+0x168, tp+0x16C], +0x40000]   # ILM, DLM, Diff pointers
     - [copy,     tp-b,  bank-b.tp]
   also-export-a-code-only: [0x00000, 0x40000]                       # "Also export A code only" = bank A
+  a-code-only-fills: unmapped-gap                                   # that file holds the fill byte there, not DP AB bytes
 
 ctrlram-replace:
   status: supported
@@ -93,30 +94,15 @@ postbuild:
 fields:                                 # [name, where, length, layout]
   - [tp-flash-header,  tp+0x100, 0x100, type-ab-tp-flash-header]
   - [tp-svn,           tp+0x024, 0x4,   tp-svn]
-  - [dpcmi,            initial-code-cmd1-page0-anchor, dpcmi]
+  - [dpcmi,            initial-code-cmd1-page0-anchor, ~, dpcmi]     # ~ = the whole region
   - [dp-version,       0x0401A,  3,     dp.initial-code]        # bank B: +0x40000
   - [fwconfig,         marker 004e5654 minus 0xFFC, 0x1000, nt51929-fwconfig-envelope]
   - [fwconfig-NT51932, marker 004e5654 minus 0xFFC, 0x1000, nt51932-fwconfig-backup-envelope]
   - [fw-general,       marker 004e5654 minus 0xFFC, 0x29,   firmware-config-general-parameters]
 
-# ============================================================ NAMES AND PROOF
+# ============================================================ OUTPUT NAMES
 output-name:
   ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
   ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
   ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
   unknown:         {dp: Dxxxx, tp: Txxxx}
-
-evidence:                               # the run or decision behind each support claim
-  standard-merge:
-    NT51929: [gen-flash-bin-v2-51929-golden]
-    NT51919: [standard-merge-alias-51919-to-51929]
-    NT51932: [gen-flash-bin-v2-51932-golden]
-  ab-merge:
-    NT51929: [uploaded-ab-combiner-51929]
-    NT51919: [ab-merge-alias-51919-to-51929]
-    NT51932: [uploaded-ab-combiner-51932]
-  ctrlram-replace:
-    NT51929: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]
-    NT51919: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717, ctrlram-replace-perfect-family-51919-to-51929]
-    NT51932: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
-  customized-merge: [customized-merge-v2-candidate-parity]
