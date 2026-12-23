@@ -55,10 +55,10 @@ public sealed partial class AbMergeFormatRuntimeTests
         string pathA = workspace.Write("a.bin", a);
         string pathB = workspace.Write("b.bin", b);
         string pathDp = workspace.Write("dp.bin", new byte[0x80000]);
-        return await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
-            [new("a", pathA, AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
-                new("b", pathB, AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single"),
-                new("dp", pathDp, AbMergeAddressSpaceId: "dp-ab-input", AbMergeTopologyToken: "single")],
+        return await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
+            [new("a", pathA, AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
+                new("b", pathB, AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single"),
+                new("dp", pathDp, AddressSpaceId: "dp-ab-input", AbMergeTopologyToken: "single")],
             TestContext.Current.CancellationToken);
     }
 }

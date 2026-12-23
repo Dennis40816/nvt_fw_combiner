@@ -29,7 +29,7 @@ public sealed partial class CompositionOutputNameResolverTests
         FakeArtifactReader reader = new(new Dictionary<string, byte[]> { ["input-artifact"] = fixture.Bytes });
         CompositionRunService service = new(reader, new FakeClock([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei")));
-        CompositionRunResult execution = await service.PreviewOrBuildAsync(enabled, false, TestContext.Current.CancellationToken);
+        CompositionRunResult execution = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(enabled, false, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, execution.Status);
         Assert.Equal("NT51929_FlashCode_D8205T8004_20260728_INX.bin", execution.Report.Output.FileName);
@@ -130,7 +130,7 @@ public sealed partial class CompositionOutputNameResolverTests
             CompiledOutputNamingRequirement.NormalFlashCodeV1Template, outputNamingInspection: accepted,
             outputNamingAdmission: CreateAdmission(composition, fixture));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal(fixture.Bytes, result.OutputBytes.ToArray());

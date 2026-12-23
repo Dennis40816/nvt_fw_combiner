@@ -442,5 +442,10 @@ N-45 backend (2026-12-18, no new policy): the existing exact-identity skip set i
 reachable from a Build. Preparation, the accepted execution request and the run carry
 it per run, and the CLI exposes it as `--skip-global-script <name>=<sha256>`. A skip
 removes the consent requirement only for that exact name and hash. It is not stored by
-any of these owners. Where the choice is stored remains undecided.
+any of these owners.
+
+N-121 (owner decisions 2026-12-18 and 2026-12-23): a Saved Rule 3.0 may store the
+skips in the optional `skippedGlobalScripts` field. NFC 1.3.0 refuses a file that
+has it. [Saved Rule 3.0](../contracts/saved-composition-rule-v3.md) defines the
+field, what a Build takes from it and what Save writes. Consent is still never stored.
 Existing named-artifact examples are reused.

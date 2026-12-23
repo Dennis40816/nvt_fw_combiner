@@ -262,6 +262,7 @@ public sealed partial class CtrlRamWorkflowTests
 
         public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
             string icId,
+            FirmwareInspectionWorkflow workflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
             CancellationToken cancellationToken,
             IProgress<AuthoringInspectionProgress>? progress = null)
@@ -276,6 +277,7 @@ public sealed partial class CtrlRamWorkflowTests
 
             FirmwareInspectionBatchResult result = await inner.InspectFirmwareBatchAsync(
                 icId,
+                workflow,
                 inputs,
                 cancellationToken,
                 progress);

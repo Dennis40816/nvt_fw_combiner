@@ -126,22 +126,22 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
             () => new CompositionExternalProcessorLease(1, processor),
             static generation => generation == 1);
 
-        CompositionRunResult preview = await execution.ExecuteAsync(
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
                 new RunDestination.Preview(),
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         string outputPath = workspace.PathFor(
             $"outputs/{Sanitize(runtimeCase.CaseId)}.bin");
-        CompositionRunResult build = await execution.ExecuteAsync(
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
                 new RunDestination.Loose(OutputTarget.FromPath(outputPath)),
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         Assert.True(preview.Succeeded, Failure(runtimeCase, preview));
         Assert.True(build.Succeeded, Failure(runtimeCase, build));
@@ -165,7 +165,7 @@ public sealed class CanonicalFormalRouteRuntimeClosureTests
         int processorOperationCount = capability.CompiledComposition.Plan.OrderedOperations.Count(
             static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor);
         int intermediateProcessorOperationCount = runtimeCase.Fixture.Policy.Identity.WorkflowId == ExperienceIds.AbMerge
-            ? canonical.AbMergeAuthoring.CompileIntermediateCapability(accepted, out _)?.CompiledComposition.Plan.OrderedOperations.Count(
+            ? canonical.AbMergeAuthoring.CompileIntermediateCapability(accepted).Capability?.CompiledComposition.Plan.OrderedOperations.Count(
                 static operation => operation.Kind == CompositionOperationKind.RunExternalProcessor) ?? 0
             : 0;
         Assert.Equal((processorOperationCount * 2) + intermediateProcessorOperationCount, processor.Requests.Count);

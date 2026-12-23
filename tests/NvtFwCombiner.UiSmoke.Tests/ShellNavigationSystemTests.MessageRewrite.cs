@@ -5,7 +5,6 @@ using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -45,9 +44,9 @@ public sealed partial class ShellNavigationSystemTests
         foreach ((bool build, bool succeeded) in new[] { (false, true), (true, true), (false, false), (true, false) })
         {
             CompositionRunContext context = shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: build);
-            ValueTask<CompositionRunResult> Run(CompositionRunProgressFeed progress, CancellationToken cancellationToken)
+            ValueTask<CompositionRunOutcome> Run(CompositionRunProgressFeed progress, CancellationToken cancellationToken)
             {
-                return ValueTask.FromResult(BuildOutcomeTests.CreateRunResult(succeeded, outputPath: null));
+                return ValueTask.FromResult<CompositionRunOutcome>(BuildOutcomeTests.CreateRunResult(succeeded, outputPath: null));
             }
             await shell.RunCompositionAsync(context, build, Run, static (_, _) => { });
             // This already passes: changing disclosure must not reclassify the actual operation outcome.
@@ -119,9 +118,8 @@ public sealed partial class ShellNavigationSystemTests
                 : CanonicalSupportMatrixCatalogState.LastKnownGood, blockedCatalog ? null : Matrix("retained")),
             Result(CanonicalSupportMatrixCatalogState.Current, Matrix("current")));
         var environment = new MessageRewriteEnvironment(environmentState);
-        var admission = new MessageRewriteAdmission();
         var diagnostics = new SystemInformationService("test", catalog, catalog, environment,
-            new StubRuntimeProbe(), new StubClock(), admissionStatus: admission);
+            new StubRuntimeProbe(), new StubClock());
         ShellTextResources text = ShellTextResources.For(chinese
             ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var center = new MessageCenterViewModel(() => text, diagnostics, environment,
@@ -141,10 +139,10 @@ public sealed partial class ShellNavigationSystemTests
             : chinese
                 ? "外部工具無法使用。\n請檢查外部工具設定檔。\n然後在「系統活動」按「重新整理」。"
                 : "External tools are unavailable.\nCheck the external tool configuration files.\nThen select Refresh in System activity.";
-        string prebuiltMessage = chinese
-            ? "目前未使用預建目錄。\n請修復應用程式套件。"
-            : "The prebuilt catalog is not in use.\nRepair the application package.";
-        string[] expected = [catalogMessage, toolMessage, prebuiltMessage];
+        string[] expected = [catalogMessage, toolMessage];
+        // Only the blocking catalog diagnostic is an error; every other current diagnostic is a warning.
+        string[] errorMessages = blockedCatalog ? [catalogMessage] : [];
+        string[] warningMessages = [.. expected.Except(errorMessages, StringComparer.Ordinal)];
         SystemInformationSnapshot snapshot = diagnostics.Current;
         SystemActivityEntry[] activations = [.. diagnostics.Activity.Where(
             entry => entry.Code == SystemActivityCodes.DiagnosticActivated)];
@@ -180,15 +178,16 @@ public sealed partial class ShellNavigationSystemTests
             // The previous long copy cannot satisfy the exact row or rendered-title checks.
             MessageCenterActivityItem row = Assert.Single(center.ActivityItems, item => item.Title == message);
             Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == message);
-            Assert.Equal(SystemActivitySeverity.Warning, row.Severity);
-            Assert.Equal(chinese ? "警告" : "Warning", row.Status);
+            bool isError = errorMessages.Contains(message, StringComparer.Ordinal);
+            Assert.Equal(isError ? SystemActivitySeverity.Error : SystemActivitySeverity.Warning, row.Severity);
+            Assert.Equal(isError ? (chinese ? "錯誤" : "Error") : (chinese ? "警告" : "Warning"), row.Status);
             Assert.Contains(message, row.AccessibleText, StringComparison.Ordinal);
         }
-        // Button-label guards already pass before the rewrite and pin the actions named in the new copy.
-        Assert.Equal(chinese ? "重新整理" : "Refresh",
-            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.RefreshCommand).Content);
-        Assert.Equal(chinese ? "顯示 Debug 活動" : "Show Debug activity",
-            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.ToggleDebugActivityCommand).Content);
+        // The new copy names these actions; an icon button and the switch carry the name as tooltip.
+        Assert.Equal(chinese ? "重新整理" : "Refresh", ToolTip.GetTip(
+            Assert.Single(modal.GetVisualDescendants().OfType<Button>(), button => button.Command == center.RefreshCommand)));
+        Assert.Equal(chinese ? "顯示 Debug 活動" : "Show Debug activity", ToolTip.GetTip(
+            Assert.Single(modal.GetVisualDescendants().OfType<ToggleSwitch>(), toggle => toggle.Name == "DebugActivitySwitch")));
         host.Capture(capture + "-warnings");
         center.ToggleDebugActivityCommand.Execute(null);
         foreach (SystemActivityEntry activation in activations)
@@ -209,22 +208,19 @@ public sealed partial class ShellNavigationSystemTests
         center.ToggleDebugActivityCommand.Execute(null);
         center.ShowWarningActivityCommand.Execute(null);
         Assert.All(center.ActivityItems, row => Assert.True(row.IsWarning));
-        foreach (string message in expected)
-        {
-            Assert.Contains(center.ActivityItems, row => row.Title == message);
-        }
+        Assert.Equal(warningMessages, center.ActivityItems.Select(row => row.Title));
         center.ShowErrorActivityCommand.Execute(null);
-        Assert.DoesNotContain(center.ActivityItems, row => expected.Contains(row.Title, StringComparer.Ordinal));
+        Assert.Equal(errorMessages, center.ActivityItems.Select(row => row.Title));
         host.Render();
         // The old text only names the filter, which cannot reveal events that are visible in Debug only.
         string emptyActivity = chinese ? "沒有符合此篩選條件的事件。請切換篩選條件，或顯示 Debug 活動。"
             : "No events match this filter. Change the filter or show Debug activity.";
-        Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(), block => block.IsEffectivelyVisible && block.Text == emptyActivity);
-        host.Capture(capture + "-activity-empty");
+        Assert.Equal(!blockedCatalog, modal.GetVisualDescendants().OfType<TextBlock>().Any(
+            block => block.IsEffectivelyVisible && block.Text == emptyActivity));
+        host.Capture(capture + (blockedCatalog ? "-errors" : "-activity-empty"));
         Assert.Same(snapshot, diagnostics.Current);
 
         environment.Current = environment.Current with { State = ExternalProcessorEnvironmentState.Current };
-        admission.Current = null;
         _ = diagnostics.Refresh(reloadCatalog: true, TestContext.Current.CancellationToken);
         center.ShowImportantActivityCommand.Execute(null);
         Assert.DoesNotContain(center.ActivityItems, row => expected.Contains(row.Title, StringComparer.Ordinal));
@@ -290,24 +286,24 @@ public sealed partial class ShellNavigationSystemTests
         var catalog = new StubCatalog();
         var environment = new MessageRewriteEnvironment(ExternalProcessorEnvironmentState.Unavailable);
         var diagnostics = new SystemInformationService("test", catalog, catalog, environment,
-            new StubRuntimeProbe(), new StubClock(), admissionStatus: new MessageRewriteAdmission());
+            new StubRuntimeProbe(), new StubClock());
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
         var center = new MessageCenterViewModel(() => text, diagnostics, environment,
             new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
             static _ => { });
         SystemInformationSnapshot snapshot = diagnostics.Current;
 
-        Assert.Equal(3, snapshot.ActiveDiagnostics.Count);
-        Assert.Equal(3, center.ActiveBadgeCount);
-        Assert.Equal("Message Center, 3 active diagnostics", center.MessageCenterAccessibleName);
+        Assert.Equal(2, snapshot.ActiveDiagnostics.Count);
+        Assert.Equal(2, center.ActiveBadgeCount);
+        Assert.Equal("Message Center, 2 active diagnostics", center.MessageCenterAccessibleName);
         center.ShowErrorActivityCommand.Execute(null);
         center.ToggleDebugActivityCommand.Execute(null);
         center.OpenCommand.Execute(null);
         Assert.Equal(snapshot.ActiveDiagnostics.Count, center.ActiveBadgeCount);
-        Assert.Equal("Message Center, 3 active diagnostics", center.MessageCenterAccessibleName);
+        Assert.Equal("Message Center, 2 active diagnostics", center.MessageCenterAccessibleName);
         center.ShowWarningActivityCommand.Execute(null);
         center.ToggleDebugActivityCommand.Execute(null);
-        Assert.Equal(3, center.ActiveBadgeCount);
+        Assert.Equal(2, center.ActiveBadgeCount);
         Assert.Same(snapshot, diagnostics.Current);
     }
 
@@ -318,7 +314,7 @@ public sealed partial class ShellNavigationSystemTests
         StubCatalog catalog = new();
         MessageRewriteEnvironment environment = new(ExternalProcessorEnvironmentState.Unavailable);
         SystemInformationService diagnostics = new("test", catalog, catalog, environment,
-            new StubRuntimeProbe(), new StubClock(), admissionStatus: new MessageRewriteAdmission());
+            new StubRuntimeProbe(), new StubClock());
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
         MessageCenterViewModel center = new(() => text, diagnostics, environment,
             new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
@@ -326,13 +322,15 @@ public sealed partial class ShellNavigationSystemTests
         center.ReportExportFailure();
         IReadOnlyList<MessageCenterActivityItem> important = center.ActivityItems;
         MessageCenterActivityItem[] warnings = [.. important.Where(row => row.IsWarning)];
-        MessageCenterActivityItem error = Assert.Single(important, row => row.IsError);
+        // The export failure and the blocking catalog diagnostic are both errors.
+        MessageCenterActivityItem[] expectedErrors = [.. important.Where(row => row.IsError)];
+        Assert.Equal(2, expectedErrors.Length);
         Assert.NotEmpty(warnings);
         Assert.Same(important, center.ActivityItems);
 
         center.ShowErrorActivityCommand.Execute(null);
 
-        Assert.Equal(error, Assert.Single(center.ActivityItems));
+        Assert.Equal(expectedErrors, center.ActivityItems);
         IReadOnlyList<MessageCenterActivityItem> errors = center.ActivityItems;
         Assert.Same(errors, center.ActivityItems);
         Assert.True(center.HasActivityItems);
@@ -430,11 +428,6 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Equal("Upstream message", text.GetSystemDiagnosticMessage(diagnostic));
             Assert.Equal("Upstream action", ShellTextResources.GetSystemDiagnosticAction(diagnostic));
         }
-    }
-
-    private sealed class MessageRewriteAdmission : IBuiltInProfileAdmissionStatus
-    {
-        public BuiltInProfileAdmission? Current { get; set; } = new(BuiltInProfileAdmissionSource.Json);
     }
 
     private sealed class MessageRewriteEnvironment(ExternalProcessorEnvironmentState state)

@@ -26,8 +26,8 @@ public sealed partial class OutputConfirmationTests
         using TempWorkspace workspace = TempWorkspace.Create("ab-additional-availability");
         (CompositionHostServices host, CompiledAuthoringSessionPreparation prepared) = await PrepareConfirmationSessionAsync(
             workspace, ic, false, 1, 1, false, 0x97, 0xA6, false);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         OutputDeliveryConfirmationViewModel vm = new(host.CompositionOutputNaming,
             () => ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English));
         vm.Open(new OutputDeliveryRequest(proposal, false, proposal.OutputPreparation.AdditionalDeliveries.SingleOrDefault(),
@@ -95,8 +95,8 @@ public sealed partial class OutputConfirmationTests
         CompositionOutputBundleProposal supported = await PrepareLegacyProposalAsync(supportedHost, workspace);
         (CompositionHostServices host, CompiledAuthoringSessionPreparation prepared) = await PrepareConfirmationSessionAsync(
             workspace, "NT51950", false, 1, 1, false, 0x97, 0xA6, false);
-        CompositionOutputBundleProposal unsupported = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal unsupported = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         RunDestination? decision = null;
         OutputDeliveryConfirmationViewModel vm = new(host.CompositionOutputNaming,
             () => ShellTextResources.For(ShellLanguage.English));

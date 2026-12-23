@@ -235,7 +235,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 ic, [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new(number, new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => reference);
         return Assert.IsType<CtrlRamBaseInspection>(batch.CtrlRamBaseInspection);
     }

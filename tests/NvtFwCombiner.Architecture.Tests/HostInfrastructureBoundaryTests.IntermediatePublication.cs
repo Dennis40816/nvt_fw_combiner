@@ -2,14 +2,14 @@
 
 namespace NvtFwCombiner.Architecture.Tests;
 
-/// <summary>Intermediate exception translation has one filesystem publication owner.</summary>
+/// <summary>Intermediate refusal translation has one filesystem publication owner.</summary>
 public sealed partial class HostInfrastructureBoundaryTests
 {
     /// <summary>Forbidden factory and constructor symbols cannot restore a competing translation owner.</summary>
     [Fact]
     public void IntermediateRefusalTranslationHasOnePublicationOwner()
     {
-        const string factorySignature = "static CompositionPreRunRefusalException CreateIntermediateRefusal(";
+        const string factorySignature = "static CompositionRefusal CreateIntermediateRefusal(";
         string owner = ReadText("src/NvtFwCombiner.Infrastructure/Files/AtomicFileCompositionOutputWriter.Intermediate.cs");
         string delegates = string.Join("\n",
             ReadText("src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.Intermediate.cs"),
@@ -17,9 +17,9 @@ public sealed partial class HostInfrastructureBoundaryTests
         string publication = ReadText("src/NvtFwCombiner.Application/Composition/CompositionIntermediatePublication.cs");
         int ownerCount = CountOccurrences(owner, factorySignature);
         int competingCount = CountOccurrences(delegates, factorySignature) +
-            CountOccurrences(delegates, "new CompositionPreRunRefusalException") +
+            CountOccurrences(delegates, "new CompositionRefusal(") +
             CountOccurrences(publication, factorySignature) +
-            CountOccurrences(publication, "static CompositionPreRunRefusalException CreateRefusal(");
+            CountOccurrences(publication, "static CompositionRefusal CreateRefusal(");
 
         Assert.True(HasSingleIntermediateRefusalOwner(ownerCount, competingCount),
             $"Expected one publication owner; found {ownerCount} owner and {competingCount} competing declarations.");

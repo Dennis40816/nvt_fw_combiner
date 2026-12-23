@@ -273,18 +273,6 @@ public sealed class CompiledOutputNamingRequirement
     public bool IsAbFlashCode => RendererKind == CompiledOutputNameRendererKind.AbCodeV1 &&
         OutputArtifactType != CompiledOutputArtifactType.TpFirmware;
 
-    /// <summary>Returns whether this closed renderer can name a runtime-executable composition kind.</summary>
-    internal bool AllowsRuntimeExecution(CompositionKind compositionKind)
-    {
-        return InvalidCharacterPolicy == CompiledOutputInvalidCharacterPolicy.Reject &&
-            (RendererKind is
-                 CompiledOutputNameRendererKind.Static or
-                 CompiledOutputNameRendererKind.NormalFlashCodeV1 or
-                 CompiledOutputNameRendererKind.TpFirmwareV1 ||
-             (compositionKind == CompositionKind.Merge &&
-              IsAbFlashCode));
-    }
-
     /// <summary>Token references and explicit missing-value behavior in canonical token-id order.</summary>
     public IReadOnlyList<CompiledOutputTokenRequirement> TokenRequirements { get; }
 

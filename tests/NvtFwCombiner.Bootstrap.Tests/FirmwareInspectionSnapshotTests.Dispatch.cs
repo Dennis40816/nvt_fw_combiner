@@ -66,7 +66,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 return ValueTask.FromResult(new SelectedFileContentInspection(
                     FileStamp.FromBytes(bytes), Path.GetFileName(path), acceptedBytes: bytes));
             }));
-        FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync("NT51950",
+        FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.MetadataOnly,
             [new("reference", "generic-reference.bin")], TestContext.Current.CancellationToken);
         bytes[0x3B017] = 0xFF;
         Assert.Equal(1, reads);
@@ -92,7 +92,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         FirmwareInspectionSnapshotResult result = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.Canonical,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
                 [new FirmwareInspectionSnapshotInput("generic", "NT51926-dp-flash.bin")],
                 static _ => new byte[0x40000]));
 
@@ -101,43 +101,63 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Null(result.Inspection.AbMergeFacts);
     }
 
-    /// <summary>Selective dispatch preserves every workflow projection and distinct-path read count.</summary>
+    /// <summary>Each declared workflow keeps its slot states and issue codes and reads every selected path once.</summary>
     [Fact]
-    public async Task SelectiveDispatchMatchesAllStrategyBaselineForEveryWorkflow()
+    public async Task DeclaredWorkflowDispatchKeepsItsProjectionAndReadsEachPathOnce()
     {
-        foreach ((string icId, FirmwareInspectionSnapshotInput[] inputs, Dictionary<string, byte[]> images)
-                 in CreateWorkflowDispatchCases())
+        List<string> projections = [];
+        foreach ((string icId, FirmwareInspectionWorkflow workflow, FirmwareInspectionSnapshotInput[] inputs,
+                 Dictionary<string, byte[]> images) in CreateWorkflowDispatchCases())
         {
-            // AB owns asynchronous format capture; compare assembly strategies over
-            // that same immutable result instead of reintroducing synchronous discovery.
             AbMergeInspectionBatch abBatch = await
                 ((AbMergeAuthoringExperience)BootstrapTestHost.Services.AbMergeAuthoring)
-                .InspectInputSlotsAsync(icId, inputs, path => images[path],
-                    TestContext.Current.CancellationToken);
-            var selectiveReads = new Dictionary<string, int>(StringComparer.Ordinal);
-            IReadOnlyList<FirmwareInspectionSnapshotResult> selective =
+                .InspectInputSlotsAsync(icId, workflow == FirmwareInspectionWorkflow.AbMerge ? inputs : [],
+                    path => images[path], TestContext.Current.CancellationToken);
+            var reads = new Dictionary<string, int>(StringComparer.Ordinal);
+
+            IReadOnlyList<FirmwareInspectionSnapshotResult> results =
                 BuiltInFirmwareInspection.InspectFirmwareBatch(
                     BootstrapTestHost.Canonical,
                     icId,
+                    workflow,
                     inputs,
-                    path => ReadOnce(path, images, selectiveReads),
+                    path => ReadOnce(path, images, reads),
                     capturedAbBatch: abBatch);
 
-            var baselineReads = new Dictionary<string, int>(StringComparer.Ordinal);
-            IReadOnlyList<FirmwareInspectionSnapshotResult> baseline =
-                BuiltInFirmwareInspection.InspectFirmwareBatch(
-                    BootstrapTestHost.Canonical,
-                    icId,
-                    inputs,
-                    path => ReadOnce(path, images, baselineReads),
-                    FirmwareInspectionDispatch.AllStrategiesBaseline,
-                    capturedAbBatch: abBatch);
-
-            Assert.Equivalent(baseline, selective, strict: true);
-            Assert.All(selectiveReads.Values, static count => Assert.Equal(1, count));
-            Assert.Equal(images.Keys.Order(StringComparer.Ordinal), selectiveReads.Keys.Order(StringComparer.Ordinal));
-            Assert.Equal(selectiveReads, baselineReads);
+            projections.AddRange(results.Select(DescribeDispatch));
+            Assert.All(reads.Values, static count => Assert.Equal(1, count));
+            Assert.Equal(images.Keys.Order(StringComparer.Ordinal), reads.Keys.Order(StringComparer.Ordinal));
         }
+
+        // Recorded from the earlier dispatch over the same all-zero images.
+        Assert.Equal(
+            [
+                "standard-dp|dp-input:Ready:False:DP_UNIFORM_CONTENT_WARNING:None|catalog=True|ab=False|base=False:NotApplicable|issues=|findings=",
+                "standard-tp|tp-input:Ready:True:firmware-config.chip-count-unreadable:SelectCompatibleInput|catalog=True|ab=False|base=False:NotApplicable|issues=|findings=",
+                "ab-dp|dp-ab-input:Blocked:False::None|catalog=True|ab=True|base=False:NotApplicable|issues=firmware-config.chip-count-unreadable,firmware-config.chip-count-unreadable|findings=",
+                "ab-tp-a|tp-a-input:Blocked:False::None|catalog=True|ab=True|base=False:NotApplicable|issues=firmware-config.chip-count-unreadable,firmware-config.chip-count-unreadable|findings=firmware-config.chip-count-unreadable",
+                "ab-tp-b|tp-b-input:Blocked:False::None|catalog=True|ab=True|base=False:NotApplicable|issues=firmware-config.chip-count-unreadable,firmware-config.chip-count-unreadable|findings=firmware-config.chip-count-unreadable",
+                "ctrlram-base|no-slot|catalog=False|ab=False|base=True:NotApplicable|issues=input.reference.unrecognized|findings=",
+                "customized-merge|no-slot|catalog=False|ab=False|base=False:NotApplicable|issues=|findings=",
+            ],
+            projections);
+    }
+
+    private static string DescribeDispatch(FirmwareInspectionSnapshotResult result)
+    {
+        FirmwareInspectionSnapshot snapshot = result.Inspection;
+        AuthoringInputSlotStatus? slot = snapshot.InputSlotStatus;
+        return string.Join('|',
+            result.InspectionId,
+            slot is null
+                ? "no-slot"
+                : $"{slot.SlotId}:{slot.Readiness}:{slot.BlocksBuild}:{slot.InspectionIssueCode}:{slot.InspectionNextAction}",
+            $"catalog={snapshot.InputSlotCatalog is not null}",
+            $"ab={snapshot.AbMergeFacts is not null}",
+            $"base={snapshot.CtrlRamBaseInspection is not null}:{snapshot.CtrlRamBaseDiscoveryReadiness}",
+            "issues=" + string.Join(',', snapshot.AuthoringCompilationIssues.Select(static issue => issue.Code)),
+            "findings=" + string.Join(',',
+                snapshot.AuthoringCompilationFindings.Select(static finding => finding.Identity.IssueCode)));
     }
 
     /// <summary>Artifact classification follows the current publication instead of an IC-only cache.</summary>
@@ -183,7 +203,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                     acceptedBytes: image))));
 
         FirmwareInspectionSnapshot first = (await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput(
                 "base",
                 "base.bin",
@@ -193,7 +213,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         Assert.True(catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         FirmwareInspectionSnapshot second = (await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput(
                 "base",
                 "base.bin",
@@ -325,7 +345,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                     acceptedBytes: images[path]))));
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51928",
+            "NT51928", FirmwareInspectionWorkflow.MetadataOnly,
             [
                 new("compact", "compact.bin"),
                 new("extended", "extended.bin"),
@@ -962,34 +982,39 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
     private static IEnumerable<(
         string IcId,
+        FirmwareInspectionWorkflow Workflow,
         FirmwareInspectionSnapshotInput[] Inputs,
         Dictionary<string, byte[]> Images)> CreateWorkflowDispatchCases()
     {
         yield return (
             "NT51926",
+            FirmwareInspectionWorkflow.StandardMerge,
             [
-                new("standard-dp", "standard-dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-                new("standard-tp", "standard-tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                new("standard-dp", "standard-dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                new("standard-tp", "standard-tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput),
             ],
             Images(("standard-dp.bin", 0x40000), ("standard-tp.bin", 0x40000)));
         yield return (
             "NT51929",
+            FirmwareInspectionWorkflow.AbMerge,
             [
-                new("ab-dp", "ab-dp.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
-                new("ab-tp-a", "ab-tp-a.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput),
-                new("ab-tp-b", "ab-tp-b.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpBInput),
+                new("ab-dp", "ab-dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
+                new("ab-tp-a", "ab-tp-a.bin", AddressSpaceId: CompositionAddressSpaceIds.TpAInput),
+                new("ab-tp-b", "ab-tp-b.bin", AddressSpaceId: CompositionAddressSpaceIds.TpBInput),
             ],
             Images(("ab-dp.bin", 0x80000), ("ab-tp-a.bin", 0x40000), ("ab-tp-b.bin", 0x40000)));
         yield return (
             "NT51926",
+            FirmwareInspectionWorkflow.CtrlRamReplace,
             [new(
                 "ctrlram-base",
                 "ctrlram-base.bin",
                 CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.Cascade),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
             Images(("ctrlram-base.bin", 0x40000)));
         yield return (
             "NT51926",
+            FirmwareInspectionWorkflow.MetadataOnly,
             [new("customized-merge", "customized-merge.bin")],
             Images(("customized-merge.bin", 0x40000)));
     }

@@ -45,8 +45,8 @@ public sealed class BuildCompletionToastTests
         CompositionRunResult source = CreateHistoricalReplaceInspectionResult();
         CompositionRunResult completed = CloneRunResult(source, workspace.PathFor("firmware.bin"), source.Report,
             deliveryArtifacts: additionalOutput
-                ? [new CompositionDeliveryArtifact("ab-a-flashcode", workspace.PathFor("a.bin"), "a.bin",
-                    0x40000, new ByteRange(0, 0x40000), "a-hash")]
+                ? [new CompositionDeliveryArtifact("additional-delivery", "ab-a-flashcode", workspace.PathFor("a.bin"),
+                    "a.bin", "a-hash")]
                 : [],
             isDeliveryComplete: true);
         CompositionRunContext context = replace
@@ -54,7 +54,7 @@ public sealed class BuildCompletionToastTests
             : shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true);
 
         UiRunResultViewModel? result = await shell.RunSession.RunCompositionAsync(
-            context, build: true, (_, _) => ValueTask.FromResult(completed), (_, _) => { });
+            context, build: true, (_, _) => ValueTask.FromResult<CompositionRunOutcome>(completed), (_, _) => { });
         host.Render();
 
         // These preserve existing successful-run/history/focus behavior; they already passed with the notice.

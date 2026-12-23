@@ -340,19 +340,20 @@ public sealed partial class AcceptedSessionFileIdentityTests
                     pair.Key,
                     pair.Value,
                     AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
-                    StandardMergeAddressSpaceId: pair.Key,
+                    AddressSpaceId: pair.Key,
                     ExactCapability: exact),
                 FixedInspectionKind.AbMerge => new FirmwareInspectionSnapshotInput(
                     pair.Key,
                     pair.Value,
-                    AbMergeAddressSpaceId: pair.Key,
+                    AddressSpaceId: pair.Key,
                     AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                     ExactCapability: exact),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             }),
         ];
         FirmwareInspectionBatchResult inspected = await _host.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync(icId, inputs, TestContext.Current.CancellationToken);
+            .InspectFirmwareBatchAsync(icId, kind == FixedInspectionKind.StandardMerge
+                ? FirmwareInspectionWorkflow.StandardMerge : FirmwareInspectionWorkflow.AbMerge, inputs, TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot exactCatalog = Assert.IsType<AuthoringCapabilityCatalogSnapshot>(
             inspected.InspectionsById[inputs[0].InspectionId].InputSlotCatalog);
         var statuses = inspected.InspectionsById.Values.ToDictionary(
@@ -575,18 +576,18 @@ public sealed partial class AcceptedSessionFileIdentityTests
         File.WriteAllBytes(path, bytes);
     }
 
-    private ValueTask<CompositionRunResult> ExecuteAsync(
+    private async ValueTask<CompositionRunResult> ExecuteAsync(
         ActiveSessionSnapshot session,
         bool build = false,
         string? outputPath = null,
         CapabilityActionReadinessSnapshot? actionReadiness = null)
     {
-        return _host.Services.CompositionExecution.ExecuteAsync(
+        return Assert.IsType<CompositionRunResult>(await _host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 session,
                 CompositionExecutionTestSupport.Destination(build, outputPath, session), actionReadiness: actionReadiness),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
     }
 
     private void ReloadCatalog()

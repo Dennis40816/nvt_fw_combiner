@@ -52,7 +52,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
         Assert.NotNull(Assert.Single(inspection.BlockedInputs, static input =>
             input.InspectionId == CompositionSlotIds.ReplaceBase).CtrlRamRequest);
         Assert.Equal("replace-ctrlram-normal", Assert.Single(inspection.BlockedInputs, static input =>
-            input.InspectionId == "replace-ctrlram-normal").CtrlRamReplaceAddressSpaceId);
+            input.InspectionId == "replace-ctrlram-normal").AddressSpaceId);
         Assert.Equal(WorkflowInspectionAttemptState.Cancelled, viewModel.Replace.Inspection.State);
         Assert.True(baseSlot.HasFile);
         Assert.True(replacement.HasFile);
@@ -154,6 +154,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
 
         public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
             string icId,
+            FirmwareInspectionWorkflow workflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
             CancellationToken cancellationToken,
             IProgress<AuthoringInspectionProgress>? progress = null)
@@ -162,6 +163,7 @@ public sealed partial class ReplaceSurfaceCompatibilityTests
             {
                 return await _inner.InspectFirmwareBatchAsync(
                     icId,
+                    workflow,
                     inputs,
                     cancellationToken,
                     progress);

@@ -391,11 +391,11 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 host.Canonical,
-                icId,
+                icId, FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "standard-dp",
                     dpPath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
             .Inspection;
 
         Assert.Equal("030A", Assert.IsType<DpVersionMetadata>(inspection.DpVersion).VersionToken);
@@ -429,11 +429,11 @@ public sealed partial class CanonicalCapabilityCatalogMigrationTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 host.Canonical,
-                "NT51929",
+                "NT51929", FirmwareInspectionWorkflow.StandardMerge,
                 [new FirmwareInspectionSnapshotInput(
                     "standard-dp",
                     dpPath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput)]))
             .Inspection;
 
         Assert.Null(inspection.DpVersion);

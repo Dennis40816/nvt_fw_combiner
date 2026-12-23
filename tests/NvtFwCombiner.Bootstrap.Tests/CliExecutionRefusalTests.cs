@@ -325,7 +325,7 @@ public sealed class CliExecutionRefusalTests
     {
         internal int Calls { get; private set; }
 
-        public async ValueTask<CompositionRunResult> ExecuteAsync(
+        public async ValueTask<CompositionRunOutcome> ExecuteAsync(
             AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress,
             CancellationToken cancellationToken)

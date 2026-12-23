@@ -37,8 +37,8 @@ public sealed class GeneralOutputConfirmationTests
         Assert.Empty(prepared.AcceptedSession!.InputSlotStatuses);
         // Preparation must project accepted identities, never reread changed disk content.
         await File.WriteAllBytesAsync(source, [0xFF], TestContext.Current.CancellationToken);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.AcceptedSession, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.AcceptedSession, TestContext.Current.CancellationToken)).Proposal!;
         CompositionOutputConfirmationSummary summary = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
         _ = Assert.IsType<LogicalOutputV2CompilationContext>(prepared.AcceptedSession.ExactCapability!.CompiledComposition.V2Details.Provenance.Context);
         Assert.Null(summary.FlashMap);

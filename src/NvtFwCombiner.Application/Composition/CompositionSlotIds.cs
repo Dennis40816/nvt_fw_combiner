@@ -14,7 +14,4 @@ public static class CompositionSlotIds
 
     /// <summary>Reference input shared by Replace pickers.</summary>
     public const string ReplaceBase = "replace-base";
-
-    /// <summary>DP input in the DP Replace picker.</summary>
-    public const string ReplaceDp = "replace-dp";
 }

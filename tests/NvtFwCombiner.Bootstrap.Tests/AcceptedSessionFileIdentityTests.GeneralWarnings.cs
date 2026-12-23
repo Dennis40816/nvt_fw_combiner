@@ -25,13 +25,13 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CountingIdentityInspector inspector = new(workspace.Root);
         RecordingFileDestinations destinations = new();
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
-        CompositionRunResult baseline = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult baseline = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         inspector.Paths.Clear();
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, change);
 
-        CompositionRunResult warned = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult warned = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
         Assert.True(warned.Succeeded, CompositionRunReportJson.Serialize(warned));
@@ -89,8 +89,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CountingIdentityInspector inspector = new(workspace.Root, failure);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
 
-        CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(fixture.ExpectedOutput, result.OutputBytes.ToArray());
@@ -113,13 +113,13 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CountingIdentityInspector inspector = new(workspace.Root);
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "same-length");
-        CompositionRunResult warned = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult warned = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         _ = workspace.Write("source.bin", [1, 2, 3, 4]);
         inspector.Paths.Clear();
 
-        CompositionRunResult restored = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult restored = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.Equal(2, warned.Report.Issues.Count);
         Assert.True(restored.Succeeded);
@@ -160,8 +160,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
-        CompositionRunResult result = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
-            fixture.Session, new RunDestination.Preview()), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
+            fixture.Session, new RunDestination.Preview()), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Empty(inspector.Paths);
@@ -206,8 +206,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "same-length");
 
-        CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(fixture.ExpectedOutput, result.OutputBytes.ToArray());

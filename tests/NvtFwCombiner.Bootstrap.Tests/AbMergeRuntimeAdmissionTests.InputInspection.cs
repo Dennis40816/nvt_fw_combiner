@@ -100,10 +100,10 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         tp[0x22200] = 0x31;
         tp[0x22201] = 0xCE;
         tp[0x2220C] = 0x84;
-        FirmwareInspectionBatchResult batch = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync(icId,
-            [new("dp-ab-input", workspace.Write("dp-ab-cascade.bin", dpAb), AbMergeAddressSpaceId: "dp-ab-input", AbMergeTopologyToken: topology),
-             new("tp-a-input", workspace.Write("a.bin", tp), AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: topology),
-             new("tp-b-input", workspace.Write("b.bin", tp), AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: topology)],
+        FirmwareInspectionBatchResult batch = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync(icId, FirmwareInspectionWorkflow.AbMerge,
+            [new("dp-ab-input", workspace.Write("dp-ab-cascade.bin", dpAb), AddressSpaceId: "dp-ab-input", AbMergeTopologyToken: topology),
+             new("tp-a-input", workspace.Write("a.bin", tp), AddressSpaceId: "tp-a-input", AbMergeTopologyToken: topology),
+             new("tp-b-input", workspace.Write("b.bin", tp), AddressSpaceId: "tp-b-input", AbMergeTopologyToken: topology)],
             TestContext.Current.CancellationToken);
         FirmwareInspectionSnapshot inspection = batch.InspectionsById["dp-ab-input"];
 

@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Application.UserScripts;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
@@ -120,8 +119,8 @@ public sealed partial class CompositionRunRequest
     /// <summary>Exact prepared bundle source and receipt expectation.</summary>
     internal CompositionOutputBundleIntent? BundleDelivery { get; set; }
 
-    /// <summary>Mandatory immutable Dummy output prepared through the shared AB compiler and executor.</summary>
-    internal CompositionOutputBundleCommitArtifact? PreparedIntermediate { get; set; }
+    /// <summary>Files published together with the primary output, in receipt order.</summary>
+    internal IReadOnlyList<PreparedOutput> RequiredOutputs { get; init; } = [];
 
     /// <summary>One captured naming instant shared by both outputs of an AB Build.</summary>
     internal DateTimeOffset? NamingInstant { get; init; }

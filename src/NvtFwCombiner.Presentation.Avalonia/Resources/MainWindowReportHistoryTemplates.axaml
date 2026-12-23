@@ -4,8 +4,8 @@
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:views="using:NvtFwCombiner.Presentation.Avalonia.Views">
   <DataTemplate x:Key="ReportHistoryEntryTemplate" DataType="vm:ReportHistoryEntryViewModel">
-    <Grid Height="74" ColumnDefinitions="1.15*,1*,1.3*,1.3*,0.75*,190">
-      <Button Grid.ColumnSpan="6" Classes="semanticAction command reportListRow"
+    <Grid Height="48">
+      <Button Classes="semanticAction command reportListRow"
           HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
           Padding="0" Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
           Command="{ReflectionBinding $parent[Window].DataContext.Reports.OpenReportHistoryEntryAsyncCommand}"
@@ -17,22 +17,22 @@
             <Binding Path="RunDate" /><Binding Path="RunType" /><Binding Path="Status" /><Binding Path="Issues" />
           </MultiBinding>
         </AutomationProperties.Name>
-        <Grid ColumnDefinitions="1.15*,1*,1.3*,1.3*,0.75*,190">
-          <views:ReportTableText Classes="bodyText" Margin="12,0" Text="{Binding RunDate}" />
-          <views:ReportTableText Grid.Column="1" Classes="bodyText" Margin="12,0" Text="{Binding Ic}" />
-          <views:ReportTableText Grid.Column="2" Classes="bodyText" Margin="12,0" Text="{Binding RunType}" />
+        <Grid Margin="20,0" ColumnDefinitions="200*,110*,210*,150*,90*,228*">
+          <views:ReportTableText Classes="bodyText" Text="{Binding RunDate}" />
+          <views:ReportTableText Grid.Column="1" Classes="bodyText" Text="{Binding Ic}" />
+          <views:ReportTableText Grid.Column="2" Classes="bodyText" Text="{Binding RunType}" />
           <Border Grid.Column="3" Classes="reportResult" Classes.success="{Binding IsSuccess}" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}"
-              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0" Padding="8,4" CornerRadius="4"
+              HorizontalAlignment="Left" VerticalAlignment="Center" Padding="8,3" CornerRadius="4"
               BorderBrush="{DynamicResource NfcBorderMutedBrush}" BorderThickness="1">
             <views:ReportTableText Classes="bodyText" Text="{Binding ResultLabel}" FullText="{Binding ResultDetail}" />
           </Border>
-          <views:ReportTableText Grid.Column="4" Classes="bodyText" Margin="12,0" Text="{Binding Issues}" />
-          <Path Grid.Column="5" HorizontalAlignment="Right" Margin="0,0,54,0" Width="8" Height="14"
-              Data="M1 1L7 7L1 13" Stretch="Uniform" Stroke="{DynamicResource NfcTextStrongBrush}" StrokeThickness="1.5" />
+          <views:ReportTableText Grid.Column="4" Classes="bodyText" Text="{Binding Issues}" />
+          <Path Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0" Width="4" Height="8"
+              Data="M1 1L7 7L1 13" Stretch="Uniform" Stroke="{DynamicResource NfcTextStrongBrush}" StrokeThickness="1.6" />
         </Grid>
       </Button>
-      <Button Grid.Column="5" Classes="semanticAction iconButton danger slotClearAction"
-          HorizontalAlignment="Left" VerticalAlignment="Center" Margin="28,0,0,0"
+      <Button Classes="semanticAction iconButton danger slotClearAction"
+          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,39,0"
           Command="{ReflectionBinding $parent[Window].DataContext.Reports.RequestReportHistoryDeletionCommand}" CommandParameter="{Binding}">
         <AutomationProperties.Name>
           <MultiBinding StringFormat="{}{0} {1} — {2}">
@@ -46,9 +46,10 @@
             <Binding Path="SequenceLabel" /><Binding Path="Title" />
           </MultiBinding>
         </ToolTip.Tip>
-        <views:TrashIcon FontSize="20" />
+        <!-- Static: the glyph's own binding does not follow a size that arrives after construction. -->
+        <views:TrashIcon FontSize="{StaticResource NfcFontSize12}" />
       </Button>
-      <Border Grid.ColumnSpan="6" IsHitTestVisible="False" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
+      <Border IsHitTestVisible="False" VerticalAlignment="Bottom" Height="1" Background="{DynamicResource NfcBorderMutedBrush}" />
     </Grid>
   </DataTemplate>
 </ResourceDictionary>

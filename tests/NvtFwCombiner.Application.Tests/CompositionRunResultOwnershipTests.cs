@@ -55,9 +55,9 @@ public sealed class CompositionRunResultOwnershipTests
         CompositionRunRequest request = CreateRequest(OutputByteCount);
 
         long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request, build: false,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
 
         TestContext.Current.TestOutputHelper?.WriteLine(
@@ -69,7 +69,7 @@ public sealed class CompositionRunResultOwnershipTests
         Assert.InRange(allocated, 0, ((long)OutputByteCount * 2) + (64 * 1024));
     }
 
-    private static ValueTask<CompositionRunResult> PreviewAsync(int outputByteCount)
+    private static ValueTask<CompositionRunOutcome> PreviewAsync(int outputByteCount)
     {
         var service = new CompositionRunService(
             new FakeArtifactReader(new Dictionary<string, byte[]>

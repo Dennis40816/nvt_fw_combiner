@@ -111,7 +111,7 @@ internal sealed partial class IcBuiltInFirmwareSource
             return ToolRefusal(BuiltInFirmwareSourceRefusalKind.SelectionRejected, failure.Error);
         }
         IcRuleSelection selection = ((IcFileResult<IcRuleSelection>.Success)selected).Value;
-        try
+        return IcDocument.Bind<BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>>(() =>
         {
             ImmutableArray<IcBuiltInInvocationFacts>.Builder invocations = ImmutableArray.CreateBuilder<IcBuiltInInvocationFacts>();
             foreach (IcStep step in selection.Plan.AllSteps)
@@ -123,11 +123,7 @@ internal sealed partial class IcBuiltInFirmwareSource
                 }
             }
             return new BuiltInFirmwareSourceResult<BuiltInFirmwareToolFacts>.Available(new(selection, invocations.ToImmutable()));
-        }
-        catch (IcBindingException exception)
-        {
-            return ToolRefusal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, exception.Error);
-        }
+        }, error => ToolRefusal(BuiltInFirmwareSourceRefusalKind.ProjectionRejected, error));
     }
 
     private static IcBuiltInInvocationFacts ProjectInvocation(IcLayout layout, IcExternalInvocation declaration)

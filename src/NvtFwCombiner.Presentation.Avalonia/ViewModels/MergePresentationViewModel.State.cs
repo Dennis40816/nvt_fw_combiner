@@ -362,6 +362,10 @@ internal sealed partial class MergePresentationViewModel
         {
             SetCurrentRule(null, null);
         }
+        if (_scriptSkips.Ic != SelectedIc)
+        {
+            _scriptSkips.Skipped = [];
+        }
         RefreshMergeSlotRequirements();
         RefreshMergeMemoryMapState();
         PublishFullContext();

@@ -61,16 +61,17 @@ internal static class CliCompositionRunSupport
         bool looseBuild = build && bundle is null;
         string? reportPath = options.Values.GetValueOrDefault("--report");
         AcceptedCompositionExecutionRequest request = CreateRequest();
-        CompositionRunResult result;
-        try
+        CompositionRunOutcome outcome = await services.Execution.ExecuteAsync(
+            request, new CompositionRunProgressFeed(), cancellationToken).ConfigureAwait(false);
+        if (outcome is CompositionRefusal refusal)
         {
-            result = await services.Execution.ExecuteAsync(request, new CompositionRunProgressFeed(), cancellationToken).ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal) when (session.WorkflowId != ExperienceIds.AbMerge)
-        {
-            await PrintIssuesAsync(error, refusal.Issues).ConfigureAwait(false);
+            await (session.WorkflowId == ExperienceIds.AbMerge
+                ? error.WriteLineAsync($"error: {refusal.Message}")
+                : PrintIssuesAsync(error, refusal.Issues)).ConfigureAwait(false);
             return CompositionFailed;
         }
+
+        var result = (CompositionRunResult)outcome;
         return await CompleteRunAsync().ConfigureAwait(false);
 
         AcceptedCompositionExecutionRequest CreateRequest()
@@ -132,7 +133,7 @@ internal static class CliCompositionRunSupport
                 }
                 if (result.CommittedOutputId is { } committedOutputId)
                 {
-                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
+                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId, looseBuild), "--report");
                 }
                 await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken).ConfigureAwait(false);
             }
@@ -350,30 +351,22 @@ internal static class CliCompositionRunSupport
     }
 
     /// <summary>
-    /// Every file the run actually committed: the primary output, each artifact of the promoted bundle
-    /// (the receipt's bundle list) and each committed additional delivery, loose or bundled.
+    /// Every file the run actually committed: the primary output, then each file delivered beside it.
     /// </summary>
     private static List<ProtectedPathGuard.ProtectedPath> CreateCommittedFilePaths(
         CompositionRunResult result,
-        string committedOutputId)
+        string committedOutputId,
+        bool looseBuild)
     {
-        List<ProtectedPathGuard.ProtectedPath> committedFiles =
+        return
         [
             new(committedOutputId, "committed firmware output"),
+            .. result.DeliveryArtifacts.Select(file => new ProtectedPathGuard.ProtectedPath(
+                file.OutputPath,
+                looseBuild && file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole
+                    ? $"committed {file.BindingId} delivery '{file.OutputFileName}'"
+                    : $"committed bundle {file.Role} artifact '{file.OutputFileName}'")),
         ];
-        if (result.Report.BundleDelivery is { } bundle)
-        {
-            committedFiles.AddRange(bundle.Artifacts.Select(artifact =>
-                new ProtectedPathGuard.ProtectedPath(
-                    Path.Combine(bundle.ResolvedDirectory, artifact.DeliveredFileName),
-                    $"committed bundle {artifact.Role} artifact '{artifact.DeliveredFileName}'")));
-        }
-
-        committedFiles.AddRange(result.DeliveryArtifacts.Select(static artifact =>
-            new ProtectedPathGuard.ProtectedPath(
-                artifact.OutputPath,
-                $"committed {artifact.DeliveryKind} delivery '{artifact.OutputFileName}'")));
-        return committedFiles;
     }
 
     private static bool IsReportFailureAfterCommit(Exception exception)

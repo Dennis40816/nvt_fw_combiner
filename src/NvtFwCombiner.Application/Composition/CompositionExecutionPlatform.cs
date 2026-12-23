@@ -25,12 +25,16 @@ public sealed record CompositionExecutionDestinationRequest(
     IReadOnlyList<CompositionExecutionProtectedPath> AdditionalProtectedPaths,
     CompositionExecutionDeliveryTarget? AdditionalDelivery,
     CompositionOutputBundleIntent? BundleDelivery = null,
-    CompositionOutputBundleCommitArtifact? Intermediate = null);
+    IReadOnlyList<PreparedOutput>? RequiredOutputs = null);
 
 /// <summary>Platform writers admitted for one Preview or Build operation.</summary>
 public sealed record CompositionExecutionDestination(
     ICompositionOutputWriter? OutputWriter,
-    ICompositionDeliveryWriter? DeliveryWriter);
+    ICompositionDeliveryWriter? DeliveryWriter)
+{
+    /// <summary>Why the destination was refused, or null; a refused destination has no writers.</summary>
+    public CompositionRefusal? Refusal { get; init; }
+}
 
 /// <summary>Creates platform output adapters without owning workflow or byte semantics.</summary>
 public interface ICompositionExecutionDestinationProvider

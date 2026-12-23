@@ -97,14 +97,12 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => new CompositionExternalProcessorLease(runGeneration, runtimeAvailable ? processor : null),
             generation => generationCurrent && generation == runGeneration);
 
-        CompositionPreRunRefusalException exception = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => execution.ExecuteAsync(
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(
                     BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken)
-                .AsTask());
+                    TestContext.Current.CancellationToken));
 
-        CompositionIssue issue = Assert.Single(exception.Issues);
+        CompositionIssue issue = Assert.Single(refusal.Issues);
         Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, issue.Code);
         Assert.Contains(expectedReason, issue.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("changed from 30 to 30", issue.Message, StringComparison.Ordinal);
@@ -133,14 +131,12 @@ public sealed partial class AbMergeGoldenRegressionTests
             runtime.IsCurrent,
             new ReloadOnFirstCurrencyCheck(run.Catalog, runtime.Reload));
 
-        CompositionPreRunRefusalException exception = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => execution.ExecuteAsync(
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(
                     BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken)
-                .AsTask());
+                    TestContext.Current.CancellationToken));
 
-        Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, Assert.Single(exception.Issues).Code);
+        Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, Assert.Single(refusal.Issues).Code);
         Assert.Equal(31, runtime.Generation);
         Assert.Equal(0, destinations.Calls);
         Assert.Equal(0, runtime.ProcessorFor(30).CallCount);
@@ -173,12 +169,10 @@ public sealed partial class AbMergeGoldenRegressionTests
         Assert.Equal(0, runtime.ProcessorFor(31).CallCount);
 
         string nextOutputPath = workspace.PathFor("next.bin");
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => execution.ExecuteAsync(
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(
                     BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, nextOutputPath),
                     new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken)
-                .AsTask());
+                    TestContext.Current.CancellationToken));
 
         Assert.Contains("changed from 30 to 31", Assert.Single(refusal.Issues).Message, StringComparison.Ordinal);
         Assert.Equal(1, destinations.Calls);
@@ -203,8 +197,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => new CompositionExternalProcessorLease(30, host), static generation => generation == 30);
         string delivery = Directory.CreateDirectory(workspace.PathFor("delivery")).FullName;
 
-        CompositionRunResult result = await execution.ExecuteAsync(BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, Path.Combine(delivery, "normal.bin")),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(BootstrapTestSupport.CreateBuildRequest(run.Session, run.Readiness, Path.Combine(delivery, "normal.bin")),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(expectedCode, Assert.Single(result.Report.Issues, static issue => issue.Severity == CompositionIssueSeverity.Error).Code);
@@ -423,13 +417,13 @@ public sealed partial class AbMergeGoldenRegressionTests
                 accepted,
                 TestContext.Current.CancellationToken));
 
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
                 new RunDestination.Preview(),
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         Assert.True(readiness.RuntimeDependencyGeneration > 0);
         Assert.True(readiness.Preview.IsAvailable);
@@ -468,12 +462,12 @@ public sealed partial class AbMergeGoldenRegressionTests
             },
             static _ => false);
 
-        CompositionRunResult result = await execution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
                 new RunDestination.Preview()),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(0, readiness.RuntimeDependencyGeneration);

@@ -96,8 +96,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             host, workspace, reads, out ISelectedFileContentInspector inspector);
         CancellationToken token = TestContext.Current.CancellationToken;
         FirmwareInspectionBatchResult batch = await reader.InspectFirmwareBatchAsync(
-            "NT51950", [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single",
+            "NT51950", FirmwareInspectionWorkflow.AbMerge, [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
+                AddressSpaceId: pair.Key, AbMergeTopologyToken: "single",
                 AuthoringRevision: started.Snapshot!.AuthoringRevision.Value))], token);
         Assert.True(batch.IsContentStable);
         Dictionary<string, AuthoringInputSlotStatus> inspected = batch.InspectionsById.ToDictionary(
@@ -117,9 +117,9 @@ public sealed partial class AbMergeGoldenRegressionTests
             ExternalProcessorEnvironmentLease lease = host.ExternalEnvironment.AcquireCurrent();
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
         }, host.ExternalEnvironment.IsCurrent, contentInspector: inspector);
-        CompositionRunResult result = await execution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Preview(), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), token);
+            new CompositionRunProgressFeed(), token));
 
         Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         GoldenAssert.AssertEqualsGolden(ReadExpected(golden), result.OutputBytes.ToArray());

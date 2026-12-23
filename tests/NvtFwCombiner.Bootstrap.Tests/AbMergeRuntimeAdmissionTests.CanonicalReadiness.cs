@@ -19,12 +19,12 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             .. paths.Select(pair => new FirmwareInspectionSnapshotInput(
                 pair.Key,
                 pair.Value,
-                AbMergeAddressSpaceId: pair.Key,
+                AddressSpaceId: pair.Key,
                 AuthoringRevision: revision)),
         ];
 
         FirmwareInspectionBatchResult batch = await BootstrapTestHost.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync("NT51929", inputs, TestContext.Current.CancellationToken);
+            .InspectFirmwareBatchAsync("NT51929", FirmwareInspectionWorkflow.AbMerge, inputs, TestContext.Current.CancellationToken);
         FirmwareInspectionSnapshot[] results = [.. batch.InspectionsById.Values];
 
         Assert.Equal(3, results.Length);
@@ -54,15 +54,15 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             new(
                 CompositionAddressSpaceIds.DpAbInput,
                 workspace.Write("dp-short.bin", new byte[DpLength - 1]),
-                AbMergeAddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
+                AddressSpaceId: CompositionAddressSpaceIds.DpAbInput),
             new(
                 CompositionAddressSpaceIds.TpAInput,
                 workspace.Write("tp-tail.bin", CreateTpImage(0x81, 0, chipCount: 1, length: TpLength + 1)),
-                AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput),
+                AddressSpaceId: CompositionAddressSpaceIds.TpAInput),
         ];
 
         FirmwareInspectionBatchResult batch = await BootstrapTestHost.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync("NT51929", inputs, TestContext.Current.CancellationToken);
+            .InspectFirmwareBatchAsync("NT51929", FirmwareInspectionWorkflow.AbMerge, inputs, TestContext.Current.CancellationToken);
         IReadOnlyDictionary<string, FirmwareInspectionSnapshot> results = batch.InspectionsById;
 
         Assert.Equal(
@@ -91,11 +91,11 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             .. paths.Select(pair => new FirmwareInspectionSnapshotInput(
                 pair.Key,
                 pair.Value,
-                AbMergeAddressSpaceId: pair.Key)),
+                AddressSpaceId: pair.Key)),
         ];
 
         FirmwareInspectionBatchResult batch = await BootstrapTestHost.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync("NT51929", inputs, TestContext.Current.CancellationToken);
+            .InspectFirmwareBatchAsync("NT51929", FirmwareInspectionWorkflow.AbMerge, inputs, TestContext.Current.CancellationToken);
         CompiledInputVersionObservation[] versions =
         [
             .. batch.InspectionsById.Values.SelectMany(static result => result.InputSlotStatus!.Observation.Versions),

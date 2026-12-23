@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
@@ -136,22 +135,6 @@ public static class CompositionRunReportJson
             // Normalize DTO invariants at the JSON boundary so incomplete reports retain Raw/Unknown review.
             throw new JsonException("Recorded capability metadata is invalid.", exception);
         }
-    }
-
-    /// <summary>Serializes one typed plan-only report while explicitly omitting an output artifact.</summary>
-    public static string SerializeDiagnosticPreview(CompositionRunReport report)
-    {
-        ArgumentNullException.ThrowIfNull(report);
-        if (report.DiagnosticPreview is null)
-        {
-            throw new ArgumentException(
-                "A diagnostic Preview report requires its explicit plan-only marker.",
-                nameof(report));
-        }
-
-        JsonObject projection = JsonSerializer.SerializeToNode(report, Options)!.AsObject();
-        projection[nameof(CompositionRunReport.Output)] = null;
-        return projection.ToJsonString(Options);
     }
 }
 

@@ -447,13 +447,14 @@ public sealed partial class ShellNavigationSystemTests
         internal TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal CompositionRunResult? Result { get; private set; }
 
-        public async ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
+        public async ValueTask<CompositionRunOutcome> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {
-            Result = await inner.ExecuteAsync(request, progress, cancellationToken);
+            CompositionRunOutcome outcome = await inner.ExecuteAsync(request, progress, cancellationToken);
+            Result = outcome as CompositionRunResult;
             Entered.SetResult();
             await Release.Task.WaitAsync(cancellationToken);
-            return Result;
+            return outcome;
         }
     }
 

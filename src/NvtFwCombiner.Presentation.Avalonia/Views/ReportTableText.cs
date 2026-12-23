@@ -19,12 +19,11 @@ public sealed class ReportTableText : TextBlock
         set => SetValue(FullTextProperty, value);
     }
 
-    /// <summary>Initializes bounded centered text and its tooltip.</summary>
+    /// <summary>Initializes bounded single-line text and its tooltip.</summary>
     public ReportTableText()
     {
         TextTrimming = TextTrimming.CharacterEllipsis;
         TextWrapping = TextWrapping.NoWrap;
-        TextAlignment = TextAlignment.Center;
         VerticalAlignment = VerticalAlignment.Center;
         LayoutUpdated += (_, _) =>
         {

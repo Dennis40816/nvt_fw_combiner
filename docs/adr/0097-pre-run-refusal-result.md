@@ -1,21 +1,21 @@
 # ADR 0097: Return pre-run refusals as results
 
-- Status: Proposed
-- Date: 2026-12-12
+- Status: Accepted
+- Date: 2026-12-12 (accepted 2026-12-23)
 - Scope: 1.3.0 development line, item 74 V3, R2 Application and adapter contracts
-- Amends: [ADR 0072, decision 68](0072-event-buffer-format-configuration.md#2026-09-26-amendment-execution-admission-refusal-decision-68), refusal transport only, subject to acceptance
+- Amends: [ADR 0072, decision 68](0072-event-buffer-format-configuration.md#2026-09-26-amendment-execution-admission-refusal-decision-68), refusal transport only
 
 ## Decision
 
-Application would return a `CompositionRefusal` wherever it currently raises
-`CompositionPreRunRefusalException`. The change would migrate every caller and
-delete that exception in the same pull request. Profiles would keep IC binding
-unwinding private and return `IcFileResult<T>` to Infrastructure, which would
-neither throw nor catch `IcBindingException`. The existing owners would still
+Application returns a `CompositionRefusal` wherever it previously raised
+`CompositionPreRunRefusalException`. The change migrates every caller and
+deletes that exception in the same pull request. Profiles keeps IC binding
+unwinding private and hands Infrastructure the located `IcFileError`.
+Infrastructure neither throws nor catches `IcBindingException`. The existing owners still
 decide when and why to refuse. ADR 0072's admission order, the captured inputs
 and processor, issue identity and ordering, messages, CLI exits, UI state and
-publication guarantees would all stand. ADR 0072 remains in force while this
-proposal is under review.
+publication guarantees all stand. ADR 0072 decision 68 stays in force for
+everything except the refusal transport.
 
 ## Application results
 
@@ -33,7 +33,7 @@ Use existing results where they carry the required information. In the tables,
 A named tuple with a refusal returns either its payload or the refusal.
 These are method signatures, with no generic result library.
 
-| Producer | Proposed return and first failure |
+| Producer | Return and first failure |
 | --- | --- |
 | `AbMergeAuthoringExperience.CompileIntermediateCapability` | `(ResolvedCapability? Capability, CompiledOutputNamingRequirement? Naming, R? Refusal)`. Check publication, required DP and naming in that order. Forward compiler issues or use the existing compilation failure. Explicit Dummy succeeds with all three null. |
 | `ResolveTpFirmwareFileName` and the Bootstrap delegate | `(string? FileName, R? Refusal)`. A workflow without an intermediate succeeds without a name. |
@@ -44,7 +44,7 @@ These are method signatures, with no generic result library.
 | `RunCompiledCompositionAsync` selected-file check | Remove `VerifySelectedFilesAsync`. Await the existing `CheckSelectedFilesAsync` returning `ValueTask<ImmutableArray<CompositionIssue>>`. Standard, AB and CtrlRAM Build refuse on any issue. General Merge retains `warnChanges: true`, one identity read per path, per-row warnings and accepted bytes. Preview does no path check. |
 | `AcceptedSessionExecutionInputs.Create` and `AcceptedSessionCompositionExecution.Admit` | `(AcceptedSessionExecutionInputs? Inputs, R? Refusal)`. Reject broken request, readiness, capability and accepted-byte invariants as before. Check catalog currency before lease validity. |
 | `AdmitProcessorLease` and `CreateStaleRefusal` | Return `(IExternalProcessor? Processor, R? Refusal)` and `R` respectively. Catalog reload, changed generation, missing runtime and invalidated generation retain their distinct reasons, `capability.readiness.runtime-snapshot-stale` and workflow ID. |
-| `AbDummyIntermediatePreparation.PrepareAsync` | `ValueTask<(CompositionOutputBundleCommitArtifact? Artifact, DateTimeOffset? NamingInstant, R? Refusal)>`. On failure put `ab-merge.intermediate.execution-failed` first, then only the preview report errors. Stop before preparing the destination. |
+| `AbDummyIntermediatePreparation.PrepareAsync` | `ValueTask<(IReadOnlyList<PreparedOutput> Outputs, DateTimeOffset? NamingInstant, R? Refusal)>`. On failure put `ab-merge.intermediate.execution-failed` first, then only the preview report errors. Stop before preparing the destination. |
 | `CompositionIntermediatePublication.RefuseEqualNames` and `CommitAsync` | Return `R?` for a path collision before execution. Commit returns the writer tuple below, or a refusal with `output.artifact-writer-unavailable` when the required bundle writer is missing. |
 
 Acquire the processor lease immediately before the single admission with no
@@ -65,9 +65,9 @@ existing delivery-failure report after a committed primary.
 
 ## Destinations and publication
 
-| Producer | Proposed return and responsibility |
+| Producer | Return and responsibility |
 | --- | --- |
-| `ProtectedCompositionDestinationProvider.Prepare` | Keep `CompositionExecutionDestination` with an init-only `R? Refusal` and no writers on refusal. Check it before execution. `EnsurePrimaryDoesNotAlias` and `EnsureIntermediateDestination` return `R?` with `output.destination-refused` and `ab-merge.intermediate.destination-refused` respectively. |
+| `ProtectedCompositionDestinationProvider.Prepare` | Keep `CompositionExecutionDestination` with an init-only `R? Refusal` and no writers on refusal. Check it before execution. `EnsurePrimaryDoesNotAlias` returns `R?` with `output.destination-refused`. `EnsureIntermediateDestinations` returns `(Targets, R? Refusal)` with `ab-merge.intermediate.destination-refused`. |
 | `EnsurePrimaryOutputPath` and `ICompositionOutputCommitPreflight.EnsureCanCommit` | Return `(string? Path, R? Refusal)` and `R?` respectively. Preserve live alias checks at preflight and commit, including single-file commits. |
 | `ICompositionOutputWriter.CommitAsync` and `ICompositionOutputBundleWriter.CommitBundleAsync` | `ValueTask<(CompositionOutputCommitReceipt? Receipt, R? Refusal)>`. Forward both outcomes through protected writers. Validate receipts only on success. Concrete single-file writes still throw ordinary I/O errors. The editor and delivery writer unwrap the successful receipt. |
 | `AtomicBundleCompositionOutputWriter` | `ValidateArtifactPath` and `ValidateChildPaths` return `R?`, including on promotion retry. `WriteAdditionalArtifactAsync` returns `ValueTask<R?>`. Preserve the intermediate destination and commit refusals. Clean staging on refused and exceptional exits, retaining cleanup data on faults. Never remove a promoted directory. |
@@ -108,20 +108,24 @@ leading spaces, the code, optional ` [operationId]`, and `: {message}`.
 ## IC binding boundary
 
 **No Infrastructure `IcBindingException` site represents a programming or I/O
-error.** Remove all nine throws (including six through `StaticMissing`), ten
-typed catches and both filtered arms. Keep internal Profiles unwinding.
-Reuse the binding part of `IcContractProjector` in `IcDocument.Bind<T>` for
-throwing primitives. Catch only that exception and return its original
-`IcFileError` in `IcFileResult<T>.Failure`. Consume existing failures directly.
-Evaluate throwing sequences inside Profiles in order so the first failure,
-source mark, subject, related subject and compilation issues survive.
+error.** Keep internal Profiles unwinding. Each outward entry runs its binding
+once through `IcDocument.Bind<T>(bind, refuse)`. It catches only that
+exception and hands the original `IcFileError` to the entry's refusal, so the
+first failure, source mark, subject, related subject and compilation issues
+survive. Helpers below an entry keep returning plain values and read binding
+results with `IcDocument.Value`. A helper outside Profiles that refuses on its
+own raises the refusal with `IcDocument.Refuse<T>`; `StaticMissing` returns the
+located `IcFileError` for it. Infrastructure names no binding exception.
 
-| Producer | Existing result to use |
+| Entry | Refusal it returns |
 | --- | --- |
-| `ReadBankPublicationBindings` | Consume both `ProjectPhysicalContext` results as `IcFileResult<IcPhysicalMapCompilationContext>`, layout before local. Remove `RequirePublicationContext`. |
-| `StaticCompileRequest`, `CreateMapBoundRequest` | `IcFileResult<IcRuleCompileRequest>`. Have `StaticMissing` return the located `IcFileError`. Reuse the static contract once, resolve processors before capture substitution and report the first duplicate capture. |
-| `ActiveIntegritySteps`, `ResolveMapBoundProcessors`, `ResolveManifestProcessor` | Use `IcFileResult<T>` with `ImmutableArray<IcStep>`, `ImmutableDictionary<string, IcResolvedProcessor>` and `IcResolvedProcessor` respectively. Preserve first-use order, ordinal deduplication and dangling-reference marks in the map and CtrlRAM finalizer paths. |
-| Bank selection, local request, count, conditions, ranges and scalar binding | Return `IcFileResult<T>` with `IcRuleSelection`, `IcRuleCompileRequest`, `long`, `bool`, `IcAddressedRange` and `IcFactValue` respectively. Reuse the selector, compiler, range and binder operations. |
+| Static publication, map-bound publication, bank publication through `ReadDynamicRoute` | `StaticProjectionFailure` for static, `DynamicFailure` otherwise. |
+| `CompileCtrlRamBanks`, runtime reference replacement, `ReadCtrlRamCandidates`, `ResolveAbReferenceRoute`, `ReadAbCtrlRamRoute` | `DynamicFailure`. A bank firmware version lookup keeps its own entry so that bank-local issues are preserved. |
+| `ReadToolFacts` | `ProjectionRejected` tool refusal. |
+| `BuiltInTpFlashMapCatalog.Project` | `IcFileResult<Catalog>.Failure`. |
+| `BuiltInIcTreeSource` lock verification | `InvalidLock` on `ic-files.lock.yaml`. |
+
+Other catch clauses of an entry stay where they were and keep their order.
 
 Keep `StaticProjectionFailure` and `DynamicFailure` as the static and dynamic
 compilation projections into `BuiltInFirmwareSourceResult<T>.Refused`.
@@ -159,8 +163,8 @@ returned case wherever a test currently captures the exception.
   bank diagnostics and firmware-version cases in `IcRuleRouteComparisonTests`
   pin located errors, codes and rendered messages through the result path.
 
-After acceptance, land four independently buildable pull requests. Each
-includes its callers and behavioral tests.
+The migration has four parts. They may land together or as independently
+buildable pull requests. Each includes its callers and behavioral tests.
 
 1. Move IC projection and file reading to Profiles results, including tools,
    lock, Saved Rule and surviving RuleRun callers.
@@ -170,8 +174,8 @@ includes its callers and behavioral tests.
    and version selection. Confirm Infrastructure has no binding exception references.
 4. Convert naming, execution, destinations, writers and all six consumers in
    one change. Update signature checks and delete `CompositionPreRunRefusalException`
-   with its last caller. This PR can proceed independently of the three IC PRs.
+   with its last caller. This part is independent of the three IC parts.
 
 Require contract review, unchanged V0 behavior, architecture checks and
-applicable complete Golden output comparisons at integration. This proposal
+applicable complete Golden output comparisons at integration. This decision
 changes no firmware rule, output byte, write range, report schema or release status.

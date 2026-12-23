@@ -47,19 +47,19 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         FirmwareInspectionBatchResult batch = await firmwareInspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.CtrlRamReplace,
             [
                 new FirmwareInspectionSnapshotInput(
                     "base",
                     basePath,
                     CtrlRamRequest: new CtrlRamInspectionRequest(
                         IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId:
+                    AddressSpaceId:
                         CompositionAddressSpaceIds.ReferenceBase),
                 new FirmwareInspectionSnapshotInput(
                     "normal",
                     normalPath,
-                    CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal"),
+                    AddressSpaceId: "replace-ctrlram-normal"),
             ],
             TestContext.Current.CancellationToken);
 
@@ -117,19 +117,19 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         FirmwareInspectionBatchResult batch = await firmwareInspection.InspectFirmwareBatchAsync(
-            "NT51950",
+            "NT51950", FirmwareInspectionWorkflow.CtrlRamReplace,
             [
                 new FirmwareInspectionSnapshotInput(
                     "base",
                     basePath,
                     CtrlRamRequest: new CtrlRamInspectionRequest(
                         IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId:
+                    AddressSpaceId:
                         CompositionAddressSpaceIds.ReferenceBase),
                 new FirmwareInspectionSnapshotInput(
                     "nf",
                     nfPath,
-                    CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+                    AddressSpaceId: "replace-ctrlram-nf"),
             ],
             TestContext.Current.CancellationToken);
 
@@ -201,7 +201,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 string selectedNormalPath)
         {
             FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-                "NT51923",
+                "NT51923", FirmwareInspectionWorkflow.CtrlRamReplace,
                 [
                     new FirmwareInspectionSnapshotInput(
                         "base",
@@ -209,13 +209,13 @@ public sealed partial class FirmwareInspectionSnapshotTests
                         CtrlRamRequest: new CtrlRamInspectionRequest(
                             IcNumberSelectionTokens.SingleChip),
                         AuthoringRevision: revision,
-                        CtrlRamReplaceAddressSpaceId:
+                        AddressSpaceId:
                             CompositionAddressSpaceIds.ReferenceBase),
                     new FirmwareInspectionSnapshotInput(
                         "normal",
                         selectedNormalPath,
                         AuthoringRevision: revision,
-                        CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal"),
+                        AddressSpaceId: "replace-ctrlram-normal"),
                 ],
                 TestContext.Current.CancellationToken);
             FirmwareInspectionSnapshot[] snapshots = [.. batch.InspectionsById.Values];
@@ -338,13 +338,13 @@ public sealed partial class FirmwareInspectionSnapshotTests
                     CtrlRamRequest: new CtrlRamInspectionRequest(
                         IcNumberSelectionTokens.SingleChip),
                     AuthoringRevision: 1,
-                    CtrlRamReplaceAddressSpaceId:
+                    AddressSpaceId:
                         CompositionAddressSpaceIds.ReferenceBase),
                 new FirmwareInspectionSnapshotInput(
                     "normal",
                     normalPath,
                     AuthoringRevision: 1,
-                    CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal"),
+                    AddressSpaceId: "replace-ctrlram-normal"),
             ],
             static path => File.ReadAllBytes(path));
         Assert.Equal(1, countingAdapter.ResolveCalls);
@@ -389,8 +389,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         FirmwareInspectionSnapshotInput[] inputs =
         [
             new("base", CompositionSlotIds.ReplaceBase + ".bin", CtrlRamRequest: new("single"),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-            new("nf", "replace-ctrlram-nf.bin", CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+            new("nf", "replace-ctrlram-nf.bin", AddressSpaceId: "replace-ctrlram-nf"),
         ];
         FirmwareInspectionStatusBatch current = owner.InspectInputSlots("NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Equal(["a-bank", "b-bank"], current.Statuses["base"].TpSvnObservations.Select(static entry => entry.RegionId));

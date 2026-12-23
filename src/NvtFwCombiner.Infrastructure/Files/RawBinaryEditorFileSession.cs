@@ -213,13 +213,13 @@ public sealed class RawBinaryEditorFileSession : IRawBinaryEditorFileSession
             }
 
             var writer = new AtomicFileCompositionOutputWriter(outputDirectory);
-            CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+            (CompositionOutputCommitReceipt? receipt, _) = await writer.CommitAsync(
                     outputFileName,
                     bytes,
                     cancellationToken)
                 .ConfigureAwait(false);
             _editor.MarkSaved(exportedPoint);
-            return RawBinaryEditorFileResult.Success(receipt.OutputId, _editor.State);
+            return RawBinaryEditorFileResult.Success(receipt!.OutputId, _editor.State);
         }
         catch (IOException) when (File.Exists(outputPath))
         {

@@ -31,8 +31,8 @@ public sealed partial class VendorFooterSharedHostTests
         DateTimeOffset started = new(2026, 12, 6, 23, 59, 59, TimeSpan.FromHours(8));
         FakeClock clock = new([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
-        CompositionRunResult result = await new CompositionRunService(reader, clock)
-            .PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await new CompositionRunService(reader, clock)
+            .PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         GoldenAssert.AssertEqualsGolden((byte[])[1, 2, 3, 4, 0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0,
