@@ -4,6 +4,7 @@ internal sealed class DelegatingFirmwareInspection : IFirmwareInspection
 {
     private readonly Func<
         string,
+        FirmwareInspectionWorkflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput>,
         IReadOnlyList<FirmwareInspectionSnapshotResult>>? _batchReader;
     private readonly IFirmwareInspection _inner;
@@ -14,6 +15,7 @@ internal sealed class DelegatingFirmwareInspection : IFirmwareInspection
         IFirmwareInspection inner,
         Func<
             string,
+            FirmwareInspectionWorkflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput>,
             IReadOnlyList<FirmwareInspectionSnapshotResult>>? batchReader = null,
         Func<CtrlRamInspectionDisplay, CtrlRamInspectionDisplay>? displayProjector = null,
@@ -27,6 +29,7 @@ internal sealed class DelegatingFirmwareInspection : IFirmwareInspection
 
     public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
         string icId,
+        FirmwareInspectionWorkflow workflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null)
@@ -34,7 +37,7 @@ internal sealed class DelegatingFirmwareInspection : IFirmwareInspection
         cancellationToken.ThrowIfCancellationRequested();
         _batchStarted?.Invoke(icId, inputs);
         FirmwareInspectionBatchResult before = await _inner
-            .InspectFirmwareBatchAsync(icId, inputs, cancellationToken, progress);
+            .InspectFirmwareBatchAsync(icId, workflow, inputs, cancellationToken, progress);
         if (_batchReader is null)
         {
             return _displayProjector is null ? before : new FirmwareInspectionBatchResult(
@@ -45,9 +48,9 @@ internal sealed class DelegatingFirmwareInspection : IFirmwareInspection
                 before.FileStamps, before.UnstableFilePaths);
         }
 
-        IReadOnlyList<FirmwareInspectionSnapshotResult> inspections = _batchReader(icId, inputs);
+        IReadOnlyList<FirmwareInspectionSnapshotResult> inspections = _batchReader(icId, workflow, inputs);
         FirmwareInspectionBatchResult after = await _inner
-            .InspectFirmwareBatchAsync(icId, inputs, cancellationToken);
+            .InspectFirmwareBatchAsync(icId, workflow, inputs, cancellationToken);
         return new FirmwareInspectionBatchResult(
             inspections.ToDictionary(
                 static result => result.InspectionId,

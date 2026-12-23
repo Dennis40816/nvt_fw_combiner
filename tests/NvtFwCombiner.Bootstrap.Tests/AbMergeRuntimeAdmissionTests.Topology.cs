@@ -43,8 +43,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             "Invalid TP count must never publish output.", "Invalid TP count must never invoke a processor.");
         var service = new CompositionRunService(new FakeArtifactReader(artifacts),
             new FakeClock(Enumerable.Repeat(DateTimeOffset.UnixEpoch, 20)), effects, effects);
-        CompositionRunResult preview = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
-        CompositionRunResult build = await service.PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken);
+        CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken));
         foreach (CompositionRunResult result in new[] { preview, build })
         {
             Assert.Equal(CompositionExecutionStatus.Failed, result.Status);

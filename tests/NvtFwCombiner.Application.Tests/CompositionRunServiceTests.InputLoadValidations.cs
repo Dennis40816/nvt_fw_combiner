@@ -182,9 +182,9 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request, build: false,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         CompositionIssue issue = Assert.Single(
@@ -217,9 +217,9 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             request, build: false,
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         CompositionIssue issue = Assert.Single(
@@ -267,7 +267,7 @@ public sealed partial class CompositionRunServiceTests
             ["uniform-artifact"] = bytes,
         }), new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
 
         Assert.Equal(["first", "second"], result.Report.Validations.Select(static rule => rule.RuleId));
         Assert.Null(Assert.Single(inspection.InputLoad, static rule => rule.RuleId == "second").Result.Issue);

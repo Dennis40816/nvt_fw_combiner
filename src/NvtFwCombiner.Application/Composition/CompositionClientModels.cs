@@ -302,19 +302,40 @@ public sealed record CtrlRamInspectionDisplay(
 /// <summary>One declared flash-map region shown as a display-only input card.</summary>
 public sealed record CtrlRamLayoutSlotRegion(string RegionId, ByteRange Range);
 
+/// <summary>The one workflow that owns the compiled input bindings of an inspection batch.</summary>
+public enum FirmwareInspectionWorkflow
+{
+    /// <summary>Files are read for metadata only; no input is bound.</summary>
+    MetadataOnly,
+
+    /// <summary>Normal Standard Merge input slots.</summary>
+    StandardMerge,
+
+    /// <summary>AB code merge input slots.</summary>
+    AbMerge,
+
+    /// <summary>CtrlRAM Replace Base and replacement inputs.</summary>
+    CtrlRamReplace,
+}
+
 /// <summary>One named firmware projection requested from a shared distinct-path read batch.</summary>
 public sealed record FirmwareInspectionSnapshotInput(
     string InspectionId,
     string Path,
     string? TpPath = null,
     CtrlRamInspectionRequest? CtrlRamRequest = null,
-    string? AbMergeAddressSpaceId = null,
+    string? AddressSpaceId = null,
     string? AbMergeTopologyToken = null,
     long AuthoringRevision = 1,
-    string? StandardMergeAddressSpaceId = null,
-    string? CtrlRamReplaceAddressSpaceId = null,
     ResolvedCapability? ExactCapability = null,
-    AbMergeDpMode AbMergeDpMode = AbMergeDpMode.Normal);
+    AbMergeDpMode AbMergeDpMode = AbMergeDpMode.Normal)
+{
+    /// <summary>The batch workflow when this input is bound to one of its address spaces; otherwise only its file is read.</summary>
+    public FirmwareInspectionWorkflow BindingIn(FirmwareInspectionWorkflow batch)
+    {
+        return AddressSpaceId is null ? FirmwareInspectionWorkflow.MetadataOnly : batch;
+    }
+}
 
 /// <summary>One coherent compiled input-inspection batch mapped to client inspection ids.</summary>
 public sealed record FirmwareInspectionStatusBatch(

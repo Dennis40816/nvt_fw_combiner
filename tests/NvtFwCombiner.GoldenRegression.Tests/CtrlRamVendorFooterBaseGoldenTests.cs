@@ -160,11 +160,11 @@ public sealed class CtrlRamVendorFooterBaseGoldenTests
             RuntimeDependencyReadinessRequest.FromResolvedCapability(capability, accepted.AuthoringRevision),
             runtime.ReadinessProvider, runtime.Generation, host.ExternalEnvironment.IsCurrent, cancellationToken);
 
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
                 new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))),
                 actionReadiness: readiness),
-            new CompositionRunProgressFeed(), cancellationToken);
+            new CompositionRunProgressFeed(), cancellationToken));
         // Codes only: the whole report holds the bytes of each changed range.
         Assert.True(result.Succeeded, string.Join(" | ", result.Report.Issues.Select(static issue => issue.Code)));
         return new(accepted, result, Assert.IsType<IExternalProcessor>(runtime.Processor, exactMatch: false));

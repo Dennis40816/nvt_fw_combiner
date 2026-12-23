@@ -39,8 +39,8 @@ public sealed partial class OutputConfirmationTests
             workspace, icId, false, 1, 1, false, 0x97, 0xA6, false);
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null, TestContext.Current.CancellationToken)).Succeeded);
         ActiveSessionSnapshot session = prepared.Snapshot!;
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            session, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            session, TestContext.Current.CancellationToken)).Proposal!;
         var text = ShellTextResources.For(chineseDark ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         OutputDeliveryConfirmationViewModel vm = new(host.CompositionOutputNaming, () => text);
         vm.Open(new OutputDeliveryRequest(proposal, false, null, () => true, null, null, null, _ => Task.CompletedTask));
@@ -63,11 +63,11 @@ public sealed partial class OutputConfirmationTests
             Assert.Equal(chineseDark ? "TP 韌體（TPFW）" : "TP firmware (TPFW)", text.OutputConfirmationTpFirmwareLabel);
             string directory = workspace.PathFor("delivery");
             _ = Directory.CreateDirectory(directory);
-            CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
+            CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(session, bundle ? new RunDestination.Bundle(proposal.CreateIntent(directory, proposal.FolderName))
                     : new RunDestination.Loose(new OutputTarget.Automatic(directory)),
                     actionReadiness: await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken)),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
             string deliveredDirectory = result.Report.BundleDelivery?.ResolvedDirectory ?? directory;
             Assert.Equal(shown.Text, Path.GetFileName(Assert.Single(Directory.EnumerateFiles(deliveredDirectory, "*_TPFW_*.bin"))));

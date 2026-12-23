@@ -827,7 +827,7 @@ public sealed partial class RunAndHexEditorTests
                         PublishCommittedProgress(progress, result.Report.RunId, committedOutputId);
                     }
 
-                    return ValueTask.FromResult(result);
+                    return ValueTask.FromResult<CompositionRunOutcome>(result);
                 },
                 (_, _) => ErrorReportLoads++);
         }

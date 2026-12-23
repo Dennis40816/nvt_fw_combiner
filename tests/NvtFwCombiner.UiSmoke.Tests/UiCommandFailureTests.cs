@@ -99,11 +99,11 @@ public sealed class UiCommandFailureTests
         }
     }
 
-    private sealed class FailOnceExecution(ICompositionExecution inner, Exception failure) : ICompositionExecution
+    internal sealed class FailOnceExecution(ICompositionExecution inner, Exception failure) : ICompositionExecution
     {
         internal int Calls { get; private set; }
 
-        public ValueTask<CompositionRunResult> ExecuteAsync(
+        public ValueTask<CompositionRunOutcome> ExecuteAsync(
             AcceptedCompositionExecutionRequest request, CompositionRunProgressFeed progress,
             CancellationToken cancellationToken)
         {

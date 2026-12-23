@@ -16,7 +16,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises Customized Merge consent through the existing dialog and production script host.</summary>
-public sealed class CustomizedMergeScriptRunTests
+public sealed partial class CustomizedMergeScriptRunTests
 {
     /// <summary>Three expanded script rows leave the entire Vendor section above consent at 1280 by 900.</summary>
     [AvaloniaTheory]

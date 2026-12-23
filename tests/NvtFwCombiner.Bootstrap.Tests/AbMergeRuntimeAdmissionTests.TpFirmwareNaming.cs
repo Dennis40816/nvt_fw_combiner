@@ -60,8 +60,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Contains(tpBVersion, result.OutputFileName, StringComparison.Ordinal);
 
         AbMergeAuthoringExperience authoring = Assert.IsType<AbMergeAuthoringExperience>(host.AbMergeAuthoring);
-        _ = authoring.CompileIntermediateCapability(session, out CompiledOutputNamingRequirement? naming);
-        CompiledOutputNamingRequirement declaration = Assert.IsType<CompiledOutputNamingRequirement>(naming);
+        CompiledOutputNamingRequirement declaration = Assert.IsType<CompiledOutputNamingRequirement>(
+            authoring.CompileIntermediateCapability(session).Naming);
         Assert.Equal(CompiledOutputArtifactType.TpFirmware, declaration.OutputArtifactType);
         CompiledComposition composition = session.ExactCapability!.CompiledComposition;
         OutputNameResolution unknown = CompiledOutputNameResolver.Resolve(composition,

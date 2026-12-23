@@ -18,7 +18,7 @@ public sealed partial class FirmwareInspectionSlotTests
             .GetProperty("inputs").GetProperty("dp-input"));
         using var entered = new ManualResetEventSlim();
         using var release = new ManualResetEventSlim();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             entered.Set();
             release.Wait(TestContext.Current.CancellationToken);
@@ -69,7 +69,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var firstBaseStarted = new ManualResetEventSlim();
         using var releaseFirstBase = new ManualResetEventSlim();
         int batches = 0;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             if (Interlocked.Increment(ref batches) == 1)
             {
@@ -79,7 +79,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);

@@ -1,8 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -129,13 +132,13 @@ public sealed partial class XamlControlStyleContractTests
             Button close = Assert.IsType<Button>(modal.FindControl<Control>("CloseButton"));
 
             // Shared shell follows the owner-approved Run reports reference; compact layout retains its fit gate.
-            Assert.InRange(surface.Bounds.Width, 1471.5, 1472.5);
-            Assert.InRange(surface.Bounds.Height, 815.5, 816.5);
-            Assert.InRange(body.Bounds.Height, 721.5, 722.5);
-            Assert.InRange(navigation.Bounds.Width, 323.5, 324.5);
-            Assert.Equal(40, close.Bounds.Width);
+            Assert.InRange(surface.Bounds.Width, 1487.5, 1488.5);
+            Assert.InRange(surface.Bounds.Height, 831.5, 832.5);
+            Assert.InRange(body.Bounds.Height, 763.5, 764.5);
+            Assert.InRange(navigation.Bounds.Width, 295.5, 296.5);
+            Assert.Equal(32, close.Bounds.Width);
             Assert.Equal(close.Bounds.Width, close.Bounds.Height);
-            Assert.InRange(activity.Bounds.Width, 1049.5, 1050.5);
+            Assert.InRange(activity.Bounds.Width, 1123.5, 1124.5);
             Assert.True(timeline.Bounds.Height > 420);
             Assert.True(modal.GetVisualDescendants().OfType<Border>()
                 .Count(control => control.Classes.Contains("activityRow")) >= 3);
@@ -157,6 +160,67 @@ public sealed partial class XamlControlStyleContractTests
         finally
         {
             window.Close();
+        }
+    }
+
+    /// <summary>The Debug text toggles like the switch, and the accessible name does not change with the state.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MessageCenterDebugTextTogglesTheSwitchUnderOneName(bool useDarkTheme)
+    {
+        MainWindowViewModel viewModel = await Task.Run(
+            () => PresentationTestHost.CreateViewModel(),
+            TestContext.Current.CancellationToken);
+        viewModel.MessageCenter.OpenCommand.Execute(null);
+        viewModel.MessageCenter.ShowSystemInformationCommand.Execute(null);
+        var modal = new MessageCenterModal { DataContext = viewModel.MessageCenter };
+        var window = new Window
+        {
+            Width = 1440,
+            Height = 900,
+            RequestedThemeVariant = useDarkTheme ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = modal,
+        };
+        AddMessageCenterStyles(window);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            ToggleSwitch toggle = Assert.IsType<ToggleSwitch>(modal.FindControl<Control>("DebugActivitySwitch"));
+            TextBlock text = Assert.IsType<TextBlock>(modal.FindControl<Control>("DebugActivitySwitchText"));
+            string offName = Assert.IsType<string>(AutomationProperties.GetName(toggle));
+            Assert.Equal(text.Text, offName);
+            Assert.False(toggle.IsChecked);
+
+            Click(text);
+            Assert.True(viewModel.MessageCenter.IsDebugActivityExpanded);
+            Assert.True(toggle.IsChecked);
+            Assert.Equal(offName, AutomationProperties.GetName(toggle));
+            Border onTrack = Assert.Single(toggle.GetVisualDescendants().OfType<Border>(),
+                border => border.Name == "SwitchKnobBounds");
+            Assert.True(window.TryFindResource("NfcAccentBrush", window.ActualThemeVariant, out object? accent));
+            Assert.Equal(
+                Assert.IsType<ISolidColorBrush>(accent, exactMatch: false).Color,
+                Assert.IsType<ISolidColorBrush>(onTrack.Background, exactMatch: false).Color);
+
+            Click(text);
+            Assert.False(viewModel.MessageCenter.IsDebugActivityExpanded);
+            Assert.False(toggle.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Click(Control target)
+        {
+            Point center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            // Move away so the switch color is read in its resting state.
+            window.MouseMove(new Point(1, 1));
+            Dispatcher.UIThread.RunJobs();
         }
     }
 

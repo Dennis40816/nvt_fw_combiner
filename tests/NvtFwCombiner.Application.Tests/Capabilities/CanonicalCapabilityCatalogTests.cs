@@ -492,7 +492,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
         StandardMergeAuthoringExperience inspector = new(
             compiler, catalog, new CanonicalCapabilityExperience(catalog, catalog));
         FirmwareInspectionSnapshotInput input = new("selected-source", "source.bin",
-            StandardMergeAddressSpaceId: AuthoringInputSlotInspectionTestSupport.SourceSpace,
+            AddressSpaceId: AuthoringInputSlotInspectionTestSupport.SourceSpace,
             ExactCapability: capability);
 
         return inspector.InspectInputSlots(capability.Identity.IcId, [input], readFirmwareImage);

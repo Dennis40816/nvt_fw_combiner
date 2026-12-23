@@ -28,26 +28,6 @@ internal static partial class AbMergeCliCommandHandler
         TextWriter error,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            return await RunCoreAsync(services, localFiles, args, output, error, cancellationToken).ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal)
-        {
-            // The typed refusal covers naming preparation and execution; program errors propagate.
-            await error.WriteLineAsync($"error: {refusal.Message}").ConfigureAwait(false);
-            return CompositionFailed;
-        }
-    }
-
-    private static async Task<int> RunCoreAsync(
-        CliCompositionServices services,
-        ILocalFileStore localFiles,
-        string[] args,
-        TextWriter output,
-        TextWriter error,
-        CancellationToken cancellationToken)
-    {
         (ParsedCliOptions? options, int exitCode) = await CliOptionParser.ParseCommandAsync(
             ExperienceIds.AbMerge, args, [.. InputOptionsByAddressSpace.Values, "--ab-topology", DpModeOption, "--fill"], [],
             [IncludeAFlashCodeOption, DummyAcknowledgementOption, LooseFilesOption], output, error).ConfigureAwait(false);
@@ -184,7 +164,14 @@ internal static partial class AbMergeCliCommandHandler
             return CompositionFailed;
         }
 
-        CompositionOutputBundleProposal? proposal = build ? services.OutputNaming.ResolveAcceptedBundleProposal(accepted) : null;
+        (CompositionOutputBundleProposal? proposal, CompositionRefusal? refusal) =
+            build ? services.OutputNaming.ResolveAcceptedBundleProposal(accepted) : (null, null);
+        if (refusal is not null)
+        {
+            await error.WriteLineAsync($"error: {refusal.Message}").ConfigureAwait(false);
+            return CompositionFailed;
+        }
+
         bool bundleBuild = explicitBundle || (!loose && proposal?.DefaultBundleEnabled == true);
         if (bundleBuild && options.Values.ContainsKey("--output"))
         {

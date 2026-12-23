@@ -5,7 +5,7 @@ namespace NvtFwCombiner.Cli;
 
 internal static partial class MergeCliCommandHandler
 {
-    /// <summary>Reads exact <c>name=sha256</c> skips for this invocation only; they are never saved.</summary>
+    /// <summary>Reads exact <c>name=sha256</c> skips for this invocation only; this option saves nothing.</summary>
     private static bool TryReadSkippedScripts(ParsedCliOptions options, TextWriter error, out List<UserScriptIdentity> skipped)
     {
         skipped = [];
@@ -41,6 +41,29 @@ internal static partial class MergeCliCommandHandler
 
         await error.WriteLineAsync(
             $"error: {SkipGlobalScriptOption} {unmatched.Name}={unmatched.Sha256} matches no configured global script").ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// A rule's skip names exact content. When only other content of that name is configured here,
+    /// <c>--allow-global-scripts</c> would run what the rule meant to leave out. An absent name is ignored.
+    /// </summary>
+    private static async Task<bool> ReportChangedRuleSkipAsync(
+        ImmutableArray<UserScriptIdentity> ruleSkips, ImmutableArray<UserScriptSequenceStep> globals, TextWriter error)
+    {
+        UserScriptIdentity? changed = ruleSkips
+            .Where(skip => globals.All(global => global.Script != skip))
+            .SelectMany(skip => globals.Where(global => global.Script.Name == skip.Name && !ruleSkips.Contains(global.Script)))
+            .Select(global => global.Script)
+            .FirstOrDefault();
+        if (changed is null)
+        {
+            return false;
+        }
+
+        await error.WriteLineAsync(
+            $"error: The rule skips global script '{changed.Name}', but its content here has changed (SHA-256 {changed.Sha256}). " +
+            "Open the rule in the app, choose the script in Build settings and save the rule.").ConfigureAwait(false);
         return true;
     }
 }

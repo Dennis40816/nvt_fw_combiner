@@ -18,7 +18,7 @@ internal sealed record CompositionRunContext(
         AuthoringSession?.IsPublicationCurrent(PublicationLease) == true;
 }
 
-internal delegate ValueTask<CompositionRunResult> CompositionRunWork(
+internal delegate ValueTask<CompositionRunOutcome> CompositionRunWork(
     CompositionRunProgressFeed progress,
     CancellationToken cancellationToken);
 
