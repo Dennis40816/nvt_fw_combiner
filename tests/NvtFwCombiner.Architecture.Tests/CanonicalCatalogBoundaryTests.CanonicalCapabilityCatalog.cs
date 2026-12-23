@@ -269,7 +269,7 @@ public sealed partial class CanonicalCatalogBoundaryTests
         Assert.DoesNotContain("registration.TryCompile", source, StringComparison.Ordinal);
         Assert.Contains("identity => ReadCompiledRoute(identity).Require()", wiring, StringComparison.Ordinal);
         Assert.Contains("() => identity => ReadDynamicRoute(identity).Require()", wiring, StringComparison.Ordinal);
-        Assert.Contains("TryCompilePublishedDynamicCapability", routing, StringComparison.Ordinal);
+        Assert.Contains("CompilePublishedDynamic(", routing, StringComparison.Ordinal);
         Assert.Contains("TryCompilePublishedStandardMergeCapability", routing, StringComparison.Ordinal);
         Assert.DoesNotContain("TryCompileStandardMergeThroughMigrationAdapter", routing, StringComparison.Ordinal);
         Assert.Contains("CapabilityCatalogIssueCodes.RouteUnavailable", canonicalRouting, StringComparison.Ordinal);

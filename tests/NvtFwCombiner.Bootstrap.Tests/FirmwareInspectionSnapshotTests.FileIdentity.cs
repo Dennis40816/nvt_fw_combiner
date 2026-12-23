@@ -246,9 +246,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 route.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 route.Identity.MapVariant == "nt51950-ab-merge-maps" &&
                 route.Identity.IcCountVariant == "1-ic");
-        Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-            out _, out ResolvedCapability? capability, out IReadOnlyList<CompositionIssue> issues,
-            route.AbMergeTopologyChoice!.Selection));
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Canonical.Compiler.CompilePublishedDynamic(
+            new(route.Identity, Topology: route.AbMergeTopologyChoice!.Selection));
         Assert.Empty(issues);
         Assert.NotNull(capability);
         long observedMaximum = 0;

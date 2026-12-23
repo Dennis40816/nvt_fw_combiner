@@ -421,17 +421,11 @@ public sealed partial class CanonicalCapabilityCatalogTests
         Assert.False(compiler.TryCompileAbMergeCapability("NT51951", null, [], out _, out _, out IReadOnlyList<CompositionIssue> issues));
         Assert.Equal(CapabilityCatalogIssueCodes.RouteAmbiguous, Assert.Single(issues).Code);
         Assert.Null(adapter.CapturedIdentity);
-        Assert.False(compiler.TryCompilePublishedDynamicCapability("NT51951", ExperienceIds.AbMerge,
-            "selector-free", null, [], out _, out _, out issues));
-        Assert.Equal(CapabilityCatalogIssueCodes.RouteAmbiguous, Assert.Single(issues).Code);
-        Assert.Null(adapter.CapturedIdentity);
 
-        Assert.True(compiler.TryCompilePublishedDynamicCapability(second, null, [], out CompiledComposition? composition,
-            out ResolvedCapability? capability, out issues));
+        (ResolvedCapability? capability, issues) = compiler.CompilePublishedDynamic(new(second, []));
         Assert.Same(second, adapter.CapturedIdentity);
         Assert.Empty(issues);
-        Assert.Null(composition); // This fake only observes dispatch; actual binding is covered by Bootstrap tests.
-        Assert.Null(capability);
+        Assert.Null(capability); // This fake only observes dispatch; actual binding is covered by Bootstrap tests.
     }
 
     /// <summary>A legacy adapter cannot silently compile a captured source through its length-only method.</summary>
@@ -482,17 +476,12 @@ public sealed partial class CanonicalCapabilityCatalogTests
         };
         CanonicalCapabilityCompilerAdapter compiler = new(catalog, adapter);
 
-        bool routed = compiler.TryCompilePublishedDynamicCapability(
-            identity, 4,
-            [new FirmwareArtifactPayload("dp-input", new byte[4])],
-            [], out CompiledComposition? composition,
-            out ResolvedCapability? capability,
-            out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = compiler.CompilePublishedDynamic(new(
+            identity, [], OutputFillByte: outputFillByte, MapCapacity: 4,
+            CapturedArtifacts: [new FirmwareArtifactPayload("dp-input", new byte[4])]));
 
-        Assert.True(routed);
         Assert.Equal(1, adapter.CapturedCalls);
         Assert.NotEqual(before, catalog.GetCurrentSnapshot().ResolutionToken);
-        Assert.Null(composition);
         Assert.Null(capability);
         Assert.Equal(AuthoringSessionIssueCodes.StalePublication,
             Assert.Single(issues).Code);
@@ -514,11 +503,10 @@ public sealed partial class CanonicalCapabilityCatalogTests
         var adapter = new UnusedDynamicCompiler();
         var compiler = new CanonicalCapabilityCompilerAdapter(catalog, adapter);
 
-        _ = compiler.TryCompilePublishedDynamicCapability(new CapabilityRouteIdentity(icId, workflow, count, mapSet),
-            null, [], out CompiledComposition? composition, out ResolvedCapability? capability, out IReadOnlyList<CompositionIssue> issues);
+        (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = compiler.CompilePublishedDynamic(
+            new(new CapabilityRouteIdentity(icId, workflow, count, mapSet), []));
 
         Assert.NotEmpty(issues);
-        Assert.Null(composition);
         Assert.Null(capability);
         Assert.Null(adapter.CapturedIdentity);
     }

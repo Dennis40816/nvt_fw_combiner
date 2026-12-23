@@ -30,9 +30,10 @@ public sealed partial class AbMergeFormatAdmissionTests
             route.Identity.WorkflowId == ExperienceIds.AbMerge && route.Identity.IcId == ic &&
             (route.AbMergeTopologyChoice is { } choice ? effective is not null && choice.Selection.ChipCount == 1 == (effective.ChipCount == 1) : effective is null)))
         {
-            Assert.True(BootstrapTestHost.Services.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                out CompiledComposition? compiled, out _, out IReadOnlyList<CompositionIssue> issues, effective), string.Join(',', issues.Select(static issue => issue.Code)));
-            compositions.Add(compiled!);
+            (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) =
+                BootstrapTestHost.Services.Compiler.CompilePublishedDynamic(new(route.Identity, Topology: effective));
+            Assert.True(capability is not null, string.Join(',', issues.Select(static issue => issue.Code)));
+            compositions.Add(capability.CompiledComposition);
         }
         Assert.NotEmpty(compositions);
         return [.. compositions];

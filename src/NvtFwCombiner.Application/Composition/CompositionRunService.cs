@@ -88,7 +88,7 @@ public sealed partial class CompositionRunService
         return new CompositionOutputNamePreview(
             outputName,
             [.. boundInputs.Issues, .. boundInputs.AdvisoryIssues],
-            boundInputs.IssueCauses);
+            [.. boundInputs.Findings.Select(static finding => finding.Cause)]);
     }
 
     private static OutputNameResolution NameOutput(
@@ -406,7 +406,7 @@ public sealed partial class CompositionRunService
             ],
             executedCommandsByOperationId: executedCommandsByOperationId,
             bundleDelivery: bundleDeliverySummary,
-            inputDiagnosticIssues: boundInputs.InputDiagnosticIssues,
+            inputFindings: boundInputs.Findings,
             userScripts: userScripts,
             mappingExecution: mappingExecution);
 

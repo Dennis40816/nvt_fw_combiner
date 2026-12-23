@@ -50,6 +50,16 @@ public sealed partial class GeneralMergePreparationTests
         Assert.Same(accepted, session.CurrentSnapshot);
     }
 
+    /// <summary>The planner's initializer reaches the caller whole, without another default fill.</summary>
+    [Fact]
+    public void DefaultOutputInitializerComesOnlyFromThePlanner()
+    {
+        GeneralAuthoringExperience experience = CreateExperience(new(static _ => throw new NotSupportedException()));
+
+        Assert.Equal(new GeneralMergeOutputInitializer(0x200, 0x05), experience.GetDefaultOutputInitializer("NT-HEADLESS"));
+        Assert.Equal("0x05", experience.GetDefaultOutputFillByte("NT-HEADLESS"));
+    }
+
     private static GeneralAuthoringExperience CreateExperience(PreparationInspector inspector)
     {
         PreparationPlanner planner = new();
@@ -110,7 +120,7 @@ public sealed partial class GeneralMergePreparationTests
 
         public GeneralMergeOutputInitializer GetGeneralMergeDefaultOutputInitializer(string icId)
         {
-            throw new NotSupportedException();
+            return new GeneralMergeOutputInitializer(0x200, 0x05);
         }
     }
 }

@@ -243,7 +243,7 @@ public sealed partial class ShellNavigationSystemTests
         }
         _ = sentinel.StandardMerge.IsSupported(AuthorableIc(ExperienceIds.StandardMerge));
         _ = sentinel.AbMerge.IsAvailable(AuthorableIc(ExperienceIds.AbMerge));
-        _ = sentinel.General.GetDefaultOutputLength(AuthorableIc(ExperienceIds.GeneralMerge));
+        _ = sentinel.General.GetDefaultOutputInitializer(AuthorableIc(ExperienceIds.GeneralMerge));
         _ = sentinel.CtrlRam.GetDiscoveryDisplay(
             AuthorableIc(ExperienceIds.CtrlRamReplace),
             IcNumberSelectionTokens.SingleChip);

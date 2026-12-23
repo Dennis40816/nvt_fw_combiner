@@ -54,12 +54,11 @@ public sealed class NvtEndFlagDeclarationTests
         Assert.Equal(3, routes.Length);
         foreach (ResolvedCapabilityRoute route in routes)
         {
-            Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                    out CompiledComposition? composition, out ResolvedCapability? capability,
-                    out IReadOnlyList<CompositionIssue> issues, route.AbMergeTopologyChoice?.Selection),
-                string.Join(',', issues.Select(static issue => issue.Code)));
+            (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Canonical.Compiler.CompilePublishedDynamic(
+                new(route.Identity, Topology: route.AbMergeTopologyChoice?.Selection));
+            Assert.True(capability is not null, string.Join(',', issues.Select(static issue => issue.Code)));
             Assert.Equal(Nt5195xEndFlag, Assert.IsType<FirmwareNvtEndFlag>(
-                composition!.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution.EndFlag).Position);
+                capability.CompiledComposition.V2Details.Provenance.ResolvedMap.NvtEndFlagResolution.EndFlag).Position);
             string[] planned =
             [
                 .. capability!.MetadataPlan.Entries.Select(static entry =>

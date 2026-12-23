@@ -174,7 +174,7 @@ public sealed class CompositionRunReport(
         IReadOnlyList<ValidationRunSummary>? validations = null,
         Dictionary<string, IReadOnlyList<ExternalProcessInvocation>>? executedCommandsByOperationId = null,
         CompositionOutputBundleDeliverySummary? bundleDelivery = null,
-        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues = null,
+        IReadOnlyList<InputFinding>? inputFindings = null,
         CompositionUserScriptRunSummary? userScripts = null,
         CompositionExecutionResult? mappingExecution = null)
     {
@@ -234,7 +234,7 @@ public sealed class CompositionRunReport(
                         request.CompiledComposition.Plan.OutputInitialization)
                     : null,
             bundleDelivery: bundleDelivery,
-            inputDiagnostics: CreateInputDiagnostics(issues, inputDiagnosticIssues),
+            inputDiagnostics: CreateInputDiagnostics(issues, inputFindings),
             abMergeFormat: request.AbMergeFormat,
             resolvedMapId: request.CompiledComposition.V2Details.Provenance.Context
                 is IPhysicalCompilationContext mapContext
@@ -248,9 +248,10 @@ public sealed class CompositionRunReport(
 
     private static InputDiagnosticSummary[]? CreateInputDiagnostics(
         CompositionIssue[] issues,
-        IReadOnlyList<InputDiagnosticIssue>? inputDiagnosticIssues)
+        IReadOnlyList<InputFinding>? inputFindings)
     {
-        if (inputDiagnosticIssues is not { Count: > 0 })
+        InputFinding[] diagnostics = [.. (inputFindings ?? []).Where(static finding => finding.Diagnostic is not null)];
+        if (diagnostics.Length == 0)
         {
             return null;
         }
@@ -265,18 +266,18 @@ public sealed class CompositionRunReport(
             }
         }
 
-        var summaries = new InputDiagnosticSummary[inputDiagnosticIssues.Count];
+        var summaries = new InputDiagnosticSummary[diagnostics.Length];
         for (int index = 0; index < summaries.Length; index++)
         {
-            InputDiagnosticIssue diagnostic = inputDiagnosticIssues[index];
-            if (!indexes.TryGetValue(diagnostic.Issue, out int issueIndex) || issueIndex < 0)
+            InputFinding finding = diagnostics[index];
+            if (!indexes.TryGetValue(finding.Issue, out int issueIndex) || issueIndex < 0)
             {
                 throw new ArgumentException(
                     "An input diagnostic issue must occur exactly once in the final report issues.",
-                    nameof(inputDiagnosticIssues));
+                    nameof(inputFindings));
             }
 
-            summaries[index] = new InputDiagnosticSummary(issueIndex, diagnostic.SlotId, diagnostic.Evidence);
+            summaries[index] = new InputDiagnosticSummary(issueIndex, finding.SlotId, finding.Diagnostic!);
         }
 
         return summaries;

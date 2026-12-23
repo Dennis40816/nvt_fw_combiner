@@ -105,23 +105,6 @@ internal sealed partial class MergePresentationViewModel
         PresentationObserver.Invoke(RefreshCommandState);
     }
 
-    internal bool HasCurrentAbMergeActionReadiness(bool build)
-    {
-        ActiveSessionSnapshot? current = _abMergeSession.CurrentSnapshot;
-        CapabilityActionReadinessSnapshot? readiness = _abMergeActionReadiness;
-        return readiness is not null &&
-            ReferenceEquals(current, _abMergeReadinessSession) &&
-            readiness.ResolutionToken == current?.ResolutionToken &&
-            readiness.AuthoringRevision == current?.AuthoringRevision &&
-            StringComparer.Ordinal.Equals(
-                readiness.CapabilityFingerprint,
-                current?.ExactCapability?.CapabilityFingerprint) &&
-            StringComparer.Ordinal.Equals(
-                readiness.CompilationFingerprint,
-                current?.CompilationFingerprint) &&
-            (build ? readiness.Build : readiness.Preview).IsAvailable;
-    }
-
     internal async Task<bool> ReapplyAbMergeConfigurationAsync()
     {
         ClearAbMergeActionReadiness();

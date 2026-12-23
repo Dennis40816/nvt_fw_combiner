@@ -82,6 +82,15 @@ public readonly record struct ByteRange
         return start < end ? FromStartEndExclusive(start, end) : null;
     }
 
+    /// <summary>
+    /// Maps these bytes through a copy: the offset from <paramref name="fromStart"/> is kept and measured from
+    /// <paramref name="toStart"/>. Swap the two starts to map back.
+    /// </summary>
+    public ByteRange Rebase(long fromStart, long toStart)
+    {
+        return new ByteRange(checked(toStart + (Start - fromStart)), Length);
+    }
+
     /// <summary>Returns the ordered portions of this range not covered by any supplied range.</summary>
     public IReadOnlyList<ByteRange> Subtract(IReadOnlyList<ByteRange> removedRanges)
     {

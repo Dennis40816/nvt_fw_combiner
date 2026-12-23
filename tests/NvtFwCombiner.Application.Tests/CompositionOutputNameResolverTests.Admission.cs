@@ -231,12 +231,16 @@ public sealed partial class CompositionOutputNameResolverTests
         MetadataPlanEntry firmwareConfig =
             fixture.Plan.Definition.Entries.Single(entry =>
                 entry.BindingId == "firmware-config-general-parameters-naming");
+        MetadataPlanMapSource.FamilyMap dpcmiSource =
+            Assert.IsType<MetadataPlanMapSource.FamilyMap>(dpcmi.MapSource);
+        MetadataPlanMapSource.FamilyMap configSource =
+            Assert.IsType<MetadataPlanMapSource.FamilyMap>(firmwareConfig.MapSource);
         var repurposedDpcmi = new MetadataPlanEntry(
             dpcmi.BindingId,
             dpcmi.SpaceId,
             dpcmi.SlotId,
-            dpcmi.FamilyDefinition,
-            dpcmi.ResolvedMap,
+            dpcmiSource.Family,
+            dpcmiSource.ResolvedMap,
             dpcmi.MetadataSetBinding,
             dpcmi.StructureDefinition,
             dpcmi.TargetReferences,
@@ -246,8 +250,8 @@ public sealed partial class CompositionOutputNameResolverTests
             dpcmi.BindingId,
             firmwareConfig.SpaceId,
             firmwareConfig.SlotId,
-            firmwareConfig.FamilyDefinition,
-            firmwareConfig.ResolvedMap,
+            configSource.Family,
+            configSource.ResolvedMap,
             firmwareConfig.MetadataSetBinding,
             firmwareConfig.StructureDefinition,
             firmwareConfig.TargetReferences,
