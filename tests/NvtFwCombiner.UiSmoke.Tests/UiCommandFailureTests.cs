@@ -99,7 +99,7 @@ public sealed class UiCommandFailureTests
         }
     }
 
-    private sealed class FailOnceExecution(ICompositionExecution inner, Exception failure) : ICompositionExecution
+    internal sealed class FailOnceExecution(ICompositionExecution inner, Exception failure) : ICompositionExecution
     {
         internal int Calls { get; private set; }
 

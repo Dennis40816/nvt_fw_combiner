@@ -3,6 +3,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.TestSupport;
 
@@ -116,6 +117,28 @@ public sealed partial class BuildOutcomeTests
             Assert.Single(viewModel.Reports.LoadedReport.Issues).CodeBlock,
             StringComparison.Ordinal);
         Assert.Equal("No output", viewModel.RunSession.LastRunResult.Output);
+    }
+
+    /// <summary>A CtrlRAM Replace run that throws is listed under the same run type as one that finishes.</summary>
+    [Fact]
+    public async Task ThrownCtrlRamReplaceRunIsListedAsCtrlRamReplace()
+    {
+        using var golden = StandardMergeGoldenManifest.Load();
+        using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-replace-error-run-type");
+        PresentationHostServices services = PresentationTestHost.CreateServices(
+            ApplicationVersionProvider.InformationalVersion,
+            static authoring => authoring,
+            executionDecorator: static inner =>
+                new UiCommandFailureTests.FailOnceExecution(inner, new IOException("run broke")));
+        MainWindowViewModel shell = CreateCtrlRamVersionReadyViewModel(
+            golden.ReadExpectedOutput(golden.CaseByIc("51926", "nt51926-gen-flash")), workspace, services);
+
+        await shell.Replace.PreviewReplaceCommand.ExecuteAsync(null);
+
+        Assert.Contains("run broke", Assert.Single(shell.Reports.LoadedReport.Issues).CodeBlock, StringComparison.Ordinal);
+        Assert.Equal(
+            ShellTextResources.SupportMatrixWorkflowValue(ExperienceIds.CtrlRamReplace),
+            Assert.Single(shell.Reports.ReportHistoryEntries).RunType);
     }
 
     private static async Task<AcceptedCompositionExecutionRequest> PrepareAdmissionRequestAsync(
