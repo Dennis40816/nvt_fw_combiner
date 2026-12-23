@@ -308,7 +308,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task LocalFolderUpgradeLabSurvivesRelocationAndOfflineSwitching()
     {
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("version-update-source-lab");
         string relocatedSource = workspace.PathFor("version-update-source-relocated");
         string managedRoot = CreateManagedRoot(workspace, "managed-root");
