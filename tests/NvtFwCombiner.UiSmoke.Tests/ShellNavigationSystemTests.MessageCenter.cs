@@ -98,10 +98,10 @@ public sealed partial class ShellNavigationSystemTests
         try
         {
             await reload.ReloadEntered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
-            MessageCenterActivityItem warning = Assert.Single(viewModel.ActivityItems);
-            viewModel.ShowWarningActivityCommand.Execute(null);
-            Assert.Equal(warning, Assert.Single(viewModel.ActivityItems));
+            MessageCenterActivityItem blocker = Assert.Single(viewModel.ActivityItems);
             viewModel.ShowErrorActivityCommand.Execute(null);
+            Assert.Equal(blocker, Assert.Single(viewModel.ActivityItems));
+            viewModel.ShowWarningActivityCommand.Execute(null);
             Assert.Empty(viewModel.ActivityItems);
 
             Task exporting = viewModel.ExportAsync("diagnostics.json", TestContext.Current.CancellationToken);

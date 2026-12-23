@@ -37,7 +37,8 @@ internal static class CompositionIntermediatePublication
         List<CompositionOutputBundleCommitArtifact> artifacts = [];
         if (delivery is not null)
         {
-            artifacts.Add(new("additional-delivery", delivery.DeliveryKind, delivery.FileName, deliveryBytes));
+            artifacts.Add(new(CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
+                delivery.DeliveryKind, delivery.FileName, deliveryBytes));
         }
         if (intermediate is not null)
         {

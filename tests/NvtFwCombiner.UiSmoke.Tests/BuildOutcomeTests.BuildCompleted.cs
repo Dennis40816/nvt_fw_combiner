@@ -202,13 +202,12 @@ public sealed partial class BuildOutcomeTests
         CompositionRunResult result = WithDelivery(
             CreateRunResult(succeeded: true, primaryPath),
             [
+                // The list also carries files the completion message does not name.
                 new CompositionDeliveryArtifact(
-                    "ab-a-flashcode",
-                    aFlashCodePath,
-                    "a.bin",
-                    0x40000,
-                    new ByteRange(0, 0x40000),
-                    "a-hash"),
+                    "intermediate", "ab-dummy-dp", Path.Combine(Path.GetTempPath(), "output", "tpfw.bin"),
+                    "tpfw.bin", "tp-hash"),
+                new CompositionDeliveryArtifact(
+                    "additional-delivery", "ab-a-flashcode", aFlashCodePath, "a.bin", "a-hash"),
             ]);
 
         Assert.True(viewModel.TryShowBuildCompleted(result, build: true));

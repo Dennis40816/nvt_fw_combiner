@@ -45,7 +45,7 @@
   </Style>
   <Style Selector="Border.activityDot.info"><Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" /></Style>
   <Style Selector="Border.activityDot.success"><Setter Property="Background" Value="{DynamicResource NfcSuccessAccentBrush}" /></Style>
-  <Style Selector="Border.activityDot.warning"><Setter Property="Background" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
+  <Style Selector="Border.activityDot.warning"><Setter Property="Background" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
   <Style Selector="Border.activityDot.error"><Setter Property="Background" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
   <Style Selector="TextBlock.activityStatus">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
@@ -54,7 +54,7 @@
   </Style>
   <Style Selector="TextBlock.activityStatus.info"><Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" /></Style>
   <Style Selector="TextBlock.activityStatus.success"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
-  <Style Selector="TextBlock.activityStatus.warning"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
+  <Style Selector="TextBlock.activityStatus.warning"><Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
   <Style Selector="TextBlock.activityStatus.error"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
 
   <Style Selector="RadioButton.messageCenterNavigationItem">
