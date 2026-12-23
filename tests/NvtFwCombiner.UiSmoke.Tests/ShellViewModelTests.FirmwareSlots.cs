@@ -378,7 +378,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var releaseStale = new ManualResetEventSlim();
         bool blockInitialReselection = false;
         string initialVersion = "0101";
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             string path = inputs.Single().Path;
             if (string.Equals(path, dpPath, StringComparison.Ordinal) && blockInitialReselection)
@@ -469,7 +469,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-output-name-identity-refresh");
         string path = workspace.Write("dp.bin", [0x01]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input =>
             {
@@ -499,7 +499,7 @@ public sealed partial class FirmwareInspectionSlotTests
         string mergePath = workspace.Write("merge-dp.bin", [0x01]);
         string replacePath = workspace.Write("replace-base.bin", [0x02]);
         var inspectedSlotIds = new List<string>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             inspectedSlotIds.AddRange(inputs.Select(static input => input.InspectionId));
             return
@@ -529,7 +529,7 @@ public sealed partial class FirmwareInspectionSlotTests
         bytes[0] = 0x01;
         string path = workspace.Write("dp.bin", bytes);
         bool mutateDuringRefresh = false;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input =>
             {

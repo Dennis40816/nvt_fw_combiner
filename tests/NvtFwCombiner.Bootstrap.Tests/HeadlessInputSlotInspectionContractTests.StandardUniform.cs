@@ -75,19 +75,19 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         byte[] ldc = new byte[0x80000];
         Array.Fill(ldc, (byte)0xFF);
         IReadOnlyList<FirmwareInspectionSnapshotResult> results = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            _host.Canonical, "NT51928",
-            [new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-             new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
-             new("ldc", "ldc.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.LdcInput)],
+            _host.Canonical, "NT51928", FirmwareInspectionWorkflow.StandardMerge,
+            [new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+             new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput),
+             new("ldc", "ldc.bin", AddressSpaceId: CompositionAddressSpaceIds.LdcInput)],
             path => path == "dp.bin" ? dp : path == "tp.bin" ? tp : ldc);
         AssertWarning(results, "ldc", "LDC_UNIFORM_CONTENT_WARNING", ldc);
     }
 
     private IReadOnlyList<FirmwareInspectionSnapshotResult> StandardBatch(string ic, byte[] dp, byte[] tp)
     {
-        return BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical, ic,
-            [new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-             new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput)],
+        return BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical, ic, FirmwareInspectionWorkflow.StandardMerge,
+            [new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+             new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput)],
             path => path == "dp.bin" ? dp : tp);
     }
 

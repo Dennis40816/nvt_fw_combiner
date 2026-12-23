@@ -70,7 +70,7 @@ internal sealed partial class CtrlRamAuthoringExperience
     {
         FirmwareInspectionSnapshotInput[] selected =
         [
-            .. inputs.Where(static input => input.CtrlRamReplaceAddressSpaceId is not null),
+            .. inputs.Where(static input => input.AddressSpaceId is not null),
         ];
         if (selected.Length == 0)
         {
@@ -79,7 +79,7 @@ internal sealed partial class CtrlRamAuthoringExperience
 
         FirmwareInspectionSnapshotInput? reference = selected.SingleOrDefault(static input =>
             StringComparer.Ordinal.Equals(
-                input.CtrlRamReplaceAddressSpaceId,
+                input.AddressSpaceId,
                 CompositionAddressSpaceIds.ReferenceBase));
         string? number = reference?.CtrlRamRequest?.NumberToken;
         if (reference is null || number is null)
@@ -89,19 +89,19 @@ internal sealed partial class CtrlRamAuthoringExperience
 
         Dictionary<string, string> slotPaths = selected.ToDictionary(
             input => StringComparer.Ordinal.Equals(
-                input.CtrlRamReplaceAddressSpaceId,
+                input.AddressSpaceId,
                 CompositionAddressSpaceIds.ReferenceBase)
                     ? CompositionSlotIds.ReplaceBase
-                    : input.CtrlRamReplaceAddressSpaceId!,
+                    : input.AddressSpaceId!,
             static input => input.Path,
             StringComparer.Ordinal);
         var selectedInputBytes = selected
             .Select(input => (
                 SlotId: StringComparer.Ordinal.Equals(
-                        input.CtrlRamReplaceAddressSpaceId,
+                        input.AddressSpaceId,
                         CompositionAddressSpaceIds.ReferenceBase)
                     ? CompositionSlotIds.ReplaceBase
-                    : input.CtrlRamReplaceAddressSpaceId!,
+                    : input.AddressSpaceId!,
                 Bytes: readFirmwareImage(input.Path)))
             .Where(static input => input.Bytes is not null)
             .ToDictionary(
@@ -179,12 +179,12 @@ internal sealed partial class CtrlRamAuthoringExperience
         var revision = new AuthoringRevision(
             selected.Select(static input => input.AuthoringRevision).Distinct().Single());
         Dictionary<string, ReadOnlyMemory<byte>?> sources = selected.ToDictionary(
-            static input => input.CtrlRamReplaceAddressSpaceId!,
+            static input => input.AddressSpaceId!,
             input => selectedInputBytes.GetValueOrDefault(StringComparer.Ordinal.Equals(
-                    input.CtrlRamReplaceAddressSpaceId,
+                    input.AddressSpaceId,
                     CompositionAddressSpaceIds.ReferenceBase)
                 ? CompositionSlotIds.ReplaceBase
-                : input.CtrlRamReplaceAddressSpaceId!) is { } image
+                : input.AddressSpaceId!) is { } image
                 ? image
                 : (ReadOnlyMemory<byte>?)null,
             StringComparer.Ordinal);
@@ -194,18 +194,18 @@ internal sealed partial class CtrlRamAuthoringExperience
                 revision,
                 sources,
                 selected.ToDictionary(
-                    static input => input.CtrlRamReplaceAddressSpaceId!,
+                    static input => input.AddressSpaceId!,
                     static input => input.Path,
                     StringComparer.Ordinal), selectedSlotIds: null, pair: null, space => baseInspection?.FooterFor(space));
         return new FirmwareInspectionStatusBatch(
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability!),
             selected.ToDictionary(
                 static input => input.InspectionId,
-                input => input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
+                input => input.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
                     baseInspection is not null && baseInspection.ResolutionToken == capability!.ResolutionToken &&
-                    statuses[input.CtrlRamReplaceAddressSpaceId!].Inspection is not null
-                    ? RetainCtrlRamTpSvn(statuses[input.CtrlRamReplaceAddressSpaceId!], baseInspection)
-                    : statuses[input.CtrlRamReplaceAddressSpaceId!],
+                    statuses[input.AddressSpaceId!].Inspection is not null
+                    ? RetainCtrlRamTpSvn(statuses[input.AddressSpaceId!], baseInspection)
+                    : statuses[input.AddressSpaceId!],
                 StringComparer.Ordinal),
             [])
         {

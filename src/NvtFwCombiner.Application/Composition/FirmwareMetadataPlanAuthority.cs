@@ -32,6 +32,7 @@ public interface IFirmwareMetadataPlanAuthorityResolver
     /// <summary>Resolves one terminal metadata decision for the captured input batch.</summary>
     FirmwareMetadataPlanAuthority Resolve(
         string icId,
+        FirmwareInspectionWorkflow workflow,
         FirmwareInspectionSnapshotInput input,
         long inputLength,
         FirmwareInspectionStatusBatch standardMergeInputBatch,
@@ -56,6 +57,7 @@ public sealed class FirmwareMetadataPlanAuthorityResolver(
     /// <inheritdoc />
     public FirmwareMetadataPlanAuthority Resolve(
         string icId,
+        FirmwareInspectionWorkflow workflow,
         FirmwareInspectionSnapshotInput input,
         long inputLength,
         FirmwareInspectionStatusBatch standardMergeInputBatch,
@@ -67,21 +69,22 @@ public sealed class FirmwareMetadataPlanAuthorityResolver(
         ArgumentNullException.ThrowIfNull(standardMergeInputBatch);
         ArgumentNullException.ThrowIfNull(ctrlRamInputBatch);
 
-        if (input.AbMergeAddressSpaceId is not null)
+        FirmwareInspectionWorkflow binding = input.BindingIn(workflow);
+        if (binding == FirmwareInspectionWorkflow.AbMerge)
         {
             return FirmwareMetadataPlanAuthority.NotApplicable;
         }
 
-        if (input.StandardMergeAddressSpaceId is not null)
+        if (binding == FirmwareInspectionWorkflow.StandardMerge)
         {
             return FirmwareMetadataPlanAuthority.Terminal(
                 standardMergeInputBatch.ExactMetadataPlan);
         }
 
-        if (input.CtrlRamReplaceAddressSpaceId is not null)
+        if (binding == FirmwareInspectionWorkflow.CtrlRamReplace)
         {
             if (!StringComparer.Ordinal.Equals(
-                    input.CtrlRamReplaceAddressSpaceId,
+                    input.AddressSpaceId,
                     CompositionAddressSpaceIds.ReferenceBase))
             {
                 return FirmwareMetadataPlanAuthority.NotApplicable;

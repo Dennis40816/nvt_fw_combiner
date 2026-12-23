@@ -84,7 +84,7 @@ public sealed partial class RepositoryBoundaryTests
         Assert.Contains("MaximumContentReadBytes = 100_000_000", applicationOwner, StringComparison.Ordinal);
         Assert.Contains("CompiledTruncateCtrlRamInputNormalization", applicationOwner, StringComparison.Ordinal);
         Assert.Contains(
-            "CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, inputs)",
+            "CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, workflow, inputs)",
             contentRead,
             StringComparison.Ordinal);
         Assert.DoesNotContain("int.MaxValue", contentRead, StringComparison.Ordinal);
@@ -209,19 +209,15 @@ public sealed partial class RepositoryBoundaryTests
             firmwareInspection,
             StringComparison.Ordinal);
         Assert.Contains(
-            "input.StandardMergeAddressSpaceId is not null",
+            "workflow == FirmwareInspectionWorkflow.StandardMerge",
             firmwareInspection,
             StringComparison.Ordinal);
         Assert.Contains(
-            "input.CtrlRamReplaceAddressSpaceId is not null",
+            "workflow == FirmwareInspectionWorkflow.CtrlRamReplace",
             firmwareInspection,
             StringComparison.Ordinal);
         Assert.Contains(
-            "input.AbMergeAddressSpaceId is not null",
-            firmwareInspection,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "FirmwareInspectionDispatch.AllStrategiesBaseline",
+            "workflow == FirmwareInspectionWorkflow.AbMerge",
             firmwareInspection,
             StringComparison.Ordinal);
         Assert.DoesNotContain("RefreshMergeMemoryMapState", replaceRefresh, StringComparison.Ordinal);

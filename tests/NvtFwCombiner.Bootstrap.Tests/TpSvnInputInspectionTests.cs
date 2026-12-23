@@ -142,10 +142,10 @@ public sealed class TpSvnInputInspectionTests
             ["replace-ctrlram-normal"] = normal,
         };
         FirmwareInspectionSnapshot display = Assert.Single(BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51923",
+            BootstrapTestHost.Canonical, "NT51923", FirmwareInspectionWorkflow.CtrlRamReplace,
             [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest("single"),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-             new("normal", "normal.bin", CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal")],
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+             new("normal", "normal.bin", AddressSpaceId: "replace-ctrlram-normal")],
             path => path == "base.bin" ? reference : normal), static result => result.InspectionId == "base").Inspection;
 
         CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Services.CtrlRamAuthoring.PrepareSession(
@@ -207,8 +207,8 @@ public sealed class TpSvnInputInspectionTests
         AbMergeInspectionBatch batch = await ((AbMergeAuthoringExperience)BootstrapTestHost.Services.AbMergeAuthoring)
             .InspectInputSlotsAsync(icId,
                 [
-                    new("a", "a.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput, AbMergeTopologyToken: Token(icId)),
-                    new("b", "b.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpBInput, AbMergeTopologyToken: Token(icId)),
+                    new("a", "a.bin", AddressSpaceId: CompositionAddressSpaceIds.TpAInput, AbMergeTopologyToken: Token(icId)),
+                    new("b", "b.bin", AddressSpaceId: CompositionAddressSpaceIds.TpBInput, AbMergeTopologyToken: Token(icId)),
                 ],
                 path => path == "a.bin" ? a : b, TestContext.Current.CancellationToken);
 
@@ -239,8 +239,8 @@ public sealed class TpSvnInputInspectionTests
 
         AbMergeInspectionBatch batch = await ((AbMergeAuthoringExperience)BootstrapTestHost.Services.AbMergeAuthoring)
             .InspectInputSlotsAsync("NT51929",
-                [new("a", "shared.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput),
-                 new("b", "shared.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpBInput)],
+                [new("a", "shared.bin", AddressSpaceId: CompositionAddressSpaceIds.TpAInput),
+                 new("b", "shared.bin", AddressSpaceId: CompositionAddressSpaceIds.TpBInput)],
                 _ => { reads++; return bytes; }, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reads);
@@ -291,9 +291,9 @@ public sealed class TpSvnInputInspectionTests
         tp.AsSpan(0xA024, 4).Clear();
         int reads = 0;
         IReadOnlyList<FirmwareInspectionSnapshotResult> batch = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51950",
-            [new("tp", "tp.txt", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
-             new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)],
+            BootstrapTestHost.Canonical, "NT51950", FirmwareInspectionWorkflow.StandardMerge,
+            [new("tp", "tp.txt", AddressSpaceId: CompositionAddressSpaceIds.TpInput),
+             new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput)],
             path => { reads++; return path == "tp.txt" ? tp : dp; });
         FirmwareInspectionSnapshot display = Assert.Single(batch, static result => result.InspectionId == "tp").Inspection;
         AuthoringInputSlotStatus status = Assert.IsType<AuthoringInputSlotStatus>(display.InputSlotStatus);
@@ -339,10 +339,10 @@ public sealed class TpSvnInputInspectionTests
         (Dictionary<string, string> paths, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         int reads = 0;
         IReadOnlyList<FirmwareInspectionSnapshotResult> batch = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51929",
+            BootstrapTestHost.Canonical, "NT51929", FirmwareInspectionWorkflow.CtrlRamReplace,
             [new("base", paths[CompositionSlotIds.ReplaceBase], CtrlRamRequest: new CtrlRamInspectionRequest("single"),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-             new("nf", paths["replace-ctrlram-nf"], CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf")],
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+             new("nf", paths["replace-ctrlram-nf"], AddressSpaceId: "replace-ctrlram-nf")],
             path =>
             {
                 reads++;
@@ -565,10 +565,10 @@ public sealed class TpSvnInputInspectionTests
 
     private static FirmwareInspectionSnapshot InspectStandard(string icId, byte[] tp, byte[] dp)
     {
-        return BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId,
+        return BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId, FirmwareInspectionWorkflow.StandardMerge,
                 [
-                    new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-                    new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                    new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                    new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput),
                 ],
                 path => path == "tp.bin" ? tp : dp)
             .Single(static result => result.InspectionId == "tp").Inspection;
@@ -576,9 +576,9 @@ public sealed class TpSvnInputInspectionTests
 
     private static FirmwareInspectionSnapshot InspectBase(string icId, byte[] image)
     {
-        return Assert.Single(BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId,
+        return Assert.Single(BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId, FirmwareInspectionWorkflow.CtrlRamReplace,
             [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
             _ => image)).Inspection;
     }
 

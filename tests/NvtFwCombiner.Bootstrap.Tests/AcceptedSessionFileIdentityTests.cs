@@ -340,19 +340,20 @@ public sealed partial class AcceptedSessionFileIdentityTests
                     pair.Key,
                     pair.Value,
                     AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
-                    StandardMergeAddressSpaceId: pair.Key,
+                    AddressSpaceId: pair.Key,
                     ExactCapability: exact),
                 FixedInspectionKind.AbMerge => new FirmwareInspectionSnapshotInput(
                     pair.Key,
                     pair.Value,
-                    AbMergeAddressSpaceId: pair.Key,
+                    AddressSpaceId: pair.Key,
                     AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                     ExactCapability: exact),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
             }),
         ];
         FirmwareInspectionBatchResult inspected = await _host.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync(icId, inputs, TestContext.Current.CancellationToken);
+            .InspectFirmwareBatchAsync(icId, kind == FixedInspectionKind.StandardMerge
+                ? FirmwareInspectionWorkflow.StandardMerge : FirmwareInspectionWorkflow.AbMerge, inputs, TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot exactCatalog = Assert.IsType<AuthoringCapabilityCatalogSnapshot>(
             inspected.InspectionsById[inputs[0].InspectionId].InputSlotCatalog);
         var statuses = inspected.InspectionsById.Values.ToDictionary(
