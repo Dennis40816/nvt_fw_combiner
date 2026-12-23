@@ -1,10 +1,27 @@
 using System.Text.Json.Nodes;
 using Nvt.Core.Launcher.Coordination;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Infrastructure.Tests.VersionManagement;
 
-public sealed partial class FileSystemManagedVersionRepositoryTests
+public sealed partial class FileSystemManagedVersionRepositoryTests : IDisposable
 {
+    private TempWorkspace? _launchWorkspace;
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        _launchWorkspace?.Dispose();
+    }
+
+    // For a test that starts a real child. A child that outlives a failed test keeps files open, and a
+    // `using` in the test method would then throw while deleting and replace the test's own failure.
+    // Deleting after the method has ended makes xUnit report both, and the test still fails.
+    private TempWorkspace CreateLaunchWorkspace()
+    {
+        return _launchWorkspace = TempWorkspace.Create();
+    }
+
     private static async ValueTask<ManagedLauncherResult> RunWithProbeBehaviorAsync(
         string behavior,
         ManagedActivationCoordinator coordinator)
