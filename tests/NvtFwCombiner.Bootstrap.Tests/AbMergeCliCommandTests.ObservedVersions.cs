@@ -1,9 +1,6 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using NvtFwCombiner.Application.Authoring;
-using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.Composition;
-using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -100,10 +97,10 @@ public sealed partial class AbMergeCliCommandTests
 
         Assert.NotEqual(0, cli.ExitCode);
         Assert.Contains("firmware-config.chip-count-unreadable", cli.Output + cli.Error, StringComparison.Ordinal);
-        AuthoringInputSlotStatus slot = Assert.Single(gui.Snapshot!.InputSlotStatuses,
-            static status => status.AddressSpaceId == CompositionAddressSpaceIds.TpAInput);
-        Assert.Equal("firmware-config.chip-count-unreadable", slot.InspectionIssueCode);
-        Assert.Null(slot.AcceptedBytes);
+        // The refusal happens before any session inspects the files, so there is no result to name from.
+        Assert.False(gui.Succeeded);
+        Assert.Null(gui.Inspection);
+        Assert.Contains(gui.Selection.Issues, static issue => issue.Code == "firmware-config.chip-count-unreadable");
     }
 
     private static async Task<CliRunResult> RunCliNameAsync(
@@ -156,6 +153,6 @@ public sealed partial class AbMergeCliCommandTests
 
     private static string WithoutDate(string fileName)
     {
-        return Regex.Replace(fileName, "_[0-9]{8}\\.bin$", string.Empty);
+        return fileName[..fileName.LastIndexOf('_')];
     }
 }
