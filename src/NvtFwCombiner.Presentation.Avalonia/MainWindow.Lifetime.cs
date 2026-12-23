@@ -1,4 +1,5 @@
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using Avalonia.Controls;
 using Avalonia.Threading;
 
 namespace NvtFwCombiner.Presentation.Avalonia;
@@ -9,12 +10,67 @@ public sealed partial class MainWindow
     private bool _finalClosePosted;
     private bool _internalFinalClose;
     private bool _deferredActivationRequested;
+    private bool _isExitConfirmed;
+    // The close has written local state, or given up; run results are no longer published.
+    private bool _isCloseFlushDone;
     internal WindowClosePhase ClosePhase { get; private set; } = WindowClosePhase.Open;
     internal Task CloseAttempt { get; private set; } = Task.CompletedTask;
     private readonly List<Task> _sessionTasks = [];
     private bool _preloadReleaseScheduled;
     internal Task StartupWork { get; private set; } = Task.CompletedTask;
     internal Func<TimeSpan, Task> CloseDeadlineFactory { get; set; } = static duration => Task.Delay(duration);
+
+    private void ConfirmExit()
+    {
+        _isExitConfirmed = true;
+        Close();
+    }
+
+    /// <inheritdoc />
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        if (ClosePhase == WindowClosePhase.Closing)
+        {
+            if (!_internalFinalClose)
+            {
+                e.Cancel = true;
+                return;
+            }
+            _internalFinalClose = false;
+            base.OnClosing(e);
+            return;
+        }
+
+        e.Cancel = true;
+        _isExitConfirmed |= LaunchCoordinator.CaptureSession.CancelForClose();
+        if (ClosePhase != WindowClosePhase.Open || _isDisposed)
+        {
+            base.OnClosing(e);
+            return;
+        }
+
+        if (_hasFailedStableLauncherHandoff)
+        {
+            _isExitConfirmed = true;
+            _closeAfterFailedHandoff = !_restartThroughStableLauncher;
+        }
+
+        if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel selectedViewModel &&
+            selectedViewModel.HasSelectedFiles)
+        {
+            selectedViewModel.Navigation.RequestExitConfirmation(ConfirmExit);
+            base.OnClosing(e);
+            return;
+        }
+
+        _isExitConfirmed = true;
+        ClosePhase = WindowClosePhase.Draining;
+        IsEnabled = false;
+        CloseAttempt = RunCloseAttemptAsync();
+        ObserveCloseAttempt(CloseAttempt);
+        base.OnClosing(e);
+    }
 
     private async Task RunCloseAttemptAsync()
     {
@@ -75,7 +131,7 @@ public sealed partial class MainWindow
             }
             finally
             {
-                _isReportHistoryPersistenceComplete = true;
+                _isCloseFlushDone = true;
             }
 
             if (_restartThroughStableLauncher)
@@ -126,6 +182,100 @@ public sealed partial class MainWindow
                 _internalFinalClose = false;
             }
         });
+    }
+
+    /// <summary>Undoes a close whose launcher handoff failed: the same window accepts work again.</summary>
+    private void ReopenWindowAfterFailedHandoff()
+    {
+        CancellationTokenSource previousSession = _startupLoadCancellation;
+        previousSession.Cancel();
+        _preloadSession.StopAcceptingAndRevoke();
+        _startupLoadCancellation = new();
+        RetireSession(previousSession);
+        OptionalPreloadStatusHost.DataContext = null;
+        _reportHistoryPersistence.Reopen();
+        _shellPreferencePersistence.Reopen();
+        _localStateSealed = false;
+        if (DataContext is MainWindowViewModel dirtyViewModel)
+        {
+            if (_preferenceChangedWhileSealed)
+            {
+                LaunchCoordinator.Persistence.QueueLocalState(() => _shellPreferencePersistence.Queue(dirtyViewModel.ExportShellPreferences()));
+                _preferenceChangedWhileSealed = false;
+            }
+            if (_historyChangedWhileSealed)
+            {
+                LaunchCoordinator.Persistence.QueueLocalState(() => _reportHistoryPersistence.Queue(dirtyViewModel.Reports.ExportReportHistory()));
+                _historyChangedWhileSealed = false;
+            }
+        }
+        _isCloseFlushDone = false;
+        _isExitConfirmed = false;
+        // A later Close is an ordinary exit. Only a new Settings activation or Retry
+        // can request another launcher handoff.
+        _restartThroughStableLauncher = false;
+        _closeAfterFailedHandoff = false;
+        ClosePhase = WindowClosePhase.Open;
+        _finalClosePosted = false;
+        IsEnabled = true;
+        _windowPublication.Resume();
+        if (DataContext is MainWindowViewModel viewModel)
+        {
+            viewModel.RunSession.PublishCurrentState();
+            viewModel.Merge.InspectionLifecycles.ForEach(lifecycle => lifecycle.PublishCurrentState());
+            viewModel.Replace.InspectionLifecycles.ForEach(lifecycle => lifecycle.PublishCurrentState());
+            viewModel.Settings.PublishPendingRecoveryStatus();
+        }
+        if (_deferredActivationRequested)
+        {
+            _deferredActivationRequested = false;
+            if (DataContext is MainWindowViewModel deferredViewModel &&
+                deferredViewModel.Settings.CanRetryPendingActivation)
+            {
+                _restartThroughStableLauncher = true;
+                Dispatcher.UIThread.Post(Close);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnClosed(EventArgs e)
+    {
+        ClosePhase = WindowClosePhase.Closed;
+        if (DataContext is MainWindowViewModel closedViewModel)
+        {
+            closedViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
+            closedViewModel.Reports.PropertyChanged -= Reports_OnPropertyChanged;
+            closedViewModel.UiEventFailureReported -= ViewModel_OnUiEventFailureReported;
+            closedViewModel.Settings.UpdateSourceBrowseRequested -= Settings_UpdateSourceBrowseRequested;
+            closedViewModel.Settings.ActivationRequested -= Settings_ActivationRequested;
+        }
+
+        _reportToastHoldTimer.Stop();
+        _reportToastFadeTimer.Stop();
+        _reportToastHoldTimer.Tick -= ReportToastHoldTimer_OnTick;
+        _reportToastFadeTimer.Tick -= ReportToastFadeTimer_OnTick;
+        base.OnClosed(e);
+        Dispose();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed = true;
+        ClosePhase = WindowClosePhase.Closed;
+        Dispatcher.UIThread.UnhandledException -= Dispatcher_OnUnhandledException;
+        _windowPublication.Revoke();
+        _localStateSave.Detach();
+        _startupLoadCancellation.Cancel();
+        _preloadSession.StopAcceptingAndRevoke();
+        RetireSession(_startupLoadCancellation);
+        GC.SuppressFinalize(this);
     }
 
     private async Task DrainAdmittedWindowWorkAsync(
