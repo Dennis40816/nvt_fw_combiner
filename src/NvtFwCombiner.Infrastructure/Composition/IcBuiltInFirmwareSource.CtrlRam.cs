@@ -15,7 +15,8 @@ internal sealed partial class IcBuiltInFirmwareSource
 {
     public (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadCtrlRamBaseFooter(string icId, ReadOnlySpan<byte> bytes)
     {
-        return IcContractProjector.ReadCtrlRamBaseFooter(Catalog.Require(), IcIdentifier.Normalize(icId), bytes);
+        return IcContractProjector.ReadVendorFooter(
+            Catalog.Require(), IcIdentifier.Normalize(icId), ExperienceIds.CtrlRamReplace, bytes);
     }
 
     public bool HasCtrlRamBranch(LegacyCombinerPostbuildCommandPlan plan)

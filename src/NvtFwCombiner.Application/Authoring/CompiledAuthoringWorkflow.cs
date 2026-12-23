@@ -256,12 +256,14 @@ public sealed partial class CompiledAuthoringWorkflowService
     {
         Dictionary<string, ReadOnlyMemory<byte>?> sources = new(StringComparer.Ordinal);
         Dictionary<string, string> paths = new(StringComparer.Ordinal);
+        Dictionary<string, InputVendorFooter?> footers = new(StringComparer.Ordinal);
         foreach (CompiledInputSpaceBinding binding in capability.CompiledComposition.V2Details.InputContract.SpaceBindings)
         {
             if (selectedBySlotId.TryGetValue(binding.SlotId, out CompiledAuthoringSelectedInput? input))
             {
-                sources.Add(binding.AddressSpaceId, input.Bytes);
+                sources.Add(binding.AddressSpaceId, input.SplitSource?.Source ?? input.Bytes);
                 paths.Add(binding.AddressSpaceId, input.SelectedPathHint);
+                footers.Add(binding.AddressSpaceId, input.SplitSource?.Footer);
             }
         }
 
@@ -271,7 +273,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 authoringRevision,
                 sources,
                 paths,
-                selectedBySlotId.Keys, TpPair)
+                selectedBySlotId.Keys, TpPair, addressSpaceId => footers[addressSpaceId])
                 .ToDictionary(
                     static pair => pair.Key,
                     pair => _resolver.RetainInputObservations(
