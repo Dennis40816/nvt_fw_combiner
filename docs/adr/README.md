@@ -49,7 +49,7 @@ evidence remain pending.
 [ADR 0088](0088-embedded-ic-file-receipt.md) records the owner's 2026-11-30
 Choice A for embedded IC custody. The reviewed release binds the IC files,
 loader and receipt to the executable. Production switching and old-format
-deletion remain separate gates; the outer release inventory stays.
+deletion completed in 1.3.0; the outer release inventory stays.
 
 [ADR 0046](0046-capability-and-compilation-fingerprint-boundary.md#ic-runtime-plan-specialization)
 records the current IC runtime specialization, request limits, refusals and pins.

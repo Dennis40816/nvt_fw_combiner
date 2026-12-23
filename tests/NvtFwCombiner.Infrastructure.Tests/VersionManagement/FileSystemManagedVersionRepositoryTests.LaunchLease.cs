@@ -180,7 +180,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task RepositoryLeaseRemainsStableThroughManagedProcessStart()
     {
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         UpdateCatalogVersionSnapshot package = CreatePackage(sourceRoot, "0.10.6", useReadyProbe: true);

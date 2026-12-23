@@ -1496,7 +1496,7 @@ to each `0.10.x` version.
   authority merely because they are declared `public`; they may change or be
   deleted after repository callers, bindings, and tests migrate. The refactor
   does not retain indefinite shims for unknown DLL consumers.
-- All executable routes ultimately converge on one current trusted-bundle/
+- All executable routes ultimately converge on one current IC file/
   profile compiler path. Legacy C# built-in profiles, legacy compilation
   identity/admission, `LegacyRuntimeExecutable`, and their catalogs are
   migration seams rather than a permanent second runtime. `CompiledComposition`
