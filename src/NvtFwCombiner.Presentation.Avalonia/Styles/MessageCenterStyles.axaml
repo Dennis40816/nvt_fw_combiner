@@ -5,7 +5,7 @@
     <Setter Property="BorderThickness" Value="0,0,0,2" />
   </Style>
   <Style Selector="Border.messageCenterNavigationSurface">
-    <Setter Property="Padding" Value="18,30,36,30" />
+    <Setter Property="Padding" Value="12,20" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,2,0" />
@@ -14,20 +14,17 @@
     <Setter Property="Height" Value="2" />
     <Setter Property="Background" Value="{DynamicResource NfcDividerBrush}" />
   </Style>
-  <Style Selector="Border.activitySessionPill">
-    <Setter Property="Padding" Value="12,6" />
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
+  <Style Selector="Button.messageCenterAction">
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="15,0" />
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
   <Style Selector="Border.activityRow">
-    <Setter Property="MinHeight" Value="78" />
-    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="Padding" Value="0,14" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcDividerBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
   <Style Selector="Border.activityRow:pointerover, Border.activityRow:focus-visible">
     <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceSubtleBrush}" />
@@ -36,56 +33,67 @@
     <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
-  <Style Selector="Border.activityDot">
-    <Setter Property="Width" Value="10" />
-    <Setter Property="Height" Value="10" />
-    <Setter Property="CornerRadius" Value="5" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
+  <Style Selector="TextBlock.activityTime">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+    <Setter Property="Margin" Value="0,2,0,0" />
     <Setter Property="VerticalAlignment" Value="Top" />
   </Style>
-  <Style Selector="Border.activityDot.info"><Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" /></Style>
-  <Style Selector="Border.activityDot.success"><Setter Property="Background" Value="{DynamicResource NfcSuccessAccentBrush}" /></Style>
-  <Style Selector="Border.activityDot.warning"><Setter Property="Background" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
-  <Style Selector="Border.activityDot.error"><Setter Property="Background" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity">
+    <Setter Property="Margin" Value="0,2,0,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Border.activityDot">
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcPillCornerRadius}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
   <Style Selector="TextBlock.activityStatus">
-    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize11}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize12}" />
+    <Setter Property="FontWeight" Value="Bold" />
   </Style>
-  <Style Selector="TextBlock.activityStatus.info"><Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" /></Style>
-  <Style Selector="TextBlock.activityStatus.success"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
-  <Style Selector="TextBlock.activityStatus.warning"><Setter Property="Foreground" Value="{DynamicResource NfcWarningTextStrongBrush}" /></Style>
-  <Style Selector="TextBlock.activityStatus.error"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
-
-  <Style Selector="RadioButton.messageCenterNavigationItem">
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
-    <Setter Property="MinHeight" Value="56" />
-    <Setter Property="Padding" Value="14,10" />
-    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="2" />
+  <Style Selector="StackPanel.activitySeverity.info Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.success Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcSuccessAccentBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.warning Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.error Border.activityDot"><Setter Property="Background" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.info TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcAccentStrongBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.success TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcSuccessTextBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.warning TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcIssueWarningCountBrush}" /></Style>
+  <Style Selector="StackPanel.activitySeverity.error TextBlock.activityStatus"><Setter Property="Foreground" Value="{DynamicResource NfcDangerTextBrush}" /></Style>
+  <Style Selector="TextBlock.activityTitle">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="TextBlock.activityDetail">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
     <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
+    <Setter Property="Margin" Value="0,3,0,0" />
   </Style>
-  <Style Selector="RadioButton.messageCenterNavigationItem /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="TextBlock.activitySwitchLabel">
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource NfcTextBrush}" />
+    <!-- A transparent fill makes the whole label box clickable, not only the glyphs. -->
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderMutedBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+    <Setter Property="Cursor" Value="Hand" />
   </Style>
-  <Style Selector="RadioButton.messageCenterNavigationItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceSubtleBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderLightBrush}" />
+  <Style Selector="ToggleSwitch.activityDebugSwitch:checked /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
   </Style>
-  <Style Selector="RadioButton.messageCenterNavigationItem:checked /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NfcAccentSurfaceBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBorderStrongBrush}" />
-    <Setter Property="TextElement.Foreground" Value="{DynamicResource NfcAccentStrongBrush}" />
+  <Style Selector="ToggleSwitch.activityDebugSwitch:checked:pointerover /template/ Border#SwitchKnobBounds, ToggleSwitch.activityDebugSwitch:checked:pressed /template/ Border#SwitchKnobBounds">
+    <Setter Property="Background" Value="{DynamicResource NfcAccentStrongBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentStrongBrush}" />
   </Style>
+
   <Style Selector="RadioButton.activityFilter">
-    <Setter Property="MinHeight" Value="36" />
-    <Setter Property="Padding" Value="14,7" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Padding" Value="14,0" />
+    <Setter Property="FontSize" Value="{DynamicResource NfcFontSize13}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource NfcSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource NfcBorderBrush}" />
     <Setter Property="BorderThickness" Value="2" />

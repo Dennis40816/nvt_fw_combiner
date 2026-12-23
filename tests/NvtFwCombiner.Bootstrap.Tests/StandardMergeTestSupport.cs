@@ -85,14 +85,14 @@ internal static class StandardMergeTestSupport
                 icId,
                 inputs);
         return prepared.Succeeded
-            ? await host.CompositionExecution
+            ? Assert.IsType<CompositionRunResult>(await host.CompositionExecution
                 .ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         prepared.Snapshot!,
                         CompositionExecutionTestSupport.Destination(build, outputPath, prepared.Snapshot!)),
                     progress ?? new CompositionRunProgressFeed(),
                     cancellationToken)
-                .ConfigureAwait(false)
+                .ConfigureAwait(false))
             : throw new InvalidOperationException(CompositionExecutionTestSupport.FormatIssues(
                 prepared.Issues.Count != 0
                     ? prepared.Issues

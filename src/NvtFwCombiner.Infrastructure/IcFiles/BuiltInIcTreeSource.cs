@@ -109,10 +109,6 @@ internal sealed partial class BuiltInIcTreeSource
         {
             return Failed(BuiltInIcTreeRefusalCode.InvalidReceipt, ReceiptName);
         }
-        catch (IcBindingException)
-        {
-            return Failed(BuiltInIcTreeRefusalCode.InvalidLock, "ic-files.lock.yaml");
-        }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or BadImageFormatException or NotSupportedException or ObjectDisposedException)
         {
             return Failed(BuiltInIcTreeRefusalCode.ReadFailure, ResourcePrefix);
@@ -251,6 +247,16 @@ internal sealed partial class BuiltInIcTreeSource
 
     private static void VerifyLock(string text, Dictionary<string, BuiltInIcTreeReceiptFile> expected)
     {
+        HashSet<string> paths = Bind(() => ReadLockedPaths(text, expected),
+            static _ => throw Refuse(BuiltInIcTreeRefusalCode.InvalidLock, "ic-files.lock.yaml"));
+        if (!paths.SetEquals(expected.Values.Where(static file => file.Locked).Select(static file => file.Path)))
+        {
+            throw Refuse(BuiltInIcTreeRefusalCode.InvalidLock, "ic-files.lock.yaml");
+        }
+    }
+
+    private static HashSet<string> ReadLockedPaths(string text, Dictionary<string, BuiltInIcTreeReceiptFile> expected)
+    {
         ImmutableArray<YamlNode> rows = Items(Value(RestrictedYamlReader.Read(text)));
         HashSet<string> paths = new(StringComparer.Ordinal);
         foreach (YamlNode row in rows)
@@ -265,10 +271,7 @@ internal sealed partial class BuiltInIcTreeSource
             }
         }
 
-        if (!paths.SetEquals(expected.Values.Where(static file => file.Locked).Select(static file => file.Path)))
-        {
-            throw Refuse(BuiltInIcTreeRefusalCode.InvalidLock, "ic-files.lock.yaml");
-        }
+        return paths;
     }
 
     private static bool ValidPath(string? path)

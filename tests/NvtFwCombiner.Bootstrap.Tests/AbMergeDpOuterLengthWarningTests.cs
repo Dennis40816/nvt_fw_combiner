@@ -173,8 +173,8 @@ public sealed class AbMergeDpOuterLengthWarningTests
         _ = Directory.CreateDirectory(workspace.PathFor(prefix));
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
             new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor($"{prefix}/{prefix}-output.bin"))), actionReadiness: readiness);
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request,
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request,
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.True(result.Report.Output.Committed);
         Assert.Equal(expectedWarning ? 1 : 0, result.Report.Issues.Count(issue => issue.Code == WarningCode));

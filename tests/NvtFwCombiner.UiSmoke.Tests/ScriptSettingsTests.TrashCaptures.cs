@@ -65,6 +65,6 @@ public sealed partial class ScriptSettingsTests
         host.Capture($"trash-history-{theme}");
         Button historyTrash = Assert.Single(host.Window.GetVisualDescendants().OfType<Button>(),
             button => ReferenceEquals(button.DataContext, entry) && button.Classes.Contains("slotClearAction"));
-        TrashIconTestAssertions.States(historyTrash, host.Render, 20);
+        TrashIconTestAssertions.States(historyTrash, host.Render, 12);
     }
 }

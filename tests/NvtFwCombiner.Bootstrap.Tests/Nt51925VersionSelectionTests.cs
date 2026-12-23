@@ -56,8 +56,8 @@ public sealed class Nt51925VersionSelectionTests
         Assert.Empty(issues);
         Assert.NotNull(Assert.IsType<ResolvedCapability>(retained).CompiledComposition.V2Details.Provenance.IcIdentity);
         FirmwareInspectionSnapshotInput[] inputs = [
-            new("tp", "synthetic-tp.bin", StandardMergeAddressSpaceId: "tp-input", AuthoringRevision: 1, ExactCapability: retained),
-            new("dp", "synthetic-dp.bin", StandardMergeAddressSpaceId: "dp-input", AuthoringRevision: 1, ExactCapability: retained)];
+            new("tp", "synthetic-tp.bin", AddressSpaceId: "tp-input", AuthoringRevision: 1, ExactCapability: retained),
+            new("dp", "synthetic-dp.bin", AddressSpaceId: "dp-input", AuthoringRevision: 1, ExactCapability: retained)];
         FirmwareInspectionStatusBatch result = authoring.InspectInputSlots("NT51925", inputs,
             path => path == "synthetic-tp.bin" ? CreateTp(2, 0, 0) : new byte[0x40000]);
 
@@ -77,8 +77,8 @@ public sealed class Nt51925VersionSelectionTests
             out _, out ResolvedCapability? retained, out _));
         Assert.NotNull(Assert.IsType<ResolvedCapability>(retained).CompiledComposition.V2Details.Provenance.IcIdentity);
         FirmwareInspectionStatusBatch result = authoring.InspectInputSlots("NT51925",
-            [new("tp", "synthetic-tp.bin", StandardMergeAddressSpaceId: "tp-input", AuthoringRevision: 1, ExactCapability: retained),
-             new("dp", "synthetic-dp.bin", StandardMergeAddressSpaceId: "dp-input", AuthoringRevision: 1, ExactCapability: retained)],
+            [new("tp", "synthetic-tp.bin", AddressSpaceId: "tp-input", AuthoringRevision: 1, ExactCapability: retained),
+             new("dp", "synthetic-dp.bin", AddressSpaceId: "dp-input", AuthoringRevision: 1, ExactCapability: retained)],
             path => path == "synthetic-tp.bin" ? new byte[0x30000] : new byte[0x40000]);
 
         Assert.Contains(result.Issues, static issue => issue.Code == "profile.v2.compile.common-fw-version-required");

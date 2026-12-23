@@ -199,7 +199,8 @@ public sealed partial class XamlControlStyleContractTests
                     element.Name.LocalName == "RadioButton" &&
                     ((string?)element.Attribute("Classes"))?.Split(' ').Contains("settingsNavItem") == true),
         ];
-        Assert.Equal(6, settingsNavigationItems.Length);
+        // Six Settings destinations and the two Message Center views share one rail item role.
+        Assert.Equal(8, settingsNavigationItems.Length);
         Assert.All(settingsNavigationItems, static item =>
         {
             Assert.Null(item.Attribute("Theme"));
@@ -212,17 +213,14 @@ public sealed partial class XamlControlStyleContractTests
         string selectedNavigationStyle = ExtractStyle(
             styles,
             "RadioButton.settingsNavItem.selected /template/ ContentPresenter#PART_ContentPresenter");
+        // Selection is a pale fill with a left bar; the solid accent fill is gone.
         Assert.Contains(
-            "NfcAccentBrush",
+            "NfcAccentSurfaceBrush",
             selectedNavigationStyle,
             StringComparison.Ordinal);
         Assert.Contains(
-            "NfcSurfaceBrush",
+            "NfcAccentStrongBrush",
             ExtractStyle(styles, "RadioButton.settingsNavItem.selected"),
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "NfcAccentBrush",
-            selectedNavigationStyle,
             StringComparison.Ordinal);
         Assert.Contains(
             "BorderThickness\" Value=\"2",
@@ -255,7 +253,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.NotNull(navigationItem.Theme);
         Assert.Null(navigationItem.FocusAdorner);
         Assert.Equal(40, navigationItem.MinHeight);
-        Assert.Equal(new Thickness(16, 6), navigationItem.Padding);
+        Assert.Equal(new Thickness(12, 0), navigationItem.Padding);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalAlignment);
         Assert.Equal(HorizontalAlignment.Stretch, navigationItem.HorizontalContentAlignment);
         ISelectionItemProvider selectionItem = Assert.IsType<ISelectionItemProvider>(
@@ -267,19 +265,17 @@ public sealed partial class XamlControlStyleContractTests
             static candidate => candidate.Name == "PART_ContentPresenter");
         Assert.Equal(new CornerRadius(6), presenter.CornerRadius);
         Assert.True(Avalonia.Application.Current!.TryGetResource(
-            "NfcAccentBrush",
+            "NfcAccentSurfaceBrush",
             ThemeVariant.Light,
             out object? selectedSurface));
         Assert.Equal(
             Assert.IsType<SolidColorBrush>(selectedSurface).Color,
             Assert.IsType<ISolidColorBrush>(presenter.Background, exactMatch: false).Color);
-        Assert.True(Avalonia.Application.Current.TryGetResource(
-            "NfcAccentBrush",
-            ThemeVariant.Light,
-            out object? selectedBorder));
-        Assert.Equal(
-            Assert.IsType<SolidColorBrush>(selectedBorder).Color,
-            Assert.IsType<ISolidColorBrush>(presenter.BorderBrush, exactMatch: false).Color);
+        Border selectionBar = Assert.Single(
+            navigationItem.GetVisualDescendants().OfType<Border>(),
+            static candidate => candidate.Name == "PART_SelectionBar");
+        Assert.True(selectionBar.IsVisible);
+        Assert.Equal(2, selectionBar.Bounds.Width);
 
         var ordinaryAction = new Button { Content = "Browse" };
         ordinaryAction.Classes.Add("semanticAction");
@@ -298,6 +294,8 @@ public sealed partial class XamlControlStyleContractTests
         ContentPresenter ordinaryPresenter = Assert.Single(
             ordinaryAction.GetVisualDescendants().OfType<ContentPresenter>(),
             static candidate => candidate.Name == "PART_ContentPresenter");
+        Assert.False(Assert.Single(ordinaryAction.GetVisualDescendants().OfType<Border>(),
+            static candidate => candidate.Name == "PART_SelectionBar").IsVisible);
         Assert.Equal(new Thickness(2), ordinaryAction.BorderThickness);
         Assert.Equal(new Thickness(2), ordinaryPresenter.BorderThickness);
         Assert.Equal(new CornerRadius(999), ordinaryPresenter.CornerRadius);

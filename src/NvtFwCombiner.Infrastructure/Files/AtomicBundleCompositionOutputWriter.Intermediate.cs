@@ -1,10 +1,12 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Ports;
+
 namespace NvtFwCombiner.Infrastructure.Files;
 
 internal sealed partial class AtomicBundleCompositionOutputWriter
 {
-    private void ValidateArtifactPath(string directory, string fileName,
+    private CompositionRefusal? ValidateArtifactPath(string directory, string fileName,
         IReadOnlyList<ProtectedPathGuard.ProtectedPath> protectedPaths, string parameterName, bool isIntermediate)
     {
         try
@@ -15,26 +17,28 @@ internal sealed partial class AtomicBundleCompositionOutputWriter
                 ? [.. protectedPaths, .. _additionalProtectedPaths]
                 : protectedPaths;
             ProtectedPathGuard.EnsureDoesNotAlias(sourcePath, "Bundle source path", artifactProtectedPaths, parameterName);
+            return null;
         }
         catch (Exception exception) when (isIntermediate &&
             (exception is IOException or UnauthorizedAccessException or ArgumentException))
         {
-            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+            return AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
                 "The mandatory intermediate destination failed protection checks", exception);
         }
     }
 
-    private async ValueTask WriteArtifactAsync(string path, string role, ReadOnlyMemory<byte> bytes,
-        CancellationToken cancellationToken)
+    private async ValueTask<CompositionRefusal?> WriteAdditionalArtifactAsync(
+        string path, CompositionOutputBundleCommitArtifact artifact, CancellationToken cancellationToken)
     {
         try
         {
-            await _writeFile(path, bytes, cancellationToken).ConfigureAwait(false);
+            await _writeFile(path, artifact.Bytes, cancellationToken).ConfigureAwait(false);
+            return null;
         }
-        catch (Exception exception) when (StringComparer.Ordinal.Equals(role, "intermediate") &&
+        catch (Exception exception) when (StringComparer.Ordinal.Equals(artifact.Role, "intermediate") &&
             (exception is IOException or UnauthorizedAccessException or ArgumentException))
         {
-            throw AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,
+            return AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,
                 "The required output pair could not be published", exception);
         }
     }

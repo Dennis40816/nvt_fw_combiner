@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
@@ -51,7 +54,7 @@ public sealed partial class XamlControlStyleContractTests
         var modalDocument = XDocument.Parse(modal);
         XElement body = Assert.Single(modalDocument.Descendants(), element =>
             element.Attribute(x + "Name")?.Value == "MessageCenterBody");
-        Assert.Equal("324,*", body.Attribute("ColumnDefinitions")?.Value);
+        Assert.Equal("296,*", body.Attribute("ColumnDefinitions")?.Value);
         _ = Assert.Single(modalDocument.Descendants(), element =>
             element.Attribute(x + "Name")?.Value == "MessageCenterNavigationRail");
         _ = Assert.Single(modalDocument.Descendants(), element =>
@@ -73,12 +76,12 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("ItemsSource=\"{Binding ActivityItems}\"", modal, StringComparison.Ordinal);
         Assert.Contains("x:DataType=\"vm:MessageCenterActivityItem\"", modal, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.Name=\"{Binding AccessibleText}\"", modal, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding ToggleDebugActivityCommand}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("IsChecked=\"{Binding IsDebugActivityExpanded, Mode=TwoWay}\"", modal, StringComparison.Ordinal);
         Assert.Contains("IsChecked=\"{Binding IsImportantActivitySelected, Mode=OneWay}\"", modal,
             StringComparison.Ordinal);
         Assert.DoesNotContain("systemFactCard", modal, StringComparison.Ordinal);
         Assert.Equal(1, CountOccurrences(modal, "Command=\"{Binding CloseCommand}\""));
-        Assert.Contains("Content=\"{Binding RefreshActionLabel}\"", modal, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.Name=\"{Binding RefreshActionLabel}\"", modal, StringComparison.Ordinal);
         Assert.Contains("AutomationProperties.LiveSetting=\"Polite\"", modal, StringComparison.Ordinal);
         string activityStyles = ReadPresentationFile("Styles/MessageCenterStyles.axaml");
         string controlStyles = ReadPresentationFile("Styles/MainWindowControlStyles.axaml");
@@ -113,6 +116,38 @@ public sealed partial class XamlControlStyleContractTests
             modal.IsVisible = true;
             Dispatcher.UIThread.RunJobs();
             Assert.True(close.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    /// <summary>Warning marks keep a visible hue in both themes instead of reading as body text.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MessageCenterWarningMarksKeepAVisibleHue(bool dark)
+    {
+        var status = new TextBlock { Classes = { "activityStatus" } };
+        var dot = new Border { Classes = { "activityDot" } };
+        var window = new Window
+        {
+            // The severity class sits on the row's severity column, which holds the dot and the status text.
+            Content = new StackPanel { Classes = { "activitySeverity", "warning" }, Children = { status, dot } },
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        Uri styles = new("avares://NvtFwCombiner.Presentation.Avalonia/Styles/MessageCenterStyles.axaml");
+        window.Styles.Add(new StyleInclude(styles) { Source = styles });
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Color text = Assert.IsType<ISolidColorBrush>(status.Foreground, exactMatch: false).Color;
+            // A near-white tint has almost no channel spread and cannot be told apart from body text.
+            int spread = Math.Max(text.R, Math.Max(text.G, text.B)) - Math.Min(text.R, Math.Min(text.G, text.B));
+            Assert.True(spread >= 128, $"Warning text {text} has channel spread {spread}.");
+            Assert.Equal(text, Assert.IsType<ISolidColorBrush>(dot.Background, exactMatch: false).Color);
         }
         finally
         {

@@ -155,6 +155,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
         public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
             string icId,
+            FirmwareInspectionWorkflow workflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
             CancellationToken cancellationToken,
             IProgress<AuthoringInspectionProgress>? progress = null)
@@ -163,6 +164,7 @@ public sealed partial class FirmwareInspectionSlotTests
             {
                 return await _inner.InspectFirmwareBatchAsync(
                     icId,
+                    workflow,
                     inputs,
                     cancellationToken,
                     progress);

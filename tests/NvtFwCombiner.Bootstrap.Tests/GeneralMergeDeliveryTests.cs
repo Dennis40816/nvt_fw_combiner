@@ -165,7 +165,7 @@ public sealed class GeneralMergeDeliveryTests
             return new CompositionExecutionDestination(this, null);
         }
 
-        public async ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
             CommitEntered = true;

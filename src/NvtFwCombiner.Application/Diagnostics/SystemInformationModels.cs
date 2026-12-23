@@ -73,6 +73,17 @@ public sealed record ActionableSystemDiagnostic(
     /// <summary>Optional advisory scope. Blocking diagnostics retain their existing global applicability.</summary>
     public string? WorkflowId { get; init; }
 
+    /// <summary>The one display severity of this diagnostic: Blocking is an error and Warning is a warning.</summary>
+    public SystemActivitySeverity GetActivitySeverity()
+    {
+        return Severity switch
+        {
+            SystemDiagnosticSeverity.Warning => SystemActivitySeverity.Warning,
+            SystemDiagnosticSeverity.Blocking => SystemActivitySeverity.Error,
+            _ => throw new ArgumentOutOfRangeException(nameof(Severity)),
+        };
+    }
+
     /// <summary>Preserves global Build blockers while allowing non-blocking advisories to name their workflow.</summary>
     public bool AppliesToWorkflow(string workflowId)
     {

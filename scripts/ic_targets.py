@@ -1114,7 +1114,7 @@ class Family:
                             for entry in self._targets(field, meaning.get("targets"))
                             for kind, target_id in entry.items()
                         ],
-                        "evidence-refs": view["metadata-evidence"],
+                        "evidence-refs": self.compat["evidence"]["full-image-view-metadata"],
                     }
                 )
         return [
@@ -1124,7 +1124,7 @@ class Family:
                 "members": sorted(self.target.ics),
                 "metadata": metadata,
                 "access": self.shared["read-view"]["access"],
-                "evidence-refs": view["evidence"],
+                "evidence-refs": self.compat["evidence"]["full-image-view"],
                 "source": {
                     "family": Path(source.path).stem,
                     "version": source.version,

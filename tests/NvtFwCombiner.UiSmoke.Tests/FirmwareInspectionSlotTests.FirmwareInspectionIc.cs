@@ -13,7 +13,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ab-merge-ic-suggestion");
         string dpPath = workspace.Write("NT51950_dp-ab.bin", [0x01]);
         var batches = new List<(string IcId, FirmwareInspectionSnapshotInput[] Inputs)>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, _, inputs) =>
         {
             batches.Add((icId, [.. inputs]));
             return

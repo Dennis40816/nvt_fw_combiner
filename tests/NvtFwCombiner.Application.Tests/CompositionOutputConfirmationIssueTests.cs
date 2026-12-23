@@ -316,8 +316,8 @@ public sealed class CompositionOutputConfirmationIssueTests
         CompositionOutputPreparation output = new(new("published.bin", NamingSummary(admission), []), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
 
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
 
         Assert.Same(output, proposal.OutputPreparation);
         Assert.Same(snapshot, proposal.Confirmation!.IssueSnapshot);
@@ -331,11 +331,11 @@ public sealed class CompositionOutputConfirmationIssueTests
         ConfirmationFixture fixture = new();
         CompositionOutputPreparation output = new(new("published.bin", null, []), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
         CancellationToken cancelled = new(canceled: true);
 
-        Task<CompositionOutputBundleProposal> prepare = fixture.Naming.PrepareBundleProposalAsync(
+        Task<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> prepare = fixture.Naming.PrepareBundleProposalAsync(
             fixture.Session, output, snapshot, cancelled).AsTask();
         Task<bool> current = fixture.Naming.IsProposalCurrentAsync(proposal, snapshot, cancelled).AsTask();
 
@@ -352,8 +352,8 @@ public sealed class CompositionOutputConfirmationIssueTests
         CompositionOutputPreparation output = new(new("published.bin", null, [issue]), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
 
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
 
         Assert.Same(output, proposal.OutputPreparation);
         Assert.Same(snapshot, proposal.Confirmation!.IssueSnapshot);
@@ -383,8 +383,8 @@ public sealed class CompositionOutputConfirmationIssueTests
             [new(first, cause, "tp-a"), new(second, cause, "tp-b")]), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
 
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
 
         CompositionIssueSnapshotIdentity identity = Scope(fixture.Session);
         CompositionIssueSnapshot expected = new(identity,
@@ -420,8 +420,8 @@ public sealed class CompositionOutputConfirmationIssueTests
         ConfirmationFixture fixture = new();
         CompositionOutputPreparation output = new(new("published.bin", null, []), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
 
         Assert.True(await fixture.Naming.IsProposalCurrentAsync(proposal, snapshot, TestContext.Current.CancellationToken));
         Assert.Equivalent(ExpectedConfirmation(ExperienceIds.GeneralMerge, snapshot), proposal.Confirmation, strict: true);
@@ -434,8 +434,8 @@ public sealed class CompositionOutputConfirmationIssueTests
         ConfirmationFixture fixture = new();
         CompositionOutputPreparation output = new(new("published.bin", null, []), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
         CompositionIssueSnapshot replacement = fixture.Project(output.OutputName);
 
         Assert.NotSame(snapshot, replacement);
@@ -451,8 +451,8 @@ public sealed class CompositionOutputConfirmationIssueTests
         ConfirmationFixture fixture = new();
         CompositionOutputPreparation output = new(new("published.bin", null, []), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
         Assert.True(fixture.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
 
         Assert.False(await fixture.Naming.IsProposalCurrentAsync(proposal, snapshot, TestContext.Current.CancellationToken));
@@ -466,8 +466,8 @@ public sealed class CompositionOutputConfirmationIssueTests
         ConfirmationFixture fixture = new(ExperienceIds.AbMerge);
         CompositionOutputPreparation output = new(new("published.bin", null, []), []);
         CompositionIssueSnapshot snapshot = fixture.Project(output.OutputName);
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, output, snapshot, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, output, snapshot, TestContext.Current.CancellationToken)).Proposal!;
         Assert.True(await fixture.Naming.IsProposalCurrentAsync(proposal, snapshot, TestContext.Current.CancellationToken));
         fixture.FormatIssues = [new("format.changed", "The current format is refused.")];
 
@@ -481,8 +481,8 @@ public sealed class CompositionOutputConfirmationIssueTests
     {
         ConfirmationFixture fixture = new(ExperienceIds.GeneralMerge, [DateTimeOffset.UnixEpoch]);
 
-        CompositionOutputBundleProposal proposal = await fixture.Naming.PrepareBundleProposalAsync(
-            fixture.Session, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await fixture.Naming.PrepareBundleProposalAsync(
+            fixture.Session, TestContext.Current.CancellationToken)).Proposal!;
 
         Assert.Null(proposal.Confirmation!.IssueSnapshot);
         Assert.Equal("synthetic-customized-merge.bin", proposal.OutputPreparation.OutputName.FileName);
@@ -601,7 +601,7 @@ public sealed class CompositionOutputConfirmationIssueTests
                 [route.IcId], [route.IcCountVariant], [], null, null, [],
                 capability.CompiledComposition.CompilationFingerprint, capability);
             Naming = new CompositionOutputNamingExperience(Catalog, new FakeClock(clockInstants ?? []), this, this,
-                static (_, _) => null,
+                static (_, _) => (null, null),
                 (_, _) => ValueTask.FromResult<(AbMergeFormatSelection?, IReadOnlyList<CompositionIssue>)>((null, FormatIssues)));
         }
 

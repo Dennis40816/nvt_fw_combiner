@@ -25,7 +25,7 @@ internal sealed record ProcessorLeaseAdmission(
 /// </summary>
 internal static partial class AcceptedSessionCompositionExecution
 {
-    internal static async ValueTask<CompositionRunResult> ExecuteAsync(
+    internal static async ValueTask<CompositionRunOutcome> ExecuteAsync(
         AcceptedSessionExecutionInputs inputs,
         string runId,
         string outputFileName,
@@ -99,26 +99,36 @@ internal static partial class AcceptedSessionCompositionExecution
             .PreviewOrBuildAsync(request, build, progress, cancellationToken)
             .ConfigureAwait(false);
     }
-    internal static CompositionRunRequest BindVendorFooter(CompositionRunRequest request, string compilationRoute,
+    internal static (CompositionRunRequest? Request, CompositionRefusal? Refusal) BindVendorFooter(
+        CompositionRunRequest request, string compilationRoute,
         VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
     {
-        return string.IsNullOrEmpty(compilationRoute)
-            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.host-admission-required",
-                "A vendor footer requires an admitted IC composition.")])
-            : (request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
-            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute)
-            ? throw new CompositionPreRunRefusalException([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
-                "The admitted compilation, capability and naming must identify the same route.")])
-            : request.WithVendorFooter(ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler));
+        if (string.IsNullOrEmpty(compilationRoute))
+        {
+            return (null, new CompositionRefusal([new CompositionIssue("rule.vendor-footer.host-admission-required",
+                "A vendor footer requires an admitted IC composition.")]));
+        }
+
+        if ((request.ResolvedCapability is { } capability && capability.Identity.RouteId != compilationRoute) ||
+            (request.OutputNamingAdmission is { } naming && naming.RouteId != compilationRoute))
+        {
+            return (null, new CompositionRefusal([new CompositionIssue("rule.vendor-footer.route-identity-mismatch",
+                "The admitted compilation, capability and naming must identify the same route.")]));
+        }
+
+        (VendorFooterDefinition? footer, CompositionRefusal? refusal) =
+            ResolveVendorFooter(compilationRoute, request.CompiledComposition, intent, compiler);
+        return (footer is null ? null : request.WithVendorFooter(footer), refusal);
     }
 
-    internal static VendorFooterDefinition ResolveVendorFooter(string routeId, CompiledComposition composition,
+    internal static (VendorFooterDefinition? Footer, CompositionRefusal? Refusal) ResolveVendorFooter(
+        string routeId, CompiledComposition composition,
         VendorFooterIntent intent, ICanonicalDynamicCompilationAdapter? compiler)
     {
         (VendorFooterDefinition? footer, CompositionIssue? issue) = compiler is null
             ? (null, new CompositionIssue("rule.vendor-footer.host-admission-required", "A vendor footer requires an admitted IC composition."))
             : compiler.ResolveVendorFooter(routeId, composition, intent);
-        return footer ?? throw new CompositionPreRunRefusalException([issue!]);
+        return footer is null ? (null, new CompositionRefusal([issue!])) : (footer, null);
     }
 }
 
@@ -345,7 +355,7 @@ internal sealed class AcceptedSessionExecutionInputs
             };
     }
 
-    internal static AcceptedSessionExecutionInputs Create(
+    internal static (AcceptedSessionExecutionInputs? Inputs, CompositionRefusal? Refusal) Create(
         ICanonicalCapabilityQuery capabilities,
         ActiveSessionSnapshot acceptedSession,
         ResolvedCapability acceptedCapability,
@@ -381,20 +391,22 @@ internal sealed class AcceptedSessionExecutionInputs
                 capabilities.ResolveCurrentCompilation(composition, acceptedCapability),
                 acceptedCapability))
         {
-            throw CreateStaleRefusal(
+            return (null, CreateStaleRefusal(
                 acceptedSession,
-                "The capability catalog was reloaded after this run was accepted, so its compilation is no longer published; the run was not started.");
+                "The capability catalog was reloaded after this run was accepted, so its compilation is no longer published; the run was not started."));
         }
 
-        IExternalProcessor? processor = processorLease is null
-            ? null
+        (IExternalProcessor? processor, CompositionRefusal? refusal) = processorLease is null
+            ? (null, null)
             : AdmitProcessorLease(processorLease, acceptedSession);
-        return new AcceptedSessionExecutionInputs(
-            acceptedSession,
-            acceptedCapability,
-            Array.AsReadOnly(copiedBindings),
-            new AcceptedArtifactReader(copiedArtifacts),
-            processor);
+        return refusal is not null
+            ? (null, refusal)
+            : (new AcceptedSessionExecutionInputs(
+                acceptedSession,
+                acceptedCapability,
+                Array.AsReadOnly(copiedBindings),
+                new AcceptedArtifactReader(copiedArtifacts),
+                processor), null);
     }
 
     /// <summary>
@@ -402,7 +414,7 @@ internal sealed class AcceptedSessionExecutionInputs
     /// of another generation (a reload after the readiness check, or no runtime at all after a
     /// tool-configuration change) or a lease whose own generation is no longer current refuses the run.
     /// </summary>
-    private static IExternalProcessor? AdmitProcessorLease(
+    private static (IExternalProcessor? Processor, CompositionRefusal? Refusal) AdmitProcessorLease(
         ProcessorLeaseAdmission admission,
         ActiveSessionSnapshot acceptedSession)
     {
@@ -422,15 +434,15 @@ internal sealed class AcceptedSessionExecutionInputs
                     $"The external tool runtime generation {leaseGeneration} acquired for this run is no longer valid; the run was not started.")
                 : null;
         return reason is null
-            ? admission.Lease.Processor
-            : throw CreateStaleRefusal(acceptedSession, reason);
+            ? (admission.Lease.Processor, null)
+            : (null, CreateStaleRefusal(acceptedSession, reason));
     }
 
-    private static CompositionPreRunRefusalException CreateStaleRefusal(
+    private static CompositionRefusal CreateStaleRefusal(
         ActiveSessionSnapshot acceptedSession,
         string reason)
     {
-        return new CompositionPreRunRefusalException(
+        return new CompositionRefusal(
         [
             new CompositionIssue(
                 CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale,

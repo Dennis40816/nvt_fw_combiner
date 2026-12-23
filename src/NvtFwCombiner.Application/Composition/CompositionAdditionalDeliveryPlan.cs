@@ -77,6 +77,9 @@ public sealed record CompositionOutputPreparation(
 
     /// <summary>Profile-owned mandatory Normal AB artifact name, resolved from the accepted primary tokens.</summary>
     public string? TpFirmwareFileName { get; internal init; }
+
+    /// <summary>Why the mandatory AB artifact cannot be named, or null. The primary name stays available for display.</summary>
+    public CompositionRefusal? Refusal { get; internal init; }
 }
 
 /// <summary>One declared optional delivery, or the Application reason it cannot be selected.</summary>

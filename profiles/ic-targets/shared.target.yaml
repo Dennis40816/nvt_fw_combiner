@@ -56,7 +56,7 @@ reads:                  # what each use means; a compat file only says which str
     identify:   {purposes: [validation, output-naming, display, version], binding: "{structure}-inspection"}
     name:       {purposes: [display, version, output-naming], binding: "{structure}-display"}
     inspect:    {purposes: [inspection], binding: "{structure}-inspection"}
-    display:    {purposes: [display], binding: "{structure}-display", evidence: [owner-decision-2026-09-26-tp-svn-display]}
+    display:    {purposes: [display], binding: "{structure}-display"}
     report:     {purposes: [inspection, formatting, memory-projection, report-classification], binding: "{structure}-read-model",
                  targets: [span complete-header, every series, every group]}
     copy:       {purposes: [copy], binding: "{structure}-copy-reference", ab-binding: "type-ab-{tpa|tpb}-header-copy-reference",
@@ -78,5 +78,3 @@ reads:                  # what each use means; a compat file only says which str
                tp-firmware-subversion, tp-resolution-x, tp-resolution-y, observed-ic-count,
                outermost-ic-master-enable, common-firmware-major-version, common-firmware-minor-version,
                common-firmware-additional-version, cascade-enable, pid]
-  header-evidence: [tddi-flash-header-workbook-932-owner-classification-2026-07-24]
-                        # plus the IC's own standard-merge or ab-merge evidence

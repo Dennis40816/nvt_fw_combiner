@@ -147,7 +147,7 @@ def test_every_current_section_is_generated_or_listed(tree):
     assert sorted(sections) == sorted(GENERATED | listed)
 
 
-@pytest.mark.parametrize("name", ["nt51929.target", "nt51929.compat", "shared.target"])
+@pytest.mark.parametrize("name", ["nt51929.target", "nt51929.compat", "shared.target", "shared.compat"])
 def test_target_files_parse(name):
     assert ic_targets.read(ic_targets.ROOT / f"{name}.yaml")
 

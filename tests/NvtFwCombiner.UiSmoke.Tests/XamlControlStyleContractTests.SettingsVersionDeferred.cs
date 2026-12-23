@@ -37,7 +37,7 @@ public sealed partial class XamlControlStyleContractTests
         {
             window.Show();
             RenderSettingsVersion(window);
-            Assert.NotEqual(24, outside.FontSize);
+            Assert.NotEqual(16, outside.FontSize);
             viewModel.OpenSettingsCommand.Execute(null);
             viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.Version);
             modal.IsVisible = true;
@@ -66,7 +66,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Same(close, window.FocusManager?.GetFocusedElement());
         TextBlock title = Assert.Single(modal.GetVisualDescendants().OfType<TextBlock>(),
             control => control.Classes.Contains("versionPageTitle"));
-        Assert.Equal(24, title.FontSize);
+        Assert.Equal(16, title.FontSize);
         Border editor = Assert.Single(modal.GetVisualDescendants().OfType<Border>(),
             control => control.Classes.Contains("versionSourceEditor"));
         Assert.Equal(new Thickness(2), editor.BorderThickness);

@@ -25,11 +25,11 @@ public sealed partial class VendorFooterSharedHostTests
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
         ActiveSessionSnapshot accepted = prepared.AcceptedSession!;
         CapabilityActionReadinessSnapshot? readiness = await host.CtrlRamAuthoring.GetActionReadinessAsync("NT51927", "3", paths, accepted, TestContext.Current.CancellationToken);
-        CompositionRunResult off = await host.CompositionExecution.ExecuteAsync(new(accepted, new RunDestination.Preview(), actionReadiness: readiness), new(),
-            TestContext.Current.CancellationToken);
-        CompositionRunResult on = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult off = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(new(accepted, new RunDestination.Preview(), actionReadiness: readiness), new(),
+            TestContext.Current.CancellationToken));
+        CompositionRunResult on = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Preview(), actionReadiness: readiness)
-            { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32") }, new(), TestContext.Current.CancellationToken);
+            { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32") }, new(), TestContext.Current.CancellationToken));
         Assert.True(off.Succeeded, CompositionExecutionTestSupport.FormatIssues(off.Report.Issues));
         Assert.True(on.Succeeded, CompositionExecutionTestSupport.FormatIssues(on.Report.Issues));
         Assert.Equal(off.OutputBytes.ToArray(), on.OutputBytes[..off.OutputBytes.Length].ToArray());
@@ -57,11 +57,11 @@ public sealed partial class VendorFooterSharedHostTests
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);
         Assert.True(preparation.Succeeded, CompositionExecutionTestSupport.FormatIssues(preparation.Issues));
         ActiveSessionSnapshot accepted = preparation.AcceptedSession!;
-        CompositionRunResult off = await host.CompositionExecution.ExecuteAsync(
-            new(accepted, new RunDestination.Preview(), actionReadiness: preparation.Readiness), new(), TestContext.Current.CancellationToken);
-        CompositionRunResult on = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult off = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+            new(accepted, new RunDestination.Preview(), actionReadiness: preparation.Readiness), new(), TestContext.Current.CancellationToken));
+        CompositionRunResult on = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Preview(), actionReadiness: preparation.Readiness)
-            { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32") }, new(), TestContext.Current.CancellationToken);
+            { FooterIntent = new VendorFooterIntent("inx", "inx-footer", "checksum32") }, new(), TestContext.Current.CancellationToken));
         byte[] expected = new byte[16];
         Array.Fill(expected, (byte)0xFF);
         source.CopyTo(expected, 3);

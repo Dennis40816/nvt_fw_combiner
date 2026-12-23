@@ -75,6 +75,6 @@ internal static partial class SavedRuleCliCommandHandler
         }
 
         return await MergeCliCommandHandler.ExecuteDraftAsync(services, scriptPreparation, rule.Ic, draft!, options, build: true,
-            args[0], output, error, cancellationToken).ConfigureAwait(false);
+            args[0], rule.SkippedGlobalScripts, output, error, cancellationToken).ConfigureAwait(false);
     }
 }

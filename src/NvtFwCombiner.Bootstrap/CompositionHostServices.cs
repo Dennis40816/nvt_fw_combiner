@@ -148,9 +148,9 @@ public sealed partial class CompositionHostServices
               {
                   UserScriptInterpreterSettingsResult settings = await _userScripts.ReadInterpreterSettingsAsync(cancellationToken).ConfigureAwait(false);
                   return settings is UserScriptInterpreterSettingsResult.Ready ready
-                      ? new UserScriptRunner(Path.Combine(userScriptsDirectory, "staging"), scriptProcessRunner, ready.Settings)
-                      : throw new CompositionPreRunRefusalException([new CompositionIssue("composition.script.settings-unavailable",
-                          "Script interpreter settings are unavailable.")]);
+                      ? (new UserScriptRunner(Path.Combine(userScriptsDirectory, "staging"), scriptProcessRunner, ready.Settings), null)
+                      : (null, new CompositionRefusal([new CompositionIssue("composition.script.settings-unavailable",
+                          "Script interpreter settings are unavailable.")]));
               });
         RawBinaryEditorFileSessions = new RawBinaryEditorFileSessionFactory();
         LocalFiles = localFiles ?? new LocalFileStore();
