@@ -51,14 +51,14 @@ public sealed class AbCtrlRamFullInputCandidateTests
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         byte[] output = result.OutputBytes.ToArray();
         Assert.Equal(0x80000, output.Length);
-        Assert.Equal(output, File.ReadAllBytes(workspace.PathFor("result.bin")));
+        GoldenAssert.AssertEqualsGolden(output, File.ReadAllBytes(workspace.PathFor("result.bin")));
         if (selection == AbCtrlRamBankSelection.A)
         {
-            Assert.Equal(reference[0x40000..], output[0x40000..]);
+            GoldenAssert.AssertEqualsGolden(reference[0x40000..], output[0x40000..]);
         }
         if (selection == AbCtrlRamBankSelection.B)
         {
-            Assert.Equal(reference[..0x40000], output[..0x40000]);
+            GoldenAssert.AssertEqualsGolden(reference[..0x40000], output[..0x40000]);
         }
 
         string? evidenceRoot = Environment.GetEnvironmentVariable("NFC_AB_CTRLRAM_FULL_INPUT_DIR");

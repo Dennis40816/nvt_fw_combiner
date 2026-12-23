@@ -28,29 +28,38 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
         ActiveSessionSnapshot session = prepared.Snapshot!;
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken);
-        CompositionRunResult off = await host.CompositionExecution.ExecuteAsync(new(session, false, actionReadiness: readiness), new(),
-            TestContext.Current.CancellationToken);
+        CompositionRunResult off = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(new(session, new RunDestination.Preview(), actionReadiness: readiness), new(),
+            TestContext.Current.CancellationToken));
         Assert.True(off.Succeeded, CompositionExecutionTestSupport.FormatIssues(off.Report.Issues));
         CompositionOutputBundleIntent? intent = null;
         if (bundle)
         {
-            CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(session, TestContext.Current.CancellationToken);
+            CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(session, TestContext.Current.CancellationToken)).Proposal!;
             intent = proposal.CreateIntent(workspace.Root, "bundle", CompiledAdditionalDelivery.AbAFlashCodeKind,
                 "main.bin", "aside.bin", enabled ? new VendorFooterDefinition(0, "checksum32", "INX") : null);
             Assert.Equal(enabled ? "main_INX.bin" : "main.bin", intent.OutputFileName);
             Assert.Equal(enabled ? "aside_INX.bin" : "aside.bin", intent.AdditionalDelivery!.FileName);
         }
-        AcceptedCompositionExecutionRequest request = new(session, true,
-            outputPath: bundle ? null : workspace.PathFor("output/main.bin"),
-            additionalDeliveryOutputPath: bundle ? null : workspace.PathFor("output/aside.bin"), outputBundle: intent,
+        AcceptedCompositionExecutionRequest request = new(session, intent is not null ? new RunDestination.Bundle(intent)
+            : new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output/main.bin")),
+                OutputTarget.FromPath(workspace.PathFor("output/aside.bin"))),
             actionReadiness: readiness)
         { FooterIntent = enabled ? new VendorFooterIntent("inx", "inx-footer", "checksum32") : null };
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request, new(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request, new(), TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         byte[] main = File.ReadAllBytes(result.CommittedOutputId!);
-        CompositionDeliveryArtifact a = Assert.Single(result.DeliveryArtifacts);
+        CompositionDeliveryArtifact a = Assert.Single(result.DeliveryArtifacts,
+            static file => file.Role == "additional-delivery");
+        CompositionDeliveryArtifact tpFirmware = Assert.Single(result.DeliveryArtifacts,
+            static file => file.Role == "intermediate");
+        Assert.All(result.DeliveryArtifacts.Where(file => file != a && file != tpFirmware),
+            static file => Assert.Equal("source", file.Role));
+        if (!bundle)
+        {
+            Assert.Equal([tpFirmware, a], result.DeliveryArtifacts);
+        }
         byte[] aside = File.ReadAllBytes(a.OutputPath);
-        int aLength = checked((int)a.SourceRange.Length);
+        int aLength = checked((int)Assert.Single(result.Report.DeliveryArtifacts!).SourceRange.Length);
         Assert.Equal(off.OutputBytes.ToArray(), main[..off.OutputBytes.Length]);
         Assert.Equal(AFlashCodeByteOracle.Create(off.OutputBytes.ToArray()), aside[..aLength]);
         Assert.Equal(off.OutputBytes.Length + (enabled ? 16 : 0), main.Length);

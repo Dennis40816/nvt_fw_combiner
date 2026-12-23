@@ -34,13 +34,13 @@ public sealed partial class CompiledAuthoringWorkflowService
             ProjectInputBindings(discovery);
         selectedSlotIds = NormalizeSlotIds(selectedSlotIds, inputBindings);
         acceptedFileStamps = NormalizeFileStamps(acceptedFileStamps, inputBindings);
-        if (discovery.DiscoveryRoute is not null)
+        CompilationPrerequisite needed = discovery.Prerequisite;
+        if (needed is ContentPrerequisite)
         {
             // Reuse only an exact capability inspected from the same prerequisite bytes
             // and still admitted by this publication. A stamp alone cannot select a route.
             ResolvedCapability? retainedCandidate = TryRetainExactCapability(
-                retainedSession, icId, selectedSlotIds, acceptedFileStamps, null,
-                discovery.CompilationPrerequisiteSlotId);
+                retainedSession, icId, selectedSlotIds, acceptedFileStamps, null, needed.SlotId);
             bool reusesExact = retainedCandidate is not null &&
                 MatchesDiscovery(discovery, retainedCandidate) &&
                 ContainsEverySelectedSlot(retainedCandidate, selectedSlotIds);
@@ -51,15 +51,14 @@ public sealed partial class CompiledAuthoringWorkflowService
                     : DiscoveryCatalog(discovery),
                 reusesExact
                     ? ProjectExactSelection(
-                        discovery, retainedCandidate!, authoringRevision, selectedSlotIds, null)
-                    : ProjectPendingPrerequisite(
-                        discovery, selectedSlotIds, discovery.CompilationPrerequisiteSlotId!),
+                        discovery, retainedCandidate!, authoringRevision, selectedSlotIds, needed)
+                    : ProjectPendingPrerequisite(discovery, selectedSlotIds, needed.SlotId!),
                 inputBindings,
                 []);
         }
 
         FileStamp? prerequisiteStamp = null;
-        if (discovery.CompilationPrerequisiteSlotId is { } prerequisite)
+        if (needed.SlotId is { } prerequisite)
         {
             if (!acceptedFileStamps.TryGetValue(prerequisite, out FileStamp acceptedPrerequisite))
             {
@@ -78,25 +77,28 @@ public sealed partial class CompiledAuthoringWorkflowService
             icId,
             selectedSlotIds,
             acceptedFileStamps,
-            discovery.CompilationPrerequisiteSlotId is null
-                ? discovery.DiscoveryCapability!
-                : null);
+            needed is NoPrerequisite ? discovery.DiscoveryCapability! : null);
         // The stamp covers the whole file; an inspected footer in it never selects a map.
-        long? prerequisiteLength = prerequisiteStamp?.AcceptedLength - (retainedSession?.InputSlotStatuses.Any(status =>
-            status.SlotId == discovery.CompilationPrerequisiteSlotId && status.FileStamp == prerequisiteStamp &&
-            status.Inspection?.FooterFields is not null) == true ? VendorFooterReader.Length : 0);
+        if (needed is LengthPrerequisite byLength)
+        {
+            needed = byLength with
+            {
+                Length = prerequisiteStamp?.AcceptedLength - (retainedSession?.InputSlotStatuses.Any(status =>
+                    status.SlotId == byLength.SlotId && status.FileStamp == prerequisiteStamp &&
+                    status.Inspection?.FooterFields is not null) == true ? VendorFooterReader.Length : 0),
+            };
+        }
         CompiledAuthoringWorkflowResolution exact = retained is null
-            ? _resolver.ResolveExact(icId, authoringRevision, prerequisiteLength, selectedSlotIds)
+            ? _resolver.ResolveExact(icId, authoringRevision, needed, selectedSlotIds)
             : new CompiledAuthoringWorkflowResolution(retained, []);
         if (!exact.Succeeded)
         {
             ResolvedCapability? nearestCapability = selectedSlotIds
-                .Where(slotId => !StringComparer.Ordinal.Equals(
-                    slotId, discovery.CompilationPrerequisiteSlotId))
+                .Where(slotId => !StringComparer.Ordinal.Equals(slotId, needed.SlotId))
                 .Select(removed => _resolver.ResolveExact(
                     icId,
                     authoringRevision,
-                    prerequisiteLength,
+                    needed,
                     [.. selectedSlotIds.Where(slotId => !StringComparer.Ordinal.Equals(slotId, removed))]))
                 .FirstOrDefault(static candidate => candidate.Succeeded)?.Capability;
             return new CompiledAuthoringSelectionSnapshot(
@@ -106,12 +108,12 @@ public sealed partial class CompiledAuthoringWorkflowService
                         discovery,
                         authoringRevision,
                         selectedSlotIds,
-                        prerequisiteLength,
+                        needed,
                         exact.Issues,
                         exact.SelectionReadiness)
                     : ProjectExactSelection(
                         discovery, nearestCapability, authoringRevision,
-                        selectedSlotIds, prerequisiteLength),
+                        selectedSlotIds, needed),
                 inputBindings,
                 exact.Issues);
         }
@@ -128,7 +130,7 @@ public sealed partial class CompiledAuthoringWorkflowService
                 capability,
                 authoringRevision,
                 selectedSlotIds,
-                prerequisiteLength),
+                needed),
             inputBindings,
             []);
     }
@@ -150,10 +152,10 @@ public sealed partial class CompiledAuthoringWorkflowService
         IReadOnlyCollection<string> selectedSlotIds, ReadOnlyMemory<byte> capturedPrerequisite,
         IReadOnlyCollection<CompiledAuthoringSelectedInput>? inputs)
     {
-        if (discovery.DiscoveryRoute is null)
+        if (discovery.Prerequisite is not ContentPrerequisite byContent)
         {
             IReadOnlyDictionary<string, FileStamp> stamps =
-                discovery.CompilationPrerequisiteSlotId is { } prerequisite
+                discovery.Prerequisite.SlotId is { } prerequisite
                     ? new Dictionary<string, FileStamp>(StringComparer.Ordinal)
                     {
                         [prerequisite] = FileStamp.FromBytes(capturedPrerequisite.Span),
@@ -168,10 +170,8 @@ public sealed partial class CompiledAuthoringWorkflowService
         ReadOnlyCollection<CompiledAuthoringInputBinding> bindings =
             ProjectInputBindings(discovery);
         string[] selected = NormalizeSlotIds(selectedSlotIds, bindings);
-        byte[] capturedBytes = capturedPrerequisite.ToArray();
-        CompiledAuthoringWorkflowResolution exact = inputs is null
-            ? _resolver.ResolveExact(icId, authoringRevision, capturedBytes, selected)
-            : _resolver.ResolveExact(icId, authoringRevision, capturedBytes, selected, inputs);
+        CompiledAuthoringWorkflowResolution exact = _resolver.ResolveExact(icId, authoringRevision,
+            byContent with { Content = capturedPrerequisite.ToArray(), Inputs = inputs }, selected);
         if (!exact.Succeeded || !ContainsEverySelectedSlot(exact.Capability, selected) ||
             !MatchesDiscovery(discovery, exact.Capability))
         {

@@ -260,7 +260,13 @@ public sealed partial class CompositionRunService
                 buffer.LongLength,
                 sha256,
                 binding.OriginalFileName,
-                reportSnapshot ? inspection?.ExecutionSnapshot : null));
+                reportSnapshot ? inspection?.ExecutionSnapshot : null)
+            {
+                ObservedVersions = composition.V2Details.OutputNamingRequirement.IsAbFlashCode
+                    ? CompiledInputArtifactObservationService.Observe(
+                        composition, binding.AddressSpaceId, payload, inspection).Versions
+                    : [],
+            });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -89,7 +89,8 @@ internal sealed partial class IcBuiltInFirmwarePublication
     /// <summary>Projects declared static input lengths into the shared compile request.</summary>
     internal static IcRuleCompileRequest StaticCompileRequest(IcRuleSelection selection)
     {
-        IcViewContract contract = selection.Contract ?? throw StaticMissing(selection, "InputContract.Declaration");
+        IcViewContract contract = selection.Contract ??
+            IcDocument.Refuse<IcViewContract>(StaticMissing(selection, "InputContract.Declaration"));
         ImmutableArray<IcResolvedInput>.Builder inputs = ImmutableArray.CreateBuilder<IcResolvedInput>();
         foreach (string slot in selection.Plan.UsesInputs)
         {
@@ -97,14 +98,14 @@ internal sealed partial class IcBuiltInFirmwarePublication
             IcInputBinding[] bindings = [.. contract.Bindings.Where(candidate => candidate.SourceInput == slot)];
             if (bindings is not [IcInputBinding binding])
             {
-                throw StaticMissing(selection, $"InputContract.Slots[{slot}].SingletonBinding");
+                return IcDocument.Refuse<IcRuleCompileRequest>(StaticMissing(selection, $"InputContract.Slots[{slot}].SingletonBinding"));
             }
             long? length = input.Sizes is [long exact] ? exact :
                 input.TooLong == "coverage-warning" || input.Padding is not null ? input.MinimumLength :
                 input.MinimumLength == input.MaximumLength ? input.MinimumLength : null;
             if (length is not > 0)
             {
-                throw StaticMissing(selection, $"InputContract.Slots[{slot}].StaticLength");
+                return IcDocument.Refuse<IcRuleCompileRequest>(StaticMissing(selection, $"InputContract.Slots[{slot}].StaticLength"));
             }
             inputs.Add(new IcResolvedInput(binding.Definition.AddressSpaceId, slot, length.Value));
         }
@@ -129,9 +130,9 @@ internal sealed partial class IcBuiltInFirmwarePublication
     }
 
     /// <summary>Creates the missing-declaration binding error.</summary>
-    internal static IcBindingException StaticMissing(IcRuleSelection selection, string fact)
+    internal static IcFileError StaticMissing(IcRuleSelection selection, string fact)
     {
-        return new IcBindingException(new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, fact));
+        return new IcFileError(IcFileErrorCode.MissingFact, selection.Plan.Mark, fact);
     }
 
     /// <summary>Preserves the static projection error category and route subject.</summary>

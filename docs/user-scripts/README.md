@@ -29,6 +29,10 @@ matches no configured global is a usage error (exit 64), so a script whose hash
 changed is never run by `--allow-global-scripts` behind a stale skip. The option is
 not saved. Saved `customized-merge` settings are unchanged.
 
+A Saved Rule can store skips. Save it in the app after a Build with the script
+unchecked. [Saved Rule 3.0](../contracts/saved-composition-rule-v3.md#skipped-global-scripts)
+describes what happens when the script has changed or is missing.
+
 `CompositionRunService` runs ordered globals for Customized Merge when
 script preparation and execution are configured. Built-in profiles and IC
 file presets cannot select user scripts. The [v1 step editor](../contracts/ui-ports-v1.md)

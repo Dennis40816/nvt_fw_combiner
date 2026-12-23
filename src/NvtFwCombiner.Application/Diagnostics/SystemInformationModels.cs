@@ -34,16 +34,11 @@ public enum SystemDiagnosticNextAction
 
     /// <summary>Review external tool manifests and refresh the environment.</summary>
     ReviewExternalToolsAndRefresh,
-
-    /// <summary>Repair or reinstall the package and restart the application.</summary>
-    RepairPackageAndRestart,
 }
 
 /// <summary>Stable diagnostic codes emitted by the System Information lifecycle.</summary>
 public static class SystemDiagnosticCodes
 {
-    /// <summary>The process selected JSON admission after rejecting the derived pack.</summary>
-    public const string PrebuiltCatalogUnused = "system.catalog.prebuilt-unused";
     /// <summary>No canonical publication exists after a load attempt.</summary>
     public const string CapabilityCatalogUnavailable = "system.catalog.unavailable";
 
@@ -72,6 +67,17 @@ public sealed record ActionableSystemDiagnostic(
 
     /// <summary>Optional advisory scope. Blocking diagnostics retain their existing global applicability.</summary>
     public string? WorkflowId { get; init; }
+
+    /// <summary>The one display severity of this diagnostic: Blocking is an error and Warning is a warning.</summary>
+    public SystemActivitySeverity GetActivitySeverity()
+    {
+        return Severity switch
+        {
+            SystemDiagnosticSeverity.Warning => SystemActivitySeverity.Warning,
+            SystemDiagnosticSeverity.Blocking => SystemActivitySeverity.Error,
+            _ => throw new ArgumentOutOfRangeException(nameof(Severity)),
+        };
+    }
 
     /// <summary>Preserves global Build blockers while allowing non-blocking advisories to name their workflow.</summary>
     public bool AppliesToWorkflow(string workflowId)
@@ -253,6 +259,8 @@ public static class SystemActivityCodes
     public const string DiagnosticsExported = "activity.diagnostic.exported";
     /// <summary>A diagnostics export failed.</summary>
     public const string DiagnosticsExportFailed = "activity.diagnostic.export-failed";
+    /// <summary>A UI event operation failed with an exception nothing else handled.</summary>
+    public const string UiEventFailed = "activity.session.ui-event-failed";
 }
 
 /// <summary>Privacy-filtered request to append one activity entry.</summary>

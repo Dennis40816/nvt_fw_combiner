@@ -104,4 +104,37 @@ public sealed partial class OutputConfirmationTests
             vm.ValidationMessage);
         Assert.True(vm.CanConfirm, vm.ValidationMessage);
     }
+
+    /// <summary>A refused file name is named with its field; the accepted name is left out.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RefusedFileNameIsNamedWithItsField(bool chinese)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        CompositionHostServices host = CompositionHostServices.Create(IsolatedLocalState.CreateDirectory());
+        CompositionOutputBundleProposal proposal = await PrepareLegacyProposalAsync(host, workspace);
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        OutputDeliveryConfirmationViewModel vm = new(host.CompositionOutputNaming, () => text);
+        vm.Open(new(proposal, false, proposal.OutputPreparation.AdditionalDeliveries.Single(), () => true,
+            null, null, null, _ => Task.CompletedTask));
+        vm.SetAdditionalDeliveryEnabled(true);
+        string acceptedAdditional = vm.AdditionalOutputFileName;
+
+        vm.BeginAdditionalOutputFileNameEdit();
+        vm.SetAdditionalOutputFileName("a-only?.bin");
+        Assert.False(vm.CanConfirm);
+        Assert.Equal(chinese ? "輸入的名稱：「a-only?.bin」（同時匯出純 A code）。" : "Entered: “a-only?.bin” (Also export A code only).",
+            vm.ValidationMessage.Split('\n')[1]);
+        vm.SetAdditionalOutputFileName("CON.bin");
+        Assert.Equal(chinese ? "輸入的名稱：「CON.bin」（同時匯出純 A code）。" : "Entered: “CON.bin” (Also export A code only).",
+            vm.ValidationMessage.Split('\n')[1]);
+        vm.SetAdditionalOutputFileName(acceptedAdditional);
+        vm.CompleteAdditionalOutputFileNameEdit();
+
+        vm.BeginOutputFileNameEdit();
+        vm.SetOutputFileName("main?.bin");
+        Assert.Equal(chinese ? "輸入的名稱：「main?.bin」（輸出）。" : "Entered: “main?.bin” (Output).",
+            vm.ValidationMessage.Split('\n')[1]);
+    }
 }

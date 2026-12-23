@@ -284,7 +284,7 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Dictionary<string, int>? reads = null)
     {
         reads ??= new(StringComparer.Ordinal);
-        return BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical, "NT51929", inputs, path =>
+        return BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical, "NT51929", FirmwareInspectionWorkflow.CtrlRamReplace, inputs, path =>
         {
             reads[path] = reads.GetValueOrDefault(path) + 1;
             return images[path];
@@ -318,12 +318,12 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         FirmwareInspectionSnapshotInput[] required =
         [
             new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                AuthoringRevision: 1, CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-            new("nf", "nf.bin", AuthoringRevision: 1, CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+                AuthoringRevision: 1, AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+            new("nf", "nf.bin", AuthoringRevision: 1, AddressSpaceId: "replace-ctrlram-nf"),
         ];
         return includeNormal
             ? [.. required, new FirmwareInspectionSnapshotInput("normal", "normal.bin", AuthoringRevision: 1,
-                CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal")]
+                AddressSpaceId: "replace-ctrlram-normal")]
             : required;
     }
 
@@ -392,11 +392,11 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         }
         if (accepted is null)
         {
-            Assert.Null(status.AcceptedBytes);
+            Assert.True(status.AcceptedBytes is null);
         }
         else
         {
-            Assert.Equal(accepted, Assert.IsType<ReadOnlyMemory<byte>>(status.AcceptedBytes).ToArray());
+            GoldenAssert.AssertEqualsGolden(accepted, Assert.IsType<ReadOnlyMemory<byte>>(status.AcceptedBytes).ToArray());
         }
     }
 

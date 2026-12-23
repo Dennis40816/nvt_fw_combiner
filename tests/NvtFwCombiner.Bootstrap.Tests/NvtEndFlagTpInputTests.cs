@@ -61,8 +61,8 @@ public sealed partial class NvtEndFlagTpInputTests
         (CompositionRunResult baseline, byte[] baselineOutput) = await BuildStandardAsync(workspace, icId, dp, tp, "baseline");
         (CompositionRunResult result, byte[] output) = await BuildStandardAsync(workspace, icId, dp, tpWithMarkers, "markers");
 
-        Assert.Equal(expected, baselineOutput);
-        Assert.Equal(expectedWithMarker, output);
+        GoldenAssert.AssertEqualsGolden(expected, baselineOutput);
+        GoldenAssert.AssertEqualsGolden(expectedWithMarker, output);
         Assert.Equal(NamingTokens(baseline), NamingTokens(result));
         Assert.Contains(NamingTokens(result), static token => token.TokenId == "tp-version" && token.IsKnown);
     }
@@ -173,7 +173,7 @@ public sealed partial class NvtEndFlagTpInputTests
         string outputPath = workspace.PathFor($"{name}-output.bin");
         CompositionRunResult result = await StandardMergeTestSupport.RunAsync(
             BootstrapTestHost.Services, icId, paths, build: true, TestContext.Current.CancellationToken, outputPath);
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         return (result, File.ReadAllBytes(outputPath));
     }
 

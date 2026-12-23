@@ -93,9 +93,9 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         byte[] tp = File.ReadAllBytes(Path.Combine(folder, "nt51926-tp-input.bin"));
         byte[] dp = File.ReadAllBytes(Path.Combine(folder, "nt51926-dp-input.bin"));
         IReadOnlyList<FirmwareInspectionSnapshotResult> results = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51926",
-            [new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
-                new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)],
+            BootstrapTestHost.Canonical, "NT51926", FirmwareInspectionWorkflow.StandardMerge,
+            [new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput)],
             path => path == "tp.bin" ? tp : dp);
         Assert.Equal((byte)0x82, results.Single(static item => item.InspectionId == "tp")
             .Inspection.StandardEventBufferFormatVersion);
@@ -110,15 +110,15 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         byte[] reference = File.ReadAllBytes(CanonicalGoldenTestData.ArtifactPath(
             "ab-merge", "NT51950", "expected-output", "boe-d82t80"));
         FirmwareInspectionSnapshot inspection = Assert.Single(BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51950",
+            BootstrapTestHost.Canonical, "NT51950", FirmwareInspectionWorkflow.CtrlRamReplace,
             [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)], _ => reference)).Inspection;
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)], _ => reference)).Inspection;
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspection.CtrlRamBaseInspection!.Kind);
         Assert.Equal(2, inspection.CtrlRamBaseInspection.Banks.Count);
         foreach (CtrlRamBaseBankInspection bank in inspection.CtrlRamBaseInspection.Banks)
         {
             int fieldAddress = checked((int)(bank.Range.Start + bank.FirmwareConfig!.FirmwareConfigBackupStart + 0x0C));
-            Assert.Equal(reference[fieldAddress], bank.EventBufferFormatVersion);
+            GoldenAssert.AssertValueEqualsGolden(reference[fieldAddress], bank.EventBufferFormatVersion);
             byte[] bankBytes = reference.AsSpan(checked((int)bank.Range.Start), checked((int)bank.Range.Length)).ToArray();
             ResolvedMetadataPlan plan = Assert.IsType<ResolvedMetadataPlan>(BootstrapTestHost.Canonical.Catalog
                 .ResolveFullImageMetadataPlan("NT51950", bankBytes.Length).MetadataPlan);
@@ -144,21 +144,21 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         byte[] tp = CreateValidTp();
         tp[BackupStart + 0x0C] = 0xA3;
         FirmwareInspectionSnapshotInput[] tpInput = icId == "NT51928"
-            ? [new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-                new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput)]
-            : [new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput)];
+            ? [new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput)]
+            : [new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput)];
         IReadOnlyList<FirmwareInspectionSnapshotResult> standardResults =
-            BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId,
+            BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId, FirmwareInspectionWorkflow.StandardMerge,
                 tpInput, path => path == "dp.bin" ? new byte[0x40000] : tp);
         FirmwareInspectionSnapshot standard = standardResults.Single(static result =>
             result.InspectionId == "tp").Inspection;
         Assert.Equal((byte)0xA3, standard.StandardEventBufferFormatVersion);
 
         FirmwareInspectionSnapshot reference = Assert.Single(
-            BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId,
+            BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest(
                     IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => tp)).Inspection;
         CtrlRamBaseInspection baseInspection = Assert.IsType<CtrlRamBaseInspection>(
             reference.CtrlRamBaseInspection);
@@ -170,10 +170,10 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         byte[] fullReference = new byte[icId == "NT51927" ? 0x40000 : 0x80000];
         tp.CopyTo(fullReference, 0);
         FirmwareInspectionSnapshot exactReference = Assert.Single(
-            BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId,
+            BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical, icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest(
                     IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => fullReference)).Inspection;
         Assert.Equal((byte)0xA3, exactReference.StandardEventBufferFormatVersion);
     }
@@ -186,10 +186,10 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         byte[] tp = CreateValidTp();
         tp[BackupStart + 0x0C] = 0xA3;
         FirmwareInspectionSnapshot captured = Assert.Single(
-            BuiltInFirmwareInspection.InspectFirmwareBatch(host.Canonical, "NT51927",
+            BuiltInFirmwareInspection.InspectFirmwareBatch(host.Canonical, "NT51927", FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new("base", "base.bin", CtrlRamRequest: new CtrlRamInspectionRequest(
                     IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => tp)).Inspection;
         CtrlRamBaseInspection baseInspection = Assert.IsType<CtrlRamBaseInspection>(
             captured.CtrlRamBaseInspection);

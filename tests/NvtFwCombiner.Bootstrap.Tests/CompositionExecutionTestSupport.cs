@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.Infrastructure.ExternalTools;
@@ -47,6 +48,15 @@ internal static class CompositionExecutionTestSupport
             new SystemClock(),
             canonical.AbMergeAuthoring,
             new FileContentSnapshotInspector());
+    }
+
+    /// <summary>A Preview or loose Build; a Build without a path uses its automatic name beside the first input.</summary>
+    internal static RunDestination Destination(bool build, string? outputPath, ActiveSessionSnapshot session)
+    {
+        return !build ? new RunDestination.Preview()
+            : new RunDestination.Loose(outputPath is null
+                ? new OutputTarget.Automatic(Path.GetDirectoryName(session.Slots.First(static slot => slot.SelectedPath is not null).SelectedPath)!)
+                : OutputTarget.FromPath(outputPath));
     }
 
     internal static string FormatIssues(IEnumerable<CompositionIssue> issues)

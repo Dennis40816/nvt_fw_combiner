@@ -28,7 +28,7 @@ public sealed class FocusedCompositionAdaptersTests
         ];
         MethodInfo execution = Assert.Single(
             typeof(ICompositionExecution).GetMethods(),
-            static method => method.ReturnType == typeof(ValueTask<CompositionRunResult>));
+            static method => method.ReturnType == typeof(ValueTask<CompositionRunOutcome>));
 
         Assert.Empty(publicStaticRuns);
         Assert.Equal("ExecuteAsync", execution.Name);
@@ -99,7 +99,7 @@ public sealed class FocusedCompositionAdaptersTests
             build: false,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(GoldenArtifactPath("51926", "expected-output", caseId: "nt51926-gen-flash")))).ToLowerInvariant(),
             result.OutputSha256);
@@ -228,10 +228,10 @@ public sealed class FocusedCompositionAdaptersTests
         string path = CanonicalGoldenTestData.ArtifactPath(CanonicalGoldenTestData.Artifact(golden, artifactId));
 
         FirmwareInspectionBatchResult batch = await BootstrapTestHost.Services.FirmwareInspectionExperience
-            .InspectFirmwareBatchAsync(icId,
+            .InspectFirmwareBatchAsync(icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new FirmwareInspectionSnapshotInput(CompositionSlotIds.ReplaceBase, path,
                     CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 TestContext.Current.CancellationToken);
         FirmwareInspectionSnapshot inspection = batch.InspectionsById[CompositionSlotIds.ReplaceBase];
 
@@ -301,7 +301,7 @@ public sealed class FocusedCompositionAdaptersTests
             build: false,
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         using var document = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.DoesNotContain(
             document.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -327,9 +327,9 @@ public sealed class FocusedCompositionAdaptersTests
         var processor = new InspectingExternalProcessor(request =>
         {
             ReadOnlySpan<byte> input = request.InputBytes.Span;
-            Assert.Equal(0x27, input[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionOffset]);
-            Assert.Equal(0xD8, input[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionBarOffset]);
-            Assert.Equal(0x04, input[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareSubVersionOffset]);
+            GoldenAssert.AssertValueEqualsGolden(0x27, input[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionOffset]);
+            GoldenAssert.AssertValueEqualsGolden(0xD8, input[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionBarOffset]);
+            GoldenAssert.AssertValueEqualsGolden(0x04, input[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareSubVersionOffset]);
 
             byte[] output = request.InputBytes.ToArray();
             int backupStart = checked((int)originalBackup.StructureStart);
@@ -349,13 +349,13 @@ public sealed class FocusedCompositionAdaptersTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(1, processor.CallCount);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
         byte[] outputBytes = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
-        Assert.Equal(0x27, outputBytes[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionOffset]);
-        Assert.Equal(0xD8, outputBytes[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionBarOffset]);
-        Assert.Equal(0x04, outputBytes[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareSubVersionOffset]);
+        GoldenAssert.AssertValueEqualsGolden(0x27, outputBytes[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionOffset]);
+        GoldenAssert.AssertValueEqualsGolden(0xD8, outputBytes[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareVersionBarOffset]);
+        GoldenAssert.AssertValueEqualsGolden(0x04, outputBytes[firmwareConfigSourceStart + FirmwareConfigLayout.FirmwareSubVersionOffset]);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(outputBytes, out FirmwareConfigMetadata backup));
         Assert.Equal(0x27, backup.FirmwareVersion);
         Assert.Equal(0xD8, backup.FirmwareVersionBar);
@@ -401,10 +401,10 @@ public sealed class FocusedCompositionAdaptersTests
             externalProcessor: processor,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.False(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.False(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.False(File.Exists(outputPath));
         Assert.Equal(1, processor.CallCount);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
         using var document = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Contains(
             document.RootElement.GetProperty("Issues").EnumerateArray(),
@@ -445,7 +445,7 @@ public sealed class FocusedCompositionAdaptersTests
         Assert.Null(preparation.AcceptedSession);
         Assert.False(File.Exists(outputPath));
         Assert.Equal(ReplaceCtrlRamIcNumberMismatch, Assert.Single(preparation.Issues).Code);
-        Assert.Equal(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(baseBytes, await File.ReadAllBytesAsync(basePath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Verifies TP FW version editing is rejected for a CtrlRAM preview before any firmware processing starts.</summary>

@@ -28,8 +28,7 @@ internal static class BootstrapTestSupport
     {
         return new AcceptedCompositionExecutionRequest(
             session,
-            build: true,
-            outputPath: outputPath,
+            new RunDestination.Loose(OutputTarget.FromPath(outputPath)),
             actionReadiness: readiness);
     }
 }

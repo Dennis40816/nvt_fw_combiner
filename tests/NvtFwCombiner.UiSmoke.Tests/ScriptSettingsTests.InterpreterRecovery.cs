@@ -160,7 +160,7 @@ public sealed partial class ScriptSettingsTests
         UserScriptCatalogSnapshot after = await SnapshotAsync(catalog.Inner);
         Assert.All(after.Entries, entry => Assert.False(entry.Approved));
         Assert.Same(before.LastRun, after.LastRun);
-        Assert.Equal(scripts.Text.ExecutionDisabled, scripts.Notice);
+        Assert.False(scripts.HasNotice);
         Assert.Equal(0, catalog.LibraryRemovals);
 
         host.Shell.Settings.SelectSectionCommand.Execute(SettingsSection.Interpreters);

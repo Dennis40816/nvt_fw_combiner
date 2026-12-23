@@ -103,8 +103,8 @@ public sealed partial class ReplaceCliCommandTests
             fixture.Regression,
             fixture.BaseArtifact,
             fixture.ExpectedArtifact);
-        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
-        Assert.Equal(vnBytes, File.ReadAllBytes(vnPath));
+        GoldenAssert.AssertEqualsGolden(baseBytes, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(vnBytes, File.ReadAllBytes(vnPath));
 
         string outputPath = workspace.PathFor("nt51926-tp-base.bin");
         string buildReport = workspace.PathFor("build-report.json");
@@ -132,7 +132,7 @@ public sealed partial class ReplaceCliCommandTests
         byte[] outputBytes = File.ReadAllBytes(outputPath);
         byte[] expectedBytes = File.ReadAllBytes(expectedPath);
         Assert.Equal(0x3C000, outputBytes.Length);
-        Assert.Equal(expectedBytes, outputBytes);
+        GoldenAssert.AssertEqualsGolden(expectedBytes, outputBytes);
         Assert.Equal(
             fixture.ExpectedArtifact.GetProperty("sha256").GetString(),
             Convert.ToHexString(SHA256.HashData(outputBytes)).ToLowerInvariant());
@@ -152,8 +152,8 @@ public sealed partial class ReplaceCliCommandTests
             fixture.Regression,
             fixture.BaseArtifact,
             fixture.ExpectedArtifact);
-        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
-        Assert.Equal(vnBytes, File.ReadAllBytes(vnPath));
+        GoldenAssert.AssertEqualsGolden(baseBytes, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(vnBytes, File.ReadAllBytes(vnPath));
     }
 
     /// <summary>Locks one CtrlRAM Replace result across TP-only and full-Flash base containers.</summary>
@@ -199,15 +199,15 @@ public sealed partial class ReplaceCliCommandTests
             TestContext.Current.CancellationToken,
             fullFlashOutputPath);
 
-        Assert.True(tpRun.Succeeded, CompositionRunReportJson.Serialize(tpRun));
-        Assert.True(fullFlashRun.Succeeded, CompositionRunReportJson.Serialize(fullFlashRun));
+        Assert.True(tpRun.Succeeded, CompositionExecutionTestSupport.FormatIssues(tpRun.Report.Issues));
+        Assert.True(fullFlashRun.Succeeded, CompositionExecutionTestSupport.FormatIssues(fullFlashRun.Report.Issues));
         byte[] tpOutput = File.ReadAllBytes(tpOutputPath);
         byte[] fullFlashOutput = File.ReadAllBytes(fullFlashOutputPath);
         Assert.Equal(0x3C000, tpOutput.Length);
         Assert.Equal(0x40000, fullFlashOutput.Length);
-        Assert.Equal(tpOutput, fullFlashOutput[..0x3C000]);
-        Assert.Equal(fullFlashBase[0x3C000..], fullFlashOutput[0x3C000..]);
-        Assert.Equal(fullFlashBase, File.ReadAllBytes(fullFlashPath));
+        GoldenAssert.AssertEqualsGolden(tpOutput, fullFlashOutput[..0x3C000]);
+        GoldenAssert.AssertEqualsGolden(fullFlashBase[0x3C000..], fullFlashOutput[0x3C000..]);
+        GoldenAssert.AssertEqualsGolden(fullFlashBase, File.ReadAllBytes(fullFlashPath));
     }
 
     /// <summary>Verifies CtrlRAM base validation does not describe the input as Flash Code only.</summary>

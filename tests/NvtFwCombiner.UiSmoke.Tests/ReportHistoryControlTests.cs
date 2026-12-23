@@ -122,7 +122,7 @@ public sealed partial class ReportHistoryControlTests
                 _ = Assert.Single(modal.Styles.OfType<Styles>().SelectMany(styles => styles.OfType<Style>()),
                     style => style.Selector?.ToString() == "Border.messageCenterHeader");
                 Border rail = modal.FindControl<Border>("MessageCenterNavigationRail")!;
-                Assert.Equal(new Thickness(18, 30, 36, 30), rail.Padding);
+                Assert.Equal(new Thickness(12, 20), rail.Padding);
                 Assert.Equal(new Thickness(0, 0, 2, 0), rail.BorderThickness);
                 Border header = Assert.Single(modal.GetVisualDescendants().OfType<Border>(),
                     border => border.Classes.Contains("messageCenterHeader"));
@@ -266,7 +266,7 @@ public sealed partial class ReportHistoryControlTests
                 $"layoutRounding={issueSummary.UseLayoutRounding}, scale={window.RenderScaling}; " +
                 $"trashBounds={trash.Bounds}, rowBounds={card.Bounds}, contentBounds={rowContent.Bounds}, " +
                 $"contentOrigin={rowContent.TranslatePoint(default, card)}, verticalContent={card.VerticalContentAlignment}.");
-            Assert.Equal(20, Assert.IsType<TrashIcon>(trash.Content).FontSize);
+            Assert.Equal(12, Assert.IsType<TrashIcon>(trash.Content).FontSize);
             string name = Assert.IsType<string>(AutomationProperties.GetName(trash));
             Assert.Contains(chinese ? "刪除" : "Delete", name, StringComparison.Ordinal);
             Assert.Contains(removed.SequenceLabel, name, StringComparison.Ordinal);

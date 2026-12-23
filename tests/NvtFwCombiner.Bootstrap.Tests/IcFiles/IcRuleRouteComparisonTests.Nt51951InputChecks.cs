@@ -63,14 +63,14 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.Equal(expectedFindings, Nt51951Findings(session));
             Assert.All(session.InputSlotStatuses, static status => Assert.False(status.BlocksBuild));
             Assert.DoesNotContain(session.InputSlotStatuses, static status => status.SlotId == "ldc-input" && status.SelectedPathHint is not null);
-            CompositionRunResult preview = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, false),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            CompositionRunResult preview = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(session, new RunDestination.Preview()),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             string output = workspace.PathFor(preview.OutputFileName);
             Assert.False(File.Exists(output));
-            CompositionRunResult build = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, true, outputPath: output),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            CompositionRunResult build = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(session, new RunDestination.Loose(OutputTarget.FromPath(output))),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, preview.Status);
             Assert.Equal(CompositionExecutionStatus.Succeeded, build.Status);
@@ -186,21 +186,19 @@ public sealed partial class IcRuleRouteComparisonTests
                 new AuthoringSessionState(ExperienceIds.StandardMerge), "NT51951", inputs);
             Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
             ActiveSessionSnapshot session = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
-            CompositionRunResult before = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, false),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            CompositionRunResult before = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(session, new RunDestination.Preview()),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             // Change a byte inside the copied range: TP output copies [0xA000, 0x37000), DP output copies from offset 0.
             int changedOffset = slot == "tp-input" ? 0xA000 : 0;
             bytes[slot][changedOffset] ^= 0x5A;
             Assert.Equal(paths[slot], workspace.Write(Path.GetRelativePath(workspace.Root, paths[slot]), bytes[slot]));
 
-            CompositionRunResult after = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, false),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
-            CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-                host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, true,
-                    outputPath: workspace.PathFor("result.bin")), new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken).AsTask());
+            CompositionRunResult after = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(session, new RunDestination.Preview()),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
+            CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("result.bin")))), new CompositionRunProgressFeed(),
+                    TestContext.Current.CancellationToken));
 
             Assert.Equal(CompositionExecutionStatus.Succeeded, before.Status);
             Assert.Equal(CompositionExecutionStatus.Succeeded, after.Status);
@@ -306,11 +304,10 @@ public sealed partial class IcRuleRouteComparisonTests
         {
             Assert.False(session.HasCurrentInputInspection);
             _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, false),
+                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, new RunDestination.Preview()),
                     new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             _ = await Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, true,
-                    outputPath: workspace.PathFor("result.bin")), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
+                _ = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("result.bin")))), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         }
         else
         {
@@ -324,10 +321,9 @@ public sealed partial class IcRuleRouteComparisonTests
     {
         // Without a snapshot, both actions are refused at request admission, before ExecuteAsync.
         ArgumentNullException preview = Assert.Throws<ArgumentNullException>(() =>
-            new AcceptedCompositionExecutionRequest(snapshot!, false));
+            new AcceptedCompositionExecutionRequest(snapshot!, new RunDestination.Preview()));
         ArgumentNullException build = Assert.Throws<ArgumentNullException>(() =>
-            new AcceptedCompositionExecutionRequest(snapshot!, true,
-                outputPath: workspace.PathFor("result.bin")));
+            new AcceptedCompositionExecutionRequest(snapshot!, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("result.bin")))));
         Assert.Equal("acceptedSession", preview.ParamName);
         Assert.Equal("acceptedSession", build.ParamName);
     }

@@ -36,10 +36,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             return new CompositionExternalProcessorLease(lease.Generation, new FailedFormatProcessor());
         }, host.ExternalEnvironment.IsCurrent);
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
-                outputPath: workspace.PathFor("output/normal.bin"), actionReadiness: readiness),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output/normal.bin"))), actionReadiness: readiness),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.Contains(refusal.Issues, static issue => issue.Code == "ab-merge.intermediate.execution-failed");
         Assert.Contains(refusal.Issues, static issue => issue.Code == "TEST_FORMAT_PROCESSOR_FAILED");

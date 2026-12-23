@@ -57,7 +57,7 @@ public sealed partial class BuildOutcomeTests
         Assert.False(shell.RunSession.IsRunInProgress);
         Assert.False(BuildOutcomeTests.HasCompletionToast(shell));
         Assert.False(shell.BuildResult.HasLatestCommittedOutput);
-        Assert.Equal([0x42, 0x17], await File.ReadAllBytesAsync(outputPath,
+        GoldenAssert.AssertEqualsGolden((byte[])[0x42, 0x17], await File.ReadAllBytesAsync(outputPath,
             TestContext.Current.CancellationToken));
     }
 
@@ -176,8 +176,8 @@ public sealed partial class BuildOutcomeTests
         _ = await viewModel.RunSession.RunCompositionAsync(
                     viewModel.Replace.CaptureRunContext(viewModel.Replace.SelectedReplaceMode),
             build,
-            (_, _) => throw new CompositionPreRunRefusalException(
-                [new CompositionIssue("AB_FORMAT_CHANGED", "The accepted format publication changed.")]),
+            (_, _) => ValueTask.FromResult<CompositionRunOutcome>(new CompositionRefusal(
+                [new CompositionIssue("AB_FORMAT_CHANGED", "The accepted format publication changed.")])),
             (_, _) => reportLoads++);
 
         Assert.Equal(0, reportLoads);
@@ -202,13 +202,12 @@ public sealed partial class BuildOutcomeTests
         CompositionRunResult result = WithDelivery(
             CreateRunResult(succeeded: true, primaryPath),
             [
+                // The list also carries files the completion message does not name.
                 new CompositionDeliveryArtifact(
-                    "ab-a-flashcode",
-                    aFlashCodePath,
-                    "a.bin",
-                    0x40000,
-                    new ByteRange(0, 0x40000),
-                    "a-hash"),
+                    "intermediate", "ab-dummy-dp", Path.Combine(Path.GetTempPath(), "output", "tpfw.bin"),
+                    "tpfw.bin", "tp-hash"),
+                new CompositionDeliveryArtifact(
+                    "additional-delivery", "ab-a-flashcode", aFlashCodePath, "a.bin", "a-hash"),
             ]);
 
         Assert.True(viewModel.TryShowBuildCompleted(result, build: true));

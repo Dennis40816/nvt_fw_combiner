@@ -87,10 +87,11 @@ public sealed partial class ShellNavigationSystemTests
 
         internal IReadOnlyList<FirmwareInspectionSnapshotResult> Read(
             string selectedIc,
+            FirmwareInspectionWorkflow workflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput> inputs)
         {
             ObserveBatch(inputs);
-            return BuiltInFirmwareInspection.InspectFirmwareBatch(firmwareInspection, selectedIc, inputs);
+            return BuiltInFirmwareInspection.InspectFirmwareBatch(firmwareInspection, selectedIc, workflow, inputs);
         }
 
         internal void ObserveBatch(IReadOnlyList<FirmwareInspectionSnapshotInput> inputs)

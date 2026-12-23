@@ -69,12 +69,12 @@ public sealed partial class AbMergeCliCommandTests
         Assert.Equal(12, SyntheticAbLdcImage.CombinerHeaderWords.Sum(static word => word.Length));
         SyntheticAbLdcImage.CopyCombinerHeaderWords(withoutLdcBytes, expected);
         SyntheticAbLdcImage.CopyCombinerHeaderWords(withoutLdcBytes, expectedWithoutLdc);
-        Assert.Equal(expectedWithoutLdc, withoutLdcBytes);
-        Assert.Equal(expected, bytes);
-        Assert.Equal(0x61, bytes[0x41000]);
-        Assert.Equal(0x71, bytes[0xC0000]);
-        Assert.Equal(0xFF, bytes[0xDF000]);
-        Assert.Equal(dummy ? 0xFF : dpBytes[0xD8000], bytes[0xD8000]);
-        Assert.Equal(dummy ? 0xFF : count == 1 ? dpBytes[0x42000] : 0xFF, bytes[0x42000]);
+        GoldenAssert.AssertEqualsGolden(expectedWithoutLdc, withoutLdcBytes);
+        GoldenAssert.AssertEqualsGolden(expected, bytes);
+        GoldenAssert.AssertValueEqualsGolden(0x61, bytes[0x41000]);
+        GoldenAssert.AssertValueEqualsGolden(0x71, bytes[0xC0000]);
+        GoldenAssert.AssertValueEqualsGolden(0xFF, bytes[0xDF000]);
+        GoldenAssert.AssertValueEqualsGolden(dummy ? 0xFF : dpBytes[0xD8000], bytes[0xD8000]);
+        GoldenAssert.AssertValueEqualsGolden(dummy ? 0xFF : count == 1 ? dpBytes[0x42000] : 0xFF, bytes[0x42000]);
     }
 }

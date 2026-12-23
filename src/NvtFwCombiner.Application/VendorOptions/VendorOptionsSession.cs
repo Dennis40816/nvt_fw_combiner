@@ -37,8 +37,7 @@ internal sealed class VendorOptionsSession : IVendorOptionsSession
             ? _resolveOutputFileName(fileName, footer) : fileName;
     }
 
-    private VendorFooterIntent? EffectiveFooter => DisableFooter
-        ? null : ((IVendorOptionsSession)this).FooterIntent ?? BaseFooter;
+    private VendorFooterIntent? EffectiveFooter => ((IVendorOptionsSession)this).EffectiveFooter;
 
     /// <inheritdoc />
     public IReadOnlyList<VendorChoice> Vendors => _context?.Vendors ?? [];

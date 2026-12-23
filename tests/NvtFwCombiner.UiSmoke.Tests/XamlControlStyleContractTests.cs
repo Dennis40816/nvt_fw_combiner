@@ -535,7 +535,6 @@ public sealed partial class XamlControlStyleContractTests
             "Border.listRow",
             "Border.settingRow",
             "Border.settingsNavigationSurface",
-            "Border.settingsOptionRow",
             "TextBlock.panelTitle",
             "TextBlock.compactTitle",
             "TextBlock.supportingText",

@@ -15,7 +15,6 @@ public sealed partial class CompiledCompositionTests
         Assert.Equal(CompiledOutputArtifactType.TpFirmware, naming.OutputArtifactType);
         Assert.Equal(["date", "ic", "tp-a", "tp-b"], naming.TokenRequirements.Select(static token => token.TokenId));
         Assert.False(naming.IsAbFlashCode);
-        Assert.False(naming.AllowsRuntimeExecution(CompositionKind.Merge));
     }
 
     /// <summary>The primary AB renderer remains executable while sharing bank tokens with delivery naming.</summary>
@@ -26,7 +25,6 @@ public sealed partial class CompiledCompositionTests
             true, CompiledOutputInvalidCharacterPolicy.Reject, ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"]);
 
         Assert.True(primary.IsAbFlashCode);
-        Assert.True(primary.AllowsRuntimeExecution(CompositionKind.Merge));
     }
 
     /// <summary>A TP placeholder with different formatting cannot silently change AB names.</summary>

@@ -23,7 +23,7 @@ public sealed partial class CanonicalCapabilityCatalogTests
         if (inspection)
         {
             AbMergeInspectionBatch result = await owner.InspectInputSlotsAsync("NT51951",
-                [new("a", "a.bin", AbMergeAddressSpaceId: "input-a"), new("alias", "alias.bin", AbMergeAddressSpaceId: "space-a")],
+                [new("a", "a.bin", AddressSpaceId: "input-a"), new("alias", "alias.bin", AddressSpaceId: "space-a")],
                 _ => new byte[16], TestContext.Current.CancellationToken);
             Assert.Equal("AB_FORMAT_INPUT_INVALID", Assert.Single(result.Issues).Code);
             Assert.Empty(result.Statuses);

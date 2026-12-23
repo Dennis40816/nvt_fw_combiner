@@ -126,8 +126,8 @@ public sealed partial class ReplaceCliCommandTests
         Assert.Empty(result.Output);
         if (existingArtifacts)
         {
-            Assert.Equal(originalOutput, File.ReadAllBytes(workspace.PathFor("output.bin")));
-            Assert.Equal(originalReport, File.ReadAllBytes(workspace.PathFor("report.json")));
+            GoldenAssert.AssertEqualsGolden(originalOutput, File.ReadAllBytes(workspace.PathFor("output.bin")));
+            GoldenAssert.AssertEqualsGolden(originalReport, File.ReadAllBytes(workspace.PathFor("report.json")));
         }
         else
         {
@@ -244,7 +244,7 @@ public sealed partial class ReplaceCliCommandTests
         Assert.Contains("firmware-version options are available only for ctrlram-replace build", result.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("input.artifact.read-failed", result.Error, StringComparison.Ordinal);
         Assert.Empty(result.Output);
-        Assert.Equal(original, File.ReadAllBytes(outputPath));
-        Assert.Equal(original, File.ReadAllBytes(reportPath));
+        GoldenAssert.AssertEqualsGolden(original, File.ReadAllBytes(outputPath));
+        GoldenAssert.AssertEqualsGolden(original, File.ReadAllBytes(reportPath));
     }
 }

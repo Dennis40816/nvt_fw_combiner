@@ -50,7 +50,8 @@ internal sealed class BuildResultViewModel : ObservableObject
             return null;
         }
 
-        CompositionDeliveryArtifact? additional = result.DeliveryArtifacts.SingleOrDefault();
+        CompositionDeliveryArtifact? additional = result.DeliveryArtifacts.SingleOrDefault(
+            static file => file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole);
         string outputName = Path.GetFileName(result.CommittedOutputId);
         return additional is null ? outputName : outputName + Environment.NewLine + additional.OutputFileName;
     }

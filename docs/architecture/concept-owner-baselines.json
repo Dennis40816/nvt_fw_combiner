@@ -81,7 +81,7 @@
       "owner": "src/NvtFwCombiner.Infrastructure/Files/ProtectedPathGuard.cs; src/NvtFwCombiner.VersionManagement.Infrastructure/VersionManagement/ManagedPathSafety.cs.",
       "files": {
         "src/NvtFwCombiner.Application/Composition/AcceptedSessionCompositionExecution.cs": 3,
-        "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs": 3,
+        "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs": 1,
         "src/NvtFwCombiner.Application/MemoryLayout/MemoryLayoutProjector.ContentSource.cs": 1,
         "src/NvtFwCombiner.Bootstrap/ManagedDistributionLauncherHostServices.cs": 2,
         "src/NvtFwCombiner.Cli/AbMergeCliCommandHandler.cs": 1,

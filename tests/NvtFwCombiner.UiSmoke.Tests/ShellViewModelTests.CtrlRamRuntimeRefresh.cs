@@ -1,5 +1,10 @@
 using System.Text.Json;
 using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.ExternalTools;
@@ -7,6 +12,7 @@ using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Presentation.Avalonia;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
+using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.UiSmoke.Tests;
@@ -88,7 +94,8 @@ public sealed partial class CtrlRamWorkflowTests
             string outputPath = workspace.PathFor("runtime-refreshed-output.bin");
             Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
             await shell.ConfirmLooseBuildAsync(outputPath);
-            Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.Reports.LoadedReportJson);
+            Assert.True(shell.RunSession.LastRunResult.Succeeded,
+                string.Join(", ", shell.Reports.LoadedReport.Issues.Select(static issue => issue.Title)));
             byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
             Assert.Equal(0x40000, output.Length);
             Assert.Equal(shell.Reports.LoadedReport.OutputSha256,
@@ -125,6 +132,53 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(0, readinessNotifications);
     }
 
+    /// <summary>Confirming a CtrlRAM build whose readiness query fails tells the user and keeps Confirm enabled.</summary>
+    [AvaloniaFact]
+    public async Task FailedReadinessFromTheCtrlRamBuildConfirmationIsReported()
+    {
+        using var workspace = TempWorkspace.Create("ui-ctrlram-confirm-failure");
+        var host = CompositionHostServices.Create(
+            new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
+            IsolatedLocalState.CreateDirectory());
+        ICtrlRamAuthoring proxy = DispatchProxy.Create<ICtrlRamAuthoring, GatedCtrlRamReadinessProxy>();
+        var readiness = (GatedCtrlRamReadinessProxy)proxy;
+        readiness.Inner = host.CtrlRamAuthoring;
+        PresentationHostServices services = await Task.Run(
+            () => PresentationTestHost.CreateServices(
+                "confirm-failure", host, static authoring => authoring, ctrlRamAuthoring: proxy),
+            TestContext.Current.CancellationToken);
+        await using ReplaceOutputLayoutTestHost page = await ReplaceOutputLayoutTestHost.CreateAsync(
+            workspace, prebuilt: services);
+        await page.LoadCtrlRamAsync();
+        BuildActions actions = Assert.Single(page.Window.GetVisualDescendants().OfType<BuildActions>(),
+            static view => view.IsEffectivelyVisible);
+        actions.FindControl<Button>("BuildButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await PumpUntilAsync(() => page.Shell.OutputDelivery.IsOpen);
+        page.Render();
+        OutputDeliveryConfirmationModal modal = Assert.Single(
+            page.Window.GetVisualDescendants().OfType<OutputDeliveryConfirmationModal>());
+        Button confirm = modal.FindControl<Button>("ConfirmButton")!;
+        readiness.Failure = new IOException("readiness broke");
+
+        confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await PumpUntilAsync(() => page.Shell.Reports.HasReportToast);
+
+        Assert.Equal("readiness broke", page.Shell.Reports.ReportToastText);
+        Assert.True(page.Shell.OutputDelivery.IsOpen);
+        Assert.True(confirm.IsEnabled);
+
+        static async Task PumpUntilAsync(Func<bool> condition)
+        {
+            using var wait = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+            wait.CancelAfter(TimeSpan.FromSeconds(10));
+            while (!condition())
+            {
+                await Task.Delay(10, wait.Token);
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+    }
+
     /// <summary>Delays one CtrlRAM readiness response until the final close decision.</summary>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1852:Seal internal types",
         Justification = "DispatchProxy creates a runtime subclass.")]
@@ -134,6 +188,7 @@ public sealed partial class CtrlRamWorkflowTests
         private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal ICtrlRamAuthoring Inner { get; set; } = null!;
         internal Task Started => _started.Task;
+        internal Exception? Failure { get; set; }
         private bool _armed;
 
         internal void Arm()
@@ -153,11 +208,14 @@ public sealed partial class CtrlRamWorkflowTests
         {
             ArgumentNullException.ThrowIfNull(targetMethod);
             ArgumentNullException.ThrowIfNull(args);
-            return _armed && targetMethod.Name == nameof(ICtrlRamAuthoring.GetActionReadinessAsync)
-                ? ReadAfterGateAsync((string)args[0]!, (string)args[1]!,
-                    (IReadOnlyDictionary<string, string>)args[2]!, (ActiveSessionSnapshot)args[3]!,
-                    (CancellationToken)args[4]!)
-                : targetMethod.Invoke(Inner, args);
+            bool readinessCall = targetMethod.Name == nameof(ICtrlRamAuthoring.GetActionReadinessAsync);
+            return readinessCall && Failure is not null
+                ? ValueTask.FromException<CapabilityActionReadinessSnapshot?>(Failure)
+                : readinessCall && _armed
+                    ? ReadAfterGateAsync((string)args[0]!, (string)args[1]!,
+                        (IReadOnlyDictionary<string, string>)args[2]!, (ActiveSessionSnapshot)args[3]!,
+                        (CancellationToken)args[4]!)
+                    : targetMethod.Invoke(Inner, args);
         }
 
         private async ValueTask<CapabilityActionReadinessSnapshot?> ReadAfterGateAsync(

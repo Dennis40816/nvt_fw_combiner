@@ -142,6 +142,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(await fresh.Replace.RequestCtrlRamBuildSettingsAsync());
         await fresh.ConfirmLooseBuildAsync(freshOutput);
         Assert.True(fresh.RunSession.LastRunResult.Succeeded, fresh.RunSession.LastRunResult.Detail);
-        Assert.Equal(File.ReadAllBytes(freshOutput), File.ReadAllBytes(recoveredOutput));
+        GoldenAssert.AssertEqualsGolden(File.ReadAllBytes(freshOutput), File.ReadAllBytes(recoveredOutput));
     }
 }

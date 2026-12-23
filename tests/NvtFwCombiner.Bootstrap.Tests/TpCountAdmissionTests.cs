@@ -63,7 +63,7 @@ public sealed class TpCountAdmissionTests
             resolvedCapability: baseline.Snapshot.ExactCapability);
         foreach (bool build in new[] { false, true })
         {
-            CompositionRunResult result = await service.PreviewOrBuildAsync(request, build, TestContext.Current.CancellationToken);
+            CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build, TestContext.Current.CancellationToken));
             Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
             Assert.Contains(result.Report.Issues, issue => issue.Code == code && issue.OperationId == CompositionAddressSpaceIds.TpInput);
             Assert.DoesNotContain(result.Report.Issues, static issue => issue.Code == "AB_TP_TOPOLOGY_MISMATCH");
@@ -111,7 +111,7 @@ public sealed class TpCountAdmissionTests
     internal sealed class ForbiddenEffects(string outputMessage, string processorMessage) : ICompositionOutputWriter, IExternalProcessor
     {
         /// <summary>Rejects output publication.</summary>
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
             throw new InvalidOperationException(outputMessage);
         }

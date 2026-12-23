@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -75,19 +76,19 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         byte[] ldc = new byte[0x80000];
         Array.Fill(ldc, (byte)0xFF);
         IReadOnlyList<FirmwareInspectionSnapshotResult> results = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            _host.Canonical, "NT51928",
-            [new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-             new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
-             new("ldc", "ldc.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.LdcInput)],
+            _host.Canonical, "NT51928", FirmwareInspectionWorkflow.StandardMerge,
+            [new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+             new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput),
+             new("ldc", "ldc.bin", AddressSpaceId: CompositionAddressSpaceIds.LdcInput)],
             path => path == "dp.bin" ? dp : path == "tp.bin" ? tp : ldc);
         AssertWarning(results, "ldc", "LDC_UNIFORM_CONTENT_WARNING", ldc);
     }
 
     private IReadOnlyList<FirmwareInspectionSnapshotResult> StandardBatch(string ic, byte[] dp, byte[] tp)
     {
-        return BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical, ic,
-            [new("dp", "dp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
-             new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput)],
+        return BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical, ic, FirmwareInspectionWorkflow.StandardMerge,
+            [new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpInput),
+             new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput)],
             path => path == "dp.bin" ? dp : tp);
     }
 
@@ -106,10 +107,10 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         Assert.Equal(code, status.InspectionIssueCode);
         Assert.False(status.BlocksBuild);
         Assert.Equal(FileStamp.FromBytes(source), status.FileStamp);
-        Assert.Equal(source, status.AcceptedBytes!.Value.ToArray());
+        GoldenAssert.AssertEqualsGolden(source, status.AcceptedBytes!.Value.ToArray());
         InputDiagnosticEvidence evidence = Assert.IsType<InputDiagnosticEvidence>(status.Inspection!.DiagnosticEvidence);
         Assert.Equal(status.Inspection.AddressSpaceId, evidence.AddressSpaceId);
         ByteRange sourceRange = Assert.IsType<ByteRange>(evidence.SourceRange);
-        Assert.Equal(source[checked((int)sourceRange.Start)], evidence.RepeatedByte);
+        GoldenAssert.AssertValueEqualsGolden(source[checked((int)sourceRange.Start)], evidence.RepeatedByte);
     }
 }

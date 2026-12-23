@@ -1,0 +1,80 @@
+# Defaults for every IC, written once. Read by scripts/ic_targets.py.
+# Built from the NT51929 and NT51950 families.
+
+schema-version: 1
+
+inputs:                 # [input, class, required, how long it must be, when too long]
+  - [tp,             tp-firmware,         yes, covers the TP area,  warn]
+  - [dp,             dp-firmware,         yes, covers dp-code,      warn]
+  - [dp-ab,          dp-firmware,         no,  exactly flash size,  reject]
+  - [tp-a,           tp-firmware,         yes, covers the TP area,  warn]
+  - [tp-b,           tp-firmware,         yes, covers the TP area,  warn]
+  - [ldc,            auxiliary,           no,  covers the windows,  warn]
+  - [reference-base, reference-image,     yes, exactly the map size, reject]
+  - [ctrlram-source, ctrlram-replacement, yes, at least 1 byte,     truncate with CTRLRAM_SIZE_WARNING]
+too-short: reject                       # any file that is too short
+many-files: [ctrlram-source, source]    # inputs that take any number of files
+
+logical-output:         # the layout Customized Merge writes into; it has no memory map
+  layout: logical-output
+  size: {setting: requested-output-length}
+  input: {name: source, required: yes, min-length: 0x1, max-length: 0x7FFFFFFF, when-too-long: warn}
+
+customized-merge:       # the same rule for every IC
+  rule: customized-merge
+  contract: nt51917-customized-merge-logical-candidate
+
+diff-slot-check:        # issue codes of the DiffDLM input check
+  length: input.address-space.length-mismatch
+  uniform: ctrlram.diffdlm.placeholder
+
+vendor-footer-run: vendor-footer-for-nt51951-ab-desay-1024k    # one declaration serves every layout
+empty-version-info: field-version-info-empty                   # where a function shows no version
+disclosure: {dp-perspective: no, summary-kind: compiled}
+read-view: {access: read-only}
+
+refusal-text:           # shown when a user edit is refused; {len} comes from the memory map
+  header-crc:           "Only the declared Legacy Combiner processor may recalculate this CRC word."
+  header-dlm-crc:       "Only the declared Legacy Combiner processor may recalculate cascade DLM CRC 1 through {dlm-crc-count}."
+  header-copy:          "Only the declared Legacy Combiner processor may refresh the 0x200-byte TP header copy and its CRC words."
+  ctrlram:              "Copy at most {len} bytes and preserve the reference tail when the immutable source is shorter."
+  truncated-by-ctrlram-rule: "Copy at most {len} bytes; oversized immutable input is truncated by the profile-declared CtrlRAM rule."
+  bounded-4k-backup:    "Only the declared Legacy Combiner processor may refresh the bounded 4 KiB FWConfig Backup."
+
+report-text:            # operation sentences; {single} {cascade} come from the compat file
+  postbuild-single:  "Refresh {single} header and integrity fields after all runtime CtrlRAM mappings."
+  postbuild-cascade: "Refresh {cascade} header and integrity fields after all runtime CtrlRAM mappings."
+
+header-crc-statement:   # recorded per rule; no CRC value is claimed
+  default:    "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
+  preserve:   "Rule-scoped V2 preservation proof for {rule}: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
+  ab-replace: "Clone the immutable AB reference; selected banks retain the declared local CtrlRAM processors and address restoration. Unselected banks remain unchanged."
+  unknown:    "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
+
+reads:                  # what each use means; a compat file only says which structure is read and how
+  use:
+    identify:   {purposes: [validation, output-naming, display, version], binding: "{structure}-inspection"}
+    name:       {purposes: [display, version, output-naming], binding: "{structure}-display"}
+    inspect:    {purposes: [inspection], binding: "{structure}-inspection"}
+    display:    {purposes: [display], binding: "{structure}-display"}
+    report:     {purposes: [inspection, formatting, memory-projection, report-classification], binding: "{structure}-read-model",
+                 targets: [span complete-header, every series, every group]}
+    copy:       {purposes: [copy], binding: "{structure}-copy-reference", ab-binding: "type-ab-{tpa|tpb}-header-copy-reference",
+                 targets: [span complete-header]}
+    relocation: {purposes: [relocation], binding: "type-ab-tpb-header-relocation-reference",
+                 targets: [group tp-bank-relative-start-addresses]}
+  structures:           # fields read; "every field" means all fields of the structure definition
+    tp-flash-header: {standard: type-ab-tp-flash-header, ab: "type-ab-{tpa|tpb}-tp-flash-header"}
+    tp-svn:          {ab: "{tp-a|tp-b}-svn", fields: every field}
+    dpcmi:           {fields: [jira-low, dp-major, dp-minor, jira-high]}
+    ldc-version:     {fields: [ldc-version]}
+    tp-primary-config:
+      id: "{tp-a|tp-b}-primary-firmware-config"
+      fields: [tp-firmware-version, tp-firmware-version-complement, event-buffer-format-version]
+    fw-general:
+      id: firmware-config-general-parameters
+      fields: [tp-firmware-version, tp-firmware-version-complement, sensor-count-x, sensor-count-y,
+               display-resolution-x, display-resolution-y, maximum-operable-fingers, report-irq-type,
+               tp-firmware-subversion, tp-resolution-x, tp-resolution-y, observed-ic-count,
+               outermost-ic-master-enable, common-firmware-major-version, common-firmware-minor-version,
+               common-firmware-additional-version, cascade-enable, pid]

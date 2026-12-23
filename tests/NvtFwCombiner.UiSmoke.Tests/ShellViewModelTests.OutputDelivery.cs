@@ -452,11 +452,7 @@ public sealed partial class FirmwareInspectionSlotTests
         await viewModel.Merge.RequestBuildOutputDeliveryAsync();
         string outputPath = Path.Combine(destination.Root, viewModel.OutputDelivery.OutputFileName);
 
-        await viewModel.OutputDelivery.ConfirmLooseAsync(
-            outputPath,
-            additionalOutputPath: null,
-            outputPathUsesAutomaticName: false,
-            additionalOutputPathUsesAutomaticName: false);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(outputPath)));
 
         Assert.True(File.Exists(outputPath));
         _ = Assert.Single(Directory.EnumerateFileSystemEntries(destination.Root));
@@ -509,11 +505,8 @@ public sealed partial class FirmwareInspectionSlotTests
         MainWindowViewModel automatic = await CreateReadyStandardMergeAsync(golden, goldenCase);
         await automatic.Merge.RequestBuildOutputDeliveryAsync();
         string automaticPath = automaticDestination.PathFor(automatic.OutputDelivery.OutputFileName);
-        await automatic.OutputDelivery.ConfirmLooseAsync(
-            automaticPath,
-            additionalOutputPath: null,
-            outputPathUsesAutomaticName: automatic.OutputDelivery.OutputFileNameUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName: false);
+        await automatic.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(
+            OutputTarget.FromPath(automaticPath, automatic.OutputDelivery.OutputFileNameUsesAutomaticName)));
         Assert.True(automatic.RunSession.LastRunResult.Succeeded, automatic.RunSession.LastRunResult.Detail);
         using (var report = JsonDocument.Parse(automatic.Reports.LoadedReportJson))
         {
@@ -525,11 +518,9 @@ public sealed partial class FirmwareInspectionSlotTests
         await custom.Merge.RequestBuildOutputDeliveryAsync();
         custom.OutputDelivery.BeginOutputFileNameEdit();
         custom.OutputDelivery.SetOutputFileName("operator-name.bin");
-        await custom.OutputDelivery.ConfirmLooseAsync(
+        await custom.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(
             customDestination.PathFor(custom.OutputDelivery.OutputFileName),
-            additionalOutputPath: null,
-            outputPathUsesAutomaticName: custom.OutputDelivery.OutputFileNameUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName: false);
+            custom.OutputDelivery.OutputFileNameUsesAutomaticName)));
         Assert.True(custom.RunSession.LastRunResult.Succeeded, custom.RunSession.LastRunResult.Detail);
         using var customReport = JsonDocument.Parse(custom.Reports.LoadedReportJson);
         Assert.True(customReport.RootElement.GetProperty("OutputNaming").GetProperty("IsExplicitOverride").GetBoolean());

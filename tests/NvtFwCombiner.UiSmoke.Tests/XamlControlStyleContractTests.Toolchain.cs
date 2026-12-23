@@ -45,15 +45,17 @@ public sealed partial class XamlControlStyleContractTests
             Grid page = Assert.Single(window.GetVisualDescendants().OfType<Grid>(), control => control.Name == "ToolchainPageRoot");
             Border bundledRow = Assert.Single(page.GetVisualDescendants().OfType<Border>(), control => control.Name == "ToolchainBundledRow");
             Border userRow = Assert.Single(page.GetVisualDescendants().OfType<Border>(), control => control.Name == "ToolchainUserRow");
-            Assert.Equal(new Thickness(4, 18), bundledRow.Padding);
+            Assert.Equal(new Thickness(0, 18), bundledRow.Padding);
             Assert.Equal(bundledRow.Padding, userRow.Padding);
             Border rail = Assert.Single(window.GetVisualDescendants().OfType<Border>(), control => control.Name == "SettingsNavigationRail");
-            Assert.InRange(rail.Bounds.Width, 317.5, 318.5);
+            Assert.InRange(rail.Bounds.Width, 295.5, 296.5);
             Rect bounds = EventBufferBounds(page, window);
-            Assert.InRange(bounds.Left - EventBufferBounds(rail, window).Right, 35.5, 36.5);
+            Assert.InRange(bounds.Left - EventBufferBounds(rail, window).Right, 31.5, 32.5);
             Button detect = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Name == "ToolchainDetectButton");
             Button browse = Assert.Single(page.GetVisualDescendants().OfType<Button>(), control => control.Name == "ToolchainBrowseButton");
             Assert.InRange(Math.Abs(EventBufferBounds(detect, window).Top - EventBufferBounds(browse, window).Top), 0, 0.5);
+            // The helper text moved off the page, so keyboard focus has to open it.
+            Assert.True(Nvt.Core.Avalonia.Focus.FocusToolTipBehavior.GetIsEnabled(detect));
             ScrollViewer contentScroll = Assert.Single(page.GetVisualDescendants().OfType<ScrollViewer>());
             Assert.False(contentScroll.AllowAutoHide);
             double contentRight = EventBufferBounds(contentScroll, window).Left + contentScroll.Viewport.Width;

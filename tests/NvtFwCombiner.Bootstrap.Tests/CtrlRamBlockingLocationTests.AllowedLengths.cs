@@ -80,13 +80,13 @@ public sealed partial class CtrlRamBlockingLocationTests
 
         FirmwareInspectionSnapshot inspection = BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.Canonical,
-                icId,
+                icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [
                     new FirmwareInspectionSnapshotInput(CompositionSlotIds.ReplaceBase, basePath,
                         CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                        CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                        AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
                     new FirmwareInspectionSnapshotInput(nfSlot.SlotId, replacementPath,
-                        CtrlRamReplaceAddressSpaceId: nfSlot.AddressSpaceId),
+                        AddressSpaceId: nfSlot.AddressSpaceId),
                 ],
                 path => path == basePath ? invalidBase : replacement)
             .Single(static result => result.InspectionId == CompositionSlotIds.ReplaceBase).Inspection;

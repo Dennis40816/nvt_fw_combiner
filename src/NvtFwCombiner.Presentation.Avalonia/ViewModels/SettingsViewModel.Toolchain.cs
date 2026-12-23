@@ -30,6 +30,12 @@ internal sealed partial class SettingsViewModel
     [ObservableProperty]
     public partial string ToolchainOperationStatus { get; private set; } = string.Empty;
 
+    /// <summary>The hover disclosure of the status line; any new status drops the earlier codes.</summary>
+    [ObservableProperty]
+    public partial string? ToolchainOperationStatusCodes { get; private set; }
+
+    partial void OnToolchainOperationStatusChanged(string value) => ToolchainOperationStatusCodes = null;
+
     public bool IsBundledToolchainSelected => _toolchainDraft?.Source == ToolchainRuntimeSource.Bundled;
     public bool IsUserToolchainSelected => _toolchainDraft?.Source == ToolchainRuntimeSource.User;
     public bool HasToolchainUnsavedChanges => _toolchainDraft != _toolchainBaseline;
@@ -42,7 +48,11 @@ internal sealed partial class SettingsViewModel
     public string ToolchainIssueTitle => ToolchainMessage.Split('\n', 2)[0];
     public string ToolchainIssueText => string.Join("\n", ToolchainMessage.Split('\n').Skip(1));
     // Raw codes and producer diagnostics remain in the existing hover disclosure.
-    public string ToolchainIssueCodes => string.Join("\n", _toolchainIssues.Select(static issue => $"{issue.Code}: {issue.Message}").Distinct(StringComparer.Ordinal));
+    public string ToolchainIssueCodes => FormatToolchainCodes(_toolchainIssues);
+    private static string FormatToolchainCodes(IEnumerable<ToolchainRuntimeConfigurationIssue> issues)
+    {
+        return string.Join("\n", issues.Select(static issue => $"{issue.Code}: {issue.Message}").Distinct(StringComparer.Ordinal));
+    }
     public string ToolchainRuntime => _toolchainInspection?.Identity is { } identity ? Path.GetFileName(identity.Path) : "—";
     public string ToolchainVersion => _toolchainInspection?.Identity?.FileVersion ?? "—";
     public string ToolchainArchitecture => _toolchainInspection?.Identity?.Architecture ?? "—";
@@ -175,6 +185,7 @@ internal sealed partial class SettingsViewModel
             if (rejectedIssues.Length > 0)
             {
                 ToolchainOperationStatus = _textProvider().FormatToolchainIssues(rejectedIssues);
+                ToolchainOperationStatusCodes = FormatToolchainCodes(rejectedIssues);
             }
             else if (ToolchainCandidates.Count == 0)
             {

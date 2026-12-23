@@ -1,16 +1,10 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
-
-internal sealed record OutputDeliveryDecision(
-    string? OutputPath,
-    string? AdditionalOutputPath,
-    bool OutputPathUsesAutomaticName,
-    bool AdditionalOutputPathUsesAutomaticName,
-    CompositionOutputBundleIntent? BundleIntent);
 
 internal sealed record OutputDeliveryRequest(
     CompositionOutputBundleProposal Proposal,
@@ -20,11 +14,36 @@ internal sealed record OutputDeliveryRequest(
     ReplacePresentationViewModel? CtrlRamOptions,
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
-    Func<OutputDeliveryDecision, Task> ExecuteAsync,
+    Func<RunDestination, Task> ExecuteAsync,
     UserScriptConfirmations? Scripts = null,
-    OutputFillByteOptionsViewModel? FillByte = null);
+    OutputFillByteOptionsViewModel? FillByte = null,
+    ScriptSkipChoice? ScriptSkips = null);
 
-internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged) : ObservableObject
+/// <summary>The global scripts a Saved Rule of the current layout leaves unchecked (ADR 0086).</summary>
+internal sealed class ScriptSkipChoice
+{
+    public ImmutableArray<UserScriptIdentity> Skipped { get; set; } = [];
+
+    // The IC the choice belongs to; another IC starts without one.
+    public string? Ic { get; set; }
+
+    // With no rule open every new Build starts with all scripts checked.
+    public bool HasRule { get; set; }
+
+    public bool Runs(UserScriptIdentity script)
+    {
+        return !HasRule || !Skipped.Contains(script);
+    }
+
+    // A listed name takes the choice of this Build; a script this computer does not list keeps its entry.
+    public void TakeBuild(IReadOnlyList<ScriptRunRow> listed)
+    {
+        Skipped = [.. Skipped.Where(old => listed.All(row => row.Identity.Name != old.Name)),
+            .. listed.Where(static row => !row.IsRun).Select(static row => row.Identity).Distinct()];
+    }
+}
+
+internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged, bool run) : ObservableObject
 {
     public UserScriptIdentity Identity { get; } = new(confirmation.Subject, confirmation.Sha256!);
 
@@ -35,7 +54,7 @@ internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action s
         {
             if (SetProperty(ref field, value)) { selectionChanged(); }
         }
-    } = true;
+    } = run;
 }
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
@@ -127,15 +146,21 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     public string ValidationMessage
     {
         get => field.Length != 0 ? field :
-            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", Text.Get(_revertedName.Field switch
-            {
-                OutputNameField.Primary => "OutputLabel",
-                OutputNameField.Additional => "OutputDeliveryAdditionalLabel",
-                OutputNameField.Folder => "OutputDeliveryFolderNameLabel",
-                _ => "OutputDeliveryFolderNameLabel",
-            }), _revertedName.Entered, _revertedName.Restored) : string.Empty;
+            _nameEditReverted ? Text.Format("OutputDeliveryNameRestored", NameFieldLabel(_revertedName.Field),
+                _revertedName.Entered, _revertedName.Restored) : string.Empty;
         private set;
     } = string.Empty;
+
+    private string NameFieldLabel(OutputNameField field)
+    {
+        return Text.Get(field switch
+        {
+            OutputNameField.Primary => "OutputLabel",
+            OutputNameField.Additional => "OutputDeliveryAdditionalLabel",
+            OutputNameField.Folder => "OutputDeliveryFolderNameLabel",
+            _ => "OutputDeliveryFolderNameLabel",
+        });
+    }
 
     public bool IsBundleDestinationValid { get; private set; }
 
@@ -208,7 +233,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (!keepConsent)
         {
             ScriptRows = request.Scripts is { } scripts
-                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged))] : [];
+                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged,
+                    request.ScriptSkips?.Runs(new(item.Subject, item.Sha256!)) ?? true))] : [];
             ScriptSelectionChanged();
             OnPropertyChanged(nameof(ScriptRows));
             OnPropertyChanged(nameof(HasScripts));
@@ -300,28 +326,18 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(ParentDirectory));
     }
 
-    internal async Task ConfirmLooseAsync(
-        string outputPath,
-        string? additionalOutputPath,
-        bool outputPathUsesAutomaticName,
-        bool additionalOutputPathUsesAutomaticName,
-        bool prepareModeSpecific = true)
+    internal async Task ConfirmLooseAsync(RunDestination.Loose destination, bool prepareModeSpecific = true)
     {
         _ = RefreshValidation();
-        await ConfirmAsync(new OutputDeliveryDecision(
-            outputPath,
-            additionalOutputPath,
-            outputPathUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName,
-            BundleIntent: null), prepareModeSpecific);
+        await ConfirmAsync(destination, prepareModeSpecific);
     }
 
     internal Task ConfirmBundleAsync()
     {
-        return ConfirmAsync(decision: null, prepareModeSpecific: true);
+        return ConfirmAsync(destination: null, prepareModeSpecific: true);
     }
 
-    private async Task ConfirmAsync(OutputDeliveryDecision? decision, bool prepareModeSpecific)
+    private async Task ConfirmAsync(RunDestination? destination, bool prepareModeSpecific)
     {
         if (!CanConfirm) { return; }
         if (prepareModeSpecific && !await PrepareModeSpecificAsync())
@@ -337,21 +353,17 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
         CompositionOutputBundleIntent? intent = RefreshValidation();
         if (!CanConfirm) { return; }
-        if (decision is null)
+        if (destination is null)
         {
             if (intent is null || !IsBundleDestinationValid) { return; }
-            decision = new OutputDeliveryDecision(
-                OutputPath: null,
-                AdditionalOutputPath: null,
-                OutputPathUsesAutomaticName: false,
-                AdditionalOutputPathUsesAutomaticName: false,
-                intent);
+            destination = new RunDestination.Bundle(intent);
         }
 
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(decision);
+        request.ScriptSkips?.TakeBuild(ScriptRows);
+        await request.ExecuteAsync(destination);
     }
 
     internal void ApplyLanguageChanged()
@@ -424,8 +436,13 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     private CompositionOutputBundleIntent? RefreshValidation()
     {
-        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(DeliveryOutputFileName) ??
-            (AdditionalDeliveryEnabled ? _outputNaming.ValidateName(DeliveryAdditionalOutputFileName) : null);
+        (OutputNameField Field, string Name) checkedName = (OutputNameField.Primary, DeliveryOutputFileName);
+        CompositionOutputBundleValidationIssue? nameIssue = _outputNaming.ValidateName(checkedName.Name);
+        if (nameIssue is null && AdditionalDeliveryEnabled)
+        {
+            checkedName = (OutputNameField.Additional, DeliveryAdditionalOutputFileName);
+            nameIssue = _outputNaming.ValidateName(checkedName.Name);
+        }
         IsOutputNameValid = nameIssue is null;
         if (FillByteOptions is { IsValid: false })
         {
@@ -446,7 +463,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (nameIssue is not null)
         {
             IsBundleDestinationValid = false;
-            ValidationMessage = DestinationIssueText(nameIssue);
+            ValidationMessage = DestinationIssueText(nameIssue,
+                Text.Format("OutputDeliveryRefusedName", NameFieldLabel(checkedName.Field), checkedName.Name));
             NotifyValidation();
             return null;
         }
@@ -500,7 +518,7 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         NotifyValidation();
     }
 
-    private string DestinationIssueText(CompositionOutputBundleValidationIssue issue)
+    private string DestinationIssueText(CompositionOutputBundleValidationIssue issue, string? refusedName = null)
     {
         return FormatDestinationIssue(issue.Code switch
         {
@@ -510,15 +528,16 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             CompositionOutputBundleValidationIssueCodes.ParentInvalid => "OutputDeliveryParentInvalid",
             CompositionOutputBundleValidationIssueCodes.ProtectedAlias => "OutputDeliveryProtectedAlias",
             _ => "OutputDeliveryDestinationInvalid",
-        });
+        }, refusedName);
     }
 
-    private string FormatDestinationIssue(string key)
+    /// <summary>Names the one refused name; without one, lists every entered name.</summary>
+    private string FormatDestinationIssue(string key, string? refusedName = null)
     {
         bool chinese = Text.Language == ShellLanguage.ChineseTraditional;
         string quotes = chinese ? "「{0}」" : "“{0}”";
         return Text.Format(key, ParentDirectory, BundleFolderName,
-            string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
+            refusedName ?? string.Join(chinese ? "，" : ", ", new[] { DeliveryOutputFileName, AdditionalDeliveryEnabled ? DeliveryAdditionalOutputFileName : null,
                 BundleEnabled ? BundleFolderName : null }.Where(name => name is not null).Select(name => string.Format(CultureInfo.InvariantCulture, quotes, name))));
     }
 

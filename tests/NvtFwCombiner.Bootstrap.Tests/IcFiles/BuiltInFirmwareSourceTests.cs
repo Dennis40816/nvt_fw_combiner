@@ -99,7 +99,6 @@ public sealed partial class BuiltInFirmwareSourceTests(BuiltInFirmwareSourceFixt
         _ = Assert.IsType<BuiltInFirmwareSourceResult<ICanonicalDynamicCompilationAdapter>.Available>(source.CreateDynamicCompiler());
         IBuiltInProfileAdmissionStatus status = source.ReadAdmissionStatus().Require();
         Assert.Equal("embedded-ic", status.Current?.SourceToken);
-        Assert.Null(status.Current?.RejectionCode);
     }
 
 }

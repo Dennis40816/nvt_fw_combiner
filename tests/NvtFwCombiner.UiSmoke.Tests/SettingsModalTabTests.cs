@@ -174,20 +174,41 @@ public sealed class SettingsModalTabTests
         {
             return Assert.Single(visible.OfType<Button>(), control => control.Command == command);
         }
+        // A title or column header with a helper line is a Tab stop, so the keyboard can open the same tooltip as hover.
+        Control[] Described(Func<TextBlock, bool> match)
+        {
+            TextBlock[] found = [.. visible.OfType<TextBlock>().Where(control => control.Classes.Contains("describedTitle") && match(control))];
+            Assert.All(found, control => Assert.False(string.IsNullOrEmpty(Assert.IsType<string>(ToolTip.GetTip(control)))));
+            return found;
+        }
+        Control Title()
+        {
+            return Assert.Single(Described(control => control.Classes.Contains("modalPageTitle")));
+        }
+        Control[] Headers()
+        {
+            return Described(control => !control.Classes.Contains("modalPageTitle"));
+        }
         switch (section)
         {
             case "Overview":
                 Assert.Empty(visible.OfType<ComboBox>());
-                return [];
+                Control[] described = [.. visible.Where(control =>
+                    (control is TextBlock && control.Classes.Contains("describedTitle")) ||
+                    (control is Border && control.Classes.Contains("settingRow")))];
+                Assert.Equal(2 + vm.Settings.OverviewRows.Count + vm.Settings.CapabilityRows.Count, described.Length);
+                Assert.All(described, control => Assert.NotNull(ToolTip.GetTip(control)));
+                return described;
             case "Preferences":
                 Assert.Equal(2, visible.OfType<ComboBox>().Count());
                 Assert.Equal(2, visible.OfType<ToggleSwitch>().Count());
-                return [.. visible.OfType<ComboBox>(), .. visible.OfType<ToggleSwitch>()];
+                return [Title(), .. visible.OfType<ComboBox>(), .. visible.OfType<ToggleSwitch>()];
             case "EventBufferFormat":
                 EventBufferFormatDraftRowViewModel row = Assert.Single(vm.Settings.EventBufferFormatRows);
                 Assert.False(Action(vm.Settings.SaveEventBufferFormatCommand).IsEffectivelyEnabled);
                 Assert.False(Action(vm.Settings.DiscardEventBufferFormatChangesCommand).IsEffectivelyEnabled);
-                return [Action(vm.Settings.ReloadEventBufferFormatCommand), Assert.Single(visible.OfType<ComboBox>()),
+                Assert.Equal(2, Headers().Length);
+                return [Title(), Action(vm.Settings.ReloadEventBufferFormatCommand), .. Headers(), Assert.Single(visible.OfType<ComboBox>()),
                     Assert.Single(visible.OfType<TextBox>()),
                     .. visible.OfType<Button>().Where(control => control.Command == row.RemoveRecognitionValueCommand),
                     Action(row.BeginAddRecognitionValueCommand), Action(vm.Settings.RestoreEventBufferFormatDefaultsCommand)];
@@ -195,15 +216,15 @@ public sealed class SettingsModalTabTests
                 Grid toolchain = Assert.Single(visible.OfType<Grid>(), control => control.Name == "ToolchainPageRoot");
                 Assert.False(Action(vm.Settings.SaveToolchainCommand).IsEffectivelyEnabled);
                 Assert.False(Action(vm.Settings.DiscardToolchainChangesCommand).IsEffectivelyEnabled);
-                return [.. toolchain.GetVisualDescendants().OfType<RadioButton>(), Action(vm.Settings.DetectToolchainCommand),
+                return [Title(), .. toolchain.GetVisualDescendants().OfType<RadioButton>(), Action(vm.Settings.DetectToolchainCommand),
                     Action(vm.Settings.BrowseToolchainCommand),
                     Assert.Single(toolchain.GetVisualDescendants().OfType<Button>(), control =>
                         control.Command == vm.Settings.SelectBundledToolchainCommand && control is not RadioButton)];
             case "Version":
                 Assert.Empty(vm.Settings.VersionRows);
                 Assert.False(vm.Settings.IsUpdateSourceEditing);
-                return [Action(vm.Settings.RunVersionSelfTestCommand), Assert.Single(visible.OfType<TextBox>()),
-                    Action(vm.Settings.BeginEditUpdateSourceCommand), Action(vm.Settings.CheckNowCommand)];
+                return [Title(), Action(vm.Settings.RunVersionSelfTestCommand), Assert.Single(visible.OfType<TextBox>()),
+                    Action(vm.Settings.BeginEditUpdateSourceCommand), Action(vm.Settings.CheckNowCommand), Assert.Single(Headers())];
             case "SupportMatrix":
                 Assert.Empty(visible.OfType<Expander>());
                 return [Assert.Single(visible.OfType<ToggleSwitch>()),

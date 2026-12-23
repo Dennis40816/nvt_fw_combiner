@@ -282,19 +282,15 @@ public sealed partial class AuthoringInputSlotInspectionTests
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
-            LengthOnlyCalls++;
-            throw new InvalidOperationException("Definition discovery must not dispatch length-only compilation.");
-        }
+            if (prerequisite is not ContentPrerequisite { Content: { } capturedPrerequisite })
+            {
+                LengthOnlyCalls++;
+                throw new InvalidOperationException("Definition discovery must not dispatch length-only compilation.");
+            }
 
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            ReadOnlyMemory<byte> capturedPrerequisite,
-            IReadOnlyCollection<string> selectedSlotIds)
-        {
             CapturedCalls++;
             CapturedInputs.Add(capturedPrerequisite.ToArray());
             return new CompiledAuthoringWorkflowResolution(capability, []);
@@ -355,7 +351,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
             ResolveCalls++;
@@ -395,7 +391,7 @@ public sealed partial class AuthoringInputSlotInspectionTests
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
             return new CompiledAuthoringWorkflowResolution(capability, []);

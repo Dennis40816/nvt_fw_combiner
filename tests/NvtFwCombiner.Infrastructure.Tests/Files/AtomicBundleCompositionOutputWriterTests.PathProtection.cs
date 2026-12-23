@@ -25,9 +25,9 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             CreatePathProtectionBundle(workspace, includeIntermediate, workspace.PathFor("input.bin"),
                 new ProtectedPathGuard.ProtectedPath(Path.Combine(workspace.Root, "bundle", reportFileName), "CLI report"));
 
-        writer.EnsureCanCommit("output.bin", null);
-        CompositionOutputCommitReceipt receipt = await writer.CommitBundleAsync("output.bin",
-            new ReadOnlyMemory<byte>([1]), artifacts, TestContext.Current.CancellationToken);
+        Assert.Null(writer.EnsureCanCommit("output.bin", null));
+        CompositionOutputCommitReceipt receipt = (await writer.CommitBundleAsync("output.bin",
+            new ReadOnlyMemory<byte>([1]), artifacts, TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.Equal(Path.Combine(workspace.Root, "bundle", "output.bin"), receipt.OutputId);
         Assert.True(File.Exists(Path.Combine(workspace.Root, "bundle", reportFileName)));
@@ -74,11 +74,9 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             CreatePathProtectionBundle(workspace, includeIntermediate: true, workspace.PathFor("input.bin"),
                 new ProtectedPathGuard.ProtectedPath(Path.Combine(workspace.Root, "bundle", "dummy.bin"), description));
 
-        CompositionPreRunRefusalException preflightFailure = Assert.Throws<CompositionPreRunRefusalException>(
-            () => writer.EnsureCanCommit("output.bin", null));
-        CompositionPreRunRefusalException commitFailure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => writer.CommitBundleAsync("output.bin", new ReadOnlyMemory<byte>([1]), artifacts,
-                TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal preflightFailure = Assert.IsType<CompositionRefusal>(writer.EnsureCanCommit("output.bin", null));
+        CompositionRefusal commitFailure = (await writer.CommitBundleAsync("output.bin", new ReadOnlyMemory<byte>([1]), artifacts,
+                TestContext.Current.CancellationToken)).Refusal!;
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(preflightFailure.Issues).Code);
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(commitFailure.Issues).Code);
@@ -91,15 +89,15 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         CreatePathProtectionBundle(TempWorkspace workspace, bool includeIntermediate, string acceptedIdentity,
             params ProtectedPathGuard.ProtectedPath[] additionalProtectedPaths)
     {
-        AtomicBundlePlannedArtifact delivery = new("additional-delivery", "delivery", "delivery.bin");
-        AtomicBundlePlannedArtifact[] plannedArtifacts = includeIntermediate
-            ? [delivery, new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]
+        PreparedOutput delivery = new("additional-delivery", "delivery", "delivery.bin");
+        PreparedOutput[] plannedArtifacts = includeIntermediate
+            ? [delivery, new PreparedOutput("intermediate", "ab-dummy-dp", "dummy.bin")]
             : [delivery];
         AtomicBundleCompositionOutputWriter writer = new(workspace.Root, "bundle",
             [new AtomicBundleArtifact("source", "source.bin", acceptedIdentity, [3])],
             additionalArtifacts: plannedArtifacts, additionalProtectedPaths: additionalProtectedPaths);
         CompositionOutputBundleCommitArtifact[] artifacts = [.. plannedArtifacts.Select(static artifact =>
-            new CompositionOutputBundleCommitArtifact(artifact.Role, artifact.BindingId, artifact.SuggestedFileName,
+            new CompositionOutputBundleCommitArtifact(artifact.Role, artifact.BindingId!, artifact.FileName,
                 new ReadOnlyMemory<byte>([2])))];
         return (writer, artifacts);
     }

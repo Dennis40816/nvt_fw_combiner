@@ -98,37 +98,4 @@ public static partial class LegacyCombinerPostbuildPlanCompiler
         candidateRanges.AddRange(GetKnownIntegrityWriteRangeSections(plan, capacity));
         return NormalizeCandidateWriteRangeSections(candidateRanges, stagedRanges);
     }
-
-    /// <summary>Returns in-place refresh write ranges with TP flash/header section identifiers.</summary>
-    public static IReadOnlyList<ExternalProcessorWriteRangeSection> GetAllowedWriteRangeSectionsForInPlaceRefresh(
-        LegacyCombinerPostbuildCommandPlan plan,
-        long capacity)
-    {
-        ArgumentNullException.ThrowIfNull(plan);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity);
-
-        List<ExternalProcessorWriteRangeSection> candidateRanges = [];
-        foreach (LegacyCombinerPostbuildCommand command in plan.Commands)
-        {
-            foreach (LegacyCombinerBlockArgument block in command.Blocks)
-            {
-                if (block.FirmwareRange.EndExclusive > capacity)
-                {
-                    continue;
-                }
-
-                if (block.SourceKind == LegacyCombinerBlockSourceKind.FirmwareImage &&
-                    block.SourceOffset != block.FirmwareRange.Start)
-                {
-                    candidateRanges.Add(new ExternalProcessorWriteRangeSection(
-                        GetPostbuildBlockSectionId(block),
-                        block.FirmwareRange,
-                        new ByteRange(block.SourceOffset, block.FirmwareRange.Length)));
-                }
-            }
-        }
-
-        candidateRanges.AddRange(GetKnownIntegrityWriteRangeSections(plan, capacity));
-        return NormalizeCandidateWriteRangeSections(candidateRanges, []);
-    }
 }

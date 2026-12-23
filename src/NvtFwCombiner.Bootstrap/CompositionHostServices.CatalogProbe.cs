@@ -62,7 +62,7 @@ public sealed partial class CompositionHostServices
             loaded = false;
         }
         output.WriteLine(JsonSerializer.Serialize(new ProfileCatalogProbeResponse(
-            "nfc-profile-catalog-probe-v1", admission?.SourceToken, admission?.RejectionCode, loaded),
+            "nfc-profile-catalog-probe-v1", admission?.SourceToken, null, loaded),
             ProfileCatalogProbeJson.Default.ProfileCatalogProbeResponse));
         exitCode = loaded && admission is not null ? 0 : 1;
         return true;

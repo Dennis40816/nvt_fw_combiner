@@ -77,7 +77,7 @@ public sealed partial class GeneralWorkflowTests
         }
         string output = workspace.PathFor("revoked.bin");
 
-        await host.Shell.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
+        await host.Shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(output)));
 
         Assert.False(File.Exists(output));
         Assert.False(host.Shell.RunSession.IsRunInProgress);

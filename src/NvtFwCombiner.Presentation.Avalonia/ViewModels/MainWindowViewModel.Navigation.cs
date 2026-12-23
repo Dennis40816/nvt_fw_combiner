@@ -69,7 +69,9 @@ internal sealed partial class MainWindowViewModel
 
     private void NotifyCompositionActionRailVisibilityChanged()
     {
-        if (IsSettingsModalOpen && IsOtherBlockingSurfaceOpen && !Navigation.IsExitConfirmationOpen)
+        // The exit and Hex discard questions lie over Settings and leave it open.
+        if (IsSettingsModalOpen && IsOtherBlockingSurfaceOpen && !Navigation.IsExitConfirmationOpen &&
+            !Navigation.IsHexDiscardConfirmation)
         {
             IsSettingsModalOpen = false;
         }

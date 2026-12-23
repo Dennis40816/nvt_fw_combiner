@@ -59,13 +59,18 @@ public sealed partial class RunReportsListTests
                 .OfType<Avalonia.Controls.Primitives.ToggleButton>().Where(button => button.Classes.Contains("messageCenterNavigationItem")))
             {
                 TextBlock label = navigation.GetVisualDescendants().OfType<TextBlock>().Single();
-                Assert.Equal(FontWeight.SemiBold, label.FontWeight);
+                Assert.Equal(FontWeight.Bold, label.FontWeight);
                 double textCenter = label.TranslatePoint(new Point(0, label.TextLayout.Height / 2), navigation)!.Value.Y;
                 global::Avalonia.Controls.Shapes.Path icon = navigation.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Path>().Single();
                 double iconCenter = icon.TranslatePoint(new Point(0, icon.Bounds.Height / 2), navigation)!.Value.Y;
                 Assert.InRange(Math.Abs(textCenter - (navigation.Bounds.Height / 2)), 0, 1);
                 Assert.InRange(Math.Abs(iconCenter - (navigation.Bounds.Height / 2)), 0, 1);
             }
+            TextBlock title = window.GetVisualDescendants().OfType<TextBlock>().Single(text =>
+                text.Classes.Contains("pageTitle") && text.IsEffectivelyVisible && text.Text == shell.Text.RunReportsLabel);
+            Border surface = window.GetVisualDescendants().OfType<Border>().Single(border =>
+                border.Name == "RunReportsTableSurface" && border.IsEffectivelyVisible);
+            Assert.Equal(title.TranslatePoint(default, window)!.Value.X, surface.TranslatePoint(default, window)!.Value.X, 0.5);
             Button row = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("reportListRow") && button.IsEffectivelyVisible);
             ReportTableText[] cells = [.. row.GetVisualDescendants().OfType<ReportTableText>()];
             ReportTableText[] labels = [.. headers.Children.OfType<ReportTableText>()];
@@ -73,14 +78,17 @@ public sealed partial class RunReportsListTests
             Assert.Equal(5, labels.Length);
             for (int i = 0; i < cells.Length; i++)
             {
-                Assert.Equal(FontWeight.ExtraBold, labels[i].FontWeight);
+                Assert.Equal(FontWeight.Bold, labels[i].FontWeight);
                 var headerTypeface = new Typeface(labels[i].FontFamily, labels[i].FontStyle, labels[i].FontWeight);
                 Assert.Equal("Inter", headerTypeface.GlyphTypeface.FamilyName);
-                Assert.NotEqual(FontWeight.Bold, cells[i].FontWeight);
-                Assert.Equal(TextAlignment.Center, cells[i].TextAlignment);
-                double center = cells[i].TranslatePoint(new Point(cells[i].Bounds.Width / 2, 0), window)!.Value.X;
-                double headerCenter = labels[i].TranslatePoint(new Point(labels[i].Bounds.Width / 2, 0), window)!.Value.X;
-                Assert.InRange(Math.Abs(center - headerCenter), 0, 1);
+                // The result badge (the fourth column) is medium, as the design draws it.
+                Assert.Equal(i == 3 ? FontWeight.Medium : FontWeight.Normal, cells[i].FontWeight);
+                // Columns are left aligned: each value, or the result badge, starts where its header starts.
+                Assert.Equal(TextAlignment.Start, cells[i].TextAlignment);
+                Control column = cells[i].Parent as Border ?? (Control)cells[i];
+                double left = column.TranslatePoint(default, window)!.Value.X;
+                double headerLeft = labels[i].TranslatePoint(default, window)!.Value.X;
+                Assert.InRange(Math.Abs(left - headerLeft), 0, 1);
                 Assert.InRange(cells[i].Bounds.Width, 0, 280);
             }
             Assert.Equal("NT51929", cells[1].Text);
@@ -126,6 +134,39 @@ public sealed partial class RunReportsListTests
             Render();
             Assert.Empty(shell.Reports.ReportHistoryEntries);
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "LoadRunReportButton").IsFocused);
+        }
+        finally { await CloseAndFlushAsync(window); }
+    }
+
+    /// <summary>A warning-only report result keeps a visible hue in both themes instead of reading as body text.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunReportWarningResultKeepsAVisibleHue(bool dark)
+    {
+        using var workspace = TempWorkspace.Create("run-report-warning");
+        PresentationHostServices services = await CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
+        var shell = (MainWindowViewModel)window.DataContext!;
+        window.Width = 1440;
+        window.Height = 900;
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            shell.Reports.LoadReportJson(ReportJsonSamples.CtrlRamWarning(), "warning.json");
+            shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+            Render();
+            RunReportsTable table = window.GetVisualDescendants().OfType<RunReportsTable>().Single();
+            MergeOutputLayoutTestHost.Capture(window, $"run-reports-warning-{(dark ? "dark" : "light")}", Render);
+            Border result = table.GetVisualDescendants().OfType<Border>().Single(border =>
+                border.Classes.Contains("reportResult") && border.Classes.Contains("warning"));
+            Color text = Assert.IsType<ISolidColorBrush>(
+                result.GetVisualDescendants().OfType<ReportTableText>().Single().Foreground, exactMatch: false).Color;
+            // A near-white tint has almost no channel spread and cannot be told apart from body text.
+            int spread = Math.Max(text.R, Math.Max(text.G, text.B)) - Math.Min(text.R, Math.Min(text.G, text.B));
+            Assert.True(spread >= 128, $"Warning result {text} has channel spread {spread}.");
         }
         finally { await CloseAndFlushAsync(window); }
     }

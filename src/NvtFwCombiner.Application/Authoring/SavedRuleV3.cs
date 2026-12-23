@@ -16,6 +16,9 @@ public sealed record SavedRuleInspection(
 public sealed record SavedRuleV3(
     string Name, string Ic, GeneralMergeDraftState Layout, ImmutableArray<UserScriptIdentity> Scripts)
 {
+    /// <summary>Global scripts this rule leaves unchecked. An empty list is not written (ADR 0086).</summary>
+    public ImmutableArray<UserScriptIdentity> SkippedGlobalScripts { get; init; } = [];
+
     /// <summary>Distinct slots in first-use order.</summary>
     public IEnumerable<string> Slots => Layout.Mappings.Rows.Select(row => row.Source.Reference)
         .Distinct(StringComparer.Ordinal);

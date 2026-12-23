@@ -76,13 +76,13 @@ public sealed class Nt51923CtrlRamFw141EvidenceTests
             build: true,
             TestContext.Current.CancellationToken,
             referencePath);
-        Assert.True(standardMerge.Succeeded, CompositionRunReportJson.Serialize(standardMerge));
+        Assert.True(standardMerge.Succeeded, CompositionExecutionTestSupport.FormatIssues(standardMerge.Report.Issues));
         using (var standardMergeReport = JsonDocument.Parse(CompositionRunReportJson.Serialize(standardMerge)))
         {
             Assert.Equal("nt51923-standard-merge-gen-flash", ReadProfileId(standardMergeReport.RootElement));
         }
 
-        Assert.Equal(ownerCase.Expected.Bytes, StandardMergeTestSupport.PreviousBlankFill("NT51923", File.ReadAllBytes(referencePath)));
+        GoldenAssert.AssertEqualsGolden(ownerCase.Expected.Bytes, StandardMergeTestSupport.PreviousBlankFill("NT51923", File.ReadAllBytes(referencePath)));
         File.WriteAllBytes(referencePath, ownerCase.Expected.Bytes);
         IReadOnlyDictionary<string, string> slots = CreateSlotPaths(ownerCase, referencePath);
         string v2OutputPath = workspace.PathFor("v2-output.bin");
@@ -95,7 +95,7 @@ public sealed class Nt51923CtrlRamFw141EvidenceTests
             TestContext.Current.CancellationToken,
             v2OutputPath);
 
-        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        Assert.True(v2.Succeeded, CompositionExecutionTestSupport.FormatIssues(v2.Report.Issues));
         byte[] v2Bytes = File.ReadAllBytes(v2OutputPath);
         Assert.Equal(outputSha256, Hash(v2Bytes));
         Assert.Equal(outputSha256, v2.OutputSha256);
@@ -166,7 +166,7 @@ public sealed class Nt51923CtrlRamFw141EvidenceTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(
             report.RootElement,

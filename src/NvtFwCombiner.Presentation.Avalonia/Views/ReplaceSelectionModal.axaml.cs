@@ -14,7 +14,12 @@ public sealed partial class ReplaceSelectionModal : UserControl
         ModalInitialFocus.Register(this, () => CloseButton);
     }
 
-    private async void BuildReplaceButton_OnClick(object? sender, RoutedEventArgs e)
+    private void BuildReplaceButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, OpenBuildSettingsAsync);
+    }
+
+    private async Task OpenBuildSettingsAsync()
     {
         if (DataContext is not ReplacePresentationViewModel viewModel || !viewModel.CanBuildReplace)
         {

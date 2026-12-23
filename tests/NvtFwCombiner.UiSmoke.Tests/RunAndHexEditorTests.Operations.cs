@@ -100,7 +100,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(view.TryGetCellBounds(address, out Rect caret));
         Assert.InRange(caret.Bottom, 0, view.Bounds.Height);
         Assert.True(view.Snapshot.TryGetVisibleCell(address, out Presentation.Avalonia.HexViewport.HexViewportCell selected));
-        Assert.Equal(source[address], selected.PrimaryValue);
+        GoldenAssert.AssertValueEqualsGolden(source[address], selected.PrimaryValue);
 
         host.Shell.HexEditorWorkspace.InsertZeroBeforeCommand.Execute(address);
         host.Render();
