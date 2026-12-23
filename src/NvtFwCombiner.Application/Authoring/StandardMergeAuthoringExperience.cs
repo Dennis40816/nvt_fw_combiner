@@ -275,48 +275,20 @@ internal sealed class StandardMergeAuthoringExperience :
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
-            bool compiled = owner._compiler.TryCompileStandardMerge(
-                icId,
-                prerequisiteLength,
-                selectedSlotIds,
-                out _,
-                out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
-            return new CompiledAuthoringWorkflowResolution(
-                compiled ? capability : null,
-                issues);
-        }
-
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            ReadOnlyMemory<byte> capturedPrerequisite,
-            IReadOnlyCollection<string> selectedSlotIds)
-        {
-            bool compiled = owner._compiler.TryCompileStandardMerge(
-                icId, capturedPrerequisite, selectedSlotIds,
-                out _, out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
-            return new CompiledAuthoringWorkflowResolution(
-                compiled ? capability : null, issues);
-        }
-
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            ReadOnlyMemory<byte> capturedPrerequisite,
-            IReadOnlyCollection<string> selectedSlotIds,
-            IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
-        {
-            ArgumentNullException.ThrowIfNull(inputs);
-            CompiledAuthoringWorkflowResolution selected = ResolveExact(
-                icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
-            if (selected.Capability is not { } capability)
+            ContentPrerequisite? captured = prerequisite as ContentPrerequisite;
+            bool compiled = captured?.Content is { } content
+                ? owner._compiler.TryCompileStandardMerge(
+                    icId, content, selectedSlotIds, out _, out ResolvedCapability? capability,
+                    out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte)
+                : owner._compiler.TryCompileStandardMerge(
+                    icId, (prerequisite as LengthPrerequisite)?.Length, selectedSlotIds,
+                    out _, out capability, out issues, outputFillByte: outputFillByte);
+            if (!compiled || capability is null || captured?.Inputs is not { } inputs)
             {
-                return selected;
+                return new CompiledAuthoringWorkflowResolution(compiled ? capability : null, issues);
             }
             FirmwareArtifactPayload[] captures = [.. inputs.Where(static input => input.Bytes is not null)
                 .Select(static input => new FirmwareArtifactPayload(input.SlotId, input.Bytes!.Value.Span))];

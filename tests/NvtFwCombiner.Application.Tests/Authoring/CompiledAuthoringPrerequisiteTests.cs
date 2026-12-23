@@ -158,21 +158,12 @@ public sealed class CompiledAuthoringPrerequisiteTests
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
-            Assert.False(contentDecided);
-            ResolveCalls++;
-            return resolve(selectedSlotIds);
-        }
-
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            ReadOnlyMemory<byte> capturedPrerequisite,
-            IReadOnlyCollection<string> selectedSlotIds)
-        {
-            Assert.True(contentDecided);
+            // Each kind arrives with what decides it: the captured content, or the length.
+            Assert.Equal(contentDecided, prerequisite is ContentPrerequisite { Content: not null });
+            Assert.Equal(!contentDecided, prerequisite is LengthPrerequisite { Length: not null });
             ResolveCalls++;
             return resolve(selectedSlotIds);
         }
