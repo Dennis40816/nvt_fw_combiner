@@ -65,8 +65,7 @@ public sealed class CompositionOutputConfirmationIssueTests
         CompositionIssue second = new("input.same", "Second range.", "b-rule", CompositionIssueSeverity.Warning);
         InputDiagnosticEvidence firstEvidence = new("source", null, null, new ByteRange(0, 2), 0xAA);
         InputDiagnosticEvidence secondEvidence = new("source", null, null, new ByteRange(2, 2), 0xBB);
-        CompiledInputArtifactInspectionResult inspection = new("source", "tp", 4, Hash, 4, [4], new ByteRange(0, 4), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Warning, "input.same", false, CompiledInputArtifactInspectionNextAction.None)
+        CompiledInputArtifactInspectionResult inspection = new("source", "tp", 4, Hash, 4, [4], new ByteRange(0, 4), Hash, null)
         {
             IssueOperationId = "a-rule",
             DiagnosticEvidence = firstEvidence,
@@ -75,6 +74,7 @@ public sealed class CompositionOutputConfirmationIssueTests
                 new(new("tp", "source", "input.same", new ByteRange(2, 2), "b-rule"),
                     CompositionIssueSeverity.Warning, CompiledInputArtifactInspectionNextAction.None, secondEvidence, second)],
         };
+        inspection = inspection with { PrimaryFinding = inspection.Findings[0] };
         AuthoringInputSlotStatus slot = new(Route, Identity.Publication!.Value, Identity.Revision, Hash, Hash,
             new("tp", true, ResolvedChildReadiness.Ready, true, null, null), "source", AuthoringSlotLifecycle.Warning, null, inspection);
 
@@ -542,8 +542,7 @@ public sealed class CompositionOutputConfirmationIssueTests
     private static AuthoringInputSlotStatus AdvisorySlot(string slot)
     {
         CompiledInputArtifactInspectionResult inspection = new("source-" + slot, slot, 4, Hash, 4, [4],
-            new ByteRange(0, 4), Hash, null, CompiledInputArtifactInspectionSeverity.Valid,
-            InputArtifactInspectionIssueCodes.Ready, false, CompiledInputArtifactInspectionNextAction.None);
+            new ByteRange(0, 4), Hash, null);
         return new(Route, Identity.Publication!.Value, Identity.Revision, Hash, Hash,
             new(slot, true, ResolvedChildReadiness.Ready, true, null, null), "source-" + slot,
             AuthoringSlotLifecycle.Warning, null, inspection,

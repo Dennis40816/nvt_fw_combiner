@@ -503,6 +503,23 @@ public sealed class AbCtrlRamAuthoringTests
             result.AcceptedSession!.ExactCapability!.CompiledComposition, CompositionAddressSpaceIds.ReferenceBase, changed);
         Assert.True(inspection.BlocksBuild);
         Assert.Equal("input.bank-reference.identity-mismatch", inspection.IssueCode);
+        Assert.Equal(CompiledInputArtifactInspectionNextAction.SelectCompatibleInput, inspection.NextAction);
+        // The refusal is the primary finding: its occurrence is the one that carries the inspection.
+        AuthoringInputSlotStatus slot = AuthoringInputSlotInspectionService.InspectBatch(
+            result.AcceptedSession.ExactCapability, new AuthoringRevision(1), new Dictionary<string, ReadOnlyMemory<byte>?>
+            {
+                [CompositionAddressSpaceIds.ReferenceBase] = changed,
+            })[CompositionAddressSpaceIds.ReferenceBase];
+        CompositionIssueSnapshotIdentity identity = new(slot.WorkflowId, slot.RouteId, slot.AuthoringRevision,
+            slot.ResolutionToken, CompositionIssueStage.Authoring);
+        CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(
+            identity, new(identity, new CapabilityActionAvailability([])), [slot]);
+        CompositionIssueOccurrence primary = Assert.Single(snapshot.Occurrences, static occurrence =>
+            occurrence.Details.OfType<CompositionIssueInputDetail>().Any(static detail => detail.Inspection is not null));
+        Assert.Equal("input.bank-reference.identity-mismatch", primary.OccurrenceId.Cause.Code);
+        Assert.Equal(CompositionIssueSeverity.Error, primary.Severity);
+        Assert.True(slot.BlocksBuild);
+        Assert.Null(slot.AcceptedBytes);
     }
 
     /// <summary>Bank-local placeholder findings identify the correct full Reference range.</summary>

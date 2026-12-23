@@ -20,13 +20,12 @@ public sealed partial class MergeIssueProjectionTests
     public void ShortInputDisplaysDeclaredOperationsAndCompletePlannedRanges(bool chinese)
     {
         string hash = new('a', 64);
-        CompiledInputArtifactInspectionResult inspection = new("source-a", "a", 3, hash, 4, [4], null, null, null,
-            CompiledInputArtifactInspectionSeverity.Blocking, CompositionIssueCodes.InputSourceViewIncomplete, true,
-            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
-        {
-            DiagnosticEvidence = new("source-a", 3, 4, new ByteRange(0, 4), null),
-        };
-        inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new("source-a", "a", 3, hash, 4, [4], null, null, null)
+            {
+                DiagnosticEvidence = new("source-a", 3, 4, new ByteRange(0, 4), null),
+            }, CompositionIssueCodes.InputSourceViewIncomplete, CompositionIssueSeverity.Error,
+            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, hash, hash,
             new InputSelectionMemberReadiness("a", true, ResolvedChildReadiness.Ready, true, null, null),
             "source-a", AuthoringSlotLifecycle.Error, null, inspection);
