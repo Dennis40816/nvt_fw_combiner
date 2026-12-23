@@ -28,7 +28,7 @@ public sealed partial class SavedRuleCliCommandTests
         // Item 46 renames the logical rules, bindings and route IDs.
         // 2026-12-18: the NT51928BT Standard Merge files join the source union.
         // 2026-12-22: NT51951 AB/Standard LDC declarations rebind the merged source union.
-        const string treeDigest = "d3e3cffa85b08d416bfb7ecd4cc374e798427189a25870a2b5230a31a0090976";
+        const string treeDigest = "97f95cb3dee605f2eb5f8425b3e25722fdfb21c51b0b8f3595c19b31d345809d";
         SavedRuleParentIdentity expected = new(bundleId, "1.0.0", treeDigest, profileId, "0.1.0", treeDigest,
             "nt51950-nt51951-dp-perspective", "1.0.0", treeDigest, "logical-output");
 
