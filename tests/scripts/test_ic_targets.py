@@ -1,6 +1,7 @@
 # Copyright (c) 2026. All rights reserved.
 """The compact IC target files generate exactly what the current IC files expand to (N-70)."""
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -17,6 +18,15 @@ IC_FILES = REPOSITORY / "profiles/ic-files"
 IC = "ic/nt51929.yaml"
 TOOLS = "tools/legacy-combiner.yaml"
 PART = "parts/nt51929.facts.yaml"
+# SHA-256 of each metadata document in IC-file order, taken from the hand-written JSON
+# files the generator replaced. The current loader reads exactly these bytes.
+METADATA_SHA256 = [
+    "f14ec3210cb9c4757a56263d351df53873c01d0347a30d1d6fef34b84ef3405a",  # shared facts
+    "55d79f809db587e6f3b32e36b9e012f0cc43282ef86edecdd7b4234997eba3ef",  # Standard Merge
+    "e05ffa738ac8807aa589b3cb4d8632490dd980ddedacfdb0e9d549cd3f87f7bf",  # CtrlRAM Replace, NT51929
+    "55c0173eb494382913c8e69331535ba7a0c76a4929fd0b2423d9acf20403ab41",  # CtrlRAM Replace, NT51932
+    "20841259a65c05f9a8270e859e562b8a86be12960a5f994a7da076dc8e40aecd",  # AB Merge
+]
 
 # Whole files that are generated, with their sections.
 RULE_SECTIONS = "schema-version ic-refs rule naming plans contracts default-contract"
@@ -137,18 +147,12 @@ def test_whole_files_match(tree, family):
             assert_same(value, current[key])
 
 
-def test_metadata_copies_are_the_embedded_bytes(tree):
-    root = ic_targets.ROOT / "metadata"
-    embedded = {
-        entry["source-path"]: entry["document-json"].encode("utf-8")
-        for entry in tree[IC]["metadata-families"]
-    }
-    copies = {
-        path.relative_to(root).as_posix(): path.read_bytes()
-        for path in root.rglob("*")
-        if path.is_file()
-    }
-    assert copies == embedded
+def test_metadata_documents_keep_their_bytes(family):
+    written = [
+        hashlib.sha256(entry["document-json"].encode("utf-8")).hexdigest()
+        for entry in family.metadata_families()
+    ]
+    assert written == METADATA_SHA256
 
 
 def test_fingerprint_script_writes_the_pins(tmp_path, monkeypatch):
