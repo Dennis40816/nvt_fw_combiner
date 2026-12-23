@@ -55,9 +55,11 @@ def take_target_documents(staged: Path, targets: Path, config: Path) -> dict:
     from scripts import ic_targets
 
     for relative, value in ic_targets.built_documents(staged, targets).items():
-        document = ic_files.YamlDocument(relative, b"[]\n")
+        path = staged / relative
+        # Keep the file's own header lines: a document with the same value then keeps its bytes.
+        document = ic_files.YamlDocument(relative, path.read_bytes())
         document.root = ic_files.node_from(value)
-        (staged / relative).write_bytes(document.render())
+        path.write_bytes(document.render())
     with contextlib.redirect_stdout(io.StringIO()):  # formatting reports every file it rewrites
         return ic_files.prepare_tree(staged, config, False)
 

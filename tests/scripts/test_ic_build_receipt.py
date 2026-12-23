@@ -289,7 +289,10 @@ class BuildReceiptTests(unittest.TestCase):
 
         for name, raw in authored.items():
             self.assertEqual(raw, (self.root / name).read_bytes())  # the authored tree is never rewritten
-            self.assertNotEqual((alone / name).read_bytes(), (beside / name).read_bytes())
+        # Only a document whose value changes may change bytes: every other byte is identity input.
+        changed = {path.relative_to(beside).as_posix() for path in beside.rglob("*")
+                   if path.is_file() and path.read_bytes() != (alone / path.relative_to(beside)).read_bytes()}
+        self.assertEqual(set(names), changed)
         embedded = build_receipt.ic_files.YamlDocument("ic/nt51929.yaml", (beside / "ic/nt51929.yaml").read_bytes())
         self.assertEqual(ic_targets.built_documents(self.root)["ic/nt51929.yaml"], embedded.root.plain())
 
