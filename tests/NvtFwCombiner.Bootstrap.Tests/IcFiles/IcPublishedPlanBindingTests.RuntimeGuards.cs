@@ -83,7 +83,7 @@ public sealed partial class IcPublishedPlanBindingTests
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
         IcPublishedRoute route = catalog.PublishedRoutes.First(row => row.Publication.Axes.WorkflowId == workflow &&
-            (row.DynamicPublication?.CompositeProfileId is not null) == composite);
+            (row.DynamicPublication is IcReferencePublication { Composite: not null }) == composite);
         IcTreeSourceIdentity source = new(new string('a', 64), 1, 1);
         IcRuntimePlanAuthority authority = new((IcRuntimePlanKind)kind, source.TreeDigest, route.RouteId);
         IcResolvedInput reference = new("reference-base", "reference-base", 1);

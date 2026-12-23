@@ -159,7 +159,7 @@ internal static class IcRuleSelector
     private static bool DeclaresCtrlRamFact(IcRuleCatalog catalog, IcPublishedRoute route,
         IcCatalogSelectionDeclaration declaration, string key, IcFactValue value)
     {
-        return route.Traits.IsCtrlRam && route.DynamicPublication is not null &&
+        return route.Traits.IsCtrlRam && route.DynamicPublication is IcReferencePublication publication &&
             catalog.Ics.TryGetValue(declaration.SourcePath, out IcFacts? ic) &&
             ic.Bindings.TryGetValue(declaration.BindingId, out IcRuleBinding? binding) &&
             key switch
@@ -169,7 +169,7 @@ internal static class IcRuleSelector
                     .SelectMany(static item => item.When.Conditions)
                     .Any(static condition => condition.FactId == "ic-count" &&
                         condition is WhenCondition<IcFactValue>.EqualTo or WhenCondition<IcFactValue>.AtLeast),
-                "setting.banks" => route.DynamicPublication.CompositeProfileId is { Length: > 0 } &&
+                "setting.banks" => publication.Composite is { Id.Length: > 0 } &&
                     catalog.Rules[binding.RuleId].Plans[declaration.PlanId].Settings.Any(setting =>
                         setting.Id == "banks" && setting.Type == "choice" && value.Kind == YamlScalarKind.String &&
                         setting.Values.Contains(value.Text, StringComparer.Ordinal)),
@@ -184,7 +184,7 @@ internal static class IcRuleSelector
         IcCatalogIssue? issue = IcCatalogProjector.SelectionIdentityIssue(catalog, route.Publication.Axes, declaration, selection);
         if (issue?.Code != IcCatalogIssueCode.SelectionIdentityMismatch ||
             !route.Traits.IsCtrlRam ||
-            route.DynamicPublication is not { CompositeProfileId: null } ||
+            route.DynamicPublication is not IcReferencePublication { Composite: null } ||
             !selection.Layout.Banks.IsEmpty || requestFacts.Count != 1 || !requestFacts.ContainsKey("ic-count"))
         {
             return issue;
