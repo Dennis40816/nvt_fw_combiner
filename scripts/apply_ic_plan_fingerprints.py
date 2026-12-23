@@ -30,7 +30,36 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN_VALUE = re.compile(rb'(?m)(^ *v2-plan-fingerprint: ")[0-9a-f]*("$)')
 
 
-def apply_rows(log: str, root: Path, *, replace_stale: bool = False) -> int:
+def pin_changes(
+    targets: Path, documents: dict[Path, YamlDocument]
+) -> dict[Path, tuple[bytes, bytes]]:
+    """The plan-fingerprint section, always last, of each <targets>/pins/<family>.yaml: every
+    route whose selections use ic/<family>.yaml, as the catalog documents now state them."""
+    changes = {}
+    routes = [route for document in documents.values() for route in document.root.plain()["routes"]]
+    for path in sorted((targets / "pins").glob("*.yaml")):
+        own = f"ic/{path.stem}.yaml"
+        lines = []
+        for route in routes:
+            pins = [s["v2-plan-fingerprint"] for s in route["selections"] if s["file"] == own]
+            if not pins:
+                continue
+            if len(pins) != len(route["selections"]):
+                raise ValueError(f"Route uses more than one IC file: {route['route-id']}")
+            lines.append(f"  {route['route-id']}: {json.dumps(pins)}\n")
+        before = path.read_bytes()
+        head, section, _ = before.partition(b"\nplan-fingerprint:\n")
+        if not section or not lines:
+            raise ValueError(f"No plan-fingerprint section or no route for it: {path}")
+        after = head + section + "".join(lines).encode("utf-8")
+        if before != after:
+            changes[path] = before, after
+    return changes
+
+
+def apply_rows(
+    log: str, root: Path, *, replace_stale: bool = False, targets: Path | None = None
+) -> int:
     documents = {
         path: YamlDocument(path, path.read_bytes())
         for path in sorted((root / "catalog").glob("*.yaml"))
@@ -83,7 +112,8 @@ def apply_rows(log: str, root: Path, *, replace_stale: bool = False) -> int:
     for path, (before, after) in changes.items():
         if PIN_VALUE.sub(rb'\1\2', before) != PIN_VALUE.sub(rb'\1\2', after):
             raise ValueError(f"Non-pin YAML change; refusing to write: {path}")
-    replace_all(changes)
+    pins = {} if targets is None else pin_changes(targets, documents)
+    replace_all({**changes, **pins})
     return format_tree(root, ROOT / "scripts/ic_files_refs.json", check=False)
 
 
@@ -105,6 +135,7 @@ def main() -> int:
             args.log.read_text(encoding="utf-8-sig"),
             ROOT / "profiles/ic-files",
             replace_stale=args.replace_stale,
+            targets=ROOT / "profiles/ic-targets",
         )
     except (FormatError, OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(1, f"{error}\n")

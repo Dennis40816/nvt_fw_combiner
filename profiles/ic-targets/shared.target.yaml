@@ -1,5 +1,4 @@
 # Defaults for every IC, written once. Read by scripts/ic_targets.py.
-# Built from the NT51929 and NT51950 families.
 
 schema-version: 1
 
@@ -9,11 +8,14 @@ inputs:                 # [input, class, required, how long it must be, when too
   - [dp-ab,          dp-firmware,         no,  exactly flash size,  reject]
   - [tp-a,           tp-firmware,         yes, covers the TP area,  warn]
   - [tp-b,           tp-firmware,         yes, covers the TP area,  warn]
-  - [ldc,            auxiliary,           no,  covers the windows,  warn]
   - [reference-base, reference-image,     yes, exactly the map size, reject]
   - [ctrlram-source, ctrlram-replacement, yes, at least 1 byte,     truncate with CTRLRAM_SIZE_WARNING]
 too-short: reject                       # any file that is too short
 many-files: [ctrlram-source, source]    # inputs that take any number of files
+slot:                                   # what every input slot of a rule contract shares
+  accepted-extensions: [.bin]
+  unbounded-max: 0x7FFFFFFF             # "at least n bytes" has no upper limit
+  optional-groups: {dp-firmware: dp-selection}   # optional files of one class form this group
 
 logical-output:         # the layout Customized Merge writes into; it has no memory map
   layout: logical-output
@@ -23,6 +25,7 @@ logical-output:         # the layout Customized Merge writes into; it has no mem
 customized-merge:       # the same rule for every IC
   rule: customized-merge
   contract: nt51917-customized-merge-logical-candidate
+  probe-length: 0x4     # the output length its published plan fingerprint is taken at
 
 diff-slot-check:        # issue codes of the DiffDLM input check
   length: input.address-space.length-mismatch
@@ -32,6 +35,20 @@ vendor-footer-run: vendor-footer-for-nt51951-ab-desay-1024k    # one declaration
 empty-version-info: field-version-info-empty                   # where a function shows no version
 disclosure: {dp-perspective: no, summary-kind: compiled}
 read-view: {access: read-only}
+route: {source-envelope-scope: none}
+metadata-document: {configuration-provider: no}
+ab-banks: {setting: banks, default: both}      # CtrlRAM Replace on an AB image
+
+naming:                 # how an output-name key of a target file is filled
+  tokens: {date: run-date-local, ic: compiled-ic}   # any other {name} is a version read from a file
+  locked:               # names the user cannot edit
+    ab-tp-firmware: {rule-id: tp-firmware-v1, artifact-type: tp-firmware}
+
+projections:            # a value read out of the FWConfig backup envelope
+  common-fw-version:
+    from: [common-fw-major, common-fw-minor, common-fw-additional]
+    decoder: common-fw-version
+    target: common-firmware-version
 
 refusal-text:           # shown when a user edit is refused; {len} comes from the memory map
   header-crc:           "Only the declared Legacy Combiner processor may recalculate this CRC word."
@@ -54,8 +71,6 @@ header-crc-statement:   # recorded per rule; no CRC value is claimed
 reads:                  # what each use means; a compat file only says which structure is read and how
   use:
     identify:   {purposes: [validation, output-naming, display, version], binding: "{structure}-inspection"}
-    name:       {purposes: [display, version, output-naming], binding: "{structure}-display"}
-    inspect:    {purposes: [inspection], binding: "{structure}-inspection"}
     display:    {purposes: [display], binding: "{structure}-display"}
     report:     {purposes: [inspection, formatting, memory-projection, report-classification], binding: "{structure}-read-model",
                  targets: [span complete-header, every series, every group]}
@@ -67,10 +82,6 @@ reads:                  # what each use means; a compat file only says which str
     tp-flash-header: {standard: type-ab-tp-flash-header, ab: "type-ab-{tpa|tpb}-tp-flash-header"}
     tp-svn:          {ab: "{tp-a|tp-b}-svn", fields: every field}
     dpcmi:           {fields: [jira-low, dp-major, dp-minor, jira-high]}
-    ldc-version:     {fields: [ldc-version]}
-    tp-primary-config:
-      id: "{tp-a|tp-b}-primary-firmware-config"
-      fields: [tp-firmware-version, tp-firmware-version-complement, event-buffer-format-version]
     fw-general:
       id: firmware-config-general-parameters
       fields: [tp-firmware-version, tp-firmware-version-complement, sensor-count-x, sensor-count-y,
