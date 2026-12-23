@@ -215,7 +215,7 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
         LegacyCombinerPostbuildCommandPlan plan = LegacyCombinerPostbuildCatalog.Nt51927.ResolvePlan(new IcNumberSelection(IcNumberInputMode.NumericSelector, ["3"]));
 
         IReadOnlyList<ExternalProcessorWriteRangeSection> sections =
-            LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForInPlaceRefresh(plan, 0x40000);
+            LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(plan, 0x40000, [], []);
 
         Assert.Contains(sections, section =>
             section.SectionId == PostbuildWriteSectionIds.HeaderCopyMaster &&
@@ -331,12 +331,12 @@ public sealed partial class LegacyCombinerPostbuildCatalogTests
 
     /// <summary>Locks CtrlRAM postbuild refresh writes to firmware-owned header/integrity ranges.</summary>
     [Fact]
-    public void PostbuildPlannerInPlaceRefreshExcludesStagedFileBlocks()
+    public void PostbuildPlannerWithoutStagedTargetsExcludesStagedFileBlocks()
     {
         LegacyCombinerPostbuildCommandPlan plan = LegacyCombinerPostbuildCatalog.Nt51950.ResolvePlan(new IcNumberSelection(IcNumberInputMode.SingleSelector, ["single"]));
 
         IReadOnlyList<ExternalProcessorWriteRangeSection> sections =
-            LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForInPlaceRefresh(plan, 0x100000);
+            LegacyCombinerPostbuildPlanCompiler.GetAllowedWriteRangeSectionsForStagedSources(plan, 0x100000, [], []);
         ByteRange[] ranges = [.. sections.Select(section => section.Range)];
 
         Assert.DoesNotContain(new ByteRange(0x25610, 23552), ranges);

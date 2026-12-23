@@ -22,9 +22,9 @@ public sealed partial class AbMergeCliCommandTests
         StandardMergeCliCommandTests.CapturedCliProxy proxy = (StandardMergeCliCommandTests.CapturedCliProxy)naming;
         proxy.Target = host.CompositionOutputNaming;
         proxy.Intercept = (method, result, _) => method.Name == nameof(ICompositionOutputNaming.ResolveAcceptedBundleProposal)
-            ? throw new CompositionPreRunRefusalException([
+            ? ((CompositionOutputBundleProposal?)null, (CompositionRefusal?)new CompositionRefusal([
                 new CompositionIssue("ab-merge.intermediate.compilation-failed", "Rejected intermediate."),
-            ])
+            ]))
             : result;
         CliChoiceRecordingExecution execution = CaptureDeliveryExecution(host);
         CliCompositionServices services = new(host.CompositionCapabilityExperience, host.SavedRuleAuthoring,

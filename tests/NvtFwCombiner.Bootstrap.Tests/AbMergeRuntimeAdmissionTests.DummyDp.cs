@@ -45,9 +45,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             _ = paths.Remove(CompositionAddressSpaceIds.DpAbInput);
             CapabilityActionReadinessSnapshot? readiness = await BootstrapTestHost.Services.AbMergeAuthoring
                 .GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
-            CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Preview("customer.bin"), actionReadiness: readiness),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
             Assert.Equal("customer.bin", result.OutputNaming!.ActualFileName);
             Assert.True(result.OutputNaming.IsExplicitOverride);
@@ -58,9 +58,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             _ = Assert.Single(report.RootElement.GetProperty("Issues").EnumerateArray(),
                 static issue => issue.GetProperty("Code").GetString() == "output-naming.dummy-dp");
             string outputPath = workspace.PathFor("output/customer.bin");
-            CompositionRunResult build = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            CompositionRunResult build = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(outputPath)), actionReadiness: readiness),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
             Assert.True(File.Exists(outputPath));
             Assert.Equal("customer.bin", build.OutputNaming!.ActualFileName);
@@ -86,7 +86,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         int reads = 0;
         _ = Assert.Throws<InvalidOperationException>(() => owner.InspectInputSlotsCaptured("NT51929",
             [new FirmwareInspectionSnapshotInput("tp", "tp.bin",
-                AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput, ExactCapability: oldCapability)],
+                AddressSpaceId: CompositionAddressSpaceIds.TpAInput, ExactCapability: oldCapability)],
             _ => { reads++; return CreateTpImage(0x81, 0); }, configuration: null));
         Assert.Equal(0, reads);
         CompiledAuthoringSelectionSnapshot current = owner.GetAuthoringSnapshot("NT51929", null, [],
@@ -109,7 +109,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.True(started.Succeeded);
         AbMergeInspectionBatch oldInspection = owner.InspectInputSlotsCaptured("NT51929",
             [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                AddressSpaceId: pair.Key, AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 ExactCapability: started.Snapshot.ExactCapability))], File.ReadAllBytes, configuration: null);
         Dictionary<string, FileStamp> tpStamps = paths.Where(static pair => pair.Key != CompositionAddressSpaceIds.DpAbInput)
             .ToDictionary(static pair => pair.Key, static pair => FileStamp.FromBytes(File.ReadAllBytes(pair.Value)));
@@ -175,7 +175,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         int reads = 0;
         _ = Assert.Throws<InvalidOperationException>(() => owner.InspectInputSlotsCaptured("NT51950",
             [new FirmwareInspectionSnapshotInput("tp", "tp.bin",
-                AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput,
+                AddressSpaceId: CompositionAddressSpaceIds.TpAInput,
                 AbMergeTopologyToken: requestedToken, ExactCapability: capability)],
             _ => { reads++; return CreateTpImage(0x81, 0, length: 0x37000); }, configuration: null));
         Assert.Equal(0, reads);
@@ -198,7 +198,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         var owner = (AbMergeAuthoringExperience)BootstrapTestHost.Services.AbMergeAuthoring;
         AbMergeInspectionBatch result = owner.InspectInputSlotsCaptured("NT51929",
             [new FirmwareInspectionSnapshotInput("tp", paths[CompositionAddressSpaceIds.TpAInput],
-                AbMergeAddressSpaceId: CompositionAddressSpaceIds.TpAInput,
+                AddressSpaceId: CompositionAddressSpaceIds.TpAInput,
                 ExactCapability: accepted.ExactCapability, AbMergeDpMode: AbMergeDpMode.Dummy)], File.ReadAllBytes, configuration: null);
         Assert.NotNull(result.Catalog);
         Assert.DoesNotContain(Assert.Single(result.Catalog.Routes).ExactCapability!.CompiledComposition

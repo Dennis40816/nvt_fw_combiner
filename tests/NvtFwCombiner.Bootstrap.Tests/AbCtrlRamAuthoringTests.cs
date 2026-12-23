@@ -301,12 +301,12 @@ public sealed class AbCtrlRamAuthoringTests
         string reference = workspace.Write("reference.bin", bytes[CompositionSlotIds.ReplaceBase]);
         string nf = workspace.Write("nf.bin", bytes["replace-ctrlram-nf"]);
         FirmwareInspectionBatchResult result = await BootstrapTestHost.Services.FirmwareInspectionExperience.InspectFirmwareBatchAsync(
-            "NT51929",
+            "NT51929", FirmwareInspectionWorkflow.CtrlRamReplace,
             [
                 new FirmwareInspectionSnapshotInput("base", reference,
                     CtrlRamRequest: new CtrlRamInspectionRequest("single", new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-                new FirmwareInspectionSnapshotInput("nf", nf, CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                new FirmwareInspectionSnapshotInput("nf", nf, AddressSpaceId: "replace-ctrlram-nf"),
             ], TestContext.Current.CancellationToken);
         CtrlRamInspectionDisplay display = Assert.IsType<CtrlRamInspectionDisplay>(result.InspectionsById["base"].CtrlRamDisplay);
         CtrlRamInspectionDisplay declared = BootstrapTestHost.Canonical.CtrlRamAuthoring.GetDiscoveryDisplay("NT51929", "single");

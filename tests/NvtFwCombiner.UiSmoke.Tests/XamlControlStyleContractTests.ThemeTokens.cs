@@ -71,7 +71,9 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Equal(colorDefinitions.Length, tokens.Split("<SolidColorBrush", StringSplitOptions.None).Length - 1);
         Assert.Equal(shadowDefinitions.Length, tokens.Split("<BoxShadows", StringSplitOptions.None).Length - 1);
         Assert.Equal(cornerRadiusDefinitions.Length, tokens.Split("<CornerRadius", StringSplitOptions.None).Length - 1);
-        Assert.Equal(spacingDefinitions.Length + fontSizeDefinitions.Length, tokens.Split("<x:Double", StringSplitOptions.None).Length - 1);
+        // The other doubles are spacing and type sizes; this one is the width every Settings page shares.
+        Assert.Contains("<x:Double x:Key=\"NfcSettingsPageMaxWidth\">880</x:Double>", tokens, StringComparison.Ordinal);
+        Assert.Equal(spacingDefinitions.Length + fontSizeDefinitions.Length + 1, tokens.Split("<x:Double", StringSplitOptions.None).Length - 1);
         Assert.Equal(fontFamilyDefinitions.Length, tokens.Split("<FontFamily", StringSplitOptions.None).Length - 1);
         Assert.Equal(
             visualKeys.Count + cornerRadiusDefinitions.Length + spacingDefinitions.Length + fontSizeDefinitions.Length + fontFamilyDefinitions.Length,

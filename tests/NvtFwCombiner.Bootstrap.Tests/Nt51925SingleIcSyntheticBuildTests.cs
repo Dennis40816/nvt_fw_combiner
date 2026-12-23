@@ -50,9 +50,9 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
             plan.OrderedOperations.SelectMany(static operation => operation.DeclaredWriteRanges));
         Assert.All(plan.OrderedOperations, static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
 
-        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(new OutputTarget.Automatic(workspace.Root))),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         byte[] actual = AssertCommitted(result, workspace, checked((int)map.CapacityBytes));
         AssertRangeEqual(tp, actual, tpRange);
@@ -93,9 +93,9 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
                 "NT51925", IcNumberSelectionTokens.SingleChip, paths, accepted, TestContext.Current.CancellationToken));
         Assert.True(readiness.Build.IsAvailable, string.Join("; ", readiness.Build.Blockers.Select(static blocker => blocker.Code)));
 
-        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(new OutputTarget.Automatic(workspace.Root)), actionReadiness: readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         byte[] actual = AssertCommitted(result, workspace, capacity);
         Assert.Equal("nt51925-ctrlram-replace_UNVERIFIED.bin", result.OutputFileName);

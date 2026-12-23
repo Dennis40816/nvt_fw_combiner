@@ -1,5 +1,6 @@
 using Nvt.Core.Files;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Infrastructure.Files;
 
@@ -86,15 +87,15 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         _writeFile = fileWriter is null ? AtomicFileCompositionOutputWriter.WriteStagedFileAsync : fileWriter.WriteAsync;
     }
 
-    public void EnsureCanCommit(string fileName, OutputNamingSummary? outputNaming)
+    public CompositionRefusal? EnsureCanCommit(string fileName, OutputNamingSummary? outputNaming)
     {
         _ = outputNaming;
         List<string> artifactNames = CreateArtifactNames(fileName);
         using IEnumerator<string> candidates = AtomicBundlePathRules.AvailableDirectories(_parentDirectory, _folderName).GetEnumerator();
-        ValidateChildPaths(NextDestination(candidates), fileName, artifactNames);
+        return ValidateChildPaths(NextDestination(candidates), fileName, artifactNames);
     }
 
-    public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+    public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         CancellationToken cancellationToken)
@@ -102,7 +103,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         return CommitBundleAsync(fileName, outputBytes, [], cancellationToken);
     }
 
-    public async ValueTask<CompositionOutputCommitReceipt> CommitBundleAsync(
+    public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitBundleAsync(
         string fileName,
         ReadOnlyMemory<byte> outputBytes,
         IReadOnlyList<CompositionOutputBundleCommitArtifact> additionalArtifacts,
@@ -113,14 +114,22 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         List<string> artifactNames = CreateArtifactNames(fileName);
         using IEnumerator<string> candidates = AtomicBundlePathRules.AvailableDirectories(_parentDirectory, _folderName).GetEnumerator();
         string destination = NextDestination(candidates);
-        ValidateChildPaths(destination, fileName, artifactNames);
+        if (ValidateChildPaths(destination, fileName, artifactNames) is { } destinationRefusal)
+        {
+            return (null, destinationRefusal);
+        }
+
         string stagingDirectory = Path.Combine(
             _parentDirectory,
             $".{Guid.NewGuid():N}.staging");
         AtomicBundlePathRules.EnsureSupportedPathLength(
             stagingDirectory,
             "Bundle staging directory");
-        ValidateChildPaths(stagingDirectory, fileName, artifactNames);
+        if (ValidateChildPaths(stagingDirectory, fileName, artifactNames) is { } stagingRefusal)
+        {
+            return (null, stagingRefusal);
+        }
+
         _ = Directory.CreateDirectory(stagingDirectory);
         try
         {
@@ -129,7 +138,15 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
             int nameIndex = 0;
             foreach (CompositionOutputBundleCommitArtifact artifact in additionalArtifacts)
             {
-                await StageAsync(artifact.Role, artifact.BindingId, artifactNames[nameIndex++], artifact.Bytes).ConfigureAwait(false);
+                string name = artifactNames[nameIndex++];
+                if (await WriteAdditionalArtifactAsync(Path.Combine(stagingDirectory, name), artifact, cancellationToken)
+                    .ConfigureAwait(false) is { } writeRefusal)
+                {
+                    return (null, RemoveStaging(stagingDirectory, writeRefusal));
+                }
+
+                receipts.Add(AtomicFileCompositionOutputWriter.CreateArtifactReceipt(
+                    artifact.Role, artifact.BindingId, name, artifact.Bytes.Span));
             }
 
             foreach (AtomicBundleArtifact source in _artifacts)
@@ -140,12 +157,16 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                ValidateChildPaths(destination, fileName, artifactNames);
+                if (ValidateChildPaths(destination, fileName, artifactNames) is { } promotionRefusal)
+                {
+                    return (null, RemoveStaging(stagingDirectory, promotionRefusal));
+                }
+
                 CompositionOutputCommitReceipt receipt = AtomicFileCompositionOutputWriter.CreateBundleReceipt(destination, receipts);
                 try
                 {
                     Directory.Move(stagingDirectory, destination);
-                    return receipt;
+                    return (receipt, null);
                 }
                 catch (IOException) when (AtomicBundlePathRules.DestinationExists(destination))
                 {
@@ -155,25 +176,46 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
 
             async ValueTask StageAsync(string role, string? bindingId, string name, ReadOnlyMemory<byte> bytes)
             {
-                await WriteArtifactAsync(Path.Combine(stagingDirectory, name), role, bytes, cancellationToken).ConfigureAwait(false);
+                await _writeFile(Path.Combine(stagingDirectory, name), bytes, cancellationToken).ConfigureAwait(false);
                 receipts.Add(AtomicFileCompositionOutputWriter.CreateArtifactReceipt(role, bindingId, name, bytes.Span));
             }
         }
         catch (Exception exception)
         {
-            try
-            {
-                if (Directory.Exists(stagingDirectory))
-                {
-                    Directory.Delete(stagingDirectory, recursive: true);
-                }
-            }
-            catch (Exception cleanupException)
+            if (TryDeleteStaging(stagingDirectory) is { } cleanupException)
             {
                 exception.Data["BundleStagingCleanupFailure"] = cleanupException;
             }
 
             throw;
+        }
+    }
+
+    /// <summary>Removes unpromoted staging for a refused commit and reports a directory left behind.</summary>
+    private static CompositionRefusal RemoveStaging(string stagingDirectory, CompositionRefusal refusal)
+    {
+        return TryDeleteStaging(stagingDirectory) is not { } failure ? refusal : new CompositionRefusal([
+            .. refusal.Issues,
+            new CompositionIssue(CompositionRunIssueCodes.AbIntermediateCleanupFailed,
+                $"Output cleanup failed; leftover path '{stagingDirectory}' ({failure.GetType().Name})."),
+        ]);
+    }
+
+    /// <summary>Removes unpromoted staging and returns the failure that left it behind, or null.</summary>
+    private static Exception? TryDeleteStaging(string stagingDirectory)
+    {
+        try
+        {
+            if (Directory.Exists(stagingDirectory))
+            {
+                Directory.Delete(stagingDirectory, recursive: true);
+            }
+
+            return null;
+        }
+        catch (Exception cleanupException)
+        {
+            return cleanupException;
         }
     }
 
@@ -202,7 +244,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
         }
     }
 
-    private void ValidateChildPaths(
+    private CompositionRefusal? ValidateChildPaths(
         string directory,
         string outputFileName,
         List<string> sourceNames)
@@ -218,10 +260,15 @@ internal sealed partial class AtomicBundleCompositionOutputWriter :
             nameof(outputFileName));
         for (int index = 0; index < sourceNames.Count; index++)
         {
-            ValidateArtifactPath(directory, sourceNames[index], _sourcePaths, nameof(sourceNames),
+            if (ValidateArtifactPath(directory, sourceNames[index], _sourcePaths, nameof(sourceNames),
                 index < _additionalArtifacts.Count &&
-                StringComparer.Ordinal.Equals(_additionalArtifacts[index].Role, "intermediate"));
+                StringComparer.Ordinal.Equals(_additionalArtifacts[index].Role, "intermediate")) is { } refusal)
+            {
+                return refusal;
+            }
         }
+
+        return null;
     }
 
     private List<string> CreateArtifactNames(string outputFileName)

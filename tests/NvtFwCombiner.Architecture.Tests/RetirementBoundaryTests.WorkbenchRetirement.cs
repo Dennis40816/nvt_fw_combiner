@@ -97,7 +97,7 @@ public sealed partial class RetirementBoundaryTests
         Assert.DoesNotContain("PrepareAutomaticOutputAsync", execution, StringComparison.Ordinal);
         Assert.Contains("ExecuteAsync", execution, StringComparison.Ordinal);
         Assert.Contains("AcceptedCompositionExecutionRequest", execution, StringComparison.Ordinal);
-        Assert.Equal(1, CountOccurrences(execution, "ValueTask<CompositionRunResult>"));
+        Assert.Equal(1, CountOccurrences(execution, "ValueTask<CompositionRunOutcome>"));
 
         string namingImplementation = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionOutputNamingExperience.cs");

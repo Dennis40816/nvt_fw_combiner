@@ -9,7 +9,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Fact]
     public void FirstMergePageEntryCommitsModeImmediately()
     {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51932";
         Assert.True(viewModel.IsMergeVisible);
@@ -25,7 +25,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Fact]
     public async Task PairwiseNavigationStandardAndAbMergePreservesEachModeDraft()
     {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         viewModel.Merge.MergeDpSlot.FilePath = @"C:\standard-draft.bin";
@@ -49,7 +49,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Fact]
     public async Task PairwiseNavigationAbAndGeneralMergePreservesEachModeDraft()
     {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
@@ -78,7 +78,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Fact]
     public void PairwiseNavigationGeneralMergeAndReplacePreservesIndependentPageDrafts()
     {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.WorkflowSession.SelectedIc = "NT51950";
         viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
@@ -115,7 +115,7 @@ public sealed partial class FirmwareInspectionSlotTests
     public async Task PairwiseNavigationOverlayPreservesActiveWorkflowDraft(string scenario)
     {
         ArgumentNullException.ThrowIfNull(scenario);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         string signature;
 
         switch (scenario)

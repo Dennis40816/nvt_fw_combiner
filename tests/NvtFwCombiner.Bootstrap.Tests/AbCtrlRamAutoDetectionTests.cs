@@ -209,9 +209,9 @@ public sealed class AbCtrlRamAutoDetectionTests
         (_, Dictionary<string, byte[]> bytes) = AbCtrlRamAuthoringTests.Inputs();
         var reads = new Dictionary<string, int>(StringComparer.Ordinal);
         IReadOnlyList<FirmwareInspectionSnapshotResult> results = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51929",
+            BootstrapTestHost.Canonical, "NT51929", FirmwareInspectionWorkflow.CtrlRamReplace,
             [new("base", CompositionSlotIds.ReplaceBase + ".bin", CtrlRamRequest: new("single"),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
             path =>
             {
                 reads[path] = reads.GetValueOrDefault(path) + 1;
@@ -239,8 +239,8 @@ public sealed class AbCtrlRamAutoDetectionTests
         FirmwareInspectionSnapshotInput[] inputs =
         [
             new("base", CompositionSlotIds.ReplaceBase + ".bin", CtrlRamRequest: new("single"),
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-            new("nf", "replace-ctrlram-nf.bin", CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"),
+                AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+            new("nf", "replace-ctrlram-nf.bin", AddressSpaceId: "replace-ctrlram-nf"),
         ];
         FirmwareInspectionStatusBatch batch = owner.InspectInputSlots("NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Empty(batch.Issues);
@@ -317,11 +317,11 @@ public sealed class AbCtrlRamAutoDetectionTests
         var inputs = new List<FirmwareInspectionSnapshotInput>
         {
             new("base", CompositionSlotIds.ReplaceBase + ".bin", CtrlRamRequest: new(number, draft),
-                AuthoringRevision: revision, CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                AuthoringRevision: revision, AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
         };
         if (sources)
         {
-            inputs.Add(new("nf", "replace-ctrlram-nf.bin", AuthoringRevision: revision, CtrlRamReplaceAddressSpaceId: "replace-ctrlram-nf"));
+            inputs.Add(new("nf", "replace-ctrlram-nf.bin", AuthoringRevision: revision, AddressSpaceId: "replace-ctrlram-nf"));
         }
         return ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
             "NT51929", inputs, path => bytes[Path.GetFileNameWithoutExtension(path)]);

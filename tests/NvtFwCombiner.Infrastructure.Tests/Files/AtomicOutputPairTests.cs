@@ -17,10 +17,9 @@ public sealed partial class AtomicOutputPairTests
         using TempWorkspace workspace = TempWorkspace.Create();
         AtomicFileCompositionOutputWriter writer = new(workspace.Root);
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            writer.CommitBundleAsync("normal.bin", new ReadOnlyMemory<byte>([1]),
+        CompositionRefusal refusal = (await writer.CommitBundleAsync("normal.bin", new ReadOnlyMemory<byte>([1]),
                 [new CompositionOutputBundleCommitArtifact("intermediate", "ab-dummy-dp", "sub/dummy.bin",
-                    new ReadOnlyMemory<byte>([2]))], TestContext.Current.CancellationToken).AsTask());
+                    new ReadOnlyMemory<byte>([2]))], TestContext.Current.CancellationToken)).Refusal!;
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
         string detail = new ArgumentException("File name must be a plain filename without path syntax.", "fileName").Message;
@@ -54,9 +53,9 @@ public sealed partial class AtomicOutputPairTests
         string intermediate = workspace.Write("dummy.bin", [7, 8]);
         AtomicFileCompositionOutputWriter writer = new(workspace.Root, overwrite: false);
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => writer.CommitBundleAsync("normal.bin", new ReadOnlyMemory<byte>([1]),
+        CompositionRefusal refusal = (await writer.CommitBundleAsync("normal.bin", new ReadOnlyMemory<byte>([1]),
             [new CompositionOutputBundleCommitArtifact("intermediate", "ab-dummy-dp", "dummy.bin", new ReadOnlyMemory<byte>([2]))],
-            TestContext.Current.CancellationToken).AsTask());
+            TestContext.Current.CancellationToken)).Refusal!;
 
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
         Assert.False(File.Exists(workspace.PathFor("normal.bin")));

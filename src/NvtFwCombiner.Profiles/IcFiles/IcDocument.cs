@@ -7,7 +7,7 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal sealed record IcFileSource(string Path, string Text);
 
-// Binding failures are caught at the loader/compiler boundary and returned as located values.
+// Binding failures never leave Profiles; an outward entry runs its binding through IcDocument.Bind.
 internal sealed class IcBindingException(IcFileError error) : Exception(error.Code.ToString())
 {
     internal IcFileError Error { get; } = error;
@@ -105,6 +105,25 @@ internal static class IcDocument
             IcFileResult<T>.Failure failure => throw new IcBindingException(failure.Error),
             _ => throw new InvalidOperationException("Unknown IC file result."),
         };
+    }
+
+    /// <summary>Runs one outward entry and maps its first binding failure to the caller's refusal.</summary>
+    internal static T Bind<T>(Func<T> bind, Func<IcFileError, T> refuse)
+    {
+        try
+        {
+            return bind();
+        }
+        catch (IcBindingException error)
+        {
+            return refuse(error.Error);
+        }
+    }
+
+    /// <summary>Raises a located refusal for the surrounding entry to return.</summary>
+    internal static T Refuse<T>(IcFileError error)
+    {
+        return Value<T>(new IcFileResult<T>.Failure(error));
     }
 
     internal static ImmutableDictionary<string, YamlNode> Index(IEnumerable<YamlNode> nodes)

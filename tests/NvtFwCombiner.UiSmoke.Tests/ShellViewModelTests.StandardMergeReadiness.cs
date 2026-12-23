@@ -104,7 +104,7 @@ public sealed partial class FirmwareInspectionSlotTests
                 goldenCase.GetProperty("inputs").GetProperty("tp-input"))));
         var readerEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseReader = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             if (inputs.Any(input => StringComparer.Ordinal.Equals(input.Path, replacementDpPath)))
             {
@@ -114,7 +114,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -281,10 +281,10 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var standard = StandardMergeGoldenManifest.Load();
         JsonElement standardCase = standard.CaseByIc("51950", "51950-dp-256k");
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs));
         string dpPath = standard.ManifestPath(
             standardCase.GetProperty("inputs").GetProperty("dp-input"));
@@ -366,13 +366,13 @@ public sealed partial class FirmwareInspectionSlotTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: (icId, inputs) =>
+                batchReader: (icId, workflow, inputs) =>
                 {
                     _ = readerEntered.TrySetResult();
                     releaseReader.Task.GetAwaiter().GetResult();
                     return BuiltInFirmwareInspection.InspectFirmwareBatch(
                         (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                        icId,
+                        icId, workflow,
                         inputs);
                 }));
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
