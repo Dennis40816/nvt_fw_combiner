@@ -38,6 +38,7 @@ public abstract partial class ShellViewModelTestBase
     private protected MainWindowViewModel CreateBatchInspectionViewModel(
         Func<
             string,
+            FirmwareInspectionWorkflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput>,
             IReadOnlyList<FirmwareInspectionSnapshotResult>> reader)
     {

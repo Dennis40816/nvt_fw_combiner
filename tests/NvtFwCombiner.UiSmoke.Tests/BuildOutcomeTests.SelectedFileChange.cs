@@ -235,8 +235,8 @@ public sealed partial class BuildOutcomeTests
 
         _ = await shell.RunSession.RunCompositionAsync(
             shell.Merge.CaptureRunContext(ExperienceIds.StandardMerge, build), build,
-            (_, _) => throw new CompositionPreRunRefusalException(
-                [new CompositionIssue(code, "A path-like message must not select the cleared slot.", bindingId)]),
+            (_, _) => ValueTask.FromResult<CompositionRunOutcome>(new CompositionRefusal(
+                [new CompositionIssue(code, "A path-like message must not select the cleared slot.", bindingId)])),
             (_, _) => throw new InvalidOperationException("A refusal must keep the existing report."));
 
         Assert.Equal(dp, shell.Merge.MergeDpSlot.FilePath);
@@ -268,7 +268,7 @@ public sealed partial class BuildOutcomeTests
             {
                 entered.SetResult();
                 await release.Task.WaitAsync(cancellationToken);
-                throw new CompositionPreRunRefusalException(
+                return new CompositionRefusal(
                     [new CompositionIssue(CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch,
                         "Delayed refusal.", CompositionAddressSpaceIds.DpInput)]);
             }, (_, _) => throw new InvalidOperationException("No report expected."));

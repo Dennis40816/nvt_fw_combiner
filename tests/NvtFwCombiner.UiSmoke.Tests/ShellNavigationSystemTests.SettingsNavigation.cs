@@ -496,7 +496,7 @@ public sealed partial class ShellNavigationSystemTests
             services,
             new DelegatingFirmwareInspection(
                 services.Composition.FirmwareInspection,
-                batchReader: (_, inputs) =>
+                batchReader: (_, _, inputs) =>
                 [
                     .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                         input.InspectionId,

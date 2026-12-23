@@ -54,7 +54,7 @@ public sealed class BuildCompletionToastTests
             : shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: true);
 
         UiRunResultViewModel? result = await shell.RunSession.RunCompositionAsync(
-            context, build: true, (_, _) => ValueTask.FromResult(completed), (_, _) => { });
+            context, build: true, (_, _) => ValueTask.FromResult<CompositionRunOutcome>(completed), (_, _) => { });
         host.Render();
 
         // These preserve existing successful-run/history/focus behavior; they already passed with the notice.

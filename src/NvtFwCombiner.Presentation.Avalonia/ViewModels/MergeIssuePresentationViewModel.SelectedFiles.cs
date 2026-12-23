@@ -16,9 +16,9 @@ internal sealed partial class MergeIssuePresentationViewModel
         CompositionIssueSnapshot? selectedFileWarnings = null;
         await invoke(context, build, async (progress, cancellationToken) =>
         {
-            CompositionRunResult result = await run(progress, cancellationToken).ConfigureAwait(false);
-            selectedFileWarnings = result.IssueSnapshot;
-            return result;
+            CompositionRunOutcome outcome = await run(progress, cancellationToken).ConfigureAwait(false);
+            selectedFileWarnings = (outcome as CompositionRunResult)?.IssueSnapshot;
+            return outcome;
         }, loadErrorReport);
         // A revoked or superseded run never publishes its result, so it must not publish its warnings either.
         if (context.Mode == ExperienceIds.GeneralMerge && context.IsPublicationCurrent &&

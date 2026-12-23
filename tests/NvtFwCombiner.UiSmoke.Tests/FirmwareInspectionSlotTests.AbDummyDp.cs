@@ -81,11 +81,12 @@ public sealed partial class FirmwareInspectionSlotTests
     private sealed class DelayedDummyInspection(IFirmwareInspection inner, Func<Task> beforeInspection) : IFirmwareInspection
     {
         public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
-            string icId, IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
+            string icId,
+            FirmwareInspectionWorkflow workflow, IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
             CancellationToken cancellationToken, IProgress<AuthoringInspectionProgress>? progress = null)
         {
             await beforeInspection();
-            return await inner.InspectFirmwareBatchAsync(icId, inputs, cancellationToken, progress);
+            return await inner.InspectFirmwareBatchAsync(icId, workflow, inputs, cancellationToken, progress);
         }
 
         public CtrlRamInspectionDisplay ProjectCtrlRamInspectionDisplay(
@@ -109,7 +110,7 @@ public sealed partial class FirmwareInspectionSlotTests
         PresentationHostServices services = PresentationTestHost.CreateServices("test");
         var vm = new MainWindowViewModel("test", "test", ShellLanguage.English, services,
             new DelegatingFirmwareInspection(TestHost.FirmwareInspectionExperience,
-                batchReader: (icId, inputs) =>
+                batchReader: (icId, workflow, inputs) =>
                 {
                     if (Volatile.Read(ref pause) != 0)
                     {
@@ -121,7 +122,7 @@ public sealed partial class FirmwareInspectionSlotTests
                         }
                     }
                     return BuiltInFirmwareInspection.InspectFirmwareBatch(
-                        (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience, icId, inputs);
+                        (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience, icId, workflow, inputs);
                 }));
         _ = PresentationTestHost.PublishCanonicalCatalog(services, vm);
         vm.ShowMergeCommand.Execute(null);

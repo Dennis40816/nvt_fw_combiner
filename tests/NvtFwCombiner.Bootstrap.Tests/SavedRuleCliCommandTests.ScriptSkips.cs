@@ -1,0 +1,105 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.UserScripts;
+using NvtFwCombiner.TestSupport;
+
+namespace NvtFwCombiner.Bootstrap.Tests;
+
+public sealed partial class SavedRuleCliCommandTests
+{
+    /// <summary>A rule's skip needs no option: the named script neither runs nor asks for consent.</summary>
+    [Fact]
+    public async Task RunSkipsTheScriptTheRuleNames()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await GeneralMergeCliCommandTests.ConfigureScriptAsync(workspace, resize: false);
+
+        CliRunResult run = await RunScriptRuleAsync(workspace, state, [], WithSkips((script.Name, script.Sha256)));
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        byte[] bytes = await File.ReadAllBytesAsync(workspace.PathFor("out.bin"), TestContext.Current.CancellationToken);
+        Assert.Equal<byte>([2, 3, 0x5A, 0x5A, 4, 5, 0x5A, 1], bytes);
+    }
+
+    /// <summary>A changed script the rule meant to leave out is not run, even with consent.</summary>
+    [Fact]
+    public async Task RunRefusesWhenASkippedScriptHasChanged()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, UserScriptIdentity script) = await GeneralMergeCliCommandTests.ConfigureScriptAsync(workspace, resize: false);
+
+        CliRunResult run = await RunScriptRuleAsync(workspace, state, ["--allow-global-scripts"],
+            WithSkips((script.Name, new string('0', 64))));
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Contains($"'{script.Name}', but its content here has changed", run.Error, StringComparison.Ordinal);
+        Assert.False(File.Exists(workspace.PathFor("ran")));
+        Assert.False(File.Exists(workspace.PathFor("out.bin")));
+    }
+
+    /// <summary>A skip of a script this computer does not have leaves the configured scripts alone.</summary>
+    [Fact]
+    public async Task RunIgnoresASkippedScriptThatIsNotConfigured()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        (string state, _) = await GeneralMergeCliCommandTests.ConfigureScriptAsync(workspace, resize: false);
+
+        CliRunResult run = await RunScriptRuleAsync(workspace, state, ["--allow-global-scripts"],
+            WithSkips(("elsewhere.ps1", new string('0', 64))));
+
+        Assert.True(run.ExitCode == 0, run.Error);
+        Assert.Equal("ran", await File.ReadAllTextAsync(workspace.PathFor("ran"), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Skips survive a rewrite, and an empty list is not written.</summary>
+    [Fact]
+    public async Task RewritingARuleKeepsSkipsAndOmitsAnEmptyList()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        BuiltInSavedRuleAuthoring authoring = new(CompositionHostServices.CreateBuiltInFirmwareSource());
+        string path = await WriteRuleAsync(workspace, WithSkips(("tail.py", new string('a', 64))));
+        SavedRuleV3 rule = Assert.IsType<SavedRuleV3>(authoring.InspectSavedRule(path).V3);
+        Assert.Equal(new UserScriptIdentity("tail.py", new string('a', 64)), Assert.Single(rule.SkippedGlobalScripts));
+        Assert.Null(authoring.WriteSavedRuleV3(rule, out byte[]? bytes));
+        string text = Encoding.UTF8.GetString(bytes!);
+        Assert.True(JsonNode.DeepEquals(WithSkips(("tail.py", new string('a', 64)))["skippedGlobalScripts"],
+            JsonNode.Parse(text)!["skippedGlobalScripts"]));
+        Assert.EndsWith("]\n}\n", text, StringComparison.Ordinal);
+
+        Assert.Null(authoring.WriteSavedRuleV3(rule with { SkippedGlobalScripts = [] }, out byte[]? without));
+        Assert.DoesNotContain("skippedGlobalScripts", Encoding.UTF8.GetString(without!), StringComparison.Ordinal);
+        path = await WriteRuleAsync(workspace, WithSkips());
+        Assert.Empty(Assert.IsType<SavedRuleV3>(authoring.InspectSavedRule(path).V3).SkippedGlobalScripts);
+    }
+
+    /// <summary>A malformed or repeated skip refuses the whole file.</summary>
+    [Theory]
+    [InlineData("{}", "$.skippedGlobalScripts")]
+    [InlineData("""[{"name":"a.py"}]""", "$.skippedGlobalScripts[0].sha256")]
+    [InlineData("""[{"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]""",
+        "$.skippedGlobalScripts[0].name")]
+    [InlineData("""[{"name":"a.py","sha256":"0000000000000000000000000000000000000000000000000000000000000000"},{"name":"a.py","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]""",
+        "$.skippedGlobalScripts")]
+    public async Task InvalidSkipsRefuseTheFile(string skips, string refusedAt)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        JsonObject json = SmallRule();
+        json["skippedGlobalScripts"] = JsonNode.Parse(skips);
+        BuiltInSavedRuleAuthoring authoring = new(CompositionHostServices.CreateBuiltInFirmwareSource());
+
+        SavedRuleInspection inspection = authoring.InspectSavedRule(await WriteRuleAsync(workspace, json));
+
+        Assert.Null(inspection.V3);
+        Assert.Equal(refusedAt, Assert.Single(inspection.Issues).Path);
+    }
+
+    private static JsonObject WithSkips(params (string Name, string Sha256)[] scripts)
+    {
+        JsonObject json = SmallRule();
+        json["skippedGlobalScripts"] = new JsonArray([.. scripts.Select(script =>
+            (JsonNode)new JsonObject { ["name"] = script.Name, ["sha256"] = script.Sha256 })]);
+        return json;
+    }
+}

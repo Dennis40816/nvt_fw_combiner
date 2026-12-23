@@ -117,7 +117,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         CompositionRunRequest request = new("fallback-read", Composition(),
             [new InputArtifactBinding("tp-input", "tp-input", "tp", "tp.bin", CompiledInputArtifactClass.TpFirmware)], "output.bin");
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Equal(image, result.OutputBytes.ToArray());
@@ -194,14 +194,14 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         });
         CompositionRunService control = new(controlReader,
             new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddSeconds(1)]), controlWriter);
-        CompositionRunResult declared = await control.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult declared = Assert.IsType<CompositionRunResult>(await control.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
         Assert.True(declared.Succeeded);
         Assert.True(controlWriter.WasCalled);
         Assert.True(declared.Report.Output.Committed);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, Resolution(), out FirmwareConfigMetadata metadata, out _));
         Assert.True(metadata.UsesNvtEndFlagFallback);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.False(result.Succeeded);
         Assert.False(writer.WasCalled);
@@ -245,7 +245,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
                 return ExternalProcessorResult.Success(output, ByteDiff.FindChangedRanges(input.InputBytes.Span, output), []);
             }));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(OperationRunStatus.Succeeded, Assert.Single(result.Report.Operations).Status);

@@ -26,7 +26,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(started.Succeeded);
         AbMergeInspectionBatch inspected = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync(
             "NT51950", [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single",
+                AddressSpaceId: pair.Key, AbMergeTopologyToken: "single",
                 AuthoringRevision: started.Snapshot!.AuthoringRevision.Value, ExactCapability: accepted.ExactCapability,
                 AbMergeDpMode: AbMergeDpMode.Dummy))],
             static _ => CreateTp(0x97, 1), TestContext.Current.CancellationToken);
@@ -74,7 +74,7 @@ public sealed partial class AbMergeFormatRuntimeTests
 
         InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             authoring.InspectInputSlotsAsync("NT51950",
-                [new("tp-a-input", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single",
+                [new("tp-a-input", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single",
                     AuthoringRevision: accepted.AuthoringRevision.Value, ExactCapability: accepted.ExactCapability,
                     AbMergeDpMode: AbMergeDpMode.Dummy)],
                 static _ => throw new InvalidOperationException("Unexpected file read."),

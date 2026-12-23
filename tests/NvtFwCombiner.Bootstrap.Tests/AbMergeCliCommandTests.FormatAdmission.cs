@@ -65,7 +65,7 @@ public sealed partial class AbMergeCliCommandTests
     {
         internal int Calls { get; private set; }
 
-        public async ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
+        public async ValueTask<CompositionRunOutcome> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {
             Assert.True(request.Build ? request.ActionReadiness!.Build.IsAvailable : request.ActionReadiness!.Preview.IsAvailable);

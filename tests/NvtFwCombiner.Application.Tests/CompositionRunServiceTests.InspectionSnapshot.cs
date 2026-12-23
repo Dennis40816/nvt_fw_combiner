@@ -21,9 +21,9 @@ public sealed partial class CompositionRunServiceTests
             }),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateMultiReferenceReplaceRequest(), build: false,
-            CancellationToken.None);
+            CancellationToken.None));
 
         CompositionRunInspectionSnapshot snapshot = Assert.IsType<CompositionRunInspectionSnapshot>(
             result.InspectionSnapshot);
@@ -50,14 +50,14 @@ public sealed partial class CompositionRunServiceTests
     public async Task InspectionSnapshotIsAbsentWithoutCompletedReplaceExecution()
     {
         CompositionRunService mergeService = CreateService(out _);
-        CompositionRunResult merge = await mergeService.PreviewOrBuildAsync(CreateRequest(), build: false, CancellationToken.None);
+        CompositionRunResult merge = Assert.IsType<CompositionRunResult>(await mergeService.PreviewOrBuildAsync(CreateRequest(), build: false, CancellationToken.None));
 
         var failedReplaceService = new CompositionRunService(
             new FakeArtifactReader([]),
             new FakeClock([FirstTimestamp, SecondTimestamp]));
-        CompositionRunResult failedReplace = await failedReplaceService.PreviewOrBuildAsync(
+        CompositionRunResult failedReplace = Assert.IsType<CompositionRunResult>(await failedReplaceService.PreviewOrBuildAsync(
             CreateDpReplaceRequest("51923"), build: false,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, merge.Status);
         Assert.Null(merge.InspectionSnapshot);
@@ -79,9 +79,9 @@ public sealed partial class CompositionRunServiceTests
             new FakeClock([FirstTimestamp, SecondTimestamp]),
             writer);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(
             CreateMultiReferenceReplaceRequest(), build: true,
-            CancellationToken.None);
+            CancellationToken.None));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.True(writer.WasCalled);

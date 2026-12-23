@@ -16,7 +16,7 @@ public sealed partial class FirmwareInspectionSlotTests
         string dpPath = golden.ManifestPath(fixture.GetProperty("inputs").GetProperty("dp-input"));
         string tpPath = golden.ManifestPath(fixture.GetProperty("inputs").GetProperty("tp-input"));
         var batches = new List<FirmwareInspectionSnapshotInput[]>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             batches.Add([.. inputs]);
             return
@@ -53,7 +53,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Equal(tpPath, pairedBatch.Single(input => input.InspectionId == "merge-dp").TpPath);
         Assert.Equal(IcNumberSelectionTokens.SingleChip, viewModel.WorkflowSession.SelectedNumber);
 
-        MainWindowViewModel incomplete = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel incomplete = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             new FirmwareInspectionSnapshotResult(
                 inputs[0].InspectionId,
@@ -79,7 +79,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.DoesNotContain(incompleteDp.FirmwareFacts, fact => fact.Value == "D02-02");
 
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-failed-paired-inspection");
-        MainWindowViewModel failed = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel failed = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,

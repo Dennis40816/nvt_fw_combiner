@@ -45,9 +45,9 @@ public sealed partial class ShellNavigationSystemTests
         foreach ((bool build, bool succeeded) in new[] { (false, true), (true, true), (false, false), (true, false) })
         {
             CompositionRunContext context = shell.Merge.CaptureRunContext(shell.Merge.SelectedMergeMode, build: build);
-            ValueTask<CompositionRunResult> Run(CompositionRunProgressFeed progress, CancellationToken cancellationToken)
+            ValueTask<CompositionRunOutcome> Run(CompositionRunProgressFeed progress, CancellationToken cancellationToken)
             {
-                return ValueTask.FromResult(BuildOutcomeTests.CreateRunResult(succeeded, outputPath: null));
+                return ValueTask.FromResult<CompositionRunOutcome>(BuildOutcomeTests.CreateRunResult(succeeded, outputPath: null));
             }
             await shell.RunCompositionAsync(context, build, Run, static (_, _) => { });
             // This already passes: changing disclosure must not reclassify the actual operation outcome.

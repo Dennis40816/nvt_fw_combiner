@@ -33,8 +33,7 @@ internal sealed partial class ReplacePresentationViewModel
         ActiveSessionSnapshot session = context.AcceptedSession ?? throw new InvalidOperationException(
             "Build output confirmation requires one accepted Replace session.");
         long preparation = _stateBindings.OutputDelivery.BeginPreparation();
-        CompositionOutputBundleProposal proposal =
-            await _compositionServices.OutputNaming.PrepareBundleProposalAsync(session, CancellationToken.None);
+        CompositionOutputBundleProposal proposal = await PrepareReplaceProposalAsync(session);
         if (!IsAcceptedReplaceSessionCurrent(context) || !_stateBindings.OutputDelivery.IsPreparationCurrent(preparation))
         {
             return false;
@@ -63,6 +62,14 @@ internal sealed partial class ReplacePresentationViewModel
             Cancel: IsCtrlRamReplaceModeSelected ? CloseCtrlRamFirmwareVersionModal : null,
             destination => RunReplaceAsync(destination, edit, preparedSession)),
             preserveDeliveryState: preparedSession is not null, preparedSuccessor: preparedSession is not null);
+    }
+
+    // Only AB naming can refuse, so a Replace preparation always returns its proposal.
+    private async Task<CompositionOutputBundleProposal> PrepareReplaceProposalAsync(ActiveSessionSnapshot session)
+    {
+        (CompositionOutputBundleProposal? proposal, _) =
+            await _compositionServices.OutputNaming.PrepareBundleProposalAsync(session, CancellationToken.None);
+        return proposal!;
     }
 
     internal async Task<bool> RequestCtrlRamBuildSettingsAsync()
@@ -131,8 +138,7 @@ internal sealed partial class ReplacePresentationViewModel
             await RefreshCtrlRamActionReadinessAsync(CancellationToken.None);
             return false;
         }
-        CompositionOutputBundleProposal proposal =
-            await _compositionServices.OutputNaming.PrepareBundleProposalAsync(successor, CancellationToken.None);
+        CompositionOutputBundleProposal proposal = await PrepareReplaceProposalAsync(successor);
         if (WindowPublication is not null &&
             !await WindowPublication.WaitToPublishAsync(static () => true, CancellationToken.None))
         {
@@ -261,7 +267,7 @@ internal sealed partial class ReplacePresentationViewModel
                             issues.Select(static issue => issue.Message)));
                 }
 
-                CompositionRunResult result = await _compositionServices.Execution.ExecuteAsync(
+                CompositionRunOutcome outcome = await _compositionServices.Execution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             compiledSession,
                             destination,
@@ -273,18 +279,18 @@ internal sealed partial class ReplacePresentationViewModel
                         progress,
                         cancellationToken)
                     .ConfigureAwait(false);
-                return result;
+                return outcome;
             },
             (action, errorMessage) => Reports.LoadRunErrorReport(
                 action,
-                $"{icId.ToLowerInvariant()}-{replaceMode.ToLowerInvariant()}-replace",
+                compiledSession?.ExactCapability?.CompiledComposition.V2Details.ProfileId ?? replaceMode,
                 icId,
                 number,
                 errorMessage,
                 slotPaths,
              compositionKind: "Replace",
-             modeId: $"{replaceMode.ToLowerInvariant()}-replace",
-             experienceId: $"{replaceMode.ToLowerInvariant()}-replace"));
+             modeId: replaceMode,
+             experienceId: replaceMode));
     }
 
     private Dictionary<string, string> CreateReplaceSlotPaths()

@@ -14,6 +14,11 @@ internal static partial class BuiltInTpFlashMapCatalog
     internal static IcFileResult<Catalog> Project(IcBuiltInFirmwareSource source)
     {
         ArgumentNullException.ThrowIfNull(source);
+        return IcDocument.Bind(() => ProjectMaps(source), static error => new IcFileResult<Catalog>.Failure(error));
+    }
+
+    private static IcFileResult<Catalog> ProjectMaps(IcBuiltInFirmwareSource source)
+    {
         IcRuleCatalog catalog = source.Catalog.Require();
         IReadOnlyList<LegacyCombinerPostbuildProfile> postbuild = source.Publication.ReadPostbuildProfiles().Require();
         IcFlashMap[] maps = [.. catalog.Ics.Values.SelectMany(static ic => ic.FlashMaps)];
@@ -84,7 +89,7 @@ internal static partial class BuiltInTpFlashMapCatalog
                 "customer-info" => TpFlashMapRegionKind.CustomerInfo,
                 "project-id" => TpFlashMapRegionKind.ProjectId,
                 "other" => TpFlashMapRegionKind.Other,
-                _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
+                _ => IcDocument.Refuse<TpFlashMapRegionKind>(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
             },
             source.Range,
             source.Visibility switch
@@ -94,7 +99,7 @@ internal static partial class BuiltInTpFlashMapCatalog
                 "multi-chip-only" => TpFlashMapRegionVisibility.MultiChipOnly,
                 "two-chip-and-above" => TpFlashMapRegionVisibility.TwoChipAndAbove,
                 "three-chip-and-above" => TpFlashMapRegionVisibility.ThreeChipAndAbove,
-                _ => throw new IcBindingException(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
+                _ => IcDocument.Refuse<TpFlashMapRegionVisibility>(new IcFileError(IcFileErrorCode.InvalidField, source.Mark, source.Id)),
             },
             file,
             source.Tags);
