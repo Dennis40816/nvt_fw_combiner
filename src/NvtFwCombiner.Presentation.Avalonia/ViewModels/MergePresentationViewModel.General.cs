@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -95,6 +96,7 @@ internal sealed partial class MergePresentationViewModel
             mapping.SetFileSelectionAvailability(
                 isAuthorable,
                 Text.FirmwareSlotPendingFactDetail);
+            mapping.Footer = mapping.Footer?.IcId == SelectedIc ? mapping.Footer : null;
         }
 
         IReadOnlyList<AuthoringMappingState> states = CreateGeneralMergeAuthoringStates();
@@ -179,6 +181,9 @@ internal sealed partial class MergePresentationViewModel
                     foreach (GeneralMergeMappingViewModel mapping in GeneralMergeMappings)
                     {
                         mapping.ApplyPreparation(prepared);
+                        mapping.Footer = prepared.InputFooters.TryGetValue(
+                            mapping.MappingId, out (VendorFooterParseResult Fields, string Algorithm) found)
+                            ? (icId, found.Fields, found.Algorithm, Text) : null;
                     }
                 }
                 finally

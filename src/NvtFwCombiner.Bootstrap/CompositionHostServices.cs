@@ -97,7 +97,8 @@ public sealed partial class CompositionHostServices
         FileContentSnapshotInspector contentInspector = new();
         GeneralAuthoring = new GeneralAuthoringExperience(
             new BuiltInGeneralAuthoringPlanner(builtInFirmwareSource, catalog, compiler, projection),
-            contentInspector);
+            contentInspector,
+            compiler);
         var artifactClassification = new FirmwareArtifactClassificationResolver(catalog, compiler);
         var ctrlRamAuthoring = new CtrlRamAuthoringExperience(
             new BuiltInCtrlRamAuthoringAdapter(builtInFirmwareSource, catalog, projection),
