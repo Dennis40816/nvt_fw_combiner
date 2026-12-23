@@ -282,11 +282,7 @@ public sealed partial class FirmwareInspectionSlotTests
 
     private static MainWindowViewModel PrepareAbSameTpViewModel()
     {
-        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
-        viewModel.ShowMergeCommand.Execute(null);
-        viewModel.WorkflowSession.SelectedIc = "NT51929";
-        viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
-        return viewModel;
+        return GeneralWorkflowTests.CreateRulePage("NT51929", ExperienceIds.AbMerge);
     }
 
     private static FirmwareSlotViewModel AbTpSlot(MainWindowViewModel viewModel, string addressSpaceId)
