@@ -139,7 +139,6 @@ internal static class ShellViewModelTestData
             source.OutputNaming,
             source.DeliveryArtifacts,
             source.GeneralAdmission,
-            source.ImageInitialization,
-            source.DiagnosticPreview);
+            source.ImageInitialization);
     }
 }

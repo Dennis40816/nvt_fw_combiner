@@ -115,9 +115,6 @@ internal static class SystemActivityText
             SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => resolved
                 ? text.Get("HistoryExternalProcessorEnvironmentLastKnownGoodResolved")
                 : text.Get("HistoryExternalProcessorEnvironmentLastKnownGoodActive"),
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => resolved
-                ? text.Get("HistoryPrebuiltCatalogUnusedResolved")
-                : text.Get("HistoryPrebuiltCatalogUnusedActive"),
             _ => null,
         };
         return summary is null

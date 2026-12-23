@@ -257,49 +257,6 @@ public sealed class AuthoringCapabilityCatalogSnapshot
     /// <summary>Distinct authoring IC choices in stable order.</summary>
     public IReadOnlyList<string> IcChoices { get; }
 
-    /// <summary>
-    /// Projects one canonical catalog without copying firmware ranges, metadata,
-    /// or compiled operations.
-    /// </summary>
-    public static AuthoringCapabilityCatalogSnapshot FromCanonical(
-        CanonicalCapabilityCatalogSnapshot snapshot,
-        string workflowId)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        ArgumentException.ThrowIfNullOrWhiteSpace(workflowId);
-        AuthoringCapabilityRoute[] routes =
-        [
-            .. snapshot.Capabilities
-                .Where(capability =>
-                    StringComparer.Ordinal.Equals(
-                        capability.Identity.WorkflowId,
-                        workflowId) &&
-                    capability.Authoring.Value ==
-                        CapabilityAuthoringAvailability.Available)
-                .Select(static capability =>
-                {
-                    CompiledInputContract inputContract =
-                        capability.CompiledComposition.V2Details.InputContract;
-                    return new AuthoringCapabilityRoute(
-                        capability.Identity,
-                        capability.CapabilityFingerprint,
-                        capability.ExecutionAdmitted,
-                        inputContract.SpaceBindings
-                            .Select(static binding => new AuthoringSlotDefinitionReference(
-                                binding.InstancePolicy == CompiledInputInstancePolicy.PerBinding
-                                    ? binding.AddressSpaceId
-                                    : binding.SlotId))
-                            .DistinctBy(static definition => definition.DefinitionId),
-                        capability.CompiledComposition.CompilationFingerprint,
-                        exactCapability: capability);
-                }),
-        ];
-        return new AuthoringCapabilityCatalogSnapshot(
-            workflowId,
-            snapshot.ResolutionToken,
-            routes);
-    }
-
     /// <summary>Projects one exact per-authoring compilation into a single-route session catalog.</summary>
     public static AuthoringCapabilityCatalogSnapshot FromResolvedCapability(
         ResolvedCapability capability,

@@ -28,7 +28,6 @@ public sealed class IcBuiltInFirmwareToolsTests(IcBuiltInFirmwareToolsFixture fi
 
         Assert.Equal(new BuiltInProfileAdmission(BuiltInProfileAdmissionSource.EmbeddedIc), admission);
         Assert.Equal("embedded-ic", admission!.SourceToken);
-        Assert.Null(admission.RejectionCode);
     }
 
     /// <summary>A miss in the closed IC declarations cannot select the host catalog's invocation.</summary>
