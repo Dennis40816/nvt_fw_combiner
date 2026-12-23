@@ -110,8 +110,8 @@ public sealed partial class AuthoringInputSlotInspectionTests
             slot.BlockingIssue!.IssueId);
         Assert.Equal(
             CapabilityActionReadinessIssueCodes.InputBlocked,
-            CapabilityActionReadinessResolver.Resolve(
+            CapabilityActionReadinessResolver.ResolveBuildAvailability(
                 completed.Snapshot,
-                ExperienceIds.StandardMerge)!.Code);
+                ExperienceIds.StandardMerge).PrimaryBlocker!.Code);
     }
 }

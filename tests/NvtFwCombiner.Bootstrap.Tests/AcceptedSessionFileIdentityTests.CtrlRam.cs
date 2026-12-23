@@ -1,5 +1,6 @@
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 
@@ -39,7 +40,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal(2, result.Report.Inputs.Count);
         Assert.Equal(2, result.Report.Inputs.Select(static input => input.AddressSpaceId)
             .Distinct(StringComparer.Ordinal).Count());
@@ -99,7 +100,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
                 new PassThroughProcessor(),
                 TestContext.Current.CancellationToken);
         CompositionOutputBundleProposal proposal = _host.Services.CompositionOutputNaming
-            .ResolveAcceptedBundleProposal(accepted);
+            .ResolveAcceptedBundleProposal(accepted).Proposal!;
         Assert.Equal(2, proposal.Sources.Count);
         Assert.Contains(proposal.Sources, static source =>
             source.SlotId == CompositionAddressSpaceIds.ReferenceBase);
@@ -115,18 +116,18 @@ public sealed partial class AcceptedSessionFileIdentityTests
             MutateFirstByte(replacementPath);
         }
 
+        CapabilityActionReadinessSnapshot readiness = await CtrlRamReplaceTestSupport.ResolveReadinessAsync(
+            accepted, CtrlRamReplaceTestSupport.ReadyRuntimeDependencyReadinessProvider.Instance, generation: 1,
+            static generation => generation == 1, TestContext.Current.CancellationToken);
         string bundleName = deleteSource ? "ctrlram_deleted_source" : "ctrlram_changed_source";
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
-                _host.Canonical,
-                accepted,
-                build: true,
-                outputPath: null,
-                new PassThroughProcessor(),
-                TestContext.Current.CancellationToken,
-                proposal.CreateIntent(workspace.Root, bundleName)).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await CompositionExecutionTestSupport.Create(
+            _host.Canonical, static () => new CompositionExternalProcessorLease(1, new PassThroughProcessor()),
+            static generation => generation == 1).ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(accepted,
+                    new RunDestination.Bundle(proposal.CreateIntent(workspace.Root, bundleName)), actionReadiness: readiness),
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
-        Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
+        Assert.True(baseline.Succeeded, CompositionExecutionTestSupport.FormatIssues(baseline.Report.Issues));
         CompositionIssue issue = Assert.Single(refusal.Issues);
         Assert.Equal(deleteSource ? "input.artifact.read-failed" : "input.artifact.content-snapshot-mismatch", issue.Code);
         Assert.Equal("replace-ctrlram-normal", issue.OperationId);

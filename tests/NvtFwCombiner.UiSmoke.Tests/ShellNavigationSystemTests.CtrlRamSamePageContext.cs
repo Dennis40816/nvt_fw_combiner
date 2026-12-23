@@ -115,7 +115,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
         await shell.ConfirmLooseBuildAsync(after);
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
-        Assert.Equal(File.ReadAllBytes(baseline), File.ReadAllBytes(after));
+        GoldenAssert.AssertEqualsGolden(File.ReadAllBytes(baseline), File.ReadAllBytes(after));
     }
 
     /// <summary>Startup refuses an occupied Replace session without revoking its accepted publication.</summary>

@@ -277,7 +277,12 @@ public sealed partial class SettingsModal : UserControl
         e.Handled = true;
     }
 
-    private async void Settings_ToolchainBrowseRequested(object? sender, EventArgs e)
+    private void Settings_ToolchainBrowseRequested(object? sender, EventArgs e)
+    {
+        UiEvents.Run(this, BrowseToolchainAsync);
+    }
+
+    private async Task BrowseToolchainAsync()
     {
         SettingsViewModel? settings = _settings;
         if (!IsOpen || settings is null || !settings.CanEditToolchain || _owningTopLevel is null) { return; }

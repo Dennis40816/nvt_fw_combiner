@@ -72,6 +72,7 @@ internal static class SystemActivityText
             SystemActivityCodes.DiagnosticsRefreshRequested => text.Get("ActivityDiagnosticsRefreshRequested"),
             SystemActivityCodes.DiagnosticsExported => text.Get("ActivityDiagnosticsExported"),
             SystemActivityCodes.DiagnosticsExportFailed => text.DiagnosticsExportFailedLabel,
+            SystemActivityCodes.UiEventFailed => text.Get("UiEventFailedTitle"),
             _ => showDebug ? activity.Code : string.Empty,
         };
     }
@@ -114,9 +115,6 @@ internal static class SystemActivityText
             SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood => resolved
                 ? text.Get("HistoryExternalProcessorEnvironmentLastKnownGoodResolved")
                 : text.Get("HistoryExternalProcessorEnvironmentLastKnownGoodActive"),
-            SystemDiagnosticCodes.PrebuiltCatalogUnused => resolved
-                ? text.Get("HistoryPrebuiltCatalogUnusedResolved")
-                : text.Get("HistoryPrebuiltCatalogUnusedActive"),
             _ => null,
         };
         return summary is null

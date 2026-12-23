@@ -47,15 +47,14 @@ internal static class CtrlRamReplaceTestSupport
             ExternalProcessorEnvironmentTestSupport.IsCurrent,
             cancellationToken);
         ICompositionExecution adapter = CompositionExecutionTestSupport.Create(canonical);
-        return await adapter.ExecuteAsync(
+        return Assert.IsType<CompositionRunResult>(await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
                     actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false));
     }
 
     internal static async ValueTask<CompositionRunResult> RunWithProcessorAsync(
@@ -106,20 +105,18 @@ internal static class CtrlRamReplaceTestSupport
                 1,
                 externalProcessor),
             static generation => generation == 1);
-        return await adapter.ExecuteAsync(
+        return Assert.IsType<CompositionRunResult>(await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
-                    actionReadiness: readiness,
-                    outputBundle: outputBundle)
+                    outputBundle is not null ? new RunDestination.Bundle(outputBundle) : CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
+                    actionReadiness: readiness)
                 {
                     DisableFooter = disableFooter,
                     FooterIntent = footerIntent,
                 },
                 new CompositionRunProgressFeed(),
                 cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false));
     }
 
     internal static async ValueTask<CompositionRunResult> RunWithProcessorAsync(
@@ -151,15 +148,14 @@ internal static class CtrlRamReplaceTestSupport
                 runtimeDependencyGeneration,
                 externalProcessor),
             runtimeGenerationIsCurrent);
-        return await adapter.ExecuteAsync(
+        return Assert.IsType<CompositionRunResult>(await adapter.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted,
-                    build,
-                    outputPath: outputPath,
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted),
                     actionReadiness: readiness),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false));
     }
 
     /// <summary>Ordered processor and tool identities of an accepted CtrlRAM compilation.</summary>
@@ -228,7 +224,7 @@ internal static class CtrlRamReplaceTestSupport
             issues.Select(static issue => $"{issue.Code}: {issue.Message}")));
     }
 
-    private static async ValueTask<CapabilityActionReadinessSnapshot> ResolveReadinessAsync(
+    internal static async ValueTask<CapabilityActionReadinessSnapshot> ResolveReadinessAsync(
         ActiveSessionSnapshot session,
         IRuntimeDependencyReadinessProvider readinessProvider,
         long generation,
@@ -258,7 +254,7 @@ internal static class CtrlRamReplaceTestSupport
             readiness);
     }
 
-    private sealed class ReadyRuntimeDependencyReadinessProvider :
+    internal sealed class ReadyRuntimeDependencyReadinessProvider :
         IRuntimeDependencyReadinessProvider
     {
         internal static ReadyRuntimeDependencyReadinessProvider Instance { get; } = new();

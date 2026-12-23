@@ -159,7 +159,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         byte[] expected = new byte[expectedCapacity];
         Array.Fill(expected, (byte)0xFF);
         tp.AsSpan(0, 0x35000).CopyTo(expected.AsSpan(0, 0x35000));
@@ -169,7 +169,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
             ldc.AsSpan(0x40000, 0x22000).CopyTo(expected.AsSpan(0x40000, 0x22000));
         }
 
-        Assert.Equal(expected, File.ReadAllBytes(outputPath));
+        GoldenAssert.AssertEqualsGolden(expected, File.ReadAllBytes(outputPath));
     }
 
     /// <summary>Verifies the second bundle reaches the shared engine with original input trace names.</summary>
@@ -203,7 +203,7 @@ public sealed class BuiltInV2StandardMergeRoutingTests
             snapshots.Add(snapshot);
         }
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.True(progress.IsAttached);
         Assert.Equal(
             [

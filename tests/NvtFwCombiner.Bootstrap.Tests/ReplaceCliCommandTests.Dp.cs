@@ -29,7 +29,7 @@ public sealed partial class ReplaceCliCommandTests
         Assert.Contains("cli.retired-experience", result.Error, StringComparison.Ordinal);
         Assert.Empty(result.Output);
         Assert.Equal(before, Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));
-        Assert.Equal(outputSentinel, await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken));
-        Assert.Equal(reportSentinel, await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(outputSentinel, await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(reportSentinel, await File.ReadAllBytesAsync(reportPath, TestContext.Current.CancellationToken));
     }
 }

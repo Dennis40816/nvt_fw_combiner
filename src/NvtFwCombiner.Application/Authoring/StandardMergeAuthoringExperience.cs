@@ -86,8 +86,8 @@ internal sealed class StandardMergeAuthoringExperience :
         IReadOnlyCollection<string> selectedSlotIds,
         AuthoringRevision authoringRevision)
     {
-        return CreateAuthoringService().ProjectCapturedSelection(
-            icId, authoringRevision, selectedSlotIds, dpBytes);
+        return CreateAuthoringService().ProjectCapturedSelection(icId, authoringRevision, selectedSlotIds,
+            SplitFooter(icId, new(GetCapturedSelectionSlotId(icId), "captured", dpBytes)).Bytes!.Value);
     }
 
     /// <summary>Gets the input slot whose captured bytes select the exact route: the declared map-selection prerequisite, otherwise DP.</summary>
@@ -103,7 +103,12 @@ internal sealed class StandardMergeAuthoringExperience :
         IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
     {
         return CreateAuthoringService(session.OutputFillByte)
-            .PrepareExactSession(icId, session, inputs);
+            .PrepareExactSession(icId, session, [.. inputs.Select(input => SplitFooter(icId, input))]);
+    }
+
+    private CompiledAuthoringSelectedInput SplitFooter(string icId, CompiledAuthoringSelectedInput input)
+    {
+        return input.SplitVendorFooter(_compiler.DynamicCompiler.Value, icId, ExperienceIds.StandardMerge);
     }
 
     internal static AuthoringInputSlotStatus RetainStandardTpSvn(
@@ -123,7 +128,7 @@ internal sealed class StandardMergeAuthoringExperience :
     {
         FirmwareInspectionSnapshotInput[] selected =
         [
-            .. inputs.Where(static input => input.StandardMergeAddressSpaceId is not null),
+            .. inputs.Where(static input => input.AddressSpaceId is not null),
         ];
         if (selected.Length == 0)
         {
@@ -142,19 +147,19 @@ internal sealed class StandardMergeAuthoringExperience :
             icId,
             authoringRevision,
             [
-                .. selected.Select(input => new CompiledAuthoringSelectedInput(
-                    input.StandardMergeAddressSpaceId!,
+                .. selected.Select(input => SplitFooter(icId, new CompiledAuthoringSelectedInput(
+                    input.AddressSpaceId!,
                     input.Path,
                     readFirmwareImage(input.Path) is { } image
-                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null)),
+                        ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null))),
             ],
             exactCapability);
         return new FirmwareInspectionStatusBatch(
             batch.Catalog,
-            selected.Where(input => batch.Statuses.ContainsKey(input.StandardMergeAddressSpaceId!))
+            selected.Where(input => batch.Statuses.ContainsKey(input.AddressSpaceId!))
                 .ToDictionary(
                 static input => input.InspectionId,
-                input => batch.Statuses[input.StandardMergeAddressSpaceId!],
+                input => batch.Statuses[input.AddressSpaceId!],
                 StringComparer.Ordinal),
             batch.Issues)
         {
@@ -270,48 +275,20 @@ internal sealed class StandardMergeAuthoringExperience :
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
-            bool compiled = owner._compiler.TryCompileStandardMerge(
-                icId,
-                prerequisiteLength,
-                selectedSlotIds,
-                out _,
-                out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
-            return new CompiledAuthoringWorkflowResolution(
-                compiled ? capability : null,
-                issues);
-        }
-
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            ReadOnlyMemory<byte> capturedPrerequisite,
-            IReadOnlyCollection<string> selectedSlotIds)
-        {
-            bool compiled = owner._compiler.TryCompileStandardMerge(
-                icId, capturedPrerequisite, selectedSlotIds,
-                out _, out ResolvedCapability? capability,
-                out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte);
-            return new CompiledAuthoringWorkflowResolution(
-                compiled ? capability : null, issues);
-        }
-
-        public CompiledAuthoringWorkflowResolution ResolveExact(
-            string icId,
-            AuthoringRevision authoringRevision,
-            ReadOnlyMemory<byte> capturedPrerequisite,
-            IReadOnlyCollection<string> selectedSlotIds,
-            IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
-        {
-            ArgumentNullException.ThrowIfNull(inputs);
-            CompiledAuthoringWorkflowResolution selected = ResolveExact(
-                icId, authoringRevision, capturedPrerequisite, selectedSlotIds);
-            if (selected.Capability is not { } capability)
+            ContentPrerequisite? captured = prerequisite as ContentPrerequisite;
+            bool compiled = captured?.Content is { } content
+                ? owner._compiler.TryCompileStandardMerge(
+                    icId, content, selectedSlotIds, out _, out ResolvedCapability? capability,
+                    out IReadOnlyList<CompositionIssue> issues, outputFillByte: outputFillByte)
+                : owner._compiler.TryCompileStandardMerge(
+                    icId, (prerequisite as LengthPrerequisite)?.Length, selectedSlotIds,
+                    out _, out capability, out issues, outputFillByte: outputFillByte);
+            if (!compiled || capability is null || captured?.Inputs is not { } inputs)
             {
-                return selected;
+                return new CompiledAuthoringWorkflowResolution(compiled ? capability : null, issues);
             }
             FirmwareArtifactPayload[] captures = [.. inputs.Where(static input => input.Bytes is not null)
                 .Select(static input => new FirmwareArtifactPayload(input.SlotId, input.Bytes!.Value.Span))];

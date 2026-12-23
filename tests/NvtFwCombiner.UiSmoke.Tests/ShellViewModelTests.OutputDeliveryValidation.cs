@@ -290,7 +290,7 @@ public sealed partial class FirmwareInspectionSlotTests
             () => { pickerCalls++; return Task.FromResult<string?>(destination.PathFor("output.bin")); },
             () => Task.FromResult<string?>(null));
         Assert.Equal(0, pickerCalls);
-        await vm.ConfirmLooseAsync(destination.PathFor("output.bin"), null, false, false);
+        await vm.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(destination.PathFor("output.bin"))));
         Assert.True(vm.IsOpen);
         Assert.Empty(Directory.EnumerateFileSystemEntries(destination.Root));
     }

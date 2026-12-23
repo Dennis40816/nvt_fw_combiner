@@ -54,7 +54,7 @@ internal sealed partial class AbMergeAuthoringExperience
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(readFirmwareImage);
-        FirmwareInspectionSnapshotInput[] selected = [.. inputs.Where(static input => input.AbMergeAddressSpaceId is not null)];
+        FirmwareInspectionSnapshotInput[] selected = [.. inputs.Where(static input => input.AddressSpaceId is not null)];
         if (selected.Length == 0) { return null; }
         var revision = new AuthoringRevision(selected.Select(static input => input.AuthoringRevision).Distinct().Single());
         string? topologyToken = selected.Select(static input => input.AbMergeTopologyToken).Distinct(StringComparer.Ordinal).Single();
@@ -74,8 +74,8 @@ internal sealed partial class AbMergeAuthoringExperience
         {
             images.Add(path, readFirmwareImage(path));
         }
-        return new(selected, CaptureAbInputs([.. selected.Select(input => new CompiledAuthoringSelectedInput(
-            input.AbMergeAddressSpaceId!, input.Path, images[input.Path] is { } image ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null))]), revision, topology, mode);
+        return new(selected, CaptureAbInputs(icId, [.. selected.Select(input => new CompiledAuthoringSelectedInput(
+            input.AddressSpaceId!, input.Path, images[input.Path] is { } image ? new ReadOnlyMemory<byte>(image) : (ReadOnlyMemory<byte>?)null))]), revision, topology, mode);
     }
 
     private CompiledAuthoringInspectionBatch InspectResolvedAbInputs(string icId, AbInspectionContext context,
@@ -103,9 +103,10 @@ internal sealed partial class AbMergeAuthoringExperience
         }
         return new(declaration.Catalog, normalized.ToDictionary(static input => input.SlotId, input =>
         {
-            FileStamp? stamp = input.Bytes is { } bytes ? FileStamp.FromBytes(bytes.Span) : null;
+            ReadOnlyMemory<byte>? source = input.SplitSource?.Source ?? input.Bytes;
+            FileStamp? stamp = source is { } bytes ? FileStamp.FromBytes(bytes.Span) : null;
             SelectedFileContentInspection? capture = stamp is { } identity
-                ? new SelectedFileContentInspection(identity, acceptedBytes: input.Bytes) : null;
+                ? new SelectedFileContentInspection(identity, acceptedBytes: source) : null;
             string space = resolution.Definition.InputBindings.Single(binding => binding.SlotId == input.SlotId).AddressSpaceId;
             CompiledInputArtifactInspectionFinding[] findings = [.. (resolution.Findings ?? [])
                 .Where(finding => finding.Identity.AddressSpaceId == space)
@@ -127,7 +128,7 @@ internal sealed partial class AbMergeAuthoringExperience
         foreach (FirmwareInspectionSnapshotInput input in context.Selected)
         {
             CompiledAuthoringInputBinding binding = resolution.Definition.InputBindings.Single(candidate =>
-                candidate.SlotId == input.AbMergeAddressSpaceId || candidate.AddressSpaceId == input.AbMergeAddressSpaceId);
+                candidate.SlotId == input.AddressSpaceId || candidate.AddressSpaceId == input.AddressSpaceId);
             AuthoringInputSlotStatus status = batch.Statuses[binding.SlotId];
             statuses.Add(input.InspectionId, status);
             facts.Add(input.InspectionId, ProjectAbInputFacts(status, resolution));

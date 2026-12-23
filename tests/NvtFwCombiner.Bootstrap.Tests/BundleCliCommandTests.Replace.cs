@@ -72,8 +72,8 @@ public sealed partial class BundleCliCommandTests
                 Assert.Equal(expected.LongLength, output.GetProperty("Size").GetInt64());
                 Assert.Equal(expectedSha256, output.GetProperty("Sha256").GetString());
             }
-            Assert.Equal(expected, await File.ReadAllBytesAsync(explicitOutputPath, TestContext.Current.CancellationToken));
-            Assert.Equal(expected, await File.ReadAllBytesAsync(automaticOutputPath, TestContext.Current.CancellationToken));
+            GoldenAssert.AssertEqualsGolden(expected, await File.ReadAllBytesAsync(explicitOutputPath, TestContext.Current.CancellationToken));
+            GoldenAssert.AssertEqualsGolden(expected, await File.ReadAllBytesAsync(automaticOutputPath, TestContext.Current.CancellationToken));
         }
         finally
         {

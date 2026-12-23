@@ -87,7 +87,7 @@ public sealed record MetadataPlanSourceIdentity
         };
     }
 
-    /// <summary>Exact IC compilation closure, or null for a family-backed plan.</summary>
+    /// <summary>Exact IC compilation closure, or null for a full-image plan.</summary>
     public IcCompilationIdentity? IcIdentity { get; private init; }
 }
 

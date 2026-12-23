@@ -97,7 +97,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
             Assert.True(config.IsFirmwareVersionBarValid);
             Assert.True(config.ChipNumber > 0);
             Assert.Equal((long)marker + 3 - 0xFFF, config.FirmwareConfigBackupStart);
-            Assert.Equal(bytes[checked((int)config.FirmwareConfigBackupStart)], config.FirmwareVersion);
+            GoldenAssert.AssertValueEqualsGolden(bytes[checked((int)config.FirmwareConfigBackupStart)], config.FirmwareVersion);
             Assert.True(bank.TpVersion!.IsKnown);
         }
     }
@@ -235,7 +235,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 ic, [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new(number, new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => reference);
         return Assert.IsType<CtrlRamBaseInspection>(batch.CtrlRamBaseInspection);
     }

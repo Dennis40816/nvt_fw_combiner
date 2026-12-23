@@ -80,10 +80,8 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(1, authoring.AdoptInspectedBatchCalls);
         (AuthoringInputSlotStatus[] inspected, ActiveSessionSnapshot accepted) =
             authoring.SingleSuccessfulAdoption;
-        Assert.All(inspected, status => Assert.Same(
-            status.AcceptedByteArray,
-            accepted.InputSlotStatuses.Single(adopted =>
-                adopted.SlotId == status.SlotId).AcceptedByteArray));
+        Assert.All(inspected, status => Assert.True(ReferenceEquals(status.AcceptedByteArray, accepted.InputSlotStatuses.Single(adopted =>
+                adopted.SlotId == status.SlotId).AcceptedByteArray)));
         Assert.Equal(WorkflowInspectionAttemptState.Succeeded, viewModel.Replace.Inspection.State);
     }
 
@@ -264,6 +262,7 @@ public sealed partial class CtrlRamWorkflowTests
 
         public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
             string icId,
+            FirmwareInspectionWorkflow workflow,
             IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
             CancellationToken cancellationToken,
             IProgress<AuthoringInspectionProgress>? progress = null)
@@ -278,6 +277,7 @@ public sealed partial class CtrlRamWorkflowTests
 
             FirmwareInspectionBatchResult result = await inner.InspectFirmwareBatchAsync(
                 icId,
+                workflow,
                 inputs,
                 cancellationToken,
                 progress);

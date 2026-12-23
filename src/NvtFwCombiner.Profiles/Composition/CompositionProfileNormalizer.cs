@@ -1,7 +1,4 @@
-using System.Numerics;
-using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Profiles.Normalization;
 
 namespace NvtFwCombiner.Profiles.Composition;
 
@@ -38,43 +35,11 @@ internal static partial class CompositionProfileNormalizer
             : new CompositionProfileNormalizationException(path, message, innerException);
     }
 
-    private static TValue[] NormalizeList<TDocument, TValue>(
-        IReadOnlyList<TDocument> documents,
-        string path,
-        Func<TDocument, string, TValue> normalize)
+    private static long RequireRange(long value, long minimum, long maximum, string path)
     {
-        TValue[] values = new TValue[documents.Count];
-        for (int index = 0; index < documents.Count; index++)
-        {
-            values[index] = normalize(documents[index], $"{path}[{index}]");
-        }
-
-        return values;
-    }
-
-    private static BigInteger ReadInteger(JsonElement value, string path)
-    {
-        try
-        {
-            return ContractJsonValueReader.ReadInteger(value);
-        }
-        catch (ArgumentException exception)
-        {
-            throw Error(path, exception.Message, exception);
-        }
-    }
-
-    private static long ReadInt64(JsonElement value, long minimum, long maximum, string path)
-    {
-        BigInteger integer = ReadInteger(value, path);
-        return integer < minimum || integer > maximum
+        return value < minimum || value > maximum
             ? throw Error(path, $"Integer must be between {minimum} and {maximum}.")
-            : (long)integer;
-    }
-
-    private static byte ReadByte(JsonElement value, string path)
-    {
-        return (byte)ReadInt64(value, byte.MinValue, byte.MaxValue, path);
+            : value;
     }
 
     internal static CompiledInputLengthRequirement ResolveInputLengthRequirement(

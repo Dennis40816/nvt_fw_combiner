@@ -48,7 +48,7 @@ public sealed class StandardMergeCliCommandTests
                 return result;
             }
             capturedCalls++;
-            Assert.Equal(dp, ((ReadOnlyMemory<byte>)args![1]!).ToArray());
+            GoldenAssert.AssertEqualsGolden(dp, ((ReadOnlyMemory<byte>)args![1]!).ToArray());
             Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
                 ((IReadOnlyCollection<string>)args[2]!).Order(StringComparer.Ordinal));
             CompiledAuthoringSelectionSnapshot pending = host.StandardMergeAuthoring
@@ -227,8 +227,8 @@ public sealed class StandardMergeCliCommandTests
         Assert.True(File.Exists(outputPath));
         byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, output.Length);
-        Assert.Equal(0x22, output[0]);
-        Assert.Equal(0x11, output[0x3E000]);
+        GoldenAssert.AssertValueEqualsGolden(0x22, output[0]);
+        GoldenAssert.AssertValueEqualsGolden(0x11, output[0x3E000]);
         using JsonDocument report = JsonDocument.Parse(
             await File.ReadAllTextAsync(
                 reportPath,
@@ -338,8 +338,8 @@ public sealed class StandardMergeCliCommandTests
         Assert.True(File.Exists(outputPath));
         byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, output.Length);
-        Assert.Equal(0x11, output[0]);
-        Assert.Equal(0x22, output[0x7000]);
+        GoldenAssert.AssertValueEqualsGolden(0x11, output[0]);
+        GoldenAssert.AssertValueEqualsGolden(0x22, output[0x7000]);
     }
 
     /// <summary>Verifies the NT51917 alias and NT51927 direct V2 routes accept their approved two-mebibyte DP container without an extraction warning.</summary>
@@ -377,8 +377,8 @@ public sealed class StandardMergeCliCommandTests
         Assert.True(File.Exists(outputPath));
         byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, output.Length);
-        Assert.Equal(0x22, output[0]);
-        Assert.Equal(0x11, output[0x3C000]);
+        GoldenAssert.AssertValueEqualsGolden(0x22, output[0]);
+        GoldenAssert.AssertValueEqualsGolden(0x11, output[0x3C000]);
     }
 
     /// <summary>Verifies the NT51928 V2 profile binds the required LDC BIN through the generic Standard Merge CLI.</summary>
@@ -418,9 +418,9 @@ public sealed class StandardMergeCliCommandTests
         Assert.True(File.Exists(outputPath));
         byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x80000, output.Length);
-        Assert.Equal(0x22, output[0]);
-        Assert.Equal(0x11, output[0x3C000]);
-        Assert.Equal(0x33, output[0x40000]);
+        GoldenAssert.AssertValueEqualsGolden(0x22, output[0]);
+        GoldenAssert.AssertValueEqualsGolden(0x11, output[0x3C000]);
+        GoldenAssert.AssertValueEqualsGolden(0x33, output[0x40000]);
     }
 
     /// <summary>Verifies omitted NT51928 LDC selects the 256-KiB Initial-Code/TP variant.</summary>
@@ -604,7 +604,7 @@ public sealed class StandardMergeCliCommandTests
 
         Assert.Equal(70, result.ExitCode);
         Assert.Contains("Report path must not overwrite input artifact", result.Error, StringComparison.Ordinal);
-        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects Standard Merge build outputs that would overwrite an input BIN.</summary>
@@ -633,7 +633,7 @@ public sealed class StandardMergeCliCommandTests
 
         Assert.Equal(70, result.ExitCode);
         Assert.Contains("Output path must not overwrite input artifact", result.Error, StringComparison.Ordinal);
-        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects report paths that would overwrite a successfully built firmware image.</summary>
@@ -693,7 +693,7 @@ public sealed class StandardMergeCliCommandTests
                 .AsTask());
 
         Assert.Contains("Output path must not overwrite input artifact", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(dp, await File.ReadAllBytesAsync(dpPath, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Verifies DP Perspective Standard Merge build uses the selected DP BIN length.</summary>
@@ -725,7 +725,7 @@ public sealed class StandardMergeCliCommandTests
         byte[] actual = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         byte[] expected = await File.ReadAllBytesAsync(golden.ExpectedPath, TestContext.Current.CancellationToken);
         Assert.Equal(0x40000, actual.Length);
-        Assert.Equal(expected, actual);
+        GoldenAssert.AssertEqualsGolden(expected, actual);
     }
 
     /// <summary>Nonstandard DP containers retain every byte outside the declared TP overlay.</summary>
@@ -759,7 +759,7 @@ public sealed class StandardMergeCliCommandTests
         byte[] actual = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         byte[] expected = (byte[])dp.Clone();
         tp.AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
-        Assert.Equal(expected, actual);
+        GoldenAssert.AssertEqualsGolden(expected, actual);
         using JsonDocument report = JsonDocument.Parse(await File.ReadAllTextAsync(
             reportPath, TestContext.Current.CancellationToken));
         JsonElement envelope = report.RootElement.GetProperty("SourceEnvelope");
@@ -893,14 +893,14 @@ public sealed class StandardMergeCliCommandTests
         IReadOnlyList<CompiledAuthoringSelectedInput> inputs = await CliFixedWorkflowInputReader.ReadAsync(
             files, selection, paths, null, token);
         Assert.Equal([path, alias], inputs.Select(static input => input.SelectedPathHint));
-        Assert.Equal(0x40000L, Assert.Single(limits));
+        Assert.Equal(0x40000L + 16, Assert.Single(limits));
 
-        _ = workspace.Write("shared.bin", new byte[dp.Length + 1]);
+        _ = workspace.Write("shared.bin", new byte[dp.Length + 17]);
         inputs = await CliFixedWorkflowInputReader.ReadAsync(
             files, selection, paths, (CompositionAddressSpaceIds.DpInput, dp), token);
         Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
             inputs.Select(static input => input.SlotId));
-        Assert.All(inputs, input => Assert.Equal(dp, input.Bytes!.Value.ToArray()));
+        Assert.All(inputs, input => GoldenAssert.AssertEqualsGolden(dp, input.Bytes!.Value.ToArray()));
         _ = Assert.Single(limits);
 
         try
@@ -913,7 +913,7 @@ public sealed class StandardMergeCliCommandTests
             CompositionIssue issue = failure.ToIssue();
             Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed, issue.Code);
             Assert.Equal(CompositionAddressSpaceIds.DpInput, issue.OperationId);
-            Assert.Equal("File length 262145 exceeds the 262144-byte limit.", issue.Message);
+            Assert.Equal("File length 262161 exceeds the 262160-byte limit.", issue.Message);
         }
     }
 
@@ -932,8 +932,8 @@ public sealed class StandardMergeCliCommandTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(100_000_000, bytes.LongLength);
-        Assert.Equal(0, bytes[0]);
-        Assert.Equal(0, bytes[^1]);
+        GoldenAssert.AssertValueEqualsGolden(0, bytes[0]);
+        GoldenAssert.AssertValueEqualsGolden(0, bytes[^1]);
     }
 
     private static void StampValidDpPerspectiveTp(byte[] tp)

@@ -41,7 +41,7 @@ public sealed partial class IcRuleRouteComparisonTests
         [Fact]
         public void BankRuntimeAuthorityComesFromItsPinnedDefinition()
         {
-            IcPublishedRoute row = Comparison.Products.Catalog.PublishedRoutes.First(static route => route.DynamicPublication?.CompositeProfileId is not null);
+            IcPublishedRoute row = Comparison.Products.Catalog.PublishedRoutes.First(static route => route.DynamicPublication is IcReferencePublication { Composite: not null });
             CapabilityRouteIdentity identity = Comparison.Products.Policy.Routes.First(route => route.Identity.RouteId == row.RouteId).Identity;
             IcBuiltInFirmwareSource source = Comparison.RuntimePinnedSource(identity, Comparison.Products.DynamicSource.ReadDynamicRoute(identity).Require().CapabilityFingerprint);
             Assert.Equal(IcRuntimePlanKind.Bank, source.ReadRuntimeAuthority(identity).Require().Kind);

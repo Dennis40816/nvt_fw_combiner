@@ -35,15 +35,17 @@ internal static class GoldenTestHost
         Assert.True(
             prepared.Succeeded,
             string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
-        return await Services.CompositionExecution
+        return Assert.IsType<CompositionRunResult>(await Services.CompositionExecution
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
-                    build,
-                    outputPath: outputPath),
+                    !build ? new RunDestination.Preview()
+                        : new RunDestination.Loose(outputPath is null
+                            ? new OutputTarget.Automatic(Path.GetDirectoryName(slotPaths.Values.First())!)
+                            : OutputTarget.FromPath(outputPath))),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false));
     }
 
 }

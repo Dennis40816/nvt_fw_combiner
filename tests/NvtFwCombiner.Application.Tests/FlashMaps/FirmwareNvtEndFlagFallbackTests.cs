@@ -6,6 +6,7 @@ using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
+using NvtFwCombiner.Application.Tests.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
@@ -116,7 +117,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         CompositionRunRequest request = new("fallback-read", Composition(),
             [new InputArtifactBinding("tp-input", "tp-input", "tp", "tp.bin", CompiledInputArtifactClass.TpFirmware)], "output.bin");
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Equal(image, result.OutputBytes.ToArray());
@@ -130,11 +131,15 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         FirmwareFamilyResolutionDefinition family = NvtEndFlagTestData.Family();
         FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap map = DeclaredMap(family);
         FirmwareMetadataStructure structure = family.GetStructuresForMap("map")[0];
-        ResolvedMetadataPlan plan = new MetadataPlanDefinition(
-            [new MetadataPlanEntry("first", "reference-base", "reference-base", family, map, map.ImageMap.MetadataSetBindings[0],
-                structure, ["chip-count"], [MetadataReferencePurpose.Inspection, MetadataReferencePurpose.Formatting]),
-                new MetadataPlanEntry("second", "reference-base", "reference-base", family, map, map.ImageMap.MetadataSetBindings[0],
-                    structure, ["chip-count"], [MetadataReferencePurpose.Inspection, MetadataReferencePurpose.Formatting])])
+        IcPhysicalMapCompilationContext context = IcMetadataTestEntries.Context(map.ImageMap, map.MemberId);
+        MetadataPlanEntry Entry(string bindingId)
+        {
+            return IcMetadataTestEntries.Entry(bindingId, "reference-base", "reference-base", context, structure,
+                IcMetadataTestEntries.Fields(["chip-count"]),
+                [MetadataReferencePurpose.Inspection, MetadataReferencePurpose.Formatting]);
+        }
+        ResolvedMetadataPlan plan = new MetadataPlanDefinition([Entry("first"), Entry("second")],
+                IcMetadataTestEntries.Source(context))
             .Resolve(new ResolutionToken("synthetic-fallback"));
 
         MetadataInspectionSnapshot result = FirmwareMetadataInspector.Inspect(plan,
@@ -189,14 +194,14 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
         });
         CompositionRunService control = new(controlReader,
             new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddSeconds(1)]), controlWriter);
-        CompositionRunResult declared = await control.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult declared = Assert.IsType<CompositionRunResult>(await control.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
         Assert.True(declared.Succeeded);
         Assert.True(controlWriter.WasCalled);
         Assert.True(declared.Report.Output.Committed);
         Assert.True(FirmwareConfigMetadataReader.TryReadBackup(image, Resolution(), out FirmwareConfigMetadata metadata, out _));
         Assert.True(metadata.UsesNvtEndFlagFallback);
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.False(result.Succeeded);
         Assert.False(writer.WasCalled);
@@ -240,7 +245,7 @@ public sealed partial class FirmwareNvtEndFlagFallbackTests
                 return ExternalProcessorResult.Success(output, ByteDiff.FindChangedRanges(input.InputBytes.Span, output), []);
             }));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Failed, result.Status);
         Assert.Equal(OperationRunStatus.Succeeded, Assert.Single(result.Report.Operations).Status);

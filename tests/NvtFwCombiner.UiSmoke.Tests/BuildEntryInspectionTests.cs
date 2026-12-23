@@ -217,8 +217,8 @@ public sealed class BuildEntryInspectionTests(ShellViewModelTestHostFixture fixt
             byte[] persistedBytes = await File.ReadAllBytesAsync(
                 acceptedReplacementPath,
                 cancellationToken);
-            Assert.Equal(changedBytes, persistedBytes);
-            Assert.NotEqual(acceptedFirstByte, persistedBytes[0]);
+            GoldenAssert.AssertEqualsGolden(changedBytes, persistedBytes);
+            Assert.True(acceptedFirstByte != persistedBytes[0]);
         }
         else
         {

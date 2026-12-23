@@ -211,16 +211,16 @@ internal sealed partial class AbMergeAuthoringExperience
             [new CompositionIssue("AB_FORMAT_PUBLICATION_STALE", "The AB profile publication changed during format capture. Inspect the inputs again.")]);
     }
 
-    private static CompiledAuthoringSelectedInput[] CaptureAbInputs(IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
+    private CompiledAuthoringSelectedInput[] CaptureAbInputs(string icId, IReadOnlyCollection<CompiledAuthoringSelectedInput> inputs)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         bool invalid = inputs.Any(static input => input is null || string.IsNullOrWhiteSpace(input.SlotId) ||
                 string.IsNullOrWhiteSpace(input.SelectedPathHint));
         return invalid ? throw new ArgumentException("AB inputs require slot identifiers and explicit paths.", nameof(inputs))
-            : [.. inputs.Select(static input => input with
+            : [.. inputs.Select(input => (input with
         {
             Bytes = input.Bytes is { } bytes ? new ReadOnlyMemory<byte>(bytes.ToArray()) : (ReadOnlyMemory<byte>?)null,
-        })];
+        }).SplitVendorFooter(_compiler.DynamicCompiler.Value, icId, ExperienceIds.AbMerge))];
     }
 
     private static CompiledAuthoringSelectionSnapshot DeclarationSelection(ResolvedCapabilityRoute route,
@@ -244,7 +244,7 @@ internal sealed partial class AbMergeAuthoringExperience
     {
         ArgumentNullException.ThrowIfNull(session);
         cancellationToken.ThrowIfCancellationRequested();
-        CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(inputs);
+        CompiledAuthoringSelectedInput[] captured = CaptureAbInputs(icId, inputs);
         TopologySelection? topology = _compiler.ResolveAbMergeTopologySelection(icId, topologyToken);
         FormatResolution resolved = await ResolveAbFormatAsync(icId, topology, captured, dpMode, cancellationToken, session.OutputFillByte).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
@@ -301,7 +301,7 @@ internal sealed partial class AbMergeAuthoringExperience
         AbMergeDpMode mode = GetDeclaredAbDpMode(original.Slots.Select(static slot => slot.DefinitionId), definition);
         CompiledAuthoringSelectedInput[] inputs = accepted is not null
             ? CaptureAcceptedAbInputs(original)
-            : CaptureAbInputs([.. original.InputSlotStatuses.Select(static status =>
+            : CaptureAbInputs(original.SelectedIc, [.. original.InputSlotStatuses.Select(static status =>
                 new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.CapturedSource?.AcceptedBytes))]);
         CompiledAuthoringSelectionSnapshot declaration = DeclarationSelection(route, definition,
             [.. inputs.Select(static input => input.SlotId)], mode);

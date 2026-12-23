@@ -288,11 +288,13 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         byte[] output = await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken);
         Assert.Equal(result.OutputSha256, Sha256(output));
 
-        CompositionDeliveryArtifact aFlashCodeDelivery = Assert.Single(result.DeliveryArtifacts);
-        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, aFlashCodeDelivery.DeliveryKind);
+        Assert.Equal(["intermediate", "additional-delivery"], result.DeliveryArtifacts.Select(static file => file.Role));
+        CompositionDeliveryArtifact aFlashCodeDelivery = result.DeliveryArtifacts[1];
+        Assert.Equal(CompiledAdditionalDelivery.AbAFlashCodeKind, aFlashCodeDelivery.BindingId);
         Assert.Equal(aFlashCodePath, aFlashCodeDelivery.OutputPath);
-        Assert.Equal(0, aFlashCodeDelivery.SourceRange.Start);
-        Assert.Equal(DpLength / 2, aFlashCodeDelivery.SourceRange.EndExclusive);
+        DeliveryArtifactSummary reported = Assert.Single(result.Report.DeliveryArtifacts!);
+        Assert.Equal(0, reported.SourceRange.Start);
+        Assert.Equal(DpLength / 2, reported.SourceRange.EndExclusive);
         OutputNamingSummary outputNaming = Assert.IsType<OutputNamingSummary>(result.OutputNaming);
         Assert.True(outputNaming.IsExplicitOverride);
         var namingTokens = outputNaming.Tokens.ToDictionary(
@@ -307,8 +309,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             outputNaming.AutomaticFileName);
 
         byte[] aFlashCode = await File.ReadAllBytesAsync(aFlashCodePath, TestContext.Current.CancellationToken);
-        Assert.Equal(DpLength / 2, aFlashCodeDelivery.OutputSize);
-        Assert.Equal(output[..(DpLength / 2)], aFlashCode);
+        Assert.Equal(DpLength / 2, reported.Size);
+        Assert.Equal(AFlashCodeByteOracle.Create(output), aFlashCode);
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal(Path.GetFileName(outputPath), report.RootElement.GetProperty("Output").GetProperty("FileName").GetString());
         JsonElement reportDelivery = Assert.Single(report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
@@ -440,6 +442,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompositionAdditionalDeliveryPlan plan = Assert.IsType<CompositionAdditionalDeliveryPlan>(export);
         Assert.Equal(0, plan.SourceRange.Start);
         Assert.Equal(DpLength / 2, plan.SourceRange.EndExclusive);
+        Assert.Equal(new ByteRange(0x6000, 0x1000), plan.FillRange);
         Assert.Equal($"NT{icId[2..]}_FlashCode_D0605T8100_20260724.bin", plan.SuggestedFileName);
     }
 
@@ -553,11 +556,11 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         string? topologyToken = null)
     {
         FirmwareInspectionBatchResult result = await BootstrapTestHost.Services.FirmwareInspectionExperience.InspectFirmwareBatchAsync(
-                icId,
+                icId, FirmwareInspectionWorkflow.AbMerge,
                 [new FirmwareInspectionSnapshotInput(
                     addressSpaceId,
                     path,
-                    AbMergeAddressSpaceId: addressSpaceId,
+                    AddressSpaceId: addressSpaceId,
                     AbMergeTopologyToken: topologyToken)], TestContext.Current.CancellationToken);
         return Assert.Single(result.InspectionsById).Value;
     }

@@ -86,7 +86,7 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.Empty(result.Error);
-        Assert.Equal([0x10, 0x11], await File.ReadAllBytesAsync(
+        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11], await File.ReadAllBytesAsync(
             workspace.PathFor("--release/nt51926-customized-merge.bin"), TestContext.Current.CancellationToken));
     }
 }

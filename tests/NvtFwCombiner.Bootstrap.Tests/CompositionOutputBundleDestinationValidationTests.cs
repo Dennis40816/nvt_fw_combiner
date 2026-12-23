@@ -113,7 +113,7 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         Assert.Equal(valid, result.IsValid);
         if (valid)
         {
-            CreateWriter(intent).EnsureCanCommit(name, null);
+            Assert.Null(CreateWriter(intent).EnsureCanCommit(name, null));
         }
         else
         {
@@ -136,7 +136,7 @@ public sealed class CompositionOutputBundleDestinationValidationTests
             .Validate(intent);
 
         Assert.True(result.IsValid);
-        CreateWriter(intent).EnsureCanCommit(name, null);
+        Assert.Null(CreateWriter(intent).EnsureCanCommit(name, null));
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
     }
 
@@ -170,11 +170,11 @@ public sealed class CompositionOutputBundleDestinationValidationTests
             .Validate(intent);
         Assert.True(result.IsValid);
         AtomicBundleCompositionOutputWriter writer = CreateWriter(intent);
-        writer.EnsureCanCommit(intent.OutputFileName, null);
+        Assert.Null(writer.EnsureCanCommit(intent.OutputFileName, null));
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitBundleAsync(intent.OutputFileName,
+        CompositionOutputCommitReceipt receipt = (await writer.CommitBundleAsync(intent.OutputFileName,
             new byte[] { 0xA9 }, [new CompositionOutputBundleCommitArtifact("additional-delivery", "test-delivery",
-                "output.bin", new byte[] { 0xA8 })], TestContext.Current.CancellationToken);
+                "output.bin", new byte[] { 0xA8 })], TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.Equal(result.ResolvedDirectoryPreview, receipt.Bundle!.ResolvedDirectory);
         Assert.Equal(["output.bin", "output (2).bin", "OUTPUT (3).bin", "output (2) (2).bin"],
@@ -203,9 +203,9 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         Assert.Equal(CompositionOutputBundleValidationIssueCodes.ProtectedAlias, Assert.Single(validator.Validate(alias).Issues).Code);
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
 
-        CompositionOutputCommitReceipt receipt = await CreateWriter(intent).CommitBundleAsync("output.bin",
+        CompositionOutputCommitReceipt receipt = (await CreateWriter(intent).CommitBundleAsync("output.bin",
             new byte[] { 3 }, [new("additional-delivery", "test-delivery", "output.bin", new byte[] { 2 }),
-                new("intermediate", "ab-dummy-dp", "tpfw.bin", new byte[] { 4 })], TestContext.Current.CancellationToken);
+                new("intermediate", "ab-dummy-dp", "tpfw.bin", new byte[] { 4 })], TestContext.Current.CancellationToken)).Receipt!;
         CompositionOutputBundleCommitReceipt bundle = Assert.IsType<CompositionOutputBundleCommitReceipt>(receipt.Bundle);
         Assert.Equal(preview.ResolvedDirectoryPreview, bundle.ResolvedDirectory);
         Assert.Equal(["output.bin", "output (2).bin", "tpfw.bin", "TPFW (2).bin"],
@@ -224,7 +224,7 @@ public sealed class CompositionOutputBundleDestinationValidationTests
         CompositionOutputBundleIntent intent = CreateIntent(workspace.Root, "bundle", output, [], additional, intermediate: "tpfw.bin");
         CompositionOutputBundleDestinationValidation preview = new FileSystemCompositionOutputBundleDestinationValidator().Validate(intent);
         Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(preview.Issues).Code);
-        CompositionPreRunRefusalException refusal = Assert.Throws<CompositionPreRunRefusalException>(() => CreateWriter(intent));
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(Prepare(intent).Refusal);
         CompositionIssue issue = Assert.Single(refusal.Issues);
         Assert.Equal("ab-merge.intermediate.destination-refused", issue.Code);
         Assert.Equal(CompositionIssueSeverity.Error, issue.Severity);
@@ -233,11 +233,14 @@ public sealed class CompositionOutputBundleDestinationValidationTests
 
     private static AtomicBundleCompositionOutputWriter CreateWriter(CompositionOutputBundleIntent intent)
     {
-        CompositionOutputBundleCommitArtifact? intermediate = intent.TpFirmwareFileName is { } name
-            ? new("intermediate", "ab-dummy-dp", name, new byte[] { 4 }) : null;
-        return Assert.IsType<AtomicBundleCompositionOutputWriter>(new ProtectedCompositionDestinationProvider().Prepare(
+        return Assert.IsType<AtomicBundleCompositionOutputWriter>(Prepare(intent).OutputWriter);
+    }
+
+    private static CompositionExecutionDestination Prepare(CompositionOutputBundleIntent intent)
+    {
+        return new ProtectedCompositionDestinationProvider().Prepare(
             new CompositionExecutionDestinationRequest(true, intent.ParentDirectory, intent.OutputFileName, false,
-                [], [], null, intent, intermediate)).OutputWriter);
+                [], [], null, intent, intent.RequiredOutputs));
     }
 
     private static CompositionOutputBundleIntent CreateIntent(string parent, string folder, string output,
@@ -255,7 +258,7 @@ public sealed class CompositionOutputBundleDestinationValidationTests
             [new CompositionAdditionalDeliveryPlan("test-profile", "test-delivery", new ByteRange(0, 1), additional)];
         var preparation = new CompositionOutputPreparation(new CompositionOutputNamePreview(output, null, []),
             additionalPlans)
-        { TpFirmwareFileName = intermediate };
+        { RequiredOutputs = intermediate is null ? [] : [PreparedOutput.TpFirmware(intermediate)] };
         var admission = new CompositionOutputBundleAdmission(session, preparation,
             [.. sources.Select((name, index) => new CompositionExecutionBundleSource($"source-{index}", $"slot-{index}",
                 acceptedIdentity ?? Path.Combine(parent, $"accepted-{index}.bin"), FileStamp.FromBytes([(byte)(index + 1)]), name,

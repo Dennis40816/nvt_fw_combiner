@@ -25,8 +25,8 @@ public sealed partial class IcRuleRouteComparisonTests
             ab.ResolveTpFirmwareFileName,
             ab.AssessAcceptedFormatAsync);
         CompositionOutputPreparation resolved = naming.ResolveAcceptedOutput(session);
-        CompositionOutputBundleProposal synchronous = naming.ResolveAcceptedBundleProposal(session);
-        CompositionOutputBundleProposal prepared = await naming.PrepareBundleProposalAsync(session, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal synchronous = naming.ResolveAcceptedBundleProposal(session).Proposal!;
+        CompositionOutputBundleProposal prepared = (await naming.PrepareBundleProposalAsync(session, TestContext.Current.CancellationToken)).Proposal!;
         DeliveredReportComparison.AssertEqual(JsonSerializer.SerializeToNode(resolved),
             JsonSerializer.SerializeToNode(synchronous.OutputPreparation), "ResolveAcceptedOutput");
         DeliveredReportComparison.AssertEqual(JsonSerializer.SerializeToNode(resolved),
@@ -54,8 +54,8 @@ public sealed partial class IcRuleRouteComparisonTests
         string directory = workspace.PathFor(side);
         _ = Directory.CreateDirectory(directory);
 
-        CompositionRunResult build = await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, build: true, actionReadiness: readiness, outputBundle: prepared.CreateIntent(directory, prepared.FolderName, additional)),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult build = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(session, new RunDestination.Bundle(prepared.CreateIntent(directory, prepared.FolderName, additional)), actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         return (prepared, build, [validation, invalid]);
     }

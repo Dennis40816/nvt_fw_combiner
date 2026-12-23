@@ -175,10 +175,10 @@ public sealed class Nt51925MapClassificationTests
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(prepared.Snapshot);
         Assert.Same(accepted, session.CurrentSnapshot);
         Assert.Equal(expectedMap, accepted.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
-        CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                build: false),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new RunDestination.Preview()),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.StartsWith("NT51925_FlashCode_", result.OutputFileName, StringComparison.Ordinal);

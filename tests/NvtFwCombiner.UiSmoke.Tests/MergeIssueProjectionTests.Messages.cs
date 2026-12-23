@@ -228,11 +228,10 @@ public sealed partial class MergeIssueProjectionTests
         Assert.Equal(issue.Code, message.Code);
     }
 
-    /// <summary>System rows reuse the five existing localized diagnostics and keep codes outside their sentences.</summary>
+    /// <summary>System rows reuse the four existing localized diagnostics and keep codes outside their sentences.</summary>
     [Theory]
     [InlineData(SystemDiagnosticCodes.CapabilityCatalogUnavailable)]
     [InlineData(SystemDiagnosticCodes.CapabilityCatalogLastKnownGood)]
-    [InlineData(SystemDiagnosticCodes.PrebuiltCatalogUnused)]
     [InlineData(SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable)]
     [InlineData(SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood)]
     public void SystemMessagesReuseLocalizedDiagnosticAndRemedy(string code)
@@ -272,10 +271,9 @@ public sealed partial class MergeIssueProjectionTests
             ? CompiledInputArtifactInspectionNextAction.SelectCompatibleInput
             : CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes;
         string hash = new('a', 64);
-        CompiledInputArtifactInspectionResult inspection = new("input-space", "input", error ? 2 : 6, hash,
-            4, MessageExpectedLengths, new ByteRange(0, error ? 2 : 4), hash, error ? null : new ByteRange(4, 2),
-            error ? CompiledInputArtifactInspectionSeverity.Blocking : CompiledInputArtifactInspectionSeverity.Warning,
-            "future.input-finding", error, action);
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new("input-space", "input", error ? 2 : 6, hash, 4, MessageExpectedLengths, new ByteRange(0, error ? 2 : 4), hash,
+                error ? null : new ByteRange(4, 2)), "future.input-finding", severity, action);
         CompositionIssueCauseRef cause = new(CompositionIssueSource.Input, inspection.IssueCode, "input");
         CompositionIssueOccurrence occurrence = new(new(Identity, cause), severity,
             [new(cause, severity, new CompositionIssueInputDetail(inspection, action),

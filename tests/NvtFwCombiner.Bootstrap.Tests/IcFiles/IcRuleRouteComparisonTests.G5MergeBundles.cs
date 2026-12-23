@@ -56,7 +56,7 @@ public sealed partial class IcRuleRouteComparisonTests
             IcStoredGeneralMergeDeliveryExpectations.AssertReport(expected, report, publication);
             IcStoredGeneralMergeDeliveryExpectations.AssertBundle(expected, report);
 
-            Assert.All(inputs, pair => Assert.Equal(pair.Value, IcRuleGoldenExecutionTests.ReadPath(pair.Key)));
+            Assert.All(inputs, pair => GoldenAssert.AssertEqualsGolden(pair.Value, IcRuleGoldenExecutionTests.ReadPath(pair.Key)));
         }
     }
 }

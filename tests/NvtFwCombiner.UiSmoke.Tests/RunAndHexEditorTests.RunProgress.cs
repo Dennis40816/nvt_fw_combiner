@@ -136,7 +136,7 @@ public sealed partial class RunAndHexEditorTests
                 ? viewModel.Replace.PreviewReplaceCommand.ExecuteAsync(null)
                 : viewModel.Merge.PreviewMergeCommand.ExecuteAsync(null));
 
-            Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.Reports.LoadedReportJson);
+            Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
             Assert.False(viewModel.RunSession.IsRunInProgress);
             Assert.All(snapshots, snapshot => Assert.Equal(uiThread.ThreadId, snapshot.Thread));
             if (run == 1)
@@ -827,7 +827,7 @@ public sealed partial class RunAndHexEditorTests
                         PublishCommittedProgress(progress, result.Report.RunId, committedOutputId);
                     }
 
-                    return ValueTask.FromResult(result);
+                    return ValueTask.FromResult<CompositionRunOutcome>(result);
                 },
                 (_, _) => ErrorReportLoads++);
         }
@@ -1144,7 +1144,7 @@ public sealed partial class RunAndHexEditorTests
                     (progress, cancellationToken) => TestHost.CompositionExecution.ExecuteAsync(
                         new AcceptedCompositionExecutionRequest(
                             acceptedSession,
-                            build: false),
+                            new RunDestination.Preview()),
                         progress,
                         cancellationToken),
                     (_, _) => { }));

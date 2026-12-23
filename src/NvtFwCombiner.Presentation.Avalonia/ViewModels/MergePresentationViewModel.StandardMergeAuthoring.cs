@@ -154,7 +154,7 @@ internal sealed partial class MergePresentationViewModel
     {
         bool ab = session.WorkflowId == AbCodeMergeMode;
         FirmwareInspectionItemRequest[] selected = [.. items.Where(item =>
-            (ab ? item.AbMergeAddressSpaceId : item.StandardMergeAddressSpaceId) is not null)];
+            item.AddressSpaceId is not null)];
         if (selected.Length == 0) { return true; }
 
         FirmwareInspectionSnapshot[] results = [.. selected.Select(item => inspections[item.SlotId])];

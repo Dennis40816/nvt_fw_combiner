@@ -16,7 +16,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Fact]
     public void MergeDeviceContextChangeCannotMutateHiddenReplaceState()
     {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         OpenReplace(viewModel, ExperienceIds.CtrlRamReplace);
         viewModel.WorkflowSession.SelectedIc = "NT51927";
         viewModel.WorkflowSession.SelectedNumber = "2";
@@ -46,7 +46,7 @@ public sealed partial class FirmwareInspectionSlotTests
     [Fact]
     public void ReplaceDeviceContextChangeCannotMutateHiddenMergeState()
     {
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _) => []);
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, _) => []);
         viewModel.ShowMergeCommand.Execute(null);
         viewModel.Merge.SelectedMergeMode = ExperienceIds.AbMerge;
         viewModel.WorkflowSession.SelectedIc = "NT51950";
@@ -89,14 +89,14 @@ public sealed partial class FirmwareInspectionSlotTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: (icId, inputs) =>
+                batchReader: (icId, workflow, inputs) =>
                 {
                     batches++;
                     _ = readerEntered.TrySetResult();
                     releaseReader.Task.GetAwaiter().GetResult();
                     return BuiltInFirmwareInspection.InspectFirmwareBatch(
                         (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                        icId,
+                        icId, workflow,
                         inputs);
                 }));
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -149,14 +149,14 @@ public sealed partial class FirmwareInspectionSlotTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: (icId, inputs) =>
+                batchReader: (icId, workflow, inputs) =>
                 {
                     batches++;
                     _ = readerEntered.TrySetResult();
                     releaseReader.Task.GetAwaiter().GetResult();
                     return BuiltInFirmwareInspection.InspectFirmwareBatch(
                         (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                        icId,
+                        icId, workflow,
                         inputs);
                 }));
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -200,7 +200,7 @@ public sealed partial class FirmwareInspectionSlotTests
         string replacePath = workspace.Write("replace-base.bin", [0x01]);
         string mergePath = workspace.Write("merge-dp.bin", [0x02]);
         int batches = 0;
-        MainWindowViewModel mergeViewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel mergeViewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             batches++;
             return
@@ -220,7 +220,7 @@ public sealed partial class FirmwareInspectionSlotTests
         Assert.Null(mergeViewModel.Replace.ReplaceBaseSlot.FilePath);
         Assert.Equal(0, batches);
 
-        MainWindowViewModel replaceViewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel replaceViewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             batches++;
             return
@@ -248,7 +248,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-wrong-context-inspection");
         string path = workspace.Write("input.bin", [0x01]);
         int batches = 0;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             batches++;
             return
@@ -289,7 +289,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-former-ab-slot");
         string path = workspace.Write("former-tp-b.bin", [0x01]);
         int batches = 0;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             batches++;
             return
@@ -322,7 +322,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-former-standard-slot");
         string path = workspace.Write("former-ldc.bin", [0x01]);
         int batches = 0;
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             batches++;
             return
@@ -355,13 +355,13 @@ public sealed partial class FirmwareInspectionSlotTests
         string dpPath = workspace.Write("dp.bin", new byte[0x40000]);
         using var readerEntered = new ManualResetEventSlim();
         using var releaseReader = new ManualResetEventSlim();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             readerEntered.Set();
             releaseReader.Wait(TestContext.Current.CancellationToken);
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         viewModel.WorkflowSession.SelectedIc = "NT51926";
@@ -404,13 +404,13 @@ public sealed partial class FirmwareInspectionSlotTests
         string basePath = golden.ManifestPath(golden.CaseByIc("51926", "nt51926-gen-flash").GetProperty("inputs").GetProperty("tp-input"));
         using var readerEntered = new ManualResetEventSlim();
         using var releaseReader = new ManualResetEventSlim();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             readerEntered.Set();
             releaseReader.Wait(TestContext.Current.CancellationToken);
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         viewModel.WorkflowSession.SelectedIc = "NT51926";

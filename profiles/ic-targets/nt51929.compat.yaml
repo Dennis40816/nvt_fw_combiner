@@ -1,0 +1,251 @@
+# NT51929 family: values the loader needs only so that today's output stays byte-identical.
+# Nobody reads this to learn the IC.
+
+id-templates:
+  layout:                              # generated layout ids
+    ctrlram:          "nt51929-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace-for-{ic}[-ic-count{n}]"
+    ctrlram-NT51932:  "nt51932-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace[-ic-count{n}]"
+    ab-merge:         "{ic}-ab-merge-512k-ab-merge-ic-count1"
+    ab-replace:       "{ic}-ab-merge-512k-ab-replace-ic-count{1|2}"
+    standard-merge:   "{ic}-standard-merge-256k"
+  map-variant:
+    ctrlram:          "nt51929-ctrlram-{fw}-{shape}-full-flash"
+    ctrlram-NT51932:  "nt51932-ctrlram-{fw}-{shape}-full-flash"
+    standard-merge:   "{ic}-standard-merge-256k"
+    ab-merge:         "{ic}-ab-merge-512k"
+    customized-merge: "generic"
+  profile:
+    standard-merge:   "{ic}-standard-merge-gen-flash"
+    ab-merge:         "{ic}-ab-merge"
+    ctrlram:          "{ic}-ctrlram-replace-{fw}-{shape}"
+    ab-ctrlram:       "{ic}-ab-ctrlram-replace-{fw}-{shape}"
+    customized-merge: "{ic}-customized-merge-logical-candidate"
+
+alias-suffix: -alias                   # added to the two merge profile ids of an alias IC
+
+rule-files:                            # the rules/*.yaml file a rule entry names
+  standard-merge:  standard-merge
+  ab-merge:        ab-merge.nt51929
+  ctrlram-replace: ctrlram-replace.nt51929
+  ab-replace:      ab-replace.nt51929
+
+plans:                                 # a name without {layout} is one plan shared by all ICs
+  standard-merge:  standard-merge-for-nt51919-standard-merge-256k
+  ab-merge:        ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1
+  ctrlram-replace: "ctrlram-replace-for-{layout}"
+  ab-replace:      ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1
+
+naming-refs:                           # by function for the merges, else by IC
+  standard-merge: nt51917-standard-merge-gen-flash-alias
+  ab-merge:       nt51919-ab-merge-alias
+  NT51919:        nt51919-ctrlram-replace-fw1x-cascade
+  NT51929:        nt51929-ctrlram-replace-fw1x-cascade
+  NT51932:        nt51932-ctrlram-replace-fw1x-single
+
+contracts:                             # Standard Merge names its own profile; a rule not listed takes its file's default
+  ab-merge:        {NT51919: nt51919-ab-merge-alias}
+  ctrlram-single:  {NT51919: nt51919-ctrlram-replace-fw200-single, NT51929: nt51919-ctrlram-replace-fw200-single,
+                    NT51932: nt51932-ctrlram-replace-fw1x-single}
+  ctrlram-cascade: {NT51932: nt51932-ctrlram-replace-fw200-cascade}
+  ab-replace:      {NT51919: nt51919-ctrlram-replace-fw200-single, NT51932: nt51932-ctrlram-replace-fw1x-single}
+
+rule-contracts:   # per rules file: the contract written in full (the others extend it) and the file default
+  ab-merge:        {base: nt51919-ab-merge-alias, default: nt51929-ab-merge}
+  ab-replace:      {base: nt51929-ctrlram-replace-fw200-single, default: nt51929-ctrlram-replace-fw200-single}
+  ctrlram-replace: {base: nt51919-ctrlram-replace-fw200-single, default: nt51919-ctrlram-replace-fw1x-cascade}
+
+route-order:                           # order of the routes in each catalog file; the loader keeps it
+  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge, ab-ctrlram-single, ab-ctrlram-cascade]
+  NT51929: [ab-merge, ab-ctrlram-single, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge, ab-ctrlram-cascade]
+
+field-order:                           # order in which layouts list their fields
+  standard-merge:  [version-info, fw-general, dpcmi, tp-svn, tp-flash-header]
+  ab:              [version-info, tp-flash-header, tp-svn]          # each for bank A, then bank B
+  ctrlram-replace: [version-info, tp-svn, fwconfig, common-fw-version]
+
+envelope-definition: nt51927-fwconfig-backup-envelope
+
+# one {name: word in reports} per address of the ab-merge relocate step, in its order
+relocation-parts: {ilm: ILM, dlm: DLM, diff: difference}
+
+tool:                                  # Legacy Combiner: one run per CtrlRAM layout, id {run}-for-{layout}
+  run: "{ic}-{fw}-{shape}-combiner"
+  invocation: "nfc.{ic}.ctrlram-postbuild-v1"
+  family-ref: family-ntbased-normal-mode
+  backup-on-mismatch: warn
+  cascade-nf-source: postbuild-nf-ctrlram-bytes                 # the cascade NF copy keeps
+  cascade-nf-target: "slice-invocation-{id}-nf-to-output-image" # its own two region names
+
+renamed-ids:                           # old saved ids still accepted
+  gap-280f0: gap-offset280f0
+  gap-280f0-to-diff: gap-offset280f0-to-diff
+  gap-280f0-to-fwconfig-backup: gap-offset280f0-to-fwconfig-backup
+  gap-37000: gap-offset37000
+  gap-7104: gap-offset7104
+  gap-711c-to-7128: gap-offset711c-to-offset7128
+  gap-711c-to-fwconfig: gap-offset711c-to-fwconfig
+  gap-7144-to-fwconfig: gap-offset7144-to-fwconfig
+  gap-prefix-0000: gap-prefix-offset0000
+  gap-tail-37000: gap-tail-offset37000
+  gap-tail-3f000: gap-tail-offset3f000
+  header-dlm-crc-7128-7144: header-dlm-crc-offset7128-offset7144
+  header-crc-7100-output: header-crc-offset7100-output
+  header-crc-7118-output: header-crc-offset7118-output
+  header-dlm-crc-7128-7144-output: header-dlm-crc-offset7128-offset7144-output
+
+# Unused space in the CtrlRAM view. Ranges are computed from the map; only the ids are stored, low to high.
+gap-ids:
+  single:          [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0-to-fwconfig-backup, gap-tail-after-fwconfig-backup]
+  cascade:         [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-offset7128, gap-offset7144-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0-to-diff, gap-tail-offset37000]
+  cascade-NT51932: [gap-prefix-offset0000, gap-7000, gap-offset7104, gap-offset711c-to-offset7128, gap-offset7144-to-fwconfig, gap-fwconfig-to-nf, gap-offset280f0, gap-offset37000, gap-tail-offset3f000]
+
+publishes:                             # how CtrlRAM Replace links back to the Standard Merge layout
+  NT51929: {ctrlram: report-metadata}
+  NT51919: {ctrlram: memory-layout, on-ab-image: memory-layout}
+  NT51932: {ctrlram: report-metadata}
+
+shown-name-attributes:                 # [shown name, alias, kind, visibility, tags]
+  - [DP Region,            dp,             dp]
+  - [Customer information, customer-info,  customer-info, ~,               [preserve]]
+  - [DIFF CtrlRAM,         ~,              ~,             multi-chip-only, [diff]]
+  - [FW Information,       fw-information, other,         ~,               [fw-information, protected]]
+
+# [function, input, structure, use], in plan order. Uses and structures: shared.target.yaml
+reads:
+  - [standard-merge,  tp,        fw-general,      identify]
+  - [standard-merge,  dp,        dpcmi,           identify]
+  - [standard-merge,  tp,        tp-flash-header, report copy]        # not NT51919
+  - [standard-merge,  tp,        tp-svn,          display]
+  - [ab-merge,        tp-a tp-b, tp-flash-header, report copy]
+  - [ab-merge,        tp-b,      tp-flash-header, relocation]
+  - [ab-merge,        tp-a tp-b, tp-svn,          display]
+  - [ctrlram-replace, tp-a tp-b, tp-flash-header, report copy]        # AB image only
+  - [ctrlram-replace, tp-b,      tp-flash-header, relocation]         # AB image only
+  - [ctrlram-replace, tp-a tp-b, tp-svn,          display]            # AB image only
+  - [full-image,      flash,     dpcmi,           identify]
+
+texts:                                  # sentences written into reports
+  dlm-crc-count: 7
+  refusal:                              # by region; the rest come from shared.target.yaml
+    diff-ctrlram:     "Copy only active DiffDLM record payloads while preserving each Diff NF tail and inactive records from Reference."
+    fw-config-backup: "Only the declared NT51932-based Legacy Combiner mode may propagate the modeled primary FWConfig into the canonical Backup."
+    dynamic-diffdlm-layout-authority-tail: "Static upper extension of Dynamic DiffDLM layout authority; runtime IC Count narrows processor writes to the resolved FWConfig Backup envelope."
+    ab-image:         "Copy the owner-supplied full 512 KiB AB DP container before TP overlays."
+    tpa-code:         "Overlay the exact TPA code range after the DP AB image."
+    tpb-code:         "Overlay the relocated TPB code range after the DP AB image."
+  refusal-special:                      # one case uses a different sentence
+    fw200-single.normal-ctrlram: truncated-by-ctrlram-rule
+    NT51932-single.fw-config-backup: bounded-4k-backup
+  report:
+    copy-tp:          "Copy the {copy} TP range."
+    copy-dp:          "Copy the {copy} DP range."
+    copy-dp-ab-image: "Copy the exact 512 KiB DP AB image into the output image."
+    copy-tpa:         "Overlay TPA after the DP AB image."
+    relocate:         "Relocate the TPB {part} address by the resolved A-to-B bank instance delta."
+    copy-tpb:         "Overlay relocated TPB after the DP AB image."
+  report-words:                         # fills {copy} and the postbuild sentences in shared.target.yaml
+    NT51929: {copy: "reviewed NT51929",              single: "the exact NT51929 Common FW 2.0.0 single", cascade: "the owner-provided NT51929 cascade"}
+    NT51919: {copy: "owner-confirmed NT51919 alias", single: "the exact NT51919 perfect-family alias of the NT51929 Common FW 2.0.0 single", cascade: "the owner-provided NT51919 cascade"}
+    NT51932: {copy: "reviewed NT51932",              single: "the owner-provided NT51932 single", cascade: "the NT51932 Common FW 2.0.0 bounded-cascade"}
+
+blocker-sentences:
+  customized-merge:
+    legacy-parity-review: [golden,       "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route."]
+    support-decision:     [human-review, "This logical-output candidate makes no firmware support or physical-map claim."]
+
+flash-map-proof:
+  source: "51929 & 51932"
+  base: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+  NT51929: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51929 follows NT51932 postbuild."
+  NT51919: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51919 follows NT51929."
+  NT51919-base: "Owner-declared NT51929 perfect-family alias plus canonical Standard Merge fixture shape."
+  NT51932: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+
+full-image-view:
+  map: nt51919-nt51929-nt51932-perfect-map-256k
+
+evidence:                               # the run or decision behind each claim
+  standard-merge:
+    NT51929: [gen-flash-bin-v2-51929-golden]
+    NT51919: [standard-merge-alias-51919-to-51929]
+    NT51932: [gen-flash-bin-v2-51932-golden]
+  ab-merge:
+    NT51929: [uploaded-ab-combiner-51929]
+    NT51919: [ab-merge-alias-51919-to-51929]
+    NT51932: [uploaded-ab-combiner-51932]
+  ctrlram-replace:
+    NT51929: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]
+    NT51919: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717, ctrlram-replace-perfect-family-51919-to-51929]
+    NT51932: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
+  customized-merge: [customized-merge-v2-candidate-parity]
+  full-image-view: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
+  full-image-view-metadata: [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10]
+
+# For the current loader only. scripts/ic_targets.py writes the metadata documents from these values, and
+# takes the family id and version of read views and routes from them. Delete the block together with
+# that code when the loader no longer needs the documents.
+metadata-documents:                    # by source folder, in the order of the IC file
+  nt51919-nt51929-nt51932-shared-facts:
+    version: 1.4.0
+    file: nt51929-nt51932
+    gives: [metadata, disclosure]
+    declares: [dpcmi, tp-svn]          # written in full here; other documents refer to them
+    region-sets:                       # id: evidence
+      nt51929-nt51932-standard-merge-flash: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden]
+    metadata-sets:                     # [id, field, evidence, input if not the one the reads name]
+      - [nt51929-initial-code-metadata, dpcmi, [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10], dp-replacement]
+      - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, owner-decision-2026-09-25-tp-svn-flags, ic-flashmap-mmap-autobuild-svn]]
+    perfect-map:                       # one map for every IC; dp-replace: no route publishes it
+      modes: [standard-merge, dp-replace]
+      evidence: [standard-merge-alias-51919-to-51929, gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden,
+                 dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
+      relationship: [nt51919-nt51929-nt51932-perfect-like-family, "The firmware owner confirmed NT51919, NT51929, and NT51932 share one complete modeled firmware definition while requested-member evidence and publication remain separate.",
+                     [standard-merge-alias-51919-to-51929, gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, owner-handoff-nt51929-dpcmi-2026-07-10]]
+  nt51929-standard-merge:
+    version: 1.2.2
+    file: nt51929-nt51932
+    gives: [metadata]
+    declares: [tp-flash-header]
+    region-sets:
+      nt51929-nt51932-standard-merge-flash: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden]
+    metadata-sets:
+      - [nt51929-nt51932-type-ab-tp-flash-header, tp-flash-header, [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, tddi-flash-header-workbook-932-owner-classification-2026-07-24]]
+      - [firmware-config-general-parameters-metadata, fw-general, [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929]]
+      - [dpcmi-metadata, dpcmi, [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03]]
+      - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]]
+    alias: [nt51919-standard-merge-region-set-alias, "Owner-confirmed NT51919 Standard Merge alias of NT51929 retains target map identity and source physical-region evidence."]
+    evidence-order: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929,
+                     owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03, tddi-flash-header-workbook-932-owner-classification-2026-07-24,
+                     owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]
+  nt51929-ctrlram-replace-candidate:
+    version: 0.5.1
+    file: nt51929-ctrlram-replace
+    declares: [fwconfig]
+    region-sets:                       # single first, then cascade
+      nt51929-ctrlram-fw200-full-flash: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]
+      nt51929-ctrlram-fw1x-cascade-full-flash: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717, ctrlram-replace-perfect-family-51919-to-51929]
+    metadata-sets:
+      - [nt51929-fwconfig-locator, fwconfig, [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+  nt51932-ctrlram-replace-candidate:
+    version: 0.4.1
+    file: nt51932-ctrlram-replace
+    declares: [fwconfig]
+    region-sets:
+      nt51932-ctrlram-fw1x-single-full-flash: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
+      nt51932-ctrlram-fw200-full-flash: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
+    metadata-sets:
+      - [nt51932-fwconfig-backup-locator, fwconfig, [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+  nt51919-nt51929-nt51932-ab-merge:
+    version: 0.3.1
+    file: nt51919-nt51929-nt51932-ab-merge
+    region-sets:
+      nt51929-nt51932-ab-merge-flash: [uploaded-ab-combiner-51929, uploaded-ab-combiner-51932]
+    metadata-sets:
+      - [nt51929-nt51932-type-ab-tp-flash-headers, tp-flash-header, [uploaded-ab-combiner-51929, uploaded-ab-combiner-51932, tddi-flash-header-workbook-932-owner-classification-2026-07-24]]
+      - [ab-tp-svn, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, owner-decision-2026-09-25-tp-svn-ab-banks, ic-flashmap-mmap-autobuild-svn]]
+    alias: [nt51919-ab-merge-region-set-alias, "Owner-confirmed NT51919 AB Merge alias of NT51929 retains the target map identity and source physical-region evidence."]
+
+other-family-documents:                # referred to by a metadata set: field: [family, version]
+  fw-general: [nt51917-nt51927-nt51928-canonical-container, 1.4.1]

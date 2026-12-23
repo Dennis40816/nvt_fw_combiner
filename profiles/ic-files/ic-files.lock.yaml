@@ -184,7 +184,7 @@
   uses: ["definitions/field-version-info-empty.yaml", "definitions/firmware-config-general-parameters.yaml", "rules/standard-merge.nt51928bt.yaml", "tools/integrity-methods.yaml"]
 -
   path: "ic/nt51929.yaml"
-  sha256: "b0347e71d2336ec576a0efc008104ca710236f77b267086e02e24447014ec772"
+  sha256: "a4db2408531bdd2d30deaeb0a372273e9520028ed10cf189003b402f7d89ec1d"
   uses: ["definitions/initial-code-version.yaml", "parts/nt51929.facts.yaml", "rules/ab-merge.nt51929.yaml", "rules/ab-replace.nt51929.yaml", "rules/ctrlram-replace.nt51929.yaml", "rules/customized-merge.yaml", "rules/standard-merge.yaml", "tools/legacy-combiner.yaml"]
 -
   path: "ic/nt51950.yaml"

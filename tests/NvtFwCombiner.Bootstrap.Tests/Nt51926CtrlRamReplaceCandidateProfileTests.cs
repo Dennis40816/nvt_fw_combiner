@@ -58,7 +58,7 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
             build: true,
             TestContext.Current.CancellationToken,
             outputPath);
-        Assert.True(routed.Succeeded, CompositionRunReportJson.Serialize(routed));
+        Assert.True(routed.Succeeded, CompositionExecutionTestSupport.FormatIssues(routed.Report.Issues));
         using (var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(routed)))
         {
             Assert.Equal("nt51926-ctrlram-replace-fw141-runtime-cascade",
@@ -76,23 +76,23 @@ public sealed class Nt51926CtrlRamReplaceCandidateProfileTests
         // R54 retirement plan step 4 moves those Golden evidence references to this test before
         // deleting the comparator; the fixed expectations and approved range bounds remain here.
         Assert.Equal("a2169f9fc908207dae0820ebff2b88879fa68795a311337a87c0a4e8a30c8222", Hash(output));
-        Assert.Equal<byte>([0x3E, 0x6F, 0x40, 0x88], output[0x1C..0x20]);
-        Assert.Equal<byte>([0x00, 0xEA, 0x10, 0x60], output[0xFC..0x100]);
-        Assert.Equal<byte>([0x51, 0x0F, 0xF4, 0x42], output[0x32F6C..0x32F70]);
-        Assert.Equal<byte>([0xD2, 0xB1, 0xB2, 0xF6], output[0x3304C..0x33050]);
-        Assert.Equal(originalReference[Capacity..], output[Capacity..]);
+        GoldenAssert.AssertEqualsGolden((byte[])[0x3E, 0x6F, 0x40, 0x88], output[0x1C..0x20]);
+        GoldenAssert.AssertEqualsGolden((byte[])[0x00, 0xEA, 0x10, 0x60], output[0xFC..0x100]);
+        GoldenAssert.AssertEqualsGolden((byte[])[0x51, 0x0F, 0xF4, 0x42], output[0x32F6C..0x32F70]);
+        GoldenAssert.AssertEqualsGolden((byte[])[0xD2, 0xB1, 0xB2, 0xF6], output[0x3304C..0x33050]);
+        GoldenAssert.AssertEqualsGolden(originalReference[Capacity..], output[Capacity..]);
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase(
             "ctrlram-replace", "nt51926-fw141-cascade2-auto-prj-597-20260717");
         CanonicalGoldenDifferenceResult differences = CanonicalGoldenTestData.AssertAllowedByteDifferences(
             goldenCase, originalReference, output);
         Assert.Equal(16, differences.DifferenceCount);
         Assert.All(differences.DifferenceCountByAllowedRange, static count => Assert.Equal(4, count));
-        Assert.Equal(originalReference, baseFile.Bytes);
-        Assert.Equal(originalReference, File.ReadAllBytes(baseFile.Path));
+        GoldenAssert.AssertEqualsGolden(originalReference, baseFile.Bytes);
+        GoldenAssert.AssertEqualsGolden(originalReference, File.ReadAllBytes(baseFile.Path));
         Assert.All(originalInputs, pair =>
         {
-            Assert.Equal(pair.Value, intakeFiles[pair.Key].Bytes);
-            Assert.Equal(pair.Value, File.ReadAllBytes(intakeFiles[pair.Key].Path));
+            GoldenAssert.AssertEqualsGolden(pair.Value, intakeFiles[pair.Key].Bytes);
+            GoldenAssert.AssertEqualsGolden(pair.Value, File.ReadAllBytes(intakeFiles[pair.Key].Path));
         });
     }
 

@@ -16,7 +16,7 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
         CapabilityRouteIdentity identity, IcPublishedRoute row, IcCatalogSelectionDeclaration declaration, IcRuleSelection selection,
         IcBankReplaceCompileRequest request, CompiledComposition? declaredLayout, ImmutableDictionary<string, IcFactValue>? runtimeFacts)
     {
-        if (row.DynamicPublication is not { CompositeProfileId: { Length: > 0 } profileId, CompositeProfileVersion: { Length: > 0 } profileVersion })
+        if (row.DynamicPublication is not IcReferencePublication { Composite: { Id: { Length: > 0 } profileId, Version: { Length: > 0 } profileVersion } })
         {
             return _source.Missing<CompiledComposition>("Dynamic.Publication.CompositeProfile");
         }

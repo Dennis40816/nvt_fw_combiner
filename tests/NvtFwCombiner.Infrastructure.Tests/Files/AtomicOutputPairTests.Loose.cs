@@ -49,8 +49,7 @@ public sealed partial class AtomicOutputPairTests
             RefersToSameFile = static (_, _) => true,
         };
 
-        CompositionPreRunRefusalException refusal =
-            await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => CommitPairAsync(writer, "normal.bin"));
+        CompositionRefusal refusal = (await CommitPairAsync(writer, "normal.bin")).Refusal!;
 
         Assert.Equal("ab-merge.intermediate.path-collision", Assert.Single(refusal.Issues).Code);
         Assert.Equal(earlier, Assert.Single(Directory.EnumerateFiles(workspace.Root)));
@@ -95,13 +94,45 @@ public sealed partial class AtomicOutputPairTests
             },
         };
 
-        CompositionPreRunRefusalException refusal =
-            await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => CommitPairAsync(writer, "normal.bin"));
+        CompositionRefusal refusal = (await CommitPairAsync(writer, "normal.bin")).Refusal!;
 
         Assert.Equal(["ab-merge.intermediate.commit-failed", "ab-merge.intermediate.cleanup-failed"],
             refusal.Issues.Select(static issue => issue.Code));
         Assert.Contains(intermediate, refusal.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(intermediate, Assert.Single(Directory.EnumerateFiles(workspace.Root)), ignoreCase: true);
+    }
+
+    /// <summary>A failed rollback after an alias refusal keeps the published diagnostic and its issue order.</summary>
+    [Fact]
+    public async Task FailedRollbackAfterAnAliasKeepsTheFullMessageAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        string? leftover = null;
+        AtomicFileCompositionOutputWriter writer = new(workspace.Root, overwrite: true)
+        {
+            RefersToSameFile = static (_, _) => true,
+            DeleteFile = path =>
+            {
+                if (string.Equals(Path.GetFileName(path), "dummy.bin", StringComparison.Ordinal))
+                {
+                    leftover = path;
+                    throw new IOException("synthetic delete failure");
+                }
+
+                File.Delete(path);
+            },
+        };
+
+        CompositionRefusal refusal = (await CommitPairAsync(writer, "normal.bin")).Refusal!;
+
+        Assert.Equal(
+            [
+                "ab-merge.intermediate.commit-failed: The loose delivery failed (CompositionPreRunRefusalException): " +
+                    $"ab-merge.intermediate.path-collision: The primary destination aliases the published intermediate '{leftover}'.",
+                $"ab-merge.intermediate.cleanup-failed: Output cleanup failed; leftover path '{leftover}' (IOException).",
+            ],
+            refusal.Issues.Select(static issue => $"{issue.Code}: {issue.Message}"));
+        Assert.Equal(leftover, Assert.Single(Directory.EnumerateFiles(workspace.Root)));
     }
 
     /// <summary>Cancellation requested after publication started does not leave half a delivery.</summary>
@@ -130,7 +161,7 @@ public sealed partial class AtomicOutputPairTests
         Assert.Equal([2], await ReadAsync(workspace, workspace.PathFor("dummy.bin")));
     }
 
-    private static Task<CompositionOutputCommitReceipt> CommitPairAsync(AtomicFileCompositionOutputWriter writer, string primaryName)
+    private static Task<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitPairAsync(AtomicFileCompositionOutputWriter writer, string primaryName)
     {
         return writer.CommitBundleAsync(primaryName, new ReadOnlyMemory<byte>([1]),
             [new CompositionOutputBundleCommitArtifact("intermediate", "ab-dummy-dp", "dummy.bin",

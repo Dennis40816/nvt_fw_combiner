@@ -9,6 +9,8 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 Later changes remain assigned by the canonical roadmap.
 
+- Before → After: For NT51919, NT51929 and NT51932 AB Merge, the A code only file copied the customer region 0x6000–0x6FFF from the DP AB BIN. That region is now filled with 0xFF, or with the fill byte you choose. The rest of the file and the AB FlashCode are unchanged.
+
 ## [1.3.0] - Unreleased
 
 ### Summary
@@ -230,6 +232,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 21. Builds can append or refresh an optional checksum footer
 
 - Before → After: NFC can now append a checksum footer when you select the offered footer option. DP/CtrlRAM Replace recognizes an existing Base footer and can refresh it after replacement. Build Settings shows the resulting output size and name before confirmation.
+- In the desktop app, Standard Merge and AB Merge now turn the Append footer switch on when the DP input, or the TP input if DP has none, carries an INX footer with method `0x0`. Switch it off to build without a footer; selecting vendor None does not remove it. Command-line Merge is unchanged and adds a footer only with `--inx-footer <method>`.
 - On the Base card, an INX footer method other than `0x0` now shows its code with a warning mark and the hint that it is not supported.
 - Affected: Desktop Build Settings and command-line Merge and DP/CtrlRAM Replace commands where the footer option is available. Base input details also show recognized footer fields. On the command line, `--inx-footer <method|off>` selects a footer method or turns the footer off.
 - Support status: Only NT51929 Standard Merge with `checksum32` has an independent reference comparison. Other offered combinations remain unverified.

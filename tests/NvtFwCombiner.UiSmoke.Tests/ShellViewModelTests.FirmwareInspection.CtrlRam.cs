@@ -206,7 +206,7 @@ public sealed partial class CtrlRamWorkflowTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ctrlram-inspection-identity");
         string basePath = golden.ExpectedOutputPath(golden.CaseByIc("51926", "nt51926-gen-flash"));
         string replacementPath = workspace.Write("changing-ctrlram.bin", new byte[0x1660]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             if (inputs.Any(input => StringComparer.Ordinal.Equals(
                     input.Path,
@@ -221,7 +221,7 @@ public sealed partial class CtrlRamWorkflowTests
             }
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         viewModel.WorkflowSession.SelectedIc = "NT51926";

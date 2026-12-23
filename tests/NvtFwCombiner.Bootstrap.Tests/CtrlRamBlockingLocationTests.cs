@@ -164,12 +164,12 @@ public sealed partial class CtrlRamBlockingLocationTests
             [diffSlot] = diffDlm,
         };
         IReadOnlyList<FirmwareInspectionSnapshotResult> snapshots = BuiltInFirmwareInspection.InspectFirmwareBatch(
-            BootstrapTestHost.Canonical, "NT51951",
+            BootstrapTestHost.Canonical, "NT51951", FirmwareInspectionWorkflow.CtrlRamReplace,
             [
                 new FirmwareInspectionSnapshotInput(CompositionSlotIds.ReplaceBase, paths[CompositionSlotIds.ReplaceBase],
                     CtrlRamRequest: new CtrlRamInspectionRequest("cascade"),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
-                new FirmwareInspectionSnapshotInput(diffSlot, paths[diffSlot], CtrlRamReplaceAddressSpaceId: diffSlot),
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                new FirmwareInspectionSnapshotInput(diffSlot, paths[diffSlot], AddressSpaceId: diffSlot),
             ],
             path => path == paths[CompositionSlotIds.ReplaceBase] ? reference : diffDlm);
 

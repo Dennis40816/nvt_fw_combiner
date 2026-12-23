@@ -34,7 +34,7 @@ public sealed class CtrlRamVendorFooterBaseTests
         FirmwareInspectionStatusBatch result = ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring)
             .InspectInputSlots("NT51925",
                 [new FirmwareInspectionSnapshotInput("base", "base.bin", CtrlRamRequest: new("single"),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)], _ => reference);
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)], _ => reference);
 
         Assert.Empty(result.Issues);
         CtrlRamBaseInspection inspection = Assert.IsType<CtrlRamBaseInspection>(result.CtrlRamBaseInspection);

@@ -25,9 +25,9 @@ public sealed class FlashCodeFooterFinishingTests
     {
         (CompositionRunRequest request, Dictionary<string, byte[]> inputs, byte[] expected) = Create(workflow, replace);
         RecordingWriter offWriter = new();
-        CompositionRunResult off = await Service(inputs, offWriter).PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken);
+        CompositionRunResult off = Assert.IsType<CompositionRunResult>(await Service(inputs, offWriter).PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken));
         RecordingWriter onWriter = new();
-        CompositionRunResult on = await Service(inputs, onWriter).PreviewOrBuildAsync(request.WithVendorFooter(Footer), true, TestContext.Current.CancellationToken);
+        CompositionRunResult on = Assert.IsType<CompositionRunResult>(await Service(inputs, onWriter).PreviewOrBuildAsync(request.WithVendorFooter(Footer), true, TestContext.Current.CancellationToken));
 
         Assert.True(off.Succeeded);
         Assert.True(on.Succeeded);
@@ -64,7 +64,7 @@ public sealed class FlashCodeFooterFinishingTests
         if (enabled) { request = request.WithVendorFooter(Footer); }
         RecordingWriter primary = new();
         RecordingDelivery additional = new();
-        CompositionRunResult result = await Service(inputs, primary, additional).PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await Service(inputs, primary, additional).PreviewOrBuildAsync(request, true, TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded);
         byte[] mainTail = enabled ? Convert.FromHexString("2026120623595900DCFFFFFF00000000") : [];
         byte[] aTail = enabled ? Convert.FromHexString("2026120623595900F6FFFFFF00000000") : [];
@@ -83,7 +83,7 @@ public sealed class FlashCodeFooterFinishingTests
         OutputNamingSummary summary = Naming("automatic.bin");
         CompositionOutputPreparation preparation = new(new CompositionOutputNamePreview("automatic.bin", summary, []),
             [new CompositionAdditionalDeliveryPlan("ab", CompiledAdditionalDelivery.AbAFlashCodeKind, new ByteRange(0, 4), "a.bin")])
-        { TpFirmwareFileName = "tp.bin" };
+        { RequiredOutputs = [PreparedOutput.TpFirmware("tp.bin")] };
         CompositionOutputPreparation marked = preparation.WithVendorFooter(Footer);
         Assert.Equal("automatic_INX.bin", marked.OutputName.FileName);
         Assert.Equal("automatic_INX.bin", marked.OutputName.OutputNaming?.AutomaticFileName);
@@ -145,14 +145,15 @@ public sealed class FlashCodeFooterFinishingTests
     {
         internal byte[] Bytes { get; private set; } = [];
         internal string? PreflightName { get; private set; }
-        public void EnsureCanCommit(string fileName, OutputNamingSummary? naming)
+        public CompositionRefusal? EnsureCanCommit(string fileName, OutputNamingSummary? naming)
         {
             PreflightName = fileName;
+            return null;
         }
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
             Bytes = outputBytes.ToArray();
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose(fileName, fileName, Bytes));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose(fileName, fileName, Bytes), null));
         }
     }
 

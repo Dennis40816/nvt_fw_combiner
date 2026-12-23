@@ -24,14 +24,13 @@ internal static class GeneralWorkflowTestSupport
             : throw new InvalidOperationException(
                 CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
 
-        return await CompositionExecutionTestSupport.Create(canonical)
+        return Assert.IsType<CompositionRunResult>(await CompositionExecutionTestSupport.Create(canonical)
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted.AcceptedSession!,
-                    build,
-                    outputPath: outputPath),
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted.AcceptedSession!)),
                 new CompositionRunProgressFeed(),
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken).ConfigureAwait(false));
     }
 
     internal static ValueTask<GeneralAuthoringSessionPreparation> PrepareGeneralMergeAsync(

@@ -220,13 +220,15 @@ internal static class PresentationTestHost
     internal static PresentationHostServices CreateServices(
         string applicationVersion,
         Func<IGeneralAuthoring, IGeneralAuthoring> generalAuthoringDecorator,
-        string? localStateDirectory = null)
+        string? localStateDirectory = null,
+        Func<ICompositionExecution, ICompositionExecution>? executionDecorator = null)
     {
         var externalEnvironment = new ExternalProcessorEnvironmentLoader(ExternalEnvironment.Value);
         CompositionHostServices host = CompositionHostServices.Create(
             externalEnvironment,
             localStateDirectory ?? IsolatedLocalState.CreateDirectory("ui-host"));
-        return CreateServices(applicationVersion, host, generalAuthoringDecorator);
+        return CreateServices(applicationVersion, host, generalAuthoringDecorator,
+            execution: executionDecorator?.Invoke(host.CompositionExecution));
     }
 
     internal static PresentationHostServices CreateServices(

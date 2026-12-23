@@ -32,9 +32,9 @@ public sealed partial class GeneralMergeCliCommandTests
         using BinaryReader sourceReader = new(File.OpenRead(source));
         using BinaryReader outputReader = new(File.OpenRead(output));
         using BinaryReader reportReader = new(File.OpenRead(report));
-        Assert.Equal([0x10, 0x11], sourceReader.ReadBytes(16));
-        Assert.Equal([0x77, 0x88], outputReader.ReadBytes(16));
-        Assert.Equal([0x7B, 0x7D], reportReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11], sourceReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x77, 0x88], outputReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x7B, 0x7D], reportReader.ReadBytes(16));
         string[] expectedPaths = [output, report, source];
         Assert.Equal(expectedPaths.Order(StringComparer.Ordinal),
             Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));
@@ -60,9 +60,9 @@ public sealed partial class GeneralMergeCliCommandTests
         using BinaryReader sourceReader = new(File.OpenRead(source));
         using BinaryReader parentReader = new(File.OpenRead(parentFile));
         using BinaryReader reportReader = new(File.OpenRead(report));
-        Assert.Equal([0x10, 0x11], sourceReader.ReadBytes(16));
-        Assert.Equal([0x77, 0x88], parentReader.ReadBytes(16));
-        Assert.Equal([0x7B, 0x7D], reportReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11], sourceReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x77, 0x88], parentReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x7B, 0x7D], reportReader.ReadBytes(16));
         string[] expectedPaths = [parentFile, report, source];
         Assert.Equal(expectedPaths.Order(StringComparer.Ordinal),
             Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));
@@ -86,8 +86,8 @@ public sealed partial class GeneralMergeCliCommandTests
         Assert.Equal(0, result.ExitCode);
         using BinaryReader sourceReader = new(File.OpenRead(source));
         using BinaryReader outputReader = new(File.OpenRead(output));
-        Assert.Equal([0x10, 0x11], sourceReader.ReadBytes(16));
-        Assert.Equal([0xA5, 0x10, 0x11, 0xA5], outputReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x10, 0x11], sourceReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0xA5, 0x10, 0x11, 0xA5], outputReader.ReadBytes(16));
         Assert.Equal([output], Directory.GetFileSystemEntries(directory));
     }
 
@@ -111,9 +111,9 @@ public sealed partial class GeneralMergeCliCommandTests
         using BinaryReader sourceReader = new(File.OpenRead(source));
         using BinaryReader outputReader = new(File.OpenRead(output));
         using BinaryReader reportReader = new(File.OpenRead(report));
-        Assert.Empty(sourceReader.ReadBytes(16));
-        Assert.Equal([0x77, 0x88], outputReader.ReadBytes(16));
-        Assert.Equal([0x7B, 0x7D], reportReader.ReadBytes(16));
+        Assert.False(sourceReader.ReadBytes(16).Length > 0);
+        GoldenAssert.AssertEqualsGolden((byte[])[0x77, 0x88], outputReader.ReadBytes(16));
+        GoldenAssert.AssertEqualsGolden((byte[])[0x7B, 0x7D], reportReader.ReadBytes(16));
         string[] expectedPaths = [output, report, source];
         Assert.Equal(expectedPaths.Order(StringComparer.Ordinal),
             Directory.GetFileSystemEntries(workspace.Root).Order(StringComparer.Ordinal));

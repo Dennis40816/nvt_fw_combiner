@@ -38,7 +38,7 @@ public sealed partial class AbMergeCliCommandTests
         string name = Assert.IsType<string>(artifact.GetProperty("DeliveredFileName").GetString());
         ReadOnlyMemory<byte> intermediate = await new FileArtifactReader([workspace.Root]).ReadAsync(workspace.PathFor("normal/" + name), TestContext.Current.CancellationToken);
         ReadOnlyMemory<byte> explicitDummy = await new FileArtifactReader([workspace.Root]).ReadAsync(dummyPath, TestContext.Current.CancellationToken);
-        Assert.Equal(explicitDummy.ToArray(), intermediate.ToArray());
+        GoldenAssert.AssertEqualsGolden(explicitDummy.ToArray(), intermediate.ToArray());
         Assert.Equal(intermediate.Length, artifact.GetProperty("Size").GetInt32());
         Assert.Equal(2, Directory.EnumerateFiles(workspace.PathFor("normal")).Count());
         _ = Assert.Single(Directory.EnumerateFiles(workspace.PathFor("dummy")));

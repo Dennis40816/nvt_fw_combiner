@@ -25,7 +25,7 @@ internal sealed partial class IcBuiltInFirmwareSource
         List<FirmwareNvtEndFlagResolution> resolutions = [];
         foreach (IcPublishedRoute row in _catalog.Value.Require().PublishedRoutes.Where(route =>
             route.Publication.Axes.IcId == ic && route.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace &&
-            route.DynamicPublication?.CompositeProfileId is null))
+            (route.DynamicPublication as IcReferencePublication)?.Composite is null))
         {
             foreach (IcCatalogSelectionDeclaration declaration in row.Publication.Selections)
             {

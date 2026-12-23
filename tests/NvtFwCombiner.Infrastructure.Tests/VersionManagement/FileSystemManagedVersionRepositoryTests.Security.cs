@@ -549,7 +549,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     public async Task RealCandidateProcessFailureRollsBackToVerifiedPriorVersion(string behavior)
     {
         ArgumentNullException.ThrowIfNull(behavior);
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         string statePath = workspace.PathFor("version-manager.v1.json");
@@ -601,7 +601,7 @@ public sealed partial class FileSystemManagedVersionRepositoryTests
     [Fact]
     public async Task RealCrashAfterReadyDoesNotTriggerAutomaticRollback()
     {
-        using var workspace = TempWorkspace.Create();
+        TempWorkspace workspace = CreateLaunchWorkspace();
         string sourceRoot = workspace.PathFor("source");
         string managedRoot = CreateManagedRoot(workspace, "managed");
         string statePath = workspace.PathFor("version-manager.v1.json");

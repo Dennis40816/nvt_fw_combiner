@@ -55,9 +55,9 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
         _ = baselineInputs.Remove("ldc-input");
         CompositionExecutionResult before = CompositionEngine.Execute(baseline.Composition.Plan, new CompositionExecutionInput(baselineInputs));
         CompositionExecutionResult after = CompositionEngine.Execute(selected.Composition.Plan, new CompositionExecutionInput(inputs));
-        Assert.Empty(ExclusiveMergeByteOracle.Evaluate(Math.Max(capacity, inputs["ldc-input"].Length), 0xFF,
+        Assert.False(ExclusiveMergeByteOracle.Evaluate(Math.Max(capacity, inputs["ldc-input"].Length), 0xFF,
             [(inputs["dp-input"], 0, 0, capacity), (inputs["tp-input"], 0xA000, 0xA000, 0x2D000),
-                (inputs["ldc-input"], 0, 0, inputs["ldc-input"].Length)]));
+                (inputs["ldc-input"], 0, 0, inputs["ldc-input"].Length)]).Length > 0);
         byte[] expected = [.. inputs["dp-input"]];
         inputs["tp-input"].AsSpan(0xA000, 0x2D000).CopyTo(expected.AsSpan(0xA000));
         byte[] baselineExpected = [.. expected];
@@ -65,11 +65,11 @@ public sealed class Nt51951StandardLdcPasteTests(IcRuleComparisonProducts produc
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, before.Status);
         Assert.Equal(CompositionExecutionStatus.Succeeded, after.Status);
-        Assert.Equal(baselineExpected, before.OutputBytes.ToArray());
-        Assert.Equal(expected, after.OutputBytes.ToArray());
-        Assert.Equal(inputs["tp-input"].AsSpan(0xA000, 0x2D000).ToArray(), after.OutputBytes.Span.Slice(0xA000, 0x2D000).ToArray());
-        Assert.Equal(inputs["dp-input"].AsSpan(0x37000, 0x1000).ToArray(), after.OutputBytes.Span.Slice(0x37000, 0x1000).ToArray());
-        Assert.Equal(inputs["dp-input"].AsSpan(0x5E000).ToArray(), after.OutputBytes.Span[0x5E000..].ToArray());
+        GoldenAssert.AssertEqualsGolden(baselineExpected, before.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, after.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(inputs["tp-input"].AsSpan(0xA000, 0x2D000).ToArray(), after.OutputBytes.Span.Slice(0xA000, 0x2D000).ToArray());
+        GoldenAssert.AssertEqualsGolden(inputs["dp-input"].AsSpan(0x37000, 0x1000).ToArray(), after.OutputBytes.Span.Slice(0x37000, 0x1000).ToArray());
+        GoldenAssert.AssertEqualsGolden(inputs["dp-input"].AsSpan(0x5E000).ToArray(), after.OutputBytes.Span[0x5E000..].ToArray());
         IReadOnlyList<ByteRange> expectedChanges = ByteDiff.FindChangedRanges(baselineExpected, expected);
         Assert.Equal(expectedChanges, ByteDiff.FindChangedRanges(before.OutputBytes.Span, after.OutputBytes.Span));
         // Owner decision 2026-12-15: DP base copy, TP replace, then only the primary LDC windows replace on top.

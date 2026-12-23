@@ -173,7 +173,7 @@ public sealed partial class PresentationBoundaryTests
             ".InspectFirmwareBatchAsync(",
             inspection,
             StringComparison.Ordinal);
-        Assert.Contains("request.IcId, inputs, cancellationToken, progress", inspection, StringComparison.Ordinal);
+        Assert.Contains("request.IcId, request.Context.InspectionWorkflow, inputs, cancellationToken, progress", inspection, StringComparison.Ordinal);
         Assert.Contains("SetSlotFileAsync", inspection, StringComparison.Ordinal);
         Assert.Contains("public string SelectedIc", deviceContext, StringComparison.Ordinal);
         Assert.Contains("if (SetProperty(ref _selectedIc, value))", deviceContext, StringComparison.Ordinal);

@@ -16,13 +16,13 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     /// <summary>
     /// Optional host confirmation for discarding unsaved edits. A missing host allows the operation.
-    /// The host uses the HexEditorDiscard resources and returns false to keep the current document.
+    /// The shell asks with the HexEditorDiscard resources and returns false to keep the current document.
     /// </summary>
     public Func<Task<bool>>? ConfirmDiscardChangesAsync { get; set; }
 
     private bool CanClear => HasDocument && _fileOperationCount == 0;
 
-    private Task<bool> CanDiscardChangesAsync()
+    internal Task<bool> CanDiscardChangesAsync()
     {
         return HasUnsavedChanges && ConfirmDiscardChangesAsync is { } confirm
             ? confirm()

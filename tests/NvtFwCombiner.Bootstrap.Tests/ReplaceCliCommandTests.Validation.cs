@@ -40,7 +40,7 @@ public sealed partial class ReplaceCliCommandTests
         ]);
 
         Assert.True(result.ExitCode == 0, result.Error + Environment.NewLine + result.Output);
-        Assert.Equal(
+        GoldenAssert.AssertEqualsGolden(
             await File.ReadAllBytesAsync(
                 CanonicalGoldenTestData.ArtifactPath(fixture.ExpectedArtifact),
                 TestContext.Current.CancellationToken),
@@ -64,7 +64,7 @@ public sealed partial class ReplaceCliCommandTests
 
         Assert.Equal(70, result.ExitCode);
         Assert.Contains("Output path must not overwrite input artifact", result.Error, StringComparison.Ordinal);
-        Assert.Equal(referenceBytes, await File.ReadAllBytesAsync(reference, TestContext.Current.CancellationToken));
+        GoldenAssert.AssertEqualsGolden(referenceBytes, await File.ReadAllBytesAsync(reference, TestContext.Current.CancellationToken));
     }
 
     /// <summary>Rejects Replace report paths that would overwrite the build output.</summary>

@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
@@ -51,9 +52,9 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         Assert.Equal(259, outputPath.Length);
         AtomicBundleCompositionOutputWriter writer = new(workspace.Root, folderName, []);
 
-        writer.EnsureCanCommit("output.bin", null);
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
-            "output.bin", new byte[] { 1, 2 }, TestContext.Current.CancellationToken);
+        Assert.Null(writer.EnsureCanCommit("output.bin", null));
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
+            "output.bin", new byte[] { 1, 2 }, TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.Equal(outputPath, receipt.OutputId);
         Assert.Equal([1, 2], await File.ReadAllBytesAsync(outputPath, TestContext.Current.CancellationToken));
@@ -77,10 +78,10 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         }
         AtomicBundleCompositionOutputWriter writer = new(workspace.Root, folderName,
             [new AtomicBundleArtifact("output.bin", [3, 4])]);
-        writer.EnsureCanCommit("output.bin", null);
+        Assert.Null(writer.EnsureCanCommit("output.bin", null));
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
-            "output.bin", new byte[] { 1, 2 }, TestContext.Current.CancellationToken);
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
+            "output.bin", new byte[] { 1, 2 }, TestContext.Current.CancellationToken)).Receipt!;
 
         string destination = collision ? originalFolder + " (2)" : originalFolder;
         Assert.Equal(Path.Combine(destination, "output.bin"), receipt.OutputId);
@@ -107,13 +108,13 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             [new AtomicBundleArtifact("source", "output.bin", "source-id", [1])],
             additionalArtifacts:
             [
-                new AtomicBundlePlannedArtifact(
+                new PreparedOutput(
                     "additional-delivery",
                     "ab-a-flashcode",
                     "output.bin"),
             ]);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitBundleAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitBundleAsync(
             "output.bin",
             new ReadOnlyMemory<byte>([9]),
             [
@@ -123,7 +124,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
                     "output.bin",
                     new ReadOnlyMemory<byte>([8, 7])),
             ],
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken)).Receipt!;
 
         CompositionOutputBundleCommitReceipt bundle = Assert.IsType<CompositionOutputBundleCommitReceipt>(
             receipt.Bundle);
@@ -157,10 +158,10 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
                 new AtomicBundleArtifact("output.bin", [2]),
             ]);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
             "output.bin",
             new ReadOnlyMemory<byte>([9]),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken)).Receipt!;
 
         string outputPath = receipt.OutputId;
         string folder = Path.Combine(workspace.Root, "bundle");
@@ -193,10 +194,10 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             TestContext.Current.CancellationToken);
         AtomicBundleCompositionOutputWriter writer = new(workspace.Root, "bundle", []);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
             "output.bin",
             new ReadOnlyMemory<byte>([9]),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.Equal(
             Path.Combine(workspace.Root, "bundle (3)", "output.bin"),
@@ -213,12 +214,12 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [],
             new RacingBundleFileWriter(Path.Combine(workspace.Root, "bundle")),
-            [new AtomicBundlePlannedArtifact(
+            [new PreparedOutput(
                 "additional-delivery",
                 "ab-a-flashcode",
                 "a.bin")]);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitBundleAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitBundleAsync(
             "output.bin",
             new ReadOnlyMemory<byte>([9]),
             [new CompositionOutputBundleCommitArtifact(
@@ -226,7 +227,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
                 "ab-a-flashcode",
                 "a.bin",
                 new ReadOnlyMemory<byte>([8]))],
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.Equal(Path.Combine(workspace.Root, "bundle (2)", "output.bin"), receipt.OutputId);
         Assert.True(Directory.Exists(Path.Combine(workspace.Root, "bundle")));
@@ -284,7 +285,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [],
             new ThrowingBundleFileWriter(writeNumber: 2),
-            [new AtomicBundlePlannedArtifact(
+            [new PreparedOutput(
                 "additional-delivery",
                 "ab-a-flashcode",
                 "a.bin")]);
@@ -314,7 +315,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [],
             new CancellingBundleFileWriter(cancellation, writeNumber: 2),
-            [new AtomicBundlePlannedArtifact(
+            [new PreparedOutput(
                 "additional-delivery",
                 "ab-a-flashcode",
                 "a.bin")]);
@@ -351,10 +352,10 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [new AtomicBundleArtifact("source.bin", [5, 6, 7])]);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
             "output.bin",
             new ReadOnlyMemory<byte>([9]),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.True(File.Exists(receipt.OutputId));
         inputLock.Position = 0;

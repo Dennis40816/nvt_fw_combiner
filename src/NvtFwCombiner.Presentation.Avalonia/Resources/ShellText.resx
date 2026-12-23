@@ -687,6 +687,9 @@ Review Build status.</value>
   <data name="DarkThemeChoiceLabel" xml:space="preserve">
     <value>Dark</value>
   </data>
+  <data name="DebugActivitySwitchLabel" xml:space="preserve">
+    <value>Debug</value>
+  </data>
   <data name="DeleteHistoryDetail" xml:space="preserve">
     <value>Review this report's date, type, and IC before removing its history entry.</value>
   </data>
@@ -731,13 +734,12 @@ Select Refresh in System activity.</value>
 Check the external tool configuration files.
 Then select Refresh in System activity.</value>
   </data>
-  <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
-    <value>The prebuilt catalog is not in use.
-Repair the application package.</value>
-  </data>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>System activity could not be exported.
 Select Export and choose another local folder.</value>
+  </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>Unexpected error</value>
   </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>System activity exported.</value>
@@ -1444,12 +1446,6 @@ Make an edit before using Undo.</value>
   <data name="HistoryExternalProcessorEnvironmentUnavailableResolved" xml:space="preserve">
     <value>The external tool availability warning is no longer active.</value>
   </data>
-  <data name="HistoryPrebuiltCatalogUnusedActive" xml:space="preserve">
-    <value>The prebuilt catalog was unused.</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedResolved" xml:space="preserve">
-    <value>The prebuilt catalog warning is no longer active.</value>
-  </data>
   <data name="HomeLabel" xml:space="preserve">
     <value>Home</value>
   </data>
@@ -1609,6 +1605,24 @@ Correct the selected Input before Build.</value>
   </data>
   <data name="InputIssueExtensionRejectedDetail" xml:space="preserve">
     <value>Select a BIN with an accepted extension.</value>
+  </data>
+  <data name="InputIssueFooterNotChecked" xml:space="preserve">
+    <value>The INX Footer value cannot be checked.</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedDetail" xml:space="preserve">
+    <value>Select a BIN without an INX Footer, or check that the IC profile is up to date.</value>
+  </data>
+  <data name="InputIssueFooterNotCheckedFacts" xml:space="preserve">
+    <value>The value of the INX Footer in this file could not be calculated.</value>
+  </data>
+  <data name="InputIssueFooterValueMismatch" xml:space="preserve">
+    <value>The INX Footer value does not match the file.</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchDetail" xml:space="preserve">
+    <value>Select a BIN with a correct INX Footer, or one without an INX Footer.</value>
+  </data>
+  <data name="InputIssueFooterValueMismatchFacts" xml:space="preserve">
+    <value>The value in the INX Footer (the last 16 bytes) differs from the value calculated from the data before it.</value>
   </data>
   <data name="InputIssueFirstFailingRange" xml:space="preserve">
     <value>First failing source range</value>
@@ -2185,12 +2199,12 @@ Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
     <value>A file or folder name is invalid
-Entered names: {2}.
+Entered: {2}.
 Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>A file or folder name is reserved by Windows
-Entered names: {2}.
+Entered: {2}.
 Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
@@ -2432,6 +2446,9 @@ Complete the bundle destination.</value>
 {0}: entered “{1}”; restored “{2}”.
 Enter a different name.</value>
   </data>
+  <data name="OutputDeliveryRefusedName" xml:space="preserve">
+    <value>“{1}” ({0})</value>
+  </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>Parent folder</value>
   </data>
@@ -2481,9 +2498,6 @@ Correct the fill byte.</value>
   </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>Output impact</value>
-  </data>
-  <data name="OutputInputWarnings" xml:space="preserve">
-    <value>Review input before Build ({0}).</value>
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>Output</value>
@@ -3299,9 +3313,6 @@ Save a local copy.</value>
   <data name="ScriptEmpty" xml:space="preserve">
     <value>No global scripts.</value>
   </data>
-  <data name="ScriptExecutionDisabled" xml:space="preserve">
-    <value>Global scripts run only from Customized Merge Build, after consent for each Build.</value>
-  </data>
   <data name="ScriptExplanation" xml:space="preserve">
     <value>Run in this order after Customized Merge mappings. Each Build requires consent.</value>
   </data>
@@ -3668,9 +3679,6 @@ Reopen Settings and run self-test again.</value>
   </data>
   <data name="SettingsOverviewSubtitle" xml:space="preserve">
     <value>Installed version and authoring availability from the current catalog.</value>
-  </data>
-  <data name="SettingsOverviewTitle" xml:space="preserve">
-    <value>Product information</value>
   </data>
   <data name="SettingsPreferencesNavigationLabel" xml:space="preserve">
     <value>Appearance</value>
@@ -4097,6 +4105,9 @@ Select a footer method.</value>
   <data name="VendorOptionsNone" xml:space="preserve">
     <value>None</value>
   </data>
+  <data name="IssueHexReadOnly" xml:space="preserve">
+    <value>Read only</value>
+  </data>
   <data name="VendorReadOnly" xml:space="preserve">
     <value>This vendor setting cannot be changed.
 Select None in Vendor to skip the option.</value>
@@ -4225,9 +4236,6 @@ Reopen Settings to reconcile the installation.</value>
   </data>
   <data name="VersionPageSubtitle" xml:space="preserve">
     <value>Check, install, and switch verified application versions.</value>
-  </data>
-  <data name="VersionPageTitle" xml:space="preserve">
-    <value>Version management</value>
   </data>
   <data name="VersionPendingKept" xml:space="preserve">
     <value>The stable launcher could not be started.
@@ -4756,9 +4764,6 @@ Check the update source.</value>
   <data name="DiagnosticCapabilityCatalogUnavailableBuild" xml:space="preserve">
     <value>The capability catalog is unavailable.
 Select Refresh under System activity in Message Center.</value>
-  </data>
-  <data name="DiagnosticPrebuiltCatalogUnusedBuild" xml:space="preserve">
-    <value>The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.</value>
   </data>
   <data name="DiagnosticCapabilityCatalogLastKnownGoodBuild" xml:space="preserve">
     <value>Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.</value>

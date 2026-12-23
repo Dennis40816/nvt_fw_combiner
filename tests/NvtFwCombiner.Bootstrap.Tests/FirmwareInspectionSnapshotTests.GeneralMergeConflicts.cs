@@ -41,8 +41,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         AuthoringSlotState second = Assert.Single(accepted.Slots, static slot => slot.DefinitionId == "second");
         Assert.Equal(conflict, first.FileStamp != second.FileStamp);
         byte[] sourceBeforeExecution = await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken);
-        CompositionOutputBundleProposal proposal = await host.Services.CompositionOutputNaming.PrepareBundleProposalAsync(
-            accepted, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.Services.CompositionOutputNaming.PrepareBundleProposalAsync(
+            accepted, TestContext.Current.CancellationToken)).Proposal!;
         CompositionOutputConfirmationSummary confirmation = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
         Assert.Equal(conflict ? [first.FileStamp!.Value.Sha256, second.FileStamp!.Value.Sha256] : [first.FileStamp!.Value.Sha256],
             proposal.Sources.Select(static input => input.Sha256));
@@ -65,11 +65,11 @@ public sealed partial class FirmwareInspectionSnapshotTests
                 : [CompositionRunIssueCodes.InputArtifactContentSnapshotMismatch]
             : [];
 
-        CompositionRunResult result = await host.Services.CompositionExecution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                build,
-                outputPath: build && !bundle ? outputPath : null, outputBundle: outputBundle),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                outputBundle is not null ? new RunDestination.Bundle(outputBundle)
+                : build ? new RunDestination.Loose(OutputTarget.FromPath(outputPath)) : new RunDestination.Preview()),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.Equal(!conflict, result.Succeeded);
         Assert.Equal(sourceBeforeExecution, await File.ReadAllBytesAsync(source, TestContext.Current.CancellationToken));
@@ -79,7 +79,9 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.Equal(expectedIssues, result.Report.Issues.Select(static issue => issue.Code));
         Assert.Equal(expectedOutput, result.OutputBytes.ToArray());
         Assert.Equal(build && !conflict, result.CommittedOutputId is not null);
-        Assert.Empty(result.DeliveryArtifacts);
+        // Only a delivered folder has files beside the primary output: its source copies.
+        Assert.Equal(bundle && !conflict ? proposal.Sources.Select(static input => ("source", input.Sha256)) : [],
+            result.DeliveryArtifacts.Select(static file => (file.Role, file.Sha256)));
     }
 
     /// <summary>The real CLI handler reports the same typed conflict for Preview and Build.</summary>

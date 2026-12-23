@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
 
@@ -35,6 +36,9 @@ public sealed class InputArtifactSummary(
     public InputArtifactExecutionSnapshotSummary? ExecutionSnapshot { get; } = RequireExecutionSnapshot(
         executionSnapshot,
         size);
+
+    /// <summary>Versions the input inspection observed. AB naming reads these and decodes nothing itself.</summary>
+    internal IReadOnlyList<CompiledInputVersionObservation> ObservedVersions { get; init; } = [];
 
     private static string? RequirePlainFileName(string? originalFileName)
     {

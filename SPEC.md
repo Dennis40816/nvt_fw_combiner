@@ -1713,7 +1713,13 @@ to each `0.10.x` version.
   groups panel makers, Tier 1 and OEM in that order, with None first and selected
   by default. Feature rows appear only after selecting a vendor. The footer
   switch defaults off; its method drop-down appears only while on and defaults
-  to the published checksum32 value. The output size row shows the complete
+  to the published checksum32 value. In the GUI, Standard Merge and AB Merge turn
+  the switch on when the deciding input has an INX footer with method 0x0: DP, or
+  TP when DP has none. Only the switch turns off a footer proposed from an input;
+  selecting vendor None does not. The Merge CLI is unchanged: it adds a footer
+  only with `--inx-footer <method>`. See
+  [ADR 0103](docs/adr/0103-merge-input-footer-proposal.md).
+  The output size row shows the complete
   length supplied by the port. An unverified method turns the bottom status
   line into a warning with a triangle icon. The section is hidden when no vendor
   capability is declared; a declared but unavailable switch is disabled with its
@@ -1725,7 +1731,7 @@ to each `0.10.x` version.
   [ADR 0092](docs/adr/0092-generic-vendor-options-port.md) and
   [UI data ports v1](docs/contracts/ui-ports-v1.md#c5-generic-vendor-options)
   own the port and staged implementation boundary; data/schema and Standard
-  Merge wiring remain unbuilt, and None leaves the existing output unchanged.
+  Merge wiring remain unbuilt, and None activates no vendor capability.
 - The 2026-08-09 outer-boundary decision makes Bootstrap a composition root
   only. Presentation does not reference Bootstrap; CLI parsing, diagnostics,
   and console rendering live in `NvtFwCombiner.Cli`; both clients invoke the

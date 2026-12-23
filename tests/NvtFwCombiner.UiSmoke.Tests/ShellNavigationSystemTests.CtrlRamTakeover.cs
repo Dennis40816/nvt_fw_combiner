@@ -97,8 +97,8 @@ public sealed partial class ShellNavigationSystemTests
         changed[^1] ^= 0x01;
         _ = workspace.Write("accepted-base.bin", changed);
 
-        CompositionOutputBundleProposal proposal = await services.Composition.OutputNaming
-            .PrepareBundleProposalAsync(accepted, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await services.Composition.OutputNaming
+            .PrepareBundleProposalAsync(accepted, TestContext.Current.CancellationToken)).Proposal!;
 
         CompositionOutputConfirmationSummary confirmation = Assert.IsType<CompositionOutputConfirmationSummary>(
             proposal.Confirmation);
@@ -107,7 +107,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(FileStamp.FromBytes(original).Sha256, reference.Sha256);
         Assert.Equal(original.LongLength, reference.SizeBytes);
         Assert.Equal(new CompositionOutputFlashMapSummary(physical.MapId, physical.DisplayName), confirmation.FlashMap);
-        Assert.Equal(changed, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(changed, File.ReadAllBytes(basePath));
         Assert.Null(viewModel.Replace.RunState.CompletedContext);
     }
 

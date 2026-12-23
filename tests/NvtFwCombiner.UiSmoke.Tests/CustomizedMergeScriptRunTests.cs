@@ -16,7 +16,7 @@ using NvtFwCombiner.TestSupport;
 namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>Exercises Customized Merge consent through the existing dialog and production script host.</summary>
-public sealed class CustomizedMergeScriptRunTests
+public sealed partial class CustomizedMergeScriptRunTests
 {
     /// <summary>Three expanded script rows leave the entire Vendor section above consent at 1280 by 900.</summary>
     [AvaloniaTheory]
@@ -210,7 +210,7 @@ public sealed class CustomizedMergeScriptRunTests
         }
         else
         {
-            await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("output.bin"), null, false, false);
+            await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))));
         }
 
         Assert.False(shell.OutputDelivery.CanConfirm);
@@ -263,7 +263,7 @@ public sealed class CustomizedMergeScriptRunTests
         Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
 
         await shell.Merge.RequestBuildOutputDeliveryAsync();
-        await shell.OutputDelivery.ConfirmLooseAsync(workspace.PathFor("second.bin"), null, false, false);
+        await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("second.bin"))));
 
         Assert.False(shell.OutputDelivery.ScriptsConsented);
         Assert.False(shell.OutputDelivery.CanConfirm);

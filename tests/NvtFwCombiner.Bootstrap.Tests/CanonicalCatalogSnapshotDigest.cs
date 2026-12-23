@@ -523,9 +523,8 @@ internal sealed partial class CanonicalCatalogSnapshotDigest
             writer.Line(prefix + ".family-content-hash", entry.FamilySource!.FamilyContentHash);
             writer.Line(prefix + ".image-map-id", entry.ImageMap.MapId);
             writer.Line(prefix + ".member-id", entry.MemberId);
-            writer.Line(
-                prefix + ".profile-map-fingerprint",
-                (entry.MapSource as MetadataPlanMapSource.FamilyMap)?.ResolvedMap.ResolutionFingerprint);
+            // Full-image entries resolve no map. The line stays so the digest text does not move.
+            writer.Line(prefix + ".profile-map-fingerprint", null);
         }
         writer.Line(prefix + ".full-image-binding-id", entry.FullImageBinding?.BindingId);
         WriteFactKey(writer, prefix + ".metadata-set.effective", entry.MetadataSetBinding.EffectiveKey);

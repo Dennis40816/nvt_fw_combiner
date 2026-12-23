@@ -42,22 +42,28 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("compilation.context.family-required", refusal.Code);
     }
 
-    /// <summary>One metadata plan cannot combine family and IC authority.</summary>
+    /// <summary>One metadata plan cannot combine full-image and IC authority.</summary>
     [Fact]
-    public void MetadataPlanRefusesMixedIcAndV2Entries()
+    public void MetadataPlanRefusesMixedIcAndFullImageEntries()
     {
         (CompiledComposition ic, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
         MetadataPlanDefinition metadata = IcCompilationContractTestFixture.Metadata(ic, map);
-        CompiledComposition legacy = LegacyStatic(ic, map);
-        FirmwareFamilyResolutionDefinition family = Family(map);
         FirmwareMapFactBinding<FirmwareMetadataSet> binding = map.MetadataSetBindings[0];
-        MetadataPlanEntry entry = new("legacy", "input", "input", family,
-            legacy.V2Details.Provenance.ResolvedMap, binding, binding.Value.Structures[0],
+        var viewBinding = new FirmwareFullImageMetadataBinding("full-image", binding.Value.Structures[0],
             [new FirmwareMetadataReferenceTarget(FirmwareMetadataReferenceTargetKind.Field, "value")],
-            [MetadataReferencePurpose.Inspection], []);
+            ["synthetic-evidence"]);
+        var view = new FirmwareFullImageMetadataView("full-image", map, ["NT-SYNTHETIC"], [viewBinding],
+            ["synthetic-evidence"]);
+        var family = new FirmwareFamilyResolutionDefinition("synthetic-family", "1.0.0", new string('c', 64), [map],
+            [binding.Value], [], [], null, [view]);
+        var context = new CanonicalFullImageMetadataContext(family, view, "NT-SYNTHETIC", new string('b', 64));
+        MetadataPlanEntry entry = new(context, viewBinding, binding);
 
-        _ = Assert.Throws<ArgumentException>(() => new MetadataPlanDefinition(
+        ArgumentException refusal = Assert.Throws<ArgumentException>(() => new MetadataPlanDefinition(
             [metadata.Entries[0], entry], metadata.SourceIdentity));
+
+        Assert.StartsWith("One metadata plan cannot mix family or map resolutions.", refusal.Message,
+            StringComparison.Ordinal);
     }
 
     /// <summary>Unknown write views and missing topology declarations fail with stable IC refusal codes.</summary>

@@ -361,53 +361,6 @@ public sealed partial class AuthoringSessionState
         }
     }
 
-    /// <summary>Publishes one typed inspection failure only for its current lease.</summary>
-    public AuthoringSessionTransitionResult TryRejectSlotFileInspection(
-        AuthoringSlotInspectionLease lease,
-        GeneralSelectedFileInspectionIssue issue)
-    {
-        ArgumentNullException.ThrowIfNull(lease);
-        ArgumentNullException.ThrowIfNull(issue);
-        lock (_transitionLock)
-        {
-            if (_current is null ||
-                !InspectionLeaseMatches(lease, _current) ||
-                _current.CompilationFingerprint is null ||
-                !StringComparer.Ordinal.Equals(lease.DefinitionId, issue.DefinitionId))
-            {
-                return Failure(
-                    AuthoringSessionIssueCodes.StaleInspection,
-                    "The selected-file inspection failure belongs to older authoring state.",
-                    issue.DefinitionId);
-            }
-
-            AuthoringSlotState[] slots = [.. _current.Slots];
-            int index = Array.FindIndex(slots, slot =>
-                StringComparer.Ordinal.Equals(slot.DefinitionId, lease.DefinitionId));
-            string resultReference = FormattableString.Invariant(
-                $"selected-file:{lease.AuthoringRevision.Value}:{lease.DefinitionId}");
-            slots[index] = new AuthoringSlotState(
-                lease.DefinitionId,
-                lease.SelectedPath,
-                fileStamp: null,
-                AuthoringSlotLifecycle.Error,
-                new AuthoringSlotIssueReference(
-                    AuthoringDerivedResultKind.Inspection,
-                    resultReference,
-                    issue.Code));
-            ActiveSessionSnapshot snapshot = Settle(
-                _current,
-                slots,
-                _current.DraftState,
-                [new AuthoringDerivedPublication(
-                    AuthoringDerivedResultKind.Inspection,
-                    resultReference,
-                    _current.CompilationFingerprint)]);
-            Volatile.Write(ref _current, snapshot);
-            return new AuthoringSessionTransitionResult(snapshot, null);
-        }
-    }
-
     private AuthoringSlotInspectionBatchStartResult InspectionBatchFailure(
         string code,
         string message,

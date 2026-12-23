@@ -5,22 +5,6 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 public sealed partial class ShellNavigationSystemTests
 {
-    /// <summary>The fallback warning localizes repair/restart guidance without suggesting a re-selection on Reload.</summary>
-    [Fact]
-    public void PrebuiltFallbackWarningHasLocalizedRepairAndRestartGuidance()
-    {
-        var diagnostic = new ActionableSystemDiagnostic(SystemDiagnosticCodes.PrebuiltCatalogUnused,
-            SystemDiagnosticCategory.CapabilityCatalog, SystemDiagnosticSeverity.Warning,
-            "JSON admission is in use.", "Repair the package and restart.");
-        ShellTextResources english = ShellTextResources.For(ShellLanguage.English);
-        ShellTextResources chinese = ShellTextResources.For(ShellLanguage.ChineseTraditional);
-        // Both exact messages fail against the old JSON-heavy copy; the existing action checks still pass.
-        Assert.Equal("The prebuilt catalog is not in use.\nRepair the application package.", english.GetSystemDiagnosticMessage(diagnostic));
-        Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
-        Assert.Equal("目前未使用預建目錄。\n請修復應用程式套件。", chinese.GetSystemDiagnosticMessage(diagnostic));
-        Assert.Empty(ShellTextResources.GetSystemDiagnosticAction(diagnostic));
-    }
-
     /// <summary>Important events are the default; Debug explicitly reveals user operations.</summary>
     [Fact]
     public void ActivityHistoryUsesTwoDisclosureLevels()

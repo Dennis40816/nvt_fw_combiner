@@ -27,10 +27,10 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunResult shared = await ExecuteAsync(sharedSession);
         CompositionRunResult distinct = await ExecuteAsync(distinctSession);
 
-        Assert.True(shared.Succeeded, CompositionRunReportJson.Serialize(shared));
-        Assert.True(distinct.Succeeded, CompositionRunReportJson.Serialize(distinct));
+        Assert.True(shared.Succeeded, CompositionExecutionTestSupport.FormatIssues(shared.Report.Issues));
+        Assert.True(distinct.Succeeded, CompositionExecutionTestSupport.FormatIssues(distinct.Report.Issues));
         Assert.Equal(distinct.OutputSha256, shared.OutputSha256);
-        Assert.Equal(distinct.OutputBytes.ToArray(), shared.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(distinct.OutputBytes.ToArray(), shared.OutputBytes.ToArray());
         Assert.Equal(
             distinct.Report.Operations.Select(static operation => (
                 operation.Kind,

@@ -21,7 +21,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var progress = new RecordingAuthoringInspectionProgress();
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", path)],
             TestContext.Current.CancellationToken,
             progress);
@@ -45,7 +45,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         Assert.NotEqual(stamp, FileStamp.FromBytes(replacement));
         FirmwareInspectionCapture capture = Assert.IsType<FirmwareInspectionCapture>(batch.InspectionsById["base"].Capture);
         Assert.Equal(stamp, capture.FileStamp);
-        Assert.Equal(original, capture.Bytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(original, capture.Bytes.ToArray());
     }
 
     /// <summary>A changing source is reported distinctly and cannot publish a content stamp.</summary>
@@ -58,7 +58,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                     new SelectedFileChangedDuringInspectionException())));
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", "changing.bin")],
             TestContext.Current.CancellationToken);
 
@@ -83,7 +83,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
         using var cancellation = new CancellationTokenSource();
         ValueTask<FirmwareInspectionBatchResult> pending = inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", "cancelled.bin")],
             cancellation.Token);
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -102,7 +102,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
                     new FileNotFoundException())));
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", "missing.bin")],
             TestContext.Current.CancellationToken);
 
@@ -127,7 +127,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         var progress = new RecordingAuthoringInspectionProgress();
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", malformedPath)],
             TestContext.Current.CancellationToken,
             progress);
@@ -171,12 +171,12 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         ValueTask<FirmwareInspectionBatchResult> first = inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", "shared.bin")],
             TestContext.Current.CancellationToken);
         await firstStarted.Task.WaitAsync(TestContext.Current.CancellationToken);
         FirmwareInspectionBatchResult second = await inspection.InspectFirmwareBatchAsync(
-            "NT51926",
+            "NT51926", FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("base", "shared.bin")],
             TestContext.Current.CancellationToken);
         _ = releaseFirst.TrySetResult();
@@ -193,7 +193,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
             second.InspectionsById["base"].FileStamp);
     }
 
-    /// <summary>Bindings without format reapplication reuse the shared compiled ceiling owner.</summary>
+    /// <summary>Bindings without format reapplication reuse the shared compiled ceiling owner, which admits one 16-byte footer.</summary>
     [Theory]
     [InlineData("standard")]
     [InlineData("ctrlram-replace")]
@@ -215,23 +215,24 @@ public sealed partial class FirmwareInspectionSnapshotTests
             "standard" => new(
                 "input",
                 "input.bin",
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                 ExactCapability: capability),
             "ctrlram-replace" => new(
                 "input",
                 "input.bin",
-                CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                 ExactCapability: capability),
             _ => throw new ArgumentOutOfRangeException(nameof(workflow)),
         };
 
         _ = await Assert.ThrowsAsync<ResourceCeilingObservedException>(() =>
             inspection.InspectFirmwareBatchAsync(
-                "NT51926",
+                "NT51926", workflow == "standard"
+                    ? FirmwareInspectionWorkflow.StandardMerge : FirmwareInspectionWorkflow.CtrlRamReplace,
                 [input],
                 TestContext.Current.CancellationToken).AsTask());
 
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
     }
 
     /// <summary>AB retains full bounded sources even when its current map has a smaller slot ceiling.</summary>
@@ -262,8 +263,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         _ = await Assert.ThrowsAsync<ResourceCeilingObservedException>(() =>
-            inspection.InspectFirmwareBatchAsync("NT51950",
-                [new("dp", "dp.bin", AbMergeAddressSpaceId: CompositionAddressSpaceIds.DpAbInput,
+            inspection.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
+                [new("dp", "dp.bin", AddressSpaceId: CompositionAddressSpaceIds.DpAbInput,
                     AbMergeTopologyToken: "single", ExactCapability: hasExactCapability ? capability : null)],
                 TestContext.Current.CancellationToken).AsTask());
 
@@ -290,13 +291,13 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         _ = await Assert.ThrowsAsync<ResourceCeilingObservedException>(() =>
             inspection.InspectFirmwareBatchAsync(
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new FirmwareInspectionSnapshotInput(
                     "base",
                     "base.bin",
                     CtrlRamRequest: new CtrlRamInspectionRequest(
                         IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(1, reads);
@@ -324,16 +325,16 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51950",
+            "NT51950", FirmwareInspectionWorkflow.StandardMerge,
             [new FirmwareInspectionSnapshotInput(
                 "dp",
                 "dp.bin",
                 TpPath: "tp-metadata.bin",
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                 ExactCapability: capability)],
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(0x40000, maxima["dp.bin"]);
+        Assert.Equal(0x40000 + 16, maxima["dp.bin"]);
         Assert.Equal(100_000_000, maxima["tp-metadata.bin"]);
         FirmwareInspectionSnapshot snapshot = batch.InspectionsById["dp"];
         Assert.Equal(FileStamp.FromBytes([1]), snapshot.FileStamp);
@@ -378,23 +379,23 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             inspection.InspectFirmwareBatchAsync(
-                "NT51950",
+                "NT51950", FirmwareInspectionWorkflow.StandardMerge,
                 [
                     new FirmwareInspectionSnapshotInput(
                         "larger-reference",
                         "shared.bin",
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                        AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                         ExactCapability: largerCapability),
                     new FirmwareInspectionSnapshotInput(
                         "smaller-reference",
                         "shared.bin",
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                        AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                         ExactCapability: smallerCapability),
                 ],
                 TestContext.Current.CancellationToken).AsTask());
 
         Assert.Equal(1, reads);
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
     }
 
     /// <summary>Windows path casing aliases one physical source without losing either logical result key.</summary>
@@ -429,19 +430,19 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51950",
+            "NT51950", FirmwareInspectionWorkflow.StandardMerge,
             [
                 new FirmwareInspectionSnapshotInput(
                     "bounded",
                     mixedCasePath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                     ExactCapability: capability),
                 new FirmwareInspectionSnapshotInput("alias", upperCasePath),
             ],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reads);
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
         Assert.Equal(FileStamp.FromBytes(bytes), batch.FileStamps[mixedCasePath]);
         Assert.Equal(batch.FileStamps[mixedCasePath], batch.FileStamps[upperCasePath]);
     }
@@ -471,19 +472,19 @@ public sealed partial class FirmwareInspectionSnapshotTests
             }));
 
         FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync(
-            "NT51950",
+            "NT51950", FirmwareInspectionWorkflow.StandardMerge,
             [
                 new FirmwareInspectionSnapshotInput(
                     "bounded",
                     relativePath,
-                    StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput,
+                    AddressSpaceId: CompositionAddressSpaceIds.DpInput,
                     ExactCapability: capability),
                 new FirmwareInspectionSnapshotInput("alias", absolutePath),
             ],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reads);
-        Assert.Equal(0x40000, observedMaximum);
+        Assert.Equal(0x40000 + 16, observedMaximum);
         Assert.Equal(FileStamp.FromBytes(bytes), batch.FileStamps[relativePath]);
         Assert.Equal(batch.FileStamps[relativePath], batch.FileStamps[absolutePath]);
     }

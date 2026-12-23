@@ -8,12 +8,12 @@
 
 <DataTemplate x:Key="SettingsVersionPageTemplate" DataType="vm:MainWindowViewModel">
   <StackPanel x:Name="VersionPageRoot" Spacing="28">
-    <StackPanel MinHeight="97" Spacing="{DynamicResource NfcSpace4}">
+    <StackPanel Spacing="{DynamicResource NfcSpace4}">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource NfcSpace16}">
-        <StackPanel Spacing="{DynamicResource NfcSpace4}">
-          <TextBlock Classes="pageTitle versionPageTitle" Text="{Binding Settings.VersionPageTitle}" />
-          <TextBlock Classes="pageSubtitle versionPageSubtitle" Text="{Binding Settings.VersionPageSubtitle}" TextWrapping="Wrap" />
-        </StackPanel>
+        <TextBlock Classes="pageTitle versionPageTitle modalPageTitle describedTitle"
+            Text="{Binding Settings.VersionNavigationLabel}"
+            ToolTip.Tip="{Binding Settings.VersionPageSubtitle}"
+            AutomationProperties.HelpText="{Binding Settings.VersionPageSubtitle}" />
         <Button
             Grid.Column="1"
             VerticalAlignment="Center"
@@ -238,17 +238,14 @@
             <TextBlock Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.VersionColumnLabel}" />
             <TextBlock Grid.Column="1" Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.StatusColumnLabel}" />
             <TextBlock Grid.Column="2" Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.PublishedColumnLabel}" />
-            <TextBlock Grid.Column="3" MinWidth="88" TextAlignment="Center" Classes="fieldLabel versionTableHeaderText" Text="{Binding Settings.ActionColumnLabel}" />
+            <TextBlock Grid.Column="3" MinWidth="88" TextAlignment="Center" Classes="fieldLabel versionTableHeaderText describedTitle"
+                HorizontalAlignment="Stretch" Text="{Binding Settings.ActionColumnLabel}"
+                ToolTip.Tip="{Binding Settings.OfflineVersionHint}" AutomationProperties.HelpText="{Binding Settings.OfflineVersionHint}" />
           </Grid>
           <ItemsControl ItemTemplate="{StaticResource SettingsVersionRowTemplate}" ItemsSource="{Binding Settings.VersionRows}" />
         </StackPanel>
       </Border>
       <TextBlock HorizontalAlignment="Right" Classes="captionText versionCaption" Text="{Binding Settings.InventorySummary}" />
-      <StackPanel Orientation="Horizontal" Spacing="{DynamicResource NfcSpace8}">
-        <Path Width="12" Height="12" VerticalAlignment="Center" Data="{StaticResource SettingsInformationIconGeometry}"
-              Fill="Transparent" Stroke="{DynamicResource NfcAccentBrush}" StrokeThickness="1.5" StrokeLineCap="Round" Stretch="Uniform" />
-        <TextBlock VerticalAlignment="Center" Classes="captionText versionOfflineHint" Text="{Binding Settings.OfflineVersionHint}" TextWrapping="Wrap" />
-      </StackPanel>
     </StackPanel>
 
     <Border Classes="statusNotice error" IsVisible="{Binding Settings.IsVersionConfirmationOpen}">

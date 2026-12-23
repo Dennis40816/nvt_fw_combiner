@@ -41,9 +41,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunProgressFeed progress = new();
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, change);
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
-                TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
+                TestContext.Current.CancellationToken));
 
         Assert.Equal(fixture.ExpectedBindingIds, refusal.Issues.Select(static issue => issue.OperationId));
         Assert.All(refusal.Issues, issue => Assert.Equal(expectedCode, issue.Code));
@@ -69,8 +68,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         RecordingFileDestinations destinations = new();
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
 
-        CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(fixture.ExpectedPaths, inspector.Paths);
@@ -92,8 +91,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeAndRestoreSelectedFiles(fixture.ExpectedPaths, workspace);
 
-        CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(fixture.ExpectedPaths, inspector.Paths);
@@ -114,8 +113,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
             ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "rename"));
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
 
-        CompositionRunResult result = await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(fixture.ExpectedPaths, inspector.Paths);
@@ -138,10 +137,10 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, new RecordingFileDestinations());
         ChangeSelectedFiles(fixture.ExpectedPaths, workspace, "delete");
 
-        CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(fixture.Session, build: false,
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(fixture.Session, new RunDestination.Preview(),
                 actionReadiness: fixture.Readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Empty(inspector.Paths);
@@ -163,9 +162,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
-                TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
+                TestContext.Current.CancellationToken));
 
         Assert.Equal(fixture.ExpectedBindingIds, refusal.Issues.Select(static issue => issue.OperationId));
         Assert.All(refusal.Issues, static issue => Assert.Equal("input.artifact.read-failed", issue.Code));
@@ -195,9 +193,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         ChangeSelectedFiles([fixture.ExpectedPaths[changedIndex]], workspace, "same-length");
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), new CompositionRunProgressFeed(),
-                TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), new CompositionRunProgressFeed(),
+                TestContext.Current.CancellationToken));
 
         CompositionIssue issue = Assert.Single(refusal.Issues);
         Assert.Equal(fixture.ExpectedBindingIds[changedIndex], issue.OperationId);
@@ -248,9 +245,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         CompositionRunProgressFeed progress = new();
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
-                TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(CreateFileCheckRequest(fixture, workspace), progress,
+                TestContext.Current.CancellationToken));
 
         Assert.Equal(fixture.ExpectedBindingIds, refusal.Issues.Select(static issue => issue.OperationId));
         Assert.All(refusal.Issues, static issue => Assert.Equal("input.artifact.content-snapshot-mismatch", issue.Code));
@@ -275,10 +271,8 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionRunProgressFeed progress = new();
         ChangeSelectedFiles([paths[CompositionAddressSpaceIds.TpAInput]], workspace, "same-length");
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() =>
-            execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, build: true,
-                    outputPath: workspace.PathFor("not-created/output.bin")), progress,
-                TestContext.Current.CancellationToken).AsTask());
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("not-created/output.bin")))), progress,
+                TestContext.Current.CancellationToken));
 
         Assert.Equal(["tp-a-input", "tp-b-input"], refusal.Issues.Select(static issue => issue.OperationId));
         Assert.All(refusal.Issues, static issue => Assert.Equal("input.artifact.content-snapshot-mismatch", issue.Code));
@@ -308,9 +302,9 @@ public sealed partial class AcceptedSessionFileIdentityTests
         CompositionExecutionExperience execution = CreateFileCheckedExecution(inspector, destinations);
         string outputPath = workspace.PathFor("not-created/output.bin");
 
-        CompositionRunResult result = await execution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, build: true, outputPath: outputPath),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(outputPath))),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal([paths["tp-a-input"], paths["tp-b-input"]], inspector.Paths);
@@ -399,8 +393,7 @@ public sealed partial class AcceptedSessionFileIdentityTests
 
     private static AcceptedCompositionExecutionRequest CreateFileCheckRequest(BuildFileCase fixture, TempWorkspace workspace)
     {
-        return new AcceptedCompositionExecutionRequest(fixture.Session, build: true,
-            outputPath: workspace.PathFor("not-created/output.bin"), actionReadiness: fixture.Readiness,
+        return new AcceptedCompositionExecutionRequest(fixture.Session, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("not-created/output.bin"))), actionReadiness: fixture.Readiness,
             reportPath: workspace.PathFor("not-created/report.json"));
     }
 

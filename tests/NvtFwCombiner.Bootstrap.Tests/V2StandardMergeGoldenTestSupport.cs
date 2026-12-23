@@ -86,9 +86,9 @@ internal static class V2StandardMergeGoldenTestSupport
             outputNamingInspection: acceptedNaming,
             outputNamingAdmission: namingAdmission,
             resolvedCapability: acceptedCapability);
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: false,
-            TestContext.Current.CancellationToken).ConfigureAwait(false);
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: false,
+            TestContext.Current.CancellationToken).ConfigureAwait(false));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         return result;
     }
 
@@ -102,7 +102,7 @@ internal static class V2StandardMergeGoldenTestSupport
         Assert.Equal(
             expectedIssueCodes ?? [],
             result.Report.Issues.Select(static issue => issue.Code));
-        Assert.Equal(expectedOutput, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expectedOutput, result.OutputBytes.ToArray());
         Assert.Equal(Hash(expectedOutput), result.Report.Output.Sha256);
         Assert.Equal(compiledComposition.V2Details.ProfileId, result.Report.ProfileId);
         Assert.Equal(compiledComposition.V2Details.ProfileVersion, result.Report.ProfileVersion);

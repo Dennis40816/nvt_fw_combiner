@@ -174,7 +174,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ab-topology-prompt-refresh");
         var observedTopologies = new List<string?>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             observedTopologies.AddRange(inputs.Select(static input => input.AbMergeTopologyToken));
             return
@@ -305,13 +305,13 @@ public sealed partial class FirmwareInspectionSlotTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: (icId, inputs) =>
+                batchReader: (icId, workflow, inputs) =>
                 {
                     _ = readerEntered.TrySetResult();
                     releaseReader.Task.GetAwaiter().GetResult();
                     return BuiltInFirmwareInspection.InspectFirmwareBatch(
                         (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                        icId,
+                        icId, workflow,
                         inputs);
                 }));
         _ = PresentationTestHost.PublishCanonicalCatalog(services, viewModel);
@@ -385,7 +385,7 @@ public sealed partial class FirmwareInspectionSlotTests
             string.Equals(path, basePath, StringComparison.Ordinal)
                 ? BuiltInFirmwareInspection.InspectFirmwareBatch(
                     (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                    icId,
+                    icId, FirmwareInspectionWorkflow.MetadataOnly,
                     [new FirmwareInspectionSnapshotInput(
                         "single",
                         path,
@@ -469,7 +469,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-accepted-replacement-ic");
         string replacementPath = workspace.Write("NT51927_replacement.bin", [0x01]);
         var batches = new List<(string IcId, FirmwareInspectionSnapshotInput[] Inputs)>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, _, inputs) =>
         {
             batches.Add((icId, [.. inputs]));
             return
@@ -521,7 +521,7 @@ public sealed partial class FirmwareInspectionSlotTests
     {
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-accepted-missing-replacement");
         string replacementPath = workspace.Write("NT51929_replacement.bin", [0x01]);
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                 input.InspectionId,
@@ -557,7 +557,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-ic-unused-replacement");
         string replacementPath = workspace.Write("replacement.bin", [0x01]);
         var inspectedIds = new List<string>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((_, _, inputs) =>
         {
             inspectedIds.AddRange(inputs.Select(static input => input.InspectionId));
             return
@@ -595,7 +595,7 @@ public sealed partial class FirmwareInspectionSlotTests
             services,
             new DelegatingFirmwareInspection(
                 TestHost.FirmwareInspectionExperience,
-                batchReader: (icId, inputs) =>
+                batchReader: (icId, _, inputs) =>
                 [
                     .. inputs.Select(input => new FirmwareInspectionSnapshotResult(
                         input.InspectionId,

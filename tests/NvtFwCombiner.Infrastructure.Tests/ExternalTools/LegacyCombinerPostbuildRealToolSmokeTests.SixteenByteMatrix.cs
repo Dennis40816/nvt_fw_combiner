@@ -56,8 +56,8 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         byte[] baseBytes = File.ReadAllBytes(FindGoldenExpectedOutput(manifestIc, caseId));
         byte[] singleRegionBytes = CreateSelfReplacementBytes(baseBytes, [mappedRegions[0]]);
         byte[] multipleRegionBytes = CreateSelfReplacementBytes(baseBytes, mappedRegions);
-        Assert.Equal(baseBytes, singleRegionBytes);
-        Assert.Equal(baseBytes, multipleRegionBytes);
+        GoldenAssert.AssertEqualsGolden(baseBytes, singleRegionBytes);
+        GoldenAssert.AssertEqualsGolden(baseBytes, multipleRegionBytes);
 
         List<ByteRange> expectedChangedRanges = DecodeRanges(expectedChangedRangeValues);
         string stagingRoot = Path.Combine(Path.GetTempPath(), $"nfc-direct-combiner-16byte-{Guid.NewGuid():N}");
@@ -88,7 +88,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
                 $"{icId}-{selectionToken}-multiple-regions",
                 CancellationToken.None);
 
-            Assert.Equal(singleOutput, multipleOutput);
+            GoldenAssert.AssertEqualsGolden(singleOutput, multipleOutput);
 
             IReadOnlyList<ByteRange> changedRanges = ByteDiff.FindChangedRanges(baseBytes, singleOutput);
             Assert.Equal(expectedChangedRanges, changedRanges);
