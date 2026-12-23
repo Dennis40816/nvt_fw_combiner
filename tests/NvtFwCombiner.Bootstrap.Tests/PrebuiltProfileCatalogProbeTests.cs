@@ -70,16 +70,12 @@ public sealed class PrebuiltProfileCatalogProbeTests
     /// <summary>Only a successful publication and a real resolved typed observation permit exit zero.</summary>
     [Theory]
     [InlineData(true, null, 1)]
-    [InlineData(true, BuiltInProfileAdmissionSource.Prebuilt, 0)]
     [InlineData(true, BuiltInProfileAdmissionSource.EmbeddedIc, 0)]
-    [InlineData(true, BuiltInProfileAdmissionSource.Json, 0)]
-    [InlineData(false, BuiltInProfileAdmissionSource.Json, 1)]
     [InlineData(false, BuiltInProfileAdmissionSource.EmbeddedIc, 1)]
     [InlineData(false, null, 1)]
     public void ProtocolReportsExactPublicationAndObservation(bool succeeds, BuiltInProfileAdmissionSource? source, int expectedExit)
     {
-        BuiltInProfileAdmission? fact = source is null ? null : new(source.Value,
-            source == BuiltInProfileAdmissionSource.Json ? BuiltInProfileAdmissionRejectionReason.Missing : null);
+        BuiltInProfileAdmission? fact = source is null ? null : new(source.Value);
         var catalog = new Catalog(succeeds);
         using var output = new StringWriter();
         Assert.True(CompositionHostServices.TryHandleProfileCatalogProbe(["--profile-catalog-probe-v1"], output,
@@ -92,7 +88,7 @@ public sealed class PrebuiltProfileCatalogProbeTests
             json.RootElement.EnumerateObject().Select(p => p.Name));
         Assert.Equal("nfc-profile-catalog-probe-v1", json.RootElement.GetProperty("schemaVersion").GetString());
         Assert.Equal(fact?.SourceToken, json.RootElement.GetProperty("admissionSource").GetString());
-        Assert.Equal(fact?.RejectionCode, json.RootElement.GetProperty("rejectionCode").GetString());
+        Assert.Null(json.RootElement.GetProperty("rejectionCode").GetString());
         Assert.Equal(succeeds, json.RootElement.GetProperty("catalogLoaded").GetBoolean());
     }
 

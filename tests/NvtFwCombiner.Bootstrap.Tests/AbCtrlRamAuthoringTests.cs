@@ -43,10 +43,10 @@ public sealed class AbCtrlRamAuthoringTests
             BootstrapTestHost.Canonical, result.AcceptedSession, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        Assert.Equal(reference[..0x40000], built.OutputBytes[..0x40000].ToArray());
-        Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
-        Assert.Equal(reference.AsSpan(0x4A100, 4).ToArray(), built.OutputBytes.Slice(0x4A100, 4).ToArray());
-        Assert.Equal(reference.AsSpan(0x4A110, 4).ToArray(), built.OutputBytes.Slice(0x4A110, 4).ToArray());
+        GoldenAssert.AssertEqualsGolden(reference[..0x40000], built.OutputBytes[..0x40000].ToArray());
+        GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
+        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x4A100, 4).ToArray(), built.OutputBytes.Slice(0x4A100, 4).ToArray());
+        GoldenAssert.AssertEqualsGolden(reference.AsSpan(0x4A110, 4).ToArray(), built.OutputBytes.Slice(0x4A110, 4).ToArray());
         await AssertMatchesLocalControlsAsync("NT51950", "single", AbCtrlRamBankSelection.B,
             reference, bytes, built.OutputBytes, 0x40000, 0x40000);
     }
@@ -79,14 +79,14 @@ public sealed class AbCtrlRamAuthoringTests
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x25610]);
+        GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x25610]);
         if (selection == AbCtrlRamBankSelection.A)
         {
-            Assert.Equal(reference[0x40000..], built.OutputBytes[0x40000..].ToArray());
+            GoldenAssert.AssertEqualsGolden(reference[0x40000..], built.OutputBytes[0x40000..].ToArray());
         }
         else
         {
-            Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
+            GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[0x40000 + 0x25610]);
         }
         await AssertMatchesLocalControlsAsync("NT51950", "single", selection,
             reference, bytes, built.OutputBytes, 0x40000, 0x40000);
@@ -141,11 +141,11 @@ public sealed class AbCtrlRamAuthoringTests
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, built.Status);
-        Assert.Equal(reference[..bankLength], built.OutputBytes[..bankLength].ToArray());
-        Assert.Equal(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[bankLength + 0x25610]);
+        GoldenAssert.AssertEqualsGolden(reference[..bankLength], built.OutputBytes[..bankLength].ToArray());
+        GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], built.OutputBytes.Span[bankLength + 0x25610]);
         if (localLength < bankLength)
         {
-            Assert.Equal(reference.AsSpan(bankLength + localLength, bankLength - localLength).ToArray(),
+            GoldenAssert.AssertEqualsGolden(reference.AsSpan(bankLength + localLength, bankLength - localLength).ToArray(),
                 built.OutputBytes.Slice(bankLength + localLength, bankLength - localLength).ToArray());
         }
         await AssertMatchesLocalControlsAsync(member, number, AbCtrlRamBankSelection.B,
@@ -201,14 +201,14 @@ public sealed class AbCtrlRamAuthoringTests
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal(original[..0x40000], result.OutputBytes[..0x40000].ToArray());
-        Assert.Equal(bytes["replace-ctrlram-normal"][0], result.OutputBytes.Span[0x40000 + 0x21B90]);
-        Assert.Equal(bytes["replace-ctrlram-normal"][1], result.OutputBytes.Span[0x40000 + 0x21B91]);
-        Assert.Equal(original.AsSpan(0x40000 + 0x2D100, 0x1400).ToArray(),
+        GoldenAssert.AssertEqualsGolden(original[..0x40000], result.OutputBytes[..0x40000].ToArray());
+        GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][0], result.OutputBytes.Span[0x40000 + 0x21B90]);
+        GoldenAssert.AssertValueEqualsGolden(bytes["replace-ctrlram-normal"][1], result.OutputBytes.Span[0x40000 + 0x21B91]);
+        GoldenAssert.AssertEqualsGolden(original.AsSpan(0x40000 + 0x2D100, 0x1400).ToArray(),
             result.OutputBytes.Slice(0x40000 + 0x2D100, 0x1400).ToArray());
         foreach (int offset in new[] { 0x7164, 0x7168, 0x716C })
         {
-            Assert.Equal(original.AsSpan(0x40000 + offset, 4).ToArray(),
+            GoldenAssert.AssertEqualsGolden(original.AsSpan(0x40000 + offset, 4).ToArray(),
                 result.OutputBytes.Slice(0x40000 + offset, 4).ToArray());
         }
         IcReferenceBankCompilationContext context = Assert.IsType<IcReferenceBankCompilationContext>(
@@ -235,7 +235,7 @@ public sealed class AbCtrlRamAuthoringTests
             BinaryPrimitives.WriteUInt32LittleEndian(expectedB.AsSpan(offset, 4), address + 0x40000);
         }
         byte[] expected = [.. original.AsSpan(0, 0x40000).ToArray(), .. expectedB];
-        Assert.Equal(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
     }
 
     /// <summary>NT51932 Single copies the exact 4 KiB FWConfig page into B Backup and preserves its adjacent bytes.</summary>
@@ -258,13 +258,13 @@ public sealed class AbCtrlRamAuthoringTests
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal(original[..0x40000], result.OutputBytes[..0x40000].ToArray());
+        GoldenAssert.AssertEqualsGolden(original[..0x40000], result.OutputBytes[..0x40000].ToArray());
         byte[] expectedBackup = original.AsSpan(0x40000 + 0x1F200, 0x1000).ToArray();
         expectedBackup[0xA00] = bytes["replace-ctrlram-nf"][0];
         "\0NVT"u8.CopyTo(expectedBackup.AsSpan(0xFFC));
-        Assert.Equal(expectedBackup, result.OutputBytes.Slice(0x40000 + 0x2E000, 0x1000).ToArray());
-        Assert.Equal(original[0x40000 + 0x2DFFF], result.OutputBytes.Span[0x40000 + 0x2DFFF]);
-        Assert.Equal(original[0x40000 + 0x2F000], result.OutputBytes.Span[0x40000 + 0x2F000]);
+        GoldenAssert.AssertEqualsGolden(expectedBackup, result.OutputBytes.Slice(0x40000 + 0x2E000, 0x1000).ToArray());
+        GoldenAssert.AssertValueEqualsGolden(original[0x40000 + 0x2DFFF], result.OutputBytes.Span[0x40000 + 0x2DFFF]);
+        GoldenAssert.AssertValueEqualsGolden(original[0x40000 + 0x2F000], result.OutputBytes.Span[0x40000 + 0x2F000]);
     }
 
     /// <summary>Pre-input disclosure uses only the exact AB route and never inherits Standard evidence.</summary>
@@ -369,14 +369,14 @@ public sealed class AbCtrlRamAuthoringTests
             BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, workspace.PathFor("result.bin"),
             ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
         Assert.Equal(CompositionExecutionStatus.Succeeded, output.Status);
-        Assert.Equal(output.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor("result.bin")));
+        GoldenAssert.AssertEqualsGolden(output.OutputBytes.ToArray(), File.ReadAllBytes(workspace.PathFor("result.bin")));
         if (banks == AbCtrlRamBankSelection.B)
         {
-            Assert.Equal(original[..0x40000], output.OutputBytes[..0x40000].ToArray());
+            GoldenAssert.AssertEqualsGolden(original[..0x40000], output.OutputBytes[..0x40000].ToArray());
         }
         if (banks == AbCtrlRamBankSelection.A)
         {
-            Assert.Equal(original[0x40000..], output.OutputBytes[0x40000..].ToArray());
+            GoldenAssert.AssertEqualsGolden(original[0x40000..], output.OutputBytes[0x40000..].ToArray());
         }
         foreach (int start in new[] { 0, 0x40000 })
         {
@@ -620,9 +620,9 @@ public sealed class AbCtrlRamAuthoringTests
             }
             uint crc = AbMergeGoldenRegressionTests.CalculateCrc32Mpeg2(expected.AsSpan(bankBase + 0xA100, 0x30));
             BinaryPrimitives.WriteUInt32LittleEndian(expected.AsSpan(bankBase + 0xA130, sizeof(uint)), crc);
-            Assert.Equal(crc, BinaryPrimitives.ReadUInt32LittleEndian(actual.Span.Slice(bankBase + 0xA130, sizeof(uint))));
+            GoldenAssert.AssertValueEqualsGolden(crc, BinaryPrimitives.ReadUInt32LittleEndian(actual.Span.Slice(bankBase + 0xA130, sizeof(uint))));
         }
-        Assert.Equal(expected, actual.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, actual.ToArray());
     }
 
     internal static (Dictionary<string, string> Paths, Dictionary<string, byte[]> Bytes) Inputs()

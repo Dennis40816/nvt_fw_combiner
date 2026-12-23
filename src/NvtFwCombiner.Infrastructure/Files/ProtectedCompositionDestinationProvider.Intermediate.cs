@@ -6,44 +6,34 @@ namespace NvtFwCombiner.Infrastructure.Files;
 
 internal sealed partial class ProtectedCompositionDestinationProvider
 {
-    private static AtomicBundlePlannedArtifact[] CreatePlannedArtifacts(CompositionExecutionDestinationRequest request)
+    private static (List<ProtectedPathGuard.ProtectedPath> Targets, CompositionRefusal? Refusal) EnsureIntermediateDestinations(
+        CompositionExecutionDestinationRequest request, List<ProtectedPathGuard.ProtectedPath> protectedPaths)
     {
-        List<AtomicBundlePlannedArtifact> artifacts = [];
-        if (request.BundleDelivery?.AdditionalDelivery is { } additional)
+        List<ProtectedPathGuard.ProtectedPath> looseTargets = [];
+        foreach (PreparedOutput intermediate in (request.RequiredOutputs ?? []).Where(static output => output.HasFixedName))
         {
-            artifacts.Add(new(CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
-                additional.DeliveryKind, additional.FileName));
-        }
-        if (request.Intermediate is { } intermediate)
-        {
-            artifacts.Add(new(intermediate.Role, intermediate.BindingId, intermediate.SuggestedFileName));
-        }
-        return [.. artifacts];
-    }
-
-    private static (string? Path, CompositionRefusal? Refusal) EnsureIntermediateDestination(
-        CompositionExecutionDestinationRequest request,
-        List<ProtectedPathGuard.ProtectedPath> protectedPaths)
-    {
-        if (request.Intermediate is not { } intermediate) { return (null, null); }
-        try
-        {
-            AtomicBundlePathRules.EnsureWindowsName(intermediate.SuggestedFileName, "Intermediate filename", nameof(request));
-            if (request.BundleDelivery is { } bundle)
+            try
             {
-                return AtomicBundlePathRules.IntermediateNameConflict(bundle, intermediate.SuggestedFileName) is { } conflict
-                    ? throw new ArgumentException(conflict.Message)
-                    : (null, null);
+                AtomicBundlePathRules.EnsureWindowsName(intermediate.FileName, "Intermediate filename", nameof(request));
+                if (request.BundleDelivery is { } bundle)
+                {
+                    if (AtomicBundlePathRules.IntermediateNameConflict(bundle, intermediate.FileName) is { } conflict)
+                    {
+                        throw new ArgumentException(conflict.Message);
+                    }
+                    continue;
+                }
+                string path = ProtectedPathGuard.CombineFullPath(request.OutputDirectory, intermediate.FileName);
+                ProtectedPathGuard.EnsureDoesNotAlias(path, "Intermediate output", protectedPaths, nameof(request));
+                looseTargets.Add(new(path, "mandatory intermediate"));
             }
-            string path = ProtectedPathGuard.CombineFullPath(request.OutputDirectory, intermediate.SuggestedFileName);
-            ProtectedPathGuard.EnsureDoesNotAlias(path, "Intermediate output", protectedPaths, nameof(request));
-            return (path, null);
+            catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
+            {
+                return ([], AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
+                    "The mandatory intermediate destination failed protection checks", exception));
+            }
         }
-        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException)
-        {
-            return (null, AtomicFileCompositionOutputWriter.CreateIntermediateRefusal("ab-merge.intermediate.destination-refused",
-                "The mandatory intermediate destination failed protection checks", exception));
-        }
+        return (looseTargets, null);
     }
 
     private sealed partial class ProtectedCompositionOutputWriter

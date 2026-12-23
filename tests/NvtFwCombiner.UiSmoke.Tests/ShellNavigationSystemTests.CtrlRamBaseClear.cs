@@ -66,7 +66,7 @@ public sealed partial class ShellNavigationSystemTests
         }
         Assert.False(await preparing.WaitAsync(TestContext.Current.CancellationToken));
         Assert.False(viewModel.OutputDelivery.IsOpen);
-        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(baseBytes, File.ReadAllBytes(basePath));
         Assert.All(selectedInputs.Values, static path => Assert.True(File.Exists(path)));
 
         await viewModel.WorkflowSession.SetSlotFileAsync(
@@ -80,7 +80,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(rebound.IsPublicationCurrent);
         Assert.True(await PrepareCtrlRamSuccessorAsync(viewModel));
         Assert.True(viewModel.OutputDelivery.IsOpen);
-        Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(baseBytes, File.ReadAllBytes(basePath));
     }
 
     private static async Task RestoreCtrlRamInputsAsync(

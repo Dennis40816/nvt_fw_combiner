@@ -28,7 +28,7 @@ public sealed class AbCtrlRamAutoDetectionTests
         {
             // The fixture's owner-declared u8EventBufferFormatVersion is 0x0C bytes into each Backup.
             int byteAddress = checked((int)(bank.Range.Start + bank.FirmwareConfig!.FirmwareConfigBackupStart + 0x0C));
-            Assert.Equal(bytes[CompositionSlotIds.ReplaceBase][byteAddress], bank.EventBufferFormatVersion);
+            GoldenAssert.AssertValueEqualsGolden(bytes[CompositionSlotIds.ReplaceBase][byteAddress], bank.EventBufferFormatVersion);
         }
     }
 

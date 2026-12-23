@@ -734,10 +734,6 @@ Select Refresh in System activity.</value>
 Check the external tool configuration files.
 Then select Refresh in System activity.</value>
   </data>
-  <data name="DiagnosticPrebuiltCatalogUnused" xml:space="preserve">
-    <value>The prebuilt catalog is not in use.
-Repair the application package.</value>
-  </data>
   <data name="DiagnosticsExportFailedLabel" xml:space="preserve">
     <value>System activity could not be exported.
 Select Export and choose another local folder.</value>
@@ -1449,12 +1445,6 @@ Make an edit before using Undo.</value>
   </data>
   <data name="HistoryExternalProcessorEnvironmentUnavailableResolved" xml:space="preserve">
     <value>The external tool availability warning is no longer active.</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedActive" xml:space="preserve">
-    <value>The prebuilt catalog was unused.</value>
-  </data>
-  <data name="HistoryPrebuiltCatalogUnusedResolved" xml:space="preserve">
-    <value>The prebuilt catalog warning is no longer active.</value>
   </data>
   <data name="HomeLabel" xml:space="preserve">
     <value>Home</value>
@@ -2209,12 +2199,12 @@ Enter one folder name without / or \.</value>
   </data>
   <data name="OutputDeliveryNameInvalid" xml:space="preserve">
     <value>A file or folder name is invalid
-Entered names: {2}.
+Entered: {2}.
 Enter a plain name without folders or special characters.</value>
   </data>
   <data name="OutputDeliveryNameReserved" xml:space="preserve">
     <value>A file or folder name is reserved by Windows
-Entered names: {2}.
+Entered: {2}.
 Enter a different name.</value>
   </data>
   <data name="OutputDeliveryParentInvalid" xml:space="preserve">
@@ -2455,6 +2445,9 @@ Complete the bundle destination.</value>
     <value>The edited name was not applied
 {0}: entered “{1}”; restored “{2}”.
 Enter a different name.</value>
+  </data>
+  <data name="OutputDeliveryRefusedName" xml:space="preserve">
+    <value>“{1}” ({0})</value>
   </data>
   <data name="OutputDeliveryParentLabel" xml:space="preserve">
     <value>Parent folder</value>
@@ -4771,9 +4764,6 @@ Check the update source.</value>
   <data name="DiagnosticCapabilityCatalogUnavailableBuild" xml:space="preserve">
     <value>The capability catalog is unavailable.
 Select Refresh under System activity in Message Center.</value>
-  </data>
-  <data name="DiagnosticPrebuiltCatalogUnusedBuild" xml:space="preserve">
-    <value>The prebuilt catalog is unused. Repair or reinstall the package, then restart the app.</value>
   </data>
   <data name="DiagnosticCapabilityCatalogLastKnownGoodBuild" xml:space="preserve">
     <value>Catalog refresh failed. Check its source and select Refresh while the previous catalog remains active.</value>

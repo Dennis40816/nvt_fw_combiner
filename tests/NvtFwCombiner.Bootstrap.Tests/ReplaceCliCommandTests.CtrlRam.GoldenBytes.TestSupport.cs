@@ -2,6 +2,7 @@ using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -19,7 +20,7 @@ public sealed partial class ReplaceCliCommandTests
         ByteRange outputRange = ProjectPublishedRange(publish,
             CliGoldenByteEvidence.Range(replacement.GetProperty("TargetRange")));
         Assert.Equal(sourceRange.Length, outputRange.Length);
-        Assert.Equal(source.AsSpan(checked((int)sourceRange.Start), checked((int)sourceRange.Length)).ToArray(),
+        GoldenAssert.AssertEqualsGolden(source.AsSpan(checked((int)sourceRange.Start), checked((int)sourceRange.Length)).ToArray(),
             output.AsSpan(checked((int)outputRange.Start), checked((int)outputRange.Length)).ToArray());
     }
 

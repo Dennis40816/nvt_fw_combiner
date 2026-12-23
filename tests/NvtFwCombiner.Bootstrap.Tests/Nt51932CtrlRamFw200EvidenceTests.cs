@@ -46,7 +46,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal("nt51932-standard-merge-gen-flash", ReadProfileId(CompositionRunReportJson.Serialize(result)));
         Assert.Equal(OwnerExpectedSha256, Hash(StandardMergeTestSupport.PreviousBlankFill("NT51932", File.ReadAllBytes(outputPath))));
         Assert.Equal(OwnerExpectedSha256, Hash(evidence.Expected.Bytes));
@@ -91,7 +91,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             "NT51932", IcNumberSelectionTokens.CascadeTwoToEight, ExperienceIds.CtrlRamReplace, slots, true,
             TestContext.Current.CancellationToken, v2Path);
 
-        Assert.True(v2.Succeeded, CompositionRunReportJson.Serialize(v2));
+        Assert.True(v2.Succeeded, CompositionExecutionTestSupport.FormatIssues(v2.Report.Issues));
         byte[] v2Bytes = File.ReadAllBytes(v2Path);
         Assert.Equal(CurrentOutputSha256, Hash(v2Bytes));
         JsonElement goldenCase = CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", CaseId);
@@ -132,7 +132,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
 
         OwnerArtifact composite = evidence.Require("NF_Ctrlram.bin");
         AssertArtifact(composite, 1758, "a76cc832e496b3866fa6fc73c749098b72c1549ce8ccf7bb0d2675b8e519b99b");
-        Assert.Equal(diffNf[0].Bytes, composite.Bytes);
+        GoldenAssert.AssertEqualsGolden(diffNf[0].Bytes, composite.Bytes);
 
         string toolRoot = RepositoryPaths.FromRepositoryRoot("external-tools", "diff-nf-merge", "1.0.0");
         Assert.Equal(
@@ -203,7 +203,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             "NT51932", number, CreateSlotPaths(evidence, referencePath), true,
             outputPath, null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.True(File.Exists(outputPath));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51932-ctrlram-replace-fw200-cascade");
@@ -227,8 +227,8 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             "NT51932", IcNumberSelectionTokens.CascadeTwoToEight, CreateSlotPaths(evidence, referencePath), true,
             outputPath, null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
-        Assert.Equal(reference[0x100], File.ReadAllBytes(outputPath)[0x100]);
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
+        GoldenAssert.AssertValueEqualsGolden(reference[0x100], File.ReadAllBytes(outputPath)[0x100]);
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51932-ctrlram-replace-fw200-cascade");
     }
@@ -258,9 +258,9 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             new PassThroughProcessor(),
             TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         OwnerArtifact nf = evidence.Require("NF_Ctrlram.bin");
-        Assert.Equal(nf.Bytes, File.ReadAllBytes(outputPath).AsSpan(NfStart, nf.Bytes.Length).ToArray());
+        GoldenAssert.AssertEqualsGolden(nf.Bytes, File.ReadAllBytes(outputPath).AsSpan(NfStart, nf.Bytes.Length).ToArray());
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51932-ctrlram-replace-fw1x-single");
         Assert.Equal(Hash(reference), Hash(File.ReadAllBytes(referencePath)));
@@ -279,7 +279,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             icId, IcNumberSelectionTokens.CascadeTwoToEight, CreateSlotPaths(evidence, evidence.Expected.Path), true,
             workspace.PathFor("alias.bin"), null, new PassThroughProcessor(), TestContext.Current.CancellationToken);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         AssertReportIdentity(report.RootElement, "nt51932-ctrlram-replace-fw200-cascade");
     }
@@ -306,9 +306,9 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
         OwnerArtifact normal = evidence.Require("Normal_Ctrlram.bin");
         OwnerArtifact vn = evidence.Require("VN_Ctrlram.bin");
         OwnerArtifact diff = evidence.Require("DiffDLM.bin");
-        Assert.Equal(nf.Bytes, output.AsSpan(NfStart, nf.Bytes.Length).ToArray());
-        Assert.Equal(normal.Bytes.AsSpan(0, NormalLength).ToArray(), output.AsSpan(NormalStart, NormalLength).ToArray());
-        Assert.Equal(vn.Bytes, output.AsSpan(VnStart, vn.Bytes.Length).ToArray());
+        GoldenAssert.AssertEqualsGolden(nf.Bytes, output.AsSpan(NfStart, nf.Bytes.Length).ToArray());
+        GoldenAssert.AssertEqualsGolden(normal.Bytes.AsSpan(0, NormalLength).ToArray(), output.AsSpan(NormalStart, NormalLength).ToArray());
+        GoldenAssert.AssertEqualsGolden(vn.Bytes, output.AsSpan(VnStart, vn.Bytes.Length).ToArray());
         ReadOnlySpan<byte> header = output.AsSpan(0x7000, HeaderCopyLength);
         ReadOnlySpan<byte> headerCopy = output.AsSpan(HeaderCopyStart, HeaderCopyLength);
         Assert.Equal(8, CountDifferences(header, headerCopy));
@@ -324,7 +324,7 @@ public sealed class Nt51932CtrlRamFw200EvidenceTests
             if (diff.Bytes[index] != output[DiffStart + index])
             {
                 Assert.InRange(index, 0x2F00, 0x3EFF);
-                Assert.Equal(0xFF, diff.Bytes[index]);
+                GoldenAssert.AssertValueEqualsGolden(0xFF, diff.Bytes[index]);
             }
         }
     }

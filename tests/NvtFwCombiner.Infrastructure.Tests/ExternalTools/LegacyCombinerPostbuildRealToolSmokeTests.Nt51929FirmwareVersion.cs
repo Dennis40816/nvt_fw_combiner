@@ -81,7 +81,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             Assert.Equal(firmwareVersion, updatedBackup.FirmwareVersion);
             Assert.Equal(unchecked((byte)~firmwareVersion), updatedBackup.FirmwareVersionBar);
             Assert.Equal(firmwareSubVersion, updatedBackup.FirmwareSubVersion);
-            Assert.Equal(ownerGolden, File.ReadAllBytes(FindGoldenExpectedOutput("51929", "nt51929-gen-flash")));
+            GoldenAssert.AssertEqualsGolden(ownerGolden, File.ReadAllBytes(FindGoldenExpectedOutput("51929", "nt51929-gen-flash")));
         }
         finally
         {

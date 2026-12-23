@@ -310,7 +310,7 @@ public sealed class CliReportReceiptTests
         byte[] expected = await File.ReadAllBytesAsync(primary, token);
         CliGoldenByteEvidence.EqualGolden(golden, expected);
         byte[] actual = await File.ReadAllBytesAsync(additional, token);
-        Assert.Equal(AFlashCodeByteOracle.Create(expected), actual);
+        GoldenAssert.AssertEqualsGolden(AFlashCodeByteOracle.Create(expected), actual);
         Assert.Equal(actual.LongLength, Assert.Single(run.Report.DeliveryArtifacts!).Size);
         Assert.Equal(CliGoldenByteEvidence.Hash(actual), delivered.Sha256);
         Assert.Equal(3, Directory.EnumerateFiles(workspace.Root).Count());

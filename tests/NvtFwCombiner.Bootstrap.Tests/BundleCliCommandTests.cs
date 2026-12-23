@@ -526,7 +526,8 @@ public sealed partial class BundleCliCommandTests
             Assert.Equal(0x40000, delivery.GetProperty("Size").GetInt64());
             Assert.Equal(artifacts[1].GetProperty("Sha256").GetString(), delivery.GetProperty("Sha256").GetString());
             Assert.True(delivery.GetProperty("Committed").GetBoolean());
-            Assert.Equal(AFlashCodeByteOracle.Create(build.Bytes), File.ReadAllBytes(Path.Combine(directory, name)));
+            GoldenAssert.AssertEqualsGolden(
+                AFlashCodeByteOracle.Create(build.Bytes), File.ReadAllBytes(Path.Combine(directory, name)));
         }
     }
 

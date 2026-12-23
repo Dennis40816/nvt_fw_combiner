@@ -84,13 +84,13 @@ public sealed partial class VendorOptionsDialogTests
         if (keep)
         {
             Assert.Equal(golden.Length + 16, output.Length);
-            Assert.Equal(golden, output[..golden.Length]);
+            GoldenAssert.AssertEqualsGolden(golden, output[..golden.Length]);
             // Method code and value of the footer; the seven bytes before them are the build time.
-            Assert.Equal(ChecksumFooter.AppendTo(golden)[^9..], output[^9..]);
+            GoldenAssert.AssertEqualsGolden(ChecksumFooter.AppendTo(golden)[^9..], output[^9..]);
         }
         else
         {
-            Assert.Equal(golden, output);
+            GoldenAssert.AssertEqualsGolden(golden, output);
         }
 
         await OpenProductionOutputAsync(host.Shell, mode);

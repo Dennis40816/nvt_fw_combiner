@@ -118,7 +118,7 @@ public sealed class FirmwareInspectionExtensionAdmissionTests
         Assert.Equal(selectedPath, status.SelectedPathHint);
         Assert.True(status.BlocksBuild);
         Assert.Null(status.FileStamp);
-        Assert.Null(status.AcceptedBytes);
+        Assert.True(status.AcceptedBytes is null);
     }
 
     /// <summary>Creates a single-IC TP image with its original marker and count.</summary>

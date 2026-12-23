@@ -30,13 +30,10 @@ public sealed partial class MainWindow : Window, IDisposable
     private readonly UiLaunchOptions _launchOptions;
     private readonly StartupTraceSession _startupTrace;
     private bool _isStartupShellEnabled;
-    private bool _isReportHistoryClosePending;
-    private bool _isReportHistoryPersistenceComplete;
     private bool _localStateSealed;
     private bool _preferenceChangedWhileSealed;
     private bool _historyChangedWhileSealed;
     private (Control Target, NavigationMethod Method)? _navigationReturnFocus;
-    private bool _isExitConfirmed;
     private bool _isDisposed;
     private bool _isStartupLoadStarted;
     private bool _isStartupDurationReported;
@@ -103,8 +100,8 @@ public sealed partial class MainWindow : Window, IDisposable
             lifecycle => lifecycle.WindowPublication = _windowPublication);
         viewModel.Replace.InspectionLifecycles.ForEach(
             lifecycle => lifecycle.WindowPublication = _windowPublication);
-        viewModel.Settings.SetWindowPublication(() => !_isDisposed && IsEnabled && !_isReportHistoryClosePending);
-        viewModel.RunSession.SetWindowPublication(() => !_isDisposed && !_isReportHistoryPersistenceComplete);
+        viewModel.Settings.SetWindowPublication(() => !_isDisposed && IsEnabled && ClosePhase == WindowClosePhase.Open);
+        viewModel.RunSession.SetWindowPublication(() => !_isDisposed && !_isCloseFlushDone);
         viewModel.RunSession.SetWindowAdmission(() => ClosePhase == WindowClosePhase.Open);
         _localStateSave = new(() => viewModel.Text, viewModel.MessageCenter);
         _localStateSave.Attach(LocalStateSaveTarget.ReportHistory, _reportHistoryPersistence.TryRetry);
@@ -151,99 +148,6 @@ public sealed partial class MainWindow : Window, IDisposable
     private void Dispatcher_OnUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
     {
         UiEvents.RecoverCommandFailure(this, e);
-    }
-
-    private void ConfirmExit()
-    {
-        _isExitConfirmed = true;
-        Close();
-    }
-
-    /// <inheritdoc />
-    protected override void OnClosing(WindowClosingEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        if (ClosePhase == WindowClosePhase.Closing)
-        {
-            if (!_internalFinalClose)
-            {
-                e.Cancel = true;
-                return;
-            }
-            _internalFinalClose = false;
-            base.OnClosing(e);
-            return;
-        }
-
-        e.Cancel = true;
-        _isExitConfirmed |= LaunchCoordinator.CaptureSession.CancelForClose();
-        if (ClosePhase != WindowClosePhase.Open || _isDisposed)
-        {
-            base.OnClosing(e);
-            return;
-        }
-
-        if (_hasFailedStableLauncherHandoff)
-        {
-            _isExitConfirmed = true;
-            _closeAfterFailedHandoff = !_restartThroughStableLauncher;
-        }
-
-        if (!_isExitConfirmed && !_restartThroughStableLauncher && DataContext is MainWindowViewModel selectedViewModel &&
-            selectedViewModel.HasSelectedFiles)
-        {
-            selectedViewModel.Navigation.RequestExitConfirmation(ConfirmExit);
-            base.OnClosing(e);
-            return;
-        }
-
-        _isExitConfirmed = true;
-        ClosePhase = WindowClosePhase.Draining;
-        _isReportHistoryClosePending = true;
-        IsEnabled = false;
-        CloseAttempt = RunCloseAttemptAsync();
-        ObserveCloseAttempt(CloseAttempt);
-        base.OnClosing(e);
-    }
-
-    /// <inheritdoc />
-    protected override void OnClosed(EventArgs e)
-    {
-        ClosePhase = WindowClosePhase.Closed;
-        if (DataContext is MainWindowViewModel closedViewModel)
-        {
-            closedViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
-            closedViewModel.Reports.PropertyChanged -= Reports_OnPropertyChanged;
-            closedViewModel.UiEventFailureReported -= ViewModel_OnUiEventFailureReported;
-            closedViewModel.Settings.UpdateSourceBrowseRequested -= Settings_UpdateSourceBrowseRequested;
-            closedViewModel.Settings.ActivationRequested -= Settings_ActivationRequested;
-        }
-
-        _reportToastHoldTimer.Stop();
-        _reportToastFadeTimer.Stop();
-        _reportToastHoldTimer.Tick -= ReportToastHoldTimer_OnTick;
-        _reportToastFadeTimer.Tick -= ReportToastFadeTimer_OnTick;
-        base.OnClosed(e);
-        Dispose();
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _isDisposed = true;
-        ClosePhase = WindowClosePhase.Closed;
-        Dispatcher.UIThread.UnhandledException -= Dispatcher_OnUnhandledException;
-        _windowPublication.Revoke();
-        _localStateSave.Detach();
-        _startupLoadCancellation.Cancel();
-        _preloadSession.StopAcceptingAndRevoke();
-        RetireSession(_startupLoadCancellation);
-        GC.SuppressFinalize(this);
     }
 
     /// <inheritdoc />

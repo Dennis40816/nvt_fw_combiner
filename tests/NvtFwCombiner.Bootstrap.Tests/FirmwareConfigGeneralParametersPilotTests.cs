@@ -118,7 +118,7 @@ public sealed class FirmwareConfigGeneralParametersPilotTests
         foreach (CtrlRamBaseBankInspection bank in inspection.CtrlRamBaseInspection.Banks)
         {
             int fieldAddress = checked((int)(bank.Range.Start + bank.FirmwareConfig!.FirmwareConfigBackupStart + 0x0C));
-            Assert.Equal(reference[fieldAddress], bank.EventBufferFormatVersion);
+            GoldenAssert.AssertValueEqualsGolden(reference[fieldAddress], bank.EventBufferFormatVersion);
             byte[] bankBytes = reference.AsSpan(checked((int)bank.Range.Start), checked((int)bank.Range.Length)).ToArray();
             ResolvedMetadataPlan plan = Assert.IsType<ResolvedMetadataPlan>(BootstrapTestHost.Canonical.Catalog
                 .ResolveFullImageMetadataPlan("NT51950", bankBytes.Length).MetadataPlan);

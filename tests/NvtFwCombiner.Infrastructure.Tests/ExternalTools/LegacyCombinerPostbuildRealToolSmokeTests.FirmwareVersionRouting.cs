@@ -119,7 +119,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             Assert.Equal(firmwareVersion, updatedBackup.FirmwareVersion);
             Assert.Equal(unchecked((byte)~firmwareVersion), updatedBackup.FirmwareVersionBar);
             Assert.Equal(firmwareSubVersion, updatedBackup.FirmwareSubVersion);
-            Assert.Equal(ownerGolden, File.ReadAllBytes(goldenPath));
+            GoldenAssert.AssertEqualsGolden(ownerGolden, File.ReadAllBytes(goldenPath));
         }
         finally
         {

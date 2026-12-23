@@ -203,11 +203,11 @@ internal sealed partial class AbMergeAuthoringExperience :
         public CompiledAuthoringWorkflowResolution ResolveExact(
             string icId,
             AuthoringRevision authoringRevision,
-            long? prerequisiteLength,
+            CompilationPrerequisite prerequisite,
             IReadOnlyCollection<string> selectedSlotIds)
         {
             ArgumentNullException.ThrowIfNull(selectedSlotIds);
-            if (prerequisiteLength is not null)
+            if (prerequisite is not NoPrerequisite)
             {
                 return Rejected("AB Merge does not resolve compilation from an artifact length.");
             }

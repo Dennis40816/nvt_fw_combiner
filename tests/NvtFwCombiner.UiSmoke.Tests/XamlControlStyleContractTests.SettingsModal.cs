@@ -574,8 +574,8 @@ public sealed partial class XamlControlStyleContractTests
     {
         string codeBehind = ReadPresentationFile("MainWindow.axaml.cs");
         string lifetime = ReadPresentationFile("MainWindow.Lifetime.cs");
-        Assert.Contains("protected override void OnClosing", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("CloseAttempt = RunCloseAttemptAsync();", codeBehind, StringComparison.Ordinal);
+        Assert.Contains("protected override void OnClosing", lifetime, StringComparison.Ordinal);
+        Assert.Contains("CloseAttempt = RunCloseAttemptAsync();", lifetime, StringComparison.Ordinal);
         Assert.Contains("if (!await TryCompleteStableLauncherHandoffAsync())", lifetime, StringComparison.Ordinal);
         Assert.Contains("_windowPublication.Revoke();", lifetime, StringComparison.Ordinal);
         Assert.Contains("Dispatcher.UIThread.Post(() =>", lifetime, StringComparison.Ordinal);

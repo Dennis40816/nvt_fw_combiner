@@ -46,7 +46,7 @@ public sealed partial class CtrlRamIssueTests
         host.Render();
         IssueHexRangeViewModel dialog = Assert.IsType<IssueHexRangeViewModel>(projection.HexDialog);
         Assert.Same(slots.Single(slot => slot.DisplayName == dialog.FileName).CurrentInspectionProjection!.Capture, dialog.Capture);
-        Assert.Equal(new byte[] { 0xA5 }, dialog.Capture.Bytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(new byte[] { 0xA5 }, dialog.Capture.Bytes.ToArray());
         Assert.Equal(new ByteRange(0, 0x1400), dialog.Range);
         Assert.True(dialog.HasMissingBytes);
         Assert.Contains(chinese ? "缺少" : "is missing", dialog.MissingBytesMessage, StringComparison.Ordinal);

@@ -133,7 +133,7 @@ internal static class CliCompositionRunSupport
                 }
                 if (result.CommittedOutputId is { } committedOutputId)
                 {
-                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
+                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId, looseBuild), "--report");
                 }
                 await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken).ConfigureAwait(false);
             }
@@ -351,32 +351,22 @@ internal static class CliCompositionRunSupport
     }
 
     /// <summary>
-    /// Every file the run actually committed: the primary output, each artifact of the promoted bundle
-    /// (the receipt's bundle list) and each committed additional delivery, loose or bundled.
+    /// Every file the run actually committed: the primary output, then each file delivered beside it.
     /// </summary>
     private static List<ProtectedPathGuard.ProtectedPath> CreateCommittedFilePaths(
         CompositionRunResult result,
-        string committedOutputId)
+        string committedOutputId,
+        bool looseBuild)
     {
-        List<ProtectedPathGuard.ProtectedPath> committedFiles =
+        return
         [
             new(committedOutputId, "committed firmware output"),
-        ];
-        if (result.Report.BundleDelivery is { } bundle)
-        {
-            committedFiles.AddRange(bundle.Artifacts.Select(artifact =>
-                new ProtectedPathGuard.ProtectedPath(
-                    Path.Combine(bundle.ResolvedDirectory, artifact.DeliveredFileName),
-                    $"committed bundle {artifact.Role} artifact '{artifact.DeliveredFileName}'")));
-        }
-
-        // A bundle's other files are already listed from its manifest above.
-        committedFiles.AddRange(result.DeliveryArtifacts
-            .Where(static file => file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole)
-            .Select(static file => new ProtectedPathGuard.ProtectedPath(
+            .. result.DeliveryArtifacts.Select(file => new ProtectedPathGuard.ProtectedPath(
                 file.OutputPath,
-                $"committed {file.BindingId} delivery '{file.OutputFileName}'")));
-        return committedFiles;
+                looseBuild && file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole
+                    ? $"committed {file.BindingId} delivery '{file.OutputFileName}'"
+                    : $"committed bundle {file.Role} artifact '{file.OutputFileName}'")),
+        ];
     }
 
     private static bool IsReportFailureAfterCommit(Exception exception)
