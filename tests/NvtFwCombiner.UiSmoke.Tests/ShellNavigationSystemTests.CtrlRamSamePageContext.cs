@@ -81,7 +81,7 @@ public sealed partial class ShellNavigationSystemTests
         string baseline = workspace.PathFor("without-takeover.bin");
         Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
         await shell.ConfirmLooseBuildAsync(baseline);
-        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
+        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail + "\nDIAG-REPORT " + shell.Reports.LoadedReportJson);
         Dictionary<string, string?> paths = shell.Replace.ReplaceSlots.Append(shell.Replace.ReplaceBaseSlot)
             .Distinct().ToDictionary(static slot => slot.SlotId, static slot => slot.FilePath);
         CompositionRunContext captured = shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace);
@@ -114,7 +114,7 @@ public sealed partial class ShellNavigationSystemTests
         string after = workspace.PathFor("after-takeover.bin");
         Assert.True(await shell.Replace.RequestCtrlRamBuildSettingsAsync());
         await shell.ConfirmLooseBuildAsync(after);
-        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
+        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail + "\nDIAG-REPORT " + shell.Reports.LoadedReportJson);
         Assert.Equal(File.ReadAllBytes(baseline), File.ReadAllBytes(after));
     }
 
