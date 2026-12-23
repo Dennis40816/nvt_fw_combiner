@@ -544,7 +544,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         CompiledComposition composition = prepared.Snapshot!.ExactCapability!.CompiledComposition;
         _ = Assert.IsType<IcPhysicalMapCompilationContext>(composition.V2Details.Provenance.Context);
         Assert.NotNull(composition.V2Details.Provenance.IcIdentity);
-        (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
+        InputArtifactBinding[] bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         captured = scenario switch
         {
             "map" => captured with { MapId = "wrong-map" },
@@ -1224,7 +1224,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).AssessAcceptedFormatAsync(prepared.Snapshot,
                 TestContext.Current.CancellationToken);
         Assert.Empty(issues);
-        (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
+        InputArtifactBinding[] bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         AbMergeFormatRunSummary summary = AbMergeFormatRunSummary.Create(
             Assert.IsType<AbMergeFormatSelection>(selection), composition, bindings);
         Assert.Equal(format == 0x84 ? "common" : "desay", summary.FormatId);
