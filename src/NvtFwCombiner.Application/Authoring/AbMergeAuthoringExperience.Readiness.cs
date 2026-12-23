@@ -102,10 +102,10 @@ internal sealed partial class AbMergeAuthoringExperience
             ? AbMergeDpMode.Normal : AbMergeDpMode.Dummy;
     }
 
-    private static CompiledAuthoringSelectedInput[] CaptureAcceptedAbInputs(ActiveSessionSnapshot session)
+    private CompiledAuthoringSelectedInput[] CaptureAcceptedAbInputs(ActiveSessionSnapshot session)
     {
-        return [.. session.InputSlotStatuses.Select(static status =>
-            new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.AcceptedBytes))];
+        return CaptureAbInputs(session.SelectedIc, [.. session.InputSlotStatuses.Select(static status =>
+            new CompiledAuthoringSelectedInput(status.SlotId, status.SelectedPathHint!, status.AcceptedBytes))]);
     }
 
     /// <inheritdoc />

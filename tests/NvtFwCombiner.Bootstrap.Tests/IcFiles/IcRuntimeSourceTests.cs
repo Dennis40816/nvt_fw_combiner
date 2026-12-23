@@ -125,8 +125,8 @@ public sealed partial class IcRuntimeSourceTests(IcCatalogBaselineFixture fixtur
         ICanonicalDynamicCompilationAdapter compiler = source.CreateDynamicCompiler().Require();
         CanonicalDynamicRoute publication = Assert.IsType<BuiltInFirmwareSourceResult<CanonicalDynamicRoute>.Available>(
             source.ReadDynamicRoute(identity)).Value;
-        string? declaredFamily = fixture.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId)
-            .DynamicPublication?.LogicalFamilyId;
+        string? declaredFamily = Assert.IsType<IcLogicalPublication>(
+            fixture.Catalog.PublishedRoutes.First(route => route.RouteId == identity.RouteId).DynamicPublication).FamilyId;
         Assert.NotNull(declaredFamily);
         Assert.Equal(declaredFamily, publication.CompilationContract.DeclaredLogicalFamilyId);
 

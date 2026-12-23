@@ -1,6 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Profiles.IcFiles;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -22,6 +23,11 @@ public sealed partial class IcRuleRouteComparisonTests
                 route.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace && route.Profiles.Length == 2));
             // Logical family and fixed number-input-mode facts close the General publication gates.
             Assert.Equal(10, Comparison.Products.Catalog.PublishedRoutes.Count(static route => route.Publication.Axes.WorkflowId == ExperienceIds.GeneralMerge));
+            // Each workflow gets its own publication shape.
+            Assert.All(Comparison.Products.Catalog.PublishedRoutes, static route => Assert.True(
+                route.DynamicPublication is null ||
+                (route.DynamicPublication is IcReferencePublication && route.Traits.IsCtrlRam) ||
+                (route.DynamicPublication is IcLogicalPublication && route.Traits.IsLogical)));
         }
     }
 

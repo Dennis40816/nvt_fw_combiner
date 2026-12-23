@@ -111,13 +111,19 @@ internal static class FirmwareInspectionProjection
         ShellTextResources text)
     {
         return !SupportsFacts(slot, inspection) ? []
-            : slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
+            : slot.SlotKind == FirmwareSlotKind.Base
+                ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
+            : UiCompositionRunner.WithInputFooterFacts(GetMergeInputFacts(slot, inspection, text), inspection, text);
+    }
+
+    private static IReadOnlyList<FirmwareSlotFactViewModel> GetMergeInputFacts(
+        FirmwareSlotViewModel slot, FirmwareInspectionSnapshot inspection, ShellTextResources text)
+    {
+        return slot.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
                 ? inspection.LdcVersion is { } ldcVersion
                     ? [new FirmwareSlotFactViewModel(text.LdcVersionLabel,
                         FormattableString.Invariant($"{ldcVersion:X2}"), priority: FirmwareSlotFactPriority.Primary)]
                     : []
-            : slot.SlotKind == FirmwareSlotKind.Base
-                ? UiCompositionRunner.GetFirmwareSlotFacts(inspection, includeBaseFacts: true, text: text)
             : inspection.AbMergeFacts is not null
                 ? GetAbInputFacts(slot.SlotKind, inspection, text)
             : slot.SlotKind == FirmwareSlotKind.Dp

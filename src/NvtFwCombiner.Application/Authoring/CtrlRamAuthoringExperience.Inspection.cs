@@ -196,7 +196,7 @@ internal sealed partial class CtrlRamAuthoringExperience
                 selected.ToDictionary(
                     static input => input.CtrlRamReplaceAddressSpaceId!,
                     static input => input.Path,
-                    StringComparer.Ordinal), selectedSlotIds: null, pair: null, baseInspection);
+                    StringComparer.Ordinal), selectedSlotIds: null, pair: null, space => baseInspection?.FooterFor(space));
         return new FirmwareInspectionStatusBatch(
             AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(capability!),
             selected.ToDictionary(

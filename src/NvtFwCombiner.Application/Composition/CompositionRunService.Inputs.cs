@@ -240,16 +240,19 @@ public sealed partial class CompositionRunService
                 return;
             }
 
+            byte[] payload = binding.PayloadStamp is { } accepted ? buffer[..checked((int)accepted.AcceptedLength)] : buffer;
             bool reportSnapshot = ReportsExecutionSnapshot(composition, binding.AddressSpaceId);
             CompiledInputArtifactInspectionResult? inspection = binding.InspectionFor(composition) ??
-                (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, buffer) : null);
+                (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, payload) : null);
+            if (inspection is { PayloadStamp: null } && binding.PayloadStamp is not null)
+            {
+                inspection = inspection.ForSource(new FileStamp(buffer.LongLength, sha256));
+            }
             if (inspection is not null)
             {
                 inspections.Add(binding.AddressSpaceId, inspection);
             }
-            inputBytes.Add(binding.AddressSpaceId, inspection?.ReferenceFooter is not null &&
-                inspection.AcceptedSnapshotRange is { } payload
-                    ? buffer.AsSpan(0, checked((int)payload.Length)).ToArray() : buffer);
+            inputBytes.Add(binding.AddressSpaceId, payload);
 
             inputSummaries.Add(new InputArtifactSummary(
                 binding.AddressSpaceId,
