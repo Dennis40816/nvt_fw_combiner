@@ -218,7 +218,7 @@ internal static class CompositionOutputBundleSourcePlanner
         {
             CompiledComposition compiled = capability.CompiledComposition;
             InputArtifactBinding[] bindings =
-                AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session, plan.InputBindings).Bindings;
+                AcceptedSessionExecutionInputs.CreateGeneralBindings(compiled, session, plan.InputBindings);
             List<CompositionOutputBundleSourceCandidate> generalSources = [];
             foreach (InputArtifactBinding binding in bindings)
             {

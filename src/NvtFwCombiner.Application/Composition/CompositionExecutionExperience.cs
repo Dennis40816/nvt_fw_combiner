@@ -173,7 +173,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         }
 
         CompiledComposition composition = capability.CompiledComposition;
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
+        InputArtifactBinding[] bindings =
             AcceptedSessionExecutionInputs.CreateGeneralBindings(
                 composition,
                 session,
@@ -191,7 +191,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 request,
                 processorReadiness: null,
                 icNumberSelection: null,
-                artifacts,
                 progress,
                 additionalProtectedPaths: [],
                 additionalDelivery: null,
@@ -239,7 +238,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         IReadOnlyList<CompositionIssue>? advisoryIssues = null)
     {
         CompiledComposition composition = capability.CompiledComposition;
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
+        InputArtifactBinding[] bindings =
             AcceptedSessionExecutionInputs.CreateBindings(
                 composition,
                 request.AcceptedSession);
@@ -256,7 +255,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             request,
             processorReadiness,
             icNumberSelection,
-            artifacts,
             progress,
             additionalProtectedPaths ?? [],
             additionalDelivery,
@@ -276,7 +274,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         AcceptedCompositionExecutionRequest request,
         CapabilityActionReadinessSnapshot? processorReadiness,
         IcNumberSelection? icNumberSelection,
-        IReadOnlyDictionary<string, byte[]> artifacts,
         CompositionRunProgressFeed progress,
         IReadOnlyList<CompositionExecutionProtectedPath> additionalProtectedPaths,
         CompositionExecutionDeliveryTarget? additionalDelivery,
@@ -376,7 +373,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             request.AcceptedSession,
             capability,
             bindings,
-            artifacts,
             processorLease);
         (CompositionOutputBundleCommitArtifact? intermediate, DateTimeOffset? namingInstant) = intermediateCapability is not null
             ? await AbDummyIntermediatePreparation.PrepareAsync(admitted, intermediateCapability, intermediateNaming!, abMergeTopologySelection,
