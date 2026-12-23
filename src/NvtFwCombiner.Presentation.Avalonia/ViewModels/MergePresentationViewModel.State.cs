@@ -12,7 +12,6 @@ internal sealed partial class MergePresentationViewModel
     private const string NormalMergeMode = ExperienceIds.StandardMerge;
     private const string AbCodeMergeMode = ExperienceIds.AbMerge;
     private const string GeneralMergeMode = ExperienceIds.GeneralMerge;
-    private readonly Dictionary<string, string> _abMergeAddressSpaceBySlotId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, CompiledAuthoringInputBinding> _abMergeBindingsByAddressSpace = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FirmwareSlotViewModel> _abMergeSlotsByAddressSpace = new(StringComparer.Ordinal);
     private readonly AuthoringSessionState _standardMergeSession = new(ExperienceIds.StandardMerge);
@@ -66,7 +65,7 @@ internal sealed partial class MergePresentationViewModel
     public CapabilityWorkflowReadiness? SelectedMergeWorkflowReadiness =>
         HasSelectedIc && !string.IsNullOrWhiteSpace(SelectedMergeMode)
             ? _compositionServices.Capabilities.GetWorkflowReadiness(SelectedIc, SelectedMergeMode,
-                (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot?.SelectedRouteId)
+                GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot?.SelectedRouteId)
             : null;
 
     public WorkflowEvidenceBadge ModeEvidence => WorkflowEvidenceBadge.From(SelectedMergeWorkflowReadiness, Text);
@@ -230,7 +229,7 @@ internal sealed partial class MergePresentationViewModel
     {
         get
         {
-            ActiveSessionSnapshot? session = (GetAuthoringSession(SelectedMergeMode) ?? _standardMergeSession).CurrentSnapshot;
+            ActiveSessionSnapshot? session = GetAuthoringSession(SelectedMergeMode)?.CurrentSnapshot;
             bool matchesIc = HasSelectedIc && StringComparer.Ordinal.Equals(session?.SelectedIc, SelectedIc);
             return SelectedMergeMode switch
             {
@@ -252,7 +251,8 @@ internal sealed partial class MergePresentationViewModel
 
     public IAsyncRelayCommand BuildMergeCommand { get; }
 
-    internal IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId => _abMergeAddressSpaceBySlotId;
+    internal IReadOnlyDictionary<string, string> AbMergeAddressSpaceBySlotId => _abMergeBindingsByAddressSpace.Values
+        .ToDictionary(static input => input.SlotId, static input => input.AddressSpaceId, StringComparer.Ordinal);
 
     internal IEnumerable<FirmwareSlotViewModel> AbMergeSlots => _abMergeSlotsByAddressSpace
         .Where(pair => _abMergeBindingsByAddressSpace.ContainsKey(pair.Key))
@@ -286,7 +286,7 @@ internal sealed partial class MergePresentationViewModel
             return;
         }
 
-        InvalidateAuthoringSessions(_selectedMergeMode, inspectionOnly: true);
+        InvalidateInspections(_selectedMergeMode);
         _selectedMergeMode = mode;
         _stateBindings.PublishAcceptedModeContext();
         _stateBindings.RefreshNumberChoices();
@@ -346,7 +346,7 @@ internal sealed partial class MergePresentationViewModel
     {
         if (!string.IsNullOrWhiteSpace(previousMode))
         {
-            InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
+            InvalidateInspections(previousMode);
         }
         PublishCatalogReconciledMergeMode();
     }
@@ -389,7 +389,7 @@ internal sealed partial class MergePresentationViewModel
         {
             if (previousMode.Length > 0)
             {
-                InvalidateAuthoringSessions(previousMode, inspectionOnly: true);
+                InvalidateInspections(previousMode);
             }
             _catalogReconciliationPreviousMode = null;
         }

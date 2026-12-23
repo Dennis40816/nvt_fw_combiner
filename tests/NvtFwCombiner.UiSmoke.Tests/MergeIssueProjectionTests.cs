@@ -23,7 +23,7 @@ public sealed partial class MergeIssueProjectionTests
         CapabilityActionBlocker blocker = Blocker();
         CompositionIssueSnapshot snapshot = Project([Slot("warning-a"), Slot("error", error: true), Slot("warning-b")], blocker);
         var projection = new MergeIssueProjection();
-        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        projection.Present(snapshot, ShellTextResources.For(ShellLanguage.English));
         IssueListModel model = Assert.IsType<IssueListModel>(projection.Model);
         Assert.Equal([IssueListSeverity.Error, IssueListSeverity.Warning], model.Issues.Select(static item => item.Severity));
         Assert.Equal(1L, model.ErrorCount);
@@ -44,12 +44,12 @@ public sealed partial class MergeIssueProjectionTests
     {
         var projection = new MergeIssueProjection();
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
-        projection.Publish(Project([Slot("a"), Slot("b")]), text);
+        projection.Present(Project([Slot("a"), Slot("b")]), text);
         Assert.True(projection.SelectSlot("b"));
         string? key = projection.SelectedKey;
-        projection.Publish(Project([Slot("b"), Slot("a")]), text);
+        projection.Present(Project([Slot("b"), Slot("a")]), text);
         Assert.Equal(key, projection.SelectedKey);
-        projection.Publish(Project([Slot("a")]), text);
+        projection.Present(Project([Slot("a")]), text);
         Assert.Null(projection.SelectedKey);
         _ = Assert.Single(Assert.IsType<IssueListModel>(projection.Model).Issues);
     }
@@ -61,24 +61,24 @@ public sealed partial class MergeIssueProjectionTests
     public void LanguageRefreshPreservesSelectionButScopeChangeClearsIt(bool modeChange)
     {
         var projection = new MergeIssueProjection();
-        projection.Publish(NamingSnapshot(Identity), ShellTextResources.For(ShellLanguage.English));
+        projection.Present(NamingSnapshot(Identity), ShellTextResources.For(ShellLanguage.English));
         projection.SelectedKey = Assert.Single(projection.Model!.Issues).Key;
         Assert.Empty(Assert.Single(projection.Model!.Issues).LocationChips);
         string? key = projection.SelectedKey;
         string sentence = Assert.Single(projection.Model!.Issues).Sentence;
-        projection.Publish(NamingSnapshot(Identity), ShellTextResources.For(ShellLanguage.ChineseTraditional));
+        projection.Present(NamingSnapshot(Identity), ShellTextResources.For(ShellLanguage.ChineseTraditional));
         Assert.Equal(key, projection.SelectedKey);
         Assert.NotEqual(sentence, Assert.Single(projection.Model!.Issues).Sentence);
         CompositionIssueSnapshotIdentity other = modeChange
             ? Identity with { WorkflowId = ExperienceIds.AbMerge }
             : Identity with { Publication = new ResolutionToken("new-publication") };
-        projection.Publish(NamingSnapshot(other), ShellTextResources.For(ShellLanguage.English));
+        projection.Present(NamingSnapshot(other), ShellTextResources.For(ShellLanguage.English));
         Assert.Null(projection.SelectedKey);
         _ = Assert.Single(projection.Model!.Issues);
-        projection.Publish(null, ShellTextResources.For(ShellLanguage.English));
+        projection.Present(null, ShellTextResources.For(ShellLanguage.English));
         Assert.Null(projection.Model);
         CapabilityActionAvailability available = new([]);
-        projection.Publish(CompositionIssueSnapshotProjector.Project(other, new(other, available), []),
+        projection.Present(CompositionIssueSnapshotProjector.Project(other, new(other, available), []),
             ShellTextResources.For(ShellLanguage.English));
         Assert.NotNull(projection.Snapshot);
         Assert.Null(projection.Model);
@@ -90,7 +90,7 @@ public sealed partial class MergeIssueProjectionTests
     {
         CompositionIssueSnapshot snapshot = Project([Slot("a")]);
         var projection = new MergeIssueProjection();
-        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        projection.Present(snapshot, ShellTextResources.For(ShellLanguage.English));
         IssueListItem item = Assert.Single(projection.Model!.Issues);
         Assert.Contains(item.LocationChips, static chip => chip.Contains("Source [0x4, 0x6)", StringComparison.Ordinal));
         Assert.DoesNotContain(item.LocationChips, static chip => chip.Contains("Output", StringComparison.Ordinal));
@@ -106,7 +106,7 @@ public sealed partial class MergeIssueProjectionTests
             new(Identity, new CapabilityActionAvailability([])), [],
             naming: new(Identity, new CompositionOutputNamePreview("fixture.bin", null, [info, warning])));
         var projection = new MergeIssueProjection();
-        projection.Publish(snapshot, ShellTextResources.For(ShellLanguage.English));
+        projection.Present(snapshot, ShellTextResources.For(ShellLanguage.English));
         Assert.Equal(2, snapshot.Occurrences.Count);
         IssueListItem row = Assert.Single(projection.Model!.Issues);
         Assert.Equal(IssueListSeverity.Warning, row.Severity);
@@ -128,7 +128,7 @@ public sealed partial class MergeIssueProjectionTests
             [Slot("warning-a"), Slot("error", error: true), Slot("warning-b")],
             naming: new(Identity, new CompositionOutputNamePreview("fixture.bin", null, [info])));
         MergeIssueProjection projection = new();
-        projection.Publish(snapshot, text, LocationName);
+        projection.Present(snapshot, text, LocationName);
         IssueListItem warning = Assert.Single(projection.Model!.Issues, static item => item.Severity == IssueListSeverity.Warning);
         Assert.Equal(2, warning.OccurrenceCount);
         Assert.Equal(1L, projection.Model.ErrorCount);

@@ -14,7 +14,7 @@ namespace NvtFwCombiner.UiSmoke.Tests;
 
 /// <summary>
 /// R56 regressions for R12-02 H2/F02: Cancel invalidates a pending CtrlRAM Confirm,
-/// restores its draft, and guards later confirmations and bank switches. Output checks
+/// leaves the accepted session unchanged, and guards later confirmations and bank switches. Output checks
 /// compare FWConfig version metadata; they do not establish complete-image byte parity.
 /// </summary>
 /// <param name="fixture">The group-local Bootstrap graph.</param>
@@ -81,6 +81,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
 
+        ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task namingHeld = harness.Naming.Arm();
         Task<bool> firstConfirm = viewModel.OutputDelivery.PrepareModeSpecificAsync();
         await namingHeld.WaitAsync(Wait, cancellationToken);
@@ -91,7 +92,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.Empty(harness.Execution.Requests);
         Assert.Equal(previousDraft, viewModel.Replace.CurrentCtrlRamDraft);
-        Assert.Equal(previousDraft, Assert.IsType<ActiveSessionSnapshot>(harness.Readiness.LastSession).DraftState);
+        Assert.Same(accepted, Accepted(viewModel));
     }
 
     /// <summary>
@@ -117,15 +118,15 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
 
+        ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task namingHeld = harness.Naming.Arm();
         Task<bool> firstConfirm = viewModel.OutputDelivery.PrepareModeSpecificAsync();
         await namingHeld.WaitAsync(Wait, cancellationToken);
         viewModel.OutputDelivery.CancelCommand.Execute(null);
         Assert.False(firstConfirm.IsCompleted);
         Assert.Equal(previousDraft, viewModel.Replace.CurrentCtrlRamDraft);
-        ActiveSessionSnapshot restored = Assert.IsType<ActiveSessionSnapshot>(harness.Readiness.LastSession);
-        Assert.Equal(previousDraft, restored.DraftState);
-        Assert.Equal(2, harness.Readiness.VersionTransitions);
+        Assert.Same(accepted, Accepted(viewModel));
+        Assert.Equal(1, harness.Readiness.VersionTransitions);
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         if (edit)
         {
@@ -141,8 +142,8 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         harness.Naming.Release();
 
         Assert.False(await firstConfirm.WaitAsync(Wait, cancellationToken));
-        Assert.Equal(2, harness.Readiness.VersionTransitions);
-        Assert.Same(restored, harness.Readiness.LastSession);
+        Assert.Equal(1, harness.Readiness.VersionTransitions);
+        Assert.Same(accepted, Accepted(viewModel));
         Assert.Equal(newPreparation, viewModel.OutputDelivery.PreparationGeneration);
         Assert.True(viewModel.OutputDelivery.IsOpen);
         Assert.True(viewModel.Replace.IsCtrlRamFirmwareVersionModalOpen);
@@ -190,23 +191,24 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         bankB.VersionText = "34";
         bankB.SubVersionText = "12";
 
+        ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task readinessHeld = harness.Readiness.Arm();
         Task<bool> firstConfirm = viewModel.OutputDelivery.PrepareModeSpecificAsync();
         await readinessHeld.WaitAsync(Wait, cancellationToken);
         viewModel.OutputDelivery.CancelCommand.Execute(null);
         Assert.False(firstConfirm.IsCompleted);
         Assert.Equal(previousDraft, viewModel.Replace.CurrentCtrlRamDraft);
-        Assert.Equal(previousDraft, Assert.IsType<ActiveSessionSnapshot>(harness.Readiness.LastSession).DraftState);
-        Assert.Equal(2, harness.Readiness.VersionTransitions);
+        Assert.Same(accepted, Accepted(viewModel));
+        Assert.Equal(1, harness.Readiness.VersionTransitions);
         await viewModel.Replace.SelectCtrlRamBanksCommand.ExecuteAsync(AbCtrlRamBankSelection.B);
         var expectedDraft = new AbCtrlRamDraftState(AbCtrlRamBankSelection.B, previousDraft.AVersion, previousDraft.BVersion);
-        ActiveSessionSnapshot bankSession = Assert.IsType<ActiveSessionSnapshot>(harness.Readiness.LastSession);
+        ActiveSessionSnapshot bankSession = Accepted(viewModel);
         Assert.Equal(expectedDraft, bankSession.DraftState);
         harness.Readiness.Release();
 
         Assert.False(await firstConfirm.WaitAsync(Wait, cancellationToken));
-        Assert.Equal(2, harness.Readiness.VersionTransitions);
-        Assert.Same(bankSession, harness.Readiness.LastSession);
+        Assert.Equal(1, harness.Readiness.VersionTransitions);
+        Assert.Same(bankSession, Accepted(viewModel));
         Assert.Equal(expectedDraft, viewModel.Replace.CurrentCtrlRamDraft);
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.False(viewModel.Replace.IsCtrlRamFirmwareVersionModalOpen);
@@ -274,6 +276,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         viewModel.Replace.SelectCtrlRamFirmwareVersionEditCommand.Execute(null);
         viewModel.Replace.CtrlRamFirmwareVersionText = "2A";
         viewModel.Replace.CtrlRamFirmwareSubVersionText = "0C";
+        ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task readinessHeld = harness.Readiness.Arm();
         Task<bool> firstConfirm = viewModel.OutputDelivery.PrepareModeSpecificAsync();
         await readinessHeld.WaitAsync(Wait, cancellationToken);
@@ -283,7 +286,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.Empty(harness.Execution.Requests);
         Assert.Equal(previousDraft, viewModel.Replace.CurrentCtrlRamDraft);
-        Assert.Equal(previousDraft, Assert.IsType<ActiveSessionSnapshot>(harness.Readiness.LastSession).DraftState);
+        Assert.Same(accepted, Accepted(viewModel));
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
 
         if (visibleChange == "keep")
@@ -354,6 +357,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         bankB.VersionText = "34";
         bankB.SubVersionText = "12";
 
+        ActiveSessionSnapshot accepted = Accepted(viewModel);
         Task readinessHeld = harness.Readiness.Arm();
         Task<bool> firstConfirm = viewModel.OutputDelivery.PrepareModeSpecificAsync();
         await readinessHeld.WaitAsync(Wait, cancellationToken);
@@ -365,7 +369,7 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         Assert.False(viewModel.OutputDelivery.IsOpen);
         Assert.Empty(harness.Execution.Requests);
         Assert.Equal(previousDraft, viewModel.Replace.CurrentCtrlRamDraft);
-        Assert.Equal(previousDraft, Assert.IsType<ActiveSessionSnapshot>(harness.Readiness.LastSession).DraftState);
+        Assert.Same(accepted, Accepted(viewModel));
         Assert.True(await viewModel.Replace.RequestCtrlRamBuildSettingsAsync());
         bankB = Assert.Single(viewModel.Replace.AbCtrlRamVersionEditors, static editor => editor.BankId == "b-bank");
         Assert.True(bankB.IsPreserveSelected);
@@ -404,6 +408,12 @@ public sealed class R12H2CtrlRamCancelTests(ShellViewModelTestHostFixture fixtur
         TestContext.Current.TestOutputHelper?.WriteLine(FormattableString.Invariant(
             $"R56 AB B-bank {visibleChange}, bundle={bundle}: source {before.FirmwareVersion:X2}/{before.FirmwareSubVersion:X2}; output {after.FirmwareVersion:X2}/{after.FirmwareSubVersion:X2}"));
         Assert.False(viewModel.OutputDelivery.IsOpen);
+    }
+
+    private static ActiveSessionSnapshot Accepted(MainWindowViewModel viewModel)
+    {
+        return Assert.IsType<ActiveSessionSnapshot>(
+            viewModel.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace).AcceptedSession);
     }
 
     private static async Task<string> ConfirmAsync(MainWindowViewModel viewModel, TempWorkspace workspace, bool bundle)

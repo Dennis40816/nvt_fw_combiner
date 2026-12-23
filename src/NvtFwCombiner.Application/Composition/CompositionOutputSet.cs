@@ -11,12 +11,14 @@ namespace NvtFwCombiner.Application.Composition;
 /// <param name="FileName">Prepared plain filename.</param>
 /// <param name="SourceRange">Range of the accepted primary payload this file is cut from; null when it is not a cut.</param>
 /// <param name="Bytes">Exact delivered bytes, or null before they are produced.</param>
+/// <param name="FillRange">Compiled part of <paramref name="SourceRange"/> that Build fills instead of copying.</param>
 public sealed record PreparedOutput(
     string Role,
     string? BindingId,
     string FileName,
     ByteRange? SourceRange = null,
-    ReadOnlyMemory<byte>? Bytes = null)
+    ReadOnlyMemory<byte>? Bytes = null,
+    ByteRange? FillRange = null)
 {
     /// <summary>Whether a name collision refuses the run; other files beside the primary take a numbered name in a bundle.</summary>
     public bool HasFixedName => StringComparer.Ordinal.Equals(Role, CompositionOutputBundleCommitArtifact.IntermediateRole);
@@ -52,6 +54,7 @@ internal sealed record CompositionOutputSet(
     /// <summary>Names one additional delivery that is cut from the accepted primary payload.</summary>
     internal static PreparedOutput FromDelivery(CompositionAdditionalDeliveryPlan delivery, string fileName)
     {
-        return new(CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole, delivery.DeliveryKind, fileName, delivery.SourceRange);
+        return new(CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole, delivery.DeliveryKind, fileName,
+            delivery.SourceRange, FillRange: delivery.FillRange);
     }
 }

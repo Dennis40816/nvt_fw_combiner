@@ -112,6 +112,7 @@ internal sealed record IcLayout(
     internal FirmwareMapGeometry? Geometry { get; init; }
     internal string? ReadViewId { get; init; }
     internal ImmutableArray<string> AdditionalDeliveryKinds { get; init; }
+    internal ByteRange? AdditionalDeliveryFill { get; init; }
 
     internal IcSourceEnvelope? SourceEnvelope { get; init; }
     internal ImmutableArray<IcSourceCheck> SourceChecks { get; init; } = [];

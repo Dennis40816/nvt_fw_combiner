@@ -251,6 +251,29 @@ public sealed class MemoryLayoutOutputWriteTests
         AssertOutputWriteInvariants(layout, fixture.Composition.Plan);
     }
 
+    /// <summary>Bytes overwritten in a later buffer are mapped back through the hop, so the rest stays known.</summary>
+    [Fact]
+    public void ByteOverwrittenInALaterScratchBufferIsMappedBackThroughTheHop()
+    {
+        CompositionPlan plan = new(
+            [ImageInitialization.Blank("output-image", Capacity, 0), ImageInitialization.Blank("scratch", 8, 0),
+             ImageInitialization.Blank("second", 8, 0)], "output-image",
+            [.. MergePlan().AddressSpaces, new AddressSpace("scratch", 8, AddressSpaceMutability.Mutable),
+             new AddressSpace("second", 8, AddressSpaceMutability.Mutable)],
+            [CompositionOperation.FillRange("content", 10, "scratch", new ByteRange(1, 2), 0xA5, OverlapPolicy.Reject, "Fill content."),
+             CompositionOperation.CopyRange("hop", 20, "scratch", new ByteRange(1, 2), "second", new ByteRange(5, 2), OverlapPolicy.Reject, "Move content."),
+             CompositionOperation.FillRange("overwrite", 25, "second", new ByteRange(5, 1), 0x5A, OverlapPolicy.ReplaceExisting, "Overwrite one moved byte."),
+             CompositionOperation.CopyRange("publish", 30, "second", new ByteRange(4, 4), "output-image", new ByteRange(10, 4), OverlapPolicy.Reject, "Publish content.")]);
+        ProjectionFixture fixture = CreateFixture(CompositionKind.Merge, plan);
+
+        MemoryLayoutSnapshot layout = Project(fixture);
+
+        Assert.Equal(MemoryLayoutFactStatus.KnownWithValues, layout.OutputWrites.Status);
+        Assert.Equal([("content", new ByteRange(12, 1)), ("overwrite", new ByteRange(11, 1))],
+            layout.OutputWrites.Values.Select(static write => (write.OperationId, write.OutputRange.Range)));
+        AssertOutputWriteInvariants(layout, plan);
+    }
+
     /// <summary>A copy from a clone whose immutable reference is not a bound input slot makes the set unresolved.</summary>
     [Fact]
     public void CloneOfAnUnboundSpaceMakesTheOutputWritesUnresolved()

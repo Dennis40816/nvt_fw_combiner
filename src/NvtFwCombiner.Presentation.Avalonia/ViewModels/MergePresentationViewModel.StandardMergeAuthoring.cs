@@ -8,20 +8,23 @@ internal sealed partial class MergePresentationViewModel
     internal AuthoringRevision StandardMergeAuthoringRevision =>
         _standardMergeSession.CurrentSnapshot?.AuthoringRevision ?? new AuthoringRevision(1);
 
-    internal void InvalidateAuthoringSessions(string? mode = null, bool inspectionOnly = false)
+    /// <summary>Drops the accepted session of every mode and what was decided from it.</summary>
+    internal void InvalidateAuthoringSessions()
     {
-        string[] modes = mode is null ? [NormalMergeMode, AbCodeMergeMode, GeneralMergeMode] : [mode];
-        foreach (string affectedMode in modes)
-        {
-            if (!inspectionOnly || affectedMode == GeneralMergeMode) { GetAuthoringSession(affectedMode)!.InvalidateCanonicalPublication(); }
-            InspectionLifecycles[affectedMode].Invalidate();
-        }
-        if (!inspectionOnly && (mode is null or AbCodeMergeMode)) { ClearAbMergeActionReadiness(); }
-        if (!inspectionOnly && (mode is null or GeneralMergeMode))
-        {
-            _generalMergeAdmission = null;
-            _generalMergeActionReadiness = null;
-        }
+        _standardMergeSession.InvalidateCanonicalPublication();
+        _abMergeSession.InvalidateCanonicalPublication();
+        InvalidateInspections();
+        ClearAbMergeActionReadiness();
+        _generalMergeAdmission = null;
+        _generalMergeActionReadiness = null;
+    }
+
+    /// <summary>Stops inspection of one mode, or of every mode. Only Customized Merge also drops its session.</summary>
+    internal void InvalidateInspections(string? mode = null)
+    {
+        if (mode is null or GeneralMergeMode) { _generalMergeSession.InvalidateCanonicalPublication(); }
+        if (mode is null) { InspectionLifecycles.ForEach(static lifecycle => lifecycle.Invalidate()); }
+        else { InspectionLifecycles[mode].Invalidate(); }
     }
 
     internal IReadOnlyDictionary<string, AuthoringSlotInspectionLease>

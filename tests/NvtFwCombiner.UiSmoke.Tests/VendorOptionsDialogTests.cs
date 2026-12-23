@@ -415,7 +415,8 @@ public sealed partial class VendorOptionsDialogTests
         return string.Format(CultureInfo.CurrentCulture, "256 KiB + {0:N0} B ({1:N0} bytes)", difference, length);
     }
 
-    private static void Press(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)
+    /// <summary>Presses and releases the supplied key before rendering the host.</summary>
+    internal static void Press(MergeOutputLayoutTestHost host, Key key, PhysicalKey physicalKey)
     {
         host.Window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
         host.Window.KeyRelease(key, RawInputModifiers.None, physicalKey, null);

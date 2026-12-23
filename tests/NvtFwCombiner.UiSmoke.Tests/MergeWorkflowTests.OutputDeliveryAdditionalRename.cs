@@ -138,7 +138,7 @@ public sealed partial class MergeWorkflowTests
         Assert.True(model.RunSession.LastRunResult.Succeeded, model.RunSession.LastRunResult.Detail);
         string bundle = Path.Combine(destination.Root, "renamed");
         Assert.Equal(baseline, File.ReadAllBytes(Path.Combine(bundle, primaryName)));
-        Assert.Equal(baseline[..0x40000], File.ReadAllBytes(Path.Combine(bundle, deliveredAdditional)));
+        Assert.Equal(AFlashCodeByteOracle.Create(baseline), File.ReadAllBytes(Path.Combine(bundle, deliveredAdditional)));
         using var report = JsonDocument.Parse(model.Reports.LoadedReportJson);
         JsonElement delivery = Assert.Single(report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
         Assert.Equal(deliveredAdditional, delivery.GetProperty("FileName").GetString());
@@ -251,7 +251,7 @@ public sealed partial class MergeWorkflowTests
         else
         {
             Assert.True(model.RunSession.LastRunResult.Succeeded, model.RunSession.LastRunResult.Detail);
-            Assert.Equal(File.ReadAllBytes(primary)[..0x40000], File.ReadAllBytes(additional));
+            Assert.Equal(AFlashCodeByteOracle.Create(File.ReadAllBytes(primary)), File.ReadAllBytes(additional));
             Assert.Equal(3, Directory.EnumerateFiles(destination.Root).Count());
         }
     }

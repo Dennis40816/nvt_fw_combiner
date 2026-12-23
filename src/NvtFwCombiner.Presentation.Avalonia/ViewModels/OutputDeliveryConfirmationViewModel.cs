@@ -42,7 +42,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     private long _preparedSuccessorGeneration;
     private bool _preserveCancelledDeliveryState;
     private bool _nonAbBundleEnabled;
-    private Action? _invalidatePreparation;
     private bool ProposalIsCurrent { get; set; } = true;
 
     internal OutputDeliveryConfirmationViewModel(
@@ -164,14 +163,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public IRelayCommand CancelCommand { get; }
 
-    internal long BeginPreparation(Action? invalidate = null)
+    internal long BeginPreparation()
     {
-        long generation = ++PreparationGeneration;
-        Action? previous = _invalidatePreparation;
-        _invalidatePreparation = null;
-        previous?.Invoke();
-        _invalidatePreparation = invalidate;
-        return generation;
+        return ++PreparationGeneration;
     }
 
     internal long PreparationGeneration { get; private set; }

@@ -31,7 +31,7 @@ public sealed class TypedRuntimeCauseMessageTests
             SubjectId = "second:tool",
             Message = "Second original detail",
         };
-        CapabilityActionAvailability availability = new([new RankedBlocker(1, second), new RankedBlocker(0, blocker)]);
+        CapabilityActionAvailability availability = new([new RankedBlocker(BlockerRank.Execution, second), new RankedBlocker(BlockerRank.Authoring, blocker)]);
 
         IssueCardViewModel card = IssueCardViewModel.FromBuildAvailability(availability, [], text, false, string.Empty);
 

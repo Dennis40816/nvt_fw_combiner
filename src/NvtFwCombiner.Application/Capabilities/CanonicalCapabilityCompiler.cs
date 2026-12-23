@@ -6,6 +6,28 @@ using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Application.Capabilities;
 
+/// <summary>One published dynamic route and what to compile it from.</summary>
+internal sealed record DynamicCompilationRequest(
+    CapabilityRouteIdentity Identity,
+    IReadOnlyCollection<string>? SelectedInputSlotIds = null,
+    TopologySelection? Topology = null,
+    byte? OutputFillByte = null,
+    long? MapCapacity = null,
+    IReadOnlyList<FirmwareArtifactPayload>? CapturedArtifacts = null);
+
+/// <summary>One compile outcome: the bound capability, or the issues that blocked it.</summary>
+internal sealed record DynamicCompilation(ResolvedCapability? Capability, IReadOnlyList<CompositionIssue> Issues)
+{
+    /// <summary>Fills the out parameters of the Try methods; the composition always comes from the capability.</summary>
+    internal void CopyTo(out CompiledComposition? composition, out ResolvedCapability? capability,
+        out IReadOnlyList<CompositionIssue> issues)
+    {
+        capability = Capability;
+        composition = Capability?.CompiledComposition;
+        issues = Issues;
+    }
+}
+
 /// <summary>
 /// Resolves and binds canonical capabilities through the current publication.
 /// Profile compilation is delegated to one injected canonical adapter.
@@ -108,110 +130,24 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         return true;
     }
 
-    internal bool TryCompilePublishedDynamicCapability(
-        string icId,
-        string workflowId,
-        string icCountVariant,
-        long? requestedMapCapacity,
-        IReadOnlyCollection<string>? selectedInputSlotIds,
-        out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
+    /// <summary>Compiles one published dynamic route; captured bytes never fall back to a length-only compile.</summary>
+    internal DynamicCompilation CompilePublishedDynamic(DynamicCompilationRequest request)
     {
-        resolvedCapability = null;
-        string normalizedIcId = IcIdentifier.Normalize(icId);
-        ResolvedCapabilityRoute[] matches = [.. (_catalog
-            .TryGetCurrentSnapshot()?.DynamicRoutes ?? [])
-                .Where(route =>
-                    StringComparer.Ordinal.Equals(
-                        route.Identity.IcId,
-                        normalizedIcId) &&
-                    StringComparer.Ordinal.Equals(
-                        route.Identity.WorkflowId,
-                        workflowId) &&
-                    StringComparer.Ordinal.Equals(
-                        route.Identity.IcCountVariant,
-                        icCountVariant))];
-        if (matches.Length != 1)
+        ArgumentNullException.ThrowIfNull(request);
+        if (request.CapturedArtifacts is { } artifacts)
         {
-            composition = null;
-            issues = [new CompositionIssue(matches.Length == 0
-                ? CapabilityCatalogIssueCodes.RouteUnavailable
-                : CapabilityCatalogIssueCodes.RouteAmbiguous,
-                "Dynamic compilation requires one exact published route.")];
-            return false;
+            CanonicalCapabilityCatalogSnapshot? snapshot = _catalog.TryGetCurrentSnapshot();
+            return snapshot is not null &&
+                snapshot.TryGetDynamic(request.Identity.RouteId, out ResolvedCapabilityRoute? route)
+                    ? CompileAndBindDynamicRoute(route!, request, captured: (snapshot, artifacts))
+                    : Blocked(CapabilityCatalogIssueCodes.RouteUnavailable,
+                        "Captured compilation requires one exact published dynamic route.");
         }
 
-        return TryCompilePublishedDynamicCapability(matches[0].Identity,
-            requestedMapCapacity, selectedInputSlotIds, out composition,
-            out resolvedCapability, out issues, requestedTopology, outputFillByte);
-    }
-
-    internal bool TryCompilePublishedDynamicCapability(
-        CapabilityRouteIdentity identity,
-        long? requestedMapCapacity,
-        IReadOnlyCollection<string>? selectedInputSlotIds,
-        out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-        resolvedCapability = null;
-        CapabilityRouteResolutionResult resolution = _catalog.ResolveDynamicRoute(
-                identity.RouteId);
-        if (!resolution.Succeeded)
-        {
-            composition = null;
-            issues =
-            [
-                new CompositionIssue(
-                    resolution.Issue!.Code,
-                    resolution.Issue.Message),
-            ];
-            return true;
-        }
-
-        CompileAndBindDynamicRoute(
-            resolution.Route!,
-            requestedMapCapacity,
-            selectedInputSlotIds,
-            out composition,
-            out resolvedCapability,
-            out issues,
-            requestedTopology, outputFillByte: outputFillByte);
-        return true;
-    }
-
-    /// <summary>Compiles one published route from an immutable captured source without a length-only fallback.</summary>
-    internal bool TryCompilePublishedDynamicCapability(
-        CapabilityRouteIdentity identity,
-        long requestedMapCapacity,
-        IReadOnlyList<FirmwareArtifactPayload> capturedArtifacts,
-        IReadOnlyCollection<string>? selectedInputSlotIds,
-        out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null, byte? outputFillByte = null)
-    {
-        ArgumentNullException.ThrowIfNull(identity);
-        ArgumentNullException.ThrowIfNull(capturedArtifacts);
-        CanonicalCapabilityCatalogSnapshot? snapshot = _catalog.TryGetCurrentSnapshot();
-        if (snapshot is null || !snapshot.TryGetDynamic(identity.RouteId, out ResolvedCapabilityRoute? route))
-        {
-            composition = null;
-            resolvedCapability = null;
-            issues = [new CompositionIssue(
-                CapabilityCatalogIssueCodes.RouteUnavailable,
-                "Captured compilation requires one exact published dynamic route.")];
-            return false;
-        }
-
-        CompileAndBindDynamicRoute(route!, requestedMapCapacity, selectedInputSlotIds,
-            out composition, out resolvedCapability, out issues, requestedTopology,
-            captured: (snapshot, capturedArtifacts), outputFillByte: outputFillByte);
-        return true;
+        CapabilityRouteResolutionResult resolution = _catalog.ResolveDynamicRoute(request.Identity.RouteId);
+        return resolution.Succeeded
+            ? CompileAndBindDynamicRoute(resolution.Route!, request)
+            : Blocked(resolution.Issue!.Code, resolution.Issue.Message);
     }
 
     private bool IsCurrentPublishedRoute(
@@ -224,16 +160,15 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
             ReferenceEquals(published, route);
     }
 
-    private static void StaleCapturedCompilation(
-        out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues)
+    private static DynamicCompilation Blocked(string code, string message)
     {
-        composition = null;
-        resolvedCapability = null;
-        issues = [new CompositionIssue(
-            AuthoringSessionIssueCodes.StalePublication,
-            "The canonical publication changed during captured compilation.")];
+        return new(null, [new CompositionIssue(code, message)]);
+    }
+
+    private static DynamicCompilation StaleCapturedCompilation()
+    {
+        return Blocked(AuthoringSessionIssueCodes.StalePublication,
+            "The canonical publication changed during captured compilation.");
     }
 
     private long[] GetCanonicalOutputCapacities(
@@ -363,15 +298,9 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
                 return false;
             }
 
-            CompileAndBindDynamicRoute(
-                publishedRoute,
-                requestedMapCapacity,
-                selectedInputSlotIds,
-                out _,
-                out ResolvedCapability? bound,
-                out IReadOnlyList<CompositionIssue> issues,
-                explicitMapId: explicitMapId);
-            if (bound is null || issues.Count != 0)
+            DynamicCompilation compiled = CompileAndBindDynamicRoute(publishedRoute,
+                new(publishedRoute.Identity, selectedInputSlotIds, MapCapacity: requestedMapCapacity), explicitMapId);
+            if (compiled.Capability is not { } bound)
             {
                 return false;
             }
@@ -397,85 +326,73 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter :
         }
     }
 
-    private void CompileAndBindDynamicRoute(
+    private DynamicCompilation CompileAndBindDynamicRoute(
         ResolvedCapabilityRoute route,
-        long? requestedMapCapacity,
-        IReadOnlyCollection<string>? selectedInputSlotIds,
-        out CompiledComposition? composition,
-        out ResolvedCapability? resolvedCapability,
-        out IReadOnlyList<CompositionIssue> issues,
-        TopologySelection? requestedTopology = null,
+        DynamicCompilationRequest request,
         string? explicitMapId = null,
-        (CanonicalCapabilityCatalogSnapshot Snapshot, IReadOnlyList<FirmwareArtifactPayload> Artifacts)? captured = null, byte? outputFillByte = null)
+        (CanonicalCapabilityCatalogSnapshot Snapshot, IReadOnlyList<FirmwareArtifactPayload> Artifacts)? captured = null)
     {
-        composition = null;
-        resolvedCapability = null;
         if (explicitMapId is not null &&
             (DynamicCompiler.Value.GetMapSelectionPrerequisite(route.Identity.IcId, route.Identity.WorkflowId) is null ||
              !route.CompilationContract.AllowedMapVariantIds.Contains(explicitMapId, StringComparer.Ordinal)))
         {
-            issues = [new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
-                "Explicit classification maps require a published map-selection prerequisite and allowed map id.")];
-            return;
+            return Blocked(CompositionIssueCodes.MapSelectionInvalid,
+                "Explicit classification maps require a published map-selection prerequisite and allowed map id.");
         }
         CompiledComposition? compiled;
         MetadataPlanDefinition? metadataPlan;
+        IReadOnlyList<CompositionIssue> issues;
         if (captured is { } input)
         {
             if (!IsCurrentPublishedRoute(input.Snapshot, route))
             {
-                StaleCapturedCompilation(out composition, out resolvedCapability, out issues);
-                return;
+                return StaleCapturedCompilation();
             }
-            DynamicCompiler.Value.Compile(route.Identity, requestedMapCapacity, input.Artifacts, selectedInputSlotIds,
-                explicitMapId, out compiled, out metadataPlan, out issues, requestedTopology,
-                outputFillByte == GeneralMergeOutputInitializer.DefaultFillByte ? null : outputFillByte);
+            DynamicCompiler.Value.Compile(route.Identity, request.MapCapacity, input.Artifacts, request.SelectedInputSlotIds,
+                explicitMapId, out compiled, out metadataPlan, out issues, request.Topology,
+                request.OutputFillByte == GeneralMergeOutputInitializer.DefaultFillByte ? null : request.OutputFillByte);
             if (!IsCurrentPublishedRoute(input.Snapshot, route))
             {
-                StaleCapturedCompilation(out composition, out resolvedCapability, out issues);
-                return;
+                return StaleCapturedCompilation();
             }
         }
         else if (explicitMapId is not null ||
-            outputFillByte is not null and not GeneralMergeOutputInitializer.DefaultFillByte)
+            request.OutputFillByte is not null and not GeneralMergeOutputInitializer.DefaultFillByte)
         {
-            DynamicCompiler.Value.Compile(route.Identity, requestedMapCapacity, [], selectedInputSlotIds, explicitMapId,
-                out compiled, out metadataPlan, out issues, requestedTopology, outputFillByte);
+            DynamicCompiler.Value.Compile(route.Identity, request.MapCapacity, [], request.SelectedInputSlotIds,
+                explicitMapId, out compiled, out metadataPlan, out issues, request.Topology, request.OutputFillByte);
         }
         else
         {
             DynamicCompiler.Value.Compile(
                 route.Identity,
-                requestedMapCapacity,
-                selectedInputSlotIds,
+                request.MapCapacity,
+                request.SelectedInputSlotIds,
                 out compiled,
                 out metadataPlan,
                 out issues,
-                requestedTopology);
+                request.Topology);
         }
         if (compiled is null || issues.Count != 0)
         {
-            return;
+            return new(null, issues);
         }
         if (explicitMapId is not null && !StringComparer.Ordinal.Equals(
                 (compiled.V2Details.Provenance.Context as IPhysicalCompilationContext)?.MapId, explicitMapId))
         {
-            issues = [new CompositionIssue(CompositionIssueCodes.MapSelectionInvalid,
-                "The compiled classification map does not match the requested map id.")];
-            return;
+            return Blocked(CompositionIssueCodes.MapSelectionInvalid,
+                "The compiled classification map does not match the requested map id.");
         }
 
-        resolvedCapability = route.BindCompilation(
+        ResolvedCapability bound = route.BindCompilation(
             compiled,
             metadataPlan ?? throw new InvalidOperationException(
                 captured is null
                     ? "Canonical dynamic compilation omitted its metadata plan."
                     : "Canonical captured compilation omitted its metadata plan."));
-        composition = resolvedCapability.CompiledComposition;
-        if (captured is { } publication && !IsCurrentPublishedRoute(publication.Snapshot, route))
-        {
-            StaleCapturedCompilation(out composition, out resolvedCapability, out issues);
-        }
+        return captured is { } publication && !IsCurrentPublishedRoute(publication.Snapshot, route)
+            ? StaleCapturedCompilation()
+            : new(bound, issues);
     }
 
     private static string FormatCapacities(IEnumerable<long> capacities)

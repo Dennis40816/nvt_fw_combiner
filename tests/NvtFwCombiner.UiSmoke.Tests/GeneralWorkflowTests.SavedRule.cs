@@ -21,12 +21,14 @@ public sealed partial class GeneralWorkflowTests
         }
         """;
 
-    private static MainWindowViewModel CreateRulePage()
+    /// <summary>Creates a Merge page with the requested IC and merge mode.</summary>
+    internal static MainWindowViewModel CreateRulePage(
+        string ic = "NT51926", string mergeMode = ExperienceIds.GeneralMerge)
     {
         MainWindowViewModel shell = PresentationTestHost.CreateViewModel();
         shell.ShowMergeCommand.Execute(null);
-        shell.WorkflowSession.SelectedIc = "NT51926";
-        shell.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+        shell.WorkflowSession.SelectedIc = ic;
+        shell.Merge.SelectedMergeMode = mergeMode;
         return shell;
     }
 
