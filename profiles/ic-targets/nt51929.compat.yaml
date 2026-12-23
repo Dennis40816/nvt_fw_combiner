@@ -181,11 +181,71 @@ evidence:                               # the run or decision behind each claim
   full-image-view: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
   full-image-view-metadata: [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10]
 
-# [path, version, gives-metadata, gives-disclosure]. The files are exact copies under metadata/; a merge
-# reads the one whose folder ends in its name. Their source hashes: pins/nt51929.yaml
-metadata-documents:
-  - [nt51919-nt51929-nt51932-shared-facts/families/nt51929-nt51932.json,          1.4.0, yes, yes]
-  - [nt51929-standard-merge/families/nt51929-nt51932.json,                        1.2.2, yes, no]
-  - [nt51929-ctrlram-replace-candidate/families/nt51929-ctrlram-replace.json,     0.5.1, no,  no]
-  - [nt51932-ctrlram-replace-candidate/families/nt51932-ctrlram-replace.json,     0.4.1, no,  no]
-  - [nt51919-nt51929-nt51932-ab-merge/families/nt51919-nt51929-nt51932-ab-merge.json, 0.3.1, no, no]
+# Only the current loader reads this block: scripts/ic_targets.py writes the metadata documents from the
+# memory map, the fields, the definitions and these values. Delete the whole block when the loader
+# no longer needs the documents.
+metadata-documents:                    # by source folder, in the order of the IC file
+  nt51919-nt51929-nt51932-shared-facts:
+    version: 1.4.0
+    file: nt51929-nt51932
+    gives: [metadata, disclosure]
+    declares: [dpcmi, tp-svn]          # written in full here; other documents refer to them
+    region-sets:                       # id: evidence
+      nt51929-nt51932-standard-merge-flash: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden]
+    metadata-sets:                     # [id, field, evidence, input when the reads name none]
+      - [nt51929-initial-code-metadata, dpcmi, [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10], dp-replacement]
+      - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, owner-decision-2026-09-25-tp-svn-flags, ic-flashmap-mmap-autobuild-svn]]
+    perfect-map:                       # one map for every IC; dp-replace: no route publishes it
+      modes: [standard-merge, dp-replace]
+      evidence: [standard-merge-alias-51919-to-51929, gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden,
+                 dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
+      relationship: [nt51919-nt51929-nt51932-perfect-like-family, "The firmware owner confirmed NT51919, NT51929, and NT51932 share one complete modeled firmware definition while requested-member evidence and publication remain separate.",
+                     [standard-merge-alias-51919-to-51929, gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, owner-handoff-nt51929-dpcmi-2026-07-10]]
+  nt51929-standard-merge:
+    version: 1.2.2
+    file: nt51929-nt51932
+    gives: [metadata]
+    declares: [tp-flash-header]
+    region-sets:
+      nt51929-nt51932-standard-merge-flash: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden]
+    metadata-sets:
+      - [nt51929-nt51932-type-ab-tp-flash-header, tp-flash-header, [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, tddi-flash-header-workbook-932-owner-classification-2026-07-24]]
+      - [firmware-config-general-parameters-metadata, fw-general, [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929]]
+      - [dpcmi-metadata, dpcmi, [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03]]
+      - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]]
+    alias: [nt51919-standard-merge-region-set-alias, "Owner-confirmed NT51919 Standard Merge alias of NT51929 retains target map identity and source physical-region evidence."]
+    evidence-order: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929,
+                     owner-handoff-nt51929-cmd1-page0-dpcmi-2026-09-03, tddi-flash-header-workbook-932-owner-classification-2026-07-24,
+                     owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]
+  nt51929-ctrlram-replace-candidate:
+    version: 0.5.1
+    file: nt51929-ctrlram-replace
+    declares: [fwconfig]
+    region-sets:                       # single first, then cascade
+      nt51929-ctrlram-fw200-full-flash: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]
+      nt51929-ctrlram-fw1x-cascade-full-flash: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717, ctrlram-replace-perfect-family-51919-to-51929]
+    metadata-sets:
+      - [nt51929-fwconfig-locator, fwconfig, [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+  nt51932-ctrlram-replace-candidate:
+    version: 0.4.1
+    file: nt51932-ctrlram-replace
+    declares: [fwconfig]
+    region-sets:
+      nt51932-ctrlram-fw1x-single-full-flash: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
+      nt51932-ctrlram-fw200-full-flash: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
+    metadata-sets:
+      - [nt51932-fwconfig-backup-locator, fwconfig, [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+  nt51919-nt51929-nt51932-ab-merge:
+    version: 0.3.1
+    file: nt51919-nt51929-nt51932-ab-merge
+    region-sets:
+      nt51929-nt51932-ab-merge-flash: [uploaded-ab-combiner-51929, uploaded-ab-combiner-51932]
+    metadata-sets:
+      - [nt51929-nt51932-type-ab-tp-flash-headers, tp-flash-header, [uploaded-ab-combiner-51929, uploaded-ab-combiner-51932, tddi-flash-header-workbook-932-owner-classification-2026-07-24]]
+      - [ab-tp-svn, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, owner-decision-2026-09-25-tp-svn-ab-banks, ic-flashmap-mmap-autobuild-svn]]
+    alias: [nt51919-ab-merge-region-set-alias, "Owner-confirmed NT51919 AB Merge alias of NT51929 retains the target map identity and source physical-region evidence."]
+
+other-family-documents:                # referred to by a metadata set: field: [family, version]
+  fw-general: [nt51917-nt51927-nt51928-canonical-container, 1.4.1]
