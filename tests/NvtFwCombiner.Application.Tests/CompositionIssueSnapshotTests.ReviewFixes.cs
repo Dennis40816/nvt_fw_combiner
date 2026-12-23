@@ -76,16 +76,17 @@ public sealed partial class CompositionIssueSnapshotTests
     {
         AuthoringInputSlotStatus original = Slot("base", "local.blocked", CompiledInputArtifactInspectionSeverity.Blocking);
         CompositionIssue issue = new("local.blocked", "Local finding.", operationId);
-        CompiledInputArtifactInspectionResult local = original.Inspection! with
-        {
-            IssueOperationId = operationId,
-            AdmissionIssue = issue,
-        };
-        local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
+        CompiledInputArtifactInspectionResult local = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            original.Inspection! with
+            {
+                Findings = [],
+                IssueOperationId = operationId,
+                AdmissionIssue = issue,
+            }, issue.Code, CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
         CompiledReferenceBank bank = SyntheticReferenceBank();
 
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(
-            bank, local, original.Inspection! with { Findings = [] }, 12);
+            bank, local, original.Inspection! with { Findings = [], PrimaryFinding = null }, 12);
         CompositionIssue projectedIssue = Assert.IsType<CompositionIssue>(projected.AdmissionIssue);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             original.SelectionReadiness, original.AddressSpaceId, original.InspectionLifecycle, null, projected);

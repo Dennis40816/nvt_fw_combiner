@@ -68,18 +68,18 @@ public sealed partial class CompositionIssueSnapshotTests
         Assert.Equal(CompositionIssueSeverity.Error, blocker.Severity);
     }
 
-    /// <summary>The input owner's explicit BlocksBuild result remains authoritative even for an Error finding.</summary>
+    /// <summary>The input owner's BlocksBuild result remains authoritative even for an Error finding.</summary>
     [Fact]
     public void NonBlockingInputFindingCannotRepresentAReadinessRefusal()
     {
         AuthoringInputSlotStatus original = Slot("a", "input.error", CompiledInputArtifactInspectionSeverity.Blocking);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             original.SelectionReadiness, original.AddressSpaceId, original.InspectionLifecycle, null,
-            original.Inspection! with { BlocksBuild = false });
+            original.Inspection! with { PrimaryFinding = null });
         CapabilityActionBlocker blocker = new(CapabilityActionReadinessIssueCodes.InputBlocked,
             CapabilityReadinessDimension.Input, slot.SlotId, "Prerequisite is blocked.", CapabilityReadinessNextAction.CorrectInput)
         {
-            Cause = new CompositionIssueCauseRef(CompositionIssueSource.Input, slot.InspectionIssueCode!, slot.SlotId),
+            Cause = new CompositionIssueCauseRef(CompositionIssueSource.Input, "input.error", slot.SlotId),
         };
         CapabilityActionAvailability availability = Availability(blocker);
 
@@ -139,13 +139,12 @@ public sealed partial class CompositionIssueSnapshotTests
     public void InspectionEvidenceRetainsItsOwnSourceSpace()
     {
         InputDiagnosticEvidence evidence = new("bank-local", 6, 4, new ByteRange(0, 2), null);
-        CompiledInputArtifactInspectionResult inspection = new("source-a", "a", 6, Hash, 4, [4], new ByteRange(0, 4), Hash,
-            new ByteRange(4, 2), CompiledInputArtifactInspectionSeverity.Warning, "input.warning", false,
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes)
-        {
-            DiagnosticEvidence = evidence,
-        };
-        inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new("source-a", "a", 6, Hash, 4, [4], new ByteRange(0, 4), Hash, new ByteRange(4, 2))
+            {
+                DiagnosticEvidence = evidence,
+            }, "input.warning", CompositionIssueSeverity.Warning,
+            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             new InputSelectionMemberReadiness("a", true, ResolvedChildReadiness.Ready, true, null, null), "source-a",
             AuthoringSlotLifecycle.Warning, null, inspection);

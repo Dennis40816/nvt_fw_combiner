@@ -111,23 +111,23 @@ public sealed class StandardMergeFeedbackTests
         byte[] bytes = new byte[actualLength];
         Array.Fill(bytes, evidence?.RepeatedByte ?? 0xA5);
         FileStamp stamp = FileStamp.FromBytes(bytes);
-        CompiledInputArtifactInspectionSeverity severity = lifecycle == AuthoringSlotLifecycle.Error
-            ? CompiledInputArtifactInspectionSeverity.Blocking
-            : lifecycle == AuthoringSlotLifecycle.Warning
-                ? CompiledInputArtifactInspectionSeverity.Warning
-                : CompiledInputArtifactInspectionSeverity.Valid;
         ByteRange accepted = new(0, ignoredTrailingBytes ? requiredLength : bytes.Length);
         string acceptedSha = FileStamp.FromBytes(bytes.AsSpan(0, checked((int)accepted.Length))).Sha256;
         var inspection = new CompiledInputArtifactInspectionResult(
             "source", "source", bytes.Length, stamp.Sha256, requiredLength, expectedOuterLengths ?? [],
             accepted, acceptedSha,
-            ignoredTrailingBytes ? ByteRange.FromStartEndExclusive(requiredLength, bytes.Length) : null, severity, code,
-            lifecycle == AuthoringSlotLifecycle.Error, ignoredTrailingBytes
-                ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
-                : CompiledInputArtifactInspectionNextAction.None)
+            ignoredTrailingBytes ? ByteRange.FromStartEndExclusive(requiredLength, bytes.Length) : null)
         {
             DiagnosticEvidence = evidence,
         };
+        if (lifecycle is AuthoringSlotLifecycle.Error or AuthoringSlotLifecycle.Warning)
+        {
+            inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(inspection, code,
+                lifecycle == AuthoringSlotLifecycle.Error ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
+                ignoredTrailingBytes
+                    ? CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes
+                    : CompiledInputArtifactInspectionNextAction.None);
+        }
         return new AuthoringInputSlotStatus(
             new CapabilityRouteIdentity("NT51929", ExperienceIds.StandardMerge, "none", "default"),
             new ResolutionToken("feedback-test"), new AuthoringRevision(1), new string('a', 64), new string('b', 64),
