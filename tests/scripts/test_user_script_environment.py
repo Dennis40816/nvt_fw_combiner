@@ -55,7 +55,7 @@ class WhitelistedScriptExamples(examples.ScriptExamples):
         # alone takes about 30 seconds to run the example on a hosted runner.
         with patch.dict(os.environ, {"NFC_TEST_SECRET_TOKEN": "synthetic-do-not-inherit"}):
             result = subprocess.run(command, cwd=self.folder, env=environment, capture_output=True,
-                                    text=True, encoding="utf-8", timeout=180, check=False,
+                                    text=True, encoding="utf-8", errors="replace", timeout=180, check=False,
                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         self.assertFalse((self.script_folder / "__pycache__").exists())
         return result
