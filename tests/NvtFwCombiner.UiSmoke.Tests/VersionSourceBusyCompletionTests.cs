@@ -239,7 +239,7 @@ public sealed class VersionSourceBusyCompletionTests
             VersionManagerStateLoadIssue.None);
     }
 
-    /// <summary>Opening the Version section does not wait for the refresh, and its failure is still reported.</summary>
+    /// <summary>A failed refresh from opening the Version section is reported and releases the busy state.</summary>
     [Fact]
     public void FailedVersionSectionRefreshIsReported()
     {

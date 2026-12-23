@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -52,6 +53,12 @@ internal static class UiEvents
 
     private static void Report(Action<string, Exception> show, string operation, Exception failure)
     {
+        if (failure is OutOfMemoryException)
+        {
+            // The runner caught it; hand it back to the dispatcher so the process still ends.
+            Dispatcher.UIThread.Post(() => ExceptionDispatchInfo.Throw(failure));
+            return;
+        }
         Trace.TraceError("UI event '{0}' failed: {1}", operation, failure);
         show(operation, failure);
     }

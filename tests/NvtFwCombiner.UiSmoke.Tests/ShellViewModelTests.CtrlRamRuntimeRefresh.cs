@@ -131,7 +131,7 @@ public sealed partial class CtrlRamWorkflowTests
         Assert.Equal(0, readinessNotifications);
     }
 
-    /// <summary>Confirming a CtrlRAM build whose readiness query fails tells the user and can be retried.</summary>
+    /// <summary>Confirming a CtrlRAM build whose readiness query fails tells the user and keeps Confirm enabled.</summary>
     [AvaloniaFact]
     public async Task FailedReadinessFromTheCtrlRamBuildConfirmationIsReported()
     {

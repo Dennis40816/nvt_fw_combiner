@@ -85,7 +85,21 @@ public sealed class UiEventFailureTests
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal("Unexpected error: setup broke", window.FindControl<TextBlock>("OutcomeText")!.Text);
+        Assert.True(window.FindControl<Button>("EditLocationButton")!.IsEnabled);
         window.Close();
+    }
+
+    /// <summary>Running out of memory in a handler is not recovered: it reaches the dispatcher unhandled.</summary>
+    [AvaloniaFact]
+    public void OutOfMemoryInAHandlerStillEndsTheProcess()
+    {
+        List<string> shown = [];
+
+        UiEvents.Run("Refresh", static () => throw new InsufficientMemoryException("no memory"),
+            (_, failure) => shown.Add(failure.Message));
+
+        _ = Assert.Throws<InsufficientMemoryException>(() => Dispatcher.UIThread.RunJobs());
+        Assert.Empty(shown);
     }
 
     private sealed class FailingSetup : IManagedFirstInstallationExperience

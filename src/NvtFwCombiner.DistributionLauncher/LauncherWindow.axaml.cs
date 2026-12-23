@@ -62,6 +62,7 @@ internal sealed partial class LauncherWindow : Window, IDisposable
             {
                 Trace.TraceError("UI event '{0}' failed: {1}", operation, failure);
                 OutcomeText.Text = $"Unexpected error: {failure.Message}";
+                EditLocationButton.IsEnabled = _recovery is null;
             },
             static (_, _) => { }); // The failure is traced before anything that can throw.
         runner.Run(handler, _ => action());
