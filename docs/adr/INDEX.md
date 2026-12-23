@@ -75,7 +75,7 @@ Archived records are retained for historical tracing.
 | 0074 | [Profile-owned AB Code symmetry](0074-profile-owned-ab-symmetry.md) | Accepted | — | AB Merge |
 | 0075 | [Bounded bundle preloading inside the required catalog stage](0075-bounded-catalog-bundle-preload.md) | Accepted | — | startup |
 | 0076 | [Layout-declared NVT end flag](0076-layout-declared-nvt-end-flag.md) | Proposed | — | FWConfig |
-| 0077 | [Pre-built profile catalog from build-time bundle admission](0077-prebuilt-profile-catalog.md) | Partially superseded | 0099 | catalog |
+| 0077 | [Pre-built profile catalog from build-time bundle admission](0077-prebuilt-profile-catalog.md) | Partially superseded | 0088, 0099 | catalog |
 | 0078 | [Predecessor comparison for 1.x releases](0078-predecessor-comparison-for-1x-releases.md) | Accepted | — | parity |
 | 0079 | [Test architecture: selection groups, categories, class size and UI smoke scheduling](0079-test-architecture.md) | Accepted | — | testing |
 | 0080 | [Retire capability-reuse history replay and reset the development flow](0080-governance-reset.md) | Accepted | — | governance · [clean base merge amendment](../governance/development-execution-workflow.md#review-records-after-clean-base-merges) |

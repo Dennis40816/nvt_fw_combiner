@@ -1,27 +1,28 @@
 using NvtFwCombiner.Contracts.Profiles;
 using NvtFwCombiner.Domain.Composition;
-using System.Text.Json;
+using NvtFwCombiner.Profiles.IcFiles;
+using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
 
 namespace NvtFwCombiner.Profiles.Composition;
 
 internal static partial class CompositionProfileNormalizer
 {
-    internal static CompositionInputSlotDefinition NormalizeInputSlot(
-        CompositionProfileInputSlotDocument document,
-        string path = "inputSlots[0]")
+    // IC schema admission has already refused unknown fields.
+    internal static CompositionInputSlotDefinition NormalizeInputSlot(YamlNode node)
     {
-        CompositionProfileInputAcceptanceDocument acceptance = document.Acceptance;
+        const string path = "inputSlots[0]";
+        YamlNode acceptance = Required(node, "acceptance");
 
         return Wrap(path, () => new CompositionInputSlotDefinition(
-            document.SlotId,
-            document.Role,
-            NormalizeArtifactClass(document.ArtifactClass, $"{path}.artifactClass"),
-            document.Required,
-            NormalizeCardinality(document.Cardinality, $"{path}.cardinality"),
-            document.AcceptedExtensions,
-            NormalizeLengthRule(acceptance.LengthRule, $"{path}.acceptance.lengthRule"),
-            NormalizeInputNormalization(acceptance.Normalization, $"{path}.acceptance.normalization"),
-            document.NotApplicableReason));
+            Text(node, "slot-id"),
+            Text(node, "role"),
+            NormalizeArtifactClass(Text(node, "artifact-class"), $"{path}.artifactClass"),
+            Boolean(Required(node, "required")),
+            NormalizeCardinality(Text(node, "cardinality"), $"{path}.cardinality"),
+            Strings(node, "accepted-extensions"),
+            NormalizeLengthRule(Required(acceptance, "length-rule"), $"{path}.acceptance.lengthRule"),
+            NormalizeInputNormalization(Required(acceptance, "normalization"), $"{path}.acceptance.normalization"),
+            OptionalText(node, "not-applicable-reason")));
     }
 
     private static CompiledInputArtifactClass NormalizeArtifactClass(string value, string path)
@@ -49,98 +50,78 @@ internal static partial class CompositionProfileNormalizer
         };
     }
 
-    private static InputLengthRequirementDefinition NormalizeLengthRule(
-        CompositionProfileLengthRuleDocument document,
-        string path)
+    // The IC schema does not admit every kind below; the camelCase names belong to those kinds only.
+    private static InputLengthRequirementDefinition NormalizeLengthRule(YamlNode rule, string path)
     {
-        return document.Kind switch
+        return Text(rule, "kind") switch
         {
-            "exact-bytes" => Wrap(path, () => new CompiledExactBytesInputLengthRequirement(ReadInt64(
-                document.Bytes!.Value,
+            "exact-bytes" => Wrap(path, () => new CompiledExactBytesInputLengthRequirement(RequireRange(
+                Hex(Required(rule, "bytes")),
                 1,
                 long.MaxValue,
                 $"{path}.bytes"))),
             "exact-resolved-map-capacity" => new ResolvedMapCapacityInputLengthDefinition(),
             "bounded" => Wrap(path, () => new CompiledBoundedInputLengthRequirement(
-                ReadInt64(
-                    document.MinimumBytes!.Value,
-                    1,
-                    long.MaxValue,
-                    $"{path}.minimumBytes"),
-                ReadInt64(
-                    document.MaximumBytes!.Value,
-                    1,
-                    long.MaxValue,
-                    $"{path}.maximumBytes"))),
+                RequireRange(Hex(Required(rule, "minimum-bytes")), 1, long.MaxValue, $"{path}.minimumBytes"),
+                RequireRange(Hex(Required(rule, "maximum-bytes")), 1, long.MaxValue, $"{path}.maximumBytes"))),
             "normal-dp-extract-with-warning" => Wrap(path, () =>
                 new SourceViewCoverageInputLengthDefinition(
-                    NormalizeExpectedInputLengths(document.ExpectedInputLengths, $"{path}.expectedInputLengths"),
-                    CanonicalPolicyValueRules.RequireIssueCode(
-                        document.IssueCode!,
-                        nameof(document.IssueCode)))),
+                    NormalizeExpectedLengths(rule, "expectedInputLengths", Integer, $"{path}.expectedInputLengths"),
+                    CanonicalPolicyValueRules.RequireIssueCode(Text(rule, "issueCode"), "IssueCode"))),
             "tp-maximum-256k" => new SourceViewCoverageInputLengthDefinition(
                 maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes),
             "source-view-coverage" => Wrap(path, () =>
                 new SourceViewCoverageInputLengthDefinition(
-                    NormalizeExpectedInputLengths(
-                        document.ExpectedOuterLengths,
-                        $"{path}.expectedOuterLengths"),
-                    document.UnexpectedOuterLengthIssueCode is { } issueCode
-                        ? CanonicalPolicyValueRules.RequireIssueCode(issueCode, nameof(document.UnexpectedOuterLengthIssueCode))
+                    NormalizeExpectedLengths(rule, "expected-outer-lengths", Hex, $"{path}.expectedOuterLengths"),
+                    OptionalText(rule, "unexpected-outer-length-issue-code") is { } issueCode
+                        ? CanonicalPolicyValueRules.RequireIssueCode(issueCode, "UnexpectedOuterLengthIssueCode")
                         : null)),
             "declared-prefix-with-warning" => Wrap(path, () =>
                 new SourceViewCoverageInputLengthDefinition(
-                    NormalizeExpectedInputLengths(
-                        document.ExpectedOuterLengths,
-                        $"{path}.expectedOuterLengths")!,
+                    NormalizeExpectedLengths(rule, "expected-outer-lengths", Hex, $"{path}.expectedOuterLengths"),
                     CanonicalPolicyValueRules.RequireIssueCode(
-                        document.UnexpectedOuterLengthIssueCode!,
-                        nameof(document.UnexpectedOuterLengthIssueCode)),
-                    ReadInt64(
-                        document.RequiredEndExclusive!.Value,
+                        Text(rule, "unexpected-outer-length-issue-code"),
+                        "UnexpectedOuterLengthIssueCode"),
+                    RequireRange(
+                        Integer(Required(rule, "requiredEndExclusive")),
                         1,
                         int.MaxValue,
                         $"{path}.requiredEndExclusive"),
                     CanonicalPolicyValueRules.RequireIssueCode(
-                        document.ShortInputIssueCode!,
-                        nameof(document.ShortInputIssueCode)))),
+                        Text(rule, "shortInputIssueCode"),
+                        "ShortInputIssueCode"))),
             _ => throw Error($"{path}.kind", "Unknown input length rule."),
         };
     }
 
-    private static long[]? NormalizeExpectedInputLengths(
-        IReadOnlyList<JsonElement>? documents,
+    private static long[]? NormalizeExpectedLengths(
+        YamlNode rule,
+        string key,
+        Func<YamlNode, long> read,
         string path)
     {
-        return documents is null
-            ? null
-            : NormalizeList(
-                documents,
-                path,
-                static (value, valuePath) => ReadInt64(value, 1, long.MaxValue, valuePath));
+        return Optional(rule, key) is { } lengths
+            ? [.. Items(lengths).Select((value, index) => RequireRange(read(value), 1, long.MaxValue, $"{path}[{index}]"))]
+            : null;
     }
 
-    private static CompiledInputNormalization NormalizeInputNormalization(
-        CompositionProfileInputNormalizationDocument document,
-        string path)
+    private static CompiledInputNormalization NormalizeInputNormalization(YamlNode normalization, string path)
     {
-        return document.Kind switch
+        return Text(normalization, "kind") switch
         {
             "none" => new CompiledNoInputNormalization(),
             "pad-shorter" => Wrap(path, () => new CompiledPadShorterInputNormalization(
-                ReadByte(
-                    document.FillByte!.Value,
+                (byte)RequireRange(
+                    Integer(Required(normalization, "fillByte")),
+                    byte.MinValue,
+                    byte.MaxValue,
                     $"{path}.fillByte"),
-                CanonicalPolicyValueRules.RequireCanonicalId(
-                    document.EvidenceRef!,
-                    nameof(document.EvidenceRef)))),
+                CanonicalPolicyValueRules.RequireCanonicalId(Text(normalization, "evidence-ref"), "EvidenceRef"))),
             "truncate-ctrlram" => Wrap(path, () => new CompiledTruncateCtrlRamInputNormalization(
                 CanonicalPolicyValueRules.RequireIssueCode(
-                    document.WarningIssueCode!,
-                    nameof(document.WarningIssueCode)),
-                CanonicalPolicyValueRules.RequireCanonicalId(
-                    document.EvidenceRef!,
-                    nameof(document.EvidenceRef)))),
+                    Text(normalization, "warning-issue-code"),
+                    "WarningIssueCode"),
+                CanonicalPolicyValueRules.RequireCanonicalId(Text(normalization, "evidence-ref"), "EvidenceRef"))),
             _ => throw Error($"{path}.kind", "Unknown input normalization."),
         };
     }
