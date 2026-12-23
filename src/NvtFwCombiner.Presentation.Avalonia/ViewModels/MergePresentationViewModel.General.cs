@@ -240,7 +240,14 @@ internal sealed partial class MergePresentationViewModel
     // With no source left, the next rows are a new layout, so Save must not write to the opened file.
     private void ForgetRuleWithoutSources()
     {
-        if (_rulePath is null || GeneralMergeMappings.Any(row => row.HasCopy))
+        if (GeneralMergeMappings.Any(row => row.HasCopy))
+        {
+            return;
+        }
+
+        // A Build choice made on the old layout does not belong to the next one either.
+        _scriptSkips.Skipped = [];
+        if (_rulePath is null)
         {
             return;
         }

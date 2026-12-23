@@ -24,6 +24,9 @@ internal sealed class ScriptSkipChoice
 {
     public ImmutableArray<UserScriptIdentity> Skipped { get; set; } = [];
 
+    // The IC the choice belongs to; another IC starts without one.
+    public string? Ic { get; set; }
+
     // With no rule open every new Build starts with all scripts checked.
     public bool HasRule { get; set; }
 

@@ -80,6 +80,34 @@ public sealed partial class CustomizedMergeScriptRunTests
         Assert.Equal(["elsewhere.ps1"], SkippedNames(rule));
     }
 
+    /// <summary>A choice made without a rule does not follow to another IC or to a new set of sources.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SkipDoesNotFollowToANewLayout(bool changeIc)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("script-rule-new-layout");
+        (MainWindowViewModel shell, _) = await CreateAsync(workspace, scriptCount: 2);
+        await shell.Merge.RequestBuildOutputDeliveryAsync();
+        shell.OutputDelivery.ScriptRows[0].IsRun = false;
+        shell.OutputDelivery.ScriptsConsented = true;
+        await shell.ConfirmLooseBuildAsync(workspace.PathFor("output.bin"));
+        Assert.True(shell.RunSession.LastRunResult.Succeeded, shell.RunSession.LastRunResult.Detail);
+
+        if (changeIc) { shell.WorkflowSession.SelectedIc = "NT51929"; }
+        else { shell.WorkflowSession.ClearSelectedInputs(ShellPage.Merge); }
+        GeneralMergeMappingViewModel mapping = Assert.Single(shell.Merge.GeneralMergeMappings);
+        (mapping.SourceStartAddress, mapping.TargetStartAddress, mapping.Length) = ("0", "4", "4");
+        shell.Merge.GeneralMergeOutputLength = "8";
+        await shell.WorkflowSession.SetSlotFileAsync(mapping.MappingId,
+            workspace.PathFor("source.bin"), TestContext.Current.CancellationToken);
+        string rule = workspace.PathFor("next.json");
+        Assert.True(await shell.Merge.SaveRuleAsAsync(rule), shell.Merge.Issues.RuleIssueMessage);
+
+        Assert.DoesNotContain("skippedGlobalScripts", await File.ReadAllTextAsync(rule, TestContext.Current.CancellationToken),
+            StringComparison.Ordinal);
+    }
+
     private static async Task OpenAndBindAsync(MainWindowViewModel shell, TempWorkspace workspace, string rule)
     {
         Assert.True(await shell.Merge.OpenRuleAsync(rule));

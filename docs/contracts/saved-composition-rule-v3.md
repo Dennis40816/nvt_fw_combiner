@@ -57,6 +57,10 @@ asks for consent to the scripts it runs.
 - A name that is configured only with other content is listed checked in the app.
   CLI `run` refuses it, also with `--allow-global-scripts`, until the rule is
   saved again. A name that is not configured is ignored.
+- A choice that is not saved yet is dropped when the IC changes or every source
+  is removed.
+- The app needs an interpreter for every configured script, also a skipped one,
+  before it shows Build settings. CLI `run` does not check skipped scripts.
 
 ## Reading and writing
 

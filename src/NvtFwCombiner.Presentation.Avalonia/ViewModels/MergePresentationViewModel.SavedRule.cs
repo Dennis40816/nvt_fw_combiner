@@ -66,7 +66,7 @@ internal sealed partial class MergePresentationViewModel
             AddGeneralMergeRow(copy);
         }
         SetCurrentRule(fullPath, rule.Name);
-        _scriptSkips.Skipped = rule.SkippedGlobalScripts;
+        (_scriptSkips.Ic, _scriptSkips.Skipped) = (rule.Ic, rule.SkippedGlobalScripts);
         ApplyGeneralMergeOutputInitializer(FormatHex(rule.Layout.OutputInitializer.Capacity, 5),
             FormatHex(rule.Layout.OutputInitializer.FillByte, 2), publishChanges: true);
         return true;

@@ -58,6 +58,7 @@ internal sealed partial class MergePresentationViewModel
         OutputFillByteOptionsViewModel? fill = context.Mode != GeneralMergeMode ? null : carriedFill ??
             new OutputFillByteOptionsViewModel(() => Text, GeneralMergeOutputFillByte,
                 _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(context.Ic), _stateBindings.OutputDelivery.RefreshFillByte);
+        _scriptSkips.Ic = context.Ic;
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
             IsReplaceOutput: false,
