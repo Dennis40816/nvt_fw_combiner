@@ -60,7 +60,7 @@ public sealed class CtrlRamBaseInspection
     internal InputVendorFooter? FooterFor(string addressSpaceId)
     {
         return addressSpaceId == CompositionAddressSpaceIds.ReferenceBase && VendorFooter is { } footer
-            ? new(ReferenceStamp, footer.Intent, VendorFooterFields, null) : null;
+            ? new(ReferenceStamp, checked((int)footer.PayloadRange.Length), footer.Intent, VendorFooterFields, null) : null;
     }
     /// <summary>Canonical optional field from a unique exact Standard candidate or agreement across all declared map candidates in this capture.</summary>
     public byte? StandardEventBufferFormatVersion { get; }

@@ -1,5 +1,7 @@
 // Copyright (c) 2026. All rights reserved.
 
+using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware.Integrity;
@@ -37,6 +39,18 @@ public sealed class CapturedBaseTests
         Assert.Null(captured.Issue);
         Assert.Null(captured.Footer);
         Assert.Equal(file, captured.Payload.ToArray());
+    }
+
+    /// <summary>The slot inspection gets the payload length of the captured Base, for the Base slot only.</summary>
+    [Fact]
+    public void BaseFooterCarriesThePayloadLength()
+    {
+        byte[] file = Convert.FromHexString("6162632026100119401501C241243500000000");
+        var inspection = new CtrlRamBaseInspection(CtrlRamBaseKind.StandardTp, null, [], [], default,
+            FileStamp.FromBytes(file), vendorFooter: (new ByteRange(0, 3), Intent));
+
+        Assert.Equal(3, inspection.FooterFor(CompositionAddressSpaceIds.ReferenceBase)?.PayloadLength);
+        Assert.Null(inspection.FooterFor(CompositionAddressSpaceIds.TpAInput));
     }
 
     /// <summary>A refused footer reports its issue and removes nothing.</summary>

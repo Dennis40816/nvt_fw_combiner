@@ -3,7 +3,6 @@ using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -95,7 +94,7 @@ public sealed record CompiledAuthoringSelectedInput(
             return this;
         }
         ReadOnlyMemory<byte> source = bytes.ToArray();
-        return this with { Bytes = source[..^VendorFooterReader.Length], SplitSource = (source, footer) };
+        return this with { Bytes = source[..footer.PayloadLength], SplitSource = (source, footer) };
     }
 }
 
