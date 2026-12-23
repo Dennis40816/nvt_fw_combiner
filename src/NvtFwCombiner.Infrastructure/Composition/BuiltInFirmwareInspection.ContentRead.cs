@@ -9,6 +9,7 @@ internal sealed partial class BuiltInFirmwareInspection
 {
     public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
         string icId,
+        FirmwareInspectionWorkflow workflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null)
@@ -69,7 +70,7 @@ internal sealed partial class BuiltInFirmwareInspection
             List<string> aliases = pathsByCanonicalIdentity[canonicalIdentity];
             FirmwareContentRead content = await ReadFirmwareFileAsync(
                 aliases[0],
-                aliases.Min(path => CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, inputs)),
+                aliases.Min(path => CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(path, workflow, inputs)),
                 cancellationToken).ConfigureAwait(false);
             foreach (string logicalPath in aliases)
             {
@@ -79,10 +80,11 @@ internal sealed partial class BuiltInFirmwareInspection
             progress?.Report(new(++completedReads, totalReads));
         }
 
-        AbMergeInspectionBatch abBatch = await _abMergeAuthoring.InspectInputSlotsAsync(icId, inputs,
+        AbMergeInspectionBatch abBatch = await _abMergeAuthoring.InspectInputSlotsAsync(icId,
+            workflow == FirmwareInspectionWorkflow.AbMerge ? inputs : [],
             path => files[path].Image, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FirmwareInspectionSnapshotResult> inspections =
-            InspectFirmwareBatch(this, icId, inputs, path => files[path].Image, capturedAbBatch: abBatch);
+            InspectFirmwareBatch(this, icId, workflow, inputs, path => files[path].Image, capturedAbBatch: abBatch);
         return new FirmwareInspectionBatchResult(
             inspections.ToDictionary(
                 static result => result.InspectionId,

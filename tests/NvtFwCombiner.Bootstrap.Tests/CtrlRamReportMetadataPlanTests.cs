@@ -362,17 +362,17 @@ public sealed class CtrlRamReportMetadataPlanTests
         IReadOnlyList<FirmwareInspectionSnapshotResult> results =
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.Canonical,
-                icId,
+                icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [
                     new FirmwareInspectionSnapshotInput(
                         CompositionSlotIds.ReplaceBase,
                         basePath,
                         CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                        CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                        AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
                     new FirmwareInspectionSnapshotInput(
                         nfSlot.SlotId,
                         replacementPath,
-                        CtrlRamReplaceAddressSpaceId: nfSlot.AddressSpaceId),
+                        AddressSpaceId: nfSlot.AddressSpaceId),
                 ],
                 path => path == basePath ? invalidBase : replacement);
 
@@ -402,12 +402,12 @@ public sealed class CtrlRamReportMetadataPlanTests
         FirmwareInspectionSnapshot inspection = Assert.Single(
             BuiltInFirmwareInspection.InspectFirmwareBatch(
                 BootstrapTestHost.Canonical,
-                icId,
+                icId, FirmwareInspectionWorkflow.CtrlRamReplace,
                 [new FirmwareInspectionSnapshotInput(
                     CompositionSlotIds.ReplaceBase,
                     basePath,
                     CtrlRamRequest: new CtrlRamInspectionRequest(IcNumberSelectionTokens.SingleChip),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)]))
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)]))
             .Inspection;
 
         Assert.Empty(inspection.AuthoringCompilationIssues);

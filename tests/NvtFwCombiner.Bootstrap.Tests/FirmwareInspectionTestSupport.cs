@@ -9,7 +9,7 @@ internal static class FirmwareInspectionTestSupport
         CtrlRamInspectionRequest? ctrlRamRequest = null)
     {
         return BuiltInFirmwareInspection.InspectFirmwareBatch(BootstrapTestHost.Canonical,
-            icId,
+            icId, FirmwareInspectionWorkflow.MetadataOnly,
             [new FirmwareInspectionSnapshotInput("test", path, tpPath, ctrlRamRequest)])
             .Single()
             .Inspection;

@@ -246,8 +246,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         byte[] a = state == "short-primary" ? new byte[0x22200] : CreateTp(0x97, 1);
         byte[] b = CreateTp(state == "mismatch" ? (byte)0x84 : (byte)0xA6, 1);
         AbMergeInspectionBatch result = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync("NT51950",
-            [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
-             new("b", "b.bin", AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
+            [new("a", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
+             new("b", "b.bin", AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
             path => path == "a.bin" ? a : b, TestContext.Current.CancellationToken);
         Assert.Equal(2, result.Facts.Count);
         if (state is not ("valid" or "unsaved"))
@@ -302,9 +302,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         }
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
         Assert.True(started.Succeeded);
-        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
+        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
             [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                AddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 AbMergeDpMode: mode))], TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot catalog = inspected.InspectionsById["tp-a-input"].InputSlotCatalog!;
         Dictionary<string, AuthoringInputSlotStatus> statuses = inspected.InspectionsById.ToDictionary(
@@ -363,7 +363,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         byte[] source = CreateTp(0x97, 1);
         byte[] expected = [.. source];
         AbMergeInspectionBatch inspected = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync("NT51950",
-            [new("tp-a-input", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
+            [new("tp-a-input", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
             _ => source, TestContext.Current.CancellationToken);
         Array.Fill(source, (byte)0xFF);
         AuthoringInputSlotStatus status = inspected.Statuses["tp-a-input"];
@@ -663,9 +663,9 @@ public sealed partial class AbMergeFormatRuntimeTests
                 ["tp-b-input"] = workspace.Write("b.bin", CreateTp(0x97, 1)),
             };
             AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
-            FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
+            FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
                 [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                    AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                    AddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                     AbMergeDpMode: AbMergeDpMode.Dummy))], TestContext.Current.CancellationToken);
             Assert.True(host.AbMergeAuthoring.AdoptInspectedBatch(session, inspected.InspectionsById["tp-a-input"].InputSlotCatalog!, started.Leases,
                 inspected.InspectionsById.ToDictionary(static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal)).Succeeded);
@@ -981,8 +981,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             if (inspection)
             {
                 inspected = await owner.InspectInputSlotsAsync("NT51950",
-                    [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
-                     new("b", "b.bin", AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
+                    [new("a", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
+                     new("b", "b.bin", AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
                     _ => CreateTp(0x97, 1), cancellation.Token);
             }
             else
@@ -1047,7 +1047,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     {
         var owner = (AbMergeAuthoringExperience)CompositionHostServices.Create(IsolatedLocalState.CreateDirectory()).AbMergeAuthoring;
         AbMergeInspectionBatch result = await owner.InspectInputSlotsAsync("NT51929",
-            [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input"), new("b", "b.bin", AbMergeAddressSpaceId: secondSlot)],
+            [new("a", "a.bin", AddressSpaceId: "tp-a-input"), new("b", "b.bin", AddressSpaceId: secondSlot)],
             _ => new byte[0x40000], TestContext.Current.CancellationToken);
         Assert.Contains(result.Issues, static issue => issue.Code == "AB_FORMAT_INPUT_INVALID");
         Assert.Empty(result.Statuses);
@@ -1067,8 +1067,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(session.Activate(initial.Catalog).Succeeded);
         string path = workspace.Write("a.bin", new byte[0x40000]);
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(new Dictionary<string, string> { ["tp-a-input"] = path });
-        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51929",
-            [new("tp-a-input", path, AbMergeAddressSpaceId: "tp-a-input", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51929", FirmwareInspectionWorkflow.AbMerge,
+            [new("tp-a-input", path, AddressSpaceId: "tp-a-input", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 ExactCapability: started.Snapshot.ExactCapability)], TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot target = result.InspectionsById["tp-a-input"].InputSlotCatalog!;
         Assert.Null(result.InspectionsById["tp-a-input"].AbMergeFacts!.EventBufferFormat);
@@ -1106,9 +1106,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         };
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
         Assert.True(started.Succeeded);
-        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
+        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
             [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "cascade", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                AddressSpaceId: pair.Key, AbMergeTopologyToken: "cascade", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 AbMergeDpMode: AbMergeDpMode.Dummy))], TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot exact = inspected.InspectionsById["tp-a-input"].InputSlotCatalog!;
         IReadOnlyList<AuthoringSlotInspectionLease> leases = started.Leases;
@@ -1172,9 +1172,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         if (invalidPrimary) { tpA[0x22201] = 0; }
         string a = workspace.Write("a.bin", tpA);
         string b = workspace.Write("b.bin", CreateTp(0xA6, 1));
-        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
-            [new("a", a, AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
-             new("b", b, AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single")], TestContext.Current.CancellationToken);
+        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
+            [new("a", a, AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
+             new("b", b, AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single")], TestContext.Current.CancellationToken);
         AuthoringInputSlotStatus status = result.InspectionsById["a"].InputSlotStatus!;
         Assert.NotNull(status);
         Assert.Equal(a, status.SelectedPathHint);

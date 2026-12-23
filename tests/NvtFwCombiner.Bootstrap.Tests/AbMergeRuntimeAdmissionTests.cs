@@ -554,11 +554,11 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         string? topologyToken = null)
     {
         FirmwareInspectionBatchResult result = await BootstrapTestHost.Services.FirmwareInspectionExperience.InspectFirmwareBatchAsync(
-                icId,
+                icId, FirmwareInspectionWorkflow.AbMerge,
                 [new FirmwareInspectionSnapshotInput(
                     addressSpaceId,
                     path,
-                    AbMergeAddressSpaceId: addressSpaceId,
+                    AddressSpaceId: addressSpaceId,
                     AbMergeTopologyToken: topologyToken)], TestContext.Current.CancellationToken);
         return Assert.Single(result.InspectionsById).Value;
     }

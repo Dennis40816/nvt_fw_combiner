@@ -15,12 +15,12 @@ public sealed partial class FirmwareInspectionSlotTests
         string firstDpPath = workspace.Write("dp-first.bin", ReadCtrlRamNormalSource());
         string secondDpPath = workspace.Write("dp-second.bin", ReadCtrlRamNormalSource());
         var revisions = new List<long>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, workflow, inputs) =>
         {
             revisions.AddRange(inputs.Select(static input => input.AuthoringRevision));
             return BuiltInFirmwareInspection.InspectFirmwareBatch(
                 (BuiltInFirmwareInspection)TestHost.FirmwareInspectionExperience,
-                icId,
+                icId, workflow,
                 inputs);
         });
         viewModel.WorkflowSession.SelectedIc = "NT51950";

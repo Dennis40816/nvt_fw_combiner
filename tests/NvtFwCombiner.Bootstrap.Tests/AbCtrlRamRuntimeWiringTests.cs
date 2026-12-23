@@ -64,9 +64,9 @@ public sealed class AbCtrlRamRuntimeWiringTests
                 [
                     new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                         CtrlRamRequest: new("single", new AbCtrlRamDraftState()),
-                        CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
+                        AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase),
                     new FirmwareInspectionSnapshotInput("normal", "replace-ctrlram-normal.bin",
-                        CtrlRamReplaceAddressSpaceId: "replace-ctrlram-normal"),
+                        AddressSpaceId: "replace-ctrlram-normal"),
                 ], path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         Assert.Contains(inspected.Issues, issue => issue.Code == issueCode);
@@ -86,7 +86,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new("cascade", new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => reference);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         Assert.NotEmpty(inspected.Issues);
@@ -102,7 +102,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new("single", new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => malformed);
         Assert.NotEqual(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         Assert.Null(inspected.Catalog);
@@ -127,7 +127,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new("single", new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => synthetic);
         Assert.NotEqual(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         Assert.Empty(inspected.CtrlRamBaseInspection!.Banks);
@@ -147,7 +147,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new("single", new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => reference);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         Assert.Equal(2, inspected.Issues.Count(static issue => issue.Code == "input.bank-reference.version-bar"));
@@ -174,7 +174,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new("single", new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => reference);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         Assert.Contains(inspected.Issues, static issue => issue.Code == "input.bank-reference.invalid");
@@ -216,7 +216,7 @@ public sealed class AbCtrlRamRuntimeWiringTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new("single", new AbCtrlRamDraftState(selection)),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 path => bytes[Path.GetFileNameWithoutExtension(path)]);
         Assert.Equal(CtrlRamBaseKind.AbFlash, inspected.CtrlRamBaseInspection?.Kind);
         using var workspace = TempWorkspace.Create("ab-950-osd-envelope");

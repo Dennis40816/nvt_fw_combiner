@@ -320,6 +320,7 @@ public interface IFirmwareInspection
     /// <summary>Inspects every distinct path once and reports content-authoritative stability.</summary>
     ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
         string icId,
+        FirmwareInspectionWorkflow workflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress = null);
