@@ -1,10 +1,11 @@
 # Profile Bundle Package Trust Index v1
 
-Migration: [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces built-in
-source custody only after the production switch. This contract and all old
-checks stay in force for old callers until the separate delete PR.
+Retired: 1.3.0 removed the profile bundle loaders, registries and the prebuilt
+catalog. The embedded IC files are the only profile source, bound to the release by
+[ADR 0088](../adr/0088-embedded-ic-file-receipt.md). This document describes
+packages before 1.3.0.
 
-Status: normative `0.10.x` runtime and packaging contract.
+Status: retired. It was the normative `0.10.x` runtime and packaging contract.
 
 Normative schema:
 [`profile-bundle-package-trust-index-v1.schema.json`](profile-bundle-package-trust-index-v1.schema.json).
@@ -126,41 +127,10 @@ materialized.
 
 ### Derived built-in catalog and process identity
 
-[ADR 0077](../adr/0077-prebuilt-profile-catalog.md) adds exactly one external
-derived file, `profiles/built-in/prebuilt-profile-catalog.pack`, bounded to 4 MiB.
-It carries every indexed bundle, including on-demand bundles, without adding
-registrations or support authority. The index remains the sole admission list.
-
-Three hashes have distinct purposes: the canonical entry-array hash pins bundle
-entries (including schema hashes); compiled identity 1 pins exact reviewed index
-bytes; compiled identity 2 pins the canonical ordinal set of directory/raw-manifest
-SHA-256 pairs. The raw manifest identity additionally binds fields such as
-`bundleId` that the entry-array hash excludes. Runtime reuses the digest of the
-same index snapshot it parsed. Pack body/range checksums detect corruption and
-cannot substitute for either compiled identity.
-
-The registry loads the index first and fixes one source for the process on its
-first bundle load. A matching accepted pack uses the token-bound loader described
-in the [bundle contract](profile-bundle-v1.md#build-bound-built-in-admission).
-Damaged JSON/schema copies, missing listed files, broken entry arrays and
-admissible manifest-only edits then do not alter the admitted build identity.
-Absent/rejected packs preserve all existing JSON outcomes and add exactly one
-path-free Warning in `CapabilityCatalog`; the Warning alone never blocks Build.
-A valid index with different bytes, even whitespace alone, makes the pack
-ineligible and leaves JSON admission authoritative. A missing/invalid index
-prevents publication and cold-start Build and cannot be recovered from the pack;
-no completed source or pack-rejection Warning is fabricated.
-
-Once accepted, later bundle construction failures never trigger JSON fallback.
-Retry, cancellation, concurrent first access and `Reload Catalog` cannot replace
-the source, index or captured bytes; last-known-good publication behavior stays
-unchanged. Previously unopened JSON bundles retain their existing lazy capture.
-
-Delivery must preserve the complete pack/JSON correspondence: ADR 0077 decision 9
-requires B3 packaging regeneration, byte comparison, release inventory and actual
-headless `prebuilt` admission. Runtime acceptance alone does not prove those
-release gates. Current [R3 governance](../adr/0080-governance-reset.md) requires
-independent review and firmware-owner/release-owner approval at the final head.
+Packages before 1.3.0 also carried the derived pack
+`profiles/built-in/prebuilt-profile-catalog.pack`. 1.3.0 removed it. The
+[bundle contract](profile-bundle-v1.md#build-bound-built-in-admission) and
+[ADR 0077](../adr/0077-prebuilt-profile-catalog.md) record that design.
 
 ### Index lifetime
 

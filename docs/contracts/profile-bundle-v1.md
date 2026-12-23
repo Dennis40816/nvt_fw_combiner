@@ -1,8 +1,9 @@
 # Profile Bundle Contract 1.0
 
-Migration: [ADR 0088](../adr/0088-embedded-ic-file-receipt.md) replaces built-in
-source custody only after the production switch. This contract and all old
-checks stay in force for old callers until the separate delete PR.
+Retired: 1.3.0 removed the profile bundle loaders, registries and the prebuilt
+catalog. The embedded IC files are the only profile source, bound to the release by
+[ADR 0088](../adr/0088-embedded-ic-file-receipt.md). This document describes
+packages before 1.3.0.
 
 The executable schema is [`profile-bundle-v1.schema.json`](profile-bundle-v1.schema.json).
 A bundle is the closed production allowlist for schemas, firmware families, composition profiles,
@@ -51,45 +52,10 @@ rejected as orphans.
 
 ## Build-bound built-in admission
 
-[ADR 0077](../adr/0077-prebuilt-profile-catalog.md) permits one bounded exception
-for built-in bundles listed by the package trust index. The build runs the full
-directory loader and DTO compatibility checks, then carries the exact manifests
-and family/profile documents in `profiles/built-in/prebuilt-profile-catalog.pack`.
-Schemas, evidence and saved rules are not carried. Reviewed JSON remains source
-authority; this is a derived delivery representation, not a semantic model or a
-new trust anchor.
-
-Runtime acceptance binds the exact parsed trust-index bytes and the complete raw
-manifest set to two identities compiled into the admission assembly. It verifies
-the closed bundle/document sets, all range hashes and limits, manifest schema,
-canonical entry-array hash, anchor, version and schema references before issuing
-an immutable accepted-catalog token. Missing, duplicate or invalid compiled
-identity fields reject the pack. A repaired body checksum cannot grant trust.
-
-Only `ProfileBundleLoader` constructs trusted bundles. Its token-bound memory
-source omits directory inventory, disk manifest rereading and entry-schema
-meta-validation/evaluation: the immutable bytes and build identity preserve those
-build verdicts. It retains the admitted full manifest, strict document parsing,
-DTO compatibility, lazy normalization, shared metadata resolution and compilation.
-No general schema-skip switch exists. Aggregate bytes including absent schema
-payloads are checked by generation; runtime enforces carried-entry and manifest
-bounds and the full manifest entry count.
-
-The registry selects once, synchronously at the first bundle load. Accepted
-packs ignore later or pre-existing damage to bundle JSON/schema copies and retain
-the build's manifest identity, including when an edited `bundleId` would have
-been admitted by the JSON path. A missing/rejected pack uses full unchanged JSON
-admission and emits one `system.catalog.prebuilt-unused` Warning; admissible
-manifest edits remain admissible on that path. A valid different index uses JSON;
-a missing/invalid index fails closed without recovery from the pack. The complete
-disposition matrix is in ADR 0077 decision 5.
-
-Cancellation, retry and reload cannot replace the selected source or mix sources.
-After acceptance, strict/DTO/normalization failures remain bundle failures with
-existing messages, never per-bundle JSON fallback. This exception does not apply
-to external bundles, user data or Saved Rule admission. R3 integration approval
-follows current [governance](../adr/0080-governance-reset.md); local test evidence
-does not replace independent review or the owner's required role approval.
+Packages before 1.3.0 could load built-in bundles from a build-bound pack,
+`profiles/built-in/prebuilt-profile-catalog.pack`, with the directory JSON loader
+as its fallback. 1.3.0 removed both.
+[ADR 0077](../adr/0077-prebuilt-profile-catalog.md) records that design.
 
 ## Packaging boundary
 
