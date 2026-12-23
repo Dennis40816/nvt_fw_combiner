@@ -8,6 +8,7 @@ public sealed partial class MainWindow
 {
     private bool _isStartupInputLoading;
     private bool _startupInputsAttempted;
+    private string? _startupInputFailure;
 
     private async Task LoadStartupInputsAsync(MainWindowViewModel shell, CancellationToken cancellationToken)
     {
@@ -34,12 +35,29 @@ public sealed partial class MainWindow
         }
         catch (Exception exception)
         {
-            shell.Reports.LoadReportError("Startup inputs", exception.Message);
+            // Shown after the stored history loads, which would otherwise replace it on screen.
+            _startupInputFailure = exception.Message;
         }
         finally
         {
             _isStartupInputLoading = false;
             ApplyShellInteractionState(shell);
+        }
+    }
+
+    // Never recorded in the history: that saves the list and, when it is full, drops a stored report.
+    // When the history did not load, a newer report may be on screen, so only notify.
+    private void PublishStartupInputFailure(MainWindowViewModel shell, bool historyLoaded)
+    {
+        if (_startupInputFailure is not { } failure) { return; }
+        _startupInputFailure = null;
+        if (historyLoaded)
+        {
+            shell.Reports.LoadReportError("Startup inputs", failure, recordInHistory: false);
+        }
+        else
+        {
+            shell.Reports.NotifyReportLoadFailed(failure, "Startup inputs");
         }
     }
 

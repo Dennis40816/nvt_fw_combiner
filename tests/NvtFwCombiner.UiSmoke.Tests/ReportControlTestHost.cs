@@ -58,7 +58,8 @@ internal static class ReportControlTestHost
 
     internal static async Task<PresentationHostServices> CreateServicesAsync(
         TempWorkspace workspace, IFileRevealService? fileReveal = null,
-        CompositionHostServices? compositionHost = null, string? writableFile = null)
+        CompositionHostServices? compositionHost = null, string? writableFile = null,
+        Action? beforeHistoryRead = null)
     {
         // Report and preference writes stay confined to the selected host's isolated local-state directory.
         // A test that saves a document names that one file in writableFile.
@@ -70,11 +71,12 @@ internal static class ReportControlTestHost
         return new(services.Composition, fileReveal ?? services.FileReveal, services.SupportMatrix,
             services.SystemInformation, services.SystemDiagnosticsExporter, services.RawBinaryEditorFileSessions,
             services.CanonicalCatalogLoader, services.ExternalEnvironmentLoader,
-            new ReportStateOnlyFiles(services.LocalFiles, services.LocalStateDirectory, writableFile),
+            new ReportStateOnlyFiles(services.LocalFiles, services.LocalStateDirectory, writableFile, beforeHistoryRead),
             services.LocalStateDirectory);
     }
 
-    private sealed class ReportStateOnlyFiles(ILocalFileStore inner, string localStateDirectory, string? writableFile) : ILocalFileStore
+    private sealed class ReportStateOnlyFiles(ILocalFileStore inner, string localStateDirectory, string? writableFile,
+        Action? beforeHistoryRead) : ILocalFileStore
     {
         private string Admit(string path)
         {
@@ -86,6 +88,11 @@ internal static class ReportControlTestHost
 
         public ValueTask<T> ReadAsync<T>(string path, long maximumBytes, Func<Stream, CancellationToken, ValueTask<T>> project, CancellationToken cancellationToken)
         {
+            if (path == ReportHistoryFileStore.PathIn(localStateDirectory))
+            {
+                beforeHistoryRead?.Invoke();
+            }
+
             return inner.ReadAsync(Admit(path), maximumBytes, project, cancellationToken);
         }
 
