@@ -306,15 +306,26 @@ public sealed partial class MainWindow : Window, IDisposable
                     {
                         string path = ReportHistoryFileStore.PathIn(_hostServices.LocalStateDirectory);
                         string? readError = null;
-                        RequireStartupPublication(await viewModel.Reports.LoadReportHistoryAsync(
-                            async token =>
-                            {
-                                (IReadOnlyList<ReportHistorySnapshot> snapshots, string? error) =
-                                    await ReportHistoryFileStore.LoadAsync(_hostServices.LocalFiles, path, token);
-                                readError = error;
-                                return snapshots;
-                            },
-                            cancellationToken));
+                        bool historyLoaded = false;
+                        try
+                        {
+                            RequireStartupPublication(await viewModel.Reports.LoadReportHistoryAsync(
+                                async token =>
+                                {
+                                    (IReadOnlyList<ReportHistorySnapshot> snapshots, string? error) =
+                                        await ReportHistoryFileStore.LoadAsync(_hostServices.LocalFiles, path, token);
+                                    readError = error;
+                                    return snapshots;
+                                },
+                                cancellationToken));
+                            historyLoaded = true;
+                        }
+                        finally
+                        {
+                            // Also shown when the load fails, is superseded or is cancelled.
+                            await Dispatcher.UIThread.InvokeAsync(
+                                () => PublishStartupInputFailure(viewModel, historyLoaded));
+                        }
                         if (readError is not null)
                         {
                             // Restore republishes history and queues a save of its empty fallback. Present the

@@ -354,7 +354,7 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
         NotifyReportChanged();
     }
 
-    public void LoadReportError(string sourceName, string message)
+    public void LoadReportError(string sourceName, string message, bool recordInHistory = true)
     {
         ArgumentNullException.ThrowIfNull(sourceName);
         ArgumentNullException.ThrowIfNull(message);
@@ -367,7 +367,11 @@ internal sealed partial class ReportPresentationViewModel : ObservableObject
             "Load failed",
             Text.Language);
         LoadedReportJson = string.Empty;
-        CaptureLoadedReportInHistory();
+        if (recordInHistory)
+        {
+            CaptureLoadedReportInHistory();
+        }
+
         SetReportToast(Text.FormatReportIssueToast(sourceName));
         NotifyReportChanged();
     }
