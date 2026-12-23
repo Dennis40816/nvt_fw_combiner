@@ -139,6 +139,8 @@ public sealed partial class BuildOutcomeTests
         Assert.Equal(
             ShellTextResources.SupportMatrixWorkflowValue(ExperienceIds.CtrlRamReplace),
             Assert.Single(shell.Reports.ReportHistoryEntries).RunType);
+        Assert.Equal(ExperienceIds.CtrlRamReplace, shell.Reports.LoadedReport.ModeId);
+        Assert.DoesNotContain("replace-replace", shell.Reports.LoadedReport.ProfileId, StringComparison.Ordinal);
     }
 
     private static async Task<AcceptedCompositionExecutionRequest> PrepareAdmissionRequestAsync(
