@@ -19,9 +19,12 @@ public static partial class CompositionIssueSnapshotProjector
                 throw new ArgumentException("Input issue results must match the snapshot scope.", nameof(inputSlots));
             }
             CompiledInputArtifactInspectionResult? inspection = slot.Inspection;
-            CompiledInputArtifactInspectionFinding? summary = inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid }
-                ? slot.InspectionFindings.FirstOrDefault(finding => finding.MatchesSummary(inspection))
-                : null;
+            // The slot's findings start with the inspection's, in order. A vendor-footer refusal publishes no inspection
+            // detail: its finding does not have the operation that the inspection names.
+            CompiledInputArtifactInspectionFinding? summary =
+                inspection?.PrimaryFinding is { } primary && primary.CarriesDetailOf(inspection)
+                    ? slot.InspectionFindings[inspection.Findings.TakeWhile(finding => !ReferenceEquals(finding, primary)).Count()]
+                    : null;
             CompiledInputArtifactInspectionResult? retained = inspection is null || summary is null ? null : inspection with
             {
                 ExpectedOuterLengths = Array.AsReadOnly([.. inspection.ExpectedOuterLengths]),

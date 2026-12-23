@@ -127,8 +127,7 @@ public sealed partial class CompositionIssueSnapshotTests
         InputDiagnosticEvidence evidence = new("bank-local", null, null, new ByteRange(0, 2), 0xAA);
         CompositionIssue primary = new("input.primary", "Primary.", "primary-rule");
         CompiledInputArtifactInspectionResult inspection = new("source-a", "a", 6, Hash, 4, [4], new ByteRange(0, 4), Hash,
-            new ByteRange(4, 2), CompiledInputArtifactInspectionSeverity.Blocking, primary.Code, true,
-            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
+            new ByteRange(4, 2))
         {
             DiagnosticEvidence = evidence,
             IssueOperationId = primary.OperationId,
@@ -138,7 +137,8 @@ public sealed partial class CompositionIssueSnapshotTests
             CompositionIssueSeverity.Warning, CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength,
             new InputDiagnosticEvidence("source-a", null, null, new ByteRange(2, 2), 0xBB),
             new CompositionIssue("input.secondary", "Secondary.", "other-rule", CompositionIssueSeverity.Warning));
-        inspection = inspection with { Findings = [secondary, CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+        inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(inspection with { Findings = [secondary] },
+            primary.Code, CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
             new InputSelectionMemberReadiness("a", true, ResolvedChildReadiness.Ready, true, null, null),
             "source-a", AuthoringSlotLifecycle.Error, null, inspection);

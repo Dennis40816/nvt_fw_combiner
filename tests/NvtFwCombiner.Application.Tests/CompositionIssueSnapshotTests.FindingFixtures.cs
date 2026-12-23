@@ -114,8 +114,7 @@ public sealed partial class CompositionIssueSnapshotTests
         CompositionIssue issue = new("input.same", "Range failure.", "same-rule");
         InputDiagnosticEvidence firstEvidence = new("reference", null, null, new ByteRange(0, 2), 0xAA);
         InputDiagnosticEvidence secondEvidence = new("reference", null, null, new ByteRange(2, 2), 0xBB);
-        CompiledInputArtifactInspectionResult local = new("reference", "local-slot", 6, Hash, 6, [6], new ByteRange(0, 6), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Blocking, issue.Code, true, CompiledInputArtifactInspectionNextAction.None)
+        CompiledInputArtifactInspectionResult local = new("reference", "local-slot", 6, Hash, 6, [6], new ByteRange(0, 6), Hash, null)
         {
             IssueOperationId = "same-rule",
             AdmissionIssue = issue,
@@ -128,9 +127,9 @@ public sealed partial class CompositionIssueSnapshotTests
                     CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.None, secondEvidence, issue),
             ],
         };
+        local = local with { PrimaryFinding = local.Findings[0] };
         CompiledInputArtifactInspectionResult outer = new("outer-reference", "base", 12, Hash, 12, [12], new ByteRange(0, 12), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Valid, InputArtifactInspectionIssueCodes.Ready, false,
-            CompiledInputArtifactInspectionNextAction.None);
+            null);
 
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(bank, local, outer, 12);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,
@@ -161,16 +160,13 @@ public sealed partial class CompositionIssueSnapshotTests
     public void BankSummaryWithoutAnIssueRetainsOperationAndOuterSlot(string? operationId)
     {
         CompiledReferenceBank bank = SyntheticReferenceBank();
-        CompiledInputArtifactInspectionResult local = new("reference", "local-slot", 5, Hash, 6, [6], null, null,
-            null, CompiledInputArtifactInspectionSeverity.Blocking, "input.short", true,
-            CompiledInputArtifactInspectionNextAction.SelectCompatibleInput)
-        {
-            IssueOperationId = operationId,
-        };
-        local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
+        CompiledInputArtifactInspectionResult local = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new("reference", "local-slot", 5, Hash, 6, [6], null, null, null)
+            {
+                IssueOperationId = operationId,
+            }, "input.short", CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
         CompiledInputArtifactInspectionResult outer = new("outer-reference", "base", 12, Hash, 12, [12], new ByteRange(0, 12), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Valid, InputArtifactInspectionIssueCodes.Ready, false,
-            CompiledInputArtifactInspectionNextAction.None);
+            null);
 
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(bank, local, outer, 12);
         AuthoringInputSlotStatus slot = new(Route, Token, Identity.Revision, Hash, Hash,

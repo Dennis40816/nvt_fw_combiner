@@ -420,15 +420,10 @@ public static class AuthoringInputSlotInspectionService
             };
             if (footer.Issue is { } issue && !inspection.BlocksBuild)
             {
-                inspection = CompiledInputArtifactInspectionService.PublishSummary(inspection with
-                {
-                    Severity = CompiledInputArtifactInspectionSeverity.Blocking,
-                    IssueCode = issue.Code,
-                    AdmissionIssue = issue,
-                    IssueOperationId = addressSpaceId,
-                    BlocksBuild = true,
-                    NextAction = CompiledInputArtifactInspectionNextAction.SelectCompatibleInput,
-                });
+                inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+                    inspection with { AdmissionIssue = issue, IssueOperationId = addressSpaceId },
+                    issue.Code, CompositionIssueSeverity.Error,
+                    CompiledInputArtifactInspectionNextAction.SelectCompatibleInput);
             }
         }
         var fileStamp = new FileStamp(

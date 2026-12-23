@@ -25,7 +25,9 @@ internal static class AuthoringInputSlotInspectionTestSupport
         bool tpMaximum = false,
         MetadataPlanDefinition? metadataPlan = null,
         IReadOnlyList<CompiledValidationRequirement>? validationRequirements = null,
-        string sourceSpaceId = SourceSpace)
+        string sourceSpaceId = SourceSpace,
+        CompiledInputLengthRequirement? inputLengthRequirement = null,
+        CompiledInputArtifactClass? artifactClass = null)
     {
         bool replace = workflowId is ExperienceIds.DpReplace or ExperienceIds.CtrlRamReplace;
         InputOversizePolicy sourcePolicy = workflowId switch
@@ -119,10 +121,11 @@ internal static class AuthoringInputSlotInspectionTestSupport
                 ? ["date", "dp-a", "dp-b", "ic", "tp-a", "tp-b"]
                 : null,
             allowOutputOverride: false,
-            inputLengthRequirement: tpMaximum
+            inputLengthRequirement: inputLengthRequirement ?? (tpMaximum
                 ? new CompiledSourceViewCoverageInputLengthRequirement(
                     maximumBytes: InputLengthPolicyLimits.MaximumTpFirmwareBytes)
-                : null);
+                : null),
+            nonReferenceArtifactClass: artifactClass);
         // An IC metadata plan is admitted only beside the exact IC context its entries were declared from.
         if (metadataPlan?.Entries is [{ IcContext: { } context }, ..])
         {

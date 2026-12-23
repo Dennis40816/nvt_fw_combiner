@@ -181,12 +181,11 @@ public sealed partial class MergeIssueProjectionTests
     private static AuthoringInputSlotStatus Slot(string slot, bool error = false)
     {
         string hash = new('a', 64);
-        CompiledInputArtifactInspectionResult inspection = new("source-" + slot, slot, 6, hash, 4, [4],
-            new ByteRange(0, 4), hash, new ByteRange(4, 2),
-            error ? CompiledInputArtifactInspectionSeverity.Blocking : CompiledInputArtifactInspectionSeverity.Warning,
-            error ? "input.source-view.incomplete" : "TP_UNIFORM_CONTENT_WARNING", error,
+        CompiledInputArtifactInspectionResult inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new("source-" + slot, slot, 6, hash, 4, [4], new ByteRange(0, 4), hash, new ByteRange(4, 2)),
+            error ? "input.source-view.incomplete" : "TP_UNIFORM_CONTENT_WARNING",
+            error ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
             CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
-        inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
         return new(Route, Token, Identity.Revision, hash, hash,
             new InputSelectionMemberReadiness(slot, true, ResolvedChildReadiness.Ready, true, null, null),
             "source-" + slot, error ? AuthoringSlotLifecycle.Error : AuthoringSlotLifecycle.Warning, null, inspection);

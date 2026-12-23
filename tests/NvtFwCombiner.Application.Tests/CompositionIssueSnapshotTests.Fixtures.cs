@@ -31,11 +31,13 @@ public sealed partial class CompositionIssueSnapshotTests
     {
         CompiledInputArtifactInspectionResult? inspection = code is null ? null : new(
             "source-" + slotId, slotId, 6, Hash, 4, expectedLengths ?? [4], new ByteRange(0, 4), Hash,
-            new ByteRange(4, 2), severity, code, severity == CompiledInputArtifactInspectionSeverity.Blocking,
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
-        if (inspection is { Severity: not CompiledInputArtifactInspectionSeverity.Valid })
+            new ByteRange(4, 2));
+        if (inspection is not null && severity != CompiledInputArtifactInspectionSeverity.Valid)
         {
-            inspection = inspection with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(inspection)] };
+            inspection = CompiledInputArtifactInspectionService.WithPrimaryFinding(inspection, code!,
+                severity == CompiledInputArtifactInspectionSeverity.Blocking
+                    ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning,
+                CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
         }
         AuthoringSlotLifecycle health = lifecycle ?? (severity switch
         {
