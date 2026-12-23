@@ -277,14 +277,14 @@ internal sealed partial class ReplacePresentationViewModel
             },
             (action, errorMessage) => Reports.LoadRunErrorReport(
                 action,
-                $"{icId.ToLowerInvariant()}-{replaceMode.ToLowerInvariant()}-replace",
+                compiledSession?.ExactCapability?.CompiledComposition.V2Details.ProfileId ?? replaceMode,
                 icId,
                 number,
                 errorMessage,
                 slotPaths,
              compositionKind: "Replace",
-             modeId: $"{replaceMode.ToLowerInvariant()}-replace",
-             experienceId: $"{replaceMode.ToLowerInvariant()}-replace"));
+             modeId: replaceMode,
+             experienceId: replaceMode));
     }
 
     private Dictionary<string, string> CreateReplaceSlotPaths()
