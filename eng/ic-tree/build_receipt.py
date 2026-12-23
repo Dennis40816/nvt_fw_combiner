@@ -99,7 +99,7 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
         if targets.is_dir():
             sources = take_target_documents(normalized, targets, config)
             files["ic-files.lock.yaml"] = (normalized / "ic-files.lock.yaml").read_bytes()
-    entries =ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
+    entries = ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
     hashes = {entry["path"]: entry["sha256"] for entry in entries}
     if set(hashes) | SCHEMAS | {"ic-files.lock.yaml"} != files.keys():
         raise ValueError("IC lock inventory differs from embedded inputs")
