@@ -169,7 +169,8 @@ public sealed partial class XamlControlStyleContractTests
         return button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
     }
 
-    private static void RenderIconStates(Window window)
+    /// <summary>Pumps layout and the headless renderer for the supplied window.</summary>
+    internal static void RenderIconStates(Window window)
     {
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
