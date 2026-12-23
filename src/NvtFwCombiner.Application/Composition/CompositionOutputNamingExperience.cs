@@ -14,7 +14,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
     private readonly ICompositionOutputBundleDestinationValidator _bundleDestinationValidator;
     private readonly ISystemClock _clock;
     private readonly Func<ActiveSessionSnapshot, IVendorOptionsSession>? _createVendorOptions;
-    private readonly Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> _resolveTpFirmwareName;
+    private readonly Func<ActiveSessionSnapshot, CompositionOutputPreparation, (string? FileName, CompositionRefusal? Refusal)> _resolveTpFirmwareName;
     private readonly Func<ActiveSessionSnapshot, CancellationToken,
         ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? _assessFormat;
 
@@ -23,7 +23,7 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         ISystemClock clock,
         ICompositionArtifactIdentityPolicy artifactIdentityPolicy,
         ICompositionOutputBundleDestinationValidator bundleDestinationValidator,
-        Func<ActiveSessionSnapshot, CompositionOutputPreparation, string?> resolveTpFirmwareName,
+        Func<ActiveSessionSnapshot, CompositionOutputPreparation, (string? FileName, CompositionRefusal? Refusal)> resolveTpFirmwareName,
         Func<ActiveSessionSnapshot, CancellationToken,
             ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)>>? assessFormat = null,
         Func<ActiveSessionSnapshot, IVendorOptionsSession>? createVendorOptions = null)
@@ -59,20 +59,23 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
             topology,
             ctrlRamVersionEdit,
             _clock.ToLocalTime(resolvedAtUtc));
-        return preparation with { TpFirmwareFileName = _resolveTpFirmwareName(acceptedSession, preparation) };
+        (string? tpFirmwareFileName, CompositionRefusal? refusal) = _resolveTpFirmwareName(acceptedSession, preparation);
+        return preparation with { TpFirmwareFileName = tpFirmwareFileName, Refusal = refusal };
     }
 
-    public CompositionOutputBundleProposal ResolveAcceptedBundleProposal(
+    public (CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal) ResolveAcceptedBundleProposal(
         ActiveSessionSnapshot acceptedSession,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
     {
         CompositionOutputPreparation outputPreparation = ResolveAcceptedOutput(
             acceptedSession,
             ctrlRamVersionEdit);
-        return CompositionOutputBundleProposer.Create(
-            acceptedSession,
-            outputPreparation,
-            _artifactIdentityPolicy, vendorOptions: _createVendorOptions?.Invoke(acceptedSession));
+        return outputPreparation.Refusal is { } refusal
+            ? (null, refusal)
+            : (CompositionOutputBundleProposer.Create(
+                acceptedSession,
+                outputPreparation,
+                _artifactIdentityPolicy, vendorOptions: _createVendorOptions?.Invoke(acceptedSession)), null);
     }
 
     public CompositionOutputBundleDestinationValidation ValidateBundleDestination(
@@ -87,16 +90,25 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
         return _bundleDestinationValidator.ValidateName(value);
     }
 
-    public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+    public async ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CancellationToken cancellationToken,
         CtrlRamFirmwareVersionDraftState? ctrlRamVersionEdit = null)
     {
-        AbMergeFormatSelection? format = await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
-        return CompositionOutputBundleProposer.Create(acceptedSession,
-            ResolveAcceptedOutput(acceptedSession, ctrlRamVersionEdit), _artifactIdentityPolicy, (format, null), _createVendorOptions?.Invoke(acceptedSession));
+        (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> formatIssues) =
+            await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+        if (formatIssues.Count != 0)
+        {
+            return (null, new CompositionRefusal(formatIssues));
+        }
+
+        CompositionOutputPreparation outputPreparation = ResolveAcceptedOutput(acceptedSession, ctrlRamVersionEdit);
+        return outputPreparation.Refusal is { } refusal
+            ? (null, refusal)
+            : (CompositionOutputBundleProposer.Create(acceptedSession, outputPreparation, _artifactIdentityPolicy,
+                (format, null), _createVendorOptions?.Invoke(acceptedSession)), null);
     }
 
-    public async ValueTask<CompositionOutputBundleProposal> PrepareBundleProposalAsync(
+    public async ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareBundleProposalAsync(
         ActiveSessionSnapshot acceptedSession, CompositionOutputPreparation outputPreparation,
         CompositionIssueSnapshot issues, CancellationToken cancellationToken)
     {
@@ -124,10 +136,18 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
             throw new ArgumentException("Confirmation issues must retain this preparation's exact naming issues.", nameof(issues));
         }
 
-        AbMergeFormatSelection? format = await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+        (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> formatIssues) =
+            await CaptureFormatAsync(acceptedSession, cancellationToken).ConfigureAwait(false);
+        if (formatIssues.Count != 0)
+        {
+            return (null, new CompositionRefusal(formatIssues));
+        }
+
         _ = RequireCurrentCapability(acceptedSession);
-        return CompositionOutputBundleProposer.Create(acceptedSession, outputPreparation, _artifactIdentityPolicy, (format, issues),
-            _createVendorOptions?.Invoke(acceptedSession));
+        return outputPreparation.Refusal is { } refusal
+            ? (null, refusal)
+            : (CompositionOutputBundleProposer.Create(acceptedSession, outputPreparation, _artifactIdentityPolicy,
+                (format, issues), _createVendorOptions?.Invoke(acceptedSession)), null);
     }
 
     public async ValueTask<bool> IsProposalCurrentAsync(CompositionOutputBundleProposal proposal,
@@ -169,16 +189,17 @@ internal sealed class CompositionOutputNamingExperience : ICompositionOutputNami
                 "Output naming requires the current accepted capability publication.");
     }
 
-    private async ValueTask<AbMergeFormatSelection?> CaptureFormatAsync(ActiveSessionSnapshot session, CancellationToken cancellationToken)
+    private async ValueTask<(AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues)> CaptureFormatAsync(
+        ActiveSessionSnapshot session, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(session);
-        if (session.WorkflowId != ExperienceIds.AbMerge) { return null; }
+        if (session.WorkflowId != ExperienceIds.AbMerge) { return (null, []); }
         if (_assessFormat is null) { throw new InvalidOperationException("AB confirmation requires the canonical format assessor."); }
-        (AbMergeFormatSelection? format, IReadOnlyList<CompositionIssue> issues) =
+        (AbMergeFormatSelection? Selection, IReadOnlyList<CompositionIssue> Issues) assessment =
             await _assessFormat(session, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return issues.Count != 0 ? throw new CompositionPreRunRefusalException(issues) : format;
+        return assessment;
     }
 
     public ValueTask<CompositionOutputPreparation> PrepareAutomaticOutputAsync(

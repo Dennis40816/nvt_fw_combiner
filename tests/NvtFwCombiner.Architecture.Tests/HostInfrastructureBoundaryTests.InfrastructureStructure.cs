@@ -19,6 +19,19 @@ public sealed partial class HostInfrastructureBoundaryTests
         Assert.All(inlineOwners, path => Assert.Contains(path, allowedOwners));
     }
 
+    /// <summary>IC binding unwinding stays private to Profiles; every other layer consumes located results.</summary>
+    [Fact]
+    public void IcBindingExceptionStaysInsideProfiles()
+    {
+        string sourceRoot = Path.Combine(Root.FullName, "src");
+        string[] owners = [.. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
+            .Where(path => File.ReadAllText(path).Contains("IcBindingException", StringComparison.Ordinal))
+            .Select(path => Path.GetRelativePath(sourceRoot, path).Replace('\\', '/'))];
+
+        Assert.NotEmpty(owners);
+        Assert.All(owners, static path => Assert.StartsWith("NvtFwCombiner.Profiles/", path, StringComparison.Ordinal));
+    }
+
     [GeneratedRegex(
         """
         \basync\s*\(\s*(?<stream>\w+)\s*,\s*(?<token>\w+)\s*\)\s*=>\s*\{

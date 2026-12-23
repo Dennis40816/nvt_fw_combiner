@@ -22,8 +22,8 @@ public sealed class AtomicFileCompositionOutputWriterTests
         }
         AtomicFileCompositionOutputWriter writer = new(workspace.Root, overwrite);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
-            fileName, new byte[] { 1, 2, 3 }, TestContext.Current.CancellationToken);
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
+            fileName, new byte[] { 1, 2, 3 }, TestContext.Current.CancellationToken)).Receipt!;
 
         Assert.Equal(destination, receipt.OutputId);
         Assert.Equal(fileName, receipt.OutputFileName);
@@ -67,10 +67,10 @@ public sealed class AtomicFileCompositionOutputWriterTests
         using var workspace = TempWorkspace.Create();
         var writer = new AtomicFileCompositionOutputWriter(workspace.Root);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
             "output.bin",
             new byte[] { 1, 2, 3 },
-            CancellationToken.None);
+            CancellationToken.None)).Receipt!;
 
         Assert.Equal(Path.Combine(workspace.Root, "output.bin"), receipt.OutputId);
         Assert.Equal([1, 2, 3], await File.ReadAllBytesAsync(receipt.OutputId, CancellationToken.None));
@@ -115,10 +115,10 @@ public sealed class AtomicFileCompositionOutputWriterTests
         await File.WriteAllBytesAsync(existingPath, [9], CancellationToken.None);
         var writer = new AtomicFileCompositionOutputWriter(workspace.Root, overwrite: true);
 
-        CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+        CompositionOutputCommitReceipt receipt = (await writer.CommitAsync(
             "output.bin",
             new byte[] { 1 },
-            CancellationToken.None);
+            CancellationToken.None)).Receipt!;
 
         Assert.Equal(existingPath, receipt.OutputId);
         Assert.Equal([1], await File.ReadAllBytesAsync(existingPath, CancellationToken.None));

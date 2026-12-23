@@ -286,7 +286,7 @@ public sealed class AbMergeLaunchTests
         /// <summary>Gets the number of attempted execution calls.</summary>
         internal int Calls { get; private set; }
         /// <summary>Records the attempt and fails because startup must not execute.</summary>
-        public ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
+        public ValueTask<CompositionRunOutcome> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {
             Calls++;
