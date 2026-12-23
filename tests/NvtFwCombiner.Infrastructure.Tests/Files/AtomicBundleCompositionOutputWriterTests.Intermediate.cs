@@ -46,7 +46,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         using TempWorkspace workspace = TempWorkspace.Create();
         using LockingBundleFileWriter files = new("dummy.bin");
         AtomicBundleCompositionOutputWriter writer = new(workspace.Root, "bundle", [],
-            files, [new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]);
+            files, [new PreparedOutput("intermediate", "ab-dummy-dp", "dummy.bin")]);
 
         CompositionRefusal failure = (await CommitIntermediateBundleAsync(writer)).Refusal!;
 
@@ -82,7 +82,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         return new AtomicBundleCompositionOutputWriter(workspace.Root, "bundle",
             [new AtomicBundleArtifact("source", "source.bin", workspace.PathFor("input.bin"), [3])],
             new ThrowingBundleFileWriter(writeNumber),
-            [new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]);
+            [new PreparedOutput("intermediate", "ab-dummy-dp", "dummy.bin")]);
     }
 
     private static Task<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitIntermediateBundleAsync(AtomicBundleCompositionOutputWriter writer)

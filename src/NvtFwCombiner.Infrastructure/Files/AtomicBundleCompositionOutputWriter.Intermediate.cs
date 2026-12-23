@@ -35,7 +35,7 @@ internal sealed partial class AtomicBundleCompositionOutputWriter
             await _writeFile(path, artifact.Bytes, cancellationToken).ConfigureAwait(false);
             return null;
         }
-        catch (Exception exception) when (StringComparer.Ordinal.Equals(artifact.Role, "intermediate") &&
+        catch (Exception exception) when (StringComparer.Ordinal.Equals(artifact.Role, CompositionOutputBundleCommitArtifact.IntermediateRole) &&
             (exception is IOException or UnauthorizedAccessException or ArgumentException))
         {
             return AtomicFileCompositionOutputWriter.CreateIntermediateRefusal(CompositionRunIssueCodes.AbIntermediateCommitFailed,

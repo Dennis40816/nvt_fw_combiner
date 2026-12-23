@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Infrastructure.Files;
 using NvtFwCombiner.TestSupport;
@@ -107,7 +108,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             [new AtomicBundleArtifact("source", "output.bin", "source-id", [1])],
             additionalArtifacts:
             [
-                new AtomicBundlePlannedArtifact(
+                new PreparedOutput(
                     "additional-delivery",
                     "ab-a-flashcode",
                     "output.bin"),
@@ -213,7 +214,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [],
             new RacingBundleFileWriter(Path.Combine(workspace.Root, "bundle")),
-            [new AtomicBundlePlannedArtifact(
+            [new PreparedOutput(
                 "additional-delivery",
                 "ab-a-flashcode",
                 "a.bin")]);
@@ -284,7 +285,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [],
             new ThrowingBundleFileWriter(writeNumber: 2),
-            [new AtomicBundlePlannedArtifact(
+            [new PreparedOutput(
                 "additional-delivery",
                 "ab-a-flashcode",
                 "a.bin")]);
@@ -314,7 +315,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             "bundle",
             [],
             new CancellingBundleFileWriter(cancellation, writeNumber: 2),
-            [new AtomicBundlePlannedArtifact(
+            [new PreparedOutput(
                 "additional-delivery",
                 "ab-a-flashcode",
                 "a.bin")]);
