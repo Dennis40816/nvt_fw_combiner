@@ -11,7 +11,8 @@ internal static partial class CompiledOutputNameResolver
         List<OutputNameTokenValue> tokens, AcceptedOutputNamingInspection? inspection,
         IReadOnlyList<InputArtifactSummary> summaries)
     {
-        if (inspection is null || !inspection.TryGetOutputNamingSource("ldc-version-display",
+        if (inspection is null || inspection.Plan.Definition.SourceIdentity is { IncludeLdcVersionInName: false } ||
+            !inspection.TryGetOutputNamingSource("ldc-version-display",
                 CompositionAddressSpaceIds.LdcInput, summaries, out string? space, out string? hash))
         {
             return template;

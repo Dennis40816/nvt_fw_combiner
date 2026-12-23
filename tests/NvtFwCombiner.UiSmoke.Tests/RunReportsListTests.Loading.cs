@@ -448,8 +448,9 @@ public sealed partial class RunReportsListTests
         await CloseAndFlushAsync(window);
     }
 
+    /// <summary>Dispatches proxy calls through the configured test callback.</summary>
     [SuppressMessage("Performance", "CA1852:Seal internal types", Justification = "DispatchProxy generates a runtime subclass.")]
-    private class ReportStorageProxy : DispatchProxy
+    internal class ReportStorageProxy : DispatchProxy
     {
         internal Func<string, object?[]?, object?> Call { get; set; } = (_, _) => throw new NotSupportedException();
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)

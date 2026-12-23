@@ -42,10 +42,7 @@ public static partial class CompositionIssueSnapshotProjector
         foreach (AuthoringInputSlotStatus status in session.InputSlotStatuses)
         {
             AuthoringSlotState? slot = session.Slots.SingleOrDefault(candidate => candidate.DefinitionId == status.SlotId);
-            if (status.WorkflowId != session.WorkflowId || status.RouteId != session.SelectedRouteId ||
-                status.AuthoringRevision != session.AuthoringRevision || status.ResolutionToken != session.ResolutionToken ||
-                status.CapabilityFingerprint != session.CapabilityFingerprint ||
-                status.CompilationFingerprint != session.CompilationFingerprint || !status.IsTerminal ||
+            if (!status.BelongsTo(session) || !status.IsTerminal ||
                 slot is null || slot.SelectedPath is null || slot.SelectedPath != status.SelectedPathHint ||
                 slot.FileStamp != status.FileStamp || slot.Lifecycle != status.InspectionLifecycle ||
                 (status.Inspection is { } content && status.FileStamp != new FileStamp(content.ActualLength, content.ActualSha256)) ||

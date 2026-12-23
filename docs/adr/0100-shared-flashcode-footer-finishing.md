@@ -5,6 +5,7 @@
 - Authority: owner's item 55 slice 2 brief and catalog `NfcInxFooter` policy
 - Risk: R3; firmware-owner review and independent byte evidence remain integration gates
 - Amends: ADR 0092 implementation boundary and ADR 0037 A FlashCode byte identity, only for explicit footer intent
+- Amended by: [ADR 0103](0103-merge-input-footer-proposal.md)
 
 The active ADR index records the affected predecessors and successor. The owner's
 brief prohibits appending to old ADRs, so the predecessor files remain unchanged.

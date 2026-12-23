@@ -10,9 +10,14 @@ internal static class AbAdditionalDeliveryCompiler
 {
     // Feature: NfcAbAdditionalFlashCode
     internal static CompiledAdditionalDelivery[] Create(
-        IReadOnlyList<FirmwareRegion> declaredRegions, long capacityBytes, string? namedRegionId)
+        IReadOnlyList<FirmwareRegion> declaredRegions, long capacityBytes, string? namedRegionId,
+        bool enabled = true, ByteRange? fillRange = null)
     {
         ArgumentNullException.ThrowIfNull(declaredRegions);
+        if (!enabled)
+        {
+            return [];
+        }
         Dictionary<string, FirmwareRegion> regions = declaredRegions.ToDictionary(static region => region.RegionId, StringComparer.Ordinal);
         ByteRange sourceRange;
         if (namedRegionId is not null)
@@ -38,10 +43,10 @@ internal static class AbAdditionalDeliveryCompiler
             }
             sourceRange = new ByteRange(0, ordered[^1].Range.EndExclusive);
         }
-        return sourceRange.EndExclusive > capacityBytes ? [] :
+        return sourceRange.EndExclusive > capacityBytes || (fillRange is { } fill && !sourceRange.Contains(fill)) ? [] :
         [
             new CompiledAdditionalDelivery(CompiledAdditionalDelivery.AbAFlashCodeKind,
-                sourceRange, CompiledAdditionalDelivery.AbAFlashCodeFileNameTemplate, ["date", "dp-a", "ic", "tp-a"]),
+                sourceRange, CompiledAdditionalDelivery.AbAFlashCodeFileNameTemplate, ["date", "dp-a", "ic", "tp-a"], fillRange),
         ];
     }
 }

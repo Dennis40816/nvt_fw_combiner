@@ -55,8 +55,7 @@ public sealed partial class AbMergeGoldenRegressionTests
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
                         accepted,
-                        build: true,
-                        outputPath: outputPath,
+                        new RunDestination.Loose(OutputTarget.FromPath(outputPath)),
                         actionReadiness: readiness),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
@@ -427,7 +426,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                build: false,
+                new RunDestination.Preview(),
                 actionReadiness: readiness),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
@@ -472,7 +471,7 @@ public sealed partial class AbMergeGoldenRegressionTests
         CompositionRunResult result = await execution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(
                 accepted,
-                build: false),
+                new RunDestination.Preview()),
             new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
 

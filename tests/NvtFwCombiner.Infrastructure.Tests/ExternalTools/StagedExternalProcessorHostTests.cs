@@ -211,6 +211,59 @@ public sealed class StagedExternalProcessorHostTests
         Assert.False(Directory.Exists(Path.Combine(workspace.Root, "staging")));
     }
 
+    /// <summary>
+    /// A manifest run that writes no output names it. A postbuild run that removes its image fails the per-command
+    /// check first. Both keep the command that ran.
+    /// </summary>
+    [Theory]
+    [InlineData(false, "external-tool.output.missing", "External processor did not produce the expected output file.")]
+    [InlineData(true, "external-tool.staging.io-failed", "External processor staging failed (FileNotFoundException).")]
+    public async Task MissingOutputIsReportedByTheCommandForm(bool postbuild, string code, string message)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-staged-host");
+        // Only a postbuild run works in the output file itself; a manifest run has to create it.
+        ScriptedRunner runner = new(target =>
+        {
+            if (postbuild)
+            {
+                File.Delete(target);
+            }
+        });
+        StagedExternalProcessorHost host = CreateHost(workspace, runner, postbuild ? "in-place" : "input-output-file");
+
+        ExternalProcessorResult result = await host.TransformAsync(CreateRequest(postbuild, []), TestContext.Current.CancellationToken);
+
+        Assert.False(result.Succeeded);
+        CompositionIssue issue = Assert.Single(result.Issues);
+        Assert.Equal(code, issue.Code);
+        Assert.Equal(message, issue.Message);
+        _ = Assert.Single(result.ExecutedCommands);
+    }
+
+    /// <summary>A staging failure after a command ran reports that command for postbuild runs only.</summary>
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task StagingFailureReportsCommandsByTheCommandForm(bool postbuild, int reported)
+    {
+        using TempWorkspace workspace = TempWorkspace.Create("nfc-staged-host");
+        FileStream? readLock = null;
+        ScriptedRunner runner = new(target => readLock = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.None));
+        StagedExternalProcessorHost host = CreateHost(workspace, runner);
+        try
+        {
+            ExternalProcessorResult result = await host.TransformAsync(CreateRequest(postbuild, []), TestContext.Current.CancellationToken);
+
+            Assert.False(result.Succeeded);
+            Assert.Equal("external-tool.staging.io-failed", Assert.Single(result.Issues).Code);
+            Assert.Equal(reported, result.ExecutedCommands.Count);
+        }
+        finally
+        {
+            readLock?.Dispose();
+        }
+    }
+
     private static ExternalProcessorRequest CreateRequest(
         bool postbuild,
         IReadOnlyList<ByteRange> requestRanges,
@@ -226,20 +279,30 @@ public sealed class StagedExternalProcessorHostTests
         return new ExternalProcessorRequest(runId, processorId, "legacy-combiner-1.0", new byte[8], requestRanges, protocolPlan: plan);
     }
 
-    private static StagedExternalProcessorHost CreateHost(TempWorkspace workspace, IExternalProcessRunner runner)
+    private static StagedExternalProcessorHost CreateHost(
+        TempWorkspace workspace, IExternalProcessRunner runner, string inputMode = "in-place")
     {
         byte[] executable = [0x4D, 0x5A, 0x01];
         _ = workspace.Write("tools/legacy-combiner/1.0/combiner.exe", executable);
         ExternalCombinerToolManifest manifest = new(
             "1.0", "legacy-combiner-1.0", "legacy-combiner", "1.0", "Synthetic", "win-x64", "combiner.exe",
             Convert.ToHexString(SHA256.HashData(executable)).ToLowerInvariant(),
-            "legacy-combiner-inplace-v1", "in-place", ["{staging.workBin}"], "staging-directory", 5, []);
+            "legacy-combiner-inplace-v1", inputMode, ["{staging.workBin}"], "staging-directory", 5, []);
         return new StagedExternalProcessorHost(
             new ExternalCombinerToolRegistry([manifest]),
             Path.Combine(workspace.Root, "tools"),
             Path.Combine(workspace.Root, "staging"),
             runner,
             []);
+    }
+
+    private sealed class ScriptedRunner(Action<string> act) : IExternalProcessRunner
+    {
+        public ValueTask<ExternalProcessResult> RunAsync(ExternalProcessStartInfo startInfo, CancellationToken cancellationToken)
+        {
+            act(Assert.Single(startInfo.Arguments));
+            return ValueTask.FromResult(new ExternalProcessResult(0, false, string.Empty, string.Empty));
+        }
     }
 
     private sealed class MutationRunner(int? changedOffset) : IExternalProcessRunner

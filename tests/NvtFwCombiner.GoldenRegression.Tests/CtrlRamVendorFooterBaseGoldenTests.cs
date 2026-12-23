@@ -59,8 +59,7 @@ public sealed class CtrlRamVendorFooterBaseGoldenTests
             runtime.ReadinessProvider, runtime.Generation, host.ExternalEnvironment.IsCurrent, cancellationToken);
 
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(accepted, build: true,
-                outputPath: workspace.PathFor("output.bin"), actionReadiness: readiness),
+            new AcceptedCompositionExecutionRequest(accepted, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))), actionReadiness: readiness),
             new CompositionRunProgressFeed(), cancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));

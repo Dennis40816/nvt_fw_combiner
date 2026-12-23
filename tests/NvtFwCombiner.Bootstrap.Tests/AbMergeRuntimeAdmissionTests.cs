@@ -308,7 +308,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
 
         byte[] aFlashCode = await File.ReadAllBytesAsync(aFlashCodePath, TestContext.Current.CancellationToken);
         Assert.Equal(DpLength / 2, aFlashCodeDelivery.OutputSize);
-        Assert.Equal(output[..(DpLength / 2)], aFlashCode);
+        Assert.Equal(AFlashCodeByteOracle.Create(output), aFlashCode);
         using var report = JsonDocument.Parse(CompositionRunReportJson.Serialize(result));
         Assert.Equal(Path.GetFileName(outputPath), report.RootElement.GetProperty("Output").GetProperty("FileName").GetString());
         JsonElement reportDelivery = Assert.Single(report.RootElement.GetProperty("DeliveryArtifacts").EnumerateArray());
@@ -440,6 +440,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         CompositionAdditionalDeliveryPlan plan = Assert.IsType<CompositionAdditionalDeliveryPlan>(export);
         Assert.Equal(0, plan.SourceRange.Start);
         Assert.Equal(DpLength / 2, plan.SourceRange.EndExclusive);
+        Assert.Equal(new ByteRange(0x6000, 0x1000), plan.FillRange);
         Assert.Equal($"NT{icId[2..]}_FlashCode_D0605T8100_20260724.bin", plan.SuggestedFileName);
     }
 
@@ -465,10 +466,10 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         Assert.Equal(expectedRoutes, routes.Length);
         Assert.All(routes, route =>
         {
-            Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues, route.AbMergeTopologyChoice?.Selection),
-                string.Join(',', issues.Select(static issue => issue.Code)));
-            Assert.Empty(Assert.IsType<CompiledComposition>(composition).V2Details.AdditionalDeliveries);
+            (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Canonical.Compiler.CompilePublishedDynamic(
+                new(route.Identity, Topology: route.AbMergeTopologyChoice?.Selection));
+            Assert.True(capability is not null, string.Join(',', issues.Select(static issue => issue.Code)));
+            Assert.Empty(capability.CompiledComposition.V2Details.AdditionalDeliveries);
         });
     }
 

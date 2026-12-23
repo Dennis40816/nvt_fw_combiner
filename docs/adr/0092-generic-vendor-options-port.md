@@ -6,6 +6,8 @@ Date: 2026-12-02
 
 Approval: the owner approved the vendor dialog design on 2026-12-02.
 
+Amended by: [ADR 0103](0103-merge-input-footer-proposal.md)
+
 Supersedes: the footer-only C5 selection design in
 [UI data ports v1](../contracts/ui-ports-v1.md#c5-generic-vendor-options),
 before any production implementation exists.

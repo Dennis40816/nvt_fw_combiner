@@ -156,21 +156,25 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     /// <summary>True when the producer has supplied secondary facts.</summary>
     public bool HasAdditionalFirmwareFacts => AdditionalFirmwareFacts.Count > 0;
 
-    public bool HasInputInspectionStatus =>
-        IsInputInspectionPending || InputInspectionSeverity is not null || IsBaseDiscoveryInspected;
+    /// <summary>The one inspection value of this slot. Selection readiness stays a separate dimension (ADR 0048).</summary>
+    internal SlotInspection Inspection { get; private set; } = new SlotInspection.Empty();
+
+    private SlotInspection.Completed? CompletedInspection => Inspection as SlotInspection.Completed;
+
+    public bool HasInputInspectionStatus => Inspection is not SlotInspection.Empty;
 
     public bool BlocksBuild =>
         IsInputInspectionBlocking || SelectionReadinessState == ResolvedChildReadiness.Blocked;
 
-    public bool IsInputInspectionPending { get; private set; }
+    public bool IsInputInspectionPending => Inspection is SlotInspection.Checking;
 
     /// <summary>True only for Application-owned non-terminal CtrlRAM Base discovery.</summary>
-    public bool IsBaseDiscoveryInspected { get; private set; }
+    public bool IsBaseDiscoveryInspected => Inspection is SlotInspection.BaseDiscovered;
 
     /// <summary>Highest completed typed input health, or null before inspection.</summary>
-    public FirmwareInputInspectionSeverity? InputInspectionSeverity { get; private set; }
+    public FirmwareInputInspectionSeverity? InputInspectionSeverity => CompletedInspection?.Severity;
 
-    public string InputInspectionStatus { get; private set; } = string.Empty;
+    public string InputInspectionStatus => Inspection.Detail;
 
     /// <summary>Application-owned applicability state projected for display.</summary>
     public ResolvedChildReadiness? SelectionReadinessState { get; private set; }
@@ -320,7 +324,7 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
     public void SetInputInspectionPending(string status)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(status);
-        PublishInspectionStatus(status, pending: true);
+        PublishInspection(new SlotInspection.Checking(status));
     }
 
     public void SetInputInspection(
@@ -336,30 +340,21 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
             throw new ArgumentOutOfRangeException(nameof(severity), severity, null);
         }
 
-        InputIssueStatus = inspectedStatus;
-        InputAvailabilityIssue = availabilityIssue;
-        InputAuthoringIssues = Array.AsReadOnly([.. authoringIssues ?? []]);
-        PublishInspectionStatus(status, severity);
+        PublishInspection(new SlotInspection.Completed(
+            severity, status, inspectedStatus, availabilityIssue, Array.AsReadOnly([.. authoringIssues ?? []])));
     }
 
     /// <summary>Projects a typed base-only discovery without claiming terminal input health.</summary>
     public void SetBaseDiscoveryInspected(string detail)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(detail);
-        PublishInspectionStatus(detail, baseInspected: true);
+        PublishInspection(new SlotInspection.BaseDiscovered(detail));
     }
 
     /// <summary>Clears stale input health when the selected path or compiled context changes.</summary>
     public void ClearInputInspection()
     {
-        PublishInspectionStatus(string.Empty);
-    }
-
-    private void ClearInputIssues()
-    {
-        InputIssueStatus = null;
-        InputAvailabilityIssue = MemoryInputAvailabilityIssue.None;
-        InputAuthoringIssues = [];
+        PublishInspection(new SlotInspection.Empty());
     }
 
     /// <summary>Applies one localized projection of Application input-selection readiness.</summary>
@@ -413,17 +408,9 @@ internal sealed partial class FirmwareSlotViewModel : ObservableObject
         NotifySemanticStateChanged();
     }
 
-    private void PublishInspectionStatus(
-        string status, FirmwareInputInspectionSeverity? severity = null, bool pending = false, bool baseInspected = false)
+    private void PublishInspection(SlotInspection inspection)
     {
-        if (severity is null)
-        {
-            ClearInputIssues();
-        }
-        IsInputInspectionPending = pending;
-        IsBaseDiscoveryInspected = baseInspected;
-        InputInspectionSeverity = severity;
-        InputInspectionStatus = status;
+        Inspection = inspection;
         OnPropertyChanged(nameof(HasInputInspectionStatus));
         OnPropertyChanged(nameof(BlocksBuild));
         OnPropertyChanged(nameof(IsInputInspectionPending));

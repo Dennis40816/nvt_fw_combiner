@@ -21,6 +21,13 @@ public interface ICanonicalDynamicCompilationAdapter
             "A vendor footer requires an admitted IC composition."));
     }
 
+    /// <summary>Recognizes an input footer only through the declared routes and methods of one workflow.</summary>
+    (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadVendorFooter(
+        string icId, string workflowId, ReadOnlySpan<byte> bytes)
+    {
+        return (VendorFooterReader.Read(bytes, [], new Dictionary<byte, string>()), null);
+    }
+
     /// <summary>Returns a canonical fixed-capacity map-selection prerequisite, when declared.</summary>
     CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
     {

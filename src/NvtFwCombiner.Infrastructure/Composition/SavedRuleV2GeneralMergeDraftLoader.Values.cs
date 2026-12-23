@@ -17,7 +17,7 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         if (!parent.TryGetProperty(propertyName, out JsonElement value) ||
             value.ValueKind != JsonValueKind.Object ||
             !TryReadNonNegativeLong(value, "start", $"{path}.start", issues, out long start) ||
-            !TryReadPositiveLong(value, "length", $"{path}.length", issues, out long length))
+            !TryReadLong(value, "length", $"{path}.length", issues, requirePositive: true, out long length))
         {
             return false;
         }
@@ -45,36 +45,25 @@ internal static partial class SavedRuleV2GeneralMergeDraftLoader
         List<SavedRuleValidationIssue> issues,
         out long value)
     {
-        value = default;
-        if (!parent.TryGetProperty(propertyName, out JsonElement element) ||
-            !element.TryGetInt64(out value) ||
-            value < 0)
-        {
-            issues.Add(Issue(
-                SavedRuleIssueCodes.IntegerNegative,
-                $"Property '{propertyName}' must be a non-negative integer.",
-                path));
-            return false;
-        }
-
-        return true;
+        return TryReadLong(parent, propertyName, path, issues, requirePositive: false, out value);
     }
 
-    private static bool TryReadPositiveLong(
+    private static bool TryReadLong(
         JsonElement parent,
         string propertyName,
         string path,
         List<SavedRuleValidationIssue> issues,
+        bool requirePositive,
         out long value)
     {
         value = default;
         if (!parent.TryGetProperty(propertyName, out JsonElement element) ||
             !element.TryGetInt64(out value) ||
-            value <= 0)
+            value < (requirePositive ? 1 : 0))
         {
             issues.Add(Issue(
-                SavedRuleIssueCodes.IntegerPositive,
-                $"Property '{propertyName}' must be a positive integer.",
+                requirePositive ? SavedRuleIssueCodes.IntegerPositive : SavedRuleIssueCodes.IntegerNegative,
+                $"Property '{propertyName}' must be a {(requirePositive ? "positive" : "non-negative")} integer.",
                 path));
             return false;
         }

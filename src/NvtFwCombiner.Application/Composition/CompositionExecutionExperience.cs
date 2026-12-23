@@ -60,11 +60,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(progress);
-        ValidateBundleOptionCombination(
-            request.OutputBundle is not null, request.Build, request.OutputPath is not null,
-            request.PreviewOutputFileName is not null, request.AutomaticOutputDirectory is not null,
-            request.OutputPathUsesAutomaticName, request.AdditionalDeliveryOutputPath is not null,
-            request.AdditionalDeliveryOutputPathUsesAutomaticName);
         return request.AcceptedSession.WorkflowId switch
         {
             ExperienceIds.StandardMerge => ExecuteStandardMergeAsync(request, progress, cancellationToken),
@@ -104,23 +99,15 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 request.AcceptedSession.AuthoringRevision);
         if (runtimeRequest.Dependencies.Count > 0)
         {
-            processorReadiness = RequireProcessorActionReadiness(request, capability);
+            processorReadiness = RequireProcessorActionReadiness(request);
         }
 
         CompositionExecutionDeliveryTarget? additionalDelivery = null;
-        if (!string.IsNullOrWhiteSpace(request.AdditionalDeliveryOutputPath))
+        if (request.Destination is RunDestination.Loose { AdditionalDelivery: { } target })
         {
-            if (!request.Build || string.IsNullOrWhiteSpace(request.OutputPath))
-            {
-                throw new ArgumentException(
-                    "A FlashCode delivery requires one explicit AB Build output path.",
-                    nameof(request));
-            }
-
             additionalDelivery = new CompositionExecutionDeliveryTarget(
                 CompiledAdditionalDelivery.AbAFlashCodeKind,
-                request.AdditionalDeliveryOutputPath,
-                request.AdditionalDeliveryOutputPathUsesAutomaticName,
+                target,
                 [
                     .. request.AcceptedSession.Slots
                         .Where(static slot => slot.SelectedPath is not null)
@@ -173,7 +160,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         }
 
         CompiledComposition composition = capability.CompiledComposition;
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
+        InputArtifactBinding[] bindings =
             AcceptedSessionExecutionInputs.CreateGeneralBindings(
                 composition,
                 session,
@@ -191,7 +178,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 request,
                 processorReadiness: null,
                 icNumberSelection: null,
-                artifacts,
                 progress,
                 additionalProtectedPaths: [],
                 additionalDelivery: null,
@@ -219,7 +205,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 "The accepted CtrlRAM firmware-version draft does not match its retained execution plan.")
             : ExecuteAcceptedCompositionAsync(
             "ui-replace-ctrlram", request, capability, progress, cancellationToken,
-            CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request, capability),
+            CompositionAddressSpaceIds.ReferenceBase, RequireProcessorActionReadiness(request),
             plan.IcNumberSelection, advisoryIssues: plan.AdvisoryIssues);
     }
 
@@ -239,7 +225,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         IReadOnlyList<CompositionIssue>? advisoryIssues = null)
     {
         CompiledComposition composition = capability.CompiledComposition;
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> artifacts) =
+        InputArtifactBinding[] bindings =
             AcceptedSessionExecutionInputs.CreateBindings(
                 composition,
                 request.AcceptedSession);
@@ -256,7 +242,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             request,
             processorReadiness,
             icNumberSelection,
-            artifacts,
             progress,
             additionalProtectedPaths ?? [],
             additionalDelivery,
@@ -276,7 +261,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         AcceptedCompositionExecutionRequest request,
         CapabilityActionReadinessSnapshot? processorReadiness,
         IcNumberSelection? icNumberSelection,
-        IReadOnlyDictionary<string, byte[]> artifacts,
         CompositionRunProgressFeed progress,
         IReadOnlyList<CompositionExecutionProtectedPath> additionalProtectedPaths,
         CompositionExecutionDeliveryTarget? additionalDelivery,
@@ -291,59 +275,32 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
         VendorFooterDefinition? footer = footerIntent is not { } intent ? null
             : AcceptedSessionCompositionExecution.ResolveVendorFooter(request.AcceptedSession.SelectedRouteId,
                 composition, intent, _compiler?.Value);
-        CompositionOutputBundleIntent? bundleDelivery = CreateBundleDelivery(request);
+        CompositionOutputBundleIntent? bundleDelivery = (request.Destination as RunDestination.Bundle)?.Intent;
+        bundleDelivery?.Admission.ValidateSession(request.AcceptedSession);
         if (footer is not null) { bundleDelivery = bundleDelivery?.WithVendorFooter(footer); }
-        if (request.OutputPathUsesAutomaticName &&
-            (string.IsNullOrWhiteSpace(request.OutputPath) ||
-             request.PreviewOutputFileName is not null))
+        string fileNameTemplate = composition.V2Details.OutputNamingRequirement.FileNameTemplate;
+        (string outputDirectory, string outputFileName) = request.Destination switch
         {
-            throw new ArgumentException(
-                "An automatic output directory requires a selected output path and cannot be combined with a Preview output name.",
-                nameof(request));
-        }
-
-        (string outputDirectory, string outputFileName) = bundleDelivery is null
-            ? ResolveOutputTarget(
-                firstInputPath,
-                request.Build,
-                request.OutputPath,
-                composition.V2Details.OutputNamingRequirement.FileNameTemplate,
-                request.AutomaticOutputDirectory)
-            : (
-                bundleDelivery.ParentDirectory,
-                bundleDelivery.PreparedOutputName.FileName);
-        if (request.OutputPathUsesAutomaticName)
-        {
-            outputFileName =
-                composition.V2Details.OutputNamingRequirement.FileNameTemplate;
-        }
-
-        if (request.PreviewOutputFileName is not null)
-        {
-            if (request.Build ||
-                string.IsNullOrWhiteSpace(request.PreviewOutputFileName) ||
-                FileNameRules.ContainsPathCharacter(request.PreviewOutputFileName))
-            {
-                throw new ArgumentException(
-                    "A preview output name must be one plain filename and is not valid for Build.",
-                    nameof(request));
-            }
-
-            outputFileName = request.PreviewOutputFileName;
-        }
+            RunDestination.Bundle => (bundleDelivery!.ParentDirectory, bundleDelivery.PreparedOutputName.FileName),
+            RunDestination.Loose { Primary: OutputTarget.Explicit primary } => (primary.Directory, primary.FileName),
+            RunDestination.Loose { Primary: var primary } => (primary.Directory, fileNameTemplate),
+            RunDestination.Preview { NameOverride: var name } when name is null ||
+                (!string.IsNullOrWhiteSpace(name) && !FileNameRules.ContainsPathCharacter(name)) =>
+                (Path.GetDirectoryName(firstInputPath)!, name ?? fileNameTemplate),
+            _ => throw new ArgumentException("A preview output name must be one plain filename.", nameof(request)),
+        };
 
         string executionOutputFileName = bundleDelivery is null
             ? outputFileName
-            : composition.V2Details.OutputNamingRequirement.FileNameTemplate;
+            : fileNameTemplate;
         if (footer is not null)
         {
             outputFileName = VendorFooterOutputNaming.Apply(outputFileName, footer);
-            if (additionalDelivery is { UsesAutomaticFileName: false } additional)
+            if (additionalDelivery is { Target: OutputTarget.Explicit named })
             {
-                additionalDelivery = additional with
+                additionalDelivery = additionalDelivery with
                 {
-                    OutputPath = Path.Combine(Path.GetDirectoryName(additional.OutputPath)!,
-                        VendorFooterOutputNaming.Apply(Path.GetFileName(additional.OutputPath), footer)),
+                    Target = named with { FileName = VendorFooterOutputNaming.Apply(named.FileName, footer) },
                 };
             }
         }
@@ -376,7 +333,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             request.AcceptedSession,
             capability,
             bindings,
-            artifacts,
             processorLease);
         (CompositionOutputBundleCommitArtifact? intermediate, DateTimeOffset? namingInstant) = intermediateCapability is not null
             ? await AbDummyIntermediatePreparation.PrepareAsync(admitted, intermediateCapability, intermediateNaming!, abMergeTopologySelection,
@@ -387,7 +343,7 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 request.Build,
                 outputDirectory,
                 outputFileName,
-                request.OutputPathUsesAutomaticName,
+                request.Destination is RunDestination.Loose { Primary: OutputTarget.Automatic },
                 bindings,
                 additionalProtectedPaths,
                 additionalDelivery,
@@ -407,9 +363,8 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
                 destination.OutputWriter,
                 destination.DeliveryWriter,
                 icNumberSelection,
-                (request.OutputPath is not null &&
-                 !request.OutputPathUsesAutomaticName) ||
-                    request.PreviewOutputFileName is not null,
+                request.Destination is RunDestination.Loose { Primary: OutputTarget.Explicit }
+                    or RunDestination.Preview { NameOverride: not null },
                 abMergeTopologySelection,
                 advisoryIssues,
                 generalExecution?.Admission.ToSummary(),
@@ -425,60 +380,18 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             .ConfigureAwait(false);
     }
 
-    private static CompositionOutputBundleIntent? CreateBundleDelivery(
-        AcceptedCompositionExecutionRequest request)
-    {
-        if (request.OutputBundle is not { } bundle)
-        {
-            return null;
-        }
-
-        bundle.Admission.ValidateSession(request.AcceptedSession);
-        return bundle;
-    }
-
-    internal static void ValidateBundleOptionCombination(
-        bool hasBundle,
-        bool build,
-        bool hasOutputPath,
-        bool hasPreviewOutputFileName,
-        bool hasAutomaticOutputDirectory,
-        bool outputPathUsesAutomaticName,
-        bool hasAdditionalDeliveryOutputPath,
-        bool additionalDeliveryOutputPathUsesAutomaticName)
-    {
-        if (!hasBundle)
-        {
-            return;
-        }
-
-        if (!build ||
-            hasOutputPath ||
-            hasPreviewOutputFileName ||
-            hasAutomaticOutputDirectory ||
-            outputPathUsesAutomaticName ||
-            hasAdditionalDeliveryOutputPath ||
-            additionalDeliveryOutputPathUsesAutomaticName)
-        {
-            throw new ArgumentException(
-                "Prepared bundle delivery cannot be combined with Preview, primary-name overrides, automatic output paths, or a separate loose additional-delivery path.");
-        }
-    }
-
     /// <summary>
     /// Validates the action readiness a processor-backed run was checked with and returns it. An invalid
     /// or self-contradictory request is an invariant failure. Whether the runtime that readiness
     /// recorded is still current is decided once, by the run's admission, which acquires the lease.
     /// </summary>
     private static CapabilityActionReadinessSnapshot RequireProcessorActionReadiness(
-        AcceptedCompositionExecutionRequest request,
-        ResolvedCapability capability)
+        AcceptedCompositionExecutionRequest request)
     {
         CapabilityActionReadinessSnapshot readiness = request.ActionReadiness ??
             throw new InvalidOperationException(
                 "Processor-backed execution requires its exact typed action readiness.");
-        ActiveSessionSnapshot session = request.AcceptedSession;
-        if (readiness.RouteId != capability.Identity.RouteId || !MatchesPublication(readiness, session))
+        if (readiness.PublicationIdentity != request.AcceptedSession.PublicationIdentity)
         {
             throw new InvalidOperationException(
                 "Processor-backed action readiness does not belong to the accepted publication.");
@@ -489,14 +402,6 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
             ? readiness
             : throw new InvalidOperationException(
                 "Processor-backed available action readiness requires a positive runtime generation.");
-    }
-
-    private static bool MatchesPublication(CapabilityActionReadinessSnapshot readiness, ActiveSessionSnapshot session)
-    {
-        return readiness.ResolutionToken == session.ResolutionToken &&
-            readiness.AuthoringRevision == session.AuthoringRevision &&
-            readiness.CapabilityFingerprint == session.CapabilityFingerprint &&
-            readiness.CompilationFingerprint == session.CompilationFingerprint;
     }
 
     private static void RequireAvailableAction(
@@ -517,37 +422,5 @@ internal sealed class CompositionExecutionExperience : ICompositionExecution
     private string CreateRunId(string prefix, bool build)
     {
         return CompositionRunIdentity.Create(prefix, build, _clock.UtcNow, Guid.NewGuid());
-    }
-
-    internal static (string Directory, string FileName) ResolveOutputTarget(
-        string firstInputPath,
-        bool build,
-        string? outputPath,
-        string defaultOutputFileName,
-        string? automaticOutputDirectory)
-    {
-        if (string.IsNullOrWhiteSpace(outputPath))
-        {
-            string automaticDirectory = string.IsNullOrWhiteSpace(automaticOutputDirectory)
-                ? Path.GetDirectoryName(firstInputPath)!
-                : Path.GetFullPath(automaticOutputDirectory);
-            return (automaticDirectory, defaultOutputFileName);
-        }
-
-        if (!build)
-        {
-            throw new ArgumentException(
-                "Preview does not accept an output file path.",
-                nameof(outputPath));
-        }
-
-        string fullPath = Path.GetFullPath(outputPath);
-        string? directory = Path.GetDirectoryName(fullPath);
-        string fileName = Path.GetFileName(fullPath);
-        return string.IsNullOrWhiteSpace(directory) || string.IsNullOrWhiteSpace(fileName)
-            ? throw new ArgumentException(
-                "Build output path must include a directory and file name.",
-                nameof(outputPath))
-            : (directory, fileName);
     }
 }

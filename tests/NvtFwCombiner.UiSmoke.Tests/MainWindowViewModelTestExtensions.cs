@@ -10,7 +10,7 @@ internal static class MainWindowViewModelTestExtensions
         OutputDeliveryConfirmationViewModel delivery = viewModel.OutputDelivery;
         Assert.True(delivery.IsOpen);
         delivery.SetBundleEnabled(false);
-        await delivery.ConfirmLooseAsync(outputPath, null, false, false);
+        await delivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(outputPath)));
         Assert.False(delivery.IsOpen, delivery.ValidationMessage);
     }
 

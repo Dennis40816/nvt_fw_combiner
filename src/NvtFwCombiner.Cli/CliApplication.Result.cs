@@ -46,7 +46,7 @@ public static partial class CliApplication
             return;
         }
 
-        if (request.AdditionalDeliveryOutputPath is not null)
+        if (request.Destination is RunDestination.Loose { AdditionalDelivery: not null })
         {
             foreach (CompositionDeliveryArtifact artifact in result.DeliveryArtifacts)
             {

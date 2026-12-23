@@ -7,15 +7,18 @@ namespace NvtFwCombiner.Profiles.IcFiles;
 
 internal static partial class IcContractProjector
 {
-    internal static (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadCtrlRamBaseFooter(
-        IcRuleCatalog catalog, string icId, ReadOnlySpan<byte> bytes)
+    internal static (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadVendorFooter(
+        IcRuleCatalog catalog, string icId, string workflowId, ReadOnlySpan<byte> bytes)
     {
         int payloadLength = bytes.Length - VendorFooterBuilder.Length;
         foreach (IcVendorCapability capability in catalog.VendorCapabilities)
         {
-            IcCatalogSelectedFacts[] selections = [.. catalog.PublishedRoutes
+            IcPublishedRoute[] routes = [.. catalog.PublishedRoutes
                 .Where(route => route.Publication.Axes.IcId == icId &&
-                    route.Publication.Axes.WorkflowId == ExperienceIds.CtrlRamReplace && capability.RouteIds.Contains(route.RouteId))
+                    route.Publication.Axes.WorkflowId == workflowId && capability.RouteIds.Contains(route.RouteId))];
+            // A Merge input is any image that may hold the declared source ranges, so no output length bounds its payload.
+            bool anyLength = workflowId != ExperienceIds.CtrlRamReplace && routes.Length != 0;
+            IcCatalogSelectedFacts[] selections = anyLength ? [] : [.. routes
                 .SelectMany(route => catalog.FindPublishedRoute(route.RouteId)!.Value.Facts.Selections)];
             long[] lengths = [.. selections
                 .SelectMany(static selection => selection.Layout.SourceEnvelope is { } envelope
@@ -25,7 +28,7 @@ internal static partial class IcContractProjector
                 static method => checked((byte)IcDocument.Value(HexRangeParser.ParseUnsigned(method.Code, new SourceMark(1, 1)))),
                 static method => method.Algorithm);
             VendorFooterReadResult payload = VendorFooterReader.Read(bytes,
-                selections.Any(selection => selection.Layout.SourceEnvelope is { Reference: true } &&
+                anyLength || selections.Any(selection => selection.Layout.SourceEnvelope is { Reference: true } &&
                     payloadLength >= selection.Layout.Size.Length)
                     ? [.. lengths, payloadLength] : lengths, methods);
             if (payload.Issue is not null || payload.Method is not null)

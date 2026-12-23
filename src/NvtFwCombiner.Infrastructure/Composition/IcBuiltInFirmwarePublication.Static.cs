@@ -55,10 +55,12 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return new BuiltInFirmwareSourceResult<CanonicalCompiledRoute>.Refused(metadataRefusal.Refusal);
         }
+        bool additionalFlashCodeEnabled = Features.IsEnabled(identity.IcId, FeatureScope.FlashOutput, "NfcAbAdditionalFlashCode");
         CompiledAdditionalDelivery[] deliveries = identity.WorkflowId == ExperienceIds.AbMerge &&
             naming.Value.IsAbFlashCode
-            ? AbAdditionalDeliveryCompiler.Create(context.Geometry.Regions, context.CapacityBytes, namedRegionId: null) : [];
-        if (identity.WorkflowId == ExperienceIds.AbMerge && (profile.Ab is null || deliveries.Length == 0))
+            ? AbAdditionalDeliveryCompiler.Create(context.Geometry.Regions, context.CapacityBytes, namedRegionId: null,
+                additionalFlashCodeEnabled, selection.Layout.AdditionalDeliveryFill) : [];
+        if (identity.WorkflowId == ExperienceIds.AbMerge && (profile.Ab is null || (additionalFlashCodeEnabled && deliveries.Length == 0)))
         {
             return Missing<CanonicalCompiledRoute>($"Routes[{identity.RouteId}].Profile.Ab/AdditionalDeliveries");
         }

@@ -20,7 +20,7 @@ internal static class AbDummyIntermediatePreparation
         CancellationToken cancellationToken)
     {
         DateTimeOffset namingInstant = preparedNamingInstant ?? clock.UtcNow;
-        (InputArtifactBinding[] bindings, IReadOnlyDictionary<string, byte[]> _) =
+        InputArtifactBinding[] bindings =
             AcceptedSessionExecutionInputs.CreateBindings(capability.CompiledComposition, admitted.Session);
         CompositionRunRequest request = new(
             CompositionRunIdentity.Create("ab-dummy-intermediate", false, namingInstant, Guid.NewGuid()),

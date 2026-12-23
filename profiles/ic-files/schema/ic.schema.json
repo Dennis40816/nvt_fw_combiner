@@ -1289,6 +1289,29 @@
           "uniqueItems": true,
           "description": "Expected AB delivery kinds. An empty array declares no additional delivery; omission retains the required A-bank geometry check."
         },
+        "additional-delivery-fill": {
+          "type": "object",
+          "properties": {
+            "space": {
+              "const": "output-image"
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^0x[0-9A-Fa-f]+$"
+            }
+          },
+          "required": [
+            "space",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false,
+          "description": "Output-image range that the A FlashCode delivery fills with the effective output fill byte instead of copying."
+        },
         "source-envelope": {
           "type": "object",
           "properties": {

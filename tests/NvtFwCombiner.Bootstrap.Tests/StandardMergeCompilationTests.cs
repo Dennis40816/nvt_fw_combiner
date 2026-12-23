@@ -111,13 +111,14 @@ public sealed class StandardMergeCompilationTests
         Assert.Empty(issues);
     }
 
-    /// <summary>General Merge defaults retain representative compiled Standard Merge capacities.</summary>
+    /// <summary>General Merge defaults pair the compiled Standard Merge capacity with the FF fill.</summary>
     [Theory]
-    [InlineData("NT51950", "0x100000")]
-    [InlineData("NT51951", "0x100000")]
-    public void GeneralMergeDefaultLengthUsesCompiledOutputCapacity(string icId, string expectedLength)
+    [InlineData("NT51950", 0x100000)]
+    [InlineData("NT51951", 0x100000)]
+    public void GeneralMergeDefaultUsesCompiledOutputCapacity(string icId, long expectedCapacity)
     {
-        Assert.Equal(expectedLength, BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputLength(icId));
+        Assert.Equal(new GeneralMergeOutputInitializer(expectedCapacity, 0xFF),
+            BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputInitializer(icId));
     }
 
     /// <summary>Every selectable General Merge IC has a compiled V2 capacity source.</summary>
@@ -129,16 +130,13 @@ public sealed class StandardMergeCompilationTests
             if (icId == "NT51925")
             {
                 Assert.True(BootstrapTestHost.Services.StandardMergeAuthoring.IsSupported(icId));
-                _ = Assert.Throws<InvalidOperationException>(() => BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputLength(icId));
+                _ = Assert.Throws<InvalidOperationException>(() => BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputInitializer(icId));
                 continue;
             }
             Assert.True(
                 BootstrapTestHost.Services.StandardMergeAuthoring.IsSupported(icId),
                 $"Expected Standard Merge availability for selectable IC '{icId}'.");
-            Assert.StartsWith(
-                "0x",
-                BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputLength(icId),
-                StringComparison.Ordinal);
+            Assert.Equal(0xFF, BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputInitializer(icId).FillByte);
         }
     }
 
@@ -147,7 +145,7 @@ public sealed class StandardMergeCompilationTests
     public void UnknownGeneralMergeIcHasNoCompatibilityCapacityFallback()
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
-            () => BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputLength("NT00000"));
+            () => BootstrapTestHost.Services.GeneralAuthoring.GetDefaultOutputInitializer("NT00000"));
 
         Assert.Contains("No compiled V2 Standard Merge profile", exception.Message, StringComparison.Ordinal);
     }

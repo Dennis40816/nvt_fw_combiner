@@ -149,7 +149,11 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             }
             physicalFacts = factsResult.Require();
         }
-        request = request with { FirmwareVersionMap = physicalFacts };
+        request = request with
+        {
+            FirmwareVersionMap = physicalFacts,
+            FirmwareVersionEditEnabled = _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.Plan, "NfcFirmwareVersionEdit"),
+        };
         BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)> result =
             CompilePublishedPlan(identity, row, declaration, selection, request, specializeLogicalOutput);
         if (result is BuiltInFirmwareSourceResult<(IcCompiledRulePlan Plan, IcPublishedPlanBinding Binding)>.Refused planRefused)
@@ -176,7 +180,8 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
             ? new BuiltInFirmwareSourceResult<CompiledComposition>.Refused(identityFailure.Refusal)
             : DynamicCompositionResult(IcContractProjector.ProjectDynamicComposition(catalog, selection, compiled,
                 projected.Require(), profile, identity.MapVariant, request.Inputs, topology,
-                capturedArtifacts is null ? [] : [.. capturedArtifacts.Select(static artifact => artifact.Identity)], physicalFacts));
+                capturedArtifacts is null ? [] : [.. capturedArtifacts.Select(static artifact => artifact.Identity)], physicalFacts,
+                _source.Publication.Features.IsEnabled(identity.IcId, FeatureScope.FlashOutput, "NfcAbAdditionalFlashCode")));
     }
 
     internal BuiltInFirmwareSourceResult<IcRuleSelection> SelectDynamicDeclaration(CapabilityRouteIdentity identity,
