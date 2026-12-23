@@ -236,10 +236,11 @@ public sealed class StaleOutputLayoutTests
         }
 
         public async ValueTask<FirmwareInspectionBatchResult> InspectFirmwareBatchAsync(
-            string icId, IReadOnlyList<FirmwareInspectionSnapshotInput> inputs, CancellationToken cancellationToken,
+            string icId,
+            FirmwareInspectionWorkflow workflow, IReadOnlyList<FirmwareInspectionSnapshotInput> inputs, CancellationToken cancellationToken,
             IProgress<AuthoringInspectionProgress>? progress = null)
         {
-            FirmwareInspectionBatchResult result = await inner.InspectFirmwareBatchAsync(icId, inputs, cancellationToken, progress);
+            FirmwareInspectionBatchResult result = await inner.InspectFirmwareBatchAsync(icId, workflow, inputs, cancellationToken, progress);
             return Intercept is { } intercept ? await intercept(inputs, result) : result;
         }
 

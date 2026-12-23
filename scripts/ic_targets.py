@@ -286,7 +286,6 @@ class Target:
         self.versions |= {shape: replace[shape]["profile"] for shape in self.counts}
         self.blocked_by: list[str] = custom["blocked-by"]
         self.names: dict[str, Any] = data["output-name"]
-        self.proof: dict[str, Any] = data["evidence"]
 
         postbuild = data["postbuild"]
         self.mode, self.crc = postbuild["mode"]
@@ -309,11 +308,6 @@ class Target:
         if not text.startswith("tp+"):
             raise ValueError(f"expected tp+offset: {text}")
         return self.tp_start + int(text.removeprefix("tp+"), 16)
-
-    def evidence(self, workflow: str, ic: str) -> list[str]:
-        """Customized Merge states one list for every IC."""
-        stated = self.proof[workflow]
-        return stated if isinstance(stated, list) else stated[ic]
 
     def _step(self, row: list[Any], destinations: Iterable[str], relocates: bool = False) -> Step:
         match row:
@@ -540,6 +534,7 @@ class Family:
         target: dict[str, Any],
         compat: dict[str, Any],
         shared: dict[str, Any],
+        shared_compat: dict[str, Any],
         definitions: dict[str, Any],
         pins: dict[str, Any],
         documents: dict[str, str],
@@ -547,6 +542,7 @@ class Family:
         self.target = Target(target)
         self.compat = compat
         self.shared = shared
+        self.read_evidence = shared_compat["evidence"]
         self.definitions = definitions
         self.pins = pins
         self.documents = documents  # metadata document path -> its exact text
@@ -557,6 +553,11 @@ class Family:
         self.structures = shared["reads"]["structures"]
         self.statements = shared["header-crc-statement"]
         self.logical_output = shared["logical-output"]
+
+    def evidence(self, workflow: str, ic: str) -> list[str]:
+        """Customized Merge states one list for every IC."""
+        stated = self.compat["evidence"][workflow]
+        return stated if isinstance(stated, list) else stated[ic]
 
     @classmethod
     def load(cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS) -> Family:
@@ -569,6 +570,7 @@ class Family:
             read(root / f"{name}.target.yaml"),
             compat,
             read(root / "shared.target.yaml"),
+            read(root / "shared.compat.yaml"),
             {document["definition"]: document for document in documents},
             read(root / "pins" / f"{name}.yaml"),
             {  # bytes: reading as text would turn CRLF into LF
@@ -1254,7 +1256,7 @@ class Family:
                         "binding-id": _fill(meaning["binding"], structure=name),
                         "structure-id": name,
                         "target-references": self._target_references(field, meaning),
-                        "evidence-refs": view["metadata-evidence"],
+                        "evidence-refs": self.compat["evidence"]["full-image-view-metadata"],
                     }
                 )
         return [
@@ -1264,7 +1266,7 @@ class Family:
                 "members": sorted(self.target.ics),
                 "metadata": metadata,
                 "access": self.shared["read-view"]["access"],
-                "evidence-refs": view["evidence"],
+                "evidence-refs": self.compat["evidence"]["full-image-view"],
                 "source": self._source(self._shared_document()),
                 "capacity": _hex(self.target.bank),
             }
@@ -2081,7 +2083,7 @@ class Family:
                 normalization = {
                     "kind": "truncate-ctrlram",
                     "warning-issue-code": warning[-1],
-                    "evidence-ref": self.target.evidence("ctrlram-replace", ic)[0],
+                    "evidence-ref": self.evidence("ctrlram-replace", ic)[0],
                 }
             inputs.append(
                 {
@@ -2257,7 +2259,7 @@ class Family:
             "profile-id": profile_id,
             "profile-version": version,
             "promotion": {"stage": self.target.status[workflow], "blockers": blockers or []},
-            "evidence-refs": self.target.evidence(workflow, ic),
+            "evidence-refs": self.evidence(workflow, ic),
             "source-envelope-scope": self.shared["route"]["source-envelope-scope"],
             "metadata-plan": metadata,
         }
@@ -2289,10 +2291,10 @@ class Family:
                 continue
             for use in item.uses:
                 meaning = self.uses[use]
-                evidence = meaning.get("evidence", [])
+                evidence = self.read_evidence.get(use, [])
                 if item.structure == "tp-flash-header":
                     evidence = (
-                        self.target.evidence(workflow, ic) + self.shared["reads"]["header-evidence"]
+                        self.evidence(workflow, ic) + self.read_evidence["tp-flash-header"]
                     )
                 for file in item.files:
                     word = f"tp{file.removeprefix('tp-')}" if workflow == "ab-merge" else ""
@@ -2486,7 +2488,7 @@ class Family:
                 "blocker-id": blocker,
                 "kind": sentences[blocker][0],
                 "reason": sentences[blocker][1],
-                "evidence-refs": self.target.evidence(workflow, ic),
+                "evidence-refs": self.evidence(workflow, ic),
             }
             for blocker in self.target.blocked_by
         ]

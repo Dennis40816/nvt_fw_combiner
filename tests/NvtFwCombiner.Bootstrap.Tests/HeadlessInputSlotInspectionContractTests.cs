@@ -92,23 +92,23 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         ReloadCatalog();
         IReadOnlyList<FirmwareInspectionSnapshotResult> results =
             BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical,
-                "NT51928",
+                "NT51928", FirmwareInspectionWorkflow.StandardMerge,
                 [
                     new FirmwareInspectionSnapshotInput(
                         "dp",
                         "dp.bin",
                         AuthoringRevision: 3,
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.DpInput),
                     new FirmwareInspectionSnapshotInput(
                         "tp",
                         "tp.bin",
                         AuthoringRevision: 3,
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.TpInput),
                     new FirmwareInspectionSnapshotInput(
                         "ldc",
                         "ldc.bin",
                         AuthoringRevision: 3,
-                        StandardMergeAddressSpaceId: CompositionAddressSpaceIds.LdcInput),
+                        AddressSpaceId: CompositionAddressSpaceIds.LdcInput),
                 ],
                 path => path switch
                 {
@@ -180,17 +180,17 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
                 "dp",
                 "dp.bin",
                 AuthoringRevision: 7,
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput),
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput),
             new(
                 "tp",
                 "tp.bin",
                 AuthoringRevision: 7,
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput),
+                AddressSpaceId: CompositionAddressSpaceIds.TpInput),
         ];
 
         IReadOnlyList<FirmwareInspectionSnapshotResult> results =
             BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical,
-                "NT51926",
+                "NT51926", FirmwareInspectionWorkflow.StandardMerge,
                 inputs,
                 path =>
                 {
@@ -219,12 +219,12 @@ public sealed partial class HeadlessInputSlotInspectionContractTests
         int length)
     {
         return Assert.Single(BuiltInFirmwareInspection.InspectFirmwareBatch(_host.Canonical,
-            icId,
+            icId, FirmwareInspectionWorkflow.StandardMerge,
             [new FirmwareInspectionSnapshotInput(
                 "dp",
                 path,
                 AuthoringRevision: revision.Value,
-                StandardMergeAddressSpaceId: CompositionAddressSpaceIds.DpInput)],
+                AddressSpaceId: CompositionAddressSpaceIds.DpInput)],
             _ => new byte[length])).Inspection;
     }
 

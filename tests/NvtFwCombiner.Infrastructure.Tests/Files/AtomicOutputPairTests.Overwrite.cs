@@ -37,8 +37,7 @@ public sealed partial class AtomicOutputPairTests
         {
             AtomicFileCompositionOutputWriter writer = new(workspace.Root, overwrite: true);
 
-            CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-                () => CommitPairAsync(writer, "normal.bin"));
+            CompositionRefusal refusal = (await CommitPairAsync(writer, "normal.bin")).Refusal!;
 
             Assert.Equal("ab-merge.intermediate.destination-refused", Assert.Single(refusal.Issues).Code);
             Assert.Equal([7, 8], await ReadAsync(workspace, primary));

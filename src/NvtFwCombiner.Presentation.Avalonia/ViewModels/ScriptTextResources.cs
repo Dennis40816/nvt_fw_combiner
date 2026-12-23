@@ -24,7 +24,6 @@ internal sealed class ScriptTextResources(ShellLanguage language)
     public string Unavailable => _text.Get("UnavailableLabel");
     public string Loading => _text.Get("ScriptLoading");
     public string Empty => _text.Get("ScriptEmpty");
-    public string ExecutionDisabled => _text.Get("ScriptExecutionDisabled");
     public string StaleReloaded => _text.Get("ScriptStaleReloaded");
     public string MissingInterpreter => _text.Get("ScriptMissingInterpreter");
     public string Automatic => _text.Get("ScriptAutomatic");

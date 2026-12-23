@@ -37,7 +37,7 @@ internal sealed partial class ReplacePresentationViewModel
     internal void BeginReplaceInputInspection(IReadOnlyList<FirmwareInspectionItemRequest> items)
     {
         if (SelectedReplaceMode == CtrlRamReplaceMode &&
-            items.Any(static item => item.CtrlRamReplaceAddressSpaceId is not null))
+            items.Any(static item => item.AddressSpaceId is not null))
         {
             ClearCtrlRamActionReadiness();
         }
@@ -49,7 +49,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         FirmwareInspectionItemRequest[] selected =
         [
-            .. items.Where(static item => item.CtrlRamReplaceAddressSpaceId is not null),
+            .. items.Where(static item => item.AddressSpaceId is not null),
         ];
         if (selected.Length == 0)
         {

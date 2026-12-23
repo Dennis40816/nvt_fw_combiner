@@ -32,12 +32,49 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
         using TempWorkspace workspace = TempWorkspace.Create();
         AtomicBundleCompositionOutputWriter writer = CreateIntermediateBundleWriter(workspace, writeNumber: 2);
 
-        CompositionPreRunRefusalException failure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => CommitIntermediateBundleAsync(writer));
+        CompositionRefusal failure = (await CommitIntermediateBundleAsync(writer)).Refusal!;
 
         Assert.Equal("ab-merge.intermediate.commit-failed", Assert.Single(failure.Issues).Code);
         Assert.Contains("Injected staging failure.", failure.Message, StringComparison.Ordinal);
         Assert.Empty(Directory.EnumerateFileSystemEntries(workspace.Root));
+    }
+
+    /// <summary>A refused commit also reports the staging directory it could not remove.</summary>
+    [Fact]
+    public async Task RefusedCommitReportsStagingItCouldNotRemoveAsync()
+    {
+        using TempWorkspace workspace = TempWorkspace.Create();
+        using LockingBundleFileWriter files = new("dummy.bin");
+        AtomicBundleCompositionOutputWriter writer = new(workspace.Root, "bundle", [],
+            files, [new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]);
+
+        CompositionRefusal failure = (await CommitIntermediateBundleAsync(writer)).Refusal!;
+
+        Assert.Equal(["ab-merge.intermediate.commit-failed", CompositionRunIssueCodes.AbIntermediateCleanupFailed],
+            failure.Issues.Select(static issue => issue.Code));
+        string leftover = Assert.Single(Directory.EnumerateFileSystemEntries(workspace.Root));
+        Assert.Contains(leftover, failure.Issues[1].Message, StringComparison.Ordinal);
+    }
+
+    private sealed class LockingBundleFileWriter(string lockedName) : IAtomicBundleFileWriter, IDisposable
+    {
+        private FileStream? _held;
+
+        public ValueTask WriteAsync(string path, ReadOnlyMemory<byte> bytes, CancellationToken cancellationToken)
+        {
+            if (Path.GetFileName(path) != lockedName)
+            {
+                return ValueTask.CompletedTask;
+            }
+
+            _held = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            return ValueTask.FromException(new IOException("Injected staging failure."));
+        }
+
+        public void Dispose()
+        {
+            _held?.Dispose();
+        }
     }
 
     private static AtomicBundleCompositionOutputWriter CreateIntermediateBundleWriter(TempWorkspace workspace, int writeNumber)
@@ -48,7 +85,7 @@ public sealed partial class AtomicBundleCompositionOutputWriterTests
             [new AtomicBundlePlannedArtifact("intermediate", "ab-dummy-dp", "dummy.bin")]);
     }
 
-    private static Task<CompositionOutputCommitReceipt> CommitIntermediateBundleAsync(AtomicBundleCompositionOutputWriter writer)
+    private static Task<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitIntermediateBundleAsync(AtomicBundleCompositionOutputWriter writer)
     {
         return writer.CommitBundleAsync("output.bin", new ReadOnlyMemory<byte>([1]),
             [new CompositionOutputBundleCommitArtifact("intermediate", "ab-dummy-dp", "dummy.bin", new ReadOnlyMemory<byte>([2]))],

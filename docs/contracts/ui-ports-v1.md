@@ -152,7 +152,8 @@ Persistence of the choice is a separate decision and is not part of this port. T
 accepts `--skip-global-script <name>=<sha256>` (repeatable) on `customized-merge build`
 and the Saved Rule `run` command. It exits with a usage error when a skip names no
 configured global, because a stale skip must not let `--allow-global-scripts` run that
-script. It is invocation-local like the two consent flags.
+script. It is invocation-local like the two consent flags. A Saved Rule may store
+skips of its own; see [Saved Rule 3.0](saved-composition-rule-v3.md#skipped-global-scripts).
 An empty global list sends no script intent and preserves the original run path.
 
 The separate language-level settings port is `IUserScriptInterpreterSettingsRepository`;

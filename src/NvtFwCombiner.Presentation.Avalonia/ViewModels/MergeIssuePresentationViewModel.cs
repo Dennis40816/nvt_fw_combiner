@@ -117,10 +117,15 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         Publish(snapshot);
     }
 
-    internal ValueTask<CompositionOutputBundleProposal> PrepareConfirmationAsync(
+    internal ValueTask<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)> PrepareConfirmationAsync(
         ICompositionOutputNaming naming, ActiveSessionSnapshot session)
     {
         CompositionOutputPreparation output = naming.ResolveAcceptedOutput(session);
+        if (output.Refusal is { } refusal)
+        {
+            return ValueTask.FromResult<(CompositionOutputBundleProposal? Proposal, CompositionRefusal? Refusal)>((null, refusal));
+        }
+
         _naming = new(Identity(session), output.OutputName);
         Refresh();
         // A finished General run replaces the page draft, so this session may no longer have an issue publication.

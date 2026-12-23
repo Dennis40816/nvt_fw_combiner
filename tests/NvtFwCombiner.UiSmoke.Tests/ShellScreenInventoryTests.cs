@@ -69,13 +69,13 @@ public sealed class ShellScreenInventoryTests
             Assert.Empty(Assert.Single(center.ActivityItems).Detail);
             Assert.True(center.ActivityItems[0].IsWarning);
             await CheckLayoutAsync("warnings");
-            Activate(center.ToggleDebugActivityCommand);
+            ToggleDebugSwitch(window);
             Assert.Equal(["debug-warning", warning], center.ActivityItems.Select(item => item.Detail));
             Activate(center.ShowErrorActivityCommand);
             Assert.Equal(["debug-error", error], center.ActivityItems.Select(item => item.Detail));
             Assert.All(center.ActivityItems, item => Assert.True(item.IsError));
             await CheckLayoutAsync("errors-debug");
-            Activate(center.ToggleDebugActivityCommand);
+            ToggleDebugSwitch(window);
             Assert.Empty(Assert.Single(center.ActivityItems).Detail);
             Assert.True(center.ActivityItems[0].IsError);
             SystemActivityEntry[] entries = [.. services.SystemInformation.Activity];
@@ -105,7 +105,7 @@ public sealed class ShellScreenInventoryTests
             {
                 await CaptureAsync(window, $"activity-content-{width}-{state}", dark, chinese, width, height);
                 Border rail = Assert.Single(window.GetVisualDescendants().OfType<Border>(), item => item.Name == "MessageCenterNavigationRail");
-                foreach (TextBlock label in rail.GetVisualDescendants().OfType<TextBlock>().Where(item => item.Classes.Contains("bodyStrongText")))
+                foreach (TextBlock label in rail.GetVisualDescendants().OfType<TextBlock>())
                 {
                     Assert.True(label.TextLayout.WidthIncludingTrailingWhitespace <= label.Bounds.Width + 1,
                         $"Navigation label {label.Text}: text={label.TextLayout.WidthIncludingTrailingWhitespace}, available={label.Bounds.Width}");
@@ -121,8 +121,11 @@ public sealed class ShellScreenInventoryTests
                 foreach (Border row in root.GetVisualDescendants().OfType<Border>().Where(item => item.Classes.Contains("activityRow")))
                 {
                     TextBlock detail = Assert.Single(row.GetVisualDescendants().OfType<TextBlock>(), item => item.Classes.Contains("detailText"));
-                    Assert.True(detail.Bounds.Width > 0);
-                    Assert.True(detail.TextLayout.Height <= detail.Bounds.Height + 1);
+                    bool hasDetail = ((MessageCenterActivityItem)row.DataContext!).HasDetailLine;
+                    Assert.Equal(hasDetail, detail.IsVisible);
+                    Assert.Equal(hasDetail, detail.Bounds.Width > 0);
+                    // A hidden detail line keeps an empty text layout with a line height, so only a shown one is measured.
+                    Assert.True(!hasDetail || detail.TextLayout.Height <= detail.Bounds.Height + 1);
                 }
             }
         }
@@ -174,7 +177,7 @@ public sealed class ShellScreenInventoryTests
             Assert.True(center.HasNoActivityItems);
             await CaptureAsync(window, "activity-errors", dark, chinese);
             Activate(center.ShowImportantActivityCommand);
-            Activate(center.ToggleDebugActivityCommand);
+            ToggleDebugSwitch(window);
             Assert.True(center.IsDebugActivityExpanded);
             Assert.True(center.ActivityItems.Count > importantCount);
             await CaptureAsync(window, "activity-debug", dark, chinese);
@@ -202,7 +205,9 @@ public sealed class ShellScreenInventoryTests
                     Assert.Null(selector.FocusAdorner);
                     ContentPresenter presenter = Assert.Single(selector.GetVisualDescendants().OfType<ContentPresenter>(),
                         item => item.Name == "PART_ContentPresenter");
-                    Assert.True(window.TryFindResource("NfcAccentBorderStrongBrush", window.ActualThemeVariant, out object? focusBrush));
+                    // The navigation rail shares the Settings rail focus ring; the activity filter pills keep their own.
+                    string focusKey = selector.Classes.Contains("settingsNavItem") ? "NfcAccentBrush" : "NfcAccentBorderStrongBrush";
+                    Assert.True(window.TryFindResource(focusKey, window.ActualThemeVariant, out object? focusBrush));
                     Assert.Equal(focusBrush, presenter.BorderBrush);
                     Assert.True(presenter.Bounds.Width > 0 && presenter.Bounds.Height > 0);
                 }
@@ -278,6 +283,18 @@ public sealed class ShellScreenInventoryTests
         {
             await CloseAndFlushAsync(window);
         }
+    }
+
+    // The Debug switch has no command: keyboard activation flips the two-way bound state.
+    private static void ToggleDebugSwitch(MainWindow window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        ToggleSwitch toggle = Assert.Single(window.GetVisualDescendants().OfType<ToggleSwitch>(),
+            item => item.Name == "DebugActivitySwitch" && item.IsEffectivelyVisible);
+        Assert.True(toggle.Focus(NavigationMethod.Tab));
+        window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static async Task CaptureAsync(MainWindow window, string surface, bool dark, bool chinese, int width = 1440, int height = 900)

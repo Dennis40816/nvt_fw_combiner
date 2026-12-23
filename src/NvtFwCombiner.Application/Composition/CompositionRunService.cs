@@ -109,7 +109,7 @@ public sealed partial class CompositionRunService
     }
 
     /// <summary>Runs a Preview or commits the validated result for Build.</summary>
-    public ValueTask<CompositionRunResult> PreviewOrBuildAsync(
+    public ValueTask<CompositionRunOutcome> PreviewOrBuildAsync(
         CompositionRunRequest request,
         bool build,
         CancellationToken cancellationToken)
@@ -118,7 +118,7 @@ public sealed partial class CompositionRunService
     }
 
     /// <summary>Runs the same operation with a bounded lifecycle feed.</summary>
-    public ValueTask<CompositionRunResult> PreviewOrBuildAsync(
+    public ValueTask<CompositionRunOutcome> PreviewOrBuildAsync(
         CompositionRunRequest request,
         bool build,
         CompositionRunProgressFeed progress,
@@ -128,7 +128,7 @@ public sealed partial class CompositionRunService
         return RunAsync(request, build, progress, cancellationToken);
     }
 
-    private async ValueTask<CompositionRunResult> RunAsync(
+    private async ValueTask<CompositionRunOutcome> RunAsync(
         CompositionRunRequest request,
         bool commitOutput,
         CompositionRunProgressFeed? progress,
@@ -152,7 +152,7 @@ public sealed partial class CompositionRunService
         }
     }
 
-    private async ValueTask<CompositionRunResult> ExecuteAsync(
+    private async ValueTask<CompositionRunOutcome> ExecuteAsync(
         CompositionRunRequest request,
         bool commitOutput,
         CompositionRunProgressPublisher progressPublisher,
@@ -178,13 +178,18 @@ public sealed partial class CompositionRunService
             .. outputNameBlockingIssues,
         ];
         if (commitOutput && preparationIssues.Length == 0 &&
-            _outputWriter is ICompositionOutputCommitPreflight outputPreflight)
-        {
+            _outputWriter is ICompositionOutputCommitPreflight outputPreflight &&
             // The renderer has now bound the name to these exact accepted snapshots.  Perform
             // filesystem identity admission before plan execution or any staged processor work.
-            outputPreflight.EnsureCanCommit(outputName.FileName, outputName.Summary);
+            outputPreflight.EnsureCanCommit(outputName.FileName, outputName.Summary) is { } preflightRefusal)
+        {
+            return preflightRefusal;
         }
-        CompositionIntermediatePublication.RefuseEqualNames(commitOutput ? request.PreparedIntermediate : null, outputName.FileName);
+        if (CompositionIntermediatePublication.RefuseEqualNames(
+            commitOutput ? request.PreparedIntermediate : null, outputName.FileName) is { } nameRefusal)
+        {
+            return nameRefusal;
+        }
         CompositionAdditionalDeliveryPlan? deliveryPlan = null;
         string? deliveryFileName = null;
         if (commitOutput && preparationIssues.Length == 0 && _deliveryWriter is not null)
@@ -296,12 +301,16 @@ public sealed partial class CompositionRunService
             {
                 cancellationToken.ThrowIfCancellationRequested();
             }
-            commitReceipt = bundledDeliveryPlan is not null || request.PreparedIntermediate is not null
+            (commitReceipt, CompositionRefusal? commitRefusal) = bundledDeliveryPlan is not null || request.PreparedIntermediate is not null
                 ? await CompositionIntermediatePublication.CommitAsync(_outputWriter, outputName.FileName,
                     execution.OutputBytes, bundledDeliveryPlan, deliveryBytes, request.PreparedIntermediate, cancellationToken)
                     .ConfigureAwait(false)
                 : await _outputWriter!.CommitAsync(outputName.FileName, execution.OutputBytes, cancellationToken)
                     .ConfigureAwait(false);
+            if (commitRefusal is not null)
+            {
+                return commitRefusal;
+            }
             ArgumentNullException.ThrowIfNull(commitReceipt);
         }
 
@@ -312,16 +321,17 @@ public sealed partial class CompositionRunService
             : ValidateCommitReceipt(request, commitReceipt, output, deliveryBytes);
         string? committedOutputId = commitReceipt?.OutputId;
         List<DeliveryArtifactSummary> deliverySummaries = [];
-        List<CompositionDeliveryArtifact> deliveredArtifacts = [];
+        List<CompositionDeliveryArtifact> deliveredArtifacts = commitReceipt?.Bundle is { } committed
+            ? [.. committed.Artifacts.Skip(1).Select(file => new CompositionDeliveryArtifact(
+                file.Role, file.BindingId, Path.Combine(committed.ResolvedDirectory, file.DeliveredFileName),
+                file.DeliveredFileName, file.Sha256))]
+            : [];
         bool isDeliveryComplete = true;
         string? deliveryFailureMessage = null;
         if (bundledDeliveryPlan is not null &&
             commitReceipt?.Bundle is { } committedBundle)
         {
             CompositionOutputBundleArtifactReceipt artifact = committedBundle.Artifacts[1];
-            string deliveryOutputId = Path.Combine(
-                committedBundle.ResolvedDirectory,
-                artifact.DeliveredFileName);
             deliverySummaries.Add(new DeliveryArtifactSummary(
                 bundledDeliveryPlan.DeliveryKind,
                 artifact.DeliveredFileName,
@@ -329,13 +339,6 @@ public sealed partial class CompositionRunService
                 artifact.Sha256,
                 committed: true,
                 bundledDeliveryPlan.SourceRange));
-            deliveredArtifacts.Add(new CompositionDeliveryArtifact(
-                bundledDeliveryPlan.DeliveryKind,
-                deliveryOutputId,
-                artifact.DeliveredFileName,
-                deliveryBytes.Length,
-                bundledDeliveryPlan.SourceRange,
-                artifact.Sha256));
         }
 
         if (committedOutputId is not null &&
@@ -359,11 +362,10 @@ public sealed partial class CompositionRunService
                     committed: true,
                     deliveryPlan.SourceRange));
                 deliveredArtifacts.Add(new CompositionDeliveryArtifact(
+                    CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
                     deliveryPlan.DeliveryKind,
                     deliveryOutputId,
                     deliveryFileName,
-                    deliveryBytes.Length,
-                    deliveryPlan.SourceRange,
                     deliverySha256));
             }
             catch (Exception exception) when (exception is
@@ -520,7 +522,7 @@ public sealed partial class CompositionRunService
         {
             ValidateBundleArtifact(
                 artifacts[1],
-                expectedRole: "additional-delivery",
+                expectedRole: CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole,
                 additionalDelivery.DeliveryKind,
                 expectedFileName: null,
                 additionalBytes.Length,

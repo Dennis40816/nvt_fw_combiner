@@ -163,8 +163,23 @@ flash-map-proof:
 
 full-image-view:
   map: nt51919-nt51929-nt51932-perfect-map-256k
-  metadata-evidence: [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10]
-  evidence: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
+
+evidence:                               # the run or decision behind each claim
+  standard-merge:
+    NT51929: [gen-flash-bin-v2-51929-golden]
+    NT51919: [standard-merge-alias-51919-to-51929]
+    NT51932: [gen-flash-bin-v2-51932-golden]
+  ab-merge:
+    NT51929: [uploaded-ab-combiner-51929]
+    NT51919: [ab-merge-alias-51919-to-51929]
+    NT51932: [uploaded-ab-combiner-51932]
+  ctrlram-replace:
+    NT51929: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717]
+    NT51919: [nt51929-fw200-single-auto-prj-594-owner-golden-20260717, ctrlram-replace-perfect-family-51919-to-51929]
+    NT51932: [nt51932-fw200-cascade3-auto-prj-525-owner-golden-20260718]
+  customized-merge: [customized-merge-v2-candidate-parity]
+  full-image-view: [gen-flash-bin-v2-51929-golden, gen-flash-bin-v2-51932-golden, standard-merge-alias-51919-to-51929, dp-replace-owner-decision-2026-07-20, owner-handoff-nt51929-dpcmi-2026-07-10]
+  full-image-view-metadata: [gen-flash-bin-v2-51929-golden, owner-handoff-nt51929-dpcmi-2026-07-10]
 
 # [path, version, gives-metadata, gives-disclosure]. The files are exact copies under metadata/; a merge
 # reads the one whose folder ends in its name. Their source hashes: pins/nt51929.yaml

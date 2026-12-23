@@ -1,0 +1,6 @@
+# Values every IC shares that the loader needs only so that today's output stays byte-identical.
+# Nobody reads this to learn the IC.
+
+evidence:                               # the run or decision behind a read
+  display: [owner-decision-2026-09-26-tp-svn-display]                                 # every "display" use
+  tp-flash-header: [tddi-flash-header-workbook-932-owner-classification-2026-07-24]   # after the IC's own merge evidence

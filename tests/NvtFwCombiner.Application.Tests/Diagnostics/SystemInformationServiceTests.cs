@@ -13,21 +13,27 @@ public sealed partial class SystemInformationServiceTests
     /// <summary>Each diagnostic producer carries its original immutable cause and typed remedy into activity history.</summary>
     [Theory]
     [InlineData(CanonicalSupportMatrixCatalogState.LastKnownGood, ExternalProcessorEnvironmentState.Current,
-        false, SystemDiagnosticCodes.CapabilityCatalogLastKnownGood, SystemDiagnosticNextAction.ReviewCatalogAndReload)]
+        false, SystemDiagnosticCodes.CapabilityCatalogLastKnownGood, SystemDiagnosticNextAction.ReviewCatalogAndReload,
+        SystemActivitySeverity.Warning)]
     [InlineData(CanonicalSupportMatrixCatalogState.ColdStartBlocked, ExternalProcessorEnvironmentState.Current,
-        false, SystemDiagnosticCodes.CapabilityCatalogUnavailable, SystemDiagnosticNextAction.ReviewCatalogAndReload)]
+        false, SystemDiagnosticCodes.CapabilityCatalogUnavailable, SystemDiagnosticNextAction.ReviewCatalogAndReload,
+        SystemActivitySeverity.Error)]
     [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.LastKnownGood,
-        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh)]
+        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentLastKnownGood, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
+        SystemActivitySeverity.Warning)]
     [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.Unavailable,
-        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh)]
+        false, SystemDiagnosticCodes.ExternalProcessorEnvironmentUnavailable, SystemDiagnosticNextAction.ReviewExternalToolsAndRefresh,
+        SystemActivitySeverity.Warning)]
     [InlineData(CanonicalSupportMatrixCatalogState.Current, ExternalProcessorEnvironmentState.Current,
-        true, SystemDiagnosticCodes.PrebuiltCatalogUnused, SystemDiagnosticNextAction.RepairPackageAndRestart)]
+        true, SystemDiagnosticCodes.PrebuiltCatalogUnused, SystemDiagnosticNextAction.RepairPackageAndRestart,
+        SystemActivitySeverity.Warning)]
     public void ActivatedDiagnosticCarriesItsCauseAndTypedNextAction(
         CanonicalSupportMatrixCatalogState catalogState,
         ExternalProcessorEnvironmentState externalState,
         bool useJsonAdmission,
         string expectedCode,
-        SystemDiagnosticNextAction expectedNextAction)
+        SystemDiagnosticNextAction expectedNextAction,
+        SystemActivitySeverity expectedSeverity)
     {
         StubCatalog catalog = new(Result(catalogState,
             catalogState == CanonicalSupportMatrixCatalogState.ColdStartBlocked ? null : Matrix()),
@@ -58,7 +64,7 @@ public sealed partial class SystemInformationServiceTests
         Assert.Null(activated.ContextId);
         Assert.Equal(SystemActivityImportance.Important, activated.Importance);
         Assert.Equal(SystemActivityCategory.Diagnostics, activated.Category);
-        Assert.Equal(SystemActivitySeverity.Warning, activated.Severity);
+        Assert.Equal(expectedSeverity, activated.Severity);
         Assert.Same(diagnostic, Assert.Single(service.CreateBundle().Activities,
             static activity => activity.Code == SystemActivityCodes.DiagnosticActivated).Diagnostic);
 

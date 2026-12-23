@@ -2,19 +2,18 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:NvtFwCombiner.Presentation.Avalonia.ViewModels"
     xmlns:config="using:NvtFwCombiner.Application.Configuration"
-    xmlns:converters="using:Avalonia.Data.Converters">
-  <Thickness x:Key="ToolchainSourceRowPadding">4,18</Thickness>
+    xmlns:converters="using:Avalonia.Data.Converters"
+    xmlns:focus="using:Nvt.Core.Avalonia.Focus">
+  <Thickness x:Key="ToolchainSourceRowPadding">0,18</Thickness>
   <DataTemplate x:Key="SettingsToolchainPageTemplate" DataType="vm:MainWindowViewModel">
-    <Grid x:Name="ToolchainPageRoot" Margin="36,20,36,32" RowDefinitions="Auto,*,Auto" RowSpacing="24">
-      <StackPanel Spacing="{DynamicResource NfcSpace8}">
-        <StackPanel Orientation="Horizontal" Spacing="6">
-          <TextBlock Classes="supportingText" Text="{Binding Text.EventBufferFormatNavigationLabel}" />
-          <TextBlock Classes="supportingText" Text="/" />
-          <TextBlock Classes="supportingText" Text="{Binding Text.ToolchainTitle}" />
-        </StackPanel>
-        <TextBlock Classes="pageTitle" Text="{Binding Text.ToolchainTitle}" />
-        <TextBlock Classes="pageSubtitle" Text="{Binding Text.ToolchainSubtitle}" TextWrapping="Wrap" />
-      </StackPanel>
+    <Grid x:Name="ToolchainPageRoot" Margin="32,24" RowDefinitions="Auto,*,Auto" RowSpacing="24">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="100000*" MaxWidth="{StaticResource NfcSettingsPageMaxWidth}" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <TextBlock Classes="pageTitle modalPageTitle describedTitle" Text="{Binding Text.ToolchainTitle}"
+          ToolTip.Tip="{Binding Text.ToolchainSubtitle}"
+          AutomationProperties.HelpText="{Binding Text.ToolchainSubtitle}" />
       <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <Border x:Name="ToolchainBundledRow" BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1" Padding="{StaticResource ToolchainSourceRowPadding}">
@@ -29,10 +28,13 @@
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="210,*,Auto,Auto" ColumnSpacing="{DynamicResource NfcSpace12}" RowSpacing="{DynamicResource NfcSpace12}">
               <RadioButton GroupName="ToolchainSources" IsChecked="{Binding Settings.IsUserToolchainSelected, Mode=OneWay}"
                   Command="{Binding Settings.SelectUserToolchainCommand}" Content="{Binding Text.ToolchainUserLabel}"
-                  AutomationProperties.Name="{Binding Text.ToolchainUserLabel}" />
-              <TextBlock Grid.Column="1" Classes="supportingText" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Text.ToolchainSelectHint}" />
+                  AutomationProperties.Name="{Binding Text.ToolchainUserLabel}"
+                  ToolTip.Tip="{Binding Text.ToolchainSelectHint}" AutomationProperties.HelpText="{Binding Text.ToolchainSelectHint}"
+                  focus:FocusToolTipBehavior.IsEnabled="True" />
               <Button x:Name="ToolchainDetectButton" Grid.Column="2" Classes="semanticAction secondary" Command="{Binding Settings.DetectToolchainCommand}"
-                  Content="{Binding Text.ToolchainDetectLabel}" AutomationProperties.Name="{Binding Text.ToolchainDetectLabel}" />
+                  Content="{Binding Text.ToolchainDetectLabel}" AutomationProperties.Name="{Binding Text.ToolchainDetectLabel}"
+                  ToolTip.Tip="{Binding Text.ToolchainHint}" AutomationProperties.HelpText="{Binding Text.ToolchainHint}"
+                  focus:FocusToolTipBehavior.IsEnabled="True" />
               <Button x:Name="ToolchainBrowseButton" Grid.Column="3" Classes="semanticAction secondary" Command="{Binding Settings.BrowseToolchainCommand}"
                   Content="{Binding Text.ToolchainBrowseLabel}" AutomationProperties.Name="{Binding Text.ToolchainBrowseLabel}" />
               <StackPanel x:Name="ToolchainInlineIssue" Grid.Row="1" Grid.ColumnSpan="4" IsVisible="{Binding Settings.HasToolchainIssues}" Spacing="{DynamicResource NfcSpace4}">
@@ -71,12 +73,6 @@
             <TextBlock Grid.Row="4" Classes="strongText" Text="{Binding Text.ToolchainVerificationLabel}" />
             <TextBlock Grid.Row="4" Grid.Column="1" Classes="supportingText" AutomationProperties.LiveSetting="Polite" Text="{Binding Settings.ToolchainVerification}" />
           </Grid>
-          <Border BorderBrush="{DynamicResource NfcDividerBrush}" BorderThickness="0,1,0,0" Padding="0,22,0,0">
-            <Grid ColumnDefinitions="24,*" ColumnSpacing="{DynamicResource NfcSpace12}">
-              <Path Width="24" Height="24" VerticalAlignment="Top" Data="{StaticResource SettingsInformationIconGeometry}" Stroke="{DynamicResource NfcTextSecondaryBrush}" StrokeThickness="1.6" Stretch="Uniform" />
-              <TextBlock Grid.Column="1" Classes="supportingText" Text="{Binding Text.ToolchainHint}" TextWrapping="Wrap" />
-            </Grid>
-          </Border>
           <TextBlock Classes="supportingText" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"
               Text="{Binding Settings.ToolchainOperationStatus}" TextWrapping="Wrap"
               IsVisible="{Binding Settings.ToolchainOperationStatus, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" />

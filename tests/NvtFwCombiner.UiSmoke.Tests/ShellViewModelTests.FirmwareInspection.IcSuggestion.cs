@@ -13,7 +13,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-standard-merge-ic-suggestion");
         string tpPath = workspace.Write("NT51950_tp.bin", [0x01]);
         var batches = new List<(string IcId, FirmwareInspectionSnapshotInput[] Inputs)>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, _, inputs) =>
         {
             batches.Add((icId, [.. inputs]));
             return
@@ -57,7 +57,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using var workspace = TempWorkspace.Create("nvt-fw-combiner-ui-perfect-family-context");
         string inputPath = workspace.Write("NT51932_dp-ab.bin", [0x01]);
         var batches = new List<(string IcId, FirmwareInspectionSnapshotInput[] Inputs)>();
-        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, inputs) =>
+        MainWindowViewModel viewModel = CreateBatchInspectionViewModel((icId, _, inputs) =>
         {
             batches.Add((icId, [.. inputs]));
             return

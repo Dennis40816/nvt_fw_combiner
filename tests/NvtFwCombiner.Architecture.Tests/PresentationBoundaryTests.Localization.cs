@@ -39,7 +39,7 @@ public sealed partial class PresentationBoundaryTests
         Assert.Contains("Device context", resources, StringComparison.Ordinal);
         Assert.Contains("ShellTextResources.For(language)", viewModel, StringComparison.Ordinal);
         Assert.Contains("ApplyTextResources(ShellTextResources.LanguageFromPreference(value))", viewModel, StringComparison.Ordinal);
-        Assert.Contains("Text=\"{Binding Text.SettingsPreferencesTitle}\"", shellSurface, StringComparison.Ordinal);
+        Assert.Contains("Text=\"{Binding Text.SettingsPreferencesNavigationLabel}\"", shellSurface, StringComparison.Ordinal);
         Assert.Contains("Text=\"{Binding Text.LanguageLabel}\"", shellSurface, StringComparison.Ordinal);
         Assert.Contains("Header=\"{Binding Text.ReportTabInputs}\"", reportAuditTemplates, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Merge preview\"", factory, StringComparison.Ordinal);

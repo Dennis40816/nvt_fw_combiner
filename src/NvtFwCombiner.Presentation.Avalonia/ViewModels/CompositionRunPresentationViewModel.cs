@@ -226,10 +226,26 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             progressObservationSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationSource.Token);
             progressObservation = ObserveRunProgressAsync(progress, attempt, progressObservationSource.Token);
             await Task.Yield();
-            completedResult = await Task.Run(
+            CompositionRunOutcome outcome = await Task.Run(
                 () => run(progress, cancellationSource.Token).AsTask(), cancellationSource.Token);
-            await (progress.IsAttached ? progressObservation : Task.CompletedTask);
-            await ProjectAndApplyRunResultAsync(context, completedResult, build, cancellationSource.Token);
+            if (outcome is CompositionRefusal refusal)
+            {
+                // Clear first: clearing resets the run result, and the refusal must stay visible.
+                if (CanPublish(attempt) && _stateBindings.SelectedFileChanges is { } selectedFileChanges)
+                {
+                    await selectedFileChanges().ApplyAsync(selectedInputs, refusal.Issues, () => CanPublish(attempt));
+                }
+                if (CanPublish(attempt))
+                {
+                    PublishNoOutput(context, build ? "Build blocked" : "Preview blocked", refusal.Message);
+                }
+            }
+            else
+            {
+                completedResult = (CompositionRunResult)outcome;
+                await (progress.IsAttached ? progressObservation : Task.CompletedTask);
+                await ProjectAndApplyRunResultAsync(context, completedResult, build, cancellationSource.Token);
+            }
         }
         catch (OperationCanceledException) when (cancellationSource is { IsCancellationRequested: true })
         {
@@ -245,19 +261,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
                     completedResult,
                     committedOutputId,
                     _stateBindings.Text().CommittedOutputCancelledReportFailure);
-            }
-        }
-        catch (CompositionPreRunRefusalException exception)
-        {
-            string action = build ? "Build" : "Preview";
-            // Clear first: clearing resets the run result, and the refusal must stay visible.
-            if (CanPublish(attempt) && _stateBindings.SelectedFileChanges is { } selectedFileChanges)
-            {
-                await selectedFileChanges().ApplyAsync(selectedInputs, exception.Issues, () => CanPublish(attempt));
-            }
-            if (CanPublish(attempt))
-            {
-                PublishNoOutput(context, $"{action} blocked", exception.Message);
             }
         }
         catch (Exception exception) when (
