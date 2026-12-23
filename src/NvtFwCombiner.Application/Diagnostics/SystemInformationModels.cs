@@ -253,6 +253,8 @@ public static class SystemActivityCodes
     public const string DiagnosticsExported = "activity.diagnostic.exported";
     /// <summary>A diagnostics export failed.</summary>
     public const string DiagnosticsExportFailed = "activity.diagnostic.export-failed";
+    /// <summary>A UI event operation failed with an exception nothing else handled.</summary>
+    public const string UiEventFailed = "activity.session.ui-event-failed";
 }
 
 /// <summary>Privacy-filtered request to append one activity entry.</summary>

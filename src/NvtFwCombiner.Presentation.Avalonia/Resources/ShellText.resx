@@ -739,6 +739,9 @@ Repair the application package.</value>
     <value>System activity could not be exported.
 Select Export and choose another local folder.</value>
   </data>
+  <data name="UiEventFailedTitle" xml:space="preserve">
+    <value>Unexpected error</value>
+  </data>
   <data name="DiagnosticsExportedLabel" xml:space="preserve">
     <value>System activity exported.</value>
   </data>

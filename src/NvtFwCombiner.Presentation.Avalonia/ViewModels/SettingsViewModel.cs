@@ -1,6 +1,5 @@
 using IVersionManagementExperience = Nvt.Core.Launcher.Integration.IVersionManagementExperience;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using NvtFwCombiner.Application.Capabilities;
@@ -202,6 +201,8 @@ internal sealed partial class SettingsViewModel : ObservableObject
         LanguageChoices[1].Label = text.ChineseTraditionalLanguageChoiceLabel;
     }
 
+    internal Action<string, Exception> ReportUiFailure { get; set; } = static (_, _) => { };
+
     [RelayCommand]
     private void SelectSection(SettingsSection section)
     {
@@ -211,9 +212,7 @@ internal sealed partial class SettingsViewModel : ObservableObject
                 SupportMatrix.Refresh(_textProvider());
                 break;
             case SettingsSection.Version:
-                _ = RefreshVersionAsync(isAutomatic: false).ContinueWith(completed =>
-                    Trace.TraceError("Settings version refresh failed: {0}", completed.Exception),
-                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                UiEvents.Run(nameof(RefreshVersionAsync), () => RefreshVersionAsync(isAutomatic: false), ReportUiFailure);
                 break;
             case SettingsSection.EventBufferFormat:
                 BeginEventBufferFormatLoad();

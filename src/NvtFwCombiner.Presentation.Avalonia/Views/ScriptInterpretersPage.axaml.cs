@@ -13,7 +13,12 @@ public sealed partial class ScriptInterpretersPage : UserControl
         InitializeComponent();
     }
 
-    private async void Browse_OnClick(object? sender, RoutedEventArgs e)
+    private void Browse_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, () => BrowseAsync(sender));
+    }
+
+    private async Task BrowseAsync(object? sender)
     {
         if (sender is not Button { Tag: string id } || DataContext is not ScriptInterpretersViewModel vm || !vm.CanEdit)
         {
