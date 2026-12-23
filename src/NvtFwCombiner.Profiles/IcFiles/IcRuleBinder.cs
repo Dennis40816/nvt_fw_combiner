@@ -1,9 +1,6 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
 using System.Collections.Immutable;
-using System.Globalization;
-using System.Text.Json;
-using NvtFwCombiner.Contracts.Profiles;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.Composition;
 using static NvtFwCombiner.Profiles.IcFiles.IcDocument;
@@ -552,7 +549,7 @@ internal static class IcRuleBinder
     {
         try
         {
-            ImmutableArray<CompositionInputSlotDefinition> inputs = [.. Items(node, "inputs").Select(InputDefinition)];
+            ImmutableArray<CompositionInputSlotDefinition> inputs = [.. Items(node, "inputs").Select(CompositionProfileNormalizer.NormalizeInputSlot)];
             ImmutableArray<IcInputBinding> bindings = [.. Items(node, "bindings").Select(InputBinding)];
             return new IcViewContract(Text(node, "id"), inputs, bindings,
                 [.. Items(node, "groups").Select(group => new IcInputGroup(new InputSelectionGroupDefinition(Text(group, "id"),
@@ -575,19 +572,6 @@ internal static class IcRuleBinder
         }
     }
 
-    private static CompositionInputSlotDefinition InputDefinition(YamlNode node)
-    {
-        using MemoryStream stream = new();
-        using (Utf8JsonWriter writer = new(stream))
-        {
-            WriteJson(writer, node);
-        }
-        CompositionProfileInputSlotDocument document = JsonSerializer.Deserialize(stream.ToArray(),
-            ProfileBundleSemanticJsonContext.Default.CompositionProfileInputSlotDocument)
-            ?? throw Error(node, IcFileErrorCode.InvalidField, "inputs");
-        return CompositionProfileNormalizer.NormalizeInputSlot(document);
-    }
-
     private static IcInputBinding InputBinding(YamlNode node)
     {
         CompiledInputInstancePolicy policy = Text(node, "policy") switch
@@ -599,70 +583,6 @@ internal static class IcRuleBinder
         string input = Text(node, "input");
         return new IcInputBinding(OptionalText(node, "source-input") ?? input,
             new CompiledInputSpaceBinding(Text(node, "space"), input, policy));
-    }
-
-    private static void WriteJson(Utf8JsonWriter writer, YamlNode node, string? member = null)
-    {
-        switch (node)
-        {
-            case YamlMapping mapping:
-                writer.WriteStartObject();
-                foreach (YamlEntry entry in mapping.Entries)
-                {
-                    writer.WritePropertyName(InputJsonName(entry.Key.Text));
-                    WriteJson(writer, entry.Value, entry.Key.Text);
-                }
-                writer.WriteEndObject();
-                break;
-            case YamlSequence sequence:
-                writer.WriteStartArray();
-                foreach (YamlNode item in sequence.Items)
-                {
-                    WriteJson(writer, item, member);
-                }
-                writer.WriteEndArray();
-                break;
-            case YamlScalar scalar:
-                switch (scalar.Kind)
-                {
-                    case YamlScalarKind.String:
-                        if (member is "bytes" or "minimum-bytes" or "maximum-bytes" or "expected-outer-lengths")
-                        {
-                            writer.WriteNumberValue(Hex(scalar));
-                        }
-                        else
-                        {
-                            writer.WriteStringValue(scalar.Text);
-                        }
-                        break;
-                    case YamlScalarKind.Integer: writer.WriteNumberValue(long.Parse(scalar.Text, CultureInfo.InvariantCulture)); break;
-                    case YamlScalarKind.Boolean: writer.WriteBooleanValue(bool.Parse(scalar.Text)); break;
-                    case YamlScalarKind.Null: writer.WriteNullValue(); break;
-                    default: throw Error(node, IcFileErrorCode.InvalidScalar);
-                }
-                break;
-            default:
-                throw Error(node, IcFileErrorCode.InvalidDocument);
-        }
-    }
-
-    private static string InputJsonName(string name)
-    {
-        return name switch
-        {
-            "slot-id" => "slotId",
-            "artifact-class" => "artifactClass",
-            "accepted-extensions" => "acceptedExtensions",
-            "not-applicable-reason" => "notApplicableReason",
-            "length-rule" => "lengthRule",
-            "minimum-bytes" => "minimumBytes",
-            "maximum-bytes" => "maximumBytes",
-            "expected-outer-lengths" => "expectedOuterLengths",
-            "unexpected-outer-length-issue-code" => "unexpectedOuterLengthIssueCode",
-            "warning-issue-code" => "warningIssueCode",
-            "evidence-ref" => "evidenceRef",
-            _ => name,
-        };
     }
 
     private static RegionAccessKind AccessKind(string value, YamlNode node)
