@@ -62,6 +62,7 @@ internal sealed partial class MainWindowViewModel
             hostServices)
         {
             ToolchainAppliedAsync = ReloadRuntimeEnvironmentAndRefreshReadinessAsync,
+            ConfirmRestartAsync = () => LoadedHexEditorWorkspace?.CanDiscardChangesAsync() ?? Task.FromResult(true),
         };
         Settings.EventBufferFormatCloseAccepted += Settings_EventBufferFormatCloseAccepted;
         OutputDelivery = new OutputDeliveryConfirmationViewModel(
