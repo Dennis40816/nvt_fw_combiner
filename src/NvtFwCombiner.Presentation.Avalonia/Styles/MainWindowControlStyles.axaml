@@ -374,6 +374,12 @@
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
   </Style>
+  <!-- The keyboard focus ring of the settings pages; each owner sets how far outside itself it sits. -->
+  <Style Selector="Border.focusRing">
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource NfcAccentBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource NfcCompactCornerRadius}" />
+  </Style>
   <!-- A settings row: flat, divided by a line. The background makes the whole row hover its tooltip. -->
   <Style Selector="Border.settingRow">
     <Setter Property="MinHeight" Value="60" />
@@ -384,8 +390,7 @@
     <!-- The rows have no side padding, so the focus ring sits 8 px outside them instead of on the text. -->
     <Setter Property="FocusAdorner">
       <FocusAdornerTemplate>
-        <Border Margin="-8,0" AdornerLayer.IsClipEnabled="False" BorderThickness="2"
-                BorderBrush="{DynamicResource NfcAccentBrush}" CornerRadius="{DynamicResource NfcCompactCornerRadius}" />
+        <Border Classes="focusRing" Margin="-8,0" AdornerLayer.IsClipEnabled="False" />
       </FocusAdornerTemplate>
     </Setter>
   </Style>
@@ -452,6 +457,14 @@
     <Setter Property="HorizontalAlignment" Value="Left" />
     <Setter Property="ToolTip.Placement" Value="BottomEdgeAlignedLeft" />
     <Setter Property="focus:FocusToolTipBehavior.IsEnabled" Value="True" />
+  </Style>
+  <!-- Body text that is a Tab stop has no padding: the ring sits outside it and leaves 2 between ring and text. -->
+  <Style Selector="TextBlock.describedTitle.supportingText">
+    <Setter Property="FocusAdorner">
+      <FocusAdornerTemplate>
+        <Border Classes="focusRing" Margin="-4" AdornerLayer.IsClipEnabled="False" />
+      </FocusAdornerTemplate>
+    </Setter>
   </Style>
   <Style Selector="TextBlock.cardTitle">
     <Setter Property="FontSize" Value="{DynamicResource NfcFontSize14}" />

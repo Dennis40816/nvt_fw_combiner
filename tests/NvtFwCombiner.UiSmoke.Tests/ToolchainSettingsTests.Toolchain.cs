@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
@@ -125,9 +128,21 @@ public sealed class ToolchainSettingsTests
                 block => block.Name == "ToolchainDetectStatus");
             Assert.Equal(vm.Settings.ToolchainOperationStatus, status.Text);
             Assert.Equal("untrusted: Microsoft trust unavailable", ToolTip.GetTip(status));
+            Rect unfocused = status.Bounds;
             Assert.True(status.Focus(NavigationMethod.Tab));
             Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            window.UpdateLayout();
             Assert.True(ToolTip.GetIsOpen(status));
+
+            // The ring is 2 thick and leaves 2 between itself and the text; focus does not move the text.
+            AdornerLayer layer = Assert.IsType<AdornerLayer>(AdornerLayer.GetAdornerLayer(status));
+            Border ring = Assert.Single(layer.Children.OfType<Border>(),
+                border => ReferenceEquals(AdornerLayer.GetAdornedElement(border), status));
+            Assert.Equal(new Thickness(2), ring.BorderThickness);
+            Assert.InRange(ring.Bounds.Width - status.Bounds.Width, 7.5, 8.5);
+            Assert.InRange(ring.Bounds.Height - status.Bounds.Height, 7.5, 8.5);
+            Assert.Equal(unfocused, status.Bounds);
         }
         finally
         {
