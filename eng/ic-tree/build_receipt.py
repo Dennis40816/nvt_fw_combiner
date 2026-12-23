@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 from dataclasses import replace
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
@@ -13,6 +15,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(1, str(Path(__file__).resolve().parents[2]))  # the target reader is in the scripts package
 import ic_files  # noqa: E402
 
 
@@ -47,6 +50,18 @@ def write_loader_version(output: Path) -> None:
         output.write_bytes(payload)
 
 
+def take_target_documents(staged: Path, targets: Path, config: Path) -> dict:
+    """Write the documents generated from ``targets`` over the staged copy and lock it again."""
+    from scripts import ic_targets
+
+    for relative, value in ic_targets.built_documents(staged, targets).items():
+        document = ic_files.YamlDocument(relative, b"[]\n")
+        document.root = ic_files.node_from(value)
+        (staged / relative).write_bytes(document.render())
+    with contextlib.redirect_stdout(io.StringIO()):  # formatting reports every file it rewrites
+        return ic_files.prepare_tree(staged, config, False)
+
+
 def generate(root: Path, output: Path, embedded_output: Path | None = None) -> dict:
     root = root.resolve()
     files: dict[str, bytes] = {}
@@ -78,7 +93,13 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
         sources = ic_files.prepare_tree(normalized, config, True)
         if sources is None:
             raise ValueError("IC lock, H1, dependency or canonical format mismatch")
-    entries = ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
+        # A tree next to target files is built from them for the families they describe. The
+        # authored tree has passed its lock and format checks above; only the copy changes.
+        targets = root.parent / "ic-targets"
+        if targets.is_dir():
+            sources = take_target_documents(normalized, targets, config)
+            files["ic-files.lock.yaml"] = (normalized / "ic-files.lock.yaml").read_bytes()
+    entries =ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
     hashes = {entry["path"]: entry["sha256"] for entry in entries}
     if set(hashes) | SCHEMAS | {"ic-files.lock.yaml"} != files.keys():
         raise ValueError("IC lock inventory differs from embedded inputs")

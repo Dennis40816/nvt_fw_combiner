@@ -277,6 +277,22 @@ class BuildReceiptTests(unittest.TestCase):
             build_receipt.generate(self.root, self.output, embedded)
         self.assertEqual(b"preserved", extra.read_bytes())
 
+    def test_a_tree_next_to_target_files_embeds_their_documents(self):
+        from scripts import ic_targets
+
+        names = ("ic-files.lock.yaml", "ic/nt51929.yaml")
+        authored = {name: (self.root / name).read_bytes() for name in names}
+        alone, beside = Path(self.workspace.name) / "alone", Path(self.workspace.name) / "beside"
+        build_receipt.generate(self.root, self.output, alone)
+        shutil.copytree(REPOSITORY / "profiles/ic-targets", Path(self.workspace.name) / "ic-targets")
+        build_receipt.generate(self.root, self.output, beside)
+
+        for name, raw in authored.items():
+            self.assertEqual(raw, (self.root / name).read_bytes())  # the authored tree is never rewritten
+            self.assertNotEqual((alone / name).read_bytes(), (beside / name).read_bytes())
+        embedded = build_receipt.ic_files.YamlDocument("ic/nt51929.yaml", (beside / "ic/nt51929.yaml").read_bytes())
+        self.assertEqual(ic_targets.built_documents(self.root)["ic/nt51929.yaml"], embedded.root.plain())
+
     def test_empty_source_tree_fails_closed(self):
         shutil.rmtree(self.root)
         self.root.mkdir()
