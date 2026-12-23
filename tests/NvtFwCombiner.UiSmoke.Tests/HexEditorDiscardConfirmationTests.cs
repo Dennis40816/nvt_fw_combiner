@@ -112,7 +112,7 @@ public sealed class HexEditorDiscardConfirmationTests
         }
     }
 
-    private static async Task<HexEditorWorkspaceViewModel> OpenDirtyDocumentAsync(MainWindowViewModel shell, string path)
+    internal static async Task<HexEditorWorkspaceViewModel> OpenDirtyDocumentAsync(MainWindowViewModel shell, string path)
     {
         shell.ShowHexEditorCommand.Execute(null);
         HexEditorWorkspaceViewModel editor = shell.HexEditorWorkspace;
@@ -123,7 +123,7 @@ public sealed class HexEditorDiscardConfirmationTests
         return editor;
     }
 
-    private static (Button Cancel, Button Accept) FindDialogButtons(MainWindow window)
+    internal static (Button Cancel, Button Accept) FindDialogButtons(MainWindow window)
     {
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
@@ -133,7 +133,7 @@ public sealed class HexEditorDiscardConfirmationTests
         return (cancel, Assert.Single(dialog.GetVisualDescendants().OfType<Button>(), button => button != cancel));
     }
 
-    private static void Press(MainWindow window, Button button)
+    internal static void Press(MainWindow window, Button button)
     {
         Assert.True(button.IsFocused || button.Focus(NavigationMethod.Tab));
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");

@@ -22,7 +22,7 @@ internal sealed partial class HexEditorWorkspaceViewModel
 
     private bool CanClear => HasDocument && _fileOperationCount == 0;
 
-    private Task<bool> CanDiscardChangesAsync()
+    internal Task<bool> CanDiscardChangesAsync()
     {
         return HasUnsavedChanges && ConfirmDiscardChangesAsync is { } confirm
             ? confirm()
