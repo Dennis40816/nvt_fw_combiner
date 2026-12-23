@@ -356,17 +356,12 @@ public sealed record CapabilityActionReadinessSnapshot(
 public sealed record AuthoringActions(bool CanPreview, bool CanOpenBuildSettings, CapabilityActionAvailability Build);
 
 /// <summary>Derives actions from independent canonical readiness dimensions.</summary>
+/// <remarks>
+/// Start at <see cref="ResolveActions"/> for a page, <see cref="ResolveBuildAvailability"/> for the Build blockers of
+/// a session, and <see cref="Resolve"/> for the checked Preview and Build state of a compiled route.
+/// </remarks>
 public static class CapabilityActionReadinessResolver
 {
-    /// <summary>Returns the highest-priority blocker without creating a run or report.</summary>
-    public static CapabilityActionBlocker? Resolve(
-        ActiveSessionSnapshot? session,
-        string workflowId,
-        CapabilityActionReadinessSnapshot? currentReadiness = null)
-    {
-        return ResolveBuildAvailability(session, workflowId, currentReadiness).PrimaryBlocker;
-    }
-
     /// <summary>Blocks Build until an authoring-available workflow has been selected.</summary>
     public static CapabilityActionAvailability ResolveWorkflowSelectionPending()
     {
