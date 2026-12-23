@@ -14,12 +14,15 @@ internal sealed partial record IcPublishedRoute
     internal IcDynamicRoutePublication? DynamicPublication { get; init; }
 }
 
-internal sealed record IcDynamicRoutePublication(
-    string? LogicalFamilyId,
-    ImmutableArray<IcDynamicCounterpart> ReportMetadataRoutes,
-    ImmutableArray<IcDynamicCounterpart> MemoryLayoutRoutes,
-    string? CompositeProfileId,
-    string? CompositeProfileVersion);
+internal abstract record IcDynamicRoutePublication;
+
+internal sealed record IcLogicalPublication(string? FamilyId) : IcDynamicRoutePublication;
+
+// A CtrlRAM route names at most one Standard Merge counterpart of each kind, and banks add a composite profile.
+internal sealed record IcReferencePublication(IcDynamicCounterpart? Report, IcDynamicCounterpart? Memory,
+    IcCompositeProfile? Composite) : IcDynamicRoutePublication;
+
+internal sealed record IcCompositeProfile(string Id, string Version);
 
 internal sealed record IcDynamicCounterpart(string RouteId, string MapId);
 
@@ -63,7 +66,10 @@ internal static partial class IcContractProjector
             ? throw Error(node, IcFileErrorCode.InvalidField, "DynamicPublication.WorkflowBindings")
             : report.Length > 1 || memory.Length > 1
                 ? throw Error(node, IcFileErrorCode.InvalidField, "DynamicPublication.Counterparts")
-                : new IcDynamicRoutePublication(family, report, memory, compositeId, compositeVersion);
+                : traits.IsLogical ? new IcLogicalPublication(family)
+                : traits.IsCtrlRam ? new IcReferencePublication(report.FirstOrDefault(), memory.FirstOrDefault(),
+                    compositeId is { } id && compositeVersion is { } version ? new IcCompositeProfile(id, version) : null)
+                : null;
     }
 
     private static ImmutableArray<IcDynamicCounterpart> ReadCounterparts(YamlNode node, string key)

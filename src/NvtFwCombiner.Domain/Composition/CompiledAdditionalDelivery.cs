@@ -16,7 +16,8 @@ public sealed class CompiledAdditionalDelivery
         string kind,
         ByteRange sourceRange,
         string fileNameTemplate,
-        IEnumerable<string> requiredTokenIds)
+        IEnumerable<string> requiredTokenIds,
+        ByteRange? fillRange = null)
     {
         Kind = RequiredValue.NotBlank(kind);
         if (sourceRange.Length <= 0)
@@ -24,6 +25,13 @@ public sealed class CompiledAdditionalDelivery
             throw new ArgumentOutOfRangeException(
                 nameof(sourceRange),
                 "Additional delivery source ranges must be non-empty.");
+        }
+
+        if (fillRange is { } fill && (fill.Length <= 0 || !sourceRange.Contains(fill)))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(fillRange),
+                "Additional delivery fill ranges must be non-empty and inside the source range.");
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(fileNameTemplate);
@@ -41,6 +49,7 @@ public sealed class CompiledAdditionalDelivery
             "Additional delivery token ids must be non-empty.",
             "Additional delivery token ids must be unique.");
         SourceRange = sourceRange;
+        FillRange = fillRange;
         FileNameTemplate = fileNameTemplate;
         RequiredTokenIds = Array.AsReadOnly(_requiredTokenIds);
     }
@@ -50,6 +59,9 @@ public sealed class CompiledAdditionalDelivery
 
     /// <summary>Exact range extracted from the completed primary output.</summary>
     public ByteRange SourceRange { get; }
+
+    /// <summary>Primary-output range whose delivered bytes are the plan's effective fill byte instead of a copy.</summary>
+    public ByteRange? FillRange { get; }
 
     /// <summary>Unrendered plain-file-name template.</summary>
     public string FileNameTemplate { get; }

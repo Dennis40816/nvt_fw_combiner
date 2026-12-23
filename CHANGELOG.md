@@ -9,6 +9,8 @@ assignments, use the [canonical roadmap](docs/architecture/nfc_roadmap.md).
 
 Later changes remain assigned by the canonical roadmap.
 
+- Before → After: For NT51919, NT51929 and NT51932 AB Merge, the A code only file copied the customer region 0x6000–0x6FFF from the DP AB BIN. That region is now filled with 0xFF, or with the fill byte you choose. The rest of the file and the AB FlashCode are unchanged.
+
 ## [1.3.0] - Unreleased
 
 ### Summary

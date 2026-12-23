@@ -53,9 +53,10 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
                 "The canonical Standard publication changed during version selection.")];
             return false;
         }
-        CompileAndBindDynamicRoute(route, prerequisite.MapCapacity, slots,
-            out composition, out capability, out issues,
-            captured: (snapshot, [new FirmwareArtifactPayload(prerequisite.SlotId, captured.Span)]), outputFillByte: outputFillByte);
+        CompileAndBindDynamicRoute(route, new(route.Identity, slots,
+                OutputFillByte: outputFillByte, MapCapacity: prerequisite.MapCapacity),
+            captured: (snapshot, [new FirmwareArtifactPayload(prerequisite.SlotId, captured.Span)]))
+            .CopyTo(out composition, out capability, out issues);
         return true;
     }
 }

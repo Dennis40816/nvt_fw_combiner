@@ -37,7 +37,7 @@ public sealed partial class MergeIssueHostTests
              new(second, new(CompositionIssueSource.OutputNaming, second.Code, "second"), "second", secondLocation)]);
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
             new(identity, host.Shell.Merge.BuildAvailability), [], naming: new(identity, naming));
-        projection.Publish(snapshot, host.Shell.Text);
+        projection.Present(snapshot, host.Shell.Text);
         host.Render();
         OutputLayoutDisplayRange[] expected = [new("output-image", 0x7001, 0x7002), new("output-image", 0x7003, 0x7004)];
         IssueList list = Named<IssueList>(host, "MergeIssues");
@@ -88,7 +88,7 @@ public sealed partial class MergeIssueHostTests
             Assert.Null(location.OutputRange);
             Assert.Null(location.OutputWriteKey);
         });
-        projection.Publish(sourceOnly, host.Shell.Text);
+        projection.Present(sourceOnly, host.Shell.Text);
         host.Render();
         IssueList list = Named<IssueList>(host, "MergeIssues");
         Button row = Assert.Single(list.GetVisualDescendants().OfType<Button>(), static button => button.CommandParameter is string);

@@ -61,8 +61,9 @@ The CLI accepts `--include-a-flashcode` in bundle mode and, since 2026-12-12,
 with `--loose-files`: the loose A file is written next to the primary output
 under its prepared name, with the same alias checks as desktop loose delivery.
 
-In both delivery modes, the A artifact is a direct immutable slice of the one
-completed AB output.  It does not invoke Standard Merge, re-read or modify any
+In both delivery modes, the A artifact is an immutable slice of the one
+completed AB output, except for the customer region filled under the 2026-12-20
+amendment below.  It does not invoke Standard Merge, re-read or modify any
 selected input, alter the primary AB output, calculate CRC, execute postbuild,
 or infer a route from a golden artifact.
 
@@ -93,6 +94,21 @@ error; the UI opens that report rather than showing the all-success completion
 page.  For bundle delivery, one successful atomic receipt records every
 committed artifact; a failed promotion publishes no visible partial bundle and
 cannot show the all-success completion page.
+
+## Customer region is filled in the A file (1.3.1, 2026-12-20)
+
+The owner decided that the A file of NT51919, NT51929 and NT51932 must not carry
+the DP AB bytes of the customer region. In the A file only, output-image
+`[0x6000, 0x7000)` holds the effective fill byte. That byte is the composition
+plan's output fill: `0xFF` by default, or the `--fill` value of the run.
+
+- The AB output does not change. It keeps the DP AB bytes in that range.
+- Every other byte of the A file still equals the AB output.
+- The IC layout declares the range as `additional-delivery-fill`. Delivery code
+  holds no address. A declared range outside the delivery is refused.
+- The fill runs before a vendor footer is added, so the footer checksum covers
+  the filled bytes.
+- The report keeps the same `SourceRange`. Its SHA-256 is that of the filled file.
 
 ## NT51950 and NT51951: A-code-only is not supported (2026-12-17)
 
@@ -127,7 +143,7 @@ implement or enable the delivery.
 ## Consequences
 
 - The A-only file is byte-identical to the declared range of the one AB image
-  produced by the Build.
+  produced by the Build, except for a declared fill range.
 - The feature remains unavailable until a compiled profile explicitly exposes
   the required region contract, preventing accidental extension to a distinct
   DP layout.
@@ -139,7 +155,8 @@ implement or enable the delivery.
 
 - Test that NT51919/NT51929/NT51932 compiled maps derive the A-only candidate
   and the current NT51929 run resolves the expected 256 KiB range.
-- Test that the exported bytes exactly equal the successful AB output prefix.
+- Test that the exported bytes equal the successful AB output prefix outside
+  `[0x6000, 0x7000)`, and that this range holds the effective fill byte.
 - Test the typed FlashCode name, selected delivery filename/report provenance,
   and the absence of a candidate for NT51950/NT51951.
 - Test loose desktop destination alias rejection before primary commit, plus a

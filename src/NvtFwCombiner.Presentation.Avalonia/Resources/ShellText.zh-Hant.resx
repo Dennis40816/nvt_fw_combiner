@@ -1731,7 +1731,7 @@ Family 關係本身不會擴張可執行的 firmware range。</value>
     <value>無法讀取所選 BIN。</value>
   </data>
   <data name="InputUnresolved" xml:space="preserve">
-    <value>The current capability has not resolved this input</value>
+    <value>目前還無法判定此輸入。</value>
   </data>
   <data name="InspectionStatusCollapseLabel" xml:space="preserve">
     <value>收合檢查狀態</value>
@@ -2499,9 +2499,6 @@ IC：{0}。
   </data>
   <data name="OutputImpactLabel" xml:space="preserve">
     <value>輸出影響</value>
-  </data>
-  <data name="OutputInputWarnings" xml:space="preserve">
-    <value>Build 前請確認輸入（{0}）。</value>
   </data>
   <data name="OutputLabel" xml:space="preserve">
     <value>輸出</value>
@@ -4114,6 +4111,9 @@ Runtime 選擇已儲存。
   </data>
   <data name="VendorOptionsNone" xml:space="preserve">
     <value>無</value>
+  </data>
+  <data name="IssueHexReadOnly" xml:space="preserve">
+    <value>唯讀</value>
   </data>
   <data name="VendorReadOnly" xml:space="preserve">
     <value>此廠商設定無法變更。
