@@ -33,8 +33,8 @@ public sealed partial class WindowLifetimeTests
         shell.Reports.LoadReportJson(json, "drained-save.json");
         var modal = new ReportModal { DataContext = shell.Reports };
         var stream = new MemoryStream();
-        IStorageFile file = DispatchProxy.Create<IStorageFile, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)file).Call = (name, _) => name switch
+        IStorageFile file = DispatchProxy.Create<IStorageFile, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)file).Call = (name, _) => name switch
         {
             "get_Name" => "drained-save.json",
             // A provider (non-local) destination keeps the stream write path; see the trunk's atomic local save.
@@ -44,8 +44,8 @@ public sealed partial class WindowLifetimeTests
             _ => throw new NotSupportedException(name),
         };
         var selected = new TaskCompletionSource<IStorageFile?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)picker).Call = (name, _) => name == "SaveFilePickerAsync"
+        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)picker).Call = (name, _) => name == "SaveFilePickerAsync"
             ? selected.Task : throw new NotSupportedException(name);
         Task saving = modal.SaveReportAsync(picker);
         var neverExpires = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -78,8 +78,8 @@ public sealed partial class WindowLifetimeTests
         var held = new TaskCompletionSource<VersionManagementSnapshot>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         IVersionManagementExperience experience =
-            DispatchProxy.Create<IVersionManagementExperience, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)experience).Call = (name, _) => name == nameof(IVersionManagementExperience.InitializeAsync)
+            DispatchProxy.Create<IVersionManagementExperience, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)experience).Call = (name, _) => name == nameof(IVersionManagementExperience.InitializeAsync)
             ? new ValueTask<VersionManagementSnapshot>(EnterAndWait())
             : throw new NotSupportedException(name);
         Task<VersionManagementSnapshot> EnterAndWait()
@@ -136,8 +136,8 @@ public sealed partial class WindowLifetimeTests
         string previousToast = reports.ReportToastText;
         var modal = new ReportModal { DataContext = reports };
         var stream = new MemoryStream();
-        IStorageFile file = DispatchProxy.Create<IStorageFile, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)file).Call = (name, _) => name switch
+        IStorageFile file = DispatchProxy.Create<IStorageFile, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)file).Call = (name, _) => name switch
         {
             "get_Name" => "late-save.json",
             // A provider (non-local) destination keeps the stream write path; see the trunk's atomic local save.
@@ -147,8 +147,8 @@ public sealed partial class WindowLifetimeTests
             _ => throw new NotSupportedException(name),
         };
         var selected = new TaskCompletionSource<IStorageFile?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)picker).Call = (name, _) => name == "SaveFilePickerAsync"
+        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)picker).Call = (name, _) => name == "SaveFilePickerAsync"
             ? selected.Task : throw new NotSupportedException(name);
         Task saving = modal.SaveReportAsync(picker);
         lease.Revoke();
@@ -172,8 +172,8 @@ public sealed partial class WindowLifetimeTests
         reports.LoadReportJson(ReportJsonSamples.Succeeded(runId: "resumed-save"), "resumed-save.json");
         var modal = new ReportModal { DataContext = reports };
         var stream = new MemoryStream();
-        IStorageFile file = DispatchProxy.Create<IStorageFile, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)file).Call = (name, _) => name switch
+        IStorageFile file = DispatchProxy.Create<IStorageFile, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)file).Call = (name, _) => name switch
         {
             "get_Name" => "resumed-save.json",
             // A provider (non-local) destination keeps the stream write path; see the trunk's atomic local save.
@@ -182,8 +182,8 @@ public sealed partial class WindowLifetimeTests
             "Dispose" => null,
             _ => throw new NotSupportedException(name),
         };
-        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)picker).Call = (name, _) => name == "SaveFilePickerAsync"
+        IStorageProvider picker = DispatchProxy.Create<IStorageProvider, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)picker).Call = (name, _) => name == "SaveFilePickerAsync"
             ? Task.FromResult<IStorageFile?>(file) : throw new NotSupportedException(name);
         lease.Suspend();
         Task saving = modal.SaveReportAsync(picker);
@@ -248,8 +248,8 @@ public sealed partial class WindowLifetimeTests
         var held = new TaskCompletionSource<VersionManagementSnapshot>(
             TaskCreationOptions.RunContinuationsAsynchronously);
         IVersionManagementExperience experience =
-            DispatchProxy.Create<IVersionManagementExperience, LifetimeReportStorageProxy>();
-        ((LifetimeReportStorageProxy)experience).Call = (name, _) =>
+            DispatchProxy.Create<IVersionManagementExperience, RunReportsListTests.ReportStorageProxy>();
+        ((RunReportsListTests.ReportStorageProxy)experience).Call = (name, _) =>
         {
             Assert.Equal(nameof(IVersionManagementExperience.InitializeAsync), name);
             Assert.True(entered.TrySetResult());
@@ -450,18 +450,6 @@ public sealed partial class WindowLifetimeTests
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
             ReportedReady = true;
             throw new InvalidOperationException("Unreachable READY completion.");
-        }
-    }
-
-    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1852:Seal internal types",
-        Justification = "DispatchProxy creates a runtime subclass.")]
-    private class LifetimeReportStorageProxy : DispatchProxy
-    {
-        internal Func<string, object?[]?, object?> Call { get; set; } = (_, _) => throw new NotSupportedException();
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-        {
-            return Call(targetMethod!.Name, args);
         }
     }
 }

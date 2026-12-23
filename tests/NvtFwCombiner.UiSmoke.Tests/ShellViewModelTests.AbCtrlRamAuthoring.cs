@@ -156,7 +156,7 @@ public sealed partial class CtrlRamWorkflowTests
             editor.SubVersionText = "0C";
         }
         string output = workspace.PathFor("ab-output.bin");
-        await viewModel.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
+        await viewModel.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(output)));
         Assert.True(viewModel.RunSession.LastRunResult.Succeeded, viewModel.RunSession.LastRunResult.Detail);
         Assert.True(File.Exists(output));
         byte[] actual = File.ReadAllBytes(output);

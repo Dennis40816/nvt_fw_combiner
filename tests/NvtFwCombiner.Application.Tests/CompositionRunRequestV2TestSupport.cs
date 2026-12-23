@@ -1,3 +1,4 @@
+using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
@@ -100,15 +101,15 @@ internal static class CompositionRunRequestV2TestSupport
 
         internal string? FileName { get; private set; }
 
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
         {
             WasCalled = true;
             FileName = fileName;
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose(
-                $"committed:{fileName}", fileName, outputBytes.Span));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose(
+                $"committed:{fileName}", fileName, outputBytes.Span), null));
         }
     }
 

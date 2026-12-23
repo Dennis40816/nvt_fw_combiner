@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
@@ -111,8 +112,24 @@ public sealed record CompiledInputArtifactInspectionResult(
     }
 
     internal TpInputInspection? Tp { get; init; }
-    /// <summary>Declared Base footer method retained with the accepted input; null for a Base without a footer.</summary>
+    /// <summary>Declared footer method of the accepted input, whose last 16 bytes are then not payload; null without a footer.</summary>
     public VendorFooterIntent? ReferenceFooter { get; internal init; }
+    /// <summary>Every declared field of that footer, in the stored order, for display.</summary>
+    public VendorFooterParseResult? FooterFields { get; internal init; }
+    /// <summary>Identity of the bytes before that footer, which are what the run consumes.</summary>
+    internal FileStamp? PayloadStamp { get; private init; }
+
+    /// <summary>Restates an inspection of the payload for the whole source file, whose remaining bytes are ignored.</summary>
+    internal CompiledInputArtifactInspectionResult ForSource(FileStamp source)
+    {
+        return this with
+        {
+            ActualLength = source.AcceptedLength,
+            ActualSha256 = source.Sha256,
+            PayloadStamp = new FileStamp(ActualLength, ActualSha256),
+            IgnoredTrailingRange = ByteRange.FromStartEndExclusive(IgnoredTrailingRange?.Start ?? ActualLength, source.AcceptedLength),
+        };
+    }
     internal TpPairInspection? AcceptedPair { get; init; }
     internal IReadOnlyList<(string RuleId, InputLoadValidationEvaluationResult Result)> InputLoad { get; init; } = [];
     internal IReadOnlyList<CompiledReferenceBankObservation> ReferenceBanks { get; init; } = [];
@@ -164,22 +181,24 @@ public static class CompiledInputArtifactInspectionService
                 "Unknown compiled input length requirement for content-read admission."),
         };
         long ceiling = Math.Min(MaximumContentReadBytes, declaredMaximum);
-        return addressSpaceId == CompositionAddressSpaceIds.ReferenceBase &&
-            composition.V2Details.ExperienceId == ExperienceIds.CtrlRamReplace
+        string experienceId = composition.V2Details.ExperienceId;
+        return experienceId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge ||
+            (addressSpaceId == CompositionAddressSpaceIds.ReferenceBase && experienceId == ExperienceIds.CtrlRamReplace)
                 ? Math.Min(MaximumContentReadBytes, checked(ceiling + VendorFooterReader.Length)) : ceiling;
     }
 
     /// <summary>Returns the strictest read ceiling for one logical path across its exact non-AB bindings.</summary>
     public static long ResolveMaximumContentReadBytes(
         string path,
+        FirmwareInspectionWorkflow workflow,
         IEnumerable<FirmwareInspectionSnapshotInput> inputs)
     {
         long maximum = MaximumContentReadBytes;
         foreach (FirmwareInspectionSnapshotInput input in inputs.Where(input =>
                      StringComparer.Ordinal.Equals(path, input.Path)))
         {
-            string? addressSpaceId = ResolveCompiledAddressSpaceId(input);
-            if (input.ExactCapability is null || addressSpaceId is null || input.AbMergeAddressSpaceId is not null)
+            if (input.ExactCapability is null || input.AddressSpaceId is not { } addressSpaceId ||
+                workflow == FirmwareInspectionWorkflow.AbMerge)
             {
                 continue;
             }
@@ -192,24 +211,6 @@ public static class CompiledInputArtifactInspectionService
         }
 
         return maximum;
-    }
-
-    private static string? ResolveCompiledAddressSpaceId(FirmwareInspectionSnapshotInput input)
-    {
-        string?[] candidates =
-        [
-            input.AbMergeAddressSpaceId,
-            input.StandardMergeAddressSpaceId,
-            input.CtrlRamReplaceAddressSpaceId,
-        ];
-        string[] declared = [.. candidates.OfType<string>()];
-        return declared.Length switch
-        {
-            0 => null,
-            1 => declared[0],
-            _ => throw new InvalidOperationException(
-                "A firmware inspection input cannot declare multiple compiled address-space bindings."),
-        };
     }
 
     /// <summary>

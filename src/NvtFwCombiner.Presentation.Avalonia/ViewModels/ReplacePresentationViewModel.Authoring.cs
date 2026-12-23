@@ -37,7 +37,7 @@ internal sealed partial class ReplacePresentationViewModel
     internal void BeginReplaceInputInspection(IReadOnlyList<FirmwareInspectionItemRequest> items)
     {
         if (SelectedReplaceMode == CtrlRamReplaceMode &&
-            items.Any(static item => item.CtrlRamReplaceAddressSpaceId is not null))
+            items.Any(static item => item.AddressSpaceId is not null))
         {
             ClearCtrlRamActionReadiness();
         }
@@ -49,7 +49,7 @@ internal sealed partial class ReplacePresentationViewModel
     {
         FirmwareInspectionItemRequest[] selected =
         [
-            .. items.Where(static item => item.CtrlRamReplaceAddressSpaceId is not null),
+            .. items.Where(static item => item.AddressSpaceId is not null),
         ];
         if (selected.Length == 0)
         {
@@ -96,12 +96,17 @@ internal sealed partial class ReplacePresentationViewModel
         return adopted;
     }
 
-    private bool CanRunCompiledReplaceSession(AuthoringSessionState session)
+    // The accepted session and its readiness still belong to the IC, number, draft and files on the page.
+    private bool IsCtrlRamSelectionCurrent()
     {
-        ActiveSessionSnapshot? snapshot = session.CurrentSnapshot;
-        if (snapshot?.HasCurrentInputInspection != true ||
+        ActiveSessionSnapshot? snapshot = _ctrlRamReplaceSession.CurrentSnapshot;
+        if (snapshot is null || !ReferenceEquals(snapshot, _ctrlRamReadinessSession) ||
+            !StringComparer.Ordinal.Equals(SelectedIc, _ctrlRamReadinessIc) ||
+            !StringComparer.Ordinal.Equals(SelectedNumber, _ctrlRamReadinessNumber) ||
+            !StringComparer.Ordinal.Equals(snapshot.SelectedIc, SelectedIc) ||
             !Equals(snapshot.DraftState, CurrentCtrlRamDraft) ||
-            !StringComparer.Ordinal.Equals(snapshot.SelectedIc, SelectedIc))
+            !IsSelectedReplaceModeSupported ||
+            (IsAbCtrlRamReference && !AbCtrlRamReadiness.IsAvailable))
         {
             return false;
         }
@@ -116,20 +121,6 @@ internal sealed partial class ReplacePresentationViewModel
                 OperatingSystem.IsWindows()
                     ? StringComparer.OrdinalIgnoreCase
                     : StringComparer.Ordinal));
-    }
-
-    private bool HasCurrentCtrlRamActionReadiness(bool build)
-    {
-        ActiveSessionSnapshot? current = _ctrlRamReplaceSession.CurrentSnapshot;
-        CapabilityActionReadinessSnapshot? readiness = _ctrlRamActionReadiness;
-        return readiness is not null && ReferenceEquals(current, _ctrlRamReadinessSession) &&
-            StringComparer.Ordinal.Equals(SelectedIc, _ctrlRamReadinessIc) &&
-            StringComparer.Ordinal.Equals(SelectedNumber, _ctrlRamReadinessNumber) &&
-            StringComparer.Ordinal.Equals(
-                readiness.CompilationFingerprint,
-                current?.CompilationFingerprint) &&
-            readiness.AuthoringRevision == current?.AuthoringRevision &&
-            (build ? readiness.Build : readiness.Preview).IsAvailable;
     }
 
     internal async Task RefreshCtrlRamActionReadinessAsync(
@@ -170,11 +161,19 @@ internal sealed partial class ReplacePresentationViewModel
             StringComparer.Ordinal.Equals(icId, SelectedIc) &&
             StringComparer.Ordinal.Equals(number, SelectedNumber))
         {
-            _ctrlRamActionReadiness = readiness;
-            _ctrlRamReadinessSession = session;
-            _ctrlRamReadinessIc = icId;
-            _ctrlRamReadinessNumber = number;
+            PublishCtrlRamActionReadiness(readiness, session, icId, number);
+            return;
         }
+        PresentationObserver.Invoke(NotifyCommandAvailabilityChanged);
+    }
+
+    private void PublishCtrlRamActionReadiness(
+        CapabilityActionReadinessSnapshot? readiness, ActiveSessionSnapshot session, string icId, string number)
+    {
+        _ctrlRamActionReadiness = readiness;
+        _ctrlRamReadinessSession = session;
+        _ctrlRamReadinessIc = icId;
+        _ctrlRamReadinessNumber = number;
         PresentationObserver.Invoke(NotifyCommandAvailabilityChanged);
     }
 

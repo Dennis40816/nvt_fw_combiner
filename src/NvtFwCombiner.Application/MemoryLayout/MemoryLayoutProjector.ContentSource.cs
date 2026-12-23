@@ -93,7 +93,7 @@ public static partial class MemoryLayoutProjector
                 locations.AddRange(_plan.OrderedOperations.Where(operation => operation.TargetSpaceId == _plan.OutputSpaceId)
                     .SelectMany(static operation => operation.ExclusiveMergeSlots)
                     .Where(slot => slot.SourceSpaceId == sourceSpaceId && slot.SourceWindow.Contains(sourceRange))
-                    .Select(slot => new ByteRange(checked(slot.DestinationRange.Start + sourceRange.Start - slot.SourceWindow.Start), sourceRange.Length)));
+                    .Select(slot => sourceRange.Rebase(slot.SourceWindow.Start, slot.DestinationRange.Start)));
             }
             foreach (MemoryLayoutSegment segment in segments)
             {
@@ -104,8 +104,7 @@ public static partial class MemoryLayoutProjector
                     continue;
                 }
 
-                var outputRange = new ByteRange(
-                    checked(segment.Range.Start + sourceRange.Start - slice.Range.Start), sourceRange.Length);
+                ByteRange outputRange = sourceRange.Rebase(slice.Range.Start, segment.Range.Start);
                 ResolvedContentSlice? exact = Resolve(_plan.OutputSpaceId, outputRange, operationCount,
                     allowRoundTrip: false, traceKind: sourcePosition ? ContentTraceKind.Provenance : ContentTraceKind.ExactLocation);
                 if (exact is not null && exact.Source.SourceSpaceId == sourceSpaceId && exact.Range == sourceRange)
@@ -143,7 +142,7 @@ public static partial class MemoryLayoutProjector
                 // Multiple known contributors retain their declarations; none is a winner.
                 return sources.Length == 1 && sources[0].DestinationRange.Contains(range)
                     ? Resolve(sources[0].SourceSpaceId,
-                        new ByteRange(checked(sources[0].SourceWindow.Start + range.Start - sources[0].DestinationRange.Start), range.Length),
+                        range.Rebase(sources[0].DestinationRange.Start, sources[0].SourceWindow.Start),
                         writerIndex, allowRoundTrip: false, traceKind)
                     : null;
             }
@@ -168,7 +167,7 @@ public static partial class MemoryLayoutProjector
                 return null;
             }
 
-            var sourceSlice = new ByteRange(checked(sourceRange.Start + range.Start - writer.TargetRange.Start), range.Length);
+            ByteRange sourceSlice = range.Rebase(writer.TargetRange.Start, sourceRange.Start);
             ResolvedContentSlice? source = Resolve(sourceSpace, sourceSlice, writerIndex, allowRoundTrip: false,
                 traceKind: traceKind);
             return source ?? (allowRoundTrip && spaceId == _plan.OutputSpaceId &&
@@ -209,7 +208,7 @@ public static partial class MemoryLayoutProjector
             if (staging.Kind != CompositionOperationKind.CopyRange ||
                 staging.SourceSpaceId != _plan.OutputSpaceId || staging.SourceRange is not { } stagedOutput ||
                 !staging.TargetRange.Contains(workSlice) ||
-                checked(stagedOutput.Start + workSlice.Start - staging.TargetRange.Start) != outputSlice.Start)
+                workSlice.Rebase(staging.TargetRange.Start, stagedOutput.Start) != outputSlice)
             {
                 return null;
             }

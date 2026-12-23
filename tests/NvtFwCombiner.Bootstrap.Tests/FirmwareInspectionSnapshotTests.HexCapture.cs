@@ -29,8 +29,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
         byte[] bytes = [0x12, 0x34, 0x56];
         BuiltInFirmwareInspection inspection = CreateInspection(host, new DelegatingContentInspector((_, _, _) =>
             ValueTask.FromResult(new SelectedFileContentInspection(FileStamp.FromBytes(bytes), acceptedBytes: bytes))));
-        FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync("NT51950",
-            [new("tp", "tp.bin", StandardMergeAddressSpaceId: CompositionAddressSpaceIds.TpInput,
+        FirmwareInspectionBatchResult batch = await inspection.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.StandardMerge,
+            [new("tp", "tp.bin", AddressSpaceId: CompositionAddressSpaceIds.TpInput,
                 ExactCapability: capability)], TestContext.Current.CancellationToken);
         FirmwareInspectionSnapshot snapshot = batch.InspectionsById["tp"];
         Assert.NotNull(snapshot.Capture);

@@ -259,7 +259,8 @@ public sealed partial class CompositionIssueSnapshotTests
                 ? CompiledValidationRequirements.RejectUniformInputRanges("uniform", CompiledValidationSeverity.Error,
                     "input.uniform", SourceSpace, [new ByteRange(0, 4)]) : null,
             metadataPlan: workflowId == ExperienceIds.AbMerge
-                ? Metadata.TpSvnMetadataProjectorTests.CreatePlan(0, spaceId: SourceSpace).Definition : MetadataPlanDefinition.Empty);
+                ? Metadata.TpSvnMetadataProjectorTests.CapabilityPlan(workflowId, SourceSpace)
+                : MetadataPlanDefinition.Empty);
         AuthoringInputSlotStatus status = InspectWithWorkflowOwner(capability, Identity.Revision,
             new InputSelectionMemberReadiness(SourceSlot, true, ResolvedChildReadiness.Ready, true, null, null),
             SourceSpace, new byte[4], "source.bin");

@@ -79,9 +79,9 @@ public sealed partial class IcRuleGoldenExecutionTests
                 operation.TargetSpaceId, operation.TargetRange, operation.OverlapPolicy)));
         Assert.Equal(tp.Length, plan.OutputInitialization.Capacity);
         Assert.Equal(0xFF, plan.OutputInitialization.FillByte);
-        CompositionRunResult actual = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-            new AcceptedCompositionExecutionRequest(session, false), new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+        CompositionRunResult actual = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            new AcceptedCompositionExecutionRequest(session, new RunDestination.Preview()), new CompositionRunProgressFeed(),
+            TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, actual.Status);
         Assert.Equal(expected, actual.OutputBytes.ToArray());

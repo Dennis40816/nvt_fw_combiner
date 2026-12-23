@@ -2,6 +2,7 @@ using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Configuration;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
+using NvtFwCombiner.Infrastructure.Tests.IcFiles;
 using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
@@ -64,7 +65,7 @@ public sealed partial class AbMergeCliCommandTests
     {
         internal int Calls { get; private set; }
 
-        public async ValueTask<CompositionRunResult> ExecuteAsync(AcceptedCompositionExecutionRequest request,
+        public async ValueTask<CompositionRunOutcome> ExecuteAsync(AcceptedCompositionExecutionRequest request,
             CompositionRunProgressFeed progress, CancellationToken cancellationToken)
         {
             Assert.True(request.Build ? request.ActionReadiness!.Build.IsAvailable : request.ActionReadiness!.Preview.IsAvailable);
@@ -123,11 +124,13 @@ public sealed partial class AbMergeCliCommandTests
         Assert.False(File.Exists(workspace.PathFor("output.bin")));
     }
 
-    private static async Task<CompositionHostServices> CreateFormatCliHostAsync(TempWorkspace workspace)
+    private static async Task<CompositionHostServices> CreateFormatCliHostAsync(TempWorkspace workspace,
+        IcBuiltInFirmwareSource? source = null)
     {
         CompositionHostServices host = CompositionHostServices.Create(
             new ExternalProcessorEnvironmentLoader(RepositoryPaths.FromRepositoryRoot("external-tools")),
-            loadPolicy: null, localStateDirectory: IsolatedLocalState.CreateDirectory(), configurationPath: workspace.PathFor("format.json"));
+            loadPolicy: source is null ? null : () => IcTreeResourceFixture.RepinnedPolicy(source), localStateDirectory: IsolatedLocalState.CreateDirectory(),
+            configurationPath: workspace.PathFor("format.json"), builtInFirmwareSource: source);
         Assert.True((await host.ExternalEnvironmentLoader.LoadToCompletionAsync(null,
             TestContext.Current.CancellationToken)).Succeeded);
         IEventBufferFormatConfigurationSession config = await host.GetEventBufferFormatConfigurationAsync(

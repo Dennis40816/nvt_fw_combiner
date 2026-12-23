@@ -16,14 +16,13 @@ public sealed partial class CompositionRunService
         Dictionary<string, CompiledInputArtifactInspectionResult> inspections = new(StringComparer.Ordinal);
         Dictionary<string, ArtifactReadSnapshot> artifactSnapshots = new(StringComparer.Ordinal);
         List<InputArtifactSummary> inputSummaries = [];
-        List<InputDiagnosticIssue> inputDiagnosticIssues = [];
-        List<CompositionOutputNameIssueCause> inputIssueCauses = [];
+        List<InputFinding> findings = [];
         List<CompositionIssue> issues = ValidateArtifactBindings(request);
         List<CompositionIssue> advisoryIssues = [];
         if (issues.Count > 0)
         {
             return new BoundInputs(inputBytes, inputSummaries, issues, [],
-                CreateSkippedInputLoadValidations(request.CompiledComposition), inputDiagnosticIssues, inputIssueCauses);
+                CreateSkippedInputLoadValidations(request.CompiledComposition), findings);
         }
 
         foreach (string addressSpaceId in request.CompiledComposition.Plan.RequiredInputAddressSpaceIds)
@@ -44,7 +43,7 @@ public sealed partial class CompositionRunService
         }
 
         VerifiedBankReferenceInputs.Add(request.CompiledComposition, inputBytes, issues);
-        ValidateInputLengths(request.CompiledComposition, inputBytes, inspections, issues, inputDiagnosticIssues, inputIssueCauses);
+        ValidateInputLengths(request.CompiledComposition, inputBytes, inspections, issues, findings);
         if (issues.Count == 0)
         {
             foreach (CompiledInputSpaceBinding binding in request.CompiledComposition.V2Details.InputContract.SpaceBindings)
@@ -58,7 +57,7 @@ public sealed partial class CompositionRunService
                 if (inspection.AdmissionIssue is { } countIssue)
                 {
                     issues.Add(countIssue);
-                    inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(
+                    findings.Add(new InputFinding(
                         countIssue, binding.SlotId, inspection.DiagnosticEvidence?.AddressSpaceId ?? binding.AddressSpaceId,
                         inspection.DiagnosticEvidence?.SourceRange));
                 }
@@ -81,21 +80,19 @@ public sealed partial class CompositionRunService
             .Where(static evaluation =>
                 evaluation.Issue is { Severity: CompositionIssueSeverity.Error })
                 .Select(static evaluation => evaluation.Issue!));
-        inputDiagnosticIssues.AddRange(inputLoadValidations
+        findings.AddRange(inputLoadValidations
             .Where(static evaluation => evaluation is { Issue: not null, DiagnosticEvidence: not null })
-            .Select(evaluation => new InputDiagnosticIssue(
+            .Select(evaluation => new InputFinding(evaluation.Issue!,
                 ResolveSlotId(request.CompiledComposition, evaluation.DiagnosticEvidence!.AddressSpaceId),
-                evaluation.Issue!,
-                evaluation.DiagnosticEvidence!)));
-        inputIssueCauses.AddRange(inputDiagnosticIssues.Select(static diagnostic => CompositionOutputNameIssueCause.FromInput(
-            diagnostic.Issue, diagnostic.SlotId, diagnostic.Evidence.AddressSpaceId, diagnostic.Evidence.SourceRange)));
+                evaluation.DiagnosticEvidence.AddressSpaceId, evaluation.DiagnosticEvidence.SourceRange,
+                evaluation.DiagnosticEvidence)));
         if (issues.Count == 0)
         {
             ValidateAbMergeTopologyMetadata(request, inspections, issues);
         }
 
         return new BoundInputs(inputBytes, inputSummaries, issues, advisoryIssues,
-            inputLoadValidations, inputDiagnosticIssues, inputIssueCauses);
+            inputLoadValidations, findings);
     }
 
     private static void ValidateInputLengths(
@@ -103,8 +100,7 @@ public sealed partial class CompositionRunService
         Dictionary<string, byte[]> inputBytes,
         Dictionary<string, CompiledInputArtifactInspectionResult> inspections,
         List<CompositionIssue> issues,
-        List<InputDiagnosticIssue> inputDiagnosticIssues,
-        List<CompositionOutputNameIssueCause> inputIssueCauses)
+        List<InputFinding> findings)
     {
         V2CompiledCompositionDetails details = composition.V2Details;
         if (details.Provenance.Context is LogicalOutputV2CompilationContext)
@@ -125,7 +121,7 @@ public sealed partial class CompositionRunService
                     $"Input bytes for logical binding '{binding.AddressSpaceId}' must exactly match its compiled length (actual {bytes.LongLength} bytes, expected {addressSpaces[binding.AddressSpaceId].Length} bytes).",
                     bytes.LongLength < addressSpaces[binding.AddressSpaceId].Length ? null : binding.AddressSpaceId);
                 issues.Add(issue);
-                inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(issue, binding.SlotId, binding.AddressSpaceId,
+                findings.Add(new InputFinding(issue, binding.SlotId, binding.AddressSpaceId,
                     CompiledInputArtifactInspectionService.CreateLengthMismatchEvidence(
                         binding.AddressSpaceId,
                         bytes.LongLength,
@@ -168,16 +164,11 @@ public sealed partial class CompositionRunService
             };
             CompositionIssue issue = new(inspection.IssueCode, message, inspection.IssueOperationId);
             issues.Add(issue);
-            if (slot.LengthRequirement is CompiledSourceViewCoverageInputLengthRequirement &&
-                inspection.DiagnosticEvidence is { } evidence)
-            {
-                inputDiagnosticIssues.Add(new InputDiagnosticIssue(binding.SlotId, issue, evidence));
-            }
-            else
-            {
-                inputIssueCauses.Add(CompositionOutputNameIssueCause.FromInput(
-                    issue, binding.SlotId, id, inspection.DiagnosticEvidence?.SourceRange));
-            }
+            InputDiagnosticEvidence? diagnostic = slot.LengthRequirement is CompiledSourceViewCoverageInputLengthRequirement
+                ? inspection.DiagnosticEvidence
+                : null;
+            findings.Add(new InputFinding(issue, binding.SlotId, diagnostic?.AddressSpaceId ?? id,
+                inspection.DiagnosticEvidence?.SourceRange, diagnostic));
         }
     }
 
@@ -249,16 +240,19 @@ public sealed partial class CompositionRunService
                 return;
             }
 
+            byte[] payload = binding.PayloadStamp is { } accepted ? buffer[..checked((int)accepted.AcceptedLength)] : buffer;
             bool reportSnapshot = ReportsExecutionSnapshot(composition, binding.AddressSpaceId);
             CompiledInputArtifactInspectionResult? inspection = binding.InspectionFor(composition) ??
-                (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, buffer) : null);
+                (reportSnapshot ? CompiledInputArtifactInspectionService.Inspect(composition, binding.AddressSpaceId, payload) : null);
+            if (inspection is { PayloadStamp: null } && binding.PayloadStamp is not null)
+            {
+                inspection = inspection.ForSource(new FileStamp(buffer.LongLength, sha256));
+            }
             if (inspection is not null)
             {
                 inspections.Add(binding.AddressSpaceId, inspection);
             }
-            inputBytes.Add(binding.AddressSpaceId, inspection?.ReferenceFooter is not null &&
-                inspection.AcceptedSnapshotRange is { } payload
-                    ? buffer.AsSpan(0, checked((int)payload.Length)).ToArray() : buffer);
+            inputBytes.Add(binding.AddressSpaceId, payload);
 
             inputSummaries.Add(new InputArtifactSummary(
                 binding.AddressSpaceId,
@@ -266,7 +260,13 @@ public sealed partial class CompositionRunService
                 buffer.LongLength,
                 sha256,
                 binding.OriginalFileName,
-                reportSnapshot ? inspection?.ExecutionSnapshot : null));
+                reportSnapshot ? inspection?.ExecutionSnapshot : null)
+            {
+                ObservedVersions = composition.V2Details.OutputNamingRequirement.IsAbFlashCode
+                    ? CompiledInputArtifactObservationService.Observe(
+                        composition, binding.AddressSpaceId, payload, inspection).Versions
+                    : [],
+            });
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

@@ -52,92 +52,91 @@ internal static class CliCompositionRunSupport
     }
 
     internal static async Task<int> ExecuteAsync(
-        CliCompositionServices services, ActiveSessionSnapshot session,
-        ParsedCliOptions options, bool build, CliOutputTarget target, CompositionOutputBundleIntent? bundle,
-        IReadOnlyList<InputArtifactBinding>? bindings, TextWriter output, TextWriter error,
-        CancellationToken cancellationToken, CapabilityActionReadinessSnapshot? readiness = null,
+        CliCompositionServices services, ActiveSessionSnapshot session, ParsedCliOptions options, bool build,
+        CliOutputTarget target, CompositionOutputBundleIntent? bundle, IReadOnlyList<InputArtifactBinding>? bindings,
+        TextWriter output, TextWriter error, CancellationToken cancellationToken, CapabilityActionReadinessSnapshot? readiness = null,
         string? additionalPath = null, UserScriptRunPreparationRequest? scripts = null)
     {
         bool replace = session.WorkflowId == ExperienceIds.CtrlRamReplace;
         bool looseBuild = build && bundle is null;
-        bool explicitOutput = options.Values.ContainsKey("--output");
-        // A loose secondary requires a primary path even when both names are automatic.
-        bool automaticPair = additionalPath is not null && !explicitOutput;
         string? reportPath = options.Values.GetValueOrDefault("--report");
-        var request = new AcceptedCompositionExecutionRequest(session, build,
-            outputPath: looseBuild && (explicitOutput || automaticPair) ? target.FullPath : null,
-            previewOutputFileName: !build && !replace && explicitOutput ? target.FileName : null,
-            additionalDeliveryOutputPath: additionalPath,
-            outputPathUsesAutomaticName: automaticPair,
-            additionalDeliveryOutputPathUsesAutomaticName: additionalPath is not null,
-            automaticOutputDirectory: looseBuild && !explicitOutput && !automaticPair ? target.OutputDirectory : null,
-            reportPath: build && !replace ? reportPath : null,
-            actionReadiness: readiness, outputBundle: bundle,
-            allowedScriptHashes: scripts?.AllowedScriptHashes, userScriptSettingsRevision: scripts?.ExpectedRevision,
-            skippedScripts: scripts?.SkippedScripts)
+        AcceptedCompositionExecutionRequest request = CreateRequest();
+        CompositionRunOutcome outcome = await services.Execution.ExecuteAsync(
+            request, new CompositionRunProgressFeed(), cancellationToken).ConfigureAwait(false);
+        if (outcome is CompositionRefusal refusal)
         {
-            FooterIntent = ResolveFooterIntent(services, session, options),
-            DisableFooter = options.Values.GetValueOrDefault("--inx-footer") == "off",
-            ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
-                ? static (_, _, _) => ValueTask.FromResult(true) : null,
-        };
-        CompositionRunResult result;
-        try
-        {
-            result = await services.Execution.ExecuteAsync(request, new CompositionRunProgressFeed(), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (CompositionPreRunRefusalException refusal) when (session.WorkflowId != ExperienceIds.AbMerge)
-        {
-            await PrintIssuesAsync(error, refusal.Issues).ConfigureAwait(false);
+            await (session.WorkflowId == ExperienceIds.AbMerge
+                ? error.WriteLineAsync($"error: {refusal.Message}")
+                : PrintIssuesAsync(error, refusal.Issues)).ConfigureAwait(false);
             return CompositionFailed;
         }
 
-        if ((session.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) && string.IsNullOrWhiteSpace(reportPath))
+        var result = (CompositionRunResult)outcome;
+        return await CompleteRunAsync().ConfigureAwait(false);
+
+        AcceptedCompositionExecutionRequest CreateRequest()
         {
-            reportPath = null;
+            bool explicitOutput = options.Values.ContainsKey("--output");
+            RunDestination destination = bundle is not null ? new RunDestination.Bundle(bundle)
+                : build ? new RunDestination.Loose(
+                    OutputTarget.FromPath(target.FullPath, usesAutomaticName: !explicitOutput),
+                    additionalPath is null ? null : OutputTarget.FromPath(additionalPath, usesAutomaticName: true))
+                : new RunDestination.Preview(!replace && explicitOutput ? target.FileName : null);
+            return new AcceptedCompositionExecutionRequest(session, destination,
+                reportPath: build && !replace ? reportPath : null, actionReadiness: readiness,
+                allowedScriptHashes: scripts?.AllowedScriptHashes,
+                userScriptSettingsRevision: scripts?.ExpectedRevision, skippedScripts: scripts?.SkippedScripts)
+            {
+                FooterIntent = ResolveFooterIntent(services, session, options),
+                DisableFooter = options.Values.GetValueOrDefault("--inx-footer") == "off",
+                ConfirmScriptOutputLengthAsync = scripts is not null && options.Flags.Contains(MergeCliCommandHandler.AllowScriptLengthChangeOption)
+                    ? static (_, _, _) => ValueTask.FromResult(true) : null,
+            };
         }
 
-        // Only a committed output must stay visible if the report fails or is cancelled.
-        if (reportPath is not null && result.CommittedOutputId is null)
+        async Task<int> CompleteRunAsync()
         {
-            await WriteRunReportAsync(reportPath).ConfigureAwait(false);
-        }
-
-        await PrintRunResultAsync(request, result, output, error, reportPath is not null).ConfigureAwait(false);
-        if (reportPath is not null && result.CommittedOutputId is not null)
-        {
-            try
+            reportPath = (session.WorkflowId is ExperienceIds.StandardMerge or ExperienceIds.AbMerge) && string.IsNullOrWhiteSpace(reportPath)
+                ? null : reportPath;
+            // Only a committed output must stay visible if the report fails or is cancelled.
+            if (reportPath is not null && result.CommittedOutputId is null)
             {
                 await WriteRunReportAsync(reportPath).ConfigureAwait(false);
             }
-            catch (Exception exception) when (IsReportFailureAfterCommit(exception))
+            await PrintRunResultAsync(request, result, output, error, reportPath is not null).ConfigureAwait(false);
+            if (reportPath is not null && result.CommittedOutputId is not null)
             {
-                await PrintIssuesAsync(error, [new CompositionIssue(CommittedReportFailedIssueCode,
-                    $"Partial success: the Build output is committed, but the requested report '{reportPath}' was not written: {exception.Message}")])
-                    .ConfigureAwait(false);
+                try
+                {
+                    await WriteRunReportAsync(reportPath).ConfigureAwait(false);
+                }
+                catch (Exception exception) when (IsReportFailureAfterCommit(exception))
+                {
+                    await PrintIssuesAsync(error, [new CompositionIssue(CommittedReportFailedIssueCode,
+                        $"Partial success: the Build output is committed, but the requested report '{reportPath}' was not written: {exception.Message}")])
+                        .ConfigureAwait(false);
+                }
             }
-        }
-        return result.Succeeded && result.IsDeliveryComplete ? Success : CompositionFailed;
+            return result.Succeeded && result.IsDeliveryComplete ? Success : CompositionFailed;
 
-        async Task WriteRunReportAsync(string path)
-        {
-            if (replace)
+            async Task WriteRunReportAsync(string path)
             {
-                ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!, request.OutputPath, nameof(reportPath));
+                if (replace)
+                {
+                    bool explicitOutput = options.Values.ContainsKey("--output");
+                    ProtectedPathGuard.EnsureReportDoesNotAliasProtectedPaths(path, bindings!,
+                        looseBuild && explicitOutput ? target.FullPath : null, nameof(reportPath));
+                }
+                else if (bindings is not null)
+                {
+                    EnsureReportDoesNotAliasProtectedPaths(path, bindings, target with { FileName = result.OutputFileName }, looseBuild);
+                }
+                if (result.CommittedOutputId is { } committedOutputId)
+                {
+                    ProtectedPathGuard.EnsureDoesNotAlias(path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
+                }
+                await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken).ConfigureAwait(false);
             }
-            else if (bindings is not null)
-            {
-                EnsureReportDoesNotAliasProtectedPaths(path, bindings, target with { FileName = result.OutputFileName }, looseBuild);
-            }
-            if (result.CommittedOutputId is { } committedOutputId)
-            {
-                ProtectedPathGuard.EnsureDoesNotAlias(
-                    path, "Report path", CreateCommittedFilePaths(result, committedOutputId), "--report");
-            }
-
-            await WriteReportJsonAsync(path, CompositionRunReportJson.Serialize(result), output, cancellationToken)
-                .ConfigureAwait(false);
         }
     }
 
@@ -371,10 +370,12 @@ internal static class CliCompositionRunSupport
                     $"committed bundle {artifact.Role} artifact '{artifact.DeliveredFileName}'")));
         }
 
-        committedFiles.AddRange(result.DeliveryArtifacts.Select(static artifact =>
-            new ProtectedPathGuard.ProtectedPath(
-                artifact.OutputPath,
-                $"committed {artifact.DeliveryKind} delivery '{artifact.OutputFileName}'")));
+        // A bundle's other files are already listed from its manifest above.
+        committedFiles.AddRange(result.DeliveryArtifacts
+            .Where(static file => file.Role == CompositionOutputBundleCommitArtifact.AdditionalDeliveryRole)
+            .Select(static file => new ProtectedPathGuard.ProtectedPath(
+                file.OutputPath,
+                $"committed {file.BindingId} delivery '{file.OutputFileName}'")));
         return committedFiles;
     }
 

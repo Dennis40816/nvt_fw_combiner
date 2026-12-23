@@ -265,7 +265,7 @@ public sealed class SystemInformationService : ISystemInformationService
                 SystemActivityCodes.DiagnosticActivated,
                 SystemActivityImportance.Important,
                 SystemActivityCategory.Diagnostics,
-                SystemActivitySeverity.Warning,
+                diagnostic.GetActivitySeverity(),
                 diagnostic.Code)
             {
                 Diagnostic = diagnostic,

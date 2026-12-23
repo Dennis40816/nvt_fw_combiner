@@ -239,6 +239,22 @@ public sealed class VersionSourceBusyCompletionTests
             VersionManagerStateLoadIssue.None);
     }
 
+    /// <summary>A failed refresh from opening the Version section is reported and releases the busy state.</summary>
+    [Fact]
+    public void FailedVersionSectionRefreshIsReported()
+    {
+        HeldSourceExperience experience = new();
+        experience.Result.SetException(new IOException("registry broke"));
+        SettingsViewModel settings = CreateSettings(experience);
+        List<string> reported = [];
+        settings.ReportUiFailure = (_, failure) => reported.Add(failure.Message);
+
+        settings.SelectSectionCommand.Execute(SettingsSection.Version);
+
+        Assert.Equal(["registry broke"], reported);
+        Assert.False(settings.IsVersionBusy);
+    }
+
     private sealed class HeldSourceExperience : IVersionManagementExperience
     {
         internal VersionManagementSnapshot Initial { get; init; } = Snapshot("saved-source", VersionSourceStatus.Offline);

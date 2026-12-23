@@ -9,9 +9,10 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 internal sealed partial class FirmwareSlotViewModel
 {
     private ShellTextResources _issueText = ShellTextResources.For(ShellLanguage.English);
-    internal AuthoringInputSlotStatus? InputIssueStatus { get; private set; }
-    internal MemoryInputAvailabilityIssue InputAvailabilityIssue { get; private set; }
-    internal IReadOnlyList<CompositionIssue> InputAuthoringIssues { get; private set; } = [];
+    internal AuthoringInputSlotStatus? InputIssueStatus => CompletedInspection?.Status;
+    internal MemoryInputAvailabilityIssue InputAvailabilityIssue =>
+        CompletedInspection?.AvailabilityIssue ?? MemoryInputAvailabilityIssue.None;
+    internal IReadOnlyList<CompositionIssue> InputAuthoringIssues => CompletedInspection?.Issues ?? [];
     internal string? InspectedSlotId => InputIssueStatus?.SlotId;
 
     public bool HasIssueCard => IsSemanticStateError || IsSemanticStateWarning;
@@ -29,15 +30,14 @@ internal sealed partial class FirmwareSlotViewModel
                 ResolvedChildReadiness.Blocked => FirmwareSlotSemanticState.Error,
                 ResolvedChildReadiness.NotApplicable => FirmwareSlotSemanticState.NotApplicable,
                 ResolvedChildReadiness.PendingInput => FirmwareSlotSemanticState.Checking,
-                ResolvedChildReadiness.Ready or null when IsInputInspectionPending => FirmwareSlotSemanticState.Checking,
-                ResolvedChildReadiness.Ready or null when IsBaseDiscoveryInspected => FirmwareSlotSemanticState.Inspected,
-                ResolvedChildReadiness.Ready or null => InputInspectionSeverity switch
+                ResolvedChildReadiness.Ready or null => Inspection switch
                 {
-                    FirmwareInputInspectionSeverity.Blocking => FirmwareSlotSemanticState.Error,
-                    FirmwareInputInspectionSeverity.Warning => FirmwareSlotSemanticState.Warning,
-                    FirmwareInputInspectionSeverity.Valid => FirmwareSlotSemanticState.Verified,
-                    null when HasFile && !IsOptional => FirmwareSlotSemanticState.Checking,
-                    null => FirmwareSlotSemanticState.Empty,
+                    SlotInspection.Checking => FirmwareSlotSemanticState.Checking,
+                    SlotInspection.BaseDiscovered => FirmwareSlotSemanticState.Inspected,
+                    SlotInspection.Completed { Severity: FirmwareInputInspectionSeverity.Warning } => FirmwareSlotSemanticState.Warning,
+                    SlotInspection.Completed { Severity: FirmwareInputInspectionSeverity.Valid } => FirmwareSlotSemanticState.Verified,
+                    SlotInspection.Empty when HasFile && !IsOptional => FirmwareSlotSemanticState.Checking,
+                    SlotInspection.Empty => FirmwareSlotSemanticState.Empty,
                     _ => FirmwareSlotSemanticState.Error,
                 },
                 _ => FirmwareSlotSemanticState.Error,
@@ -145,7 +145,7 @@ internal sealed partial class FirmwareSlotViewModel
         OnPropertyChanged(nameof(HasInputGuidanceNote));
         if (IsBaseDiscoveryInspected)
         {
-            InputInspectionStatus = text.CtrlRamBaseInspectedDetail;
+            Inspection = new SlotInspection.BaseDiscovered(text.CtrlRamBaseInspectedDetail);
             OnPropertyChanged(nameof(InputInspectionStatus));
         }
         NotifySemanticStateChanged();
@@ -154,7 +154,11 @@ internal sealed partial class FirmwareSlotViewModel
 
     partial void OnFilePathChanged(string? value)
     {
-        ClearInputIssues();
+        // The session still owns the verdict; only facts read from the previous file are dropped here.
+        if (CompletedInspection is { } completed)
+        {
+            Inspection = completed with { Status = null, AvailabilityIssue = MemoryInputAvailabilityIssue.None, Issues = [] };
+        }
         ClearCurrentInspectionProjection();
         IsSemanticStateDetailExpanded = false;
         NotifySemanticStateChanged();

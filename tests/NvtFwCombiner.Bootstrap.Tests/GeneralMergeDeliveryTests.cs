@@ -43,8 +43,7 @@ public sealed class GeneralMergeDeliveryTests
             throughCli ? CliTestHarness.RunAsync(BootstrapTestHost.Services, ExperienceIds.GeneralMerge,
                 BuildArguments(source, output, report)[1..], cancellation.Token, execution) : execution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.AcceptedSession!,
-                    build: true,
-                    outputPath: output, reportPath: report),
+                    new RunDestination.Loose(OutputTarget.FromPath(output)), reportPath: report),
                 new CompositionRunProgressFeed(), cancellation.Token).AsTask());
 
         Assert.Equal(cancellation.Token, failure.CancellationToken);
@@ -166,7 +165,7 @@ public sealed class GeneralMergeDeliveryTests
             return new CompositionExecutionDestination(this, null);
         }
 
-        public async ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName, ReadOnlyMemory<byte> outputBytes, CancellationToken cancellationToken)
         {
             CommitEntered = true;

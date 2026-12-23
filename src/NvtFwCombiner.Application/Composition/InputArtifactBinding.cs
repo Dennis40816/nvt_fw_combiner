@@ -59,6 +59,12 @@ public sealed class InputArtifactBinding
     /// </summary>
     public FileStamp? AcceptedContentStamp { get; }
 
+    /// <summary>Identity of the bytes the run consumes when the accepted file ends with a footer; otherwise null.</summary>
+    internal FileStamp? PayloadStamp { get; init; }
+
+    /// <summary>The captured bytes of an accepted input; null for a binding the run reads from its locator.</summary>
+    internal byte[]? AcceptedBytes { get; init; }
+
     internal CompiledInputArtifactInspectionResult? AcceptedInspection { get; init; }
 
     internal CompiledComposition? InspectedComposition { get; init; }

@@ -1,5 +1,5 @@
 using NvtFwCombiner.Application.Capabilities;
-using NvtFwCombiner.Application.FlashMaps;
+using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
@@ -86,11 +86,10 @@ public sealed class ProductSelectorProfileModeConsistencyTests
             Assert.NotEmpty(routes);
             foreach (ResolvedCapabilityRoute route in routes)
             {
-                Assert.True(host.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, null,
-                    out CompiledComposition? composition, out _, out IReadOnlyList<CompositionIssue> issues,
-                    route.AbMergeTopologyChoice!.Selection),
-                    string.Join(',', issues.Select(static issue => issue.Code)));
-                CompiledComposition compiled = Assert.IsType<CompiledComposition>(composition);
+                (ResolvedCapability? capability, IReadOnlyList<CompositionIssue> issues) = host.Compiler.CompilePublishedDynamic(
+                    new(route.Identity, Topology: route.AbMergeTopologyChoice!.Selection));
+                Assert.True(capability is not null, string.Join(',', issues.Select(static issue => issue.Code)));
+                CompiledComposition compiled = capability.CompiledComposition;
                 Assert.True(compiled.V2Details.Provenance.ResolvedMap.ImageMap.Applicability
                     .TopologyRequirement.Matches(choice.Selection));
                 Assert.Null(compiled.V2Details.IcNumberInputMode);
@@ -122,9 +121,9 @@ public sealed class ProductSelectorProfileModeConsistencyTests
         foreach (CapabilityNumberChoice choice in choices)
         {
             IcNumberSelection selection = IcNumberSelection.FromToken(choice.Token);
-            Assert.True(IcNumberChoicePolicy.IsNumberSelectionSupported(
-                selection,
-                BuiltInPostbuildProfileCatalog.GetProfiles(icId)));
+            IReadOnlyList<LegacyCombinerPostbuildProfile> profiles = BuiltInPostbuildProfileCatalog.GetProfiles(icId);
+            Assert.NotEmpty(profiles);
+            Assert.All(profiles, profile => Assert.Contains(profile.PlanSelectors, selector => selector.Matches(selection)));
             CtrlRamInspectionDisplay display = host.CtrlRamAuthoring.GetDiscoveryDisplay(
                 icId,
                 choice.Token);

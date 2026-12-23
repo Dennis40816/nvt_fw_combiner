@@ -3,11 +3,10 @@ using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
+using NvtFwCombiner.Application.Tests.Metadata;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
 using NvtFwCombiner.TestSupport;
-using ResolvedFirmwareImageMap =
-    NvtFwCombiner.Domain.Firmware.FirmwareFamilyResolutionDefinition.ResolvedFirmwareImageMap;
 
 namespace NvtFwCombiner.Application.Tests;
 
@@ -20,8 +19,6 @@ public sealed partial class CompositionOutputNameResolverTests
     private const string OutputNamingRouteId = "test-output-naming-route";
     private const string CapabilityFingerprint =
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
-    private const string FamilyHash =
-        "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
     private static readonly DateTimeOffset RunTime =
         new(2026, 7, 28, 23, 59, 0, TimeSpan.Zero);
 
@@ -81,21 +78,14 @@ public sealed partial class CompositionOutputNameResolverTests
             StringComparer.Ordinal.Equals(
                 entry.Definition.BindingId,
                 "dpcmi-naming")).Definition;
-        var duplicate = new MetadataPlanEntry(
-            "other-dpcmi-naming",
-            selected.SpaceId,
-            selected.SlotId,
-            selected.FamilyDefinition,
-            selected.ResolvedMap,
-            selected.MetadataSetBinding,
-            selected.StructureDefinition,
-            selected.TargetReferences,
-            selected.Purposes,
-            selected.EvidenceRefs);
+        MetadataPlanEntry duplicate = IcMetadataTestEntries.Entry(
+            "other-dpcmi-naming", selected.SpaceId, selected.SlotId, selected.IcContext!,
+            selected.StructureDefinition, selected.TargetReferences, selected.Purposes, selected.EvidenceRefs);
         ResolvedMetadataPlan plan = new MetadataPlanDefinition(
             fixture.Plan.Entries
                 .Select(static entry => entry.Definition)
-                .Append(duplicate))
+                .Append(duplicate),
+            fixture.Plan.Definition.SourceIdentity)
             .Resolve(new ResolutionToken("duplicate-dpcmi-publication"));
         MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.Inspect(
             new MetadataInspectionRequest(
@@ -369,7 +359,7 @@ public sealed partial class CompositionOutputNameResolverTests
             "flash",
             new FirmwareMapApplicability(
                 ["NT51929"],
-                ["standard"],
+                [ExperienceIds.StandardMerge],
                 TopologyRequirement.NoTopologyConstraint(),
                 CapacityBytes),
             FirmwareImageMapCoveragePolicy.CompleteWithExplicitGaps,
@@ -390,35 +380,19 @@ public sealed partial class CompositionOutputNameResolverTests
             ],
             [metadataSet],
             ["synthetic-output-naming"]);
-        var family = new FirmwareFamilyResolutionDefinition(
-            "synthetic-output-naming",
-            "1.0.0",
-            FamilyHash,
-            [map],
-            [metadataSet]);
-        ResolvedFirmwareImageMap resolvedMap = Assert.IsType<ResolvedFirmwareImageMap>(
-            family.ResolveMap(new FirmwareMapResolutionInputs(
-                "NT51929",
-                "standard",
-                CapacityBytes,
-                requestedTopology: null,
-                artifacts: [artifact])).ResolvedMap);
-        FirmwareMapFactBinding<FirmwareMetadataSet> metadataBinding =
-            Assert.Single(map.MetadataSetBindings);
+        IcPhysicalMapCompilationContext context = IcMetadataTestEntries.Context(map, "NT51929");
         MetadataPlanEntry[] entries =
         [
-            .. structures.Select(structure => new MetadataPlanEntry(
+            .. structures.Select(structure => IcMetadataTestEntries.Entry(
                 $"{structure.StructureId}-naming",
                 ArtifactBindingId,
                 ArtifactSlotId,
-                family,
-                resolvedMap,
-                metadataBinding,
+                context,
                 structure,
-                structure.Fields.Select(static field => field.FieldId),
+                IcMetadataTestEntries.Fields(structure.Fields.Select(static field => field.FieldId)),
                 [MetadataReferencePurpose.OutputNaming])),
         ];
-        ResolvedMetadataPlan plan = new MetadataPlanDefinition(entries)
+        ResolvedMetadataPlan plan = new MetadataPlanDefinition(entries, IcMetadataTestEntries.Source(context))
             .Resolve(new ResolutionToken("output-naming-publication"));
         MetadataInspectionSnapshot snapshot = FirmwareMetadataInspector.Inspect(
             new MetadataInspectionRequest(plan, authoringRevision: 7, [artifact]));
@@ -445,16 +419,10 @@ public sealed partial class CompositionOutputNameResolverTests
         InspectionFixture fixture)
     {
         ResolvedMetadataPlanEntry first = fixture.Plan.Entries[0];
+        IcPhysicalMapCompilationContext context = first.Definition.IcContext!;
         var provenance = new V2CompilationProvenance(
-            new ProfileBundleIdentity(
-                "output-naming-bundle",
-                "1.0.0",
-                new string('d', 64),
-                "output-naming-release"),
-            new ProfileBundleEntryIdentity(
-                "output-naming-profile-entry",
-                new string('e', 64)),
-            new ResolvedMapV2CompilationContext(first.Definition.ResolvedMap),
+            context.IcIdentity!,
+            context,
             new CompiledProfilePromotion(
                 CompiledProfilePromotionStage.Supported,
                 []),
@@ -671,7 +639,7 @@ public sealed partial class CompositionOutputNameResolverTests
 
         internal string? FileName { get; private set; }
 
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
@@ -679,8 +647,8 @@ public sealed partial class CompositionOutputNameResolverTests
             cancellationToken.ThrowIfCancellationRequested();
             WasCalled = true;
             FileName = fileName;
-            return ValueTask.FromResult(CompositionOutputCommitReceipt.CreateLoose(
-                $"committed:{fileName}", fileName, outputBytes.Span));
+            return ValueTask.FromResult<(CompositionOutputCommitReceipt?, CompositionRefusal?)>((CompositionOutputCommitReceipt.CreateLoose(
+                $"committed:{fileName}", fileName, outputBytes.Span), null));
         }
     }
 }

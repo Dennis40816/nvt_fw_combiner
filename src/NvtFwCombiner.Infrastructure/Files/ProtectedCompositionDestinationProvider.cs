@@ -20,17 +20,23 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             ProtectedPathGuard.CreateProtectedPaths(request.Bindings, outputPath: null);
         protectedPaths.AddRange(request.AdditionalProtectedPaths.Select(static path =>
             new ProtectedPathGuard.ProtectedPath(path.Path, path.Description)));
-        if (request.BundleDelivery is null && !request.OutputPathUsesAutomaticName)
-        {
+        if (request.BundleDelivery is null && !request.OutputPathUsesAutomaticName &&
             EnsurePrimaryDoesNotAlias(
                 ProtectedPathGuard.CombineFullPath(
                     request.OutputDirectory,
                     request.OutputFileName),
                 protectedPaths,
-                nameof(request.OutputFileName));
+                nameof(request.OutputFileName)) is { } primaryRefusal)
+        {
+            return new CompositionExecutionDestination(null, null) { Refusal = primaryRefusal };
         }
 
-        string? intermediatePath = EnsureIntermediateDestination(request, protectedPaths);
+        (string? intermediatePath, CompositionRefusal? intermediateRefusal) = EnsureIntermediateDestination(request, protectedPaths);
+        if (intermediateRefusal is not null)
+        {
+            return new CompositionExecutionDestination(null, null) { Refusal = intermediateRefusal };
+        }
+
         ICompositionOutputWriter outputWriter = request.BundleDelivery is { } bundle
             ? new AtomicBundleCompositionOutputWriter(
                 bundle.ParentDirectory,
@@ -82,33 +88,35 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             _protectedPaths = [.. protectedPaths];
         }
 
-        public void EnsureCanCommit(
+        public CompositionRefusal? EnsureCanCommit(
             string fileName,
             OutputNamingSummary? outputNaming)
         {
-            _ = EnsurePrimaryOutputPath(fileName);
+            return EnsurePrimaryOutputPath(fileName).Refusal;
         }
 
-        public ValueTask<CompositionOutputCommitReceipt> CommitAsync(
+        public async ValueTask<(CompositionOutputCommitReceipt? Receipt, CompositionRefusal? Refusal)> CommitAsync(
             string fileName,
             ReadOnlyMemory<byte> outputBytes,
             CancellationToken cancellationToken)
         {
-            _ = EnsurePrimaryOutputPath(fileName);
-            return _inner.CommitAsync(fileName, outputBytes, cancellationToken);
+            (_, CompositionRefusal? refusal) = EnsurePrimaryOutputPath(fileName);
+            return refusal is null
+                ? await _inner.CommitAsync(fileName, outputBytes, cancellationToken).ConfigureAwait(false)
+                : (null, refusal);
         }
 
-        private string EnsurePrimaryOutputPath(string fileName)
+        private (string? Path, CompositionRefusal? Refusal) EnsurePrimaryOutputPath(string fileName)
         {
             AtomicBundlePathRules.EnsureWindowsName(fileName, "Output filename", nameof(fileName));
             string outputPath = ProtectedPathGuard.CombineFullPath(
                 _outputDirectory,
                 fileName);
-            EnsurePrimaryDoesNotAlias(
+            CompositionRefusal? refusal = EnsurePrimaryDoesNotAlias(
                 outputPath,
                 _protectedPaths,
                 nameof(fileName));
-            return outputPath;
+            return refusal is null ? (outputPath, null) : (null, refusal);
         }
     }
 
@@ -129,7 +137,7 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             ArgumentNullException.ThrowIfNull(selection);
             ArgumentNullException.ThrowIfNull(protectedPaths);
             ArgumentException.ThrowIfNullOrWhiteSpace(selection.DeliveryKind);
-            ArgumentException.ThrowIfNullOrWhiteSpace(selection.OutputPath);
+            ArgumentException.ThrowIfNullOrWhiteSpace(selection.Target.Directory);
             _primaryOutputDirectory = Path.GetFullPath(primaryOutputDirectory);
             _selection = selection;
             _protectedPaths =
@@ -151,13 +159,9 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             string primaryOutputPath = ProtectedPathGuard.CombineFullPath(
                 _primaryOutputDirectory,
                 primaryOutputFileName);
-            string selectedOutputPath = Path.GetFullPath(_selection.OutputPath);
-            string deliveryOutputPath = !_selection.UsesAutomaticFileName
-                ? selectedOutputPath
-                : Path.Combine(
-                    Path.GetDirectoryName(selectedOutputPath) ?? throw new ArgumentException(
-                        "An automatic additional delivery requires one concrete destination directory."),
-                    suggestedDeliveryFileName);
+            string deliveryOutputPath = Path.Combine(
+                Path.GetFullPath(_selection.Target.Directory),
+                (_selection.Target as OutputTarget.Explicit)?.FileName ?? suggestedDeliveryFileName);
             string outputFileName = Path.GetFileName(deliveryOutputPath);
             AtomicBundlePathRules.EnsureWindowsName(
                 outputFileName, "Additional delivery filename", nameof(suggestedDeliveryFileName));
@@ -196,12 +200,12 @@ internal sealed partial class ProtectedCompositionDestinationProvider :
             }
 
             AtomicFileCompositionOutputWriter writer = new(Path.GetDirectoryName(outputPath)!, overwrite: true);
-            CompositionOutputCommitReceipt receipt = await writer.CommitAsync(
+            (CompositionOutputCommitReceipt? receipt, _) = await writer.CommitAsync(
                     deliveryFileName,
                     outputBytes,
                     cancellationToken)
                 .ConfigureAwait(false);
-            return receipt.OutputId;
+            return receipt!.OutputId;
         }
     }
 }

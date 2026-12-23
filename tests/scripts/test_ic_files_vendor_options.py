@@ -522,6 +522,11 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         for summary in entry["profile-summaries"]:
             for key in ("route-id", "selection-id"):
                 summary[key] = summary[key].replace("standard-merge-256k", "standard-merge-512k")
+    # Q349 fills the customer region of the A code only file for these three ICs.
+    ab_layouts = {layout["id"]: layout for layout in frozen["ic/nt51929.yaml"]["layouts"]}
+    for ic in ("nt51919", "nt51929", "nt51932"):
+        ab_layouts[f"{ic}-ab-merge-512k-ab-merge-ic-count1"]["additional-delivery-fill"] = {
+            "space": "output-image", "start": "0x6000", "end": "0x7000"}
     features = baseline.documents["catalog/customizations.yaml"]["features"]
     [enabled] = [feature for feature in features if feature["id"] == ENABLED_AFTER_BASE]
     assert set(enabled.pop("by-ic").values()) == {True}

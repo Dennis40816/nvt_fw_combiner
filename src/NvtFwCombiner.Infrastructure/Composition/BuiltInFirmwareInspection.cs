@@ -7,6 +7,7 @@ using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 using NvtFwCombiner.Infrastructure.Files;
 using System.Text.RegularExpressions;
@@ -69,11 +70,13 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
     internal static IReadOnlyList<FirmwareInspectionSnapshotResult> InspectFirmwareBatch(
         BuiltInFirmwareInspection inspection,
         string icId,
+        FirmwareInspectionWorkflow workflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs)
     {
         return InspectFirmwareBatch(
             inspection,
             icId,
+            workflow,
             inputs,
             TryReadFirmwareImage);
     }
@@ -81,9 +84,9 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
     internal static IReadOnlyList<FirmwareInspectionSnapshotResult> InspectFirmwareBatch(
         BuiltInFirmwareInspection inspection,
         string icId,
+        FirmwareInspectionWorkflow workflow,
         IReadOnlyList<FirmwareInspectionSnapshotInput> inputs,
         Func<string, byte[]?> readFirmwareImage,
-        FirmwareInspectionDispatch dispatch = FirmwareInspectionDispatch.TypedApplicable,
         AbMergeInspectionBatch? capturedAbBatch = null)
     {
         ValidateInspectionInputs(icId, inputs);
@@ -101,22 +104,20 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             return image;
         }
 
-        bool inspectAll = dispatch == FirmwareInspectionDispatch.AllStrategiesBaseline;
-        FirmwareInspectionStatusBatch standardMergeInputBatch = inspectAll ||
-            inputs.Any(static input => input.StandardMergeAddressSpaceId is not null)
-                ? inspection._standardMergeAuthoring.InspectInputSlots(icId, inputs, ReadOnce)
-                : FirmwareInspectionStatusBatch.Empty;
-        FirmwareInspectionStatusBatch ctrlRamInputBatch = inspectAll ||
-            inputs.Any(static input => input.CtrlRamReplaceAddressSpaceId is not null)
-                ? inspection._ctrlRamAuthoring.InspectInputSlots(icId, inputs, ReadOnce)
-                : FirmwareInspectionStatusBatch.Empty;
+        FirmwareInspectionStatusBatch standardMergeInputBatch = workflow == FirmwareInspectionWorkflow.StandardMerge
+            ? inspection._standardMergeAuthoring.InspectInputSlots(icId, inputs, ReadOnce)
+            : FirmwareInspectionStatusBatch.Empty;
+        FirmwareInspectionStatusBatch ctrlRamInputBatch = workflow == FirmwareInspectionWorkflow.CtrlRamReplace
+            ? inspection._ctrlRamAuthoring.InspectInputSlots(icId, inputs, ReadOnce)
+            : FirmwareInspectionStatusBatch.Empty;
         AbMergeInspectionBatch abMergeInputBatch = capturedAbBatch ??
-            (inputs.Any(static input => input.AbMergeAddressSpaceId is not null)
+            (workflow == FirmwareInspectionWorkflow.AbMerge && inputs.Any(static input => input.AddressSpaceId is not null)
                 ? throw new InvalidOperationException("AB assembly requires the explicitly captured asynchronous inspection batch.")
                 : AbMergeInspectionBatch.Empty);
         List<FirmwareInspectionSnapshotResult> results = [];
         foreach (FirmwareInspectionSnapshotInput input in inputs)
         {
+            FirmwareInspectionWorkflow binding = input.BindingIn(workflow);
             byte[]? primaryImage = ReadOnce(input.Path);
             _ = standardMergeInputBatch.Statuses.TryGetValue(
                 input.InspectionId, out AuthoringInputSlotStatus? standardMergeStatus);
@@ -124,6 +125,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 ? FirmwareMetadataPlanAuthority.NotApplicable
                 : inspection._metadataPlanAuthority.Resolve(
                     icId,
+                    workflow,
                     input,
                     primaryImage.LongLength,
                     standardMergeInputBatch,
@@ -137,19 +139,20 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 input.CtrlRamRequest,
                 ReadOnce,
                 input.ExactCapability,
-                input.StandardMergeAddressSpaceId,
+                binding == FirmwareInspectionWorkflow.StandardMerge ? input.AddressSpaceId : null,
                 metadataAuthority,
-                input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
+                input.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
                     ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
-                input.StandardMergeAddressSpaceId is not null
+                binding == FirmwareInspectionWorkflow.StandardMerge
                     ? standardMergeStatus?.TpSvnObservations ?? [] : null,
-                abStatus);
-            if (!string.IsNullOrWhiteSpace(input.AbMergeAddressSpaceId))
+                abStatus,
+                (abStatus ?? standardMergeStatus)?.Inspection?.FooterFields is not null);
+            if (binding == FirmwareInspectionWorkflow.AbMerge)
             {
                 AuthoringInputSlotStatus status = abStatus!;
                 AbMergeInputFacts abFacts = abMergeInputBatch.Facts[input.InspectionId];
                 byte? commonEventBuffer = null;
-                if ((input.AbMergeAddressSpaceId is CompositionAddressSpaceIds.TpAInput or
+                if ((input.AddressSpaceId is CompositionAddressSpaceIds.TpAInput or
                     CompositionAddressSpaceIds.TpBInput) &&
                     abFacts.EventBufferFormat is null &&
                     primaryImage is not null &&
@@ -170,7 +173,7 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 snapshot = snapshot with
                 {
                     AbMergeFacts = abFacts,
-                    LdcVersion = input.AbMergeAddressSpaceId == CompositionAddressSpaceIds.LdcInput
+                    LdcVersion = input.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
                         ? abMergeInputBatch.LdcVersion : null,
                     AbCommonEventBufferFormatVersion = commonEventBuffer,
                     InputSlotStatus = status,
@@ -180,19 +183,19 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 };
             }
 
-            if (input.StandardMergeAddressSpaceId is not null)
+            if (binding == FirmwareInspectionWorkflow.StandardMerge)
             {
                 snapshot = snapshot with
                 {
                     InputSlotStatus = standardMergeStatus,
-                    LdcVersion = input.StandardMergeAddressSpaceId == CompositionAddressSpaceIds.LdcInput
+                    LdcVersion = input.AddressSpaceId == CompositionAddressSpaceIds.LdcInput
                         ? standardMergeInputBatch.LdcVersion : null,
                     InputSlotCatalog = standardMergeInputBatch.Catalog,
                     AuthoringCompilationIssues = standardMergeInputBatch.Issues,
                 };
             }
 
-            if (input.CtrlRamReplaceAddressSpaceId is not null)
+            if (binding == FirmwareInspectionWorkflow.CtrlRamReplace)
             {
                 _ = ctrlRamInputBatch.Statuses.TryGetValue(
                     input.InspectionId,
@@ -201,10 +204,10 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
                 {
                     InputSlotStatus = ctrlRamStatus,
                     InputSlotCatalog = ctrlRamInputBatch.Catalog,
-                    AuthoringCompilationIssues = input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase ? ctrlRamInputBatch.Issues : [],
+                    AuthoringCompilationIssues = input.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase ? ctrlRamInputBatch.Issues : [],
                     AuthoringCompilationFindings = Array.AsReadOnly<CompiledInputArtifactInspectionFinding>([.. ctrlRamInputBatch.Findings.Where(finding =>
-                        finding.Identity.AddressSpaceId == input.CtrlRamReplaceAddressSpaceId)]),
-                    CtrlRamBaseInspection = input.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
+                        finding.Identity.AddressSpaceId == input.AddressSpaceId)]),
+                    CtrlRamBaseInspection = input.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase
                         ? ctrlRamInputBatch.CtrlRamBaseInspection : null,
                     CtrlRamBaseDiscoveryReadiness =
                         ctrlRamInputBatch.CtrlRamBaseDiscovery is { } discovery &&
@@ -253,7 +256,8 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
         FirmwareMetadataPlanAuthority? metadataAuthority = null,
         CtrlRamBaseInspection? baseInspection = null,
         IReadOnlyList<AuthoringTpSvnObservation>? tpSvnObservations = null,
-        AuthoringInputSlotStatus? abStatus = null)
+        AuthoringInputSlotStatus? abStatus = null,
+        bool hasFooter = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(icId);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -275,14 +279,19 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             };
         }
 
+        FileStamp imageStamp = FileStamp.FromBytes(image);
+        var capture = new FirmwareInspectionCapture(imageStamp, image);
+        // Only the payload identifies the firmware; the stamp and the capture keep the whole file.
+        image = hasFooter ? image[..^VendorFooterReader.Length] : image;
         metadataAuthority ??= inspection._metadataPlanAuthority.Resolve(
             icId,
+            FirmwareInspectionWorkflow.StandardMerge,
             new FirmwareInspectionSnapshotInput(
                 "direct",
                 path,
                 tpPath,
                 CtrlRamRequest: ctrlRamRequest,
-                StandardMergeAddressSpaceId: standardMergeAddressSpaceId,
+                AddressSpaceId: standardMergeAddressSpaceId,
                 ExactCapability: exactCapability),
             image.LongLength,
             FirmwareInspectionStatusBatch.Empty,
@@ -320,7 +329,6 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             standardMergeAddressSpaceId == CompositionAddressSpaceIds.TpInput && metadataAuthority.IsApplicable
                 ? metadataAuthority.Plan : null;
         FirmwareConfigGeneralParametersFacts? parameters = null;
-        FileStamp imageStamp = FileStamp.FromBytes(image);
         FirmwareConfigMetadata? firmwareConfig = null;
         if (!isAbReference && inspection._projection.IsKnownIcId(icId))
         {
@@ -388,9 +396,11 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
             DetectedIcHintSource = detectedIcHintSource,
             ArtifactClassification = artifactClassification,
             FileStamp = imageStamp,
-            Capture = new FirmwareInspectionCapture(imageStamp, image),
+            Capture = capture,
             StandardEventBufferFormatVersion = standardEventBufferFormat,
             StandardTpSvn = standardTpSvn,
+            ShowEventBufferNames = inspection._firmwareSource.Features?.IsEnabled(icId, FeatureScope.Display, "NfcEventBufferNames") != false,
+            ShowTpSvn = inspection._firmwareSource.Features?.IsEnabled(icId, FeatureScope.Display, "NfcTpSvnDisplay") != false,
             DpMetadataPrerequisite = dpMetadata.Prerequisite,
         };
     }
@@ -539,10 +549,4 @@ internal sealed partial class BuiltInFirmwareInspection : IFirmwareInspection
 
     [GeneratedRegex(@"(?<!\d)(?:NT)?(?:(?<bt>51928(?:BT|JT))|(?<ic>519\d{2})(?:TT)?(?!\d))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FirmwareIcHintMarker();
-}
-
-internal enum FirmwareInspectionDispatch
-{
-    TypedApplicable,
-    AllStrategiesBaseline,
 }

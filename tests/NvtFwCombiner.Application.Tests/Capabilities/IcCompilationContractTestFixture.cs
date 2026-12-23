@@ -10,11 +10,12 @@ namespace NvtFwCombiner.Application.Tests.Capabilities;
 
 internal static partial class IcCompilationContractTestFixture
 {
-    internal static IcCompilationIdentity Identity(string layout = "layout", char receipt = 'a')
+    internal static IcCompilationIdentity Identity(string layout = "layout", char receipt = 'a',
+        string memberId = "NT-SYNTHETIC")
     {
         string digest = new('a', 64);
         return new(new string(receipt, 64), new IcTreeSourceIdentity(digest, 1, 1),
-            "ic/synthetic.yaml", digest, "binding", "rule", "plan", "naming", digest, layout, "NT-SYNTHETIC");
+            "ic/synthetic.yaml", digest, "binding", "rule", "plan", "naming", digest, layout, memberId);
     }
 
     internal static CompiledComposition Runtime(string workflow = ExperienceIds.CtrlRamReplace,

@@ -25,13 +25,17 @@ public sealed partial class IcRuleOutputBytesTests
         string runId = fixedRunId ?? $"ic-output-bytes-{Guid.NewGuid():N}";
         CompiledComposition composition;
         InputArtifactBinding[] bindings;
-        IReadOnlyDictionary<string, byte[]> artifacts;
+        Dictionary<string, byte[]> artifacts;
         AcceptedOutputNamingPublication? naming = null;
         if (product.Session is { } session)
         {
             // Physical plans must retain their exact admission, including checked bank references.
             composition = product.Composition;
-            (bindings, artifacts) = AcceptedSessionExecutionInputs.CreateBindings(composition, session);
+            bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, session);
+            artifacts = bindings
+                .DistinctBy(static binding => binding.ArtifactId, AcceptedSessionExecutionInputs.ArtifactLocatorComparer)
+                .ToDictionary(static binding => binding.ArtifactId, static binding => binding.AcceptedBytes!,
+                    AcceptedSessionExecutionInputs.ArtifactLocatorComparer);
             naming = AcceptedOutputNamingInspection.TryAcceptForCompiledRenderer(session);
         }
         else
@@ -66,7 +70,7 @@ public sealed partial class IcRuleOutputBytesTests
         }
         CompositionRunService service = new(new FakeArtifactReader(artifacts),
             new FakeClock([DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch]), writer, processor);
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: writer is not null, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: writer is not null, TestContext.Current.CancellationToken));
         Assert.All(product.Bytes, pair => Assert.Equal(Hash(pair.Value), Hash(ReadFile(product.Paths[pair.Key]))));
         if (result.Succeeded && lease is not null)
         {

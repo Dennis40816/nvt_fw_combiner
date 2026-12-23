@@ -114,9 +114,7 @@ public sealed partial class XamlControlStyleContractTests
         Assert.Contains("CtrlRamReplaceMode => _ctrlRamReplaceSession", replaceState, StringComparison.Ordinal);
         Assert.Contains("context.AcceptedSession", merge, StringComparison.Ordinal);
         Assert.Contains("context.AcceptedSession", replace, StringComparison.Ordinal);
-        Assert.Contains("outputBundle: outputBundle", merge, StringComparison.Ordinal);
-        Assert.Contains("outputBundle: outputBundle", replace, StringComparison.Ordinal);
-        Assert.Contains("decision.OutputPathUsesAutomaticName", replace, StringComparison.Ordinal);
-        Assert.Contains("outputPathUsesAutomaticName: outputPathUsesAutomaticName", replace, StringComparison.Ordinal);
+        Assert.Contains("destination => RunMergeAsync(", merge, StringComparison.Ordinal);
+        Assert.Contains("destination => RunReplaceAsync(destination,", replace, StringComparison.Ordinal);
     }
 }

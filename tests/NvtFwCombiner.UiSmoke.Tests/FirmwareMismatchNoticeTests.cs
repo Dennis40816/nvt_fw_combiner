@@ -187,7 +187,7 @@ public sealed class FirmwareMismatchNoticeTests
         };
         WorkflowInspectionContext context = Assert.IsType<WorkflowInspectionContext>(workflow.ActiveInspectionContext);
         string detected = workflow.IcChoices.First(choice => choice != workflow.SelectedIc);
-        _ = workflow.ReconcileFirmwareIcMismatch(context, slot,
+        workflow.ReconcileFirmwareIcMismatch(context, slot,
             new FirmwareInspectionSnapshot(detected, null, null, null, null, null));
         host.Render();
         Assert.True(workflow.IsFirmwareIcMismatchModalOpen);
@@ -417,7 +417,7 @@ public sealed class FirmwareMismatchNoticeTests
             FilePath = "firmware-review.bin",
         };
         WorkflowInspectionContext context = Assert.IsType<WorkflowInspectionContext>(shell.WorkflowSession.ActiveInspectionContext);
-        _ = shell.WorkflowSession.ReconcileFirmwareIcMismatch(context, slot,
+        shell.WorkflowSession.ReconcileFirmwareIcMismatch(context, slot,
             new FirmwareInspectionSnapshot("NT51950", null, null, null, null, null)
             {
                 DetectedIcHintSource = FirmwareIcHintSource.FileName,

@@ -235,7 +235,7 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 ic, [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",
                     CtrlRamRequest: new(number, new AbCtrlRamDraftState()),
-                    CtrlRamReplaceAddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
+                    AddressSpaceId: CompositionAddressSpaceIds.ReferenceBase)],
                 _ => reference);
         return Assert.IsType<CtrlRamBaseInspection>(batch.CtrlRamBaseInspection);
     }
@@ -261,10 +261,11 @@ public sealed partial class CtrlRamTwoNvtClassificationTests
         {
             if (!compiler.TryCompileAbMergeCapability(ic, selection, ["dp-ab-input"], out _,
                     out ResolvedCapability? published, out _) || published is null ||
-                !compiler.TryCompilePublishedDynamicCapability(published.Identity, reference.Length,
-                    [new FirmwareArtifactPayload("dp-ab-input", reference)], ["dp-ab-input"],
-                    out CompiledComposition? layout, out _, out _, selection) ||
-                layout is null || layout.Plan.OutputInitialization.Capacity != reference.Length)
+                compiler.CompilePublishedDynamic(new(published.Identity, ["dp-ab-input"], selection,
+                    MapCapacity: reference.Length,
+                    CapturedArtifacts: [new FirmwareArtifactPayload("dp-ab-input", reference)])).Capability?.CompiledComposition
+                    is not { } layout ||
+                layout.Plan.OutputInitialization.Capacity != reference.Length)
             {
                 continue;
             }

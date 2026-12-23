@@ -165,17 +165,14 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 ? new CtrlRamInspectionRequest(SelectedNumber)
                 : null,
             publishFacts, promptForMismatch, applyVerifiedContext && IsNumberSelectorVisible,
-            context.IsAbMerge ? AbMergeAddressSpaceBySlotId.GetValueOrDefault(slot.SlotId) : null,
-            context.IsAbMerge ? _merge.GetSelectedAbMergeTopologyToken() : null,
-            context.IsStandardMerge && _merge.StandardMergeSlots.Contains(slot) ? slot.AddressSpaceId : null,
-            // A CtrlRAM input is checked against the Base; without one only the file is read.
-            context.IsCtrlRamReplace && ReplaceBaseSlot.HasFile &&
-                (ReferenceEquals(slot, ReplaceBaseSlot) ||
-                    slot.ReplaceInputRole == ReplaceInputRole.CtrlRam)
-                ? ReferenceEquals(slot, ReplaceBaseSlot)
-                    ? CompositionAddressSpaceIds.ReferenceBase
-                    : slot.AddressSpaceId
-                : null);
+            context.IsAbMerge ? AbMergeAddressSpaceBySlotId.GetValueOrDefault(slot.SlotId)
+                : context.IsStandardMerge && _merge.StandardMergeSlots.Contains(slot) ? slot.AddressSpaceId
+                // A CtrlRAM input is checked against the Base; without one only the file is read.
+                : context.IsCtrlRamReplace && ReplaceBaseSlot.HasFile &&
+                    (ReferenceEquals(slot, ReplaceBaseSlot) || slot.ReplaceInputRole == ReplaceInputRole.CtrlRam)
+                    ? ReferenceEquals(slot, ReplaceBaseSlot) ? CompositionAddressSpaceIds.ReferenceBase : slot.AddressSpaceId
+                    : null,
+            context.IsAbMerge ? _merge.GetSelectedAbMergeTopologyToken() : null);
     }
 
     private Task RunFirmwareInspectionAsync(
@@ -191,13 +188,11 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         WorkflowInspectionLifecycle lifecycle = context.IsMerge
             ? _merge.InspectionLifecycles[context.Mode]
             : _replace.InspectionLifecycles[context.Mode];
-        AuthoringRevision authoringRevision = items.Any(static item => item.StandardMergeAddressSpaceId is not null)
-            ? _merge.StandardMergeAuthoringRevision
-            : items.Any(static item => item.AbMergeAddressSpaceId is not null)
-                ? _merge.AbMergeAuthoringRevision
-                : items.Any(static item => item.CtrlRamReplaceAddressSpaceId is not null)
-                    ? _replace.ReplaceInputAuthoringRevision
-                    : new AuthoringRevision(1);
+        AuthoringRevision authoringRevision = !items.Any(static item => item.AddressSpaceId is not null)
+            ? new AuthoringRevision(1)
+            : context.IsStandardMerge ? _merge.StandardMergeAuthoringRevision
+            : context.IsAbMerge ? _merge.AbMergeAuthoringRevision
+            : _replace.ReplaceInputAuthoringRevision;
         bool batchAdopted = false;
         string icId = SelectedIc;
         string number = SelectedNumber;
@@ -223,10 +218,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                     authoringRevision = _replace.ReplaceInputAuthoringRevision;
                 }
                 var request = new FirmwareInspectionBatchRequest(authoringRevision, icId, number, context, items);
-                foreach (FirmwareInspectionItemRequest item in items.Where(static item =>
-                             item.AbMergeAddressSpaceId is not null ||
-                             item.CtrlRamReplaceAddressSpaceId is not null ||
-                             item.StandardMergeAddressSpaceId is not null))
+                foreach (FirmwareInspectionItemRequest item in items.Where(static item => item.AddressSpaceId is not null))
                 {
                     FindInspectionSlot(context, item.SlotId)?
                         .SetInputInspectionPending(Text.FirmwareInspectionLoadingStatus);
@@ -243,16 +235,14 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                             item.Path,
                             item.TpPath,
                             item.CtrlRamRequest,
-                            item.AbMergeAddressSpaceId,
+                            item.AddressSpaceId,
                             item.AbMergeTopologyToken,
                             request.AuthoringRevision.Value,
-                            item.StandardMergeAddressSpaceId,
-                            item.CtrlRamReplaceAddressSpaceId,
                             item.InspectionLease?.ExactCapability, abDpMode)),
                     ];
                     FirmwareInspectionBatchResult result = await _compositionServices.FirmwareInspection
                         .InspectFirmwareBatchAsync(
-                            request.IcId, inputs, cancellationToken, progress);
+                            request.IcId, request.Context.InspectionWorkflow, inputs, cancellationToken, progress);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (WindowPublication is not null &&
                         !await WindowPublication.WaitToPublishAsync(isCurrent, cancellationToken))
@@ -283,14 +273,12 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                         {
                             return new(false, sourceFailed ? "input.artifact.read-failed" : "input.inspection.result-unavailable");
                         }
-                        if (request.Items.Any(static item =>
-                                item.CtrlRamReplaceAddressSpaceId is not null))
+                        if (request.Context.IsCtrlRamReplace && request.BindsInputs)
                         {
                             await _replace.RefreshCtrlRamActionReadinessAsync(
                                 cancellationToken);
                         }
-                        if (request.Items.Any(static item =>
-                                item.AbMergeAddressSpaceId is not null))
+                        if (request.Context.IsAbMerge && request.BindsInputs)
                         {
                             await _merge.RefreshAbMergeActionReadinessAsync(
                                 cancellationToken);
@@ -349,14 +337,15 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         {
             return (false, false);
         }
-        bool standardMergeAccepted = _merge.TryCompleteStandardMergeInputBatch(request.Items, result.InspectionsById);
-        bool abMergeAccepted = _merge.TryCompleteAbMergeInputBatch(request.Items, result.InspectionsById);
-        bool replaceAccepted = _replace.TryCompleteReplaceInputBatch(
-            request.Items,
-            result.InspectionsById);
+        bool standardMergeAccepted = !request.Context.IsStandardMerge ||
+            _merge.TryCompleteStandardMergeInputBatch(request.Items, result.InspectionsById);
+        bool abMergeAccepted = !request.Context.IsAbMerge ||
+            _merge.TryCompleteAbMergeInputBatch(request.Items, result.InspectionsById);
+        bool replaceAccepted = !request.Context.IsCtrlRamReplace ||
+            _replace.TryCompleteReplaceInputBatch(request.Items, result.InspectionsById);
         FirmwareInspectionItemRequest ctrlRamBase = request.Items.FirstOrDefault(static item =>
             item.SlotId == CompositionSlotIds.ReplaceBase &&
-            item.CtrlRamReplaceAddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
+            item.AddressSpaceId == CompositionAddressSpaceIds.ReferenceBase);
         if (ctrlRamBase.SlotId == CompositionSlotIds.ReplaceBase)
         {
             ApplyCtrlRamDisplayFromInspection(result.InspectionsById[ctrlRamBase.SlotId], prepareOnly: true);
@@ -392,12 +381,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             }
             else if (inspection.InputSlotStatus is { } inputSlotStatus)
             {
-                if ((item.StandardMergeAddressSpaceId is not null &&
-                        !standardMergeAccepted) ||
-                    (item.AbMergeAddressSpaceId is not null &&
-                        !abMergeAccepted) ||
-                    (item.CtrlRamReplaceAddressSpaceId is not null &&
-                        !replaceAccepted && !inputSlotStatus.BlocksBuild))
+                if (item.AddressSpaceId is not null &&
+                    (!standardMergeAccepted || !abMergeAccepted ||
+                        (!replaceAccepted && !inputSlotStatus.BlocksBuild)))
                 {
                     FirmwareInspectionProjection.ApplyStaleInputInspection(slot, Text);
                 }
@@ -414,10 +400,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
 
             if (item.PromptForMismatch)
             {
-                if (ReconcileFirmwareIcMismatch(request.Context, slot, inspection))
-                {
-                    return (standardMergeAccepted && abMergeAccepted && replaceAccepted, false);
-                }
+                ReconcileFirmwareIcMismatch(request.Context, slot, inspection);
             }
 
             if (item.ApplyVerifiedContext && !IsFirmwareIcMismatchModalOpen)
@@ -432,12 +415,12 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             _merge.RefreshMergeMemoryMapState();
         }
 
-        if (request.Items.Any(static item => item.StandardMergeAddressSpaceId is not null))
+        if (request.Context.IsStandardMerge && request.BindsInputs)
         {
             _merge.RefreshStandardMergeAuthoringState();
         }
 
-        if (request.Items.Any(static item => item.AbMergeAddressSpaceId is not null))
+        if (request.Context.IsAbMerge && request.BindsInputs)
         {
             _merge.RefreshAbMergeAuthoringState();
         }
@@ -507,7 +490,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
         FirmwareSlotViewModel[] slots =
         [
             .. items
-                .Where(static item => item.AbMergeAddressSpaceId is not null || item.StandardMergeAddressSpaceId is not null)
+                .Where(static item => item.AddressSpaceId is not null)
                 .Select(item => FindInspectionSlot(context, item.SlotId))
                 .OfType<FirmwareSlotViewModel>(),
         ];
@@ -522,8 +505,9 @@ internal sealed partial class WorkflowSessionPresentationViewModel
                 : _merge.BeginAbMergeSlotInspections(slots);
         return
         [
-            .. items.Where(item => item.StandardMergeAddressSpaceId is null || leases.ContainsKey(item.StandardMergeAddressSpaceId))
-                .Select(item => leases.TryGetValue(item.StandardMergeAddressSpaceId ?? item.SlotId, out AuthoringSlotInspectionLease? lease)
+            // Standard Merge leases are keyed by address space; AB leases by slot.
+            .. items.Where(item => !context.IsStandardMerge || item.AddressSpaceId is null || leases.ContainsKey(item.AddressSpaceId))
+                .Select(item => leases.TryGetValue(context.IsStandardMerge ? item.AddressSpaceId ?? item.SlotId : item.SlotId, out AuthoringSlotInspectionLease? lease)
                     ? item with { InspectionLease = lease }
                     : item),
         ];
@@ -563,7 +547,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         if (owner is null or WorkflowInspectionOwner.Merge)
         {
-            _merge.InvalidateAuthoringSessions(inspectionOnly: true);
+            _merge.InvalidateInspections();
         }
         if (owner is null or WorkflowInspectionOwner.Replace)
         {

@@ -81,7 +81,8 @@ public sealed partial class RunReportsListTests
                 Assert.Equal(FontWeight.Bold, labels[i].FontWeight);
                 var headerTypeface = new Typeface(labels[i].FontFamily, labels[i].FontStyle, labels[i].FontWeight);
                 Assert.Equal("Inter", headerTypeface.GlyphTypeface.FamilyName);
-                Assert.Equal(FontWeight.Normal, cells[i].FontWeight);
+                // The result badge (the fourth column) is medium, as the design draws it.
+                Assert.Equal(i == 3 ? FontWeight.Medium : FontWeight.Normal, cells[i].FontWeight);
                 // Columns are left aligned: each value, or the result badge, starts where its header starts.
                 Assert.Equal(TextAlignment.Start, cells[i].TextAlignment);
                 Control column = cells[i].Parent as Border ?? (Control)cells[i];
@@ -133,6 +134,39 @@ public sealed partial class RunReportsListTests
             Render();
             Assert.Empty(shell.Reports.ReportHistoryEntries);
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "LoadRunReportButton").IsFocused);
+        }
+        finally { await CloseAndFlushAsync(window); }
+    }
+
+    /// <summary>A warning-only report result keeps a visible hue in both themes instead of reading as body text.</summary>
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RunReportWarningResultKeepsAVisibleHue(bool dark)
+    {
+        using var workspace = TempWorkspace.Create("run-report-warning");
+        PresentationHostServices services = await CreateServicesAsync(workspace);
+        using var window = new MainWindow(UiLaunchOptions.Empty, StartupTraceSession.Disabled, services, ShellPreferenceSnapshot.Default);
+        var shell = (MainWindowViewModel)window.DataContext!;
+        window.Width = 1440;
+        window.Height = 900;
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        window.Show();
+        try
+        {
+            await AwaitHistoryReadyAsync(window);
+            shell.Reports.LoadReportJson(ReportJsonSamples.CtrlRamWarning(), "warning.json");
+            shell.MessageCenter.OpenRunReportsCommand.Execute(null);
+            Render();
+            RunReportsTable table = window.GetVisualDescendants().OfType<RunReportsTable>().Single();
+            MergeOutputLayoutTestHost.Capture(window, $"run-reports-warning-{(dark ? "dark" : "light")}", Render);
+            Border result = table.GetVisualDescendants().OfType<Border>().Single(border =>
+                border.Classes.Contains("reportResult") && border.Classes.Contains("warning"));
+            Color text = Assert.IsType<ISolidColorBrush>(
+                result.GetVisualDescendants().OfType<ReportTableText>().Single().Foreground, exactMatch: false).Color;
+            // A near-white tint has almost no channel spread and cannot be told apart from body text.
+            int spread = Math.Max(text.R, Math.Max(text.G, text.B)) - Math.Min(text.R, Math.Min(text.G, text.B));
+            Assert.True(spread >= 128, $"Warning result {text} has channel spread {spread}.");
         }
         finally { await CloseAndFlushAsync(window); }
     }

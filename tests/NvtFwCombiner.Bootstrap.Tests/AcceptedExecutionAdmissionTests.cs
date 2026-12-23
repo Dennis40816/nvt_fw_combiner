@@ -31,12 +31,10 @@ public sealed class AcceptedExecutionAdmissionTests
         Assert.True(host.Catalog.Reload(TestContext.Current.CancellationToken).Succeeded);
         string outputPath = workspace.PathFor("must-not-exist.bin");
 
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => execution.ExecuteAsync(
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(
                     BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, outputPath),
                     new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken)
-                .AsTask());
+                    TestContext.Current.CancellationToken));
 
         CompositionIssue issue = Assert.Single(refusal.Issues);
         Assert.Equal("capability.readiness.runtime-snapshot-stale", issue.Code);
@@ -62,10 +60,10 @@ public sealed class AcceptedExecutionAdmissionTests
         AcceptedGeneralRun accepted = await PrepareGeneralSessionAsync(host, workspace);
         string outputPath = workspace.PathFor("admitted.bin");
 
-        CompositionRunResult result = await execution.ExecuteAsync(
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await execution.ExecuteAsync(
             BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, outputPath),
             new CompositionRunProgressFeed(),
-            TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Equal(outputPath, result.CommittedOutputId);
@@ -75,12 +73,10 @@ public sealed class AcceptedExecutionAdmissionTests
         Assert.Equal(1, destinations.Calls);
 
         string nextOutputPath = workspace.PathFor("next.bin");
-        CompositionPreRunRefusalException refusal = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(
-            () => execution.ExecuteAsync(
+        CompositionRefusal refusal = Assert.IsType<CompositionRefusal>(await execution.ExecuteAsync(
                     BootstrapTestSupport.CreateBuildRequest(accepted.Session, accepted.Readiness, nextOutputPath),
                     new CompositionRunProgressFeed(),
-                    TestContext.Current.CancellationToken)
-                .AsTask());
+                    TestContext.Current.CancellationToken));
 
         Assert.Equal(CapabilityActionReadinessIssueCodes.RuntimeSnapshotStale, Assert.Single(refusal.Issues).Code);
         Assert.Equal(1, destinations.Calls);
@@ -109,7 +105,7 @@ public sealed class AcceptedExecutionAdmissionTests
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
             () => execution.ExecuteAsync(
                     new AcceptedCompositionExecutionRequest(
-                        prepared.AcceptedSession!, build: true, outputPath: outputPath, actionReadiness: null),
+                        prepared.AcceptedSession!, new RunDestination.Loose(OutputTarget.FromPath(outputPath)), actionReadiness: null),
                     new CompositionRunProgressFeed(),
                     TestContext.Current.CancellationToken)
                 .AsTask());

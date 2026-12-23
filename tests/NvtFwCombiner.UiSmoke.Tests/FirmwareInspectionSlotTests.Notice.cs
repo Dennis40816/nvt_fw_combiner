@@ -13,7 +13,7 @@ public sealed partial class FirmwareInspectionSlotTests
         using TempWorkspace workspace = TempWorkspace.Create("firmware-ic-notice-latest");
         string first = workspace.Write("first.bin", [0x01]);
         string second = workspace.Write("second.bin", [0x02]);
-        MainWindowViewModel shell = CreateBatchInspectionViewModel((_, inputs) =>
+        MainWindowViewModel shell = CreateBatchInspectionViewModel((_, _, inputs) =>
         [
             .. inputs.Select(input => new FirmwareInspectionSnapshotResult(input.InspectionId,
                 new FirmwareInspectionSnapshot(input.Path == first ? "NT51927" : "NT51928",

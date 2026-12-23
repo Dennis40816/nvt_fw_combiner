@@ -104,26 +104,17 @@ internal static class CliFixedWorkflowInputReader
         (string limitingSlot, long maximumBytes) = limit ?? (slotId, CompiledInputArtifactInspectionService.MaximumContentReadBytes);
         try
         {
-            return await ReadBytesAsync(localFiles, path, maximumBytes, cancellationToken).ConfigureAwait(false);
+            ArgumentNullException.ThrowIfNull(localFiles);
+            return await localFiles.ReadAsync(
+                path,
+                maximumBytes,
+                ILocalFileStore.ReadSnapshotBytesAsync,
+                cancellationToken).ConfigureAwait(false);
         }
         catch (LocalFileReadException exception)
         {
             throw new CliFixedWorkflowInputReadException(exception is LocalFileTooLargeException ? limitingSlot : slotId, exception);
         }
-    }
-
-    internal static ValueTask<byte[]> ReadBytesAsync(
-        ILocalFileStore localFiles,
-        string path,
-        long maximumBytes,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(localFiles);
-        return localFiles.ReadAsync(
-            path,
-            maximumBytes,
-            ILocalFileStore.ReadSnapshotBytesAsync,
-            cancellationToken);
     }
 }
 

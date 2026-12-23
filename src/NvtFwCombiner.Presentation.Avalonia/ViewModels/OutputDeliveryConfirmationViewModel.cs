@@ -1,16 +1,10 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using NvtFwCombiner.Application.UserScripts;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
-
-internal sealed record OutputDeliveryDecision(
-    string? OutputPath,
-    string? AdditionalOutputPath,
-    bool OutputPathUsesAutomaticName,
-    bool AdditionalOutputPathUsesAutomaticName,
-    CompositionOutputBundleIntent? BundleIntent);
 
 internal sealed record OutputDeliveryRequest(
     CompositionOutputBundleProposal Proposal,
@@ -20,11 +14,36 @@ internal sealed record OutputDeliveryRequest(
     ReplacePresentationViewModel? CtrlRamOptions,
     Func<Task<bool>>? PrepareModeSpecificAsync,
     Action? Cancel,
-    Func<OutputDeliveryDecision, Task> ExecuteAsync,
+    Func<RunDestination, Task> ExecuteAsync,
     UserScriptConfirmations? Scripts = null,
-    OutputFillByteOptionsViewModel? FillByte = null);
+    OutputFillByteOptionsViewModel? FillByte = null,
+    ScriptSkipChoice? ScriptSkips = null);
 
-internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged) : ObservableObject
+/// <summary>The global scripts a Saved Rule of the current layout leaves unchecked (ADR 0086).</summary>
+internal sealed class ScriptSkipChoice
+{
+    public ImmutableArray<UserScriptIdentity> Skipped { get; set; } = [];
+
+    // The IC the choice belongs to; another IC starts without one.
+    public string? Ic { get; set; }
+
+    // With no rule open every new Build starts with all scripts checked.
+    public bool HasRule { get; set; }
+
+    public bool Runs(UserScriptIdentity script)
+    {
+        return !HasRule || !Skipped.Contains(script);
+    }
+
+    // A listed name takes the choice of this Build; a script this computer does not list keeps its entry.
+    public void TakeBuild(IReadOnlyList<ScriptRunRow> listed)
+    {
+        Skipped = [.. Skipped.Where(old => listed.All(row => row.Identity.Name != old.Name)),
+            .. listed.Where(static row => !row.IsRun).Select(static row => row.Identity).Distinct()];
+    }
+}
+
+internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action selectionChanged, bool run) : ObservableObject
 {
     public UserScriptIdentity Identity { get; } = new(confirmation.Subject, confirmation.Sha256!);
 
@@ -35,7 +54,7 @@ internal sealed class ScriptRunRow(UserScriptConfirmation confirmation, Action s
         {
             if (SetProperty(ref field, value)) { selectionChanged(); }
         }
-    } = true;
+    } = run;
 }
 
 /// <summary>Shared pre-delivery confirmation state for every GUI Build entry point.</summary>
@@ -49,7 +68,6 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
     private long _preparedSuccessorGeneration;
     private bool _preserveCancelledDeliveryState;
     private bool _nonAbBundleEnabled;
-    private Action? _invalidatePreparation;
     private bool ProposalIsCurrent { get; set; } = true;
 
     internal OutputDeliveryConfirmationViewModel(
@@ -177,14 +195,9 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
 
     public IRelayCommand CancelCommand { get; }
 
-    internal long BeginPreparation(Action? invalidate = null)
+    internal long BeginPreparation()
     {
-        long generation = ++PreparationGeneration;
-        Action? previous = _invalidatePreparation;
-        _invalidatePreparation = null;
-        previous?.Invoke();
-        _invalidatePreparation = invalidate;
-        return generation;
+        return ++PreparationGeneration;
     }
 
     internal long PreparationGeneration { get; private set; }
@@ -220,7 +233,8 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         if (!keepConsent)
         {
             ScriptRows = request.Scripts is { } scripts
-                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged))] : [];
+                ? [.. scripts.Confirmations.Select(item => new ScriptRunRow(item, ScriptSelectionChanged,
+                    request.ScriptSkips?.Runs(new(item.Subject, item.Sha256!)) ?? true))] : [];
             ScriptSelectionChanged();
             OnPropertyChanged(nameof(ScriptRows));
             OnPropertyChanged(nameof(HasScripts));
@@ -312,16 +326,20 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
         OnPropertyChanged(nameof(ParentDirectory));
     }
 
-    internal async Task ConfirmLooseAsync(
-        string outputPath,
-        string? additionalOutputPath,
-        bool outputPathUsesAutomaticName,
-        bool additionalOutputPathUsesAutomaticName,
-        bool prepareModeSpecific = true)
+    internal async Task ConfirmLooseAsync(RunDestination.Loose destination, bool prepareModeSpecific = true)
     {
         _ = RefreshValidation();
-        if (!CanConfirm) { return; }
+        await ConfirmAsync(destination, prepareModeSpecific);
+    }
 
+    internal Task ConfirmBundleAsync()
+    {
+        return ConfirmAsync(destination: null, prepareModeSpecific: true);
+    }
+
+    private async Task ConfirmAsync(RunDestination? destination, bool prepareModeSpecific)
+    {
+        if (!CanConfirm) { return; }
         if (prepareModeSpecific && !await PrepareModeSpecificAsync())
         {
             return;
@@ -333,49 +351,19 @@ internal sealed partial class OutputDeliveryConfirmationViewModel : ObservableOb
             return;
         }
 
-        _ = RefreshValidation();
-        if (!CanConfirm) { return; }
-
-        VendorOptions.Close(restore: false);
-        IsOpen = false;
-        OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new OutputDeliveryDecision(
-            outputPath,
-            additionalOutputPath,
-            outputPathUsesAutomaticName,
-            additionalOutputPathUsesAutomaticName,
-            BundleIntent: null));
-    }
-
-    internal async Task ConfirmBundleAsync()
-    {
-        if (!CanConfirm) { return; }
-        if (!await PrepareModeSpecificAsync())
-        {
-            return;
-        }
-
-        OutputDeliveryRequest request = RequireOpenRequest();
-        if (!await EnsureCurrentAsync(request))
-        {
-            return;
-        }
-
         CompositionOutputBundleIntent? intent = RefreshValidation();
-        if (intent is null || !IsBundleDestinationValid || !CanConfirm)
+        if (!CanConfirm) { return; }
+        if (destination is null)
         {
-            return;
+            if (intent is null || !IsBundleDestinationValid) { return; }
+            destination = new RunDestination.Bundle(intent);
         }
 
         VendorOptions.Close(restore: false);
         IsOpen = false;
         OnPropertyChanged(nameof(IsOpen));
-        await request.ExecuteAsync(new OutputDeliveryDecision(
-            OutputPath: null,
-            AdditionalOutputPath: null,
-            OutputPathUsesAutomaticName: false,
-            AdditionalOutputPathUsesAutomaticName: false,
-            intent));
+        request.ScriptSkips?.TakeBuild(ScriptRows);
+        await request.ExecuteAsync(destination);
     }
 
     internal void ApplyLanguageChanged()

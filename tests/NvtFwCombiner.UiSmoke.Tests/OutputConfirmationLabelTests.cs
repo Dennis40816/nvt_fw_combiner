@@ -2,7 +2,9 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -132,6 +134,35 @@ public sealed class OutputConfirmationLabelTests
             text.AbUnknownVersionWarning, warning);
     }
 
+    /// <summary>A warning without its own wording shows plain text and keeps the code for the hover.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnmappedWarningKeepsCodeOutOfTheText(bool chinese)
+    {
+        const string code = "input.future.warning";
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var input = new CompositionOutputInputSummary("tp-a-input", "tp-a-input", "input.bin", 2, [], null,
+            AuthoringSlotLifecycle.Warning, code);
+
+        (string detail, string? hover) = Assert.Single(text.FormatOutputInputWarnings(input));
+
+        Assert.Equal((chinese ? "所選 BIN 有警告。" : "The selected BIN has a warning.") + Environment.NewLine +
+            (chinese ? "請確認這是預期的 TP A。" : "Confirm this is the intended TP A."), detail);
+        Assert.Equal(code, hover);
+    }
+
+    /// <summary>The Traditional Chinese pending reason has no English fallback or doubled punctuation.</summary>
+    [Fact]
+    public void PendingInputWithoutReasonReadsInChinese()
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        var member = new InputSelectionMemberReadiness(
+            "tp-a-input", false, ResolvedChildReadiness.PendingInput, true, null, null);
+
+        Assert.Equal("請完成必要的輸入選擇。目前還無法判定此輸入。", text.GetDpInputSelectionReadinessDetail(member));
+    }
+
     /// <summary>A logical General Merge output does not claim a physical Flash map in either language.</summary>
     [AvaloniaFact]
     public async Task LogicalOutputShowsLocalizedNotApplicableMap()
@@ -147,8 +178,8 @@ public sealed class OutputConfirmationLabelTests
             new AuthoringSessionState(ExperienceIds.GeneralMerge), "NT51926",
             new GeneralMergeDraftState(new GeneralMergeOutputInitializer(16), mappings), TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.AcceptedSession!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.AcceptedSession!, TestContext.Current.CancellationToken)).Proposal!;
         Assert.Null(proposal.Confirmation!.FlashMap);
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
@@ -193,7 +224,7 @@ public sealed class OutputConfirmationLabelTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", path, input), new("tp-b-input", path, input)], AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         foreach (ShellLanguage language in new[] { ShellLanguage.English, ShellLanguage.ChineseTraditional })
         {
             ShellTextResources text = ShellTextResources.For(language);

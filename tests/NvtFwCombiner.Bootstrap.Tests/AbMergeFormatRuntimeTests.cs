@@ -46,14 +46,14 @@ public sealed partial class AbMergeFormatRuntimeTests
             [new("tp-a-input", a, File.ReadAllBytes(a)), new("tp-b-input", b, File.ReadAllBytes(b))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(issue => issue.Message)));
-        Application.Composition.CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        Application.Composition.CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         Assert.Equal(expected, proposal.Confirmation!.Format!.FormatId);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         string output = workspace.PathFor("output.bin");
-        CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
+        CompositionRunResult run = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-                build: true, outputPath: output, actionReadiness: readiness),
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new RunDestination.Loose(OutputTarget.FromPath(output)), actionReadiness: readiness),
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
         Assert.True(File.Exists(output));
         Assert.Equal(expected, run.Report.AbMergeFormat!.FormatId);
@@ -77,7 +77,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             [new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(format, bCount)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(format, bCount))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         TopologyRequirement requirement = Assert.IsType<TopologyRequirement>(proposal.Confirmation!.TopologyRequirement);
         Assert.Equal(expectedKind, requirement.Kind);
         Assert.Equal(expectedKind == TopologyRequirementKind.ExactCount ? 2 : null, requirement.ExactChipCount);
@@ -103,8 +103,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             [new("tp-a-input", a, CreateTp(0x97, 1)), new("tp-b-input", b, CreateTp(sameFile ? (byte)0x97 : (byte)0xA6, 1))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(
-            prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(
+            prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         CompositionOutputConfirmationSummary summary = Assert.IsType<CompositionOutputConfirmationSummary>(proposal.Confirmation);
         Assert.Equal("NT51950", summary.IcId);
         Assert.Equal(ExperienceIds.AbMerge, summary.WorkflowId);
@@ -154,7 +154,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             [new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(0x97, 1)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(0xA6, 1))],
             AbMergeDpMode.Dummy, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         Assert.True(await host.CompositionOutputNaming.IsProposalCurrentAsync(proposal, TestContext.Current.CancellationToken));
         Assert.True((await configuration.SaveAsync([.. configuration.CreateDefaultsDraft().Select(entry => change == "alias"
             ? entry! with { AliasName = "Customer alias" } : entry! with { RecognitionValues = [] })],
@@ -163,7 +163,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.Equal("Desay", proposal.Confirmation!.Format!.DisplayName);
         if (change == "alias")
         {
-            CompositionOutputBundleProposal refreshed = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+            CompositionOutputBundleProposal refreshed = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
             Assert.Equal("Customer alias", refreshed.Confirmation!.Format!.DisplayName);
             Assert.Equal(new CompositionOutputFlashMapSummary("nt51950-ab-merge-512k", "Common"), refreshed.Confirmation.FlashMap);
         }
@@ -179,7 +179,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             new AuthoringSessionState(ExperienceIds.AbMerge), "NT51932", null,
             [new("tp-a-input", workspace.PathFor("a.bin"), (byte[])[.. CreateTp(0x84, 1), .. new byte[0x9000]]), new("tp-b-input", workspace.PathFor("b.bin"), (byte[])[.. CreateTp(0x84, 1), .. new byte[0x9000]])], AbMergeDpMode.Dummy);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         Assert.Null(proposal.Confirmation!.Format);
         Assert.Equal(prepared.Snapshot!.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId,
             proposal.Confirmation.FlashMap!.MapId);
@@ -207,7 +207,7 @@ public sealed partial class AbMergeFormatRuntimeTests
              new("tp-a-input", workspace.PathFor("a.bin"), CreateTp(0x97, 1)), new("tp-b-input", workspace.PathFor("b.bin"), CreateTp(0xA6, 1))],
             AbMergeDpMode.Normal, TestContext.Current.CancellationToken);
         Assert.True(prepared.Succeeded);
-        CompositionOutputBundleProposal proposal = await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
+        CompositionOutputBundleProposal proposal = (await host.CompositionOutputNaming.PrepareBundleProposalAsync(prepared.Snapshot!, TestContext.Current.CancellationToken)).Proposal!;
         CompositionOutputInputSummary dp = Assert.Single(proposal.Confirmation!.Inputs, static input => input.SlotId == "dp-ab-input");
         Assert.Equal(dpLength, dp.SizeBytes);
         Assert.Equal<long>([0x80000], dp.ExpectedLengths);
@@ -246,8 +246,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         byte[] a = state == "short-primary" ? new byte[0x22200] : CreateTp(0x97, 1);
         byte[] b = CreateTp(state == "mismatch" ? (byte)0x84 : (byte)0xA6, 1);
         AbMergeInspectionBatch result = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync("NT51950",
-            [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
-             new("b", "b.bin", AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
+            [new("a", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
+             new("b", "b.bin", AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
             path => path == "a.bin" ? a : b, TestContext.Current.CancellationToken);
         Assert.Equal(2, result.Facts.Count);
         if (state is not ("valid" or "unsaved"))
@@ -302,9 +302,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         }
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
         Assert.True(started.Succeeded);
-        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
+        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
             [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                AddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 AbMergeDpMode: mode))], TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot catalog = inspected.InspectionsById["tp-a-input"].InputSlotCatalog!;
         Dictionary<string, AuthoringInputSlotStatus> statuses = inspected.InspectionsById.ToDictionary(
@@ -363,7 +363,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         byte[] source = CreateTp(0x97, 1);
         byte[] expected = [.. source];
         AbMergeInspectionBatch inspected = await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).InspectInputSlotsAsync("NT51950",
-            [new("tp-a-input", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
+            [new("tp-a-input", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
             _ => source, TestContext.Current.CancellationToken);
         Array.Fill(source, (byte)0xFF);
         AuthoringInputSlotStatus status = inspected.Statuses["tp-a-input"];
@@ -397,10 +397,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(prepared.Succeeded);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            build: false,
-            previewOutputFileName: "captured.bin", actionReadiness: readiness);
-        CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new RunDestination.Preview("captured.bin"), actionReadiness: readiness);
+        CompositionRunResult baseline = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request,
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
         using (JsonDocument json = JsonDocument.Parse(CompositionRunReportJson.Serialize(baseline)))
         {
@@ -419,8 +418,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             return new CompositionExternalProcessorLease(lease.Generation, lease.Processor);
         }, environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
             new FileContentSnapshotInspector());
-        Task<CompositionRunResult> running = Task.Run(async () => await executor.ExecuteAsync(request,
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        Task<CompositionRunResult> running = Task.Run(async () => Assert.IsType<CompositionRunResult>(await executor.ExecuteAsync(request,
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken)), TestContext.Current.CancellationToken);
         try
         {
             await WaitForEntryAsync(destination.Entered.Task, running);
@@ -452,8 +451,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             Assert.DoesNotContain(workspace.PathFor(""), formatJson.ToString(), StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("ArtifactId", formatJson.ToString(), StringComparison.Ordinal);
             Assert.DoesNotContain("Bytes", formatJson.ToString(), StringComparison.Ordinal);
-            CompositionRunResult next = await host.CompositionExecution.ExecuteAsync(request,
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            CompositionRunResult next = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request,
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(next.Succeeded, CompositionRunReportJson.Serialize(next));
             Assert.Same(prepared.Snapshot.ExactCapability, next.ResolvedCapability);
             Assert.Equal(baseline.OutputBytes.ToArray(), next.OutputBytes.ToArray());
@@ -461,10 +460,9 @@ public sealed partial class AbMergeFormatRuntimeTests
             CapabilityActionReadinessSnapshot? nextReadiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
                 updated.Snapshot, TestContext.Current.CancellationToken);
             var nextRequest = new AcceptedCompositionExecutionRequest(updated.Snapshot,
-                build: false,
-                previewOutputFileName: "next.bin", actionReadiness: nextReadiness);
-            CompositionRunResult nextRun = await host.CompositionExecution.ExecuteAsync(nextRequest,
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new RunDestination.Preview("next.bin"), actionReadiness: nextReadiness);
+            CompositionRunResult nextRun = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(nextRequest,
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(nextRun.Succeeded, CompositionRunReportJson.Serialize(nextRun));
             AbMergeFormatRunSummary nextSummary = Assert.IsType<AbMergeFormatRunSummary>(nextRun.Report.AbMergeFormat);
             Assert.Equal("common", nextSummary.FormatId);
@@ -473,8 +471,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             Assert.True((await configuration.SaveAsync(
                 [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [], AliasName = "Later Alias" })],
                 TestContext.Current.CancellationToken)).Succeeded);
-            CompositionRunResult aliasRun = await host.CompositionExecution.ExecuteAsync(nextRequest,
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            CompositionRunResult aliasRun = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(nextRequest,
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(aliasRun.Succeeded, CompositionRunReportJson.Serialize(aliasRun));
             Assert.Equal(nextRun.OutputBytes.ToArray(), aliasRun.OutputBytes.ToArray());
             Assert.Equal(nextRun.OutputSha256, aliasRun.OutputSha256);
@@ -485,8 +483,8 @@ public sealed partial class AbMergeFormatRuntimeTests
                 () => new CompositionExternalProcessorLease(environment.AcquireCurrent().Generation, new FailedFormatProcessor()),
                 environment.IsCurrent, new SystemClock(), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
             new FileContentSnapshotInspector());
-            CompositionRunResult failed = await failing.ExecuteAsync(nextRequest,
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            CompositionRunResult failed = Assert.IsType<CompositionRunResult>(await failing.ExecuteAsync(nextRequest,
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.False(failed.Succeeded);
             Assert.Contains(failed.Report.Issues, issue => issue.Code == "TEST_FORMAT_PROCESSOR_FAILED");
             Assert.Equal("common", failed.Report.AbMergeFormat!.FormatId);
@@ -546,7 +544,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         CompiledComposition composition = prepared.Snapshot!.ExactCapability!.CompiledComposition;
         _ = Assert.IsType<IcPhysicalMapCompilationContext>(composition.V2Details.Provenance.Context);
         Assert.NotNull(composition.V2Details.Provenance.IcIdentity);
-        (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
+        InputArtifactBinding[] bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         captured = scenario switch
         {
             "map" => captured with { MapId = "wrong-map" },
@@ -665,9 +663,9 @@ public sealed partial class AbMergeFormatRuntimeTests
                 ["tp-b-input"] = workspace.Write("b.bin", CreateTp(0x97, 1)),
             };
             AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
-            FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
+            FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
                 [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                    AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                    AddressSpaceId: pair.Key, AbMergeTopologyToken: "single", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                     AbMergeDpMode: AbMergeDpMode.Dummy))], TestContext.Current.CancellationToken);
             Assert.True(host.AbMergeAuthoring.AdoptInspectedBatch(session, inspected.InspectionsById["tp-a-input"].InputSlotCatalog!, started.Leases,
                 inspected.InspectionsById.ToDictionary(static pair => pair.Key, static pair => pair.Value.InputSlotStatus!, StringComparer.Ordinal)).Succeeded);
@@ -861,10 +859,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            build: false,
-            previewOutputFileName: "equivalent.bin", actionReadiness: readiness);
-        CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+            new RunDestination.Preview("equivalent.bin"), actionReadiness: readiness);
+        CompositionRunResult baseline = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request,
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
         if (removeCustom) { File.Delete(workspace.PathFor("format.json")); }
         else
@@ -873,8 +870,8 @@ public sealed partial class AbMergeFormatRuntimeTests
                 [.. configuration.CreateDefaultsDraft().Select(static entry => entry! with { RecognitionValues = [], AliasName = "Changed alias" })],
                 TestContext.Current.CancellationToken)).Succeeded);
         }
-        CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request,
-            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(request,
+            new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
         Assert.Same(prepared.Snapshot!.ExactCapability, result.ResolvedCapability);
         Assert.Equal(baseline.OutputBytes.ToArray(), result.OutputBytes.ToArray());
@@ -931,8 +928,8 @@ public sealed partial class AbMergeFormatRuntimeTests
                 throw new InvalidOperationException("Rejected format must not acquire a processor.");
             }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
             new FileContentSnapshotInspector());
-            CompositionPreRunRefusalException failure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+            CompositionRefusal failure = Assert.IsType<CompositionRefusal>(await executor.ExecuteAsync(
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(output))), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.Contains(expectedCode, failure.Message, StringComparison.Ordinal);
             Assert.Contains(failure.Issues, issue => issue.Code == expectedCode);
             Assert.Equal(0, acquisitions);
@@ -984,8 +981,8 @@ public sealed partial class AbMergeFormatRuntimeTests
             if (inspection)
             {
                 inspected = await owner.InspectInputSlotsAsync("NT51950",
-                    [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
-                     new("b", "b.bin", AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
+                    [new("a", "a.bin", AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy),
+                     new("b", "b.bin", AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single", AbMergeDpMode: AbMergeDpMode.Dummy)],
                     _ => CreateTp(0x97, 1), cancellation.Token);
             }
             else
@@ -1050,7 +1047,7 @@ public sealed partial class AbMergeFormatRuntimeTests
     {
         var owner = (AbMergeAuthoringExperience)CompositionHostServices.Create(IsolatedLocalState.CreateDirectory()).AbMergeAuthoring;
         AbMergeInspectionBatch result = await owner.InspectInputSlotsAsync("NT51929",
-            [new("a", "a.bin", AbMergeAddressSpaceId: "tp-a-input"), new("b", "b.bin", AbMergeAddressSpaceId: secondSlot)],
+            [new("a", "a.bin", AddressSpaceId: "tp-a-input"), new("b", "b.bin", AddressSpaceId: secondSlot)],
             _ => new byte[0x40000], TestContext.Current.CancellationToken);
         Assert.Contains(result.Issues, static issue => issue.Code == "AB_FORMAT_INPUT_INVALID");
         Assert.Empty(result.Statuses);
@@ -1070,8 +1067,8 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(session.Activate(initial.Catalog).Succeeded);
         string path = workspace.Write("a.bin", new byte[0x40000]);
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(new Dictionary<string, string> { ["tp-a-input"] = path });
-        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51929",
-            [new("tp-a-input", path, AbMergeAddressSpaceId: "tp-a-input", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51929", FirmwareInspectionWorkflow.AbMerge,
+            [new("tp-a-input", path, AddressSpaceId: "tp-a-input", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 ExactCapability: started.Snapshot.ExactCapability)], TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot target = result.InspectionsById["tp-a-input"].InputSlotCatalog!;
         Assert.Null(result.InspectionsById["tp-a-input"].AbMergeFacts!.EventBufferFormat);
@@ -1109,9 +1106,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         };
         AuthoringSlotInspectionBatchStartResult started = session.BeginSlotFileInspections(paths);
         Assert.True(started.Succeeded);
-        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
+        FirmwareInspectionBatchResult inspected = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
             [.. paths.Select(pair => new FirmwareInspectionSnapshotInput(pair.Key, pair.Value,
-                AbMergeAddressSpaceId: pair.Key, AbMergeTopologyToken: "cascade", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
+                AddressSpaceId: pair.Key, AbMergeTopologyToken: "cascade", AuthoringRevision: started.Snapshot!.AuthoringRevision.Value,
                 AbMergeDpMode: AbMergeDpMode.Dummy))], TestContext.Current.CancellationToken);
         AuthoringCapabilityCatalogSnapshot exact = inspected.InspectionsById["tp-a-input"].InputSlotCatalog!;
         IReadOnlyList<AuthoringSlotInspectionLease> leases = started.Leases;
@@ -1175,9 +1172,9 @@ public sealed partial class AbMergeFormatRuntimeTests
         if (invalidPrimary) { tpA[0x22201] = 0; }
         string a = workspace.Write("a.bin", tpA);
         string b = workspace.Write("b.bin", CreateTp(0xA6, 1));
-        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950",
-            [new("a", a, AbMergeAddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
-             new("b", b, AbMergeAddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single")], TestContext.Current.CancellationToken);
+        FirmwareInspectionBatchResult result = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
+            [new("a", a, AddressSpaceId: "tp-a-input", AbMergeTopologyToken: "single"),
+             new("b", b, AddressSpaceId: "tp-b-input", AbMergeTopologyToken: "single")], TestContext.Current.CancellationToken);
         AuthoringInputSlotStatus status = result.InspectionsById["a"].InputSlotStatus!;
         Assert.NotNull(status);
         Assert.Equal(a, status.SelectedPathHint);
@@ -1227,7 +1224,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).AssessAcceptedFormatAsync(prepared.Snapshot,
                 TestContext.Current.CancellationToken);
         Assert.Empty(issues);
-        (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
+        InputArtifactBinding[] bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         AbMergeFormatRunSummary summary = AbMergeFormatRunSummary.Create(
             Assert.IsType<AbMergeFormatSelection>(selection), composition, bindings);
         Assert.Equal(format == 0x84 ? "common" : "desay", summary.FormatId);

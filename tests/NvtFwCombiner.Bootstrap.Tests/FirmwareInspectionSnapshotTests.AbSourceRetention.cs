@@ -30,7 +30,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         }
 
         FirmwareInspectionBatchResult batch = await host.FirmwareInspectionExperience.InspectFirmwareBatchAsync(
-            "NT51929",
+            "NT51929", FirmwareInspectionWorkflow.AbMerge,
             [Input(CompositionAddressSpaceIds.DpAbInput),
                 Input(CompositionAddressSpaceIds.TpAInput),
                 Input(CompositionAddressSpaceIds.TpBInput)],
@@ -67,7 +67,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         FirmwareInspectionSnapshotInput Input(string slot)
         {
             return new(slot, PathFor(slot),
-                AbMergeAddressSpaceId: slot);
+                AddressSpaceId: slot);
         }
     }
 
@@ -88,9 +88,8 @@ public sealed partial class FirmwareInspectionSnapshotTests
             static route => route.Identity.IcId == "NT51950" &&
                 route.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 route.Identity.MapVariant == "nt51950-ab-merge-maps" && route.Identity.IcCountVariant == "1-ic");
-        Assert.True(canonical.Compiler.TryCompilePublishedDynamicCapability(previousRoute.Identity, null, null,
-            out _, out ResolvedCapability? previousCapability, out IReadOnlyList<CompositionIssue> issues,
-            previousRoute.AbMergeTopologyChoice!.Selection));
+        (ResolvedCapability? previousCapability, IReadOnlyList<CompositionIssue> issues) = canonical.Compiler.CompilePublishedDynamic(
+            new(previousRoute.Identity, Topology: previousRoute.AbMergeTopologyChoice!.Selection));
         Assert.Empty(issues);
         Assert.NotNull(previousCapability);
 
@@ -114,7 +113,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
         string tpPath = workspace.Write("tp.bin", tp);
         Dictionary<string, int> reads = new(StringComparer.Ordinal);
         BuiltInFirmwareInspection inspection = CreateCountingInspection(host, workspace, reads, out _);
-        FirmwareInspectionBatchResult result = await inspection.InspectFirmwareBatchAsync("NT51950",
+        FirmwareInspectionBatchResult result = await inspection.InspectFirmwareBatchAsync("NT51950", FirmwareInspectionWorkflow.AbMerge,
             [Input("dp-ab-input", dpPath), Input("tp-a-input", tpPath), Input("tp-b-input", tpPath)],
             TestContext.Current.CancellationToken);
 
@@ -135,7 +134,7 @@ public sealed partial class FirmwareInspectionSnapshotTests
 
         FirmwareInspectionSnapshotInput Input(string slot, string path)
         {
-            return new(slot, path, AbMergeAddressSpaceId: slot,
+            return new(slot, path, AddressSpaceId: slot,
                 AbMergeTopologyToken: "single", ExactCapability: previousCapability);
         }
     }

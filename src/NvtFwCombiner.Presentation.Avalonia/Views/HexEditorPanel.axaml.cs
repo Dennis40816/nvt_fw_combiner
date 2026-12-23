@@ -147,7 +147,12 @@ public sealed partial class HexEditorPanel : UserControl
         }
     }
 
-    private async void OpenHexEditorSourceButton_OnClick(object? sender, RoutedEventArgs e)
+    private void OpenHexEditorSourceButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, OpenSourceAsync);
+    }
+
+    private async Task OpenSourceAsync()
     {
         if (DataContext is not HexEditorWorkspaceViewModel viewModel ||
             TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider)
@@ -174,7 +179,12 @@ public sealed partial class HexEditorPanel : UserControl
         DropZoneDragState.SetActive(sender, isActive: false);
     }
 
-    private async void HexEditorSourceDrop_OnDrop(object? sender, DragEventArgs e)
+    private void HexEditorSourceDrop_OnDrop(object? sender, DragEventArgs e)
+    {
+        UiEvents.Run(this, () => DropSourceAsync(sender, e));
+    }
+
+    private async Task DropSourceAsync(object? sender, DragEventArgs e)
     {
         DropZoneDragState.SetActive(sender, isActive: false);
         if (DataContext is not HexEditorWorkspaceViewModel viewModel)

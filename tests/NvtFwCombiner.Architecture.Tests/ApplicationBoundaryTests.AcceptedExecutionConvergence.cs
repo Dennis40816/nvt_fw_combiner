@@ -17,7 +17,7 @@ public sealed partial class ApplicationBoundaryTests
             "src/NvtFwCombiner.Infrastructure/Files/ProtectedCompositionDestinationProvider.cs");
 
         AssertContainsAll(application, "CompositionRunService", "AcceptedInspection = inspected?.Inspection",
-            ") CreateBindings(", ") CreateGeneralBindings(");
+            "InputArtifactBinding[] CreateBindings(", "InputArtifactBinding[] CreateGeneralBindings(");
         AssertDoesNotContainAny(application, "Path.GetFullPath(planned.ArtifactId)");
         AssertContainsAll(execution,
             "internal sealed class CompositionExecutionExperience : ICompositionExecution",

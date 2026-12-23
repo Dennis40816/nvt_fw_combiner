@@ -24,8 +24,8 @@ public sealed partial class CompositionRunServiceTests
         request = request.WithVendorFooter(new VendorFooterDefinition(0, "checksum32", "INX"));
         FakeClock clock = new([started.ToUniversalTime(), started.AddSeconds(2).ToUniversalTime()],
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Taipei"));
-        CompositionRunResult result = await new CompositionRunService(reader, clock)
-            .PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await new CompositionRunService(reader, clock)
+            .PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
         Assert.Equal<byte>([1, 2, 3, 4, 9, 8, 7, 6,

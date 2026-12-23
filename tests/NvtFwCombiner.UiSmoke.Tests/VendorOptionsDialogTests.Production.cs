@@ -129,7 +129,8 @@ public sealed partial class VendorOptionsDialogTests
         Assert.True(File.Exists(confirmedPath));
         Assert.NotNull(execution);
         AcceptedCompositionExecutionRequest request = Assert.Single(execution.Requests);
-        Assert.Equal(markedName, request.OutputBundle?.OutputFileName ?? Path.GetFileName(request.OutputPath));
+        if (bundle) { Assert.Equal(markedName, Assert.IsType<RunDestination.Bundle>(request.Destination).Intent.OutputFileName); }
+        else { Assert.Equal(new RunDestination.Loose(new OutputTarget.Automatic(workspace.Root)), request.Destination); }
         await OpenProductionOutputAsync(host.Shell, mode);
         vm.BeginOutputFileNameEdit();
         vm.SetOutputFileName(plainName);

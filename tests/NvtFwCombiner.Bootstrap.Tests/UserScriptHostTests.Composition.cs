@@ -42,7 +42,7 @@ public sealed partial class UserScriptHostTests
             new AtomicFileCompositionOutputWriter(fixture.Workspace.PathFor("output")), null, null,
             fixture.Catalog, new(CreateHost(fixture.Workspace, runner), fixture.Catalog));
 
-        CompositionRunResult result = await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken);
+        CompositionRunResult result = Assert.IsType<CompositionRunResult>(await service.PreviewOrBuildAsync(request, build: true, TestContext.Current.CancellationToken));
 
         Assert.True(result.Succeeded);
         Assert.Equal(snapshot.Globals.Select(static item => item.Script.Name), executed);

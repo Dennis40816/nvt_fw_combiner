@@ -28,14 +28,15 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
     private Func<bool> _windowMayPublish = static () => true;
     private Func<bool> _windowMayAdmit = static () => true;
     private bool _activeRunIsBuild;
-    public bool ActiveRunShowsNumberSelector { get; private set; }
-    private string ActiveRunDeviceContextRefreshSummary { get; set; } = string.Empty;
+    private CompositionRunContext? ActiveRunContext => _activeAttempt is { } attempt &&
+        attempt.Context.Owner.ActiveAttemptId == attempt.Id ? attempt.Context : null;
+    public bool ActiveRunShowsNumberSelector => ActiveRunContext?.ShowsNumberSelector ?? false;
 
-    public string ActiveRunIc { get; private set; } = string.Empty;
+    public string ActiveRunIc => ActiveRunContext?.Ic ?? string.Empty;
 
-    public string ActiveRunNumber { get; private set; } = string.Empty;
+    public string ActiveRunNumber => ActiveRunContext?.Number ?? string.Empty;
 
-    public string ActiveRunMode { get; private set; } = string.Empty;
+    public string ActiveRunMode => ActiveRunContext?.Mode ?? string.Empty;
 
     /// <summary>Gets the IC identity that the device-context surface must display.</summary>
     public string DisplayedDeviceIc => IsRunInProgress ? ActiveRunIc : _stateBindings.SelectedIc();
@@ -44,7 +45,7 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
     public string DisplayedDeviceNumber => IsRunInProgress ? ActiveRunNumber : _stateBindings.SelectedNumber();
 
     public string DisplayedDeviceContextRefreshSummary => IsRunInProgress
-        ? ActiveRunDeviceContextRefreshSummary
+        ? ActiveRunContext?.DeviceContextRefreshSummary ?? string.Empty
         : _stateBindings.DeviceContextRefreshSummary();
 
     /// <summary>Gets the immutable active-run identity shown beside the phase stepper.</summary>
@@ -146,11 +147,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
         {
             CompositionProgress.Reset();
             _activeRunIsBuild = build;
-            ActiveRunShowsNumberSelector = context.ShowsNumberSelector;
-            ActiveRunIc = context.Ic;
-            ActiveRunNumber = context.Number;
-            ActiveRunMode = context.Mode;
-            ActiveRunDeviceContextRefreshSummary = context.DeviceContextRefreshSummary;
             context.Owner.ActiveAttemptId = attempt.Id;
             NotifyActiveRunContextChanged();
             OnPropertyChanged(nameof(RunProgressAccessibleLabel));
@@ -171,11 +167,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             if (ReferenceEquals(Interlocked.CompareExchange(ref _activeAttempt, null, attempt), attempt))
             {
                 attempt.Context.Owner.ActiveAttemptId = null;
-                ActiveRunShowsNumberSelector = false;
-                ActiveRunIc = string.Empty;
-                ActiveRunNumber = string.Empty;
-                ActiveRunMode = string.Empty;
-                ActiveRunDeviceContextRefreshSummary = string.Empty;
                 PublishCurrentState();
             }
         }
@@ -235,10 +226,26 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
             progressObservationSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationSource.Token);
             progressObservation = ObserveRunProgressAsync(progress, attempt, progressObservationSource.Token);
             await Task.Yield();
-            completedResult = await Task.Run(
+            CompositionRunOutcome outcome = await Task.Run(
                 () => run(progress, cancellationSource.Token).AsTask(), cancellationSource.Token);
-            await (progress.IsAttached ? progressObservation : Task.CompletedTask);
-            await ProjectAndApplyRunResultAsync(context, completedResult, build, cancellationSource.Token);
+            if (outcome is CompositionRefusal refusal)
+            {
+                // Clear first: clearing resets the run result, and the refusal must stay visible.
+                if (CanPublish(attempt) && _stateBindings.SelectedFileChanges is { } selectedFileChanges)
+                {
+                    await selectedFileChanges().ApplyAsync(selectedInputs, refusal.Issues, () => CanPublish(attempt));
+                }
+                if (CanPublish(attempt))
+                {
+                    PublishNoOutput(context, build ? "Build blocked" : "Preview blocked", refusal.Message);
+                }
+            }
+            else
+            {
+                completedResult = (CompositionRunResult)outcome;
+                await (progress.IsAttached ? progressObservation : Task.CompletedTask);
+                await ProjectAndApplyRunResultAsync(context, completedResult, build, cancellationSource.Token);
+            }
         }
         catch (OperationCanceledException) when (cancellationSource is { IsCancellationRequested: true })
         {
@@ -254,19 +261,6 @@ internal sealed class CompositionRunPresentationViewModel : ObservableObject
                     completedResult,
                     committedOutputId,
                     _stateBindings.Text().CommittedOutputCancelledReportFailure);
-            }
-        }
-        catch (CompositionPreRunRefusalException exception)
-        {
-            string action = build ? "Build" : "Preview";
-            // Clear first: clearing resets the run result, and the refusal must stay visible.
-            if (CanPublish(attempt) && _stateBindings.SelectedFileChanges is { } selectedFileChanges)
-            {
-                await selectedFileChanges().ApplyAsync(selectedInputs, exception.Issues, () => CanPublish(attempt));
-            }
-            if (CanPublish(attempt))
-            {
-                PublishNoOutput(context, $"{action} blocked", exception.Message);
             }
         }
         catch (Exception exception) when (

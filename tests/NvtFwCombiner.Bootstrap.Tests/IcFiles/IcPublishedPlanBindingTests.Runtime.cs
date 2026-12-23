@@ -90,7 +90,7 @@ public sealed partial class IcPublishedPlanBindingTests
     public void RuntimeBankRouteRetainsTheBankCompilerError()
     {
         IcRuleCatalog catalog = IcRuleRouteComparisonFixture.LoadCatalog();
-        IcPublishedRoute route = catalog.PublishedRoutes.First(static row => row.DynamicPublication?.CompositeProfileId is not null);
+        IcPublishedRoute route = catalog.PublishedRoutes.First(static row => row.DynamicPublication is IcReferencePublication { Composite: not null });
         IcCatalogSelectionDeclaration declaration = route.Publication.Selections[0];
         IcRuleSelection selected = Assert.IsType<IcFileResult<IcRuleSelection>.Success>(IcRuleSelector.Select(
             catalog, route.Publication.Axes.IcId, declaration.BindingId, declaration.Facts)).Value;

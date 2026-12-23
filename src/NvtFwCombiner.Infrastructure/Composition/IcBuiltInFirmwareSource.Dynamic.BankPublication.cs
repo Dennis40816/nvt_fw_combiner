@@ -10,10 +10,9 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 internal sealed partial class IcBuiltInFirmwareSource
 {
     private BuiltInFirmwareSourceResult<CanonicalDynamicRoute> ReadBankDynamicPublication(
-        CapabilityRouteIdentity identity, IcPublishedRoute row, IcDynamicRoutePublication publication, IcRuleSelection outer)
+        CapabilityRouteIdentity identity, IcPublishedRoute row, IcReferencePublication publication, IcRuleSelection outer)
     {
-        if (publication.CompositeProfileId is not { Length: > 0 } profileId ||
-            publication.CompositeProfileVersion is not { Length: > 0 } profileVersion || !publication.ReportMetadataRoutes.IsEmpty)
+        if (publication is not { Composite: { Id: { Length: > 0 } profileId, Version: { Length: > 0 } profileVersion }, Report: null })
         {
             return Missing<CanonicalDynamicRoute>("Dynamic.Publication.CompositeProfileAndCounterparts");
         }
@@ -45,10 +44,6 @@ internal sealed partial class IcBuiltInFirmwareSource
                 : Publication.PublishDynamicContract(identity, new CanonicalCapabilityCompilationContract(profileId, profileVersion, hash,
                     [identity.MapVariant], CapabilityDefinitionFingerprint.RuntimeBankReplaceCompilerSemanticId, bindings)
                     .WithBankDefinitions(definitions.Require()), memory: memory.Require());
-        }
-        catch (IcBindingException exception)
-        {
-            return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>(exception.Error);
         }
         catch (ArgumentException)
         {

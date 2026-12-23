@@ -28,7 +28,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     /// <summary>Command that retains the current IC context despite the prompt.</summary>
     public IRelayCommand DismissFirmwareIcMismatchCommand { get; }
 
-    internal bool ReconcileFirmwareIcMismatch(
+    internal void ReconcileFirmwareIcMismatch(
         WorkflowInspectionContext context,
         FirmwareSlotViewModel slot,
         FirmwareInspectionSnapshot inspection)
@@ -38,7 +38,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             !slot.HasFile ||
             string.IsNullOrWhiteSpace(slot.FilePath))
         {
-            return false;
+            return;
         }
 
         string? detectedIc = inspection.DetectedIcId;
@@ -46,20 +46,19 @@ internal sealed partial class WorkflowSessionPresentationViewModel
             !IcChoices.Contains(detectedIc, StringComparer.OrdinalIgnoreCase) ||
             string.Equals(detectedIc, SelectedIc, StringComparison.OrdinalIgnoreCase))
         {
-            return false;
+            return;
         }
 
         if (inspection.DetectedIcHintSource == FirmwareIcHintSource.FileName &&
             _compositionServices.Capabilities.ArePerfectFamilyMembers(SelectedIc, detectedIc))
         {
-            return false;
+            return;
         }
 
         (FirmwareIcMismatchFileName, FirmwareIcMismatchDetectedIc, FirmwareIcMismatchHintSource) =
             (Path.GetFileName(slot.FilePath), detectedIc, inspection.DetectedIcHintSource);
         _firmwareIcMismatchSelection = new(context, slot.SlotId, slot.FilePath);
         IsFirmwareIcMismatchModalOpen = true;
-        return false;
     }
 
     private void AcceptFirmwareIcMismatch()

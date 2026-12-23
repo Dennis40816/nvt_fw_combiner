@@ -10,8 +10,27 @@ namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal static partial class MergeIssueText
 {
+    // An INX Footer refusal states its own reason and remedy.
+    private static IssueMessage? VendorFooterMessage(string code, string headline, ShellTextResources text)
+    {
+        return ShellTextResources.VendorFooterIssueKey(code) is { } footer
+            ? new(headline, text.Get(footer + "Facts"), null, null, null, null, text.Get(footer + "Detail"), code)
+            : null;
+    }
+
     internal static IssueMessage? CompilationMessage(CompositionIssue issue, string headline, ShellTextResources text)
     {
+        // This card carries the default byte in its action, so it is formatted here and not looked up by key.
+        if (issue.Code == CompositionPlanningIssueCodes.MergeFillDisabled && issue.Arguments is [{ } fill])
+        {
+            return new(headline, null, null, null, null, null,
+                text.FormatInvariant("MergeFillByteDisabledAction", fill), issue.Code);
+        }
+        if (VendorFooterMessage(issue.Code, headline, text) is { } footer)
+        {
+            return footer;
+        }
+
         string? key = AbMergeIssueText.Key(issue.Code);
         string? action = key is null ? null : text.Find(key + "Action");
         if (action is null)
@@ -66,7 +85,7 @@ internal static partial class MergeIssueText
         }
         return message with
         {
-            ValuePrefix = facts.Count == 0 ? null : string.Join(Environment.NewLine, facts),
+            ValuePrefix = facts.Count == 0 ? message.ValuePrefix : string.Join(Environment.NewLine, facts),
             LocationText = places.Count == 0 ? null : string.Join(Environment.NewLine, places),
         };
     }
@@ -78,6 +97,12 @@ internal static partial class MergeIssueText
         CompositionIssueDetail detail = first.Details.FirstOrDefault(static item =>
             item is not CompositionIssueBlockerDetail) ?? first.Details[0];
         string code = first.OccurrenceId.Cause.Code;
+        // Input lengths do not explain an INX Footer refusal, but its file still has to be named.
+        if (detail is CompositionIssueInputDetail && VendorFooterMessage(code, headline, text) is { } footer)
+        {
+            string files = string.Join(Environment.NewLine, members.Select(Place).Where(static place => place.Length > 0).Distinct());
+            return footer with { LocationText = files.Length == 0 ? null : files };
+        }
         string? key = detail switch
         {
             CompositionIssueGeneralDetail item => GeneralKey(item.Issue.Code),
@@ -106,13 +131,7 @@ internal static partial class MergeIssueText
                     _ => null,
                 };
                 if (string.IsNullOrEmpty(fact)) { continue; }
-                string place = string.Join(" · ", member.Locations.Select(location =>
-                {
-                    string? file = location.SlotId is { } slot ? fileName?.Invoke(slot) : null;
-                    return file is null ? Location(location, text, locationName)
-                        : file + (location.SourceRange is { } source
-                            ? " · " + SourceRange(source, text) : string.Empty);
-                }));
+                string place = Place(member);
                 facts.Add(members.Length > 1 && place.Length > 0 ? text.FormatInvariant("MergeIssueFileFacts", place, fact) : fact);
                 if (item is CompositionIssueInputDetail && place.Length > 0)
                 {
@@ -125,6 +144,17 @@ internal static partial class MergeIssueText
             places.Count == 0 ? null : string.Join(Environment.NewLine, places), null,
             detail is CompositionIssueInputDetail inputDetail && InputAction(inputDetail.NextAction, text) is { Length: > 0 } action
                 ? action : text.Get(key + "Action"), code);
+
+        string Place(CompositionIssueOccurrence member)
+        {
+            return string.Join(" · ", member.Locations.Select(location =>
+            {
+                string? file = location.SlotId is { } slot ? fileName?.Invoke(slot) : null;
+                return file is null ? Location(location, text, locationName)
+                    : file + (location.SourceRange is { } source
+                        ? " · " + SourceRange(source, text) : string.Empty);
+            }));
+        }
     }
 
     private static string? GeneralFacts(GeneralAuthoringAdmissionIssue issue, GeneralAuthoringAdmissionResult? admission,

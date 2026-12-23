@@ -53,6 +53,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 "Legacy combiner execution requires the exact compiled protocol plan.");
     }
 
+    // Feature: NfcHeaderIntegrity
     internal bool TryPrepare(
         string runDirectory,
         ExternalProcessorRequest request,
@@ -84,7 +85,15 @@ internal sealed partial class LegacyCombinerProcessorAdapter
                 commands.Add((command, arguments));
             }
 
-            invocation = new StagedExternalProcessorInvocation(firmware, firmware, [OutputDirectoryName, BinDirectoryName], commands);
+            invocation = new StagedExternalProcessorInvocation(
+                firmware,
+                firmware,
+                [OutputDirectoryName, BinDirectoryName],
+                commands,
+                ExecutePostbuildAsync,
+                "External processor did not leave the staged firmware file.",
+                static verdict => $"External processor changed bytes outside declared write ranges: {FormatRanges(verdict.ViolatingRanges)}.",
+                ReportsCommandsOnException: true);
             issue = null;
             return true;
         }
@@ -100,32 +109,11 @@ internal sealed partial class LegacyCombinerProcessorAdapter
             string.Equals(resolved.InputMode, "input-output-file", StringComparison.Ordinal) ? OutputFileName : WorkFileName,
             [],
             [],
-            resolved);
+            (session, token) => ExecuteManifestAsync(session, resolved, token),
+            "External processor did not produce the expected output file.",
+            static _ => "External processor changed bytes outside declared write ranges.",
+            ReportsCommandsOnException: false);
         return true;
-    }
-
-    // Feature: NfcHeaderIntegrity
-    internal static ValueTask<CompositionIssue?> ExecuteAsync(
-        StagedExternalProcessorHost.Session session,
-        CancellationToken cancellationToken)
-    {
-        return session.Invocation.ManifestInvocation is null
-            ? ExecutePostbuildAsync(session, cancellationToken)
-            : ExecuteManifestAsync(session, cancellationToken);
-    }
-
-    internal static string DescribeMissingOutput(StagedExternalProcessorInvocation invocation)
-    {
-        return invocation.ManifestInvocation is null
-            ? "External processor did not leave the staged firmware file."
-            : "External processor did not produce the expected output file.";
-    }
-
-    internal static string DescribeWriteViolation(StagedExternalProcessorInvocation invocation, ChangedRangeVerdict verdict)
-    {
-        return invocation.ManifestInvocation is null
-            ? $"External processor changed bytes outside declared write ranges: {FormatRanges(verdict.ViolatingRanges)}."
-            : "External processor changed bytes outside declared write ranges.";
     }
 
     internal static string DescribeProcessFailure(string? commandId, ExternalProcessResult result)
@@ -152,10 +140,16 @@ internal sealed partial class LegacyCombinerProcessorAdapter
     }
 }
 
-/// <summary>Staging layout and the manifest template or preflighted postbuild commands for one run.</summary>
+/// <summary>
+/// Staging layout for one run, plus everything that differs between the manifest template and the preflighted
+/// postbuild commands. TryPrepare chooses the form once; no later step asks which one it is.
+/// </summary>
 internal sealed record StagedExternalProcessorInvocation(
     string InputRelativePath,
     string OutputRelativePath,
     IReadOnlyList<string> Directories,
     IReadOnlyList<(ExternalProcessorProtocolCommand Command, string[] Arguments)> Commands,
-    ExternalCombinerInvocationProfile? ManifestInvocation = null);
+    Func<StagedExternalProcessorHost.Session, CancellationToken, ValueTask<CompositionIssue?>> ExecuteAsync,
+    string MissingOutputMessage,
+    Func<ChangedRangeVerdict, string> DescribeWriteViolation,
+    bool ReportsCommandsOnException);

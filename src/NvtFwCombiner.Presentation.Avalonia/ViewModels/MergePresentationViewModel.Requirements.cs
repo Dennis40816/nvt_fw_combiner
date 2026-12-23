@@ -66,7 +66,6 @@ internal sealed partial class MergePresentationViewModel
             MergeSlots.Clear();
             AbMergeTopologyChoices.Clear();
             _abMergeTopologyChoicesIcId = null;
-            _abMergeAddressSpaceBySlotId.Clear();
             _abMergeBindingsByAddressSpace.Clear();
             RefreshGeneralMergeAuthoringState();
             return;
@@ -96,7 +95,6 @@ internal sealed partial class MergePresentationViewModel
     private void RefreshAbMergeInputSlots()
     {
         List<FirmwareSlotViewModel> slots = [];
-        _abMergeAddressSpaceBySlotId.Clear();
         _abMergeBindingsByAddressSpace.Clear();
         CompiledAuthoringSelectionSnapshot projection = ResolveAbMergeAuthoringSnapshot();
         foreach (CompiledAuthoringInputBinding input in projection.InputBindings)
@@ -114,7 +112,6 @@ internal sealed partial class MergePresentationViewModel
             }
 
             ApplyAbSlotText(slot, input);
-            _abMergeAddressSpaceBySlotId[input.SlotId] = input.AddressSpaceId;
             slots.Add(slot);
         }
 
@@ -159,46 +156,12 @@ internal sealed partial class MergePresentationViewModel
         };
     }
 
-    private bool CanRunStandardMerge()
-    {
-        ActiveSessionSnapshot? session = _standardMergeSession.CurrentSnapshot;
-        return IsNormalMergeModeSelected &&
-            session?.HasCurrentInputInspection == true &&
-            StringComparer.Ordinal.Equals(session.SelectedIc, SelectedIc);
-    }
-
-    private bool CanRunGeneralMerge()
-    {
-        return IsGeneralMergeModeSelected &&
-            _generalMergeDraft is not null &&
-            _generalMergeAdmission?.IsAdmitted == true &&
-            _generalMergeActionReadiness?.Preview.IsAvailable == true;
-    }
-
-    private bool CanRunAbMerge()
-    {
-        ActiveSessionSnapshot? session = _abMergeSession.CurrentSnapshot;
-        return IsAbCodeMergeModeSelected &&
-            IsAbMergeSupported &&
-            (!HasAbMergeTopologyChoices || GetSelectedAbMergeTopologyToken() is not null) &&
-            session?.HasCurrentInputInspection == true &&
-            StringComparer.Ordinal.Equals(session.SelectedIc, SelectedIc) &&
-            HasCurrentAbMergeActionReadiness(build: false);
-    }
-
     internal bool CanRunMerge()
     {
-        return HasSelectedIc &&
+        return Actions.CanOpenBuildSettings &&
             !_stateBindings.IsGlobalBuildBlocked() &&
             !_stateBindings.IsRunInProgress() &&
-            !Inspection.IsRunning &&
-            SelectedMergeMode switch
-            {
-                NormalMergeMode => CanRunStandardMerge(),
-                AbCodeMergeMode => CanRunAbMerge(),
-                GeneralMergeMode => CanRunGeneralMerge(),
-                _ => false,
-            };
+            !Inspection.IsRunning;
     }
 
 }
