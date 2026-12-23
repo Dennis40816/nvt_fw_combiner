@@ -4,19 +4,16 @@ using NvtFwCombiner.Profiles.Composition;
 
 namespace NvtFwCombiner.ProfileContract.Tests;
 
-/// <summary>Tests the one source-generated strict binding for canonical family and profile document roots.</summary>
+/// <summary>Tests the one source-generated strict binding for canonical family document roots.</summary>
 public sealed class ProfileBundleSemanticJsonContextTests
 {
-    /// <summary>Verifies family and profile roots are included without reflection fallback.</summary>
+    /// <summary>Verifies the family root is included without reflection fallback.</summary>
     [Fact]
     public void ContextIncludesCanonicalContentRoots()
     {
         Assert.Equal(
             "NvtFwCombiner.Contracts.Firmware.FirmwareFamilyDocument",
             ProfileBundleSemanticJsonContext.Default.FirmwareFamilyDocument.Type.FullName);
-        Assert.Equal(
-            "NvtFwCombiner.Contracts.Profiles.CompositionProfileInputSlotDocument",
-            ProfileBundleSemanticJsonContext.Default.CompositionProfileInputSlotDocument.Type.FullName);
     }
 
     /// <summary>Verifies generated firmware-family metadata accepts a non-leading v1.1 alias discriminator.</summary>
