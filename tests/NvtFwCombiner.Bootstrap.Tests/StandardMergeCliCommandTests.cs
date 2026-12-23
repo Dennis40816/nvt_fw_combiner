@@ -893,9 +893,9 @@ public sealed class StandardMergeCliCommandTests
         IReadOnlyList<CompiledAuthoringSelectedInput> inputs = await CliFixedWorkflowInputReader.ReadAsync(
             files, selection, paths, null, token);
         Assert.Equal([path, alias], inputs.Select(static input => input.SelectedPathHint));
-        Assert.Equal(0x40000L, Assert.Single(limits));
+        Assert.Equal(0x40000L + 16, Assert.Single(limits));
 
-        _ = workspace.Write("shared.bin", new byte[dp.Length + 1]);
+        _ = workspace.Write("shared.bin", new byte[dp.Length + 17]);
         inputs = await CliFixedWorkflowInputReader.ReadAsync(
             files, selection, paths, (CompositionAddressSpaceIds.DpInput, dp), token);
         Assert.Equal([CompositionAddressSpaceIds.DpInput, CompositionAddressSpaceIds.TpInput],
@@ -913,7 +913,7 @@ public sealed class StandardMergeCliCommandTests
             CompositionIssue issue = failure.ToIssue();
             Assert.Equal(CompositionPlanningIssueCodes.InputArtifactReadFailed, issue.Code);
             Assert.Equal(CompositionAddressSpaceIds.DpInput, issue.OperationId);
-            Assert.Equal("File length 262145 exceeds the 262144-byte limit.", issue.Message);
+            Assert.Equal("File length 262161 exceeds the 262160-byte limit.", issue.Message);
         }
     }
 
@@ -925,10 +925,10 @@ public sealed class StandardMergeCliCommandTests
         string path = workspace.PathFor("inclusive-boundary.bin");
         await CreateSparseFileAsync(path, 100_000_000);
 
-        byte[] bytes = await CliFixedWorkflowInputReader.ReadBytesAsync(
-            CompositionHostServices.CreateLocalFileStore(),
+        byte[] bytes = await CompositionHostServices.CreateLocalFileStore().ReadAsync(
             path,
             CompiledInputArtifactInspectionService.MaximumContentReadBytes,
+            ILocalFileStore.ReadSnapshotBytesAsync,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(100_000_000, bytes.LongLength);

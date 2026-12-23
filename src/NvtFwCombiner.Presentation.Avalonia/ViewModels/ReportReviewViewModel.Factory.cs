@@ -49,10 +49,12 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
-        return ReportReviewTypedProjector.Project(
-            report,
-            suppressOutput,
+        ArgumentNullException.ThrowIfNull(report);
+        cancellationToken.ThrowIfCancellationRequested();
+        return Present(
+            ReportReadModel.FromReport(report, suppressOutput, cancellationToken),
             sourceName,
+            reportJsonUtf8ByteCount: null,
             outputArtifactPath,
             inspectionSnapshot,
             language,
@@ -84,7 +86,6 @@ internal sealed partial class ReportReviewViewModel
         ShellLanguage language,
         CancellationToken cancellationToken)
     {
-        var text = ShellTextResources.For(language);
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         cancellationToken.ThrowIfCancellationRequested();
         byte[] utf8 = StrictUtf8.GetBytes(json);
@@ -94,66 +95,112 @@ internal sealed partial class ReportReviewViewModel
             root.ValueKind == JsonValueKind.Object;
         try
         {
-            string profileId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ProfileId)));
-            string icId = GetString(root, nameof(IcId));
-            string modeId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ModeId)));
-            string experienceId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ExperienceId)));
-            string compositionKind = GetString(root, nameof(CompositionKind));
-            string runId = GetString(root, nameof(RunId));
-            string startedAt = GetString(root, nameof(StartedAtUtc));
-            string outputFileName = GetOutputString(root, "FileName");
-            long outputSize = GetOutputLong(root, "Size");
-            bool? outputCommitted = GetOutputCommitted(root);
-            string outputSha256 = GetOutputString(root, "Sha256");
-            IReadOnlyList<ReportLineViewModel> inputs = ParseInputs(root, cancellationToken);
-            IReadOnlyList<ReportLineViewModel> operations = ParseOperations(root, language, cancellationToken);
-            IReadOnlyList<ReportLineViewModel> mutations = ParseMutations(root, cancellationToken);
-            OutputDifferenceProjection outputDifferences = ParseOutputDifferences(
-                root,
-                json,
-                utf8,
-                inspectionSnapshot?.OutputSpaceId ?? "reported-output",
-                outputSize,
-                language,
-                cancellationToken);
-            IReadOnlyList<ReportLineViewModel> issues = ParseIssues(root, language, cancellationToken);
-            string status = unknown ? text.Get("UnknownLabel") : CreateStatus(issues, language);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            return new ReportReviewViewModel(
-                false,
+            return Present(
+                ReadReport(root, json, utf8, unknown, cancellationToken),
                 sourceName,
                 utf8.LongLength,
-                profileId,
-                icId,
-                modeId,
-                experienceId,
-                compositionKind,
-                runId,
-                startedAt,
-                unknown ? text.Get("ReportIncomplete") : $"{profileId} ({icId})",
-                unknown ? sourceName : $"{compositionKind} / {experienceId} / {Shorten(runId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(startedAt)}",
-                status,
-                ParseOutput(root),
-                outputFileName,
-                outputSize,
-                outputCommitted,
-                outputSha256,
-                outputArtifactPath ?? string.Empty,
+                outputArtifactPath,
                 inspectionSnapshot,
-                inputs,
-                operations,
-                mutations,
-                outputDifferences,
-                issues,
                 language,
-                isOutcomeUnknown: unknown, capability: CompositionRunReportJson.ReadCapabilitySummary(root));
+                cancellationToken);
         }
         catch (Exception exception) when (unknown && exception is JsonException or InvalidOperationException or FormatException or OverflowException)
         {
             // Incomplete evidence may also contain unreadable nested rows; keep Raw without inventing facts.
             return Unknown(sourceName, utf8.LongLength, language);
         }
+    }
+
+    private static ReportReadModel ReadReport(
+        JsonElement root,
+        string json,
+        byte[] utf8,
+        bool unknown,
+        CancellationToken cancellationToken)
+    {
+        string profileId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ProfileId)));
+        string icId = GetString(root, nameof(IcId));
+        string modeId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ModeId)));
+        string experienceId = GeneralMergeIds.ReadPersistedId(GetString(root, nameof(ExperienceId)));
+        string compositionKind = GetString(root, nameof(CompositionKind));
+        string runId = GetString(root, nameof(RunId));
+        string startedAt = GetString(root, nameof(StartedAtUtc));
+        ReportOutputRead? output = ParseOutput(root);
+        return new(
+            profileId,
+            icId,
+            modeId,
+            experienceId,
+            compositionKind,
+            runId,
+            startedAt,
+            output,
+            ParseInputs(root, cancellationToken),
+            ParseOperations(root, cancellationToken),
+            ParseMutations(root, cancellationToken),
+            ParseOutputDifferences(root, json, utf8, output?.Size ?? 0, cancellationToken),
+            ParseIssues(root, cancellationToken),
+            CompositionRunReportJson.ReadCapabilitySummary(root),
+            unknown);
+    }
+
+    /// <summary>The only projection of a report, whether it was read from a typed result or from JSON.</summary>
+    private static ReportReviewViewModel Present(
+        ReportReadModel report,
+        string sourceName,
+        long? reportJsonUtf8ByteCount,
+        string? outputArtifactPath,
+        CompositionRunInspectionSnapshot? inspectionSnapshot,
+        ShellLanguage language,
+        CancellationToken cancellationToken)
+    {
+        var text = ShellTextResources.For(language);
+        bool unknown = report.IsOutcomeUnknown;
+        ReportOutputRead? output = report.Output;
+        List<ReportLineViewModel> inputs = ReportReadModel.Map(report.Inputs, CreateInputLine, cancellationToken);
+        List<ReportLineViewModel> operations = ReportReadModel.Map(
+            report.Operations, operation => CreateOperationLine(operation, text), cancellationToken);
+        List<ReportLineViewModel> mutations = ReportReadModel.Map(report.Mutations, CreateMutationLine, cancellationToken);
+        OutputDifferenceProjection outputDifferences = CreateOutputDifferenceProjection(
+            report.Differences,
+            inspectionSnapshot?.OutputSpaceId ?? "reported-output",
+            output?.Size ?? 0,
+            language,
+            cancellationToken);
+        List<ReportLineViewModel> issues = ReportReadModel.Map(
+            report.Issues, issue => CreateIssueLine(issue, language), cancellationToken);
+        string status = unknown ? text.Get("UnknownLabel") : CreateStatus(issues, language);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return new ReportReviewViewModel(
+            false,
+            sourceName,
+            reportJsonUtf8ByteCount,
+            report.ProfileId,
+            report.IcId,
+            report.ModeId,
+            report.ExperienceId,
+            report.CompositionKind,
+            report.RunId,
+            report.StartedAtUtc,
+            unknown ? text.Get("ReportIncomplete") : $"{report.ProfileId} ({report.IcId})",
+            unknown ? sourceName : $"{report.CompositionKind} / {report.ExperienceId} / {Shorten(report.RunId, 18)} / {ReportHistoryEntryViewModel.FormatRunDate(report.StartedAtUtc)}",
+            status,
+            FormatOutput(output),
+            output?.FileName ?? string.Empty,
+            output?.Size ?? 0,
+            output?.Committed,
+            output?.Sha256 ?? string.Empty,
+            outputArtifactPath ?? string.Empty,
+            inspectionSnapshot,
+            inputs,
+            operations,
+            mutations,
+            outputDifferences,
+            issues,
+            language,
+            isOutcomeUnknown: unknown,
+            capability: report.Capability);
     }
 
     private static ReportReviewViewModel Unknown(string sourceName, long bytes, ShellLanguage language)

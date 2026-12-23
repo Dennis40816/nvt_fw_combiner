@@ -142,11 +142,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
             ? $"{(Text.FindSystemDiagnosticMessage(blocker, forBuildStatus: true) ?? blocker.Message)} {ShellTextResources.GetSystemDiagnosticAction(blocker)}".TrimEnd()
             : string.Empty;
 
-    /// <summary>Compact canonical catalog state and identity.</summary>
-    public string CatalogSummary => Current.CatalogVersion is null
-        ? Text.GetCatalogStateLabel(Current.CatalogState)
-        : $"{Text.GetCatalogStateLabel(Current.CatalogState)} 繚 {Current.CatalogVersion}";
-
     /// <summary>Compact external-tool publication state, work inventory, and generation.</summary>
     public string ExternalEnvironmentSummary =>
         Text.FormatExternalEnvironmentSummary(_externalEnvironment.Current);
@@ -333,7 +328,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         NotifyActivityChanged();
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(ActiveDiagnostics));
-        OnPropertyChanged(nameof(CatalogSummary));
         OnPropertyChanged(nameof(ExternalEnvironmentSummary));
         OnPropertyChanged(nameof(MessageCenterAccessibleName));
         OnPropertyChanged(nameof(SystemStatusAnnouncement));
@@ -576,7 +570,6 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(GlobalBuildBlocker)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(IsGlobalBuildBlocked)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(GlobalBuildBlockerText)));
-        PresentationObserver.Invoke(() => OnPropertyChanged(nameof(CatalogSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(ExternalEnvironmentSummary)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(MessageCenterAccessibleName)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SystemStatusAnnouncement)));

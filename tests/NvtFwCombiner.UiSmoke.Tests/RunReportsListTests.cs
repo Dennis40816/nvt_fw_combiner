@@ -81,7 +81,8 @@ public sealed partial class RunReportsListTests
                 Assert.Equal(FontWeight.Bold, labels[i].FontWeight);
                 var headerTypeface = new Typeface(labels[i].FontFamily, labels[i].FontStyle, labels[i].FontWeight);
                 Assert.Equal("Inter", headerTypeface.GlyphTypeface.FamilyName);
-                Assert.Equal(FontWeight.Normal, cells[i].FontWeight);
+                // The result badge (the fourth column) is medium, as the design draws it.
+                Assert.Equal(i == 3 ? FontWeight.Medium : FontWeight.Normal, cells[i].FontWeight);
                 // Columns are left aligned: each value, or the result badge, starts where its header starts.
                 Assert.Equal(TextAlignment.Start, cells[i].TextAlignment);
                 Control column = cells[i].Parent as Border ?? (Control)cells[i];

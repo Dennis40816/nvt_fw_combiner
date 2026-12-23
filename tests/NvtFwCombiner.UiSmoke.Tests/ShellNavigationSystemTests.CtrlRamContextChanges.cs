@@ -43,7 +43,7 @@ public sealed partial class ShellNavigationSystemTests
         Dictionary<string, string> inputs = shell.Replace.ReplaceSlots
             .Where(static slot => slot.HasFile && slot.SlotId != CompositionSlotIds.ReplaceBase)
             .ToDictionary(static slot => slot.SlotId, static slot => Assert.IsType<string>(slot.FilePath));
-        Task<bool> preparing = shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(shell);
         try
         {
             Assert.Same(accepted, await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken));
@@ -171,5 +171,17 @@ public sealed partial class ShellNavigationSystemTests
         Assert.True(shell.Replace.CanBuildReplace, shell.Replace.ReplaceReadinessStatus);
         await AssertCtrlRamReselectionMatchesFreshBuildAsync(
             shell, host, workspace, accepted, currentPath, inputs, "retry");
+    }
+
+    // The production successor path: open the version confirmation and prepare its current choice.
+    private static async Task<bool> PrepareCtrlRamSuccessorAsync(MainWindowViewModel shell)
+    {
+        if (!await shell.Replace.TryOpenCtrlRamFirmwareVersionModalAsync())
+        {
+            return false;
+        }
+        (bool succeeded, CtrlRamAuthoringDraftState? edit) =
+            await shell.Replace.TryCreateCtrlRamFirmwareVersionEditAsync();
+        return succeeded && await shell.Replace.RequestCtrlRamBuildOutputDeliveryAsync(edit);
     }
 }

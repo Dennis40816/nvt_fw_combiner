@@ -72,6 +72,7 @@ internal static class SystemActivityText
             SystemActivityCodes.DiagnosticsRefreshRequested => text.Get("ActivityDiagnosticsRefreshRequested"),
             SystemActivityCodes.DiagnosticsExported => text.Get("ActivityDiagnosticsExported"),
             SystemActivityCodes.DiagnosticsExportFailed => text.DiagnosticsExportFailedLabel,
+            SystemActivityCodes.UiEventFailed => text.Get("UiEventFailedTitle"),
             _ => showDebug ? activity.Code : string.Empty,
         };
     }

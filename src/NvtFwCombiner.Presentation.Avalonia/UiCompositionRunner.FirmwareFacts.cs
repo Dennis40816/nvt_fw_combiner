@@ -26,7 +26,15 @@ internal static partial class UiCompositionRunner
             : facts;
     }
 
-    // Q304: every declared INX footer field of a Base is shown, as stored.
+    /// <summary>Appends the footer found in one Merge input, whatever the output footer choice is.</summary>
+    internal static IReadOnlyList<FirmwareSlotFactViewModel> WithInputFooterFacts(
+        IReadOnlyList<FirmwareSlotFactViewModel> facts, FirmwareInspectionSnapshot inspection, ShellTextResources text)
+    {
+        return inspection.InputSlotStatus?.Inspection is { FooterFields: { } footer, ReferenceFooter: { } recognized }
+            ? [.. facts, .. CreateFooterFacts(footer, recognized.Algorithm, text)] : facts;
+    }
+
+    // Q304: every declared INX footer field of an input is shown, as stored.
     private static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
     {
         bool unsupported = footer.State == VendorFooterParseState.NotSupported;
@@ -50,7 +58,7 @@ internal static partial class UiCompositionRunner
     {
         if (includeBaseFacts && inspection.CtrlRamBaseInspection is { Kind: CtrlRamBaseKind.AbFlash } ab)
         {
-            return GetAbBaseFacts(ab.Banks, text);
+            return GetAbBaseFacts(ab.Banks, text, inspection.ShowEventBufferNames, inspection.ShowTpSvn);
         }
 
         FirmwareConfigMetadataSnapshot? metadata = inspection.FirmwareConfig;
@@ -58,7 +66,7 @@ internal static partial class UiCompositionRunner
             ? GetDpFirmwareSlotFacts(inspection, text, FirmwareSlotFactPriority.Details)
             : [];
         // Decision 36: the parsed TP code stamp never depends on FWConfig; the other facts keep their conditions.
-        FirmwareSlotFactViewModel? tpSvnFact = inspection.StandardTpSvn is { } tpSvn ? CreateTpSvnFact(tpSvn, text) : null;
+        FirmwareSlotFactViewModel? tpSvnFact = inspection.ShowTpSvn && inspection.StandardTpSvn is { } tpSvn ? CreateTpSvnFact(tpSvn, text) : null;
         if (metadata is null || (!metadata.IsFirmwareVersionBarValid && !includeBaseFacts && inspection.AbMergeFacts is null))
         {
             return tpSvnFact is null ? dpFacts : [tpSvnFact, .. dpFacts];
@@ -81,7 +89,7 @@ internal static partial class UiCompositionRunner
         ]);
         if (inspection.StandardEventBufferFormatVersion is byte raw)
         {
-            facts.Add(CreateEventBufferFact(raw, inspection.StandardEventBufferDisplayName, text));
+            facts.Add(CreateEventBufferFact(raw, inspection.StandardEventBufferDisplayName, text, showName: inspection.ShowEventBufferNames));
         }
         if (tpSvnFact is not null)
         {
@@ -125,7 +133,7 @@ internal static partial class UiCompositionRunner
 
     // Feature: NfcEventBufferNames
     internal static FirmwareSlotFactViewModel CreateEventBufferFact(
-        byte? raw, string? displayName, ShellTextResources text, string? label = null)
+        byte? raw, string? displayName, ShellTextResources text, string? label = null, bool showName = true)
     {
         label ??= text.EventBufferVersionLabel;
         if (raw is not { } value)
@@ -136,12 +144,12 @@ internal static partial class UiCompositionRunner
 
         string name = displayName ?? text.FirmwareSlotUnknownValueLabel;
         name = name == "Common Event Buffer Format" ? "Common" : name.Replace('_', ' ');
-        return new(label, FormattableString.Invariant($"{name} (0x{value:X2})"),
+        return new(label, showName ? FormattableString.Invariant($"{name} (0x{value:X2})") : FormattableString.Invariant($"0x{value:X2}"),
             priority: FirmwareSlotFactPriority.Primary);
     }
 
     private static List<FirmwareSlotFactViewModel> GetAbBaseFacts(
-        IReadOnlyList<CtrlRamBaseBankInspection> banks, ShellTextResources text)
+        IReadOnlyList<CtrlRamBaseBankInspection> banks, ShellTextResources text, bool showEventBufferNames, bool showTpSvn)
     {
         List<FirmwareSlotFactViewModel> facts = [];
         foreach (CtrlRamBaseBankInspection bank in banks)
@@ -160,11 +168,11 @@ internal static partial class UiCompositionRunner
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
             facts.Add(CreateEventBufferFact(bank.EventBufferFormatVersion, bank.EventBufferDisplayName, text,
-                $"{text.EventBufferVersionLabel} ({BankLabel(bank)})"));
+                $"{text.EventBufferVersionLabel} ({BankLabel(bank)})", showEventBufferNames));
         }
         foreach (CtrlRamBaseBankInspection bank in banks)
         {
-            if (bank.TpSvn is { } tpSvn)
+            if (showTpSvn && bank.TpSvn is { } tpSvn)
             {
                 // Decision 40: each bank code's stamp, on the row after Event Buffer Version (A)/(B).
                 facts.Add(CreateTpSvnFact(tpSvn, text, $"TP SVN ({BankLabel(bank)})"));

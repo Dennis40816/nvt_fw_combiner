@@ -308,7 +308,12 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         e.Handled = true;
     }
 
-    private async void ChooseParentButton_OnClick(object? sender, RoutedEventArgs e)
+    private void ChooseParentButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, ChooseParentFromPickerAsync);
+    }
+
+    private async Task ChooseParentFromPickerAsync()
     {
         if (DataContext is not OutputDeliveryConfirmationViewModel viewModel ||
             TopLevel.GetTopLevel(this) is not { StorageProvider: { } storageProvider })
@@ -336,7 +341,12 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
         }
     }
 
-    private async void ConfirmButton_OnClick(object? sender, RoutedEventArgs e)
+    private void ConfirmButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, ConfirmClickedAsync);
+    }
+
+    private async Task ConfirmClickedAsync()
     {
         if (DataContext is not OutputDeliveryConfirmationViewModel viewModel)
         {
@@ -436,10 +446,9 @@ public sealed partial class OutputDeliveryConfirmationModal : UserControl
                 Path.GetFileName(additionalPath),
                 viewModel.DeliveryAdditionalOutputFileName);
         await viewModel.ConfirmLooseAsync(
-            outputPath,
-            additionalPath,
-            primaryAutomatic,
-            additionalAutomatic,
+            new RunDestination.Loose(
+                OutputTarget.FromPath(outputPath, primaryAutomatic),
+                additionalPath is null ? null : OutputTarget.FromPath(additionalPath, additionalAutomatic)),
             prepareModeSpecific: false);
     }
 

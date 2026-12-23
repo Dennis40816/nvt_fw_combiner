@@ -1,42 +1,29 @@
 using System.Text.Json;
-using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
 internal sealed partial class ReportReviewViewModel
 {
-    internal static IReadOnlyList<ReportLineViewModel> ProjectInputs(
-        IReadOnlyList<InputArtifactSummary> inputs,
-        CancellationToken cancellationToken)
-    {
-        return ProjectLines(
-            inputs,
-            static input => CreateInputLine(input.AddressSpaceId, input.ArtifactId, input.Size),
-            cancellationToken);
-    }
-
-    private static List<ReportLineViewModel> ParseInputs(
+    private static List<ReportInputRead> ParseInputs(
         JsonElement root,
         CancellationToken cancellationToken)
     {
         return !root.TryGetProperty(nameof(Inputs), out JsonElement inputs) ||
             inputs.ValueKind != JsonValueKind.Array
             ? []
-            : ProjectLines(
+            : ReportReadModel.Map(
                 inputs.EnumerateArray(),
-                static input => CreateInputLine(
+                static input => new ReportInputRead(
                     GetString(input, "AddressSpaceId"),
                     GetString(input, "ArtifactId"),
                     GetLong(input, "Size")),
                 cancellationToken);
     }
 
-    private static ReportLineViewModel CreateInputLine(
-        string addressSpaceId,
-        string artifactId,
-        long size)
+    private static ReportLineViewModel CreateInputLine(ReportInputRead input)
     {
+        (string addressSpaceId, string artifactId, long size) = input;
         return new ReportLineViewModel(
             FormatInputTitle(addressSpaceId, artifactId),
             string.IsNullOrWhiteSpace(artifactId) ? addressSpaceId : artifactId,
@@ -47,16 +34,16 @@ internal sealed partial class ReportReviewViewModel
             inputAddressSpace: addressSpaceId);
     }
 
-    private static List<ReportLineViewModel> ParseMutations(
+    private static List<ReportMutationRead> ParseMutations(
         JsonElement root,
         CancellationToken cancellationToken)
     {
         return !root.TryGetProperty(nameof(Mutations), out JsonElement mutations) ||
             mutations.ValueKind != JsonValueKind.Array
             ? []
-            : ProjectLines(
+            : ReportReadModel.Map(
                 mutations.EnumerateArray(),
-                static mutation => CreateMutationLine(
+                static mutation => new ReportMutationRead(
                     GetString(mutation, "OperationId"),
                     GetString(mutation, "TargetSpaceId"),
                     GetRangeOrNull(mutation, "TargetRange") ?? string.Empty,
@@ -66,39 +53,16 @@ internal sealed partial class ReportReviewViewModel
                 cancellationToken);
     }
 
-    internal static IReadOnlyList<ReportLineViewModel> ProjectMutations(
-        IReadOnlyList<MutationRunSummary> mutations,
-        CancellationToken cancellationToken)
-    {
-        return ProjectLines(
-            mutations,
-            static mutation => CreateMutationLine(
-                    mutation.OperationId,
-                    mutation.TargetSpaceId,
-                    AuthoringByteRangeCodec.FormatRange(mutation.TargetRange),
-                    mutation.ChangedByteCount,
-                    mutation.BeforeSha256,
-                    mutation.AfterSha256),
-            cancellationToken);
-    }
-
-    private static ReportLineViewModel CreateMutationLine(
-        string operationId,
-        string targetSpaceId,
-        string targetRange,
-        long changedByteCount,
-        string beforeSha256,
-        string afterSha256)
+    private static ReportLineViewModel CreateMutationLine(ReportMutationRead mutation)
     {
         return new ReportLineViewModel(
-            operationId,
-            $"{targetSpaceId} {targetRange} changed={changedByteCount}",
-            $"{beforeSha256} -> {afterSha256}");
+            mutation.OperationId,
+            $"{mutation.TargetSpaceId} {mutation.TargetRange} changed={mutation.ChangedByteCount}",
+            $"{mutation.BeforeSha256} -> {mutation.AfterSha256}");
     }
 
-    private static List<ReportLineViewModel> ParseIssues(
+    private static List<ReportIssueRead> ParseIssues(
         JsonElement root,
-        ShellLanguage language,
         CancellationToken cancellationToken)
     {
         if (!root.TryGetProperty(nameof(Issues), out JsonElement issues) || issues.ValueKind != JsonValueKind.Array)
@@ -107,7 +71,7 @@ internal sealed partial class ReportReviewViewModel
         }
         Dictionary<int, InputDiagnosticEvidence?> diagnostics = ParseInputDiagnostics(root, issues.GetArrayLength(), cancellationToken);
         (string Code, long Actual, long[] Expected)? dpWarning = ParseDpWarningFacts(root);
-        var result = new List<ReportLineViewModel>();
+        var result = new List<ReportIssueRead>();
         foreach (JsonElement issue in issues.EnumerateArray())
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -115,12 +79,11 @@ internal sealed partial class ReportReviewViewModel
             string severity = GetStringOrNull(issue, "Severity") ??
                 GetStringOrNull(issue, "severity") ??
                 LegacySeverityForIssueCode(code);
-            result.Add(CreateIssueLine(
+            result.Add(new ReportIssueRead(
                 code,
                 GetString(issue, "Message"),
                 GetStringOrNull(issue, "OperationId") ?? "run",
                 severity,
-                language,
                 diagnostics.GetValueOrDefault(result.Count),
                 dpWarning is { } facts && code == facts.Code ? facts.Actual : null,
                 dpWarning is { } matching && code == matching.Code ? matching.Expected : null));
@@ -128,56 +91,10 @@ internal sealed partial class ReportReviewViewModel
         return result;
     }
 
-    internal static IReadOnlyList<ReportLineViewModel> ProjectIssues(
-        IReadOnlyList<CompositionIssue> issues,
-        ShellLanguage language,
-        CancellationToken cancellationToken,
-        IReadOnlyList<InputDiagnosticSummary>? inputDiagnostics = null,
-        SourceEnvelopeRunSummary? sourceEnvelope = null)
+    private static ReportLineViewModel CreateIssueLine(ReportIssueRead issue, ShellLanguage language)
     {
-        Dictionary<int, InputDiagnosticEvidence?> diagnostics = IndexInputDiagnostics(inputDiagnostics, issues.Count);
-        int index = 0;
-        return ProjectLines(
-            issues,
-            issue => CreateIssueLine(
-                    issue.Code,
-                    issue.Message,
-                    issue.OperationId ?? "run",
-                    issue.Severity,
-                    language,
-                    diagnostics.GetValueOrDefault(index++),
-                    sourceEnvelope is not null && issue.Code == sourceEnvelope.UnexpectedLengthIssueCode
-                        ? sourceEnvelope.ActualOutputLength : null,
-                    sourceEnvelope is not null && issue.Code == sourceEnvelope.UnexpectedLengthIssueCode
-                        ? sourceEnvelope.ExpectedOuterLengths : null),
-            cancellationToken);
-    }
-
-    private static List<ReportLineViewModel> ProjectLines<T>(
-        IEnumerable<T> source,
-        Func<T, ReportLineViewModel> project,
-        CancellationToken cancellationToken)
-    {
-        List<ReportLineViewModel> lines = [];
-        foreach (T item in source)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            lines.Add(project(item));
-        }
-
-        return lines;
-    }
-
-    private static ReportLineViewModel CreateIssueLine(
-        string code,
-        string message,
-        string operationId,
-        string severity,
-        ShellLanguage language,
-        InputDiagnosticEvidence? evidence = null,
-        long? actualLength = null,
-        IReadOnlyList<long>? expectedOuterLengths = null)
-    {
+        (string code, string message, string operationId, string severity, InputDiagnosticEvidence? evidence,
+            long? actualLength, IReadOnlyList<long>? expectedOuterLengths) = issue;
         var text = ShellTextResources.For(language);
         (string Title, string Detail)? help = text.GetInputIssueHelp(
             code, severity, evidence, actualLength: actualLength, expectedOuterLengths: expectedOuterLengths);
@@ -268,48 +185,28 @@ internal sealed partial class ReportReviewViewModel
                 : source;
     }
 
-    private static string ParseOutput(JsonElement root)
+    private static ReportOutputRead? ParseOutput(JsonElement root)
     {
         if (!root.TryGetProperty(nameof(Output), out JsonElement output) || output.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        bool? committed = output.TryGetProperty("Committed", out JsonElement committedElement) &&
+                          committedElement.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? committedElement.GetBoolean()
+            : null;
+        return new(GetString(output, "FileName"), GetLong(output, "Size"), committed, GetString(output, "Sha256"));
+    }
+
+    private static string FormatOutput(ReportOutputRead? output)
+    {
+        if (output is null)
         {
             return ShellTextResources.Neutral.NoOutputLabel;
         }
 
-        string committed = output.TryGetProperty("Committed", out JsonElement committedElement) &&
-                           committedElement.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? committedElement.GetBoolean() ? "committed" : "preview"
-            : "unknown";
-        return $"{GetString(output, "FileName")} / {GetLong(output, "Size")} bytes / {committed}";
-    }
-
-    internal static string ProjectOutput(OutputArtifactSummary? output)
-    {
-        return output is null
-            ? ShellTextResources.Neutral.NoOutputLabel
-            : $"{output.FileName} / {output.Size} bytes / {(output.Committed ? "committed" : "preview")}";
-    }
-
-    private static string GetOutputString(JsonElement root, string propertyName)
-    {
-        return root.TryGetProperty(nameof(Output), out JsonElement output) && output.ValueKind == JsonValueKind.Object
-            ? GetString(output, propertyName)
-            : string.Empty;
-    }
-
-    private static long GetOutputLong(JsonElement root, string propertyName)
-    {
-        return root.TryGetProperty(nameof(Output), out JsonElement output) && output.ValueKind == JsonValueKind.Object
-            ? GetLong(output, propertyName)
-            : 0;
-    }
-
-    private static bool? GetOutputCommitted(JsonElement root)
-    {
-        return root.TryGetProperty(nameof(Output), out JsonElement output) &&
-               output.ValueKind == JsonValueKind.Object &&
-               output.TryGetProperty("Committed", out JsonElement committed) &&
-               committed.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? committed.GetBoolean()
-            : null;
+        string committed = output.Committed is { } value ? value ? "committed" : "preview" : "unknown";
+        return $"{output.FileName} / {output.Size} bytes / {committed}";
     }
 }

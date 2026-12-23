@@ -36,7 +36,12 @@ public sealed partial class ScriptSettingsPage : UserControl
         }
     }
 
-    private async void Add_OnClick(object? sender, RoutedEventArgs e)
+    private void Add_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, AddAsync);
+    }
+
+    private async Task AddAsync()
     {
         if (DataContext is not ScriptSettingsViewModel vm || !vm.CanEdit)
         {
@@ -83,25 +88,25 @@ public sealed partial class ScriptSettingsPage : UserControl
         }
     }
 
-    private static async void Remove_OnClick(object? sender, RoutedEventArgs e)
+    private static void Remove_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: ScriptGlobalRowViewModel row })
+        if (sender is Button { DataContext: ScriptGlobalRowViewModel row } button)
         {
-            await row.Owner.RemoveGlobalAsync(row);
+            UiEvents.Run(button, () => row.Owner.RemoveGlobalAsync(row));
         }
     }
 
-    private static async void Timeout_OnLostFocus(object? sender, RoutedEventArgs e)
+    private static void Timeout_OnLostFocus(object? sender, RoutedEventArgs e)
     {
-        if (sender is TextBox { DataContext: ScriptGlobalRowViewModel row })
+        if (sender is TextBox { DataContext: ScriptGlobalRowViewModel row } box)
         {
-            await row.Owner.CommitTimeoutAsync(row);
+            UiEvents.Run(box, () => row.Owner.CommitTimeoutAsync(row));
         }
     }
 
-    private static async void Timeout_OnKeyDown(object? sender, KeyEventArgs e)
+    private static void Timeout_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (sender is not TextBox { DataContext: ScriptGlobalRowViewModel row })
+        if (sender is not TextBox { DataContext: ScriptGlobalRowViewModel row } box)
         {
             return;
         }
@@ -113,11 +118,11 @@ public sealed partial class ScriptSettingsPage : UserControl
         else if (e.Key == Key.Enter)
         {
             e.Handled = true;
-            await row.Owner.CommitTimeoutAsync(row);
+            UiEvents.Run(box, () => row.Owner.CommitTimeoutAsync(row));
         }
     }
 
-    private async void Handle_OnKeyDown(object? sender, KeyEventArgs e)
+    private void Handle_OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (sender is not Button { DataContext: ScriptGlobalRowViewModel row } || e.KeyModifiers != KeyModifiers.Alt ||
             e.Key is not (Key.Up or Key.Down))
@@ -125,7 +130,12 @@ public sealed partial class ScriptSettingsPage : UserControl
             return;
         }
         e.Handled = true;
-        await row.Owner.MoveAsync(row, row.Order + (e.Key == Key.Up ? -2 : 0));
+        UiEvents.Run(this, () => MoveRowAsync(row, row.Order + (e.Key == Key.Up ? -2 : 0)));
+    }
+
+    private async Task MoveRowAsync(ScriptGlobalRowViewModel row, int index)
+    {
+        await row.Owner.MoveAsync(row, index);
         RestoreHandleFocus(row.Entry.Script);
     }
 
@@ -159,7 +169,7 @@ public sealed partial class ScriptSettingsPage : UserControl
         _dragging = _dragging || moved.Length > 4;
     }
 
-    private async void Handle_OnPointerReleased(object? sender, PointerReleasedEventArgs e)
+    private void Handle_OnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
         ScriptGlobalRowViewModel? row = _dragRow;
         if (row is null)
@@ -179,8 +189,7 @@ public sealed partial class ScriptSettingsPage : UserControl
             new Rect(item.Bounds.Size).Contains(e.GetPosition(item)));
         if (target?.DataContext is ScriptGlobalRowViewModel targetRow)
         {
-            await row.Owner.MoveAsync(row, targetRow.Order - 1);
-            RestoreHandleFocus(row.Entry.Script);
+            UiEvents.Run(this, () => MoveRowAsync(row, targetRow.Order - 1));
         }
     }
 

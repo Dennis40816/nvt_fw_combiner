@@ -2,6 +2,7 @@
 
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Profiles.IcFiles;
+using NvtFwCombiner.TestSupport;
 using Xunit.Sdk;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
@@ -49,7 +50,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
             Assert.Equal("ab-combiner-work", operation.TargetSpaceId);
             Assert.Equal(new ByteRange(0, 0x100000), Assert.Single(invocation.AllowedReadRanges));
-            ByteRange[] expectedWrites = [new ByteRange(0x8A100, 4), new ByteRange(0x8A110, 4), new ByteRange(0x8A130, 4)];
+            ByteRange[] expectedWrites = [.. SyntheticAbLdcImage.CombinerHeaderWords];
             Assert.Equal(expectedWrites, operation.DeclaredWriteRanges);
             CompositionOperation[] imports = [.. compiled.Plan.OrderedOperations.Where(static operation =>
                 operation.SourceSpaceId == "ab-combiner-work" && operation.TargetSpaceId == "output-image")];

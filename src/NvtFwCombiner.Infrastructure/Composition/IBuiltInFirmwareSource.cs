@@ -14,6 +14,8 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 // Built-in firmware authority captured from the embedded IC source.
 internal partial interface IBuiltInFirmwareSource : IBuiltInProfileAdmissionStatus
 {
+    FeatureCatalog? Features => null;
+
     BuiltInFirmwareSourceResult<BuiltInFirmwareCatalogBindings> CreateCatalogBindings();
 
     // IC defers admission to the required catalog load; diagnostics can request eager bindings.

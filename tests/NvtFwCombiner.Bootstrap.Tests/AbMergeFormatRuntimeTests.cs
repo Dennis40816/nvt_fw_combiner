@@ -52,7 +52,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         string output = workspace.PathFor("output.bin");
         CompositionRunResult run = await host.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-                build: true, outputPath: output, actionReadiness: readiness),
+                new RunDestination.Loose(OutputTarget.FromPath(output)), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(run.Succeeded, CompositionRunReportJson.Serialize(run));
         Assert.True(File.Exists(output));
@@ -397,8 +397,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         Assert.True(prepared.Succeeded);
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            build: false,
-            previewOutputFileName: "captured.bin", actionReadiness: readiness);
+            new RunDestination.Preview("captured.bin"), actionReadiness: readiness);
         CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
@@ -461,8 +460,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             CapabilityActionReadinessSnapshot? nextReadiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
                 updated.Snapshot, TestContext.Current.CancellationToken);
             var nextRequest = new AcceptedCompositionExecutionRequest(updated.Snapshot,
-                build: false,
-                previewOutputFileName: "next.bin", actionReadiness: nextReadiness);
+                new RunDestination.Preview("next.bin"), actionReadiness: nextReadiness);
             CompositionRunResult nextRun = await host.CompositionExecution.ExecuteAsync(nextRequest,
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.True(nextRun.Succeeded, CompositionRunReportJson.Serialize(nextRun));
@@ -546,7 +544,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         CompiledComposition composition = prepared.Snapshot!.ExactCapability!.CompiledComposition;
         _ = Assert.IsType<IcPhysicalMapCompilationContext>(composition.V2Details.Provenance.Context);
         Assert.NotNull(composition.V2Details.Provenance.IcIdentity);
-        (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
+        InputArtifactBinding[] bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         captured = scenario switch
         {
             "map" => captured with { MapId = "wrong-map" },
@@ -861,8 +859,7 @@ public sealed partial class AbMergeFormatRuntimeTests
         CapabilityActionReadinessSnapshot? readiness = await host.AbMergeAuthoring.GetActionReadinessAsync(
             prepared.Snapshot!, TestContext.Current.CancellationToken);
         var request = new AcceptedCompositionExecutionRequest(prepared.Snapshot!,
-            build: false,
-            previewOutputFileName: "equivalent.bin", actionReadiness: readiness);
+            new RunDestination.Preview("equivalent.bin"), actionReadiness: readiness);
         CompositionRunResult baseline = await host.CompositionExecution.ExecuteAsync(request,
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(baseline.Succeeded, CompositionRunReportJson.Serialize(baseline));
@@ -932,7 +929,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             }, static _ => false, new FakeClock([]), (AbMergeAuthoringExperience)host.AbMergeAuthoring,
             new FileContentSnapshotInspector());
             CompositionPreRunRefusalException failure = await Assert.ThrowsAsync<CompositionPreRunRefusalException>(() => executor.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, build: true, outputPath: output), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(output))), new CompositionRunProgressFeed(), TestContext.Current.CancellationToken).AsTask());
             Assert.Contains(expectedCode, failure.Message, StringComparison.Ordinal);
             Assert.Contains(failure.Issues, issue => issue.Code == expectedCode);
             Assert.Equal(0, acquisitions);
@@ -1227,7 +1224,7 @@ public sealed partial class AbMergeFormatRuntimeTests
             await ((AbMergeAuthoringExperience)host.AbMergeAuthoring).AssessAcceptedFormatAsync(prepared.Snapshot,
                 TestContext.Current.CancellationToken);
         Assert.Empty(issues);
-        (InputArtifactBinding[] bindings, _) = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
+        InputArtifactBinding[] bindings = AcceptedSessionExecutionInputs.CreateBindings(composition, prepared.Snapshot);
         AbMergeFormatRunSummary summary = AbMergeFormatRunSummary.Create(
             Assert.IsType<AbMergeFormatSelection>(selection), composition, bindings);
         Assert.Equal(format == 0x84 ? "common" : "desay", summary.FormatId);

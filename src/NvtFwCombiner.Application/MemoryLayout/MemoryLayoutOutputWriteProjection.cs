@@ -131,7 +131,7 @@ internal static class MemoryLayoutOutputWriteProjection
             .Where(candidate => candidate.TargetSpaceId == sourceSpace)
             .SelectMany(static candidate => candidate.DeclaredWriteRanges)];
         return [.. sourceRange.Subtract(replaced).Select(range => new InputSlice(slot, reference, range,
-            new ByteRange(checked(operation.TargetRange.Start + range.Start - sourceRange.Start), range.Length)))];
+            range.Rebase(sourceRange.Start, operation.TargetRange.Start)))];
     }
 
     private static Resolution FindPlacements(CompositionPlan plan, string spaceId, ByteRange range, int after)
@@ -155,15 +155,14 @@ internal static class MemoryLayoutOutputWriteProjection
                     {
                         continue;
                     }
-                    ByteRange target = new(checked(copy.TargetRange.Start + intersection.Start - read.Start), intersection.Length);
+                    ByteRange target = intersection.Rebase(read.Start, copy.TargetRange.Start);
                     Resolution next = FindPlacements(plan, copy.TargetSpaceId, target, index + 1);
-                    foreach (Placement placement in next.Placements)
+                    // The later copies answered in this copy's target; map both lists back to its source.
+                    placements.AddRange(next.Placements.Select(placement => placement with
                     {
-                        ByteRange original = new(checked(intersection.Start + placement.OriginalRange.Start - target.Start), placement.OriginalRange.Length);
-                        placements.Add(new Placement(original, placement.OutputRange));
-                    }
-                    consumed.AddRange(next.Consumed.Select(dead =>
-                        new ByteRange(checked(intersection.Start + dead.Start - target.Start), dead.Length)));
+                        OriginalRange = placement.OriginalRange.Rebase(target.Start, intersection.Start),
+                    }));
+                    consumed.AddRange(next.Consumed.Select(dead => dead.Rebase(target.Start, intersection.Start)));
                 }
             }
             if (copy.TargetSpaceId == spaceId && (IsCopy(copy) || copy.Kind == CompositionOperationKind.FillRange))
@@ -191,15 +190,18 @@ internal static class MemoryLayoutOutputWriteProjection
         {
             ByteRange output = ByteRange.FromStartEndExclusive(boundaries[index - 1], boundaries[index]);
             string? bankId = banks.FirstOrDefault(bank => bank.AddressSpaceId == addressSpaceId && bank.Range.Contains(output))?.BankId;
-            ByteRange? input = source is null ? null : new ByteRange(
-                checked(source.Range.Start + placement.OriginalRange.Start - source.TargetRange.Start + output.Start - placement.OutputRange.Start),
-                output.Length);
+            // Back from the output to where the step wrote, then from there to the input slice.
+            ByteRange? input = source is null ? null : output
+                .Rebase(placement.OutputRange.Start, placement.OriginalRange.Start)
+                .Rebase(source.TargetRange.Start, source.Range.Start);
             writes.Add(new MemoryLayoutOutputWrite(operation.OperationId,
                 new FirmwareAddressedRange(addressSpaceId, output), source?.SlotId, source?.SpaceId, input, bankId));
         }
     }
 
+    // Range is in the input; TargetRange is the same bytes where the step writes them.
     private sealed record InputSlice(string? SlotId, string SpaceId, ByteRange Range, ByteRange TargetRange);
+    // OriginalRange is where the step wrote; OutputRange is the same bytes in the output.
     private sealed record Placement(ByteRange OriginalRange, ByteRange OutputRange);
     private sealed record Resolution(Placement[] Placements, ByteRange[] Consumed);
 }

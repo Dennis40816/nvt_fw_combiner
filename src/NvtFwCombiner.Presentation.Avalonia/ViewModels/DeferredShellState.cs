@@ -13,11 +13,15 @@ internal sealed class DeferredShellState
     internal HexEditorWorkspaceViewModel GetHexEditorWorkspace(
         ShellTextResources text,
         IRawBinaryEditorFileSessionFactory fileSessions,
-        PropertyChangedEventHandler propertyChangedHandler)
+        PropertyChangedEventHandler propertyChangedHandler,
+        Func<Task<bool>> confirmDiscardChanges)
     {
         if (LoadedHexEditorWorkspace is null)
         {
-            LoadedHexEditorWorkspace = new HexEditorWorkspaceViewModel(text, fileSessions);
+            LoadedHexEditorWorkspace = new HexEditorWorkspaceViewModel(text, fileSessions)
+            {
+                ConfirmDiscardChangesAsync = confirmDiscardChanges,
+            };
             LoadedHexEditorWorkspace.PropertyChanged += propertyChangedHandler;
         }
 

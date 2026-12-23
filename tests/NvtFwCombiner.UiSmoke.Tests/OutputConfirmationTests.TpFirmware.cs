@@ -64,10 +64,9 @@ public sealed partial class OutputConfirmationTests
             string directory = workspace.PathFor("delivery");
             _ = Directory.CreateDirectory(directory);
             CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(session, build: true,
-                    automaticOutputDirectory: bundle ? null : directory,
-                    actionReadiness: await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken),
-                    outputBundle: bundle ? proposal.CreateIntent(directory, proposal.FolderName) : null),
+                new AcceptedCompositionExecutionRequest(session, bundle ? new RunDestination.Bundle(proposal.CreateIntent(directory, proposal.FolderName))
+                    : new RunDestination.Loose(new OutputTarget.Automatic(directory)),
+                    actionReadiness: await host.AbMergeAuthoring.GetActionReadinessAsync(session, TestContext.Current.CancellationToken)),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
             string deliveredDirectory = result.Report.BundleDelivery?.ResolvedDirectory ?? directory;

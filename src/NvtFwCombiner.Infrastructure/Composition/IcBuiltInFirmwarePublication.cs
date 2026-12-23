@@ -102,6 +102,20 @@ internal sealed partial class IcBuiltInFirmwarePublication
     /// <summary>Shares one resolved feature catalog across queries on this publication.</summary>
     internal FeatureCatalog Features => _features.Value;
 
+    /// <summary>Refuses a custom fill byte for an IC that turns merge fill off; the default byte always passes.</summary>
+    internal CompositionIssue? RefuseMergeFill(string icId, string workflowId, byte? fillByte)
+    {
+        if (fillByte is null or GeneralMergeOutputInitializer.DefaultFillByte ||
+            Features.IsEnabled(icId, FeatureScope.Plan, "NfcMergeFill"))
+        {
+            return null;
+        }
+        string only = $"0x{GeneralMergeOutputInitializer.DefaultFillByte:X2}";
+        return new CompositionIssue(CompositionPlanningIssueCodes.MergeFillDisabled,
+            $"NfcMergeFill is off for {icId}: {workflowId} accepts only the fill byte {only}.", "fill-byte",
+            arguments: [only]);
+    }
+
     /// <summary>Checks the exact captured catalog and canonical policy association.</summary>
     internal BuiltInFirmwareSourceRefusal? ValidateDeclaredAssociation()
     {

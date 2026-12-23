@@ -1,5 +1,6 @@
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Domain.Composition;
 
@@ -79,7 +80,23 @@ public sealed record CompiledAuthoringWorkflowResolution(
 public sealed record CompiledAuthoringSelectedInput(
     string SlotId,
     string SelectedPathHint,
-    ReadOnlyMemory<byte>? Bytes);
+    ReadOnlyMemory<byte>? Bytes)
+{
+    /// <summary>The complete capture and its footer after <see cref="SplitVendorFooter"/>; <see cref="Bytes"/> is then the payload.</summary>
+    internal (ReadOnlyMemory<byte> Source, InputVendorFooter Footer)? SplitSource { get; private init; }
+
+    /// <summary>Removes a declared footer before any length selects a map or an output size.</summary>
+    internal CompiledAuthoringSelectedInput SplitVendorFooter(
+        ICanonicalDynamicCompilationAdapter declarations, string icId, string workflowId)
+    {
+        if (Bytes is not { } bytes || InputVendorFooter.Read(declarations, icId, workflowId, bytes.Span) is not { } footer)
+        {
+            return this;
+        }
+        ReadOnlyMemory<byte> source = bytes.ToArray();
+        return this with { Bytes = source[..footer.PayloadLength], SplitSource = (source, footer) };
+    }
+}
 
 /// <summary>Compiler-owned slot identity and immutable input contract projected for authoring clients.</summary>
 public sealed record CompiledAuthoringInputBinding(

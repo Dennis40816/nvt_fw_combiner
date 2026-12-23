@@ -258,7 +258,9 @@ public sealed partial class ProfileBoundaryTests
         string executionAdapter = ReadText(
             "src/NvtFwCombiner.Application/Composition/CompositionExecutionExperience.cs");
 
-        Assert.Contains("CompiledInputArtifactObservationService.DecodeDpRegion", outputNaming, StringComparison.Ordinal);
+        Assert.Contains(".ObservedVersions", outputNaming, StringComparison.Ordinal);
+        Assert.DoesNotContain("DecodeDpRegion", outputNaming, StringComparison.Ordinal);
+        Assert.DoesNotContain("DecodeTp", outputNaming, StringComparison.Ordinal);
         Assert.Contains("Provenance.PhysicalContext.Geometry.Regions", versionDecoder, StringComparison.Ordinal);
         Assert.DoesNotContain("GenFlashVersionCatalog", outputNaming, StringComparison.Ordinal);
         Assert.DoesNotContain("TryReadCmiDpCode", outputNaming, StringComparison.Ordinal);

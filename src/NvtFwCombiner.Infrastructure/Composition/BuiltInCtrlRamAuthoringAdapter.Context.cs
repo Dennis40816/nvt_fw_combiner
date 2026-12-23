@@ -4,7 +4,6 @@ using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Domain.Firmware;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 using NvtFwCombiner.Infrastructure.ExternalTools;
 
 namespace NvtFwCombiner.Infrastructure.Composition;
@@ -59,14 +58,14 @@ internal sealed partial class BuiltInCtrlRamAuthoringAdapter
             }
             else
             {
-                (VendorFooterReadResult payload, VendorFooterIntent? intent) = firmwareSource.ReadCtrlRamBaseFooter(icId, baseBytes);
-                if (payload.Issue is { } footerIssue)
+                CapturedBase capturedBase = CapturedBase.From(baseBytes, firmwareSource.ReadCtrlRamBaseFooter(icId, baseBytes));
+                if (capturedBase.Issue is { } footerIssue)
                 {
                     validationIssues.Add(footerIssue);
                 }
-                else if (intent is not null && payload.PayloadRange is { } range)
+                if (capturedBase.Footer is not null)
                 {
-                    baseBytes = baseBytes.AsSpan(0, checked((int)range.Length)).ToArray();
+                    baseBytes = capturedBase.Payload.ToArray();
                 }
                 baseLength = baseBytes.LongLength;
                 if (baseLength <= 0)

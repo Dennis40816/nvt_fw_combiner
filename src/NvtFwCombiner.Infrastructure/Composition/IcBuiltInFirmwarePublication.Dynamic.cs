@@ -16,7 +16,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
         CapabilityRouteIdentity identity, (IcPublishedRoute Route, IcCatalogRouteFacts Facts) published)
     {
         (IcPublishedRoute row, IcCatalogRouteFacts facts) = published;
-        if (row.DynamicPublication?.LogicalFamilyId is not { Length: > 0 } family)
+        if (row.DynamicPublication is not IcLogicalPublication { FamilyId: { Length: > 0 } family })
         {
             return IcBuiltInFirmwareRouteCompilation.DynamicFailure<CanonicalDynamicRoute>("capability.logical-family-binding.missing");
         }

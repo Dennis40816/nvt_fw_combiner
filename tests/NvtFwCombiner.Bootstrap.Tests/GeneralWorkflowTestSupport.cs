@@ -28,8 +28,7 @@ internal static class GeneralWorkflowTestSupport
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     accepted.AcceptedSession!,
-                    build,
-                    outputPath: outputPath),
+                    CompositionExecutionTestSupport.Destination(build, outputPath, accepted.AcceptedSession!)),
                 new CompositionRunProgressFeed(),
                 cancellationToken).ConfigureAwait(false);
     }

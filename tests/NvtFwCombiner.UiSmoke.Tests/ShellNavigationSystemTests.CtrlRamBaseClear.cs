@@ -40,7 +40,7 @@ public sealed partial class ShellNavigationSystemTests
             .Where(static slot => slot.HasFile && slot.SlotId != CompositionSlotIds.ReplaceBase)
             .ToDictionary(static slot => slot.SlotId, static slot => Assert.IsType<string>(slot.FilePath));
         Assert.NotEmpty(selectedInputs);
-        Task<bool> preparing = viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(viewModel);
         try
         {
             Assert.Same(accepted, await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken));
@@ -78,9 +78,7 @@ public sealed partial class ShellNavigationSystemTests
         ActiveSessionSnapshot current = Assert.IsType<ActiveSessionSnapshot>(rebound.AcceptedSession);
         Assert.NotSame(accepted, current);
         Assert.True(rebound.IsPublicationCurrent);
-        Assert.False(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted));
-        Assert.False(viewModel.OutputDelivery.IsOpen);
-        Assert.True(await viewModel.Replace.RequestBuildOutputDeliveryAsync(exactSession: current));
+        Assert.True(await PrepareCtrlRamSuccessorAsync(viewModel));
         Assert.True(viewModel.OutputDelivery.IsOpen);
         Assert.Equal(baseBytes, File.ReadAllBytes(basePath));
     }

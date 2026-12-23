@@ -38,18 +38,15 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Equal("Logical-output provenance does not contain a resolved firmware image map.", refusal.Message);
     }
 
-    /// <summary>Family-only metadata getters retain their typed IC refusal.</summary>
+    /// <summary>An IC metadata entry comes from its physical IC map and carries no firmware family.</summary>
     [Fact]
-    public void IcMetadataFamilyReadsRefuseWithFamilyRequiredCode()
+    public void IcMetadataEntryCarriesNoFamilySource()
     {
         (CompiledComposition composition, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
         MetadataPlanEntry entry = IcCompilationContractTestFixture.Metadata(composition, map).Entries[0];
 
-        CompilationContextRefusalException family = Assert.Throws<CompilationContextRefusalException>(() => entry.FamilyDefinition);
-        CompilationContextRefusalException resolved = Assert.Throws<CompilationContextRefusalException>(() => entry.ResolvedMap);
-
-        Assert.Equal("compilation.context.family-required", family.Code);
-        Assert.Equal("compilation.context.family-required", resolved.Code);
+        _ = Assert.IsType<MetadataPlanMapSource.IcMap>(entry.MapSource);
+        Assert.Null(entry.FamilySource);
     }
 
     /// <summary>An IC bank without a resolver result exposes geometry and publishes no fabricated map.</summary>
@@ -85,21 +82,16 @@ public sealed partial class IcContextReviewRegressionTests
         Assert.Same(region, placed.LocalRegion);
     }
 
-    /// <summary>V2 classification accepts equivalent resolver fingerprints while naming keeps exact identity.</summary>
+    /// <summary>An IC metadata entry matches only the exact context it was declared from.</summary>
     [Fact]
-    public void V2ClassificationRetainsFingerprintEqualityAcrossResolverInstances()
+    public void IcMetadataEntryMatchesOnlyItsOwnContext()
     {
-        (CompiledComposition ic, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
-        CompiledComposition first = LegacyStatic(ic, map);
-        CompiledComposition second = LegacyStatic(ic, map);
-        FirmwareFamilyResolutionDefinition family = Family(map);
-        FirmwareMapFactBinding<FirmwareMetadataSet> binding = map.MetadataSetBindings[0];
-        MetadataPlanEntry entry = new("metadata", "input", "input", family, first.V2Details.Provenance.ResolvedMap,
-            binding, binding.Value.Structures[0], ["value"], [MetadataReferencePurpose.Inspection]);
+        (CompiledComposition composition, FirmwareImageMap map) = IcCompilationContractTestFixture.Static();
+        CompiledComposition other = IcCompilationContractTestFixture.Static().Composition;
+        MetadataPlanEntry entry = IcCompilationContractTestFixture.Metadata(composition, map).Entries[0];
 
-        Assert.NotSame(first.V2Details.Provenance.ResolvedMap, second.V2Details.Provenance.ResolvedMap);
-        Assert.True(entry.MatchesClassificationContext(second.V2Details.Provenance.PhysicalContext));
-        Assert.False(entry.MatchesCompilationContext(second.V2Details.Provenance.PhysicalContext));
+        Assert.True(entry.MatchesCompilationContext(composition.V2Details.Provenance.PhysicalContext));
+        Assert.False(entry.MatchesCompilationContext(other.V2Details.Provenance.PhysicalContext));
     }
 
     /// <summary>V2 memory context rejects logical provenance before checking route identity.</summary>

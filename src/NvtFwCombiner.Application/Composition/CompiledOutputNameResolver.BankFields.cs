@@ -26,10 +26,14 @@ internal static partial class CompiledOutputNameResolver
         DateTimeOffset runDateLocal)
     {
         CompiledOutputNamingRequirement output = composition.V2Details.OutputNamingRequirement;
-        OutputNameTokenValue dpA = ReadDpToken(composition, output, inputBytes, inputSummaries, "a-cmi-dp-version", "a");
-        OutputNameTokenValue dpB = ReadDpToken(composition, output, inputBytes, inputSummaries, "b-cmi-dp-version", "b");
-        OutputNameTokenValue tpA = ReadTpToken(composition, output, inputBytes, inputSummaries, CompositionAddressSpaceIds.TpAInput, "a");
-        OutputNameTokenValue tpB = ReadTpToken(composition, output, inputBytes, inputSummaries, CompositionAddressSpaceIds.TpBInput, "b");
+        OutputNameTokenValue dpA = ReadDpToken(composition, output, inputBytes, inputSummaries,
+            CompiledInputVersionKind.DpA, "a");
+        OutputNameTokenValue dpB = ReadDpToken(composition, output, inputBytes, inputSummaries,
+            CompiledInputVersionKind.DpB, "b");
+        OutputNameTokenValue tpA = ReadTpToken(composition, output, inputBytes, inputSummaries,
+            CompositionAddressSpaceIds.TpAInput, CompiledInputVersionKind.TpA, "a");
+        OutputNameTokenValue tpB = ReadTpToken(composition, output, inputBytes, inputSummaries,
+            CompositionAddressSpaceIds.TpBInput, CompiledInputVersionKind.TpB, "b");
         List<OutputNameTokenValue> tokenValues =
         [
             OutputNameTokenValue.ForIc(
@@ -54,7 +58,7 @@ internal static partial class CompiledOutputNameResolver
         CompiledOutputNamingRequirement output,
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
-        string cmiRegionId,
+        CompiledInputVersionKind kind,
         string bankId)
     {
         if (!composition.V2Details.InputContract.SpaceBindings.Any(static binding =>
@@ -71,7 +75,6 @@ internal static partial class CompiledOutputNameResolver
                 inputBytes,
                 inputSummaries,
                 CompositionAddressSpaceIds.DpAbInput,
-                out ReadOnlyMemory<byte> snapshot,
                 out string? hash))
         {
             return UnknownToken(
@@ -83,19 +86,9 @@ internal static partial class CompiledOutputNameResolver
                 "cmi-reg16-18");
         }
 
-        CompiledInputVersionKind kind = cmiRegionId switch
-        {
-            "a-cmi-dp-version" => CompiledInputVersionKind.DpA,
-            "b-cmi-dp-version" => CompiledInputVersionKind.DpB,
-            _ => throw new InvalidOperationException($"Unsupported AB CMI region '{cmiRegionId}'."),
-        };
-        CompiledInputVersionObservation version =
-            CompiledInputArtifactObservationService.DecodeDpRegion(
-                composition,
-                kind,
-                cmiRegionId,
-                snapshot);
-        OutputNameTokenValue token = version.IsKnown
+        CompiledInputVersionObservation? version =
+            ObservedVersion(inputSummaries, CompositionAddressSpaceIds.DpAbInput, kind);
+        OutputNameTokenValue token = version?.IsKnown == true
             ? KnownDpToken(bankId, version, hash)
             : UnknownToken(
                 output,
@@ -129,6 +122,7 @@ internal static partial class CompiledOutputNameResolver
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         string addressSpaceId,
+        CompiledInputVersionKind kind,
         string bankId)
     {
         bool accepted = TryGetAcceptedSnapshot(
@@ -136,18 +130,9 @@ internal static partial class CompiledOutputNameResolver
             inputBytes,
             inputSummaries,
             addressSpaceId,
-            out ReadOnlyMemory<byte> snapshot,
             out string? hash);
-        CompiledInputVersionKind kind = addressSpaceId switch
-        {
-            CompositionAddressSpaceIds.TpAInput => CompiledInputVersionKind.TpA,
-            CompositionAddressSpaceIds.TpBInput => CompiledInputVersionKind.TpB,
-            _ => throw new InvalidOperationException(
-                $"Unsupported AB TP address space '{addressSpaceId}'."),
-        };
         CompiledInputVersionObservation? version = accepted
-            ? CompiledInputArtifactObservationService.DecodeTp(kind, snapshot,
-                CompiledInputArtifactObservationService.DeclaredNvtEndFlag(composition))
+            ? ObservedVersion(inputSummaries, addressSpaceId, kind)
             : null;
         OutputNameTokenValue token = version?.IsKnown == true
             ? new OutputNameTokenValue(
@@ -159,6 +144,16 @@ internal static partial class CompiledOutputNameResolver
                 bankId)
             : UnknownToken(output, "tp", bankId, addressSpaceId, hash, "fwconfig-backup");
         return token with { WasDecodedFromAcceptedSnapshot = accepted };
+    }
+
+    private static CompiledInputVersionObservation? ObservedVersion(
+        IReadOnlyList<InputArtifactSummary> inputSummaries,
+        string addressSpaceId,
+        CompiledInputVersionKind kind)
+    {
+        return inputSummaries
+            .SingleOrDefault(summary => StringComparer.Ordinal.Equals(summary.AddressSpaceId, addressSpaceId))?
+            .ObservedVersions.SingleOrDefault(version => version.Kind == kind);
     }
 
     private static OutputNameTokenValue UnknownToken(
@@ -198,10 +193,8 @@ internal static partial class CompiledOutputNameResolver
         IReadOnlyDictionary<string, byte[]> inputBytes,
         IReadOnlyList<InputArtifactSummary> inputSummaries,
         string addressSpaceId,
-        out ReadOnlyMemory<byte> snapshot,
         out string? acceptedSnapshotSha256)
     {
-        snapshot = default;
         acceptedSnapshotSha256 = null;
         InputArtifactSummary? summary = inputSummaries.SingleOrDefault(candidate =>
             StringComparer.Ordinal.Equals(candidate.AddressSpaceId, addressSpaceId));
@@ -214,7 +207,6 @@ internal static partial class CompiledOutputNameResolver
             executionSnapshot.AcceptedRange.Start == 0 &&
             executionSnapshot.AcceptedRange.Length <= input.LongLength)
         {
-            snapshot = input.AsMemory(0, checked((int)executionSnapshot.AcceptedRange.Length));
             acceptedSnapshotSha256 = executionSnapshot.AcceptedSha256;
             return true;
         }
@@ -238,7 +230,6 @@ internal static partial class CompiledOutputNameResolver
             return false;
         }
 
-        snapshot = input;
         acceptedSnapshotSha256 = summary?.Sha256;
         return acceptedSnapshotSha256 is not null;
     }
