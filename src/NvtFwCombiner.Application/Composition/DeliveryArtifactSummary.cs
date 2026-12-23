@@ -28,6 +28,6 @@ public sealed class DeliveryArtifactSummary(
     /// <summary>True only after the additional artifact was atomically committed.</summary>
     public bool Committed { get; } = committed;
 
-    /// <summary>Half-open range copied from the primary composition output.</summary>
+    /// <summary>Half-open primary-output range this artifact covers; the compiled delivery may fill part of it.</summary>
     public ByteRange SourceRange { get; } = sourceRange;
 }
