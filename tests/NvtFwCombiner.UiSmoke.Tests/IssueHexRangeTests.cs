@@ -65,6 +65,21 @@ public sealed partial class IssueHexRangeTests
             Assert.Equal(HexViewportCellDecoration.None, cell.Decorations));
     }
 
+    /// <summary>Marked bytes are labelled with the short read-only word, not the vendor setting sentence.</summary>
+    [Theory]
+    [InlineData(false, "Read only")]
+    [InlineData(true, "唯讀")]
+    public void MarkedRangeUsesShortReadOnlyLabel(bool chinese, string label)
+    {
+        byte[] bytes = CreateHexPattern(64);
+        var model = new IssueHexRangeViewModel("synthetic.bin", "source", new ByteRange(0, 64),
+            new(FileStamp.FromBytes(bytes), bytes),
+            ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English), () => { },
+            [new IssueHexMark(0x10, false, "first"), new IssueHexMark(0x2F, false, "last")]);
+
+        Assert.Equal(label + " · 0x10–0x2F", model.SourceRangeLabel);
+    }
+
     private static IssueHexRangeViewModel Range(byte[] bytes, ByteRange range, Action? close = null,
         ShellLanguage language = ShellLanguage.English)
     {

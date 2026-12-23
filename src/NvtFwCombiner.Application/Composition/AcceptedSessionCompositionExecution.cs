@@ -198,7 +198,8 @@ internal sealed class AcceptedSessionExecutionInputs
             }
 
             InputArtifactBinding binding = CreateCompiledBinding(
-                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null);
+                compiledComposition, id, Path.GetFullPath(path), stamp, sameCompilation ? status : null,
+                status.Inspection?.PayloadStamp);
             AddAcceptedArtifact(artifacts, stamps, binding, bytes);
             bindings.Add(binding);
         }
@@ -345,7 +346,8 @@ internal sealed class AcceptedSessionExecutionInputs
         string addressSpaceId,
         string artifactId,
         FileStamp? acceptedContentStamp = null,
-        AuthoringInputSlotStatus? inspected = null)
+        AuthoringInputSlotStatus? inspected = null,
+        FileStamp? payloadStamp = null)
     {
         ArgumentNullException.ThrowIfNull(compiledComposition);
         ArgumentException.ThrowIfNullOrWhiteSpace(addressSpaceId);
@@ -374,6 +376,7 @@ internal sealed class AcceptedSessionExecutionInputs
             {
                 AcceptedInspection = inspected?.Inspection,
                 InspectedComposition = inspected is null ? null : compiledComposition,
+                PayloadStamp = payloadStamp,
             };
     }
 

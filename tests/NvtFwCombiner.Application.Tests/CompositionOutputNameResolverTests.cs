@@ -81,12 +81,13 @@ public sealed partial class CompositionOutputNameResolverTests
             StringComparer.Ordinal.Equals(
                 entry.Definition.BindingId,
                 "dpcmi-naming")).Definition;
+        MetadataPlanMapSource.FamilyMap source = Assert.IsType<MetadataPlanMapSource.FamilyMap>(selected.MapSource);
         var duplicate = new MetadataPlanEntry(
             "other-dpcmi-naming",
             selected.SpaceId,
             selected.SlotId,
-            selected.FamilyDefinition,
-            selected.ResolvedMap,
+            source.Family,
+            source.ResolvedMap,
             selected.MetadataSetBinding,
             selected.StructureDefinition,
             selected.TargetReferences,
@@ -454,7 +455,8 @@ public sealed partial class CompositionOutputNameResolverTests
             new ProfileBundleEntryIdentity(
                 "output-naming-profile-entry",
                 new string('e', 64)),
-            new ResolvedMapV2CompilationContext(first.Definition.ResolvedMap),
+            new ResolvedMapV2CompilationContext(
+                Assert.IsType<MetadataPlanMapSource.FamilyMap>(first.Definition.MapSource).ResolvedMap),
             new CompiledProfilePromotion(
                 CompiledProfilePromotionStage.Supported,
                 []),

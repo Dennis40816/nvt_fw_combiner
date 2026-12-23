@@ -2,7 +2,9 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using System.Globalization;
 using NvtFwCombiner.Application.Authoring;
+using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Bootstrap;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
@@ -130,6 +132,35 @@ public sealed class OutputConfirmationLabelTests
         string warning = text.FormatOutputInputWarning(input);
         Assert.Equal(text.CreateInputIssueCard(status, "TP A").Summary + Environment.NewLine +
             text.AbUnknownVersionWarning, warning);
+    }
+
+    /// <summary>A warning without its own wording shows plain text and keeps the code for the hover.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UnmappedWarningKeepsCodeOutOfTheText(bool chinese)
+    {
+        const string code = "input.future.warning";
+        ShellTextResources text = ShellTextResources.For(chinese ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
+        var input = new CompositionOutputInputSummary("tp-a-input", "tp-a-input", "input.bin", 2, [], null,
+            AuthoringSlotLifecycle.Warning, code);
+
+        (string detail, string? hover) = Assert.Single(text.FormatOutputInputWarnings(input));
+
+        Assert.Equal((chinese ? "所選 BIN 有警告。" : "The selected BIN has a warning.") + Environment.NewLine +
+            (chinese ? "請確認這是預期的 TP A。" : "Confirm this is the intended TP A."), detail);
+        Assert.Equal(code, hover);
+    }
+
+    /// <summary>The Traditional Chinese pending reason has no English fallback or doubled punctuation.</summary>
+    [Fact]
+    public void PendingInputWithoutReasonReadsInChinese()
+    {
+        ShellTextResources text = ShellTextResources.For(ShellLanguage.ChineseTraditional);
+        var member = new InputSelectionMemberReadiness(
+            "tp-a-input", false, ResolvedChildReadiness.PendingInput, true, null, null);
+
+        Assert.Equal("請完成必要的輸入選擇。目前還無法判定此輸入。", text.GetDpInputSelectionReadinessDetail(member));
     }
 
     /// <summary>A logical General Merge output does not claim a physical Flash map in either language.</summary>

@@ -10,11 +10,13 @@ public sealed class CompositionAdditionalDeliveryPlan
         string profileId,
         string deliveryKind,
         ByteRange sourceRange,
-        string suggestedFileName)
+        string suggestedFileName,
+        ByteRange? fillRange = null)
     {
         ProfileId = profileId;
         DeliveryKind = deliveryKind;
         SourceRange = sourceRange;
+        FillRange = fillRange;
         SuggestedFileName = suggestedFileName;
         FileName = suggestedFileName;
     }
@@ -28,6 +30,9 @@ public sealed class CompositionAdditionalDeliveryPlan
     /// <summary>Exact half-open primary-output range delivered by Build.</summary>
     public ByteRange SourceRange { get; }
 
+    /// <summary>Compiled part of <see cref="SourceRange"/> that Build fills instead of copying.</summary>
+    public ByteRange? FillRange { get; }
+
     /// <summary>Plain filename rendered from the accepted primary-output naming tokens.</summary>
     public string SuggestedFileName { get; }
 
@@ -39,7 +44,7 @@ public sealed class CompositionAdditionalDeliveryPlan
 
     internal CompositionAdditionalDeliveryPlan WithVendorFooter(VendorFooterDefinition footer)
     {
-        return new(ProfileId, DeliveryKind, SourceRange, VendorFooterOutputNaming.Apply(SuggestedFileName, footer))
+        return new(ProfileId, DeliveryKind, SourceRange, VendorFooterOutputNaming.Apply(SuggestedFileName, footer), FillRange)
         {
             FileName = VendorFooterOutputNaming.Apply(FileName, footer),
         };
@@ -49,7 +54,7 @@ public sealed class CompositionAdditionalDeliveryPlan
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         CompositionRunRequest.ValidateOutputFileName(fileName);
-        return new(ProfileId, DeliveryKind, SourceRange, SuggestedFileName) { FileName = fileName };
+        return new(ProfileId, DeliveryKind, SourceRange, SuggestedFileName, FillRange) { FileName = fileName };
     }
 }
 
@@ -140,7 +145,8 @@ public static class CompositionAdditionalDeliveryPlanner
             composition.V2Details.ProfileId,
             delivery.Kind,
             delivery.SourceRange,
-            fileName);
+            fileName,
+            delivery.FillRange);
     }
 
     private static string RenderFileName(

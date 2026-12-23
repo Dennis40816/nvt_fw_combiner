@@ -158,6 +158,19 @@ internal static class CtrlRamReplaceTestSupport
             .ConfigureAwait(false));
     }
 
+    /// <summary>Ordered processor and tool identities of an accepted CtrlRAM compilation.</summary>
+    internal static (string ProcessorId, string ToolBindingId)[] ProcessorList(ActiveSessionSnapshot session)
+    {
+        return
+        [
+            .. session.GetAcceptedCapability(AuthoringDerivedResultKind.Inspection)!
+                .CompiledComposition.Plan.OrderedOperations
+                .Select(static operation => operation.ExternalProcessorInvocation)
+                .Where(static invocation => invocation is not null)
+                .Select(static invocation => (invocation!.ProcessorId, invocation.ToolBindingId)),
+        ];
+    }
+
     internal static (ActiveSessionSnapshot? Snapshot, IReadOnlyList<CompositionIssue> Issues) Prepare(
         CanonicalTestContext canonical,
         string icId,

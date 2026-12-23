@@ -563,7 +563,7 @@ internal sealed partial class WorkflowSessionPresentationViewModel
     {
         if (owner is null or WorkflowInspectionOwner.Merge)
         {
-            _merge.InvalidateAuthoringSessions(inspectionOnly: true);
+            _merge.InvalidateInspections();
         }
         if (owner is null or WorkflowInspectionOwner.Replace)
         {

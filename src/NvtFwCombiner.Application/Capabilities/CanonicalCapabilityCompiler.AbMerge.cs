@@ -76,9 +76,8 @@ internal sealed partial class CanonicalCapabilityCompilerAdapter
             return false;
         }
 
-        _ = TryCompilePublishedDynamicCapability(routes[0].Identity,
-            requestedMapCapacity: null, selectedInputSlotIds,
-            out composition, out capability, out issues, requestedTopology);
+        CompilePublishedDynamic(new(routes[0].Identity, selectedInputSlotIds, requestedTopology))
+            .CopyTo(out composition, out capability, out issues);
         return composition is not null;
     }
 

@@ -1,6 +1,7 @@
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -97,6 +98,17 @@ internal sealed partial class ShellTextResources
             error);
     }
 
+    // The one code-to-text mapping of INX Footer refusals: a title key, then its Facts and Detail keys.
+    internal static string? VendorFooterIssueKey(string code)
+    {
+        return code switch
+        {
+            VendorFooterReader.ValueMismatchIssueCode => "InputIssueFooterValueMismatch",
+            "input.vendor-footer.calculation-failed" => "InputIssueFooterNotChecked",
+            _ => null,
+        };
+    }
+
     // Display help for typed diagnostics only; this does not classify input bytes or severity.
     internal (string Title, string Detail)? GetInputIssueHelp(string code, string severity,
         InputDiagnosticEvidence? evidence = null, CompiledInputArtifactInspectionResult? inspection = null,
@@ -149,7 +161,9 @@ internal sealed partial class ShellTextResources
                 "input.source-view.incomplete" => (
                     Get("InputIssueTooShort"),
                     Get("InputIssueTooShortDetail")),
-                _ => null,
+                _ => VendorFooterIssueKey(code) is { } footer
+                    ? (Get(footer), Get(footer + "Facts") + Environment.NewLine + Get(footer + "Detail"))
+                    : null,
             },
             _ => null,
         };

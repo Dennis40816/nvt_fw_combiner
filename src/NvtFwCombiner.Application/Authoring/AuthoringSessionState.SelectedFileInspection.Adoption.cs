@@ -45,8 +45,7 @@ public sealed partial class AuthoringSessionState
                     new AuthoringSlotIssueReference(AuthoringDerivedResultKind.Inspection, reference,
                         status.SelectionReadiness.IssueCode ?? InputSelectionReadinessIssueCodes.SelectionNotApplicable))
                 : slot)];
-            ActiveSessionSnapshot refreshed = CopySnapshot(expected, expected.AuthoringRevision, slots,
-                expected.DraftState, expected.DraftCapabilityFingerprint, [], captured, expected.InputSelectionReadiness);
+            ActiveSessionSnapshot refreshed = Settle(expected, slots, expected.DraftState, [], captured);
             Volatile.Write(ref _current, refreshed);
             return new(refreshed, null);
         }
@@ -63,10 +62,8 @@ public sealed partial class AuthoringSessionState
             {
                 return Failure(AuthoringSessionIssueCodes.StaleInspection, "The accepted inputs changed before reinspection.", WorkflowId);
             }
-            ActiveSessionSnapshot retained = CopySnapshot(expected, expected.AuthoringRevision, expected.Slots,
-                expected.DraftState, expected.DraftCapabilityFingerprint,
-                expected.DerivedPublications.Where(static publication => publication.Kind == AuthoringDerivedResultKind.Inspection),
-                expected.InputSlotStatuses, expected.InputSelectionReadiness, expected.MetadataInspection);
+            ActiveSessionSnapshot retained = Republish(expected,
+                expected.DerivedPublications.Where(static publication => publication.Kind == AuthoringDerivedResultKind.Inspection));
             Volatile.Write(ref _current, retained);
             return new(retained, null);
         }

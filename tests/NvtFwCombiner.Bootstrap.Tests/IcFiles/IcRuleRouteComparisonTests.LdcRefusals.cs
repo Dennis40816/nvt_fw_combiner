@@ -13,11 +13,13 @@ public sealed partial class IcRuleRouteComparisonTests
     /// <summary>Runs comparison cases through the existing shared helper owner.</summary>
     public sealed partial class Group06
     {
-        /// <summary>Incomplete LDC backup coverage and mismatched TP counts refuse before execution.</summary>
+        /// <summary>Incomplete LDC backup coverage and unreadable or mismatched TP counts refuse before execution.</summary>
         [Theory]
         [InlineData(0xE0FFF, 1, CompositionIssueCodes.InputSourceViewIncomplete)]
         [InlineData(0x80000, 1, CompositionIssueCodes.InputSourceViewIncomplete)]
         [InlineData(0xE1000, 2, "AB_LDC_TP_IC_COUNT_MISMATCH")]
+        [InlineData(0xE1000, 0, "AB_LDC_TP_IC_COUNT_UNREADABLE")]
+        [InlineData(0xE1000, 3, "AB_LDC_TP_IC_COUNT_UNREADABLE")]
         public void PublishedAbLdcRejectsInvalidInputs(int length, int countB, string code)
         {
             (IcRuleSelection _, IcRuleCompileRequest request) =

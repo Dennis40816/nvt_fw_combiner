@@ -77,7 +77,7 @@ internal sealed partial class IcPublishedPlanBinding
         IcRuntimePlanKind? declaredKind = route.Traits switch
         {
             { IsLogical: true } => IcRuntimePlanKind.Logical,
-            { IsCtrlRam: true } when route.DynamicPublication?.CompositeProfileId is not null => IcRuntimePlanKind.Bank,
+            { IsCtrlRam: true } when route.DynamicPublication is IcReferencePublication { Composite: not null } => IcRuntimePlanKind.Bank,
             { IsReference: true } => IcRuntimePlanKind.Reference,
             _ => null,
         };

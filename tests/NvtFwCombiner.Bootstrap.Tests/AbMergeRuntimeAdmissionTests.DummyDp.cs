@@ -169,8 +169,8 @@ public sealed partial class AbMergeRuntimeAdmissionTests
         ResolvedCapabilityRoute route = Assert.Single(host.Catalog.GetCurrentSnapshot().DynamicRoutes,
             static route => route.Identity.IcId == "NT51950" && route.Identity.WorkflowId == ExperienceIds.AbMerge &&
                 route.Identity.MapVariant == "nt51950-ab-merge-maps" && route.Identity.IcCountVariant == "1-ic");
-        Assert.True(host.Canonical.Compiler.TryCompilePublishedDynamicCapability(route.Identity, null, [],
-            out _, out ResolvedCapability? capability, out _, route.AbMergeTopologyChoice!.Selection));
+        ResolvedCapability? capability = host.Canonical.Compiler.CompilePublishedDynamic(
+            new(route.Identity, [], route.AbMergeTopologyChoice!.Selection)).Capability;
         Assert.NotNull(capability);
         int reads = 0;
         _ = Assert.Throws<InvalidOperationException>(() => owner.InspectInputSlotsCaptured("NT51950",

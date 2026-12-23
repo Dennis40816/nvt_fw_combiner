@@ -4,26 +4,15 @@ namespace NvtFwCombiner.Application.Authoring;
 
 /// <summary>
 /// One immutable Application result shared by General authoring consumers.
-/// Definition and revision guard publication; <see cref="FileStamp"/> identifies
-/// the retained immutable bytes used by execution.
+/// <see cref="FileStamp"/> identifies the retained immutable bytes used by execution.
 /// </summary>
 public sealed class GeneralSelectedFileInspection(
-    string definitionId,
-    AuthoringRevision authoringRevision,
     string selectedPathHint,
     FileStamp fileStamp,
     string? displayNameHint = null,
     DateTimeOffset? lastWriteTimeUtcHint = null,
     ReadOnlyMemory<byte>? acceptedBytes = null)
 {
-    /// <summary>Resolved slot or mapping definition inspected.</summary>
-    public string DefinitionId { get; } = !string.IsNullOrWhiteSpace(definitionId)
-        ? definitionId
-        : throw new ArgumentException("Definition id is required.", nameof(definitionId));
-
-    /// <summary>Authoring revision for which the inspection was requested.</summary>
-    public AuthoringRevision AuthoringRevision { get; } = authoringRevision;
-
     /// <summary>Non-authoritative selected-path hint used for stale-result rejection.</summary>
     public string SelectedPathHint { get; } = !string.IsNullOrWhiteSpace(selectedPathHint)
         ? selectedPathHint
@@ -105,13 +94,11 @@ public sealed class GeneralSelectedFileInspectionService
     public async ValueTask<GeneralSelectedFileInspectionResult> InspectAsync(
         string definitionId,
         string selectedPath,
-        AuthoringRevision authoringRevision,
         CancellationToken cancellationToken)
     {
         List<GeneralSelectedFileInspectionIssue> issues = [];
         GeneralSelectedFileInspection? inspection = await TryInspectAsync(
             definitionId,
-            authoringRevision,
             selectedPath,
             issues,
             cancellationToken).ConfigureAwait(false);
@@ -122,7 +109,6 @@ public sealed class GeneralSelectedFileInspectionService
 
     private async ValueTask<GeneralSelectedFileInspection?> TryInspectAsync(
         string definitionId,
-        AuthoringRevision authoringRevision,
         string selectedPath,
         List<GeneralSelectedFileInspectionIssue> issues,
         CancellationToken cancellationToken)
@@ -136,8 +122,6 @@ public sealed class GeneralSelectedFileInspectionService
                         cancellationToken)
                     .ConfigureAwait(false);
             return new GeneralSelectedFileInspection(
-                definitionId,
-                authoringRevision,
                 selectedPath,
                 inspected.FileStamp,
                 inspected.DisplayNameHint,

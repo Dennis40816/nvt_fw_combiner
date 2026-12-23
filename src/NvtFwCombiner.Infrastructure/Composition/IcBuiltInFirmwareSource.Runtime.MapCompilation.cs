@@ -370,6 +370,13 @@ internal sealed partial class IcBuiltInFirmwareRouteCompilation
                 : IcContractProjector.ResolveVendorFooter(SourceOwner._source.Catalog.Require(), routeId, intent);
         }
 
+        public (VendorFooterReadResult Payload, VendorFooterIntent? Intent) ReadVendorFooter(
+            string icId, string workflowId, ReadOnlySpan<byte> bytes)
+        {
+            return IcContractProjector.ReadVendorFooter(
+                SourceOwner._source.Catalog.Require(), IcIdentifier.Normalize(icId), workflowId, bytes);
+        }
+
         public CanonicalMapSelectionPrerequisite? GetMapSelectionPrerequisite(string icId, string workflowId)
         {
             return SourceOwner.ReadDynamicMapPrerequisite(icId, workflowId).Require();
