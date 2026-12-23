@@ -3,6 +3,7 @@
 using System.Text.Json.Nodes;
 using NvtFwCombiner.Domain;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.TestSupport;
 
 namespace NvtFwCombiner.Bootstrap.Tests.IcFiles;
 
@@ -57,11 +58,11 @@ public sealed partial class IcRuleRouteComparisonTests
                 static operation => Assert.Equal(CompositionOperationKind.CopyRange, operation.Kind));
             Assert.Equal(CompositionExecutionStatus.Succeeded, actual.Status);
             Assert.Empty(actual.Issues);
-            Assert.Equal(expected, actual.OutputBytes.ToArray());
+            GoldenAssert.AssertEqualsGolden(expected, actual.OutputBytes.ToArray());
             Assert.Equal(IcRuleComparisonProducts.HashBytes(expected), IcRuleComparisonProducts.HashBytes(actual.OutputBytes.Span));
             Assert.Equal(mappings.Select(static mapping => (mapping.MappingId, mapping.TargetSpaceId, mapping.TargetRange)),
                 actual.Mutations.Select(static mutation => (mutation.OperationId, mutation.TargetSpaceId, mutation.TargetRange)));
-            Assert.Equal(original, source);
+            GoldenAssert.AssertEqualsGolden(original, source);
             StoredGeneralMergeExpectations.Equal(stored, "rulePlanFingerprint", CompiledComposition.FingerprintRulePlan(compiled.Plan));
             StoredGeneralMergeExpectations.Equal(stored, "eligibility", compiled.Eligibility.ToString());
             StoredGeneralMergeExpectations.Equal(stored, "icId", request.IcId);

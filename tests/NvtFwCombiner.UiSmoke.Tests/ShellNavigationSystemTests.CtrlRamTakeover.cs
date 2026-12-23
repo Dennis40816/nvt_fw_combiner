@@ -107,7 +107,7 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Equal(FileStamp.FromBytes(original).Sha256, reference.Sha256);
         Assert.Equal(original.LongLength, reference.SizeBytes);
         Assert.Equal(new CompositionOutputFlashMapSummary(physical.MapId, physical.DisplayName), confirmation.FlashMap);
-        Assert.Equal(changed, File.ReadAllBytes(basePath));
+        GoldenAssert.AssertEqualsGolden(changed, File.ReadAllBytes(basePath));
         Assert.Null(viewModel.Replace.RunState.CompletedContext);
     }
 

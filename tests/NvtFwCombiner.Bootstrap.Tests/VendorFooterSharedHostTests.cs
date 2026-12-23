@@ -35,7 +35,7 @@ public sealed partial class VendorFooterSharedHostTests
             .PreviewOrBuildAsync(request, build: false, TestContext.Current.CancellationToken));
 
         Assert.Equal(CompositionExecutionStatus.Succeeded, result.Status);
-        Assert.Equal<byte>([1, 2, 3, 4, 0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0,
+        GoldenAssert.AssertEqualsGolden((byte[])[1, 2, 3, 4, 0x20, 0x26, 0x12, 0x06, 0x23, 0x59, 0x59, 0,
             0xF6, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0], result.OutputBytes.ToArray());
         Assert.Equal([CompositionOperationKind.ExclusiveMerge, CompositionOperationKind.AppendVendorFooter],
             result.Report.Mutations.Select(static mutation => mutation.Kind));

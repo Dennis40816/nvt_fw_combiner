@@ -50,8 +50,9 @@ public sealed partial class IcRuleRouteComparisonTests
             byte[] before = ExecuteLdcAb(Comparison.CompilePublishedLdcAb(absentInputs), absentInputs);
             byte[] after = ExecuteLdcAb(Comparison.CompilePublishedLdcAb(inputs), inputs);
             byte[]? dp = inputs.GetValueOrDefault("dp-ab-input");
-            Assert.Equal(SyntheticAbLdcImage.Assemble(dp, inputs["tp-a-input"], inputs["tp-b-input"], null, count), before);
-            Assert.Equal(
+            GoldenAssert.AssertEqualsGolden(
+                SyntheticAbLdcImage.Assemble(dp, inputs["tp-a-input"], inputs["tp-b-input"], null, count), before);
+            GoldenAssert.AssertEqualsGolden(
                 SyntheticAbLdcImage.Assemble(dp, inputs["tp-a-input"], inputs["tp-b-input"], inputs["ldc-input"], count),
                 after);
 
@@ -125,7 +126,7 @@ public sealed partial class IcRuleRouteComparisonTests
         Dictionary<string, byte[]> inputs = LdcAbSyntheticInputs(request, count);
         byte[] expected = SyntheticAbLdcImage.Assemble(inputs.GetValueOrDefault("dp-ab-input"),
             inputs["tp-a-input"], inputs["tp-b-input"], inputs["ldc-input"], count);
-        Assert.Equal(expected, ExecuteLdcAb(compiled.Plan, inputs));
+        GoldenAssert.AssertEqualsGolden(expected, ExecuteLdcAb(compiled.Plan, inputs));
         return compiled;
     }
 

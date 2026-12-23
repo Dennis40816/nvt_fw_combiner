@@ -73,11 +73,11 @@ public sealed partial class CtrlRamIssueTests
         IssueHexRangeViewModel dialog = Assert.IsType<IssueHexRangeViewModel>(projection.HexDialog);
         Assert.Equal("nf-ctrlram.bin", dialog.FileName);
         Assert.Equal(new ByteRange(0x2A10, 0x25F0), dialog.Range);
-        Assert.Equal(CreateHexPattern(0x5000), dialog.Capture.Bytes.ToArray());
-        Assert.Equal(dialog.Capture.Bytes.ToArray().Skip(0x2A10).Take(dialog.ViewportSnapshot.Rows.Sum(row => row.Cells.Count)),
-            dialog.ViewportSnapshot.Rows.SelectMany(row => row.Cells).Select(cell => cell.PrimaryValue));
+        GoldenAssert.AssertEqualsGolden(CreateHexPattern(0x5000), dialog.Capture.Bytes.ToArray());
+        GoldenAssert.AssertEqualsGolden([.. dialog.Capture.Bytes.ToArray().Skip(0x2A10).Take(dialog.ViewportSnapshot.Rows.Sum(row => row.Cells.Count))],
+            [.. dialog.ViewportSnapshot.Rows.SelectMany(row => row.Cells).Select(cell => cell.PrimaryValue)]);
         await File.WriteAllBytesAsync(workspace.PathFor("nf-ctrlram.bin"), [0xFF], TestContext.Current.CancellationToken);
-        Assert.Equal(CreateHexPattern(0x5000), dialog.Capture.Bytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(CreateHexPattern(0x5000), dialog.Capture.Bytes.ToArray());
         Assert.False(host.Shell.IsCompositionActionRailVisible);
         Assert.False(host.Shell.IsFreeOfBlockingSurface);
         IssueHexRangeModal modal = Assert.Single(host.Window.GetVisualDescendants().OfType<IssueHexRangeModal>());

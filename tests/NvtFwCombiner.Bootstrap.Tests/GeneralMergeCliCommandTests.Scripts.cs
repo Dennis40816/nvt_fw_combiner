@@ -50,13 +50,13 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.Equal(0, result.ExitCode);
         Assert.True(File.Exists(workspace.PathFor("ran")));
-        Assert.Equal<byte>(resize ? [0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4, 0] : [0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4],
+        GoldenAssert.AssertEqualsGolden(resize ? [0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4, 0] : [0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4],
             File.ReadAllBytes(workspace.PathFor("output.bin")));
-        Assert.Equal<byte>([1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("source.bin")));
+        GoldenAssert.AssertEqualsGolden((byte[])[1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("source.bin")));
         CliRunResult retry = await RunScriptBuildAsync(workspace, state, []);
         Assert.Equal(1, retry.ExitCode);
         Assert.Contains("--allow-global-scripts", retry.Error, StringComparison.Ordinal);
-        for (int i = 0; i < settings.Length; i++) { Assert.Equal(before[i], File.ReadAllBytes(settings[i])); }
+        for (int i = 0; i < settings.Length; i++) { GoldenAssert.AssertEqualsGolden(before[i], File.ReadAllBytes(settings[i])); }
     }
 
     /// <summary>A completed resized script cannot publish without length consent, even with a JSON report.</summary>
@@ -89,8 +89,8 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.True(result.ExitCode == 0, result.Error);
         Assert.False(File.Exists(workspace.PathFor("ran")));
-        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
-        for (int i = 0; i < settings.Length; i++) { Assert.Equal(before[i], File.ReadAllBytes(settings[i])); }
+        GoldenAssert.AssertEqualsGolden((byte[])[0xFF, 0xFF, 0xFF, 0xFF, 1, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+        for (int i = 0; i < settings.Length; i++) { GoldenAssert.AssertEqualsGolden(before[i], File.ReadAllBytes(settings[i])); }
     }
 
     /// <summary>Skipping one global does not consent to the other: only the unskipped one is listed.</summary>
@@ -138,7 +138,7 @@ public sealed partial class GeneralMergeCliCommandTests
 
         Assert.True(result.ExitCode == 0, result.Error);
         Assert.Equal("ran", File.ReadAllText(workspace.PathFor("ran")));
-        Assert.Equal<byte>([0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
+        GoldenAssert.AssertEqualsGolden((byte[])[0xFF, 0xFF, 0xFF, 0xFF, 0x55, 2, 3, 4], File.ReadAllBytes(workspace.PathFor("output.bin")));
     }
 
     /// <summary>A stale skip must not let the consent flag run the script it was meant to hold back.</summary>

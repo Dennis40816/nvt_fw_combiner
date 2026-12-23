@@ -41,13 +41,13 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
             TestContext.Current.CancellationToken,
             outputPath);
 
-        Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
         Assert.Equal("nt51950-standard-merge-dp-perspective", ReadProfileId(CompositionRunReportJson.Serialize(result)));
         byte[] expected = File.ReadAllBytes(PathForRole("expected-final-output"));
         byte[] output = File.ReadAllBytes(outputPath);
         Assert.Equal(expectedSha256, result.OutputSha256);
         Assert.Equal(expectedSha256, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(expected)).ToLowerInvariant());
-        Assert.Equal(expected, output);
+        GoldenAssert.AssertEqualsGolden(expected, output);
     }
 
     /// <summary>Runs the two owner-approved DP Perspective fixtures through the IC compiler and shared engine.</summary>
@@ -113,7 +113,7 @@ public sealed class Nt51950Nt51951V2StandardMergeGoldenTests
         tp.AsSpan(TpOverlayStart, CustomerInfoStart - TpOverlayStart).CopyTo(expected.AsSpan(TpOverlayStart));
         Assert.Equal(expectedSha256, Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(expected)).ToLowerInvariant());
-        Assert.Equal(expected, result.OutputBytes.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected, result.OutputBytes.ToArray());
         Assert.Equal(expectedSha256, result.OutputSha256);
     }
 

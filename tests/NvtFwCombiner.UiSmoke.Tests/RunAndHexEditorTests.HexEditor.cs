@@ -96,7 +96,7 @@ public sealed partial class RunAndHexEditorTests
         Assert.True(editor.CanSave);
         Assert.Equal(41, editor.TotalRowCount);
         Assert.Equal(29, editor.DocumentScrollMaximum);
-        Assert.Equal(source[0], firstRow.Cells[0].ComparisonValue);
+        GoldenAssert.AssertValueEqualsGolden(source[0], firstRow.Cells[0].ComparisonValue);
         Assert.Equal((byte)0xFF, firstRow.Cells[0].PrimaryValue);
         Assert.Equal((byte)0x00, firstRow.Cells[2].PrimaryValue);
         Assert.False(firstRow.Cells[3].IsDataChanged);
@@ -110,9 +110,9 @@ public sealed partial class RunAndHexEditorTests
         await editor.SaveAsAsync(outputPath, TestContext.Current.CancellationToken);
 
         Assert.False(editor.IsSaveConfirmationOpen);
-        Assert.Equal(source, File.ReadAllBytes(sourcePath));
+        GoldenAssert.AssertEqualsGolden(source, File.ReadAllBytes(sourcePath));
         byte[] expected = [0xFF, source[1], 0x00, .. source[2..]];
-        Assert.Equal(expected, File.ReadAllBytes(outputPath));
+        GoldenAssert.AssertEqualsGolden(expected, File.ReadAllBytes(outputPath));
     }
 
     /// <summary>Keeps an invalid inline byte active so the user can correct or cancel it.</summary>

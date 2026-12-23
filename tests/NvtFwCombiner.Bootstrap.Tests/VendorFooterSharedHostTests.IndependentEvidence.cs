@@ -65,7 +65,7 @@ public sealed partial class VendorFooterSharedHostTests
         AssertCompleteFooterBytes(expectedPrefix, off.OutputBytes.Span);
         Assert.Equal(CompositionExecutionStatus.Succeeded, executed.Status);
         AssertCompleteFooterBytes([.. expectedPrefix, .. Convert.FromHexString(expectedHex)], executed.OutputBytes.Span);
-        Assert.Equal(off.OutputBytes.ToArray(), executed.OutputBytes[..capacity].ToArray());
+        GoldenAssert.AssertEqualsGolden(off.OutputBytes.ToArray(), executed.OutputBytes[..capacity].ToArray());
         Assert.NotNull(compiled.VendorFooter);
         Assert.DoesNotContain(compiled.CompiledComposition.Plan.OrderedOperations,
             static operation => operation.Kind == CompositionOperationKind.AppendVendorFooter);
@@ -139,6 +139,6 @@ public sealed partial class VendorFooterSharedHostTests
         IReadOnlyList<ByteRange> differences = ByteDiff.FindChangedRanges(expected, actual);
         TestContext.Current.TestOutputHelper!.WriteLine("output-image differences: " + string.Join(", ", differences));
         Assert.Empty(differences);
-        Assert.Equal(expected.ToArray(), actual.ToArray());
+        GoldenAssert.AssertEqualsGolden(expected.ToArray(), actual.ToArray());
     }
 }
