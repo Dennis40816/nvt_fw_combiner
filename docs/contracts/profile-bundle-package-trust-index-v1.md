@@ -5,7 +5,7 @@ catalog. The embedded IC files are the only profile source, bound to the release
 [ADR 0088](../adr/0088-embedded-ic-file-receipt.md). This document describes
 packages before 1.3.0.
 
-Status: normative `0.10.x` runtime and packaging contract.
+Status: retired. It was the normative `0.10.x` runtime and packaging contract.
 
 Normative schema:
 [`profile-bundle-package-trust-index-v1.schema.json`](profile-bundle-package-trust-index-v1.schema.json).
