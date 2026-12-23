@@ -355,13 +355,13 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         ActivityItems =
         [
             .. Current.ActiveDiagnostics
-                .Where(_ => SelectedActivityFilter != SystemActivityFilter.Errors)
+                .Where(diagnostic => MatchesActivityFilter(SelectedActivityFilter, diagnostic.GetActivitySeverity()))
                 .Select(diagnostic => new MessageCenterActivityItem(
                     Current.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
                     Text.GetSystemDiagnosticMessage(diagnostic),
                     ShellTextResources.GetSystemDiagnosticAction(diagnostic),
                     IsDebugActivityExpanded ? Text.GetSystemDiagnosticCategory(diagnostic.Category) : string.Empty,
-                    Text.GetSystemActivityStatus(SystemActivitySeverity.Warning), SystemActivitySeverity.Warning,
+                    Text.GetSystemActivityStatus(diagnostic.GetActivitySeverity()), diagnostic.GetActivitySeverity(),
                     $"{diagnostic.Code}: {diagnostic.Message}\n{diagnostic.Action}")),
             .. _systemInformation.Activity
                 .Where(activity => IsDebugActivityExpanded ||
@@ -369,13 +369,7 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
                     (activity.Code != SystemActivityCodes.DiagnosticActivated ||
                         !Current.ActiveDiagnostics.Any(diagnostic =>
                             StringComparer.Ordinal.Equals(diagnostic.Code, activity.SubjectId)))))
-                .Where(activity => SelectedActivityFilter switch
-                {
-                    SystemActivityFilter.Important => true,
-                    SystemActivityFilter.Warnings => activity.Severity == SystemActivitySeverity.Warning,
-                    SystemActivityFilter.Errors => activity.Severity == SystemActivitySeverity.Error,
-                    _ => throw new ArgumentOutOfRangeException(),
-                })
+                .Where(activity => MatchesActivityFilter(SelectedActivityFilter, activity.Severity))
                 .OrderByDescending(static activity => activity.Sequence)
                 .Select(activity => new MessageCenterActivityItem(
                     activity.ObservedAtUtc.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
@@ -390,6 +384,17 @@ internal sealed partial class MessageCenterViewModel : ObservableObject
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(HasNoActivityItems)));
         PresentationObserver.Invoke(() => OnPropertyChanged(nameof(SessionActivitySummary)));
+    }
+
+    private static bool MatchesActivityFilter(SystemActivityFilter filter, SystemActivitySeverity severity)
+    {
+        return filter switch
+        {
+            SystemActivityFilter.Important => true,
+            SystemActivityFilter.Warnings => severity == SystemActivitySeverity.Warning,
+            SystemActivityFilter.Errors => severity == SystemActivitySeverity.Error,
+            _ => throw new ArgumentOutOfRangeException(nameof(filter)),
+        };
     }
 
     private void Open()

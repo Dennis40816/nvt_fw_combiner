@@ -45,8 +45,8 @@ public sealed class BuildCompletionToastTests
         CompositionRunResult source = CreateHistoricalReplaceInspectionResult();
         CompositionRunResult completed = CloneRunResult(source, workspace.PathFor("firmware.bin"), source.Report,
             deliveryArtifacts: additionalOutput
-                ? [new CompositionDeliveryArtifact("ab-a-flashcode", workspace.PathFor("a.bin"), "a.bin",
-                    0x40000, new ByteRange(0, 0x40000), "a-hash")]
+                ? [new CompositionDeliveryArtifact("additional-delivery", "ab-a-flashcode", workspace.PathFor("a.bin"),
+                    "a.bin", "a-hash")]
                 : [],
             isDeliveryComplete: true);
         CompositionRunContext context = replace

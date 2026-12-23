@@ -212,12 +212,9 @@ public static partial class CompositionIssueSnapshotProjector
             {
                 continue;
             }
-            string severity = diagnostic.Severity switch
-            {
-                SystemDiagnosticSeverity.Warning => CompositionIssueSeverity.Warning,
-                SystemDiagnosticSeverity.Blocking => CompositionIssueSeverity.Error,
-                _ => throw new ArgumentOutOfRangeException(nameof(system)),
-            };
+            string severity = diagnostic.GetActivitySeverity() == SystemActivitySeverity.Error
+                ? CompositionIssueSeverity.Error
+                : CompositionIssueSeverity.Warning;
             CompositionIssueCauseRef cause = new(CompositionIssueSource.SystemDiagnostic,
                 diagnostic.Code, diagnostic.Category.ToString());
             Add(occurrences, identity, cause, cause, severity, new CompositionIssueSystemDetail(diagnostic), [], null);
