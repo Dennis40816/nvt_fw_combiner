@@ -39,8 +39,10 @@ internal static class GoldenTestHost
             .ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
-                    build,
-                    outputPath: outputPath),
+                    !build ? new RunDestination.Preview()
+                        : new RunDestination.Loose(outputPath is null
+                            ? new OutputTarget.Automatic(Path.GetDirectoryName(slotPaths.Values.First())!)
+                            : OutputTarget.FromPath(outputPath))),
                 new CompositionRunProgressFeed(),
                 cancellationToken)
             .ConfigureAwait(false);

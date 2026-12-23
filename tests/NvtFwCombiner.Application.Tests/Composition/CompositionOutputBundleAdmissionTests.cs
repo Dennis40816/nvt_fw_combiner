@@ -7,60 +7,6 @@ namespace NvtFwCombiner.Application.Tests.Composition;
 /// <summary>Tests fail-closed bundle request option admission.</summary>
 public sealed class CompositionOutputBundleAdmissionTests
 {
-    /// <summary>Bundle mode is exclusive with every legacy primary and AB delivery selector.</summary>
-    [Theory]
-    [InlineData(false, false, false, false, false, false, false)]
-    [InlineData(true, true, false, false, false, false, false)]
-    [InlineData(true, false, true, false, false, false, false)]
-    [InlineData(true, false, false, true, false, false, false)]
-    [InlineData(true, false, false, false, true, false, false)]
-    [InlineData(true, false, false, false, false, true, false)]
-    [InlineData(true, false, false, false, false, false, true)]
-    public void BundleRejectsLegacyOutputAndAdditionalDeliveryOptions(
-        bool build,
-        bool hasOutputPath,
-        bool hasPreviewOutputFileName,
-        bool hasAutomaticOutputDirectory,
-        bool outputPathUsesAutomaticName,
-        bool hasAdditionalDeliveryOutputPath,
-        bool additionalDeliveryOutputPathUsesAutomaticName)
-    {
-        _ = Assert.Throws<ArgumentException>(() =>
-            CompositionExecutionExperience.ValidateBundleOptionCombination(
-                hasBundle: true,
-                build,
-                hasOutputPath,
-                hasPreviewOutputFileName,
-                hasAutomaticOutputDirectory,
-                outputPathUsesAutomaticName,
-                hasAdditionalDeliveryOutputPath,
-                additionalDeliveryOutputPathUsesAutomaticName));
-    }
-
-    /// <summary>Bundle-off is unchanged and bundle-on accepts only the prepared exclusive path.</summary>
-    [Fact]
-    public void DisabledAndExclusiveBundleOptionsRemainAccepted()
-    {
-        CompositionExecutionExperience.ValidateBundleOptionCombination(
-            hasBundle: false,
-            build: false,
-            hasOutputPath: true,
-            hasPreviewOutputFileName: true,
-            hasAutomaticOutputDirectory: true,
-            outputPathUsesAutomaticName: true,
-            hasAdditionalDeliveryOutputPath: true,
-            additionalDeliveryOutputPathUsesAutomaticName: true);
-        CompositionExecutionExperience.ValidateBundleOptionCombination(
-            hasBundle: true,
-            build: true,
-            hasOutputPath: false,
-            hasPreviewOutputFileName: false,
-            hasAutomaticOutputDirectory: false,
-            outputPathUsesAutomaticName: false,
-            hasAdditionalDeliveryOutputPath: false,
-            additionalDeliveryOutputPathUsesAutomaticName: false);
-    }
-
     /// <summary>Any accepted-session publication drift invalidates a prepared bundle admission.</summary>
     [Theory]
     [InlineData("other-workflow", "route", "resolution", 7, "capability", "compilation", true, true)]

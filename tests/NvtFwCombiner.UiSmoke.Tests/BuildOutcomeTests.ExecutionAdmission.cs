@@ -91,7 +91,7 @@ public sealed partial class BuildOutcomeTests
             new AuthoringSessionState(ExperienceIds.CtrlRamReplace), "NT51927", "3", paths, bytes);
         Assert.True(prepared.Succeeded, string.Join(" | ", prepared.Issues.Select(static issue => issue.Message)));
         var request = new AcceptedCompositionExecutionRequest(
-            prepared.AcceptedSession!, build: true, outputPath: workspace.PathFor("output.bin"), actionReadiness: null);
+            prepared.AcceptedSession!, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin"))), actionReadiness: null);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
 
         _ = await viewModel.RunSession.RunCompositionAsync(
@@ -145,8 +145,8 @@ public sealed partial class BuildOutcomeTests
         Assert.True(prepared.Succeeded);
         return new AcceptedCompositionExecutionRequest(
             prepared.AcceptedSession!,
-            build,
-            outputPath: build ? workspace.PathFor("output.bin") : null,
+            build ? new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("output.bin")))
+                : new RunDestination.Preview(),
             actionReadiness: prepared.Readiness);
     }
 }

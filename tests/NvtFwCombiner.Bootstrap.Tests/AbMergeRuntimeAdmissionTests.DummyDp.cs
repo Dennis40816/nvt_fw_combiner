@@ -46,8 +46,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             CapabilityActionReadinessSnapshot? readiness = await BootstrapTestHost.Services.AbMergeAuthoring
                 .GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
             CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, false,
-                    previewOutputFileName: "customer.bin", actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Preview("customer.bin"), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
             Assert.Equal("customer.bin", result.OutputNaming!.ActualFileName);
@@ -60,8 +59,7 @@ public sealed partial class AbMergeRuntimeAdmissionTests
                 static issue => issue.GetProperty("Code").GetString() == "output-naming.dummy-dp");
             string outputPath = workspace.PathFor("output/customer.bin");
             CompositionRunResult build = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
-                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, true,
-                    outputPath: outputPath, actionReadiness: readiness),
+                new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(outputPath)), actionReadiness: readiness),
                 new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
             Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
             Assert.True(File.Exists(outputPath));

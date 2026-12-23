@@ -177,7 +177,7 @@ public sealed class Nt51925MapClassificationTests
         Assert.Equal(expectedMap, accepted.ExactCapability!.CompiledComposition.V2Details.Provenance.PhysicalContext.MapId);
         CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
             new AcceptedCompositionExecutionRequest(accepted,
-                build: false),
+                new RunDestination.Preview()),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));

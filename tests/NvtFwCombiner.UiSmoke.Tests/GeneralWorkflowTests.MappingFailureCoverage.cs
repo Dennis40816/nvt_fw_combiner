@@ -156,7 +156,7 @@ public sealed partial class GeneralWorkflowTests
             _ = naming.Release.TrySetResult();
             await preparing.WaitAsync(TestContext.Current.CancellationToken);
             string output = workspace.PathFor("stale.bin");
-            await shell.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
+            await shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(output)));
             Assert.False(File.Exists(output));
             Assert.Equal(confirmationOpen, shell.OutputDelivery.IsOpen);
             if (confirmationOpen)

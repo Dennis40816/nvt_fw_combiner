@@ -299,10 +299,9 @@ public sealed partial class AbMergeCliCommandTests
             "NT51929",
             slots,
             build: true,
-            outputPath: null,
-            previewOutputFileName: null,
+            outputPath: workspace.PathFor("automatic.bin"),
+            outputPathUsesAutomaticName: true,
             topologySelection: null,
-            automaticOutputDirectory: workspace.Root,
             reportPath: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
@@ -338,10 +337,9 @@ public sealed partial class AbMergeCliCommandTests
                 "NT51929",
                 slots,
                 build: true,
-                outputPath: null,
-                previewOutputFileName: null,
+                outputPath: workspace.PathFor("automatic.bin"),
+                outputPathUsesAutomaticName: true,
                 topologySelection: null,
-                automaticOutputDirectory: workspace.Root,
                 reportPath: reportPath,
                 cancellationToken: TestContext.Current.CancellationToken));
 

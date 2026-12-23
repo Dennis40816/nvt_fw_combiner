@@ -44,7 +44,7 @@ public sealed partial class ShellNavigationSystemTests
             }
         };
         gate.Arm();
-        Task confirming = shell.OutputDelivery.ConfirmLooseAsync(output, null, false, false);
+        Task confirming = shell.OutputDelivery.ConfirmLooseAsync(new RunDestination.Loose(OutputTarget.FromPath(output)));
         try
         {
             await gate.Started.WaitAsync(TestContext.Current.CancellationToken);

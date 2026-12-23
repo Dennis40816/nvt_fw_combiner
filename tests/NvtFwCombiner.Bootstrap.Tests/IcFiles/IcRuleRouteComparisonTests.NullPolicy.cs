@@ -86,7 +86,7 @@ public sealed partial class IcRuleRouteComparisonTests
         CapabilityActionReadinessSnapshot readiness = Assert.IsType<CapabilityActionReadinessSnapshot>(
             await host.CtrlRamAuthoring.GetActionReadinessAsync("NT51929", number, paths, session, TestContext.Current.CancellationToken));
         CompositionRunResult normalized = await host.CompositionExecution.ExecuteAsync(new AcceptedCompositionExecutionRequest(
-            session, build: true, outputPath: workspace.PathFor("normalized.bin"), actionReadiness: readiness),
+            session, new RunDestination.Loose(OutputTarget.FromPath(workspace.PathFor("normalized.bin"))), actionReadiness: readiness),
             new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
         Assert.True(normalized.Succeeded, CompositionExecutionTestSupport.FormatIssues(normalized.Report.Issues));
         return normalized.OutputBytes.ToArray();

@@ -34,7 +34,7 @@ public sealed partial class VendorFooterSharedHostTests
         options.SelectedVendor = options.Vendors[0];
         Assert.Null(options.FooterIntent);
         options.SetToggle("inx-footer", VendorFooterOptionIds.Enabled, true);
-        AcceptedCompositionExecutionRequest request = new(session, build: false) { FooterIntent = options.FooterIntent };
+        AcceptedCompositionExecutionRequest request = new(session, new RunDestination.Preview()) { FooterIntent = options.FooterIntent };
 
         CompositionRunResult result = await host.CompositionExecution.ExecuteAsync(request, new CompositionRunProgressFeed(),
             TestContext.Current.CancellationToken);
