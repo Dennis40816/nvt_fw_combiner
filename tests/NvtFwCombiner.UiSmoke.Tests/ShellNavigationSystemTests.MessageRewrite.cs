@@ -5,7 +5,6 @@ using Avalonia.VisualTree;
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Diagnostics;
 using NvtFwCombiner.Application.ExternalTools;
-using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Presentation.Avalonia.ViewModels;
 using NvtFwCombiner.Presentation.Avalonia.Views;
 using NvtFwCombiner.TestSupport;
@@ -119,9 +118,8 @@ public sealed partial class ShellNavigationSystemTests
                 : CanonicalSupportMatrixCatalogState.LastKnownGood, blockedCatalog ? null : Matrix("retained")),
             Result(CanonicalSupportMatrixCatalogState.Current, Matrix("current")));
         var environment = new MessageRewriteEnvironment(environmentState);
-        var admission = new MessageRewriteAdmission();
         var diagnostics = new SystemInformationService("test", catalog, catalog, environment,
-            new StubRuntimeProbe(), new StubClock(), admissionStatus: admission);
+            new StubRuntimeProbe(), new StubClock());
         ShellTextResources text = ShellTextResources.For(chinese
             ? ShellLanguage.ChineseTraditional : ShellLanguage.English);
         var center = new MessageCenterViewModel(() => text, diagnostics, environment,
@@ -141,10 +139,7 @@ public sealed partial class ShellNavigationSystemTests
             : chinese
                 ? "外部工具無法使用。\n請檢查外部工具設定檔。\n然後在「系統活動」按「重新整理」。"
                 : "External tools are unavailable.\nCheck the external tool configuration files.\nThen select Refresh in System activity.";
-        string prebuiltMessage = chinese
-            ? "目前未使用預建目錄。\n請修復應用程式套件。"
-            : "The prebuilt catalog is not in use.\nRepair the application package.";
-        string[] expected = [catalogMessage, toolMessage, prebuiltMessage];
+        string[] expected = [catalogMessage, toolMessage];
         // Only the blocking catalog diagnostic is an error; every other current diagnostic is a warning.
         string[] errorMessages = blockedCatalog ? [catalogMessage] : [];
         string[] warningMessages = [.. expected.Except(errorMessages, StringComparer.Ordinal)];
@@ -226,7 +221,6 @@ public sealed partial class ShellNavigationSystemTests
         Assert.Same(snapshot, diagnostics.Current);
 
         environment.Current = environment.Current with { State = ExternalProcessorEnvironmentState.Current };
-        admission.Current = null;
         _ = diagnostics.Refresh(reloadCatalog: true, TestContext.Current.CancellationToken);
         center.ShowImportantActivityCommand.Execute(null);
         Assert.DoesNotContain(center.ActivityItems, row => expected.Contains(row.Title, StringComparer.Ordinal));
@@ -292,24 +286,24 @@ public sealed partial class ShellNavigationSystemTests
         var catalog = new StubCatalog();
         var environment = new MessageRewriteEnvironment(ExternalProcessorEnvironmentState.Unavailable);
         var diagnostics = new SystemInformationService("test", catalog, catalog, environment,
-            new StubRuntimeProbe(), new StubClock(), admissionStatus: new MessageRewriteAdmission());
+            new StubRuntimeProbe(), new StubClock());
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
         var center = new MessageCenterViewModel(() => text, diagnostics, environment,
             new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
             static _ => { });
         SystemInformationSnapshot snapshot = diagnostics.Current;
 
-        Assert.Equal(3, snapshot.ActiveDiagnostics.Count);
-        Assert.Equal(3, center.ActiveBadgeCount);
-        Assert.Equal("Message Center, 3 active diagnostics", center.MessageCenterAccessibleName);
+        Assert.Equal(2, snapshot.ActiveDiagnostics.Count);
+        Assert.Equal(2, center.ActiveBadgeCount);
+        Assert.Equal("Message Center, 2 active diagnostics", center.MessageCenterAccessibleName);
         center.ShowErrorActivityCommand.Execute(null);
         center.ToggleDebugActivityCommand.Execute(null);
         center.OpenCommand.Execute(null);
         Assert.Equal(snapshot.ActiveDiagnostics.Count, center.ActiveBadgeCount);
-        Assert.Equal("Message Center, 3 active diagnostics", center.MessageCenterAccessibleName);
+        Assert.Equal("Message Center, 2 active diagnostics", center.MessageCenterAccessibleName);
         center.ShowWarningActivityCommand.Execute(null);
         center.ToggleDebugActivityCommand.Execute(null);
-        Assert.Equal(3, center.ActiveBadgeCount);
+        Assert.Equal(2, center.ActiveBadgeCount);
         Assert.Same(snapshot, diagnostics.Current);
     }
 
@@ -320,7 +314,7 @@ public sealed partial class ShellNavigationSystemTests
         StubCatalog catalog = new();
         MessageRewriteEnvironment environment = new(ExternalProcessorEnvironmentState.Unavailable);
         SystemInformationService diagnostics = new("test", catalog, catalog, environment,
-            new StubRuntimeProbe(), new StubClock(), admissionStatus: new MessageRewriteAdmission());
+            new StubRuntimeProbe(), new StubClock());
         ShellTextResources text = ShellTextResources.For(ShellLanguage.English);
         MessageCenterViewModel center = new(() => text, diagnostics, environment,
             new CapturingDiagnosticsExporter(), new ReportPresentationViewModel(() => text, static () => { }),
@@ -434,11 +428,6 @@ public sealed partial class ShellNavigationSystemTests
             Assert.Equal("Upstream message", text.GetSystemDiagnosticMessage(diagnostic));
             Assert.Equal("Upstream action", ShellTextResources.GetSystemDiagnosticAction(diagnostic));
         }
-    }
-
-    private sealed class MessageRewriteAdmission : IBuiltInProfileAdmissionStatus
-    {
-        public BuiltInProfileAdmission? Current { get; set; } = new(BuiltInProfileAdmissionSource.Json);
     }
 
     private sealed class MessageRewriteEnvironment(ExternalProcessorEnvironmentState state)

@@ -106,10 +106,6 @@ public sealed partial class V2CompilationProvenance
     public ProfileBundleIdentity Bundle => field ??
         throw new InvalidOperationException("IC provenance has no profile bundle.");
 
-    /// <summary>Composite identity when Bundle/ProfileEntry identify the real layout source rather than the whole definition.</summary>
-    public BankReferenceReplaceDefinition? BankReplaceDefinition =>
-        (Context as RuntimeReferenceBankReplaceV2CompilationContext)?.Definition;
-
     /// <summary>Exact allowlisted composition-profile entry identity.</summary>
     public ProfileBundleEntryIdentity ProfileEntry => field ??
         throw new InvalidOperationException("IC provenance has no bundle entry.");
