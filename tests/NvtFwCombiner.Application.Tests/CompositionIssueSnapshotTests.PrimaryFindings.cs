@@ -95,14 +95,13 @@ public sealed partial class CompositionIssueSnapshotTests
         CompiledInputArtifactInspectionFinding error = new(new(SourceSlot, SourceSpace, issue.Code, outside, "range-rule"),
             CompositionIssueSeverity.Error, CompiledInputArtifactInspectionNextAction.None, evidence, issue);
         CompiledInputArtifactInspectionResult expected = severity == CompiledValidationSeverity.Warning
-            ? new(SourceSpace, SourceSlot, 4, InputHash(bytes), 4, [8], new ByteRange(0, 4), InputHash(bytes), null,
-                CompiledInputArtifactInspectionSeverity.Warning, "input.envelope", false,
-                CompiledInputArtifactInspectionNextAction.ReviewUnexpectedOuterLength)
+            ? new(SourceSpace, SourceSlot, 4, InputHash(bytes), 4, [8], new ByteRange(0, 4), InputHash(bytes), null)
             {
                 IssueOperationId = SourceSpace,
                 Findings = [envelope],
+                PrimaryFinding = envelope,
             }
-            : ExpectedAcceptedRangeInspection(bytes, severity, issue, evidence, [envelope, error]) with { ExpectedOuterLengths = [8] };
+            : ExpectedAcceptedRangeInspection(bytes, severity, issue, evidence, [envelope, error], primary: error) with { ExpectedOuterLengths = [8] };
 
         (CompiledInputArtifactInspectionResult inspection, AuthoringInputSlotStatus slot,
             CompositionIssueSnapshotIdentity identity) = InspectPrimaryFinding(capability, bytes);
@@ -136,26 +135,21 @@ public sealed partial class CompositionIssueSnapshotTests
     public void BankTrailingFindingWithoutEvidenceUsesItsAddressSpaceGuard(string addressSpaceId, long expectedStart)
     {
         CompiledReferenceBank bank = SyntheticReferenceBank();
-        CompiledInputArtifactInspectionResult local = new(addressSpaceId, "local-slot", 6, Hash, 4, [4], new ByteRange(0, 4), Hash,
-            new ByteRange(4, 2), CompiledInputArtifactInspectionSeverity.Warning, "input.tail", false,
-            CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes)
-        {
-            IssueOperationId = addressSpaceId,
-        };
-        local = local with { Findings = [CompiledInputArtifactInspectionFinding.FromSummary(local)] };
+        CompiledInputArtifactInspectionResult local = CompiledInputArtifactInspectionService.WithPrimaryFinding(
+            new(addressSpaceId, "local-slot", 6, Hash, 4, [4], new ByteRange(0, 4), Hash, new ByteRange(4, 2))
+            {
+                IssueOperationId = addressSpaceId,
+            }, "input.tail", CompositionIssueSeverity.Warning, CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes);
         CompiledInputArtifactInspectionResult outer = new("outer-reference", "base", 12, Hash, 12, [12], new ByteRange(0, 12), Hash,
-            null, CompiledInputArtifactInspectionSeverity.Valid, InputArtifactInspectionIssueCodes.Ready, false,
-            CompiledInputArtifactInspectionNextAction.None);
+            null);
         CompiledInputArtifactInspectionFinding expectedFinding = new(
             new("base", addressSpaceId, "input.tail", new ByteRange(expectedStart, 2), $"b-bank/{addressSpaceId}"),
             CompositionIssueSeverity.Warning, CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes, null);
         CompiledInputArtifactInspectionResult expected = outer with
         {
-            Severity = CompiledInputArtifactInspectionSeverity.Warning,
-            IssueCode = "input.tail",
             IssueOperationId = $"b-bank/{addressSpaceId}",
-            NextAction = CompiledInputArtifactInspectionNextAction.ReviewIgnoredTrailingBytes,
             Findings = [expectedFinding],
+            PrimaryFinding = expectedFinding,
         };
 
         CompiledInputArtifactInspectionResult projected = CompiledReferenceBankInspection.ProjectFinding(bank, local, outer, 12);
@@ -169,7 +163,7 @@ public sealed partial class CompositionIssueSnapshotTests
         Assert.Null(localFinding.DiagnosticEvidence);
         Assert.Equal(new ByteRange(4, 2), localFinding.Identity.SourceRange);
         Assert.Equivalent(expected, projected, strict: true);
-        _ = Assert.Single(projected.Findings, finding => finding.MatchesSummary(projected));
+        Assert.Same(Assert.Single(projected.Findings), projected.PrimaryFinding);
         CompositionIssueLocation location = new(addressSpaceId, "base", operationId: $"b-bank/{addressSpaceId}",
             sourceRange: new ByteRange(expectedStart, 2));
         AssertCompleteFindingSnapshot(Identity,
@@ -208,18 +202,16 @@ public sealed partial class CompositionIssueSnapshotTests
 
     private static CompiledInputArtifactInspectionResult ExpectedAcceptedRangeInspection(byte[] bytes,
         CompiledValidationSeverity severity, CompositionIssue issue, InputDiagnosticEvidence evidence,
-        CompiledInputArtifactInspectionFinding[] findings)
+        CompiledInputArtifactInspectionFinding[] findings, CompiledInputArtifactInspectionFinding? primary = null)
     {
-        bool blocksBuild = severity == CompiledValidationSeverity.Error;
         return new CompiledInputArtifactInspectionResult(SourceSpace, SourceSlot, 4, InputHash(bytes), 4, [],
-            new ByteRange(0, 4), InputHash(bytes), null,
-            blocksBuild ? CompiledInputArtifactInspectionSeverity.Blocking : CompiledInputArtifactInspectionSeverity.Warning,
-            issue.Code, blocksBuild, CompiledInputArtifactInspectionNextAction.None)
+            new ByteRange(0, 4), InputHash(bytes), null)
         {
             DiagnosticEvidence = evidence,
-            AdmissionIssue = blocksBuild ? issue : null,
+            AdmissionIssue = severity == CompiledValidationSeverity.Error ? issue : null,
             IssueOperationId = "range-rule",
             Findings = findings,
+            PrimaryFinding = primary ?? Assert.Single(findings),
         };
     }
 
@@ -240,11 +232,10 @@ public sealed partial class CompositionIssueSnapshotTests
         Assert.Equivalent(expected, inspection, strict: true);
         Assert.Equivalent(expected, slot.Inspection, strict: true);
         Assert.Equivalent(expected.Findings, slot.InspectionFindings, strict: true);
+        Assert.Equivalent(expected.PrimaryFinding, inspection.PrimaryFinding, strict: true);
         Assert.Equal(expected.Findings.Select(static finding => finding.Identity), inspection.Findings.Select(static finding => finding.Identity));
         Assert.Equal(expected.Findings.Select(static finding => finding.Identity), slot.InspectionFindings.Select(static finding => finding.Identity));
-        CompiledInputArtifactInspectionFinding primary = Assert.Single(inspection.Findings, finding => finding.MatchesSummary(inspection));
-        Assert.Equal(inspection.BlocksBuild ? CompositionIssueSeverity.Error : CompositionIssueSeverity.Warning, primary.Severity);
-        _ = Assert.Single(slot.InspectionFindings, finding => finding.MatchesSummary(slot.Inspection!));
+        _ = Assert.Single(inspection.Findings, finding => ReferenceEquals(finding, inspection.PrimaryFinding));
     }
 
     private static ResolvedCapability WithFindingEnvelope(ResolvedCapability original)
