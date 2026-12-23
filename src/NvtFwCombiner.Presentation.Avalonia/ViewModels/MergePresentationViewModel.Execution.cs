@@ -52,6 +52,7 @@ internal sealed partial class MergePresentationViewModel
         OutputFillByteOptionsViewModel? fill = context.Mode != GeneralMergeMode ? null : carriedFill ??
             new OutputFillByteOptionsViewModel(() => Text, GeneralMergeOutputFillByte,
                 _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(context.Ic), _stateBindings.OutputDelivery.RefreshFillByte);
+        _scriptSkips.Ic = context.Ic;
         _stateBindings.OutputDelivery.Open(new OutputDeliveryRequest(
             proposal,
             IsReplaceOutput: false,
@@ -66,7 +67,8 @@ internal sealed partial class MergePresentationViewModel
                     allowedScriptHashes: _stateBindings.OutputDelivery.AllowedScriptHashes,
                     skippedScripts: _stateBindings.OutputDelivery.SkippedScripts)),
             scripts?.Confirmation,
-            fill), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
+            fill,
+            _scriptSkips), preserveDeliveryState: exactSession is not null, preparedSuccessor: exactSession is not null);
         return true;
     }
 

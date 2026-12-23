@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using NvtFwCombiner.Application.Authoring;
@@ -10,6 +11,8 @@ namespace NvtFwCombiner.Infrastructure.Composition;
 
 internal static class SavedRuleV3Codec
 {
+    private const string SkippedScripts = "skippedGlobalScripts";
+
     internal static SavedRuleInspection Read(JsonElement root, IcBuiltInFirmwareSource? source)
     {
         SavedRuleValidationIssue? issue = ReadRule(root, out SavedRuleV3? rule) ?? Validate(rule!, source);
@@ -19,7 +22,10 @@ internal static class SavedRuleV3Codec
     private static SavedRuleValidationIssue? ReadRule(JsonElement root, out SavedRuleV3? rule)
     {
         rule = null;
-        if (CheckObject(root, "$", "schemaVersion", "name", "ic", "mode", "output", "copies", "scripts") is { } shape)
+        // The one optional field: a file without skips stays readable by versions that do not know it.
+        bool hasSkips = root.ValueKind == JsonValueKind.Object && root.TryGetProperty(SkippedScripts, out _);
+        string[] fields = ["schemaVersion", "name", "ic", "mode", "output", "copies", "scripts"];
+        if (CheckObject(root, "$", hasSkips ? [.. fields, SkippedScripts] : fields) is { } shape)
         {
             return shape;
         }
@@ -79,16 +85,43 @@ internal static class SavedRuleV3Codec
             rows.Add(state.Mapping!);
         }
 
-        JsonElement scripts = root.GetProperty("scripts");
-        if (scripts.ValueKind != JsonValueKind.Array)
+        if (ReadScripts(root, "scripts", out ImmutableArray<UserScriptIdentity> scripts) is { } scriptsIssue)
         {
-            return Invalid("$.scripts", "Expected an array of scripts.");
+            return scriptsIssue;
+        }
+
+        ImmutableArray<UserScriptIdentity> skipped = [];
+        if (hasSkips && ReadScripts(root, SkippedScripts, out skipped) is { } skippedIssue)
+        {
+            return skippedIssue;
+        }
+
+        if (skipped.Distinct().Count() != skipped.Length)
+        {
+            return Invalid("$." + SkippedScripts, "A script is listed twice.");
+        }
+
+        rule = new(Text(root, "name"), Text(root, "ic"), new(initializer!, new GeneralMappingDraftState(rows)), scripts)
+        {
+            SkippedGlobalScripts = skipped,
+        };
+        return null;
+    }
+
+    private static SavedRuleValidationIssue? ReadScripts(
+        JsonElement root, string field, out ImmutableArray<UserScriptIdentity> scripts)
+    {
+        scripts = [];
+        JsonElement array = root.GetProperty(field);
+        if (array.ValueKind != JsonValueKind.Array)
+        {
+            return Invalid("$." + field, "Expected an array of scripts.");
         }
 
         List<UserScriptIdentity> identities = [];
-        foreach (JsonElement script in scripts.EnumerateArray())
+        foreach (JsonElement script in array.EnumerateArray())
         {
-            string path = $"$.scripts[{identities.Count}]";
+            string path = $"$.{field}[{identities.Count}]";
             if (CheckObject(script, path, "name", "sha256") is { } scriptIssue)
             {
                 return scriptIssue;
@@ -109,7 +142,7 @@ internal static class SavedRuleV3Codec
             identities.Add(new(name, hash));
         }
 
-        rule = new(Text(root, "name"), Text(root, "ic"), new(initializer!, new GeneralMappingDraftState(rows)), [.. identities]);
+        scripts = [.. identities];
         return null;
     }
 
@@ -210,21 +243,31 @@ internal static class SavedRuleV3Codec
             }
 
             writer.WriteEndArray();
-            writer.WriteStartArray("scripts");
-            foreach (UserScriptIdentity script in rule.Scripts)
+            WriteScripts(writer, "scripts", rule.Scripts);
+            if (!rule.SkippedGlobalScripts.IsEmpty)
             {
-                writer.WriteStartObject();
-                writer.WriteString("name", script.Name);
-                writer.WriteString("sha256", script.Sha256);
-                writer.WriteEndObject();
+                WriteScripts(writer, SkippedScripts, rule.SkippedGlobalScripts);
             }
 
-            writer.WriteEndArray();
             writer.WriteEndObject();
         }
 
         stream.WriteByte((byte)'\n');
         bytes = stream.ToArray();
         return null;
+    }
+
+    private static void WriteScripts(Utf8JsonWriter writer, string field, ImmutableArray<UserScriptIdentity> scripts)
+    {
+        writer.WriteStartArray(field);
+        foreach (UserScriptIdentity script in scripts)
+        {
+            writer.WriteStartObject();
+            writer.WriteString("name", script.Name);
+            writer.WriteString("sha256", script.Sha256);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteEndArray();
     }
 }
