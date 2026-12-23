@@ -11,6 +11,9 @@ The owner cancelled broad ADR 0089 adoption at 16:02. Use absolute DP and replac
 to `0xFF`, with the length of the longest captured DP or TP file. A TP longer
 than DP extends the output; TP bytes outside the TP window are not copied, and
 no length check or warning applies.
+A declared vendor footer at the end of any input is not payload: it is split off
+before the map, the captured lengths and the output length are resolved, and it
+is never copied. A footer whose value does not match its payload refuses that input.
 Copy the complete DP first with `overlap: reject`, then copy
 TP flash `[0xA000, 0x37000)` with `replace-existing`. Selected NT51951 LDC
 copies follow; their windows never overlap the TP range, so the order between

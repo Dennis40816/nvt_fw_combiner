@@ -208,11 +208,10 @@ public sealed class AbCtrlRamRuntimeWiringTests
         Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompileAbMergeCapability("NT51950", chosen,
             ["dp-ab-input"], out _, out ResolvedCapability? published, out IReadOnlyList<CompositionIssue> compileIssues),
             string.Join("; ", compileIssues.Select(static issue => issue.Message)));
-        Assert.True(BootstrapTestHost.Canonical.Compiler.TryCompilePublishedDynamicCapability(
-            published!.Identity, reference.LongLength, [new FirmwareArtifactPayload("dp-ab-input", reference)],
-            ["dp-ab-input"], out CompiledComposition? capturedLayout, out _, out compileIssues, chosen),
-            string.Join("; ", compileIssues.Select(static issue => issue.Message)));
-        Assert.NotNull(capturedLayout);
+        (ResolvedCapability? captured, compileIssues) = BootstrapTestHost.Canonical.Compiler.CompilePublishedDynamic(new(
+            published!.Identity, ["dp-ab-input"], chosen, MapCapacity: reference.LongLength,
+            CapturedArtifacts: [new FirmwareArtifactPayload("dp-ab-input", reference)]));
+        Assert.True(captured is not null, string.Join("; ", compileIssues.Select(static issue => issue.Message)));
         FirmwareInspectionStatusBatch inspected =
             ((CtrlRamAuthoringExperience)BootstrapTestHost.Canonical.CtrlRamAuthoring).InspectInputSlots(
                 "NT51950", [new FirmwareInspectionSnapshotInput("base", CompositionSlotIds.ReplaceBase + ".bin",

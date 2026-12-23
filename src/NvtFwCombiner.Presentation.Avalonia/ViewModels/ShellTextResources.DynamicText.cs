@@ -409,7 +409,7 @@ internal sealed partial class ShellTextResources
         string sentence = string.IsNullOrWhiteSpace(value)
             ? fallback
             : value.Trim();
-        return sentence[^1] is '.' or '!' or '?'
+        return sentence[^1] is '.' or '!' or '?' or '。' or '！' or '？'
             ? sentence
             : $"{sentence}.";
     }

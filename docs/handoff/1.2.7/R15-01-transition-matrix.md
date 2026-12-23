@@ -1,5 +1,7 @@
 # R15-01 IC/context transition matrix（文件部分）
 
+> 後續變更（R13-08）：本文記錄的 `HasCurrentAbMergeActionReadiness`、`HasCurrentCtrlRamActionReadiness`、`CanRunCompiledReplaceSession` 已移除，可否執行改由 `CapabilityActionReadinessResolver.ResolveActions` 判斷。本文其餘內容維持當時的紀錄。
+
 ## Dispatch envelope
 
 - **Outcome**: A per-path matrix of what data is kept or invalidated on first entry, IC or context switch and re-entry, along the R09 accepted-state and Presentation draft boundary (decision 297): path, transition, data item, semantic owner, keep or invalidate, current source; current gaps are marked.

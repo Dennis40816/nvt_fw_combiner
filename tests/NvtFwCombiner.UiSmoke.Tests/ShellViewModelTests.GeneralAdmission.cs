@@ -102,6 +102,23 @@ public sealed partial class GeneralWorkflowTests
         }
     }
 
+    /// <summary>The editor shows the size and fill of the one initializer Application returns.</summary>
+    [Fact]
+    public void GeneralMergeEditorDefaultsComeFromApplicationInitializer()
+    {
+        MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel(static inner =>
+            new DelayedGeneralAuthoring(inner)
+            {
+                DefaultOutputInitializer = new GeneralMergeOutputInitializer(0x200, 0x05),
+            });
+
+        viewModel.ShowMergeCommand.Execute(null);
+        viewModel.Merge.SelectedMergeMode = ExperienceIds.GeneralMerge;
+
+        Assert.Equal("0x200", viewModel.Merge.GeneralMergeOutputLength);
+        Assert.Equal("0x05", viewModel.Merge.GeneralMergeOutputFillByte);
+    }
+
     /// <summary>A superseded Customized Merge result cannot publish stale readiness on lease resume.</summary>
     [Fact]
     public async Task GeneralMergePreparationSupersededWhileSuspendedKeepsNewBlocker()
@@ -288,6 +305,8 @@ public sealed partial class GeneralWorkflowTests
 
         internal bool DelayMergePreparation { get; set; } = true;
 
+        internal GeneralMergeOutputInitializer? DefaultOutputInitializer { get; init; }
+
         internal Task FirstPreparationStarted => _firstPreparationStarted.Task;
         internal Task FirstPreparationCompleted => _firstPreparationCompleted.Task;
         public GeneralMergeDraftPreparation PrepareMergeDraft(
@@ -305,9 +324,9 @@ public sealed partial class GeneralWorkflowTests
             return inner.GetMergeAdmission(icId, draft);
         }
 
-        public string GetDefaultOutputLength(string icId)
+        public GeneralMergeOutputInitializer GetDefaultOutputInitializer(string icId)
         {
-            return inner.GetDefaultOutputLength(icId);
+            return DefaultOutputInitializer ?? inner.GetDefaultOutputInitializer(icId);
         }
 
         public string GetDefaultOutputFillByte(string icId)

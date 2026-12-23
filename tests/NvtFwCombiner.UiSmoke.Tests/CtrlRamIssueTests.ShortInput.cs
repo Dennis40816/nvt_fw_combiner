@@ -30,7 +30,7 @@ public sealed partial class CtrlRamIssueTests
         bool buildAvailable = host.Shell.Replace.CanBuildReplace;
         CompositionIssueSnapshot snapshot = CompositionIssueSnapshotProjector.Project(identity,
             new(identity, host.Shell.Replace.BuildAvailability), [shortInput], memoryLayout: host.Shell.Replace.OutputLayout.Current.Layout);
-        projection.Publish(snapshot, host.Shell.Text);
+        projection.Present(snapshot, host.Shell.Text);
         CompositionIssueOccurrence issue = Assert.Single(snapshot.Occurrences);
         Assert.All(issue.Locations.Where(location => location.OutputWriteKey is null), location => Assert.Null(location.OperationId));
         Assert.All(issue.Locations, location => Assert.Null(location.OutputWriteKey));

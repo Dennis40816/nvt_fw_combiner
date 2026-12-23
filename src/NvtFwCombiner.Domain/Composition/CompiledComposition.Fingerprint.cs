@@ -183,6 +183,10 @@ public sealed partial class CompiledComposition
     {
         AppendField(builder, $"{prefix}.kind", delivery.Kind);
         AppendRange(builder, $"{prefix}.source-range", delivery.SourceRange);
+        if (delivery.FillRange is not null)
+        {
+            AppendRange(builder, $"{prefix}.fill-range", delivery.FillRange);
+        }
         AppendField(builder, $"{prefix}.template", delivery.FileNameTemplate);
         AppendStringList(builder, $"{prefix}.required-token", delivery.RequiredTokenIds);
     }

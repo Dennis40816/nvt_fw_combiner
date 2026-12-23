@@ -147,7 +147,7 @@ public sealed partial class IcRuleRouteComparisonTests
 
         /// <summary>The exact DP/TP contracts retain the historical decimal read ceiling without a large file.</summary>
         [Theory]
-        [InlineData("dp-input", 0x80000)]
+        [InlineData("dp-input", 0x80000 + 16)]
         [InlineData("tp-input", 100_000_000)]
         public async Task Nt51951HistoricalReadLimitRemainsBoundedByOneHundredMillionBytes(string addressSpaceId, long expectedMaximum)
         {
@@ -163,7 +163,7 @@ public sealed partial class IcRuleRouteComparisonTests
             Assert.True(prepared.Succeeded, CompositionExecutionTestSupport.FormatIssues(prepared.Issues));
             Assert.NotNull(session.ExactCapability);
             // The historical resolver caps at decimal 100 MB; compiled DP additionally pins
-            // the accepted source-envelope length, while TP has source-view coverage only.
+            // the accepted source-envelope length plus one 16-byte footer, while TP has source-view coverage only.
             Assert.Equal(100_000_000, CompiledInputArtifactInspectionService.MaximumContentReadBytes);
             Assert.Equal(expectedMaximum, CompiledInputArtifactInspectionService.ResolveMaximumContentReadBytes(
                 session.ExactCapability.CompiledComposition, addressSpaceId));

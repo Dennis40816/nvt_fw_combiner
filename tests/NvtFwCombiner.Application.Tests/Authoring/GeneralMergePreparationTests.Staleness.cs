@@ -108,13 +108,17 @@ public sealed partial class GeneralMergePreparationTests
     public void DerivedInvalidationRevokesPreparationWithoutActiveSession()
     {
         AuthoringSessionState session = new(ExperienceIds.GeneralMerge);
-        AuthoringSessionState candidate = session.BeginGeneralMergePreparation();
+        GeneralMergePreparationClaim claim = session.BeginGeneralMergePreparation();
         Assert.Null(session.CurrentSnapshot);
+        AuthoringCapabilityCatalogSnapshot catalog = AuthoringCapabilityCatalogSnapshot.FromResolvedCapability(
+            AuthoringInputSlotInspectionTestSupport.CreateCapability(ExperienceIds.GeneralMerge));
 
         session.InvalidateDerivedPublications();
-        AuthoringSessionTransitionResult adopted = session.TryAdoptGeneralMergePreparation(candidate, null);
+        AuthoringSessionTransitionResult accepted = session.TryAcceptGeneralMerge(
+            claim, catalog, Draft("new.bin"),
+            new Dictionary<string, GeneralSelectedFileInspection>(StringComparer.Ordinal));
 
-        Assert.Equal(AuthoringSessionIssueCodes.StalePublication, Assert.IsType<AuthoringSessionIssue>(adopted.Issue).Code);
+        Assert.Equal(AuthoringSessionIssueCodes.StalePublication, Assert.IsType<AuthoringSessionIssue>(accepted.Issue).Code);
         Assert.Null(session.CurrentSnapshot);
     }
 

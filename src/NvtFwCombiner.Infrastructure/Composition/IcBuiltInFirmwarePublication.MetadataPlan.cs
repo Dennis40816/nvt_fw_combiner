@@ -25,11 +25,6 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return StaticProjectionFailure<MetadataPlanDefinition>(identity, error);
         }
-        BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>> families = ReadMetadataFamilies();
-        if (families is BuiltInFirmwareSourceResult<ImmutableArray<IcProjectedMetadataFamily>>.Refused refused)
-        {
-            return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused(refused.Refusal);
-        }
         if (profile.MetadataPlan.IsDefaultOrEmpty)
         {
             return Missing<MetadataPlanDefinition>($"Routes[{identity.RouteId}].MetadataPlan.Bindings");
@@ -50,7 +45,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
                 continue;
             }
             BuiltInFirmwareSourceResult<MetadataPlanEntry> entry = CreateStaticMetadataEntry(
-                identity, context, inputs, declaration, families.Require(), metadataSource);
+                identity, context, inputs, declaration, metadataSource);
             if (entry is BuiltInFirmwareSourceResult<MetadataPlanEntry>.Refused entryRefusal)
             {
                 return new BuiltInFirmwareSourceResult<MetadataPlanDefinition>.Refused(entryRefusal.Refusal);
@@ -64,8 +59,7 @@ internal sealed partial class IcBuiltInFirmwarePublication
 
     private static BuiltInFirmwareSourceResult<MetadataPlanEntry> CreateStaticMetadataEntry(
         CapabilityRouteIdentity identity, IcPhysicalMapCompilationContext context, CompiledInputContract inputs,
-        IcPublishedMetadataBinding declaration, ImmutableArray<IcProjectedMetadataFamily> families,
-        MetadataPlanSourceIdentity metadataSource)
+        IcPublishedMetadataBinding declaration, MetadataPlanSourceIdentity metadataSource)
     {
         string fact = $"Routes[{identity.RouteId}].MetadataPlan.Bindings[{declaration.Id}]";
         CompiledInputSpaceBinding[] bindings = [.. inputs.SpaceBindings.Where(candidate =>
@@ -91,12 +85,15 @@ internal sealed partial class IcBuiltInFirmwarePublication
         {
             return Missing<MetadataPlanEntry>(fact + ".EvidenceRefs");
         }
-        BuiltInFirmwareSourceResult<FirmwareImageMap> mapResult = ResolveStaticMetadataMap(identity, context, declaration, families);
-        if (mapResult is BuiltInFirmwareSourceResult<FirmwareImageMap>.Refused mapRefusal)
+        if (declaration.Source is null || declaration.MapId != context.MapId)
         {
-            return new BuiltInFirmwareSourceResult<MetadataPlanEntry>.Refused(mapRefusal.Refusal);
+            return Missing<MetadataPlanEntry>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapSource");
         }
-        FirmwareImageMap map = mapResult.Require();
+        // Both callers compile the context from the family that the declarations name, so its map is the bound one.
+        if (context.MetadataMap is not { } map)
+        {
+            return Missing<MetadataPlanEntry>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapBinding");
+        }
         FirmwareMapFactBinding<FirmwareMetadataSet>[] sets = [.. map.MetadataSetBindings.Where(candidate =>
             candidate.EffectiveKey.MemberId == identity.IcId && candidate.Value.Structures.Any(item =>
                 item.StructureId == structureId && item.ArtifactBindingId == binding.AddressSpaceId))];
@@ -109,23 +106,6 @@ internal sealed partial class IcBuiltInFirmwarePublication
         return new BuiltInFirmwareSourceResult<MetadataPlanEntry>.Available(MetadataPlanEntry.ForIcContext(
             declaration.Id, binding.AddressSpaceId, binding.SlotId, context, map, set, structure,
             declaration.Targets, declaration.Purposes.Select(StaticMetadataPurpose), declaration.EvidenceRefs, metadataSource));
-    }
-
-    private static BuiltInFirmwareSourceResult<FirmwareImageMap> ResolveStaticMetadataMap(
-        CapabilityRouteIdentity identity, IcPhysicalMapCompilationContext context,
-        IcPublishedMetadataBinding declaration, ImmutableArray<IcProjectedMetadataFamily> families)
-    {
-        if (declaration.Source is not { } source || declaration.MapId != context.MapId)
-        {
-            return Missing<FirmwareImageMap>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapSource");
-        }
-        FirmwareImageMap[] maps = [.. RouteDeclaredFamilies(families, source)
-            .SelectMany(static owner => owner.Family.ImageMaps).Where(candidate => candidate.MapId == declaration.MapId &&
-                candidate.Applicability.MemberIds.Contains(identity.IcId, StringComparer.Ordinal))];
-        return maps is [FirmwareImageMap map]
-            && context.MetadataMap is { } metadataMap && map.MapId == metadataMap.MapId
-            ? new BuiltInFirmwareSourceResult<FirmwareImageMap>.Available(metadataMap)
-            : Missing<FirmwareImageMap>($"Routes[{identity.RouteId}].MetadataPlan.ExactMapBinding");
     }
 
     // A route reads the exact family its plan names, as V2 does with the profile-bound family. The provider role

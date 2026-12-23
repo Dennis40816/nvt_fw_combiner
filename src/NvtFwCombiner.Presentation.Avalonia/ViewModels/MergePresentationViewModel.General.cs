@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Application.Capabilities;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Presentation.Avalonia.ViewModels;
 
@@ -52,8 +53,10 @@ internal sealed partial class MergePresentationViewModel
 
     private (string Ic, string Length, string FillByte) ResolveGeneralMergeDefaults(string icId)
     {
-        return (icId, _compositionServices.GeneralAuthoring.GetDefaultOutputLength(icId),
-            _compositionServices.GeneralAuthoring.GetDefaultOutputFillByte(icId));
+        GeneralMergeOutputInitializer initializer =
+            _compositionServices.GeneralAuthoring.GetDefaultOutputInitializer(icId);
+        return (icId, AuthoringByteRangeCodec.FormatHex(initializer.Capacity),
+            AuthoringByteRangeCodec.FormatHex(initializer.FillByte, 2));
     }
 
     internal void AddGeneralMergeMapping()

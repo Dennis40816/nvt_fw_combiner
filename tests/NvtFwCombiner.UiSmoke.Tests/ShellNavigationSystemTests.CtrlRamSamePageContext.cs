@@ -35,7 +35,7 @@ public sealed partial class ShellNavigationSystemTests
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(captured.AcceptedSession);
         string ic = change == "ic" ? "NT51926" : originalIc;
         string number = change == "number" ? "cascade" : "single";
-        Task<bool> preparing = shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(shell);
         try
         {
             Assert.Same(accepted, await naming.Entered.Task.WaitAsync(TestContext.Current.CancellationToken));
@@ -87,7 +87,7 @@ public sealed partial class ShellNavigationSystemTests
         CompositionRunContext captured = shell.Replace.CaptureRunContext(ExperienceIds.CtrlRamReplace);
         ActiveSessionSnapshot accepted = Assert.IsType<ActiveSessionSnapshot>(captured.AcceptedSession);
         Task<ActiveSessionSnapshot> entered = naming.Arm();
-        Task<bool> preparing = shell.Replace.RequestBuildOutputDeliveryAsync(exactSession: accepted);
+        Task<bool> preparing = PrepareCtrlRamSuccessorAsync(shell);
         try
         {
             Assert.Same(accepted, await entered.WaitAsync(TestContext.Current.CancellationToken));

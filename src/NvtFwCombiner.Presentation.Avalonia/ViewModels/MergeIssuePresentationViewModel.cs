@@ -63,34 +63,15 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         {
             // Adopted slot results can be terminal before the batch lifecycle finishes.
             FirmwareSlotViewModel[] inspected = [.. Slots.Where(static slot => !slot.IsInputUnread)];
-            CompositionIssue[] refusals = compilationFailed
-                ? [.. inspected.SelectMany(static slot =>
-                    slot.CurrentInspectionProjection?.AuthoringCompilationIssues ?? [])]
-                : [];
-            IEnumerable<FirmwareSlotViewModel> Affected(CompositionIssue issue)
-            {
-                return inspected.Where(slot => slot.InputAuthoringIssues.Contains(issue) ||
-                    session?.InputSlotStatuses.Any(status => status.SlotId == slot.SlotId &&
-                        status.SelectionReadiness.IssueCode == issue.Code) == true);
-            }
-            string? selectedTopology = _merge?.GetSelectedAbMergeTopologyToken();
-            Projection.PublishFindings(inspected.Select(static slot =>
-                (slot.DisplayName, slot.CurrentInspectionProjection)), Text, LocationName,
-                compilationFailed ? refusals : null,
-                compilationFailed
-                    ? issue => Affected(issue).Select(static slot => slot.Title)
-                    : null,
-                selectedTopology, InputForSpace);
+            DiagnosticInput[] inputs = [.. inspected.Select(static slot => new DiagnosticInput(slot.SlotId, slot.DisplayName,
+                slot.CurrentInspectionProjection, slot.InputAuthoringIssues))];
+            PreCompilationDiagnostics diagnostics = compilationFailed
+                ? PreCompilationDiagnostics.FromRefusedCompilation(inputs, session?.InputSlotStatuses ?? [])
+                : PreCompilationDiagnostics.FromInputs(inputs);
+            Projection.Present(diagnostics, Text, LocationName,
+                selectedTopology: _merge?.GetSelectedAbMergeTopologyToken(), inputForSpace: InputForSpace);
             // A refusal row names its inputs; each finding of an inspected input has its own row.
-            MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) &&
-                (compilationFailed
-                    ? refusals.Any(issue => issue.Severity == CompositionIssueSeverity.Error &&
-                        Affected(issue).Contains(slot))
-                    : slot.CurrentInspectionProjection is { } inspection &&
-                        (inspection.AuthoringCompilationFindings.Any(static finding =>
-                            finding.Severity == CompositionIssueSeverity.Error) ||
-                        inspection.AuthoringCompilationIssues.Any(static issue =>
-                            issue.Severity == CompositionIssueSeverity.Error))));
+            MarkListed(slot => slot.IsSemanticStateError && inspected.Contains(slot) && diagnostics.ErrorSlotIds.Contains(slot.SlotId));
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(Text));
             return;
@@ -98,7 +79,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
         if (_merge?.IsGeneralMergeModeSelected == true && GeneralRefusal(_generalDraft!()) is { } refusal)
         {
             // A refused draft has no session of its own, so its reason is listed like a compilation refusal.
-            Projection.PublishFindings([], Text, LocationName, [refusal]);
+            Projection.Present(PreCompilationDiagnostics.FromRefusals([refusal]), Text, LocationName);
             OnPropertyChanged(nameof(IsBuildAvailable));
             OnPropertyChanged(nameof(IsCustomized));
             OnPropertyChanged(nameof(Text));
@@ -150,7 +131,7 @@ internal sealed partial class MergeIssuePresentationViewModel : ObservableObject
 
     private void Publish(CompositionIssueSnapshot? snapshot)
     {
-        Projection.Publish(snapshot, Text, LocationName, HexRange,
+        Projection.Present(snapshot, Text, LocationName, HexRange,
             _general?.Identity == snapshot?.Identity ? _general?.Value : null, FileName);
         OnPropertyChanged(nameof(Text));
         OnPropertyChanged(nameof(IsBuildAvailable));
