@@ -127,7 +127,12 @@ public sealed partial class FirmwareSlotCard : UserControl
         DropZoneDragState.SetActive(sender, isActive: false);
     }
 
-    private async void SlotDrop_OnDrop(object? sender, DragEventArgs e)
+    private void SlotDrop_OnDrop(object? sender, DragEventArgs e)
+    {
+        UiEvents.Run(this, () => DropSlotFileAsync(sender, e));
+    }
+
+    private async Task DropSlotFileAsync(object? sender, DragEventArgs e)
     {
         DropZoneDragState.SetActive(sender, isActive: false);
 
@@ -143,7 +148,12 @@ public sealed partial class FirmwareSlotCard : UserControl
         }
     }
 
-    private async void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
+    private void BrowseButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, BrowseSlotFileAsync);
+    }
+
+    private async Task BrowseSlotFileAsync()
     {
         if (Display.CanSelectFile && Display.SelectionId is { } slotId)
         {

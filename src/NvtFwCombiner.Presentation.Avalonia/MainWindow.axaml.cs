@@ -141,9 +141,16 @@ public sealed partial class MainWindow : Window, IDisposable
 
         viewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         viewModel.Reports.PropertyChanged += Reports_OnPropertyChanged;
+        viewModel.UiEventFailureReported += ViewModel_OnUiEventFailureReported;
         _startupTrace.Mark("shell-notifications.ready");
+        Dispatcher.UIThread.UnhandledException += Dispatcher_OnUnhandledException;
 
         _startupTrace.Mark("main-window-constructor.completed");
+    }
+
+    private void Dispatcher_OnUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        UiEvents.RecoverCommandFailure(this, e);
     }
 
     private void ConfirmExit()
@@ -207,6 +214,7 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             closedViewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
             closedViewModel.Reports.PropertyChanged -= Reports_OnPropertyChanged;
+            closedViewModel.UiEventFailureReported -= ViewModel_OnUiEventFailureReported;
             closedViewModel.Settings.UpdateSourceBrowseRequested -= Settings_UpdateSourceBrowseRequested;
             closedViewModel.Settings.ActivationRequested -= Settings_ActivationRequested;
         }
@@ -229,6 +237,7 @@ public sealed partial class MainWindow : Window, IDisposable
 
         _isDisposed = true;
         ClosePhase = WindowClosePhase.Closed;
+        Dispatcher.UIThread.UnhandledException -= Dispatcher_OnUnhandledException;
         _windowPublication.Revoke();
         _localStateSave.Detach();
         _startupLoadCancellation.Cancel();
@@ -555,7 +564,12 @@ public sealed partial class MainWindow : Window, IDisposable
         loading.ReportProgress(progress, detail, announce);
     }
 
-    private async void OptionalPreloadRetryButton_OnClick(object? sender, RoutedEventArgs e)
+    private void OptionalPreloadRetryButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, () => RetryOptionalPreloadAsync(sender));
+    }
+
+    private async Task RetryOptionalPreloadAsync(object? sender)
     {
         if (sender is Button { Tag: string stageId })
         {
@@ -574,7 +588,12 @@ public sealed partial class MainWindow : Window, IDisposable
         }
     }
 
-    private async void OptionalPreloadCancelButton_OnClick(object? sender, RoutedEventArgs e)
+    private void OptionalPreloadCancelButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        UiEvents.Run(this, CancelOptionalPreloadAsync);
+    }
+
+    private async Task CancelOptionalPreloadAsync()
     {
         Task cancellation = _preloadSession.CancelOptionalsAndDrainAsync();
         _ = OptionalPreloadFocusTarget.Focus(NavigationMethod.Tab);
@@ -713,7 +732,19 @@ public sealed partial class MainWindow : Window, IDisposable
         {
             _reportToastHoldTimer.Stop();
             _reportToastFadeTimer.Stop();
+            ReportToastLayer.ZIndex = 0;
         }
+    }
+
+    internal void ReportUiEventFailure(string operation, Exception failure)
+    {
+        (DataContext as MainWindowViewModel)?.ReportUiEventFailure(operation, failure);
+    }
+
+    // Settings is declared above the toast layer, and a failure must not hide behind it.
+    private void ViewModel_OnUiEventFailureReported(object? sender, EventArgs e)
+    {
+        ReportToastLayer.ZIndex = 1;
     }
 
     private bool IsReportHistoryGenerationCurrent(long generation)

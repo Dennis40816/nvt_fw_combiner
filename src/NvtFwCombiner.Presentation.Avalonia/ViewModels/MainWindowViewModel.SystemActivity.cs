@@ -18,6 +18,21 @@ internal sealed partial class MainWindowViewModel
             "managed-entry-to-required-ready"));
     }
 
+    internal event EventHandler? UiEventFailureReported;
+
+    internal void ReportUiEventFailure(string operation, Exception failure)
+    {
+        Reports.SetShellToast(Text.Get("UiEventFailedTitle"), failure.Message);
+        UiEventFailureReported?.Invoke(this, EventArgs.Empty);
+        RecordSystemActivity(new SystemActivityDraft(
+            SystemActivityCodes.UiEventFailed,
+            SystemActivityImportance.Important,
+            SystemActivityCategory.Diagnostics,
+            SystemActivitySeverity.Error,
+            failure.GetType().Name,
+            operation));
+    }
+
     private void RecordSystemActivity(SystemActivityDraft activity)
     {
         if (_isInitializing)
