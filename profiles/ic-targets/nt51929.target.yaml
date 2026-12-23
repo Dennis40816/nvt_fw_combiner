@@ -63,6 +63,7 @@ ab-merge:
     - [relocate, tp-b,  [tp+0x164, tp+0x168, tp+0x16C], +0x40000]   # ILM, DLM, Diff pointers
     - [copy,     tp-b,  bank-b.tp]
   also-export-a-code-only: [0x00000, 0x40000]                       # "Also export A code only" = bank A
+  a-code-only-fills: unmapped-gap                                   # that file holds the fill byte there, not DP AB bytes
 
 ctrlram-replace:
   status: supported
@@ -93,7 +94,7 @@ postbuild:
 fields:                                 # [name, where, length, layout]
   - [tp-flash-header,  tp+0x100, 0x100, type-ab-tp-flash-header]
   - [tp-svn,           tp+0x024, 0x4,   tp-svn]
-  - [dpcmi,            initial-code-cmd1-page0-anchor, dpcmi]
+  - [dpcmi,            initial-code-cmd1-page0-anchor, ~, dpcmi]     # ~ = the whole region
   - [dp-version,       0x0401A,  3,     dp.initial-code]        # bank B: +0x40000
   - [fwconfig,         marker 004e5654 minus 0xFFC, 0x1000, nt51929-fwconfig-envelope]
   - [fwconfig-NT51932, marker 004e5654 minus 0xFFC, 0x1000, nt51932-fwconfig-backup-envelope]

@@ -1,5 +1,7 @@
-# Defaults for every IC, written once. Not generated from yet.
+# Defaults for every IC, written once. Read by scripts/ic_targets.py.
 # Built from the NT51929 and NT51950 families.
+
+schema-version: 1
 
 inputs:                 # [input, class, required, how long it must be, when too long]
   - [tp,             tp-firmware,         yes, covers the TP area,  warn]
@@ -10,6 +12,26 @@ inputs:                 # [input, class, required, how long it must be, when too
   - [ldc,            auxiliary,           no,  covers the windows,  warn]
   - [reference-base, reference-image,     yes, exactly the map size, reject]
   - [ctrlram-source, ctrlram-replacement, yes, at least 1 byte,     truncate with CTRLRAM_SIZE_WARNING]
+too-short: reject                       # any file that is too short
+many-files: [ctrlram-source, source]    # inputs that take any number of files
+
+logical-output:         # the layout Customized Merge writes into; it has no memory map
+  layout: logical-output
+  size: {setting: requested-output-length}
+  input: {name: source, required: yes, min-length: 0x1, max-length: 0x7FFFFFFF, when-too-long: warn}
+
+customized-merge:       # the same rule for every IC
+  rule: customized-merge
+  contract: nt51917-customized-merge-logical-candidate
+
+diff-slot-check:        # issue codes of the DiffDLM input check
+  length: input.address-space.length-mismatch
+  uniform: ctrlram.diffdlm.placeholder
+
+vendor-footer-run: vendor-footer-for-nt51951-ab-desay-1024k    # one declaration serves every layout
+empty-version-info: field-version-info-empty                   # where a function shows no version
+disclosure: {dp-perspective: no, summary-kind: compiled}
+read-view: {access: read-only}
 
 refusal-text:           # shown when a user edit is refused; {len} comes from the memory map
   header-crc:           "Only the declared Legacy Combiner processor may recalculate this CRC word."
@@ -27,6 +49,7 @@ header-crc-statement:   # recorded per rule; no CRC value is claimed
   default:    "This rule computes no header CRC. Named immutable inputs supply the original bytes; only the declared processor stages may recalculate and write within their separately checked ranges. No CRC value or verification is asserted."
   preserve:   "Rule-scoped V2 preservation proof for {rule}: named immutable inputs and declared processor stages supply these locations; CRC validity is not claimed."
   ab-replace: "Clone the immutable AB reference; selected banks retain the declared local CtrlRAM processors and address restoration. Unselected banks remain unchanged."
+  unknown:    "Header/CRC coverage and algorithm are not declared by the built-in profiles or Legacy Combiner catalog. Declared processor stages retain their separate integrity and write-range contracts."
 
 reads:                  # what each use means; a compat file only says which structure is read and how
   use:

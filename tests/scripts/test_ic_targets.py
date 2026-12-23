@@ -18,13 +18,18 @@ TOOLS = "tools/legacy-combiner.yaml"
 
 # Every section of the family's current files is either generated and compared here, or listed
 # below. The list may only shrink.
-GENERATED = {(IC, "layouts.regions"), (IC, "physical-maps"), (TOOLS, "invocations")}
-NOT_YET_GENERATED = {
-    IC: """schema-version ic sizes topology version-info rules binding-integrity aliases read-views
-        metadata-families disclosure flash-maps layouts.additional-delivery-fill
+GENERATED = {(TOOLS, "invocations")} | {
+    (IC, key)
+    for key in """schema-version ic sizes topology version-info rules binding-integrity aliases
+        read-views physical-maps disclosure flash-maps layouts.additional-delivery-fill
         layouts.bank-processing layouts.banks layouts.check-order layouts.checks layouts.extents
         layouts.fields layouts.id layouts.inputs layouts.integrity layouts.mutable-space-order
-        layouts.physical-map layouts.size layouts.source-checks""",
+        layouts.physical-map layouts.regions layouts.size layouts.source-checks""".split()
+}
+NOT_YET_GENERATED = {
+    # metadata-families: five frozen V2 JSON documents. No target fact holds their text, and their
+    # declared hashes are not hashes of it, so they cannot be derived; copying them proves nothing.
+    IC: "metadata-families",
     "parts/nt51929.facts.yaml": "schema-version part",
     "rules/ab-merge.nt51929.yaml": "schema-version ic-refs rule naming plans contracts default-contract",
     "rules/ab-replace.nt51929.yaml": "schema-version ic-refs rule integrity naming plans contracts default-contract",
@@ -54,7 +59,8 @@ def family():
 
 
 def flatten(layout, tree):
-    """A layout with its include refs replaced by the records, as the C# loader merges them."""
+    """A layout with its include refs replaced by the records, as the C# loader merges them
+    (IcFileTreeLoader.ExpandLayout): all six lists exist, own records before included ones."""
     merged = {group: list(layout.get(group, [])) for group in GROUP_REFS}
     for include in layout.get("include", []):
         source = tree[include["file"]]
@@ -63,15 +69,19 @@ def flatten(layout, tree):
         for group, refs in GROUP_REFS.items():
             records = {record["id"]: record for record in source.get(group, [])}
             merged[group] += [records[name] for name in include.get(refs, [])]
-    own = {key: value for key, value in layout.items() if key != "include"}
-    return {**own, **{group: records for group, records in merged.items() if records}}
+    return {**{key: value for key, value in layout.items() if key != "include"}, **merged}
 
 
-def by_id(regions):
-    """The loader keys a layout's regions by id, so their order carries no meaning."""
-    ids = [region["id"] for region in regions]
-    assert len(ids) == len(set(ids)), "duplicate region id"
-    return sorted(regions, key=lambda region: region["id"])
+# The loader keys these by id, so their order carries no meaning: a layout's regions, inputs and
+# extents (IcFileTreeLoader.BindLayout), the layouts (BindIc) and the rules (IcRuleBinder.Bindings).
+# Every other list is compared in order.
+KEYED_IN_A_LAYOUT = ("regions", "inputs", "extents")
+
+
+def by_id(records):
+    ids = [record["id"] for record in records]
+    assert len(ids) == len(set(ids)), "duplicate id"
+    return sorted(records, key=lambda record: record["id"])
 
 
 def assert_same(generated, current):
@@ -80,19 +90,30 @@ def assert_same(generated, current):
     assert json.dumps(generated, sort_keys=True) == json.dumps(current, sort_keys=True)
 
 
-def test_layout_regions_match(tree, family):
-    current = {
-        layout["id"]: by_id(flatten(layout, tree).get("regions", []))
-        for layout in tree[IC]["layouts"]
-    }
-    generated = {layout.id: by_id(family.regions(layout)) for layout in family.layouts()}
-    assert sorted(generated) == sorted(name for name, regions in current.items() if regions)
-    for name, regions in generated.items():
-        assert_same(regions, current[name])
+def test_layouts_match(tree, family):
+    current = by_id([flatten(layout, tree) for layout in tree[IC]["layouts"]])
+    generated = by_id([family.layout_record(layout) for layout in family.layouts()])
+    assert [layout["id"] for layout in generated] == [layout["id"] for layout in current]
+    for new, old in zip(generated, current):
+        assert sorted(new) == sorted(old), new["id"]
+        for key, value in new.items():
+            if key in KEYED_IN_A_LAYOUT:
+                assert_same(by_id(value), by_id(old[key]))
+            else:
+                assert_same(value, old[key])
+    compared = {(IC, f"layouts.{key}") for layout in generated for key in layout}
+    assert compared == {item for item in GENERATED if item[1].startswith("layouts.")}
 
 
-def test_physical_maps_match(tree, family):
-    assert_same(family.physical_maps(), tree[IC]["physical-maps"])
+def test_ic_sections_match(tree, family):
+    generated = family.ic_file()
+    compared = {key for name, key in GENERATED if name == IC and not key.startswith("layouts.")}
+    assert set(generated) == compared | {"layouts"}  # layouts: compared above
+    for key in sorted(compared):
+        if key == "rules":
+            assert_same(by_id(generated[key]), by_id(tree[IC][key]))
+        else:
+            assert_same(generated[key], tree[IC][key])
 
 
 def test_tool_invocations_match(tree, family):
@@ -133,7 +154,7 @@ def test_target_files_parse(name):
 
 def test_reader_values():
     text = """
-a: [0x1F, 007, 256K, ~, true, "x # {y}", DP Region]   # comment
+a: [0x1F, 007, 256K, ~, true, yes, no, "yes", "x # {y}", DP Region]   # comment
 b:
   - [c, [d, e],
      +0x40000]
@@ -143,7 +164,7 @@ j:
    3]
 """
     assert ic_targets.parse(text) == {
-        "a": [31, "007", "256K", None, True, "x # {y}", "DP Region"],
+        "a": [31, "007", "256K", None, True, True, False, "yes", "x # {y}", "DP Region"],
         "b": [["c", ["d", "e"], "+0x40000"]],
         "f": {"g": 1, "h": ["i"]},
         "j": [2, 3],
