@@ -45,9 +45,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             _ = paths.Remove(CompositionAddressSpaceIds.DpAbInput);
             CapabilityActionReadinessSnapshot? readiness = await BootstrapTestHost.Services.AbMergeAuthoring
                 .GetActionReadinessAsync(prepared.Snapshot!, TestContext.Current.CancellationToken);
-            CompositionRunResult result = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            CompositionRunResult result = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Preview("customer.bin"), actionReadiness: readiness),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(result.Succeeded, CompositionRunReportJson.Serialize(result));
             Assert.Equal("customer.bin", result.OutputNaming!.ActualFileName);
             Assert.True(result.OutputNaming.IsExplicitOverride);
@@ -58,9 +58,9 @@ public sealed partial class AbMergeRuntimeAdmissionTests
             _ = Assert.Single(report.RootElement.GetProperty("Issues").EnumerateArray(),
                 static issue => issue.GetProperty("Code").GetString() == "output-naming.dummy-dp");
             string outputPath = workspace.PathFor("output/customer.bin");
-            CompositionRunResult build = await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
+            CompositionRunResult build = Assert.IsType<CompositionRunResult>(await BootstrapTestHost.Services.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(prepared.Snapshot!, new RunDestination.Loose(OutputTarget.FromPath(outputPath)), actionReadiness: readiness),
-                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken);
+                new CompositionRunProgressFeed(), TestContext.Current.CancellationToken));
             Assert.True(build.Succeeded, CompositionRunReportJson.Serialize(build));
             Assert.True(File.Exists(outputPath));
             Assert.Equal("customer.bin", build.OutputNaming!.ActualFileName);

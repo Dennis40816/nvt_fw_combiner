@@ -88,7 +88,7 @@ internal static class AbMergeTestSupport
                 outputPathUsesAutomaticName ? new OutputTarget.Automatic(loose.Primary.Directory) : loose.Primary,
                 aFlashCodeOutputPath is null ? null : OutputTarget.FromPath(aFlashCodeOutputPath));
         }
-        return await host.CompositionExecution.ExecuteAsync(
+        return Assert.IsType<CompositionRunResult>(await host.CompositionExecution.ExecuteAsync(
                 new AcceptedCompositionExecutionRequest(
                     prepared.Snapshot!,
                     destination,
@@ -96,7 +96,7 @@ internal static class AbMergeTestSupport
                     actionReadiness: readiness),
                 progress ?? new CompositionRunProgressFeed(),
                 cancellationToken)
-            .ConfigureAwait(false);
+            .ConfigureAwait(false));
     }
 
     internal static async ValueTask<CompiledAuthoringSessionPreparation> PrepareAsync(
