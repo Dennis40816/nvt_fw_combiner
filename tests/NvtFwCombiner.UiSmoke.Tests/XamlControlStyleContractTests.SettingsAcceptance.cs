@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -107,6 +109,48 @@ public sealed partial class XamlControlStyleContractTests
             {
                 window.Close();
             }
+        }
+    }
+
+    /// <summary>A keyboard-focused Settings row draws its ring outside the row, clear of the row text.</summary>
+    [AvaloniaFact]
+    public async Task SettingsRowFocusRingSitsOutsideTheRowText()
+    {
+        MainWindowViewModel viewModel = await Task.Run(
+            () => PresentationTestHost.CreateViewModel(ShellLanguage.English),
+            TestContext.Current.CancellationToken);
+        viewModel.Settings.Refresh(viewModel.Text);
+        viewModel.Settings.SelectSectionCommand.Execute(SettingsSection.Overview);
+        var modal = new SettingsModal
+        {
+            DataContext = viewModel,
+            IsOpen = true,
+        };
+        var window = new Window { Width = 1440, Height = 900, Content = modal };
+        AddSettingsAcceptanceResources(window);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Border row = modal.GetVisualDescendants().OfType<Border>()
+                .First(static border => border.Classes.Contains("settingRow") && border.Focusable
+                    && border.IsEffectivelyVisible);
+
+            Assert.True(row.Focus(NavigationMethod.Tab));
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+
+            AdornerLayer layer = Assert.IsType<AdornerLayer>(AdornerLayer.GetAdornerLayer(row));
+            Border ring = Assert.Single(
+                layer.Children.OfType<Border>(),
+                border => ReferenceEquals(AdornerLayer.GetAdornedElement(border), row));
+            Assert.Equal(new Thickness(2), ring.BorderThickness);
+            Assert.InRange(ring.Bounds.Width - row.Bounds.Width, 15.5, 16.5);
+            Assert.False(AdornerLayer.GetIsClipEnabled(ring));
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
