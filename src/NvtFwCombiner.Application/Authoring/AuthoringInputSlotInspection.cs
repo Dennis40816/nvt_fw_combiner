@@ -3,7 +3,6 @@ using NvtFwCombiner.Application.InputInspection;
 using NvtFwCombiner.Application.Metadata;
 using NvtFwCombiner.Application.Ports;
 using NvtFwCombiner.Domain.Composition;
-using NvtFwCombiner.Domain.Firmware.Integrity;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -406,7 +405,7 @@ public static class AuthoringInputSlotInspectionService
         }
 
         ReadOnlyMemory<byte> inspectedBytes = footer is null
-            ? sourceBytes.Value : sourceBytes.Value[..^VendorFooterReader.Length];
+            ? sourceBytes.Value : sourceBytes.Value[..footer.PayloadLength];
         CompiledInputArtifactInspectionResult inspection =
             CompiledInputArtifactInspectionService.Inspect(
                 capability.CompiledComposition,
