@@ -205,9 +205,17 @@ evidence:
     dpcmi:      [ic-flashmap-20260725-51950-dp-perspective]
 
 metadata-documents:
-  nt51951-ctrlram-replace-candidate:  # its text is not generated yet
+  nt51951-ctrlram-replace-candidate:
     version: 0.6.2
     file: nt51951-ctrlram-replace
+    declares: [fwconfig]
+    sorted-keys-except: [tp-region, gap-a000.range]
+    region-sets:                       # the TP work image, then what the full flash adds
+      nt51951-ctrlram-fw200-tp-work: [nt51951-fw200-single-auto-prj-695-owner-golden-20260718, nt51951-fw200-cascade2-auto-prj-599-20260731]
+      nt51951-ctrlram-fw200-full-flash-tail: [nt51951-fw200-single-auto-prj-695-owner-golden-20260718]
+    metadata-sets:
+      - [nt51951-fwconfig-backup-locator, fwconfig, [nt51951-fw200-single-auto-prj-695-owner-golden-20260718, nt51951-fw200-cascade2-auto-prj-599-20260731]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
   nt51950-ab-merge:                    # the AB document is the NT51950 family's
     version: 0.7.4
     file: nt51950-ab-merge

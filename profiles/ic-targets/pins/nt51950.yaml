@@ -1,5 +1,6 @@
 # SPIKE pins, AB Merge only.
 source-content-hash:
+  nt51929-nt51932: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
   nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"
   nt51950-ab-merge/families/nt51950-ab-merge.json: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
 plan-fingerprint:

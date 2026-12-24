@@ -216,6 +216,14 @@ metadata-documents:
   nt51950-ab-merge:
     version: 0.7.4
     file: nt51950-ab-merge
-  nt51950-ctrlram-replace-candidate:  # its text is not generated yet
+  nt51950-ctrlram-replace-candidate:
     version: 0.6.2
     file: nt51950-ctrlram-replace
+    declares: [fwconfig]
+    sorted-keys-except: [tp-region, gap-a000.range]
+    region-sets:                       # the TP work image, then what the full flash adds
+      nt51950-ctrlram-fw200-tp-work: [nt51950-fw200-single-auto-prj-676-owner-golden-20260717, nt51950-cascade2-geometry-nt51951-auto-prj-599-alias]
+      nt51950-ctrlram-fw200-full-flash-tail: [nt51950-fw200-single-auto-prj-676-owner-golden-20260717]
+    metadata-sets:
+      - [nt51950-fwconfig-backup-locator, fwconfig, [nt51950-fw200-single-auto-prj-676-owner-golden-20260717, nt51950-cascade2-geometry-nt51951-auto-prj-599-alias]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
