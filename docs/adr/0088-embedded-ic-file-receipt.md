@@ -1,6 +1,6 @@
 # ADR 0088: Bind embedded IC files to the reviewed executable release
 
-- Status: Accepted owner decision; local implementation awaits host verification.
+- Status: Accepted owner decision; implemented in 1.3.0.
 - Date: 2026-11-30
 - Owners: Product owner, architecture owner, release owner
 - Risk: R3 trust and release policy; R2 adapter and build architecture

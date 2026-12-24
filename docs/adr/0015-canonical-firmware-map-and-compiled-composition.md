@@ -13,8 +13,8 @@
   flag, proposed)
 
 Amended by [ADR 0088](0088-embedded-ic-file-receipt.md) only for built-in
-source custody after its production-switch and delete gates. Retained semantics
-and the exact replaced sections are listed there. Old checks remain during migration.
+source custody. Its production-switch and delete gates completed in 1.3.0.
+Retained semantics and the exact replaced sections are listed there.
 
 ## Context
 
