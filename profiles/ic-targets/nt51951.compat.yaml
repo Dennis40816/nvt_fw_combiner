@@ -1,4 +1,5 @@
-# SPIKE, AB Merge only (N-70). For byte-identical output; nobody reads this to learn the IC.
+# NT51951: what differs from the defaults in shared.compat.yaml, for byte-identical output.
+# Nobody reads this to learn the IC.
 
 id-templates:
   layout:

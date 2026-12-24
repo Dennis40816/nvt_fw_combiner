@@ -1,4 +1,4 @@
-# SPIKE pins, AB Merge only.
+# Values no fact of the target file can give. Nobody reads this to learn the IC.
 source-content-hash:
   nt51929-nt51932: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
   nt51950-nt51951-standard-merge/families/nt51950-nt51951-dp-perspective.json: "ae88f7e08efcf52d4eba0ee043ab9d609279691741c77e8d1eca660c60e2d74d"

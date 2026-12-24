@@ -1,4 +1,4 @@
-# SPIKE, AB Merge only (N-70). Not a complete target; do not merge.
+# NT51951. The build will generate this IC's documents from here (scripts/ic_targets.py).
 # Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51951.compat.yaml.
 
 ics: [NT51951]
@@ -72,6 +72,15 @@ ab-merge:
     mode: [mode-nt51950based-merge-ab-mode, crc8]
     take-back-from-b: {ilm: tp+0x100, dlm: tp+0x110, crc: tp+0x130}    # only these words return
 
+# TP rows, TP work size, facts and Combiner steps of NT51950. The full flash differs in its tail:
+# it ends at 0x80000 here (NT51950: 0x40000), with no initial code after TP (NT51950: 0x38000-0x3E000).
+ctrlram-replace: {same-map-as: nt51950}
+
+customized-merge:
+  status: executable-candidate
+  profile: 0.1.0
+  blocked-by: [legacy-parity-review, support-decision]
+
 fields:
   - [dp-version, map, 3, dp.initial-code]    # where: the command row of the AB map
   - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
@@ -81,17 +90,8 @@ fields:
   - [dpcmi,      ab-dp-version, 3, dpcmi]       # in the DP file, at the AB map's DP version
   - [ldc-version, {1: 0x4320A, 2: 0x4420A}, 0x1, ldc-version]   # in the LDC file, by TP IC count
 
-# TP rows, TP work size, facts and Combiner steps of NT51950. The full flash differs in its tail:
-# it ends at 0x80000 here (NT51950: 0x40000), with no initial code after TP (NT51950: 0x38000-0x3E000).
-ctrlram-replace: {same-map-as: nt51950}
-
 output-name:
   ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
   ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
   ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
   unknown:         {dp: Dxxxx, tp: Txxxx}
-
-customized-merge:
-  status: executable-candidate
-  profile: 0.1.0
-  blocked-by: [legacy-parity-review, support-decision]
