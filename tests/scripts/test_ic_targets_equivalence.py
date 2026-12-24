@@ -7,6 +7,7 @@ there without the same change in the target file fails here.
 
 import json
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -16,35 +17,64 @@ from scripts.ic_files import GROUP_REFS, YamlDocument, expand_sources
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 IC_FILES = REPOSITORY / "profiles/ic-files"
-FAMILY = "nt51926"
-IC = f"ic/{FAMILY}.yaml"
-PART = f"parts/{FAMILY}.facts.yaml"
 TOOLS = "tools/legacy-combiner.yaml"
-RULES = f"rules/ctrlram-replace.{FAMILY}.yaml"
-# A contract no rule names, although the file calls it the default. The switch removes it.
-DEAD_CONTRACT = "nt51926-ctrlram-replace-fw141-cascade"
-# What stays written by hand: the include file, whose records are all compared through the
-# layouts, and a structure definition other ICs share.
-KEPT_BY_HAND = {PART, "definitions/nt51926-normal-tp-fw-header.yaml"}
-# Every layout by name, so that one lost on both sides still fails: Standard Merge, then CtrlRAM
-# Replace by FW variant, shape and view, then the Customized Merge output.
-CTRLRAM = "nt51926-ctrlram-"
-LAYOUTS = [
-    "nt51926-standard-merge-256k",
-    CTRLRAM + "fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
-    CTRLRAM + "fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
-    CTRLRAM + "fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single",
-    CTRLRAM + "fw141-full-flash-256k-ctrlram-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single",
-    CTRLRAM + "fw200-tp-work-240k-ic-count2",
-    CTRLRAM + "fw200-full-flash-256k-ctrlram-replace-ic-count2",
-    CTRLRAM + "fw200-tp-work-240k-ic-count1",
-    CTRLRAM + "fw200-full-flash-256k-ctrlram-replace-ic-count1",
-    "logical-output",
-]
 # Nothing reads the order of these lists, so only their members are compared: the loader keys
 # layouts, regions, fields, inputs, rules and plans by id, and IcCatalogProjector sorts the
 # routes. Every other list has to keep today's order.
 ANY_ORDER_IN_A_LAYOUT = ("regions", "fields", "inputs", "metadata-membership")
+
+
+class Proof(NamedTuple):
+    """What a family with a target file, and no build yet, is compared against."""
+
+    family: str
+    # every layout by name, so that one lost on both sides still fails
+    layouts: list[str]
+    # what stays written by hand beside the include file: structure definitions
+    hand_written: set[str]
+    # a contract no rule names, although the file calls it the default; the switch removes it
+    dead_contract: str | None = None
+
+    @property
+    def ic(self) -> str:
+        return f"ic/{self.family}.yaml"
+
+    @property
+    def part(self) -> str:
+        return f"parts/{self.family}.facts.yaml"
+
+    @property
+    def rules(self) -> str:
+        return f"rules/ctrlram-replace.{self.family}.yaml"
+
+
+# Layouts: Standard Merge, then CtrlRAM Replace by FW variant, shape and view, then the
+# Customized Merge output.
+_926 = "nt51926-ctrlram-"
+PROOFS = [
+    Proof(
+        "nt51926",
+        [
+            "nt51926-standard-merge-256k",
+            _926 + "fw141-tp-work-240k-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
+            _926 + "fw141-full-flash-256k-ctrlram-replace-ic-count2-nt51926-ctrlram-replace-fw141-runtime-cascade",
+            _926 + "fw141-tp-work-240k-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single",
+            _926 + "fw141-full-flash-256k-ctrlram-replace-ic-count1-nt51926-ctrlram-replace-fw141-runtime-single",
+            _926 + "fw200-tp-work-240k-ic-count2",
+            _926 + "fw200-full-flash-256k-ctrlram-replace-ic-count2",
+            _926 + "fw200-tp-work-240k-ic-count1",
+            _926 + "fw200-full-flash-256k-ctrlram-replace-ic-count1",
+            "logical-output",
+        ],
+        {"definitions/nt51926-normal-tp-fw-header.yaml"},
+        dead_contract="nt51926-ctrlram-replace-fw141-cascade",
+    ),
+]
+
+
+@pytest.fixture(scope="module", params=PROOFS, ids=lambda proof: proof.family)
+def proof(request):
+    return request.param
 
 
 @pytest.fixture(scope="module")
@@ -59,8 +89,8 @@ def tree():
 
 
 @pytest.fixture(scope="module")
-def family():
-    return ic_targets.load_family(FAMILY)
+def family(proof):
+    return ic_targets.load_family(proof.family)
 
 
 def flatten(layout, tree):
@@ -87,12 +117,12 @@ def members(items):
     return sorted(items, key=lambda item: json.dumps(item, sort_keys=True))
 
 
-def test_layouts_match(tree, family):
-    current = [flatten(layout, tree) for layout in tree[IC]["layouts"]]
+def test_layouts_match(proof, tree, family):
+    current = [flatten(layout, tree) for layout in tree[proof.ic]["layouts"]]
     generated = family.layout_records()
     written = {layout["id"]: layout for layout in current}
-    assert members(layout["id"] for layout in current) == members(LAYOUTS)
-    assert members(layout["id"] for layout in generated) == members(LAYOUTS)
+    assert members(layout["id"] for layout in current) == members(proof.layouts)
+    assert members(layout["id"] for layout in generated) == members(proof.layouts)
     for new in generated:
         old = written[new["id"]]
         # a list the hand-written layout leaves out is the same as an empty one
@@ -105,18 +135,19 @@ def test_layouts_match(tree, family):
                 assert_same(value, old[key])
 
 
-def test_ic_sections_match(tree, family):
+def test_ic_sections_match(proof, tree, family):
     generated = family.ic_file()
-    assert sorted(generated) == sorted(tree[IC])
+    current = tree[proof.ic]
+    assert sorted(generated) == sorted(current)
     for key in sorted(set(generated) - {"layouts", "rules"}):  # layouts: compared above
-        assert_same(generated[key], tree[IC][key])
-    assert_same(members(generated["rules"]), members(tree[IC]["rules"]))
+        assert_same(generated[key], current[key])
+    assert_same(members(generated["rules"]), members(current["rules"]))
 
 
-def test_tool_invocations_match(tree, family):
+def test_tool_invocations_match(proof, tree, family):
     used = {
         item["run"]
-        for layout in tree[IC]["layouts"]
+        for layout in tree[proof.ic]["layouts"]
         for item in flatten(layout, tree)["integrity"]
         if "run" in item
     }
@@ -127,17 +158,18 @@ def test_tool_invocations_match(tree, family):
         assert_same(new, old)
 
 
-def test_whole_files_match(tree, family):
+def test_whole_files_match(proof, tree, family):
     generated = family.rule_documents() | family.route_documents() | family.definition_documents()
-    written = {name for name in tree if FAMILY in name} - KEPT_BY_HAND - {IC}
+    kept = proof.hand_written | {proof.part, proof.ic}
+    written = {name for name in tree if proof.family in name} - kept
     assert sorted(generated) == sorted(written)
     for name, document in generated.items():
         current = tree[name]
-        if name == RULES:
-            assert f'"{DEAD_CONTRACT}"' not in json.dumps(tree[IC])
-            assert current["default-contract"] == DEAD_CONTRACT
-            kept = [item for item in current["contracts"] if item["id"] != DEAD_CONTRACT]
-            current = current | {"contracts": kept, "default-contract": document["default-contract"]}
+        if name == proof.rules and proof.dead_contract:
+            assert f'"{proof.dead_contract}"' not in json.dumps(tree[proof.ic])
+            assert current["default-contract"] == proof.dead_contract
+            alive = [item for item in current["contracts"] if item["id"] != proof.dead_contract]
+            current = current | {"contracts": alive, "default-contract": document["default-contract"]}
         assert sorted(document) == sorted(current), name
         for key, value in document.items():
             if key in ("plans", "routes"):
@@ -146,41 +178,45 @@ def test_whole_files_match(tree, family):
                 assert_same(value, current[key])
 
 
-def test_standard_merge_copies_what_the_target_states(tree, family):
+def test_standard_merge_copies_what_the_target_states(proof, tree, family):
     """The Standard Merge plan is shared and written by hand: it has to do the stated steps."""
-    layout = next(item for item in family.layout_records() if item["id"] == LAYOUTS[0])
-    [rule] = [r for r in family.rules() if r["variants"][0]["cases"][0]["use"] == LAYOUTS[0]]
-    [bound] = rule["plan-bindings"]
-    plans = tree["rules/standard-merge.yaml"]["plans"]
-    plan = next(item for item in plans if item["id"] == bound["plan"])
-    spans = {region["id"]: (region["start"], region["end"]) for region in layout["regions"]}
+    records = {layout["id"]: layout for layout in family.layout_records()}
+    rules = family.rules()
+    plans = {item["id"]: item for item in tree["rules/standard-merge.yaml"]["plans"]}
     rows, target = family.target.dp, family.target
     stated = {
         step.source: (f"0x{rows[step.where].start:X}", f"0x{rows[step.where].end:X}")
         for step in target.standard_steps
     }
-    copied = [
-        (step["from"]["space"], spans[step["from"]["region"]], spans[step["to"]["region"]])
-        for step in plan["steps"]
-    ]
-    assert copied == [(f"{name}-input", span, span) for name, span in stated.items()]
-    checked = {(item["from"]["space"], spans[item["from"]["region"]]) for item in plan["pre"]}
-    assert checked == {(f"{name}-input", stated[name]) for name in target.warn_if_uniform}
+    checked_layouts = [name for name in proof.layouts if "standard-merge" in name]
+    assert checked_layouts
+    for name in checked_layouts:
+        [rule] = [r for r in rules if r["variants"][0]["cases"][0]["use"] == name]
+        [bound] = rule["plan-bindings"]
+        plan = plans[bound["plan"]]
+        spans = {region["id"]: (region["start"], region["end"]) for region in records[name]["regions"]}
+        copied = [
+            (step["from"]["space"], spans[step["from"]["region"]], spans[step["to"]["region"]])
+            for step in plan["steps"]
+        ]
+        assert copied == [(f"{source}-input", span, span) for source, span in stated.items()]
+        checked = {(item["from"]["space"], spans[item["from"]["region"]]) for item in plan["pre"]}
+        assert checked == {(f"{source}-input", stated[source]) for source in target.warn_if_uniform}
 
 
-def test_every_fact_of_the_part_reaches_a_layout(tree):
+def test_every_fact_of_the_part_reaches_a_layout(proof, tree):
     """What is left of the part file is its header: no record in it goes uncompared."""
     used = {
         (include.get("fact-set"), group, name)
-        for layout in tree[IC]["layouts"]
+        for layout in tree[proof.ic]["layouts"]
         for include in layout.get("include", [])
-        if include["file"] == PART
+        if include["file"] == proof.part
         for group, refs in GROUP_REFS.items()
         for name in include.get(refs, [])
     }
     declared = {
         (fact_set["id"], group, record["id"])
-        for fact_set in tree[PART]["fact-sets"]
+        for fact_set in tree[proof.part]["fact-sets"]
         for group in GROUP_REFS
         for record in fact_set.get(group, [])
     }
