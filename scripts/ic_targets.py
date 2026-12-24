@@ -1049,6 +1049,8 @@ class Family:
         if layout.function == "standard-merge" and source and self.target.bank == sizes[0]:
             template = self.map_variant("standard-merge", layout.ic, fw=layout.fw)
             record |= self._envelope(source, template, "dp-container", "reject", sizes)
+        if layout.function == "standard-merge" and (self.compat["full-image-view"] or {}).get("in-layouts"):
+            record["read-view"] = self._read_view_id(layout.fw)
         if layout.function == "ab-replace":
             record["bank-processing"] = self._bank_processing(layout)
         if layout.shape == "cascade":
@@ -1737,7 +1739,9 @@ class Family:
             if item.function != "full-image":
                 continue
             field = self.target.fields[item.structure]
-            name = self.field_id(item.structure)
+            # where DP Replace names the same place in a flash image, the view takes that name
+            twin = self.compat.get("dp-replace-fields", {}).get(item.structure)
+            name = twin["id"] if twin else self.field_id(item.structure)
             for use in item.uses:
                 meaning = self._view_meaning(item.structure, use)
                 metadata.append(
@@ -1757,7 +1761,7 @@ class Family:
                 "access": self.shared["read-view"]["access"],
                 "evidence-refs": self.compat["evidence"]["full-image-view"],
                 "source": self._shared_source(),
-                "capacity": _hex(self.target.bank),
+                "capacity": _hex(self._sized(fw).target.bank),
             }
             for fw in self.merge_variants("standard-merge")
         ]
@@ -1769,14 +1773,19 @@ class Family:
         return f"{map_id}-full-image-metadata" if shown else map_id
 
     def _view_evidence(self, structure: str) -> list[str]:
-        return self.compat["evidence"]["full-image-view-metadata"]
+        """Stated once for every structure, or structure by structure."""
+        stated = self.compat["evidence"]["full-image-view-metadata"]
+        return stated[structure] if isinstance(stated, dict) else stated
 
     def _shared_source(self) -> dict[str, str]:
         owner = self._documents_owner()
         return owner._source(owner._shared_document())
 
     def _view_meaning(self, structure: str, use: str) -> dict[str, Any]:
-        return self.uses[use]
+        """compat "full-image-view" targets: the fields the view shows, where it shows only some."""
+        shown = self.compat["full-image-view"].get("targets", {}).get(structure)
+        meaning = self.uses[use]
+        return meaning if shown is None else meaning | {"targets": [f"field {x}" for x in shown]}
 
     def _target_references(self, field: Field, meaning: dict[str, Any]) -> list[dict[str, str]]:
         """The same targets as a layout binding, as metadata names them."""
@@ -3004,7 +3013,8 @@ class Family:
             ic,
             self._metadata_plan(workflow, ic, fws),
         )
-        if workflow == "ab-merge" and "ab-seed" in self.compat:  # the DP AB file's size counts
+        # a DP file (DP AB: the seed) of another length is accepted
+        if {"ab-merge": "ab-seed", "standard-merge": "other-dp-lengths"}[workflow] in self.compat:
             record["source-envelope-scope"] = "profile"
         if workflow == "ab-merge":
             record["ab"] = {"fully-symmetric": self.target.fully_symmetric}
@@ -3050,15 +3060,21 @@ class Family:
                         name = self.field_id(item.structure)
                     field = self.target.fields[item.structure]
                     space = f"{file}-input"
+                    renamed = "binding-names-in-routes" in self.compat
+                    bound = self.compat["binding-names"].get(name, name) if renamed else name
+                    purposes = meaning["purposes"]
+                    if workflow == "standard-merge":  # this read also picks the map
+                        if item.structure in self.compat.get("map-selection", []):
+                            purposes = ["map-resolution", *purposes]
                     entries.append(
                         {
-                            "binding-id": self._binding(use, field, name, space, word)["id"],
+                            "binding-id": self._binding(use, field, bound, space, word)["id"],
                             "map-source": map_source,
                             "target-references": self._target_references(field, meaning),
                             "evidence-refs": evidence,
                             "space-id": space,
                             "structure-id": name,
-                            "purposes": meaning["purposes"],
+                            "purposes": purposes,
                         }
                     )
         # variants of one map read the same things
@@ -3225,7 +3241,8 @@ class Family:
         if fw and fw not in branches:  # a flash size: only the files that reach it
             sources = {f"{source}-input" for source in self._sources(fw)}
             facts = {"ic-count": self.target.min_count, "reference-base.length": self.sized_bank(fw)}
-            return [(facts, [slot for slot in chosen[0] if slot in sources])]
+            windowed = [slots for slots in chosen[1:] if set(slots) - set(chosen[0])]
+            return [(facts, [s for s in x if s in sources]) for x in (chosen[0], *windowed)]
         facts: dict[str, Any] = {"ic-count": self.target.min_count}
         facts["reference-base.length"] = size
         if fw in self.target.ab_variants:

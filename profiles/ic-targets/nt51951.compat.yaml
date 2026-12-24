@@ -52,6 +52,7 @@ dp-replace-fields:                     # the same places in the files DP Replace
   fw-general: {id: firmware-config-dp-replace, space: reference-base}
   dpcmi: {id: nt51951-dpcmi-dp-replace, space: dp-replacement}
 binding-names: {firmware-config-general-parameters: firmware-config-standard-merge}
+binding-names-in-routes: true          # today's route ids use these names too
 
 combine:                               # names of the Legacy Combiner run
   run: nt51951-ab-combiner
@@ -78,6 +79,12 @@ reads:
   - [ab-merge, tp-a tp-b, tp-svn,     display]
   - [ab-merge, ldc,       ldc-version, show-version]
   - [standard-merge, ldc, ldc-version, show-version]
+  - [full-image, flash, fw-general, identify]
+  - [full-image, flash, dpcmi,      identify]
+full-image-view:                      # the DP perspective view both ICs share
+  map: "nt51951-standard-merge{variant}"
+  in-layouts: true                    # today's Standard Merge layouts name it
+  targets: {fw-general: [tp-firmware-version, tp-firmware-version-complement, observed-ic-count]}
 ic-count-field:                        # the field today's layouts choose by
   standard-merge: fields.firmware-config-general-parameters.observed-ic-count
   ab-merge: fields.tp-a-fwconfig-backup.observed-ic-count
@@ -121,8 +128,14 @@ evidence:
     NT51951: [dp-perspective-51950-51951-owner-map, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:
     NT51951: [nt51951-ab-combiner-topology-regression-2026-07-15]
+  full-image-view: [adr-0039-owner-accepted-2026-07-26, dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
+  full-image-view-metadata:
+    fw-general: [ic-flashmap-20260725-51950-tp-firmware-config]
+    dpcmi:      [ic-flashmap-20260725-51950-dp-perspective]
 
 metadata-documents:
   nt51950-ab-merge:                    # the AB document is the NT51950 family's
     version: 0.7.4
     file: nt51950-ab-merge
+
+documents-of: nt51950                  # merges and read views name NT51950's documents

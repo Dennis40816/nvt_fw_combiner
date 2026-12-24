@@ -76,7 +76,14 @@ reads:
   - [ab-merge, tp-a tp-b, fw-primary, inspect]
   - [ab-merge, tp-a tp-b, fw-general, ""]
   - [ab-merge, tp-a tp-b, tp-svn,     display]
+  - [full-image, flash, fw-general, identify]
+  - [full-image, flash, dpcmi,      identify]
+full-image-view:                      # the DP perspective view both ICs share
+  map: "nt51950-standard-merge{variant}"
+  in-layouts: true                    # today's Standard Merge layouts name it
+  targets: {fw-general: [tp-firmware-version, tp-firmware-version-complement, observed-ic-count]}
 binding-names: {firmware-config-general-parameters: firmware-config-standard-merge}
+binding-names-in-routes: true          # today's route ids use these names too
 map-selection: [fw-general]
 other-dp-lengths: dp                  # a DP file of another length is accepted, on the 256K map
 ic-count-field:                        # the field today's layouts choose by
@@ -118,8 +125,15 @@ evidence:
     NT51950: [dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:
     NT51950: [nt51950-ab-combiner-audit-2026-07-14]
+  full-image-view: [adr-0039-owner-accepted-2026-07-26, dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
+  full-image-view-metadata:
+    fw-general: [ic-flashmap-20260725-51950-tp-firmware-config]
+    dpcmi:      [ic-flashmap-20260725-51950-dp-perspective]
 
 metadata-documents:
+  nt51950-nt51951-standard-merge:      # shared with NT51951; its text is not generated yet
+    version: 1.4.3
+    file: nt51950-nt51951-dp-perspective
   nt51950-ab-merge:
     version: 0.7.4
     file: nt51950-ab-merge

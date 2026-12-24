@@ -442,14 +442,6 @@ class VariantFamily(Family):
         )
 
     # ------------------------------------------------------------ views of the IC
-    def _view_evidence(self, structure: str) -> list[str]:
-        return self.compat["evidence"]["full-image-view-metadata"][structure]
-
-    def _view_meaning(self, structure: str, use: str) -> dict[str, Any]:
-        shown = self.compat["full-image-view"].get("targets", {}).get(structure)
-        meaning = self.uses[use]
-        return meaning if shown is None else meaning | {"targets": [f"field {name}" for name in shown]}
-
     def _number_choices(self, ic: str) -> list[str]:
         newest_first = reversed(list(self.target.variants))
         return list(dict.fromkeys(self._invocation(ic, fw) for fw in newest_first))
