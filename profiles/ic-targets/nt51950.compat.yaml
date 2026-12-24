@@ -121,6 +121,7 @@ blocker-sentences:
     firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51950 AB Combiner staging and TP-only import sequence before certified release."]
 
 evidence:
+  customized-merge: [customized-merge-v2-candidate-parity]
   standard-merge:
     NT51950: [dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:
