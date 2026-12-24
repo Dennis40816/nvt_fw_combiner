@@ -929,8 +929,9 @@ class Family:
         counts, ics = self.target.counts, sorted(self.target.ics)
         # 1. what came from a source profile: by source folder, then profile
         first = [
-            self._layout(function, ic, fw=fw)
+            view._layout(function, ic, fw=fw)
             for function in self.target.merge_inputs
+            for view in self._merge_views(function)
             for ic in ics  # a variant picked by a field has no layout of its own
             for fw in (self.merge_variants(function) if function == "standard-merge" else [""])
         ] + [
@@ -951,6 +952,18 @@ class Family:
         # 4. Customized Merge
         yield from self._customized_layouts()
 
+    def _merge_views(self, function: str) -> list[Family]:
+        """The family as the layouts of one merge see it: AB Merge once for each AB shape."""
+        shapes = self.target.ab_counts if function == "ab-merge" else ()
+        return [self.ab_shape(shape) for shape in shapes] or [self]
+
+    def _seen_by(self, layout: Layout) -> Family:
+        if layout.function == "ab-merge":
+            for view in self._merge_views("ab-merge"):
+                if view._layout("ab-merge", layout.ic).id == layout.id:
+                    return view
+        return self._sized(layout.fw)
+
     def _customized_layouts(self) -> list[Layout]:
         if not self.target.customized:
             return []
@@ -969,7 +982,8 @@ class Family:
         )
 
     def _metadata_folder(self, ending: str) -> str:
-        folders = (document.path.split("/")[0] for document in self.metadata)
+        documents = (*self.metadata, *self._documents_owner().metadata)
+        folders = (document.path.split("/")[0] for document in documents)
         endings = (ending, f"{ending}-candidate")
         return next(folder for folder in folders if folder.endswith(endings))
 
@@ -1020,7 +1034,7 @@ class Family:
     # ------------------------------------------------------------ layouts
     def layout_records(self) -> list[dict[str, Any]]:
         """Every layout with its lists in place, as the loader holds it after its includes."""
-        records = [self._sized(layout.fw)._layout_record(layout) for layout in self.layouts()]
+        records = [self._seen_by(layout)._layout_record(layout) for layout in self.layouts()]
         for group in ("regions", "inputs"):
             self._order_by_sharing(records, group)
         return records
@@ -1536,8 +1550,9 @@ class Family:
         ics, shapes = self.target.ics, list(self.target.counts)
         rules = [
             *(
-                self._merge_rule(flow, ic, fw)
+                view._merge_rule(flow, ic, fw)
                 for flow in self.target.merge_inputs
+                for view in self._merge_views(flow)
                 for ic in ics
                 for fw in self.merge_variants(flow)
             ),
@@ -1946,7 +1961,8 @@ class Family:
         owners = {self._map_owner(ic) for ic in self.target.ics}
         return sorted(
             (
-                {"id": self._layout("ab-merge", ic).id, "regions": self._ab_view(physical=True)}
+                {"id": view._layout("ab-merge", ic).id, "regions": view._ab_view(physical=True)}
+                for view in self._merge_views("ab-merge")
                 for ic in owners
             ),
             key=lambda entry: entry["id"],
