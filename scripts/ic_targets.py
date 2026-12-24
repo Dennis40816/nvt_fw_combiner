@@ -1459,6 +1459,18 @@ class Family:
         integrity = self._preserved_header(reason, sources, [])
         lead = self.target.container or tp
         when = [*self._variant_facts(fw), _present(f"{lead}-input")]
+        if not standard and self.target.combine_mode:  # the run writes the words of bank B
+            integrity["processor-stages"] = [self.compat["combine"]["run"]]
+            integrity["write-locations"] = [
+                _span("output-image", *span) for *_, span in self._combine_copies()[1]
+            ]
+        if not standard and (shape := self.target.ab_shape):
+            low = self.target.ab_counts[shape][0]
+            open_ended = self.target.open_ab and shape == "cascade"
+            kind = {"kind": "interval", "at-least": low} if open_ended else {
+                "kind": "equals", "equals": low
+            }
+            when.insert(0, {"fact": "ic-count"} | kind)
         return _rule(
             self._bound(profile, function, ic, fw),
             [ic],
