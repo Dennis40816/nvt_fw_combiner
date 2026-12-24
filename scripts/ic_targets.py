@@ -305,9 +305,13 @@ class Target:
             word: self._tp(at) for word, at in combine.get("take-back-from-b", {}).items()
         }
         # as ctrlram-replace: "needs" names the field that picks a variant, and shapes state the
-        # IC counts; here each shape has an AB map of its own, of its own flash size
-        self.ab_needs: str = flow.get("needs", "")
-        self.ab_variants: dict[str, dict[str, str]] = flow.get("variants", {})
+        # IC counts; here each shape has an AB map of its own, of its own flash size.
+        # "accepts" is the one-line form for values that all build the same way
+        needs, values = next(iter(flow.get("accepts", {}).items()), (flow.get("needs", ""), []))
+        self.ab_needs: str = needs
+        self.ab_variants: dict[str, dict[str, str]] = flow.get(
+            "variants", {value: {"equals": value} for value in values}
+        )
         self.ab_counts, self.open_ab = _shapes(flow)
         self.ab_entries = {shape: flow[shape] for shape in self.ab_counts}
         self.ab_flash = {
@@ -317,10 +321,11 @@ class Target:
         self.ab_shape = ""  # set on the view of one shape
         if ab:
             self.ab_steps = [self._step(row, AB_DESTINATIONS, relocates=True) for row in ab["steps"]]
-            self.a_code_only_fill: str = ab["a-code-only-fills"]
             self.fully_symmetric: bool = ab["fully-symmetric"]
-            if ab["also-export-a-code-only"] != [0, self.bank]:
+            export = ab.get("also-export-a-code-only")  # absent: this IC cannot export it
+            if export and export != [0, self.bank]:
                 raise ValueError("also-export-a-code-only must be bank A")
+            self.a_code_only_fill: str = ab["a-code-only-fills"] if export else ""
 
         replace = data.get("ctrlram-replace") or {}  # a family may have no CtrlRAM Replace
         self.counts, self.open_cascade = _shapes(replace)
@@ -1124,15 +1129,17 @@ class Family:
 
     def _ab_merge_extras(self) -> dict[str, Any]:
         relocated = [step.source for step in self.target.ab_steps if step.operation == "relocate"]
-        filled = self.target.dp[self.target.a_code_only_fill]
-        return {
+        extras = {
             "extents": [
                 {"id": f"{source}-work-length", "length": _hex(self.target.bank)}
                 for source in relocated
             ],
             "mutable-space-order": [f"{source}-work" for source in relocated] + ["output-image"],
-            "additional-delivery-fill": _span("output-image", filled.start, filled.end),
         }
+        if self.target.a_code_only_fill:
+            filled = self.target.dp[self.target.a_code_only_fill]
+            extras["additional-delivery-fill"] = _span("output-image", filled.start, filled.end)
+        return extras
 
     def _bank_processing(self, layout: Layout) -> list[dict[str, Any]]:
         """AB Replace runs the CtrlRAM rule of the same IC Count on each bank."""

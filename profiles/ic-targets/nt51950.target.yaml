@@ -39,10 +39,8 @@ ab-merge:
   single:  {ic-count: 1,   flash: 512K}          # AB map "ab"
   cascade: {ic-count: 2.., flash: 1024K, profile: 0.4.0,     # AB map "ab-cascade"; its own status
             blocked-by: [direct-golden-evidence, firmware-owner-review]}
-  needs: nt51950-partial-family-ab-event-buffer  # read from TP A and B; picks the variant
-  variants:
-    common: {equals: common}
-    desay:  {equals: desay}    # same output bytes and same plan as common; only the rule entry differs
+  # event buffer formats this takes, read from TP A and B; all of them build the same way
+  accepts: {nt51950-partial-family-ab-event-buffer: [common, desay]}
   inputs: {dp-ab: optional, tp-a: required, tp-b: required}
   steps:
     - [copy,     dp-ab, ab-image]                     # only when a DP AB file is given
@@ -52,8 +50,6 @@ ab-merge:
   combine:                     # then Legacy Combiner runs on a work copy of bank A + bank B
     mode: [mode-nt51950based-merge-ab-mode, crc8]
     take-back-from-b: {ilm: tp+0x100, dlm: tp+0x110, crc: tp+0x130}    # only these words return
-  also-export-a-code-only: [0x00000, 0x40000]
-  a-code-only-fills: unmapped-gap
 
 fields:
   - [fwconfig, marker 004e5654 minus 0xFFC, 0x1000, nt51950-fwconfig-envelope]
