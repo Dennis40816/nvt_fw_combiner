@@ -20,7 +20,26 @@ step-ids:                              # old step ids
   relocate-tpb-diff: relocate-tpb-diff-for-b-bank
   copy-tpb: overlay-tpb-into-output
 relocation-parts: {diff: difference}
-format-fact: fields.nt51950-partial-family-ab-event-buffer
+variant-suffix: {desay: "@format=desay"}
+route-selections:                      # today's route: no desay entry without the DP AB file
+  ab-merge: [[common, 0], [desay, 0], [common, 1]]
+ab-shapes:                             # what the 2-or-more-IC map changes in the ids
+  cascade:
+    id-templates:
+      layout: {ab-merge: "{ic}-ab-merge-1024k-ab-merge-banks"}
+      map-variant: {ab-merge: "{ic}-ab-merge-1024k", ab-merge-route: "{ic}-ab-cascade-maps"}
+      profile: {ab-merge: "{ic}-ab-merge-cascade"}
+    combine: {invocation: nfc-nt51951-ab-merge-combiner-v1}   # the run the 1024K map uses today
+    contracts: {ab-merge: {NT51950: nt51950-ab-merge-cascade}}
+    evidence:
+      ab-merge:
+        NT51950: [owner-decision-20260921-partial-ab-bank-consolidation, nt51951-ab-combiner-topology-regression-2026-07-15]
+    blocker-sentences:
+      ab-merge:
+        direct-golden-evidence: [golden, "Direct format-specific full-output certification remains required; synthetic byte tests are not certified firmware evidence.", [owner-decision-20260921-partial-ab-bank-consolidation]]
+        firmware-owner-review: [human-review, "Exact candidate firmware-owner review of format selection, coupled bank transport and TP-only imports remains required.", [owner-decision-20260921-partial-ab-bank-consolidation]]
+
+contracts: {ab-merge: {NT51950: nt51950-ab-merge}}
 
 combine:                               # names of the Legacy Combiner run
   run: nt51950-ab-combiner

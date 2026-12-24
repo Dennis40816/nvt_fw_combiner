@@ -11,10 +11,16 @@ map:
       - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
       - [tp-code,     0x0A000, 0x37000, code, tp]
       - [dp-after-tp, 0x37000, 0x40000, code, dp]
-    ab:                        # X = a or b. Flash (512K) = bank A + bank B, B = A + 0x40000
+    # AB maps. X = a or b; flash = bank A + bank B, so B = A + half the flash. The layout view,
+    # not generated yet, is what reads these rows.
+    ab:                        # 1 IC: flash 512K, bank 256K
       - [X-dp-before-tp, 0x00000, 0x0A000, code, dp]
       - [X-tp-code,      0x0A000, 0x37000, code, tp]
       - [X-dp-after-tp,  0x37000, 0x40000, code, dp]
+    ab-cascade:                # 2 or more ICs: flash 1024K, bank 512K
+      - [X-dp-before-tp, 0x00000, 0x0A000, code, dp]
+      - [X-tp-code,      0x0A000, 0x37000, code, tp]
+      - [X-dp-after-tp,  0x37000, 0x80000, code, dp]
 
 standard-merge:
   status: supported
@@ -30,13 +36,18 @@ ab-merge:
   profile: 0.8.0
   blocked-by: [golden-certification-closure, firmware-owner-review]
   fully-symmetric: false
-  ic-count: 1
-  formats: [common, desay]     # the event buffer format picks the rule; the bytes are the same
+  single:  {ic-count: 1,   flash: 512K}          # AB map "ab"
+  cascade: {ic-count: 2.., flash: 1024K, profile: 0.4.0,     # AB map "ab-cascade"; its own status
+            blocked-by: [direct-golden-evidence, firmware-owner-review]}
+  needs: nt51950-partial-family-ab-event-buffer  # read from TP A and B; picks the variant
+  variants:
+    common: {equals: common}
+    desay:  {equals: desay}    # same output bytes and same plan as common; only the rule entry differs
   inputs: {dp-ab: optional, tp-a: required, tp-b: required}
   steps:
     - [copy,     dp-ab, ab-image]                     # only when a DP AB file is given
     - [copy,     tp-a,  bank-a.tp]
-    - [relocate, tp-b,  [tp+0x120], +0x40000]         # Diff pointer
+    - [relocate, tp-b,  [tp+0x120], +bank]            # Diff pointer; B = A + one bank
     - [copy,     tp-b,  bank-b.tp]
   combine:                     # then Legacy Combiner runs on a work copy of bank A + bank B
     mode: [mode-nt51950based-merge-ab-mode, crc8]

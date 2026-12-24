@@ -239,6 +239,17 @@ def _map(rows: list[list[Any]]) -> list[Row]:
     return [Row(row[0] or "", *row[1:]) for row in rows]
 
 
+def _shapes(flow: dict[str, Any]) -> tuple[dict[str, range], bool]:
+    """The IC counts of each shape a flow states, and whether one of them has no upper end."""
+    counts, open_ended = {}, False
+    for shape, entry in flow.items():
+        if isinstance(entry, dict) and "ic-count" in entry:
+            low, dots, high = str(entry["ic-count"]).partition("..")
+            counts[shape] = range(int(low), int(high or low) + 1)
+            open_ended |= bool(dots) and not high  # "2..": one layout for every count
+    return counts, open_ended
+
+
 class Target:
     """<family>.target.yaml."""
 
@@ -293,8 +304,17 @@ class Target:
         self.taken_back = {
             word: self._tp(at) for word, at in combine.get("take-back-from-b", {}).items()
         }
-        self.ab_formats: list[str] = flow.get("formats", [""])  # one selection per format
-        self.ab_count: int = flow.get("ic-count", 0)  # 0: one AB map for every IC count
+        # as ctrlram-replace: "needs" names the field that picks a variant, and shapes state the
+        # IC counts; here each shape has an AB map of its own, of its own flash size
+        self.ab_needs: str = flow.get("needs", "")
+        self.ab_variants: dict[str, dict[str, str]] = flow.get("variants", {})
+        self.ab_counts, self.open_ab = _shapes(flow)
+        self.ab_entries = {shape: flow[shape] for shape in self.ab_counts}
+        self.ab_flash = {
+            shape: int(entry["flash"].removesuffix("K")) * 1024
+            for shape, entry in self.ab_entries.items()
+        }
+        self.ab_shape = ""  # set on the view of one shape
         if ab:
             self.ab_steps = [self._step(row, AB_DESTINATIONS, relocates=True) for row in ab["steps"]]
             self.a_code_only_fill: str = ab["a-code-only-fills"]
@@ -303,12 +323,7 @@ class Target:
                 raise ValueError("also-export-a-code-only must be bank A")
 
         replace = data.get("ctrlram-replace") or {}  # a family may have no CtrlRAM Replace
-        self.counts, self.open_cascade = {}, False
-        for shape, entry in replace.items():
-            if isinstance(entry, dict) and "ic-count" in entry:
-                low, dots, high = str(entry["ic-count"]).partition("..")
-                self.counts[shape] = range(int(low), int(high or low) + 1)
-                self.open_cascade |= bool(dots) and not high  # "2..": one layout for every count
+        self.counts, self.open_cascade = _shapes(replace)
         self.needs, self.needs_version = replace.get("needs", " >= ").split(" >= ")
         if on_ab := replace.get("on-ab-image"):
             self.ab_banks: list[str] = on_ab["banks"]
@@ -363,7 +378,9 @@ class Target:
             case ["replace", source, where] if where in destinations and not relocates:
                 return Step("replace", source, where)
             case ["relocate", source, list(pointers), str(shift)] if relocates:
-                if not shift.startswith("+") or int(shift[1:], 16) != self.bank:
+                if shift != "+bank" and (
+                    not shift.startswith("+") or int(shift[1:], 16) != self.bank
+                ):
                     raise ValueError(f"relocate must shift by one bank, +{_hex(self.bank)}: {row}")
                 addresses = tuple(self._tp(pointer) for pointer in pointers)
                 return Step("relocate", source, pointers=addresses, shift=self.bank)
@@ -807,7 +824,26 @@ class Family:
         return self.compat.get("region-as", {}).get(row, [row])[0]
 
     def merge_variants(self, function: str) -> list[str]:
-        return list(self._standard_variants()) if function == "standard-merge" else [""]
+        if function == "standard-merge":
+            return list(self._standard_variants())
+        return list(self.target.ab_variants) or [""]
+
+    def ab_shape(self, shape: str) -> Family:
+        """The family as the AB map of one shape sees it: that flash size with a bank of half of
+        it, that IC count, and the ids today's files give that map (compat "ab-shapes")."""
+        view, target = shallow_copy(self), shallow_copy(self.target)
+        view.target, target.ab_shape, target.image = target, shape, self.target.ab_flash[shape]
+        stated = self.target.ab_entries[shape]  # a shape may state its own support status
+        if "profile" in stated:
+            target.versions = self.target.versions | {"ab-merge": stated["profile"]}
+        if "blocked-by" in stated:
+            target.blocked_by = self.target.blocked_by | {"ab-merge": stated["blocked-by"]}
+        target.bank, target.min_count = target.image // 2, self.target.ab_counts[shape][0]
+        target.ab_steps = [
+            s._replace(shift=target.bank) if s.shift else s for s in self.target.ab_steps
+        ]
+        view.compat = _with_defaults(self.compat, self.compat.get("ab-shapes", {}).get(shape, {}))
+        return view
 
     def _route_map(self, function: str, ic: str) -> str:
         """The map-variant of a merge's one route."""
@@ -823,6 +859,9 @@ class Family:
             return []
         if fw in self.target.variants:
             return [self._version_fact(fw)]
+        if fw in self.target.ab_variants:
+            stated = self.target.ab_variants[fw]["equals"]
+            return [{"fact": f"fields.{self.target.ab_needs}", "kind": "equals", "equals": stated}]
         return [
             {"fact": f"{name}-input", "kind": "present" if name in self._sources(fw) else "absent"}
             for name, need in self.target.merge_inputs["standard-merge"].items()
@@ -850,8 +889,8 @@ class Family:
         first = [
             self._layout(function, ic, fw=fw)
             for function in self.target.merge_inputs
-            for ic in ics
-            for fw in self.merge_variants(function)
+            for ic in ics  # a variant picked by a field has no layout of its own
+            for fw in (self.merge_variants(function) if function == "standard-merge" else [""])
         ] + [
             self._layout("ctrlram-replace", ic, shape, counts[shape][0])
             for ic in ics
@@ -1414,13 +1453,18 @@ class Family:
         lead = self.target.container or tp
         when = [*self._variant_facts(fw), _present(f"{lead}-input")]
         return _rule(
-            f"{profile}@{self.map_variant(function, ic, fw=fw)}",
+            self._bound(profile, function, ic, fw),
             [ic],
             self.compat["rule-files"][function],
             [{"when": when, "use": layout}],
             [self._plan(function, layout, ic, integrity)],
             profile if standard else self._contract(function, ic),
         )
+
+    def _bound(self, profile: str, function: str, ic: str, fw: str) -> str:
+        """The id of a merge rule; compat "variant-suffix" tells apart variants of one map."""
+        suffix = self.compat.get("variant-suffix", {}).get(fw, "")
+        return f"{profile}@{self.map_variant(function, ic, fw=fw)}{suffix}"
 
     def _replace_when(self, shape: str) -> list[dict[str, Any]]:
         counts = self.target.counts[shape]
@@ -2757,7 +2801,8 @@ class Family:
                             "purposes": meaning["purposes"],
                         }
                     )
-        return entries
+        # variants of one map read the same things
+        return list({(e["binding-id"], e["map-source"]["map"]): e for e in entries}.values())
 
     def _merge_trace(self, workflow: str, ic: str) -> dict[str, Any]:
         """The operations a report lists, and the content checks of Standard Merge."""
@@ -2818,7 +2863,8 @@ class Family:
                 "blocker-id": blocker,
                 "kind": sentences[blocker][0],
                 "reason": sentences[blocker][1],
-                "evidence-refs": self.evidence(workflow, ic),
+                # a third entry: the refs today's file gives this blocker, else the profile's
+                "evidence-refs": (sentences[blocker][2:] or [self.evidence(workflow, ic)])[0],
             }
             for blocker in self.target.blocked_by.get(workflow, [])
         ]
@@ -2844,34 +2890,37 @@ class Family:
             chosen.append([slot for _, slot, required in files if required])
         unstated = self.compat.get("unstated-facts", [])
         selections = []
-        formats = self._formats(workflow)
-        for fw in fws:
+        choices = {
+            (fw, number): choice
+            for fw in fws
+            for number, choice in enumerate(self._merge_selections(fw, chosen, size))
+        }
+        # [variant, 0: every file | 1: without the optional ones], where today's route differs
+        for fw, number in self.compat.get("route-selections", {}).get(workflow, choices):
+            facts, slots = choices[fw, number]
             layout = self._layout(workflow, ic, fw=fw).id
-            for number, (facts, slots) in enumerate(self._merge_selections(fw, chosen, size)):
-                # without an optional file, only the first format is listed
-                for style in formats if number == 0 else formats[:1]:
-                    named = f"{profile}@{self.map_variant(workflow, ic, fw=fw)}"
-                    stated = {k: v for k, v in facts.items() if k not in unstated}
-                    stated |= {slot: "present" for slot in slots}
-                    if style:
-                        named += "" if style == formats[0] else f"@format={style}"
-                        stated[self.compat["format-fact"]] = style
-                    plan = _fill(self.compat["plans"][workflow], layout=layout)
-                    rule = self.compat["rule-files"][workflow]
-                    selections.append(self._selection(named, layout, rule, plan, stated))
+            selections.append(
+                self._selection(
+                    self._bound(profile, workflow, ic, fw),
+                    layout,
+                    self.compat["rule-files"][workflow],
+                    _fill(self.compat["plans"][workflow], layout=layout),
+                    {k: v for k, v in facts.items() if k not in unstated}
+                    | {slot: "present" for slot in slots},
+                )
+            )
         record = self._merge_profile(workflow, ic, fws)
         record["promotion"]["blockers"] += self._merge_blockers(workflow, ic)
         record["static-trace"] = self._merge_trace(workflow, ic)
-        count = "selector-free"
+        count, shape = "selector-free", self.target.ab_shape
         if len(fws) == 1:
             route_map = self.map_variant(workflow, ic, fw=fws[0])
         else:
             route_map = self._route_map(workflow, ic)
-        if workflow == "ab-merge" and self.target.ab_count:  # the AB map depends on the IC count
-            count = f"{self.target.ab_count}-ic"
-            templates = self.compat["id-templates"]["map-variant"]
-            route_map = _fill(templates["ab-merge-route"], ic=ic.lower())
-        styled = [self.compat["format-fact"]] if len(formats) > 1 else []
+        if workflow == "ab-merge" and shape:  # the AB map depends on the IC count
+            counts = self.target.ab_counts[shape]
+            open_ended = self.target.open_ab and shape == "cascade"
+            count = f"{counts[0]}-plus-ic" if open_ended else f"{counts[0]}-ic"
         return self._route(
             ic,
             workflow,
@@ -2879,27 +2928,28 @@ class Family:
             route_map,
             [record],
             selections,
-            discriminators=[*self._merge_discriminators(fws), *styled, *optional],
+            discriminators=[*self._merge_discriminators(fws), *optional],
         )
 
     def _merge_discriminators(self, fws: list[str]) -> list[str]:
         branches = any(fw in self.target.variants for fw in fws)
-        return [f"fields.{self.target.needs}"] if branches else []
-
-    def _formats(self, workflow: str) -> list[str]:
-        return self.target.ab_formats if workflow == "ab-merge" else [""]
+        picked = [self.target.ab_needs] if any(fw in self.target.ab_variants for fw in fws) else []
+        return [f"fields.{name}" for name in ([self.target.needs] if branches else []) + picked]
 
     def _merge_selections(
         self, fw: str, chosen: list[list[str]], size: int
     ) -> list[tuple[dict[str, Any], list[str]]]:
         """(facts, files taken) of each selection of one variant."""
-        if fw and fw not in self.target.variants:  # a flash size: only the files that reach it
+        branches = self.target.variants | self.target.ab_variants
+        if fw and fw not in branches:  # a flash size: only the files that reach it
             sources = {f"{source}-input" for source in self._sources(fw)}
             facts = {"ic-count": self.target.min_count, "reference-base.length": self.sized_bank(fw)}
             return [(facts, [slot for slot in chosen[0] if slot in sources])]
         facts: dict[str, Any] = {"ic-count": self.target.min_count}
         facts["reference-base.length"] = size
-        if fw:
+        if fw in self.target.ab_variants:
+            facts[f"fields.{self.target.ab_needs}"] = self.target.ab_variants[fw]["equals"]
+        elif fw:
             facts[f"fields.{self.target.needs}"] = self.target.variants[fw]["from"]
         return [(facts, slots) for slots in chosen]
 
