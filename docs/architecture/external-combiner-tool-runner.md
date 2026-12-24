@@ -128,7 +128,7 @@ cancellation requested before the decision point ends as
 
 ## Current implementation status
 
-The first runner pieces now exist: manifest model, registry, staging workspace, process runner, SHA-256 verification, staged file confinement, independent diff verification, fake-combiner tests, and the Combiner 1.14.0 CtrlRAM postbuild adapter. The compiled operations write selected CtrlRAM replacement bytes into the work image, or declare them as named staged artifacts, before `Combiner.exe` runs. The adapter stages each `BIN/*.bin` input from the work image, and the normalized Combiner command blocks perform the pasteback. IC-specific CtrlRAM postbuild command profiles are populated only from owner-approved postbuild/mmap evidence.
+The first runner pieces now exist: manifest model, registry, staging workspace, process runner, SHA-256 verification, staged file confinement, independent diff verification, fake-combiner tests, and the Combiner 1.14.0 CtrlRAM postbuild adapter. The compiled operations write selected CtrlRAM replacement bytes into the work image, or declare them as named staged artifacts, before `Combiner.exe` runs. The adapter stages each `BIN/*.bin` input from the work image or from the declared artifact, and the normalized Combiner command blocks perform the pasteback. IC-specific CtrlRAM postbuild command profiles are populated only from owner-approved postbuild/mmap evidence.
 
 Current remaining production gates:
 

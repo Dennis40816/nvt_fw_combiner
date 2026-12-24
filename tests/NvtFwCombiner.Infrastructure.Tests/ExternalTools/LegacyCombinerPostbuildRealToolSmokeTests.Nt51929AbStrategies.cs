@@ -142,6 +142,7 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
         }, Nt51929EvidenceJsonOptions));
 
         // These establish the experiment's valid control, not the correctness of a B strategy.
+        // The input already holds the replacement, so the byte checks show that the Combiner keeps it.
         Assert.True(a.Succeeded, string.Join("; ", a.Issues.Select(issue => issue.Message)));
         Assert.True(normalized.Succeeded, string.Join("; ", normalized.Issues.Select(issue => issue.Message)));
         Assert.Equal(aInput.Length, a.OutputBytes.Length);

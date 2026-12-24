@@ -108,7 +108,7 @@ Important correction:
 
 ## Current Adapter Pasteback Model
 
-The production adapter no longer pre-writes selected CtrlRAM replacement bytes into the work firmware image before running `Combiner.exe`.
+The compiled operations write selected CtrlRAM replacement bytes into the work firmware image before `Combiner.exe` runs.
 
 Current model:
 
@@ -120,7 +120,7 @@ base TP work image
 -> Combiner.exe performs the pasteback and header/CRC refresh
 ```
 
-Representative real-tool smoke tests confirmed the old pre-pasted work-image model and the current staged-source model produce identical output for NT51920, NT51923, NT51926, NT51927, and NT51950. The staged-source model was removed on 2026-12-24 because no product profile declared it; the replacement bytes are in the work image before the Combiner runs.
+Representative real-tool smoke tests showed that the pre-pasted work-image model and the former staged-source model produced identical output for NT51920, NT51923, NT51926, NT51927, and NT51950. The staged-source model was removed on 2026-12-24 because no product profile declared it.
 
 The base may be the Combiner TP work image or a declared full-Flash container. The V2 prefix contract clones the complete base, slices the owner-confirmed zero-based TP range for this postbuild model, and reinserts only the audited TP result; bytes after the TP prefix remain unchanged.
 
