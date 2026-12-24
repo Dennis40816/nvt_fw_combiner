@@ -110,11 +110,15 @@ class VariantFamily(Family):
     def _tp_area(self) -> int:
         return self.target.tp_size or self.target.bank
 
+    def _flash_size(self) -> int:
+        """The full flash a CtrlRAM Replace works on."""
+        return self.target.bank
+
     def _view_size(self, view: str) -> int:
-        return self._tp_area() if view == "tp-work" else self.target.bank
+        return self._tp_area() if view == "tp-work" else self._flash_size()
 
     def _map_size(self, layout: Layout) -> int:
-        return self._view_size(layout.view) if layout.view else self.target.bank
+        return self._view_size(layout.view) if layout.view else self._flash_size()
 
     # ------------------------------------------------------------ ids
     def _variant_layout(self, ic: str, case: Case, view: str) -> Layout:
@@ -180,14 +184,19 @@ class VariantFamily(Family):
         return [] if case is None else self.compat["evidence"][workflow][case.fw][case.shape]
 
     # ------------------------------------------------------------ CtrlRAM view
+    def _applies(self, only: str | None, shape: str) -> bool:
+        return only in (None, shape)
+
     def _rows_of(self, case: Case) -> list[Row]:
-        here = (None, case.shape, case.fw, f"{case.fw}-{case.shape}")
-        rows = (row for row in self.target.tp if row.only in here)
+        own = (case.fw, f"{case.fw}-{case.shape}")
+        rows = (r for r in self.target.tp if r.only in own or self._applies(r.only, case.shape))
         return sorted(rows, key=lambda row: row.start)
 
     def _copies_of(self, case: Case, rows: dict[str, Row]) -> list[Copy]:
         """A copy runs where its destination exists and its shape matches."""
-        return [c for c in self.target.copies if c.region in rows and c.only in (None, case.shape)]
+        return [
+            c for c in self.target.copies if c.region in rows and self._applies(c.only, case.shape)
+        ]
 
     def _written(self, case: Case) -> list[Row]:
         """What the tool writes: the copy destinations in copy order, then the header CRC words."""
@@ -651,13 +660,6 @@ class VariantFamily(Family):
             self._invocation(layout.ic, case.fw),
         )
 
-    def _run_refs(self) -> dict[str, str]:
-        mode = self.target.mode
-        refs = {"family": self.compat["tool"]["family-ref"], "mode": mode}
-        if self.target.crc:
-            refs["crc"] = f"crc-{mode.removeprefix('mode-')}-{self.target.crc}"
-        return refs
-
     def _commands(self, ic: str, case: Case, rows: dict[str, Row]) -> list[dict[str, Any]]:
         """The postbuild commands in order; the header copy is repeated after the header CRC
         step."""
@@ -687,7 +689,10 @@ class VariantFamily(Family):
                 source = (copy.offset, copy.offset + length)
                 blocks.append(block(block_id, f"postbuild-{copy.source}", source, span))
         command = self._tool_value("commands", "command", ic, case)
-        refs = self._run_refs()
+        mode = self.target.mode
+        refs = {"family": tool["family-ref"], "mode": mode}
+        if self.target.crc:
+            refs["crc"] = f"crc-{mode.removeprefix('mode-')}-{self.target.crc}"
         commands = [{"id": f"{command}-merge-crc", "blocks": blocks, "parameter-refs": refs}]
         if header is not None:
             final = block("header-copy-final", "output-image", *header)

@@ -138,15 +138,6 @@ class CountFamily(VariantFamily):
     def _applies(self, only: str | None, shape: str) -> bool:
         return only in (None, shape) or (only == "cascade" and self.target.counts[shape][0] > 1)
 
-    def _rows_of(self, case: Case) -> list[Row]:
-        rows = (row for row in self.target.tp if self._applies(row.only, case.shape))
-        return sorted(rows, key=lambda row: row.start)
-
-    def _copies_of(self, case: Case, rows: dict[str, Row]) -> list[Any]:
-        return [
-            c for c in self.target.copies if c.region in rows and self._applies(c.only, case.shape)
-        ]
-
     def _written(self, case: Case) -> list[Row]:
         return [row for row in self._rows_of(case) if row.rule in ("replace", "tool")]
 
@@ -166,11 +157,8 @@ class CountFamily(VariantFamily):
         return super()._reason(row, case)
 
     # ------------------------------------------------------------ sizes
-    def _view_size(self, view: str) -> int:
-        return self._tp_area() if view == "tp-work" else self.target.image
-
-    def _map_size(self, layout: Layout) -> int:
-        return self._view_size(layout.view) if layout.view else self.target.image
+    def _flash_size(self) -> int:
+        return self.target.image  # the largest of its flash sizes
 
     def _full_flash_rows(self) -> list[dict[str, Any]]:
         span = (self._tp_area(), self.target.image)
@@ -442,9 +430,9 @@ class CountFamily(VariantFamily):
         base = document.folder.split("-")[0].upper()
         rows = [[name, *row] for name, row in facts["metadata-sets"].items()]
         metadata_sets = [_metadata_set(document, base, row, self) for row in rows]
+        listed = list(facts["metadata-sets"])
         maps = [
             _image_map(map_id, members, modes, {"kind": "none"}, size, sets, listed, proof)
-            for listed in [list(facts["metadata-sets"])]
             for map_id, members, modes, size, sets, proof in facts["maps"]
         ]
         mapped = [item["mapId"] for item in maps]

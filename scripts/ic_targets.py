@@ -1951,9 +1951,8 @@ class Family:
             {"id": f"{ic}-{layout.shape}-merge-crc", "blocks": blocks, "parameter-refs": refs},
             {"id": f"{ic}-{layout.shape}-header-crc", "parameter-refs": refs, "blocks": [final]},
         ]
-        invocation = _fill(tool["invocation"], ic=ic)
         result, regions = self._legacy_run(
-            run_id, prefix, target.bank, written, commands, invocation
+            run_id, prefix, target.bank, written, commands, _fill(tool["invocation"], ic=ic)
         )
         if cascade:
             placed, backup_regions = self._backup(layout, prefix, rows["diff-ctrlram"])
