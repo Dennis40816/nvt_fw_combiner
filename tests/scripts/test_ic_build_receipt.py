@@ -232,12 +232,20 @@ class BuildReceiptTests(unittest.TestCase):
         self.assertEqual(sorted(entry["Path"] for entry in receipt["Files"]),
                          [entry["Path"] for entry in receipt["Files"]])
 
-    def test_check_compares_two_generations_and_all_existing_build_products(self):
+    def test_check_compares_one_generation_with_all_existing_build_products(self):
         version = self.output.with_suffix(".g.cs")
         embedded = Path(self.workspace.name) / "embedded"
         build_receipt.generate(self.root, self.output, embedded)
         build_receipt.write_loader_version(version)
-        build_receipt.check(self.root, self.output, version, embedded)
+        with mock.patch.object(build_receipt, "generate", wraps=build_receipt.generate) as generate:
+            build_receipt.check(self.root, self.output, version, embedded)
+        self.assertEqual(1, generate.call_count)
+
+    def test_check_generates_twice_when_it_lacks_an_existing_output(self):
+        self.generate()
+        with mock.patch.object(build_receipt, "generate", wraps=build_receipt.generate) as generate:
+            build_receipt.check(self.root, self.output, None)
+        self.assertEqual(2, generate.call_count)
 
     def test_check_refuses_changed_receipt_without_rewriting_it(self):
         self.generate()
@@ -276,6 +284,25 @@ class BuildReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Stale generated IC resource"):
             build_receipt.generate(self.root, self.output, embedded)
         self.assertEqual(b"preserved", extra.read_bytes())
+
+    def test_a_tree_next_to_target_files_embeds_their_documents(self):
+        from scripts import ic_targets
+
+        names = ("ic-files.lock.yaml", "ic/nt51929.yaml")
+        authored = {name: (self.root / name).read_bytes() for name in names}
+        alone, beside = Path(self.workspace.name) / "alone", Path(self.workspace.name) / "beside"
+        build_receipt.generate(self.root, self.output, alone)
+        shutil.copytree(REPOSITORY / "profiles/ic-targets", Path(self.workspace.name) / "ic-targets")
+        build_receipt.generate(self.root, self.output, beside)
+
+        for name, raw in authored.items():
+            self.assertEqual(raw, (self.root / name).read_bytes())  # the authored tree is never rewritten
+        # Only a document whose value changes may change bytes: every other byte is identity input.
+        changed = {path.relative_to(beside).as_posix() for path in beside.rglob("*")
+                   if path.is_file() and path.read_bytes() != (alone / path.relative_to(beside)).read_bytes()}
+        self.assertEqual(set(names), changed)
+        embedded = build_receipt.ic_files.YamlDocument("ic/nt51929.yaml", (beside / "ic/nt51929.yaml").read_bytes())
+        self.assertEqual(ic_targets.built_documents(self.root)["ic/nt51929.yaml"], embedded.root.plain())
 
     def test_empty_source_tree_fails_closed(self):
         shutil.rmtree(self.root)

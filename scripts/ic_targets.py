@@ -2,8 +2,8 @@
 
 Generated: the IC file, its tool runs, rules, route catalogs, projection definitions and the
 metadata family documents the IC file embeds.
-The build still reads profiles/ic-files. tests/scripts/test_ic_targets.py proves that what
-this module generates equals the current expanded files.
+The build takes these documents from here (eng/ic-tree/build_receipt.py). Their hand-written
+copies stay under profiles/ic-files, and tests/scripts/test_ic_targets.py proves both are equal.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn
 
-from scripts.ic_files import YamlDocument
+from scripts.ic_files import YamlDocument, expand_sources
 from scripts.ic_metadata_documents import MetadataDocument, document_text
 
 
@@ -2526,3 +2526,28 @@ class Family:
                 "target": projection["target"],
             }
         return result
+
+
+def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any]]:
+    """The documents a build takes from the target files instead of ``tree``, by tree path."""
+    family = Family.load("nt51929", targets, tree / "definitions")
+    documents = {
+        path.relative_to(tree).as_posix(): YamlDocument(path.relative_to(tree).as_posix(), path.read_bytes())
+        for folder in ("ic", "parts", "rules", "tools", "catalog", "definitions")
+        for path in sorted((tree / folder).glob("*.yaml"))
+    }
+    expand_sources(documents)  # the tool file is shared, so it is expanded before its runs are replaced
+    tool_file = "tools/legacy-combiner.yaml"
+    tool = documents[tool_file].root.plain()
+    runs = {run["id"]: run for run in family.invocations()}
+    unused = set(runs) - {run["id"] for run in tool["invocations"]}
+    if unused:
+        raise ValueError(f"tool runs missing from {tool_file}: {', '.join(sorted(unused))}")
+    tool["invocations"] = [runs.get(run["id"], run) for run in tool["invocations"]]
+    return {
+        "ic/nt51929.yaml": family.ic_file(),
+        tool_file: tool,
+        **family.rule_documents(),
+        **family.route_documents(),
+        **family.definition_documents(),
+    }

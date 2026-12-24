@@ -1,4 +1,4 @@
-# NT51929 family. Read by scripts/ic_targets.py; the build still reads profiles/ic-files.
+# NT51929 family. The build generates this family's documents from here (scripts/ic_targets.py).
 # Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51929.compat.yaml.
 
 ics: [NT51929, NT51919, NT51932]

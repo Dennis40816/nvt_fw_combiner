@@ -166,8 +166,9 @@ public sealed class StandardMergeWorkbenchGoldenTests
         // 2026-12-13: retiring General Replace removes its IC files from that custody (1.3.0 item 44).
         // 2026-12-15: item 46 renames General Merge to Customized Merge; the renamed IC files change that custody.
         // 2026-12-22: NT51951 AB/Standard LDC declarations rebind the merged IC tree/receipt custody.
+        // 2026-12-24: the NT51929 family is built from the target files; only the tree identity changes.
         Assert.Equal(
-            "1e3e86959dc67d14afc6ec0f28ea8912d8ed5091e16323b47a11b383152ef0d8",
+            "45ea33e5d399394004b723ec94f2bca948c38484a88aa35b3003c1bf2498d4eb",
             root.GetProperty("CompilationFingerprint").GetString());
         Assert.Equal(
             ["dp-input", "tp-input"],

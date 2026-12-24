@@ -13,7 +13,12 @@ public sealed class IcViewContractTests
     public void OversizedPhysicalMapReportsTheRegionAndCapacity()
     {
         const string root = """
-            id: "ab-image"
+            physical-maps:
+              -
+                id: "nt51919-ab-merge-512k-ab-merge-ic-count1"
+                regions:
+                  -
+                    id: "ab-image"
                     space: "flash"
                     start: "0x0"
                     end: "0x80000"
