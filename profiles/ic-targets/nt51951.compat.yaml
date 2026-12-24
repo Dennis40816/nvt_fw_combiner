@@ -227,3 +227,7 @@ summary-order: [ab-merge, standard-merge]
 summary-kind: {standard-merge: declaration}
 renamed-ids: {gap-2d50c-to-diff: gap-offset2d50c-to-diff, gap-prefix-00000: gap-prefix-offset00000}
 documents-of: nt51950                  # merges and read views name NT51950's documents
+
+# today's row order of each physical map; the AB metadata maps must list the same order
+physical-map-order:
+  nt51951-ab-merge-1024k-ab-merge-ic-count1-banks: [ab-image, a-bank, a-dp-before-tp, a-cmi-dp-version, a-dp-before-cmi, a-dp-after-cmi-before-tp, a-dp-after-tp, a-customer-info, a-dp-after-customer-info, a-dp-header-backup, ldc-primary, a-unmapped-after-ldc, b-bank, b-dp-before-tp, b-cmi-dp-version, b-dp-before-cmi, b-dp-after-cmi-before-tp, b-dp-after-tp, b-customer-info, b-dp-after-customer-info, ldc-backup, b-unmapped-after-ldc, a-tp-code, b-tp-code]

@@ -229,3 +229,32 @@ metadata-documents:
     metadata-sets:
       - [nt51950-fwconfig-backup-locator, fwconfig, [nt51950-fw200-single-auto-prj-676-owner-golden-20260717, nt51950-cascade2-geometry-nt51951-auto-prj-599-alias]]
       - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+
+# today's row order of each physical map; the AB metadata maps must list the same order
+physical-map-order:
+  nt51950-ab-merge-1024k-ab-merge-banks: [ab-image, a-bank, a-dp-before-tp, a-cmi-dp-version, a-dp-before-cmi, a-dp-after-cmi-before-tp, a-dp-after-tp, b-bank, b-dp-before-tp, b-cmi-dp-version, b-dp-before-cmi, b-dp-after-cmi-before-tp, b-dp-after-tp, a-tp-code, b-tp-code]
+  nt51950-ab-merge-512k-ab-merge-banks: [ab-image, a-dp-after-tp, a-cmi-dp-version, a-dp-before-tp, a-dp-after-tp-before-cmi, a-dp-after-cmi, b-dp-after-tp, b-cmi-dp-version, b-dp-before-tp, b-dp-after-tp-before-cmi, b-dp-after-cmi, a-bank, b-bank, a-tp-code, b-tp-code]
+
+# the flash map the UI draws, written by hand: the target states no shown names
+flash-maps:
+  - {
+    members: [
+      {ic: "NT51950", layout: "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace", evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."},
+      {ic: "NT51951", layout: "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace", overview-source: "51951 (No Back Up EN)", evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51951 follows NT51950 postbuild."}
+    ],
+    overview-source: "51950 (No Backup EN)",
+    base-shape-evidence: "Canonical DP-perspective map capacities; CtrlRAM runtime promotion remains evidence-gated.",
+    capacity-layouts: ["nt51950-standard-merge-256k", "nt51950-standard-merge-512k", "nt51950-standard-merge-1024k"],
+    regions: [
+      {layout: "nt51950-ab-merge-512k-ab-merge-banks", at: {space: "flash", region: "a-dp-before-tp"}, alias: "dp-initial-code", display-name: "DP Region (Initial Code)", kind: "dp"},
+      {at: {space: "flash", region: "nf-ctrlram"}, display-name: "NF CtrlRAM", artifact: "postbuild-nf-ctrlram"},
+      {at: {space: "flash", region: "normal-ctrlram"}, display-name: "Normal CtrlRAM", artifact: "postbuild-normal-ctrlram"},
+      {at: {space: "flash", region: "vn-ctrlram"}, display-name: "VN CtrlRAM", artifact: "postbuild-vn-ctrlram"},
+      {at: {space: "flash", region: "diff-ctrlram"}, display-name: "DIFF CtrlRAM", visibility: "multi-chip-only", artifact: "postbuild-diffdlm", tags: ["diff"]},
+      {layout: "nt51950-standard-merge-256k", at: {space: "flash", region: "tp-overlay", offset: "0x2C000", length: "0xFFC"}, alias: "fw-information-host", display-name: "FW Information for Host", kind: "other", tags: ["fw-information", "host", "protected"]},
+      {layout: "nt51950-standard-merge-256k", at: {space: "flash", region: "customer-info"}, display-name: "Customer information", kind: "customer-info", tags: ["preserve"]},
+      {layout: "nt51950-standard-merge-256k", at: {space: "flash", region: "unmapped-suffix"}, alias: "dp-1-or-2ic", display-name: "DP Region (1IC or 2IC)", kind: "dp"},
+      {layout: "nt51950-ab-merge-512k-ab-merge-banks", at: {space: "flash", region: "b-dp-before-tp"}, alias: "dp-2ic-only", display-name: "DP Region (2IC only)", kind: "dp", visibility: "two-chip-and-above"},
+      {layout: "nt51950-standard-merge-512k", at: {space: "flash", region: "unmapped-suffix", offset: "0x9000", length: "0x1C000"}, alias: "dp-ldc-51951", display-name: "DP Region (LDC) - NT51951", kind: "dp", visibility: "two-chip-and-above"}
+    ]
+    }

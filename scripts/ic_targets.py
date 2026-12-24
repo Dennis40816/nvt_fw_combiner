@@ -776,7 +776,7 @@ class Family:
         record = {
             "schema-version": self.shared["schema-version"],
             "ic": target.ics,
-            "sizes": [_hex(size) for size in target.sizes],
+            "sizes": [_hex(size) for size in sorted({*target.sizes, target.tp_size or target.bank})],
             "topology": topology | ({"max-count": target.max_count} if target.max_count else {}),
             "version-info": self._version_places(),
             "layouts": self.layout_records(),
@@ -2070,7 +2070,7 @@ class Family:
     def flash_maps(self) -> list[dict[str, Any]]:
         proof = self.compat.get("flash-map-proof")
         if not proof:
-            return []
+            return self.compat.get("flash-maps", [])  # written by hand, kept as it is
         members = []
         for ic in sorted(self.target.ics):
             count = self.target.counts["cascade"][0]
@@ -2151,14 +2151,16 @@ class Family:
         if "ab-merge" not in self.target.merge_inputs:
             return []
         owners = {self._map_owner(ic) for ic in self.target.ics}
-        return sorted(
-            (
-                {"id": view._layout("ab-merge", ic).id, "regions": view._ab_view(physical=True)}
-                for view in self._merge_views("ab-merge")
-                for ic in owners
-            ),
-            key=lambda entry: entry["id"],
-        )
+        order = self.compat.get("physical-map-order", {})  # rows of a map, where not as made
+        maps = [
+            {"id": view._layout("ab-merge", ic).id, "regions": view._ab_view(physical=True)}
+            for view in self._merge_views("ab-merge")
+            for ic in owners
+        ]
+        for entry in maps:
+            if names := order.get(entry["id"]):
+                entry["regions"].sort(key=lambda row: names.index(row["id"]))
+        return sorted(maps, key=lambda entry: entry["id"])
 
     def _whole_image(self) -> dict[str, Any]:
         return _region(
