@@ -256,7 +256,7 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Affected: The Desktop application file only.
 - Support status: Unchanged. NVT FW Combiner runs on Windows x64 only.
 - Compatibility: Output images, reports, settings and the command line do not change.
-- Verification: The release packaging produced a smaller application that starts and shows a saved report. The complete test suite passes.
+- Verification: The release packaging produced a smaller application that starts and shows a saved report.
 - Limitations: None.
 
 ### Security
