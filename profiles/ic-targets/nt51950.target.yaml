@@ -11,16 +11,25 @@ map:
       - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
       - [tp-code,     0x0A000, 0x37000, code, tp]
       - [dp-after-tp, 0x37000, 0x40000, code, dp]
-    # AB maps. X = a or b; flash = bank A + bank B, so B = A + half the flash. The layout view,
-    # not generated yet, is what reads these rows.
+    # AB maps. flash = bank A + bank B, so B = A + half the flash. An "X-" row is in both banks
+    # and states bank A; an "a-" or "b-" row is in one bank only and states its own address.
     ab:                        # 1 IC: flash 512K, bank 256K
-      - [X-dp-before-tp, 0x00000, 0x0A000, code, dp]
-      - [X-tp-code,      0x0A000, 0x37000, code, tp]
-      - [X-dp-after-tp,  0x37000, 0x40000, code, dp]
-    ab-cascade:                # 2 or more ICs: flash 1024K, bank 512K
-      - [X-dp-before-tp, 0x00000, 0x0A000, code, dp]
-      - [X-tp-code,      0x0A000, 0x37000, code, tp]
-      - [X-dp-after-tp,  0x37000, 0x80000, code, dp]
+      - [X-dp-before-tp,           0x00000, 0x0A000, image,   dp]
+      - [X-tp-code,                0x0A000, 0x37000, code,    tp]
+      - [X-dp-after-tp,            0x37000, 0x40000, image,   dp]
+      - [X-dp-after-tp-before-cmi, 0x37000, 0x3B016, data,    dp]
+      - [X-cmi-dp-version,         0x3B016, 0x3B019, command, dp]
+      - [X-dp-after-cmi,           0x3B019, 0x40000, data,    dp]
+    ab-cascade:                # 2 or more ICs: flash 1024K, bank 512K; the version moves
+      - [X-dp-before-tp,           0x00000, 0x0A000, image,   dp]
+      - [X-tp-code,                0x0A000, 0x37000, code,    tp]
+      - [X-dp-after-tp,            0x37000, 0x80000, image,   dp]
+      - [a-dp-before-cmi,          0x00000, 0x05016, data,    dp]
+      - [a-cmi-dp-version,         0x05016, 0x05019, command, dp]
+      - [a-dp-after-cmi-before-tp, 0x05019, 0x0A000, data,    dp]
+      - [b-dp-before-cmi,          0x80000, 0x84016, data,    dp]    # 0x4016 into bank B, not 0x5016
+      - [b-cmi-dp-version,         0x84016, 0x84019, command, dp]
+      - [b-dp-after-cmi-before-tp, 0x84019, 0x8A000, data,    dp]
 
 standard-merge:
   status: supported
@@ -52,5 +61,6 @@ ab-merge:
     take-back-from-b: {ilm: tp+0x100, dlm: tp+0x110, crc: tp+0x130}    # only these words return
 
 fields:
+  - [dp-version, map, 3, dp.initial-code]    # where: the command row of each AB map
   - [fwconfig, marker 004e5654 minus 0xFFC, 0x1000, nt51950-fwconfig-envelope]
   - [tp-svn,   tp+0x024, 0x4, tp-svn]

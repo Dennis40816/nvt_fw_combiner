@@ -278,6 +278,10 @@ class Target:
         standard_view, ab_view = data["map"]["dp"]["standard"], data["map"]["dp"].get("ab", [])
         self.dp = {row.name: row for row in _map(standard_view) if row.name}
         self.dp_ab = [row for row in _map(ab_view) if row.name]
+        # an AB map of its own for the larger flash, where a family has one
+        self.dp_ab_cascade = [
+            row for row in _map(data["map"]["dp"].get("ab-cascade", [])) if row.name
+        ]
         tp_view = data["map"].get("tp", [])  # a family without CtrlRAM Replace states none
         self.tp = [row for row in _map(tp_view) if row.name]
         self.shown = [row for row in _map(standard_view + tp_view) if row.label]
@@ -421,6 +425,8 @@ class Target:
         field = Field(name, length or 0, layout)
         if isinstance(where, int):
             return field._replace(address=where)
+        if where == "map":  # the maps say where, one row each
+            return field
         if where.startswith("tp+"):
             return field._replace(tp_offset=self._tp(where) - self.tp_start)
         if where.startswith("marker "):
@@ -771,7 +777,23 @@ class Family:
         if version is None:
             return None
         owner, kind = version.layout.split(".")
-        at = {"a": _hex(version.address), "b": _hex(self.target.bank + version.address)}
+        if not version.address:  # "map": the version row of each AB map, by flash size
+            views = [self.ab_shape(shape) for shape in self.target.ab_counts]
+            at = {
+                _hex(view.target.image): {
+                    letter: _hex(
+                        next(
+                            start
+                            for _, start, _, row in view._bank_rows(letter, base)
+                            if row.kind == "command"
+                        )
+                    )
+                    for letter, base in (("a", 0), ("b", view.target.bank))
+                }
+                for view in views
+            }
+        else:
+            at = {"a": _hex(version.address), "b": _hex(self.target.bank + version.address)}
         return {owner: {kind: {"format": f"{kind}-version", "at": at}}}
 
     # ------------------------------------------------------------ ids
@@ -844,6 +866,8 @@ class Family:
         if "blocked-by" in stated:
             target.blocked_by = self.target.blocked_by | {"ab-merge": stated["blocked-by"]}
         target.bank, target.min_count = target.image // 2, self.target.ab_counts[shape][0]
+        if shape == "cascade" and self.target.dp_ab_cascade:
+            target.dp_ab = self.target.dp_ab_cascade
         target.ab_steps = [
             s._replace(shift=target.bank) if s.shift else s for s in self.target.ab_steps
         ]
@@ -1044,9 +1068,11 @@ class Family:
 
     def _banks(self) -> list[dict[str, str]]:
         code = next(row.name for row in self.target.dp_ab if row.owner == "tp")
+        instances = self.compat.get("bank-instances", ["", ""])
         return [
             {"id": f"{x}-bank", "start": _hex(base), "tp-code-region": code.replace("X", x)}
-            for x, base in (("a", 0), ("b", self.target.bank))
+            | ({"region-instance": instance} if instance else {})
+            for x, base, instance in zip("ab", (0, self.target.bank), instances)
         ]
 
     def _tp_area(self) -> int:
@@ -1865,6 +1891,8 @@ class Family:
                 align=align,
             )
         ]
+        # "nested": rows sit inside one another, by address, and then inside their own bank
+        nested = self.compat.get("ab-view") == "nested"
         for letter, base in (("a", 0), ("b", self.target.bank)):
             regions.append(
                 _region(
@@ -1877,31 +1905,50 @@ class Family:
                     align=align,
                 )
             )
-            for row in self.target.dp_ab:
+            rows = self._bank_rows(letter, base)
+            for name, start, end, row in rows:
                 command = row.kind == "command"
                 # the DP version row takes its address from version-info, not from the map
-                versioned = command and (row.start, row.end) == (
-                    version.address,
-                    version.address + version.length,
+                versioned = command and (
+                    nested or (row.start, row.end - row.start) == (version.address, version.length)
                 )
-                span = None if versioned else (base + row.start, base + row.end)
+                parent = f"{letter}-bank" if physical else "ab-image"
+                access = "explicit" if command else "whole" if row.owner == "tp" else "hidden"
+                if nested:
+                    outer = [
+                        (high - low, other)
+                        for other, low, high, _ in rows
+                        if other != name and low <= start and end <= high
+                    ]
+                    parent = min(outer)[1] if outer else f"{letter}-bank"
+                    holds = any(
+                        other != name and start <= low and high <= end
+                        for other, low, high, _ in rows
+                    )
+                    access = "explicit" if command or holds or row.owner == "tp" else "hidden"
                 regions.append(
                     _region(
-                        row.name.replace("X", letter),
-                        span,
+                        name,
+                        None if versioned else (start, end),
                         kind=row.kind,
                         owner=row.owner,
-                        parent=f"{letter}-bank" if physical else "ab-image",
-                        access="explicit"
-                        if command
-                        else "whole"
-                        if row.owner == "tp"
-                        else "hidden",
+                        parent=parent,
+                        access=access,
                         range_from=f"{version.layout}.{letter}" if versioned else None,
                         align=align,
                     )
                 )
         return regions
+
+    def _bank_rows(self, letter: str, base: int) -> list[tuple[str, int, int, Row]]:
+        """(name, start, end, row) of one bank: an "X" row is stated for bank A and is in both
+        banks; an "a-" or "b-" row is in one bank, at the address it states."""
+        return [
+            (row.name.replace("X", letter), low + row.start, low + row.end, row)
+            for row in self.target.dp_ab
+            if "X" in row.name or row.name.startswith(f"{letter}-")
+            for low in [base if "X" in row.name else 0]
+        ]
 
     def _ab_step_id(self, name: str) -> str:
         return self.compat.get("step-ids", {}).get(name, name)

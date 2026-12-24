@@ -13,6 +13,7 @@ plans:
   ab-merge: "ab-merge-for-{layout}"
 naming-refs: {ab-merge: nt51950-ab-merge}
 
+ab-view: nested                        # the AB view keeps the rows one inside another
 ab-seed: dp-ab                         # the DP AB file starts the output image
 whole-image-region: ab-image           # and that copy names the map region, not a step region
 bank-instances: [a-tp-placement, b-tp-placement]
