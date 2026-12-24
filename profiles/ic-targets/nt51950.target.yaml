@@ -92,6 +92,7 @@ ctrlram-replace:
   needs: common-fw-version >= 1.0.0
   single:  {ic-count: 1, profile: 0.5.0}
   cascade: {ic-count: 2, profile: 0.7.0}
+  on-ab-image: {banks: [a, b, both], version: 1.0.0}   # CtrlRAM Replace on an AB image
 
 postbuild:
   mode: [mode-nt51950based-normal-mode, crc8]
@@ -106,6 +107,9 @@ postbuild:
 
 output-name:
   ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
+  ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
+  unknown:         {dp: Dxxxx, tp: Txxxx}
 
 customized-merge:
   status: executable-candidate

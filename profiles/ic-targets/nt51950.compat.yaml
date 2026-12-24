@@ -4,6 +4,7 @@ id-templates:
   layout:
     standard-merge: "{ic}-standard-merge{variant}"
     ab-merge: "{ic}-ab-merge-512k-ab-merge-banks"
+    ab-replace: "{ic}-ab-merge-512k-ab-replace-{banks}"
   ctrlram-layout:
     tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
     full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
@@ -17,10 +18,12 @@ id-templates:
     standard-merge: "{ic}-standard-merge-dp-perspective"
     ab-merge: "{ic}-ab-merge"
     ctrlram: "{ic}-ctrlram-replace-{fw}-{shape}"
+    ab-ctrlram: "{ic}-ab-ctrlram-replace-{fw}-{shape}"
 
 plans:
   standard-merge: "standard-merge-for-nt51950-standard-merge-256k"   # one plan for all sizes
   ab-merge: "ab-merge-for-{layout}"
+  ab-replace: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-{banks}"   # both ICs
 naming-refs: {ab-merge: nt51950-ab-merge, NT51950: nt51950-ctrlram-replace-fw1x-cascade}
 
 # Standard Merge is stated once per flash size; today's rules name no contract
@@ -48,7 +51,8 @@ route-selections:                      # today's route: no desay entry without t
 ab-shapes:                             # what the 2-or-more-IC map changes in the ids
   cascade:
     id-templates:
-      layout: {ab-merge: "{ic}-ab-merge-1024k-ab-merge-banks"}
+      layout: {ab-merge: "{ic}-ab-merge-1024k-ab-merge-banks",
+               ab-replace: "{ic}-ab-merge-1024k-ab-replace-{banks}"}
       map-variant: {ab-merge: "{ic}-ab-merge-1024k", ab-merge-route: "{ic}-ab-cascade-maps"}
       profile: {ab-merge: "{ic}-ab-merge-cascade"}
     combine: {invocation: nfc-nt51951-ab-merge-combiner-v1}   # the run the 1024K map uses today
@@ -61,8 +65,14 @@ ab-shapes:                             # what the 2-or-more-IC map changes in th
         direct-golden-evidence: [golden, "Direct format-specific full-output certification remains required; synthetic byte tests are not certified firmware evidence.", [owner-decision-20260921-partial-ab-bank-consolidation]]
         firmware-owner-review: [human-review, "Exact candidate firmware-owner review of format selection, coupled bank transport and TP-only imports remains required.", [owner-decision-20260921-partial-ab-bank-consolidation]]
 
-route-order:
-  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge]
+route-order:                          # one list per catalog part file
+  default:
+    - [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge]
+    - [ab-ctrlram-single, ab-ctrlram-cascade]
+rule-files: {ab-replace: ab-replace.nt51950-and-nt51951}   # one file for both ICs
+shared-rule-files: {ab-replace: [nt51951]}
+no-physical-map: [banks-a]
+marker-within-bank-a: true
 contracts:
   ab-merge: {NT51950: nt51950-ab-merge}
   ctrlram-single: {NT51950: nt51950-ctrlram-replace-fw200-single}
@@ -102,6 +112,9 @@ structures:
   fw-general: {ab: "{tp-a|tp-b}-fwconfig-backup"}
   dpcmi:      {standard: nt51950-dpcmi-standard-merge}
 reads:
+  - [ctrlram-replace, tp-a tp-b, fw-primary, inspect]           # AB image only
+  - [ctrlram-replace, tp-a tp-b, fw-general, ""]                # AB image only
+  - [ctrlram-replace, tp-a tp-b, tp-svn,     display]           # AB image only
   - [ab-merge, tp-a tp-b, fw-primary, inspect]
   - [ab-merge, tp-a tp-b, fw-general, ""]
   - [ab-merge, tp-a tp-b, tp-svn,     display]
@@ -129,16 +142,22 @@ field-order:
   ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn]
   standard-merge: [version-info, fw-general, dpcmi, tp-svn]
 header-crc-statement:
+  ab-replace: "Clone the immutable AB reference; selected banks retain the declared local CtrlRAM processors. Selecting B also retains its declared AB finalizer and exact imports; unselected banks remain unchanged."
   ctrlram-replace: preserve            # the shared sentence the CtrlRAM rules use
   ctrlram-unknown: "Locations declared by V2 profile {rule} views {views}. CRC coverage and algorithm remain unknown; no byte validation is claimed."
   standard-merge: "Rule-scoped Standard Merge preservation for DP and TP only: copy the whole DP onto the FF-initialized output, then overwrite the TP window, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
-unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab]}
+unlisted-inputs: {ab-merge: [dp], ab-replace: [dp], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab]}
 input-lengths: {dp-ab: whole flash}
 
 texts:
   dlm-crc-count: 19
   refusal:                              # by region; the rest come from shared.target.yaml
+    ab-image:          "Seed the exact topology-resolved DP AB container before TP overlays."
+    a-bank:            "Read the completed output A bank into the private Combiner transport image."
+    b-bank:            "Read the completed output B bank into the private Combiner transport image."
+    a-tp-code:         "Overlay the exact immutable TPA native section at the declared A placement."
+    b-tp-code:         "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
     diff-ctrlram: "Copy only the active 0x0910-byte Diff CtrlRAM prefix from the required 0x1400-byte source record and preserve its 0x0AF0-byte Diff NF tail."
     fw-config-backup: "Only the declared postbuild processor may copy the primary 0x0780-byte FWConfig to the fixed 0x36000 Backup."
     kept-diff-nf: "Exact-2-IC Cascade preserves active Diff NF from the immutable reference; no independent NF source is accepted."
@@ -168,9 +187,11 @@ blocker-sentences:
     firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51950 AB Combiner staging and TP-only import sequence before certified release."]
 
 publishes:                             # how CtrlRAM Replace links back to Standard Merge
-  NT51950: {ctrlram: memory-layout}
+  NT51950: {ctrlram: memory-layout, on-ab-image: memory-layout}
 publishes-flash: {NT51950: {cascade: 512k}}   # a cascade links to the 512K map
 rule-contracts:
+  ab-merge: {base: nt51950-ab-merge}   # this rules file names no default
+  ab-replace: {base: nt51950-ctrlram-replace-fw200-single, default: nt51950-ctrlram-replace-fw200-single}
   ctrlram-replace: {base: nt51950-ctrlram-replace-fw200-single, default: nt51950-ctrlram-replace-fw1x-cascade}
 
 evidence:

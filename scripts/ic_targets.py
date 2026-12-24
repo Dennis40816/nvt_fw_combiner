@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from copy import copy as shallow_copy
 from pathlib import Path
-from typing import Any, Iterable, Iterator, NamedTuple, NoReturn
+from typing import Any, Iterable, Iterator, NamedTuple, NoReturn, Sequence
 
 from scripts.ic_files import YamlDocument, expand_sources, node_from
 from scripts.ic_metadata_documents import MetadataDocument, document_text
@@ -509,6 +509,7 @@ CONTRACT_PARTS = ("inputs", "bindings", "groups", "access", "views")
 # shared "how long it must be" -> the length rule of a contract input
 LENGTH_RULES = {
     "covers the TP area": "source-view-coverage",
+    "covers ldc-code": "source-view-coverage",
     "exactly flash size": "exact-resolved-map-capacity",
     "exactly the map size": "exact-resolved-map-capacity",
     "at least 1 byte": "bounded",
@@ -531,6 +532,7 @@ class Layout(NamedTuple):
     fw: str = ""
     ic_count: int = 1
     view: str = ""  # a CtrlRAM Replace layout: "tp-work" or "full-flash", where a family has both
+    banks: str = ""  # an AB Replace layout: its bank choices, where they need two layouts
 
 
 def _fill(template: str, **values: object) -> str:
@@ -603,6 +605,15 @@ def _route_id(ic: str, workflow: str, count_variant: str, map_variant: str) -> s
 
 def _present(fact: str) -> dict[str, str]:
     return {"fact": fact, "kind": "present"}
+
+
+def _once(items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The records of several families in one document: each id once, and then they agree."""
+    found: dict[str, dict[str, Any]] = {}
+    for item in items:
+        if found.setdefault(item["id"], item) != item:
+            raise ValueError(f"families disagree on {item['id']}")
+    return list(found.values())
 
 
 def _rule(
@@ -812,7 +823,8 @@ class Family:
 
     # ------------------------------------------------------------ ids
     def _layout(
-        self, function: str, ic: str, shape: str = "", count: int = 1, fw: str = "", view: str = ""
+        self, function: str, ic: str, shape: str = "", count: int = 1, fw: str = "", view: str = "",
+        banks: str = "",
     ) -> Layout:
         templates = self.compat["id-templates"]["layout"]
         if function == "ctrlram-replace":
@@ -826,8 +838,9 @@ class Family:
             template = template.replace("[-ic-count{n}]", suffix)
             name = _fill(template, fw=fw, shape=shape, ic=ic.lower())
             return Layout(name, ic, function, shape, fw, count, view)
-        values = {"ic": ic.lower(), "1|2": count, "variant": self._suffix(fw)}
-        return Layout(_fill(templates[function], **values), ic, function, fw=fw, ic_count=count)
+        values = {"ic": ic.lower(), "1|2": count, "variant": self._suffix(fw), "banks": banks}
+        name = _fill(templates[function], **values)
+        return Layout(name, ic, function, fw=fw, ic_count=count, banks=banks)
 
     # ------------------------------------------------------------ CtrlRAM Replace views
     def _views(self) -> tuple[str, ...]:
@@ -962,10 +975,13 @@ class Family:
             for view in self._views()
         ]
         yield from sorted(first, key=self._source_profile)
-        # 2. AB Replace, one layout per shape: the base IC's single chip, then by IC
+        # 2. AB Replace, by bank choice, one layout per shape: the base IC's single chip, then by IC
         cases = [(ic, shape) for ic in ics for shape in counts if self.target.ab_banks]
-        for ic, shape in sorted(cases, key=lambda case: case != (self.target.ics[0], "single")):
-            yield self._layout("ab-replace", ic, count=counts[shape][0])
+        cases.sort(key=lambda case: case != (self.target.ics[0], "single"))
+        for banks, _ in self._bank_layouts():
+            for ic, shape in cases:
+                count = counts[shape][0]
+                yield self._replace_view(count)._layout("ab-replace", ic, count=count, banks=banks)
         # 3. CtrlRAM Replace for the other IC counts, by IC and count
         for ic in ics:
             for shape in counts:
@@ -985,7 +1001,49 @@ class Family:
             for view in self._merge_views("ab-merge"):
                 if view._layout("ab-merge", layout.ic).id == layout.id:
                     return view
+        if layout.function == "ab-replace":
+            return self._replace_view(layout.ic_count)
         return self._sized(layout.fw)
+
+    # ------------------------------------------------------------ AB Replace
+    def _replace_view(self, count: int) -> Family:
+        """The family as AB Replace of one IC Count sees it: the AB map of that shape."""
+        if not self.target.ab_counts:
+            return self
+        return self.ab_shape(next(s for s, counts in self.target.counts.items() if count in counts))
+
+    def _bank_layouts(self) -> list[tuple[str, list[str]]]:
+        """(layout suffix, bank choices) of AB Replace. Where AB Merge ends with a Legacy
+        Combiner run, bank B needs that run too, so bank A alone has a layout of its own."""
+        banks = self.target.ab_banks
+        if not self.target.combine_mode:
+            return [("", banks)]
+        groups = [[b for b in banks if b != "a"], [b for b in banks if b == "a"]]
+        return [("banks-" + "-and-".join(sorted(group)), group) for group in groups if group]
+
+    def _choice_layouts(self, ic: str, shape: str) -> list[tuple[str, str, str]]:
+        """(bank choice, layout id, suffix) of each case today's files tell apart: the default
+        choice first. With one layout for every choice there is one case."""
+        count = self.target.counts[shape][0]
+        view = self._replace_view(count)
+        default = self.shared["ab-banks"]["default"]
+        groups = view._bank_layouts()
+        choices = sorted(self.target.ab_banks, key=lambda bank: bank != default)
+        found = []
+        for choice in choices if len(groups) > 1 else [default]:
+            banks = next(suffix for suffix, group in groups if choice in group)
+            layout = view._layout("ab-replace", ic, count=count, banks=banks).id
+            found.append((choice, layout, banks))
+        return found
+
+    def _finalizer(self, ic: str) -> dict[str, str]:
+        """The Legacy Combiner run of AB Merge, which AB Replace runs again for bank B."""
+        run = self.compat["combine"]["run"]
+        return {"id": run, "run": f"{run}-for-{self._layout('ab-merge', self._map_owner(ic)).id}"}
+
+    def _blank_combiner_work(self) -> dict[str, Any]:
+        blank = {"kind": "blank", "fill": "0x0", "length": {"extent": "ab-combiner-work-length"}}
+        return {"kind": "initialize", "to": "ab-combiner-work", "initial": blank}
 
     def _customized_layouts(self) -> list[Layout]:
         if not self.target.customized:
@@ -1084,7 +1142,7 @@ class Family:
             "integrity": self._integrity(layout),
             "extents": [],
         }
-        if ab:
+        if ab and layout.banks not in self.compat.get("no-physical-map", []):
             record["physical-map"] = self._layout("ab-merge", self._map_owner(layout.ic)).id
         if layout.function == "ab-merge":
             record |= self._ab_merge_extras(layout)
@@ -1102,7 +1160,7 @@ class Family:
                 "reference-base", template, "flash-image", "reject", sizes, "reference"
             )
         if layout.function == "ab-replace":
-            record["bank-processing"] = self._bank_processing(layout)
+            record |= self._ab_replace_extras(layout)
         if layout.shape == "cascade":
             record["source-checks"] = self._source_checks(layout)
         return record
@@ -1259,12 +1317,26 @@ class Family:
             profile = self._profile("ab-merge", layout.ic)
             reason = _fill(self.statements["ab-merge"], rule=profile)
             records[0] = self._unknown_header_crc(self._taken_back_spans()) | {"reason": reason}
+        elif layout.function == "ab-replace" and self.target.combine_mode:
+            return [self._finalizer(layout.ic), *records]
         else:
             return records
         return [{"id": run, "run": f"{run}-for-{layout.id}"}, *records]
 
     def _taken_back_spans(self) -> list[dict[str, str]]:
         return [_span("output-image", *span) for *_, span in self._combine_copies()[1]]
+
+    def _ab_replace_extras(self, layout: Layout) -> dict[str, Any]:
+        extras: dict[str, Any] = {"bank-processing": self._bank_processing(layout)}
+        image = self.target.image
+        if self.target.combine_mode:  # the run of bank B works on a copy of both banks
+            extras["extents"] = [{"id": "ab-combiner-work-length", "length": _hex(image)}]
+        if "reference-lengths" in self.compat:  # only the stated ranges of a reference are used
+            template = self.map_variant("ab-merge", layout.ic)
+            extras |= self._envelope(
+                "reference-base", template, "ab-image", "reject", [image], "reference"
+            )
+        return extras
 
     def _ab_merge_extras(self, layout: Layout) -> dict[str, Any]:
         relocated = [step.source for step in self.target.ab_steps if step.operation == "relocate"]
@@ -1309,19 +1381,23 @@ class Family:
         shape = "single" if layout.ic_count == 1 else "cascade"
         rule = self._ctrlram_rule_id(layout.ic, shape, self._views()[-1])
         bank = self.target.bank
+        # the pointers AB Merge relocated are put back after the CtrlRAM run. The header words
+        # the Combiner run writes for bank B are rebased too and stay; its CRC word is no address
+        pointers = [(pointer, True) for pointer in self.target.rebase_in_bank_b]
+        pointers += [(at, False) for word, at in self.target.taken_back.items() if word != "crc"]
         rebases = [
             {
                 "stored-at": _span("output-image", bank + pointer, bank + pointer + 4),
                 "image-base": _hex(bank),
                 "local-base": _hex(0),
-                "restore": True,
+                "restore": restore,
             }
-            for pointer in self.target.rebase_in_bank_b
+            for pointer, restore in pointers
         ]
-        return [
-            {"bank": "a-bank", "rule": rule, "address-rebases": []},
-            {"bank": "b-bank", "rule": rule, "address-rebases": rebases},
-        ]
+        edited = {"bank": "b-bank", "rule": rule, "address-rebases": rebases}
+        if self.target.combine_mode:
+            edited["finalize"] = self._finalizer(layout.ic)["run"]
+        return [{"bank": "a-bank", "rule": rule, "address-rebases": []}, edited]
 
     def _source_checks(self, layout: Layout) -> list[dict[str, Any]]:
         """A cascade file must reach every active DiffDLM slot, and none may be uniform."""
@@ -1451,7 +1527,7 @@ class Family:
                     | {"from-fields": [target["field"] for target in binding["targets"]]}
                     for binding in record["bindings"]
                 ]
-        if layout.function == "ab-merge" and (needs := self.target.ab_needs):
+        if layout.function in AB_FUNCTIONS and (needs := self.target.ab_needs):
             at = {"kind": "group", "locations": []}  # read through the TP fields below
             record = {"id": needs, "definition": f"field-{needs}", "at": at, "required": True}
             fields[needs] = [record]
@@ -1478,7 +1554,7 @@ class Family:
         bound = self.compat.get("binding-names", {}).get(name, name)  # in a layout's binding ids
         bindings = [self._binding(use, field, bound, space, word) for use in uses]
         record: dict[str, Any] = {"id": name, "required": False}
-        if bindings or layout.function != "ab-merge":  # an AB Merge file read without a use
+        if bindings or layout.function not in AB_FUNCTIONS:  # an AB file read without a use
             record["bindings"] = bindings
         if field.region:  # a map region that holds the DP version, so it has no definition
             version = f"{target.dp_version.layout}.a"
@@ -1492,7 +1568,10 @@ class Family:
             within = row.replace("X", letter if layout.function == "ab-replace" else "a")
         if field.marker[0]:
             end = target.dp["tp-code"].end if target.container else target.bank
-            record["at"] = self._marker(field, space, within, (target.tp_start, end))
+            base = target.bank if layout.function == "ab-replace" and letter == "b" else 0
+            if base and self.compat.get("marker-within-bank-a"):  # today's bank B reads
+                within = row.replace("X", "a")
+            record["at"] = self._marker(field, space, within, (target.tp_start, end), base)
         elif field.address and target.container:  # one address in the TP area
             span = _span(space, field.address, field.address + field.length)
             record["at"] = span | {"within": within}
@@ -1560,13 +1639,14 @@ class Family:
             fields[structure].append(json.loads(text) | {"id": twin["id"]})
 
     def _marker(
-        self, field: Field, space: str, within: str, search: tuple[int, int]
+        self, field: Field, space: str, within: str, search: tuple[int, int], base: int = 0
     ) -> dict[str, Any]:
         data, offset = field.marker
+        low, high = field.search or search  # stated for bank A; bank B starts at ``base``
         return {
             "kind": "marker",
             "space": space,
-            "search": _span(space, *(field.search or search)),
+            "search": _span(space, base + low, base + high),
             "bytes": data,
             "offset": offset,
             "length": _hex(field.length),
@@ -1784,16 +1864,28 @@ class Family:
         scope = (
             f"{counts[0]}-ic" if len(counts) == 1 else f"ic-count{counts[0]}-through{counts[-1]}"
         )
-        return f"ab-replace@{self.map_variant('ab-merge', ic)}@{scope}"
+        return f"ab-replace@{self._replace_view(counts[0]).map_variant('ab-merge', ic)}@{scope}"
 
     def _ab_replace_rule(self, ic: str, shape: str) -> dict[str, Any]:
-        layout = self._layout("ab-replace", ic, count=self.target.counts[shape][0]).id
+        choices = self._choice_layouts(ic, shape)
+        setting = f"setting.{self.shared['ab-banks']['setting']}"
+        cases = []
+        for choice, layout, _ in choices:
+            when = self._replace_when(shape)
+            if len(choices) > 1:
+                when.append({"fact": setting, "kind": "equals", "equals": choice})
+            cases.append({"when": when, "use": layout})
+        plans = {
+            layout: self._plan("ab-replace", layout, ic)
+            | {"plan": _fill(self.compat["plans"]["ab-replace"], layout=layout, banks=banks)}
+            for _, layout, banks in choices
+        }
         return _rule(
             self._ab_replace_rule_id(ic, shape),
             [ic],
             self.compat["rule-files"]["ab-replace"],
-            [{"when": self._replace_when(shape), "use": layout}],
-            [self._plan("ab-replace", layout, ic)],
+            cases,
+            list(plans.values()),
             self._contract("ab-replace", ic),
         )
 
@@ -2042,7 +2134,14 @@ class Family:
         if layout.function == "standard-merge":
             return self._standard()
         regions = self._ab_view(physical=False)
-        if layout.function != "ab-merge":
+        if layout.function == "ab-replace":
+            if self.target.combine_mode:
+                merge = self._layout("ab-merge", self._map_owner(layout.ic)).id
+                regions += self._combine_run(merge)[1]
+            writes_b = any(b != "a" for b in dict(self._bank_layouts())[layout.banks])
+            for step_id, source, to, span in self._combine_copies()[1] if writes_b else []:
+                regions.append(_operation(f"slice-post-{step_id}-from-{source}", span, source))
+                regions.append(_operation(f"slice-post-{step_id}-to-{to}", span, to))
             return regions
         run = self._combine_run(layout.id)[1] if self.target.combine_mode else []
         return regions + self._ab_steps() + run
@@ -2689,15 +2788,23 @@ class Family:
         }
         for function in (name for name in RULE_CONTRACTS if present[name]):
             rule = self.compat["rule-files"][function]
+            # compat "shared-rule-files": one file also lists the ICs of these families
+            others = self.compat.get("shared-rule-files", {}).get(function, [])
+            families = sorted(
+                [self, *map(self._sibling, others)], key=lambda family: family.target.ics[0]
+            )
+            # AB Merge has a plan and a contract per AB shape
+            members = [view for family in families for view in family._merge_views(function)]
             document = {
                 "schema-version": self.shared["schema-version"],
-                "ic-refs": sorted(self.target.ics),
+                "ic-refs": sorted(ic for family in families for ic in family.target.ics),
                 "rule": rule,
-                "naming": self._naming(function),
-                "plans": self._plans(function),
-                "contracts": self._contracts(function),
-                "default-contract": self.compat["rule-contracts"][function]["default"],
+                "naming": _once(item for member in members for item in member._naming(function)),
+                "plans": _once(item for member in members for item in member._plans(function)),
+                "contracts": self._contracts(function, members),
             }
+            if default := self.compat["rule-contracts"][function].get("default"):
+                document["default-contract"] = default
             if function == "ab-replace":
                 reason = self.statements["ab-replace"]
                 header = {"id": "header-crc", "kind": "preserve", "reason": reason}
@@ -2788,7 +2895,25 @@ class Family:
                 raise ValueError(f"on-ab-image.banks lacks {banks['default']}")
             setting = {"id": banks["setting"], "type": "choice", "default": banks["default"]}
             setting["values"] = self.target.ab_banks
-            return [self._ctrlram_plan(self.compat["plans"][function], [], [setting], [])]
+            plans = []
+            for suffix, choices in self._bank_layouts():
+                plan_id = _fill(self.compat["plans"][function], banks=suffix)
+                plan = self._ctrlram_plan(plan_id, [], [setting], [])
+                if self.target.combine_mode:
+                    plan["pre"] = [self._blank_combiner_work()]
+                    writes_b = any(choice != "a" for choice in choices)
+                    plan["post"] = [
+                        {
+                            "kind": "copy",
+                            "id": step_id,
+                            "overlap": "replace-existing",
+                            "from": {"space": source, "region": f"slice-post-{step_id}-from-{source}"},
+                            "to": {"space": to, "region": f"slice-post-{step_id}-to-{to}"},
+                        }
+                        for step_id, source, to, _ in (self._combine_copies()[1] if writes_b else [])
+                    ]
+                plans.append(plan)
+            return plans
         plans = []
         for layout in self.layouts():
             if layout.function != function or layout.view != self._views()[0]:
@@ -2902,8 +3027,7 @@ class Family:
             for source in relocated
         ]
         if self.target.combine_mode:
-            blank = {"kind": "blank", "fill": "0x0", "length": {"extent": "ab-combiner-work-length"}}
-            work.insert(0, {"kind": "initialize", "to": "ab-combiner-work", "initial": blank})
+            work.insert(0, self._blank_combiner_work())
         initial: dict[str, Any] = {"kind": "blank", "length": {"extent": "output"}}
         if seed := self.compat.get("ab-seed"):  # the DP AB file sets the output size
             initial |= {"input": f"{seed}-input", "root": "ab-image"}
@@ -2923,26 +3047,47 @@ class Family:
         }
 
     # ------------------------------------------------------------ view contracts
-    def _contracts(self, function: str) -> list[dict[str, Any]]:
+    def _contracts(
+        self, function: str, members: Sequence[Family] = ()
+    ) -> list[dict[str, Any]]:
         """One contract per profile the rules file names. The base is written in full and
         comes first; each other one states only what differs from it."""
+        members = members or [self]
         stated = self.compat["rule-contracts"][function]
         named = [
             contract
+            for member in members
             for key in RULE_CONTRACTS[function]
-            for contract in self.compat["contracts"].get(key, {}).values()
+            for contract in member.compat["contracts"].get(key, {}).values()
         ]
-        ids = list(dict.fromkeys([stated["base"], stated["default"], *named]))
-        if function == "ab-merge":
-            owners = {self._profile(function, ic): (ic, "") for ic in self.target.ics}
-        else:
-            owners = {
-                self._profile("ctrlram-replace", ic, shape): (ic, shape)
-                for ic in self.target.ics
-                for shape in self.target.counts
-            }
-        full = {name: self._contract_parts(function, *owners[name]) for name in ids}
+        ids = list(dict.fromkeys([stated["base"], stated.get("default", stated["base"]), *named]))
+        owners: dict[str, tuple[Family, str, str]] = {}
+        for member in members:
+            for ic in member.target.ics:
+                if function == "ab-merge":
+                    owners[member._profile(function, ic)] = (member, ic, "")
+                    continue
+                for shape in member.target.counts:
+                    owners[member._profile("ctrlram-replace", ic, shape)] = (member, ic, shape)
+        untaken: dict[str, list[str]] = {}  # the files an AB Merge variant of it does not take
+        for member in members if function == "ab-merge" else []:
+            for ic in member.target.ics:
+                for fw, variant in member.target.ab_variants.items():
+                    stated_name = member.compat.get("merge-contracts", {}).get(fw)
+                    name = stated_name or member._contract(function, ic)
+                    owners[name] = (member, ic, "")
+                    untaken[name] = variant.get("without", [])
+                    if name not in ids:
+                        ids.append(name)
+        full = {}
+        for name in ids:
+            member, ic, shape = owners[name]
+            full[name] = member._contract_parts(function, ic, shape, untaken.get(name, []))
         base = full[stated["base"]]
+
+        def restated(name: str) -> list[str]:  # parts today's file states although unchanged
+            return owners[name][0].compat.get("contract-restates", {}).get(name, [])
+
         return [
             {"id": stated["base"], **base},
             *(
@@ -2952,28 +3097,34 @@ class Family:
                     **{
                         key: full[name][key]
                         for key in CONTRACT_PARTS
-                        if full[name][key] != base[key]
+                        if full[name][key] != base[key] or key in restated(name)
                     },
                 }
                 for name in ids[1:]
             ),
         ]
 
-    def _contract_parts(self, function: str, ic: str, shape: str) -> dict[str, list[Any]]:
+    def _contract_parts(
+        self, function: str, ic: str, shape: str, untaken: Sequence[str] = ()
+    ) -> dict[str, list[Any]]:
         proof = self.evidence("ctrlram-replace", ic, "single")  # today's files cite this run
-        inputs = self._contract_inputs(function, proof[0])
+        inputs = self._contract_inputs(function, proof[0], untaken)
         # AB Replace's contracts carry the access rows and views of AB Merge, as today's file does
         access, views = (
             self._ctrlram_access(ic, shape) if function == "ctrlram-replace" else self._ab_access()
         )
         return inputs | {"access": access, "views": views}
 
-    def _contract_inputs(self, function: str, evidence: str) -> dict[str, list[Any]]:
+    def _contract_inputs(
+        self, function: str, evidence: str, untaken: Sequence[str] = ()
+    ) -> dict[str, list[Any]]:
         """The inputs, bindings and groups of one contract. ``evidence`` backs a truncation."""
         slot_facts = self.shared["slot"]
         inputs, bindings = [], []
         groups: dict[str, list[str]] = {}
         for rule, slot, required in self._contract_files(function):
+            if rule.name in untaken:
+                continue
             many = rule.name in self.shared["many-files"]
             length: dict[str, Any] = {"kind": LENGTH_RULES[rule.length]}
             if length["kind"] == "bounded":
@@ -3016,14 +3167,17 @@ class Family:
     def _ab_access(self) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
         refusal = self.compat["texts"]["refusal"]
         code = next(row.name for row in self.target.dp_ab if row.owner == "tp")
-        regions = ["ab-image", code.replace("X", "a"), code.replace("X", "b")]
+        codes = [code.replace("X", "a"), code.replace("X", "b")]
+        # a Combiner run reads both banks, and each range is then named on its own
+        combined = bool(self.target.combine_mode)
+        banks = ["a-bank", "b-bank"] if combined else []
         access = [
             {
                 "region": region,
-                "access": "explicit-range" if region == "ab-image" else "whole",
+                "access": "explicit-range" if combined or region == "ab-image" else "whole",
                 "reason": refusal[region],
             }
-            for region in regions
+            for region in ["ab-image", *banks, *codes]
         ]
         views = []
         for step in self.target.ab_steps:
@@ -3034,8 +3188,13 @@ class Family:
             if not letter:
                 space = f"{step.source}-input"
                 views.append({"id": f"{step.source}-source", "space": space, "region": region})
-            view = f"{step.source}-output"
+            view = f"{region if combined and letter else step.source}-output"
             views.append({"id": view, "space": "output-image", "region": region})
+        for bank in banks:
+            views.append({"id": f"{bank}-output", "space": "output-image", "region": bank})
+        for word, at in self.target.taken_back.items():  # what the run writes back into bank B
+            view = {"id": f"b-header-{word}-output", "space": "output-image", "region": codes[1]}
+            views.append(view | {"offset": _hex(at - self.target.tp_start), "length": _hex(4)})
         return access, views
 
     def _ctrlram_access(
@@ -3103,12 +3262,14 @@ class Family:
                 if self.target.ab_banks:
                     routes[f"ab-ctrlram-{shape}"] = [self._ab_ctrlram_route(ic, shape)]
             order = orders.get(ic, orders["default"])
-            if sorted(order) != sorted(routes):
+            parts = order if isinstance(order[0], list) else [order]  # one list per part file
+            if sorted(name for part in parts for name in part) != sorted(routes):
                 raise ValueError(f"route-order of {ic} must name each of {sorted(routes)} once")
-            result[f"catalog/routes-{ic.lower()}-part1.yaml"] = {
-                "schema-version": self.shared["schema-version"],
-                "routes": [route for name in order for route in routes[name]],
-            }
+            for number, part in enumerate(parts, 1):
+                result[f"catalog/routes-{ic.lower()}-part{number}.yaml"] = {
+                    "schema-version": self.shared["schema-version"],
+                    "routes": [route for name in part for route in routes[name]],
+                }
         return result
 
     def _route(
@@ -3502,19 +3663,29 @@ class Family:
 
     def _ab_ctrlram_route(self, ic: str, shape: str) -> dict[str, Any]:
         """CtrlRAM Replace on an AB image: the AB Merge profile reads it, CtrlRAM's edits it."""
-        layout = self._layout("ab-replace", ic, count=self.target.counts[shape][0]).id
-        banks = self.shared["ab-banks"]
-        selection = self._selection(
-            self._ab_replace_rule_id(ic, shape),
-            layout,
-            self.compat["rule-files"]["ab-replace"],
-            _fill(self.compat["plans"]["ab-replace"], layout=layout),
-            self._replace_facts(shape, self.target.image)
-            | {f"setting.{banks['setting']}": banks["default"]},
-        )
+        view = self._replace_view(self.target.counts[shape][0])
+        setting = f"setting.{self.shared['ab-banks']['setting']}"
+        merge = view._merge_profile("ab-merge", ic)
+        merge["promotion"]["blockers"] += view._merge_blockers("ab-merge", ic)
+        unread = self.compat.get("unlisted-inputs", {}).get("ab-replace", [])
+        merge["metadata-plan"] = [
+            entry
+            for entry in merge["metadata-plan"]
+            if entry["space-id"].removesuffix("-input") not in unread
+        ]
+        selections = [
+            self._selection(
+                self._ab_replace_rule_id(ic, shape),
+                layout,
+                self.compat["rule-files"]["ab-replace"],
+                _fill(self.compat["plans"]["ab-replace"], layout=layout, banks=banks),
+                self._replace_facts(shape, view.target.image) | {setting: choice},
+            )
+            for choice, layout, banks in self._choice_layouts(ic, shape)
+        ]
         fw = self.target.chips[ic].fw[shape]
         composite = self.compat["id-templates"]["profile"]["ab-ctrlram"]
-        publication = self._publication(ic, "on-ab-image") | {
+        publication = self._publication(ic, "on-ab-image", shape) | {
             "composite-profile-id": _fill(composite, ic=ic.lower(), fw=fw, shape=shape),
             "composite-profile-version": self.target.on_ab_version,
         }
@@ -3522,9 +3693,9 @@ class Family:
             ic,
             "ctrlram-replace",
             self._count_variant(shape),
-            self.map_variant("ab-merge", ic),
-            [self._merge_profile("ab-merge", ic), self._replace_profile(ic, shape)],
-            [selection],
+            view.map_variant("ab-merge", ic),
+            [merge, self._replace_profile(ic, shape)],
+            selections,
             publication=publication,
         )
 

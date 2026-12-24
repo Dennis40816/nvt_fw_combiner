@@ -4,6 +4,7 @@ id-templates:
   layout:
     standard-merge: "{ic}-standard-merge{variant}"
     ab-merge: "{ic}-ab-merge-1024k-ab-merge-ic-count1-banks"
+    ab-replace: "{ic}-ab-merge-1024k-ab-replace-ic-count{1|2}-{banks}"
   ctrlram-layout:
     tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
     full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
@@ -17,10 +18,12 @@ id-templates:
     standard-merge: "{ic}-standard-merge-dp-perspective"
     ab-merge: "{ic}-ab-merge"
     ctrlram: "{ic}-ctrlram-replace-{fw}-{shape}"
+    ab-ctrlram: "{ic}-ab-ctrlram-replace-{fw}-{shape}"
 
 plans:
   standard-merge: "standard-merge-for-nt51951-with-ldc"        # one plan for both sizes
   ab-merge: "ab-merge-for-{layout}"
+  ab-replace: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-{banks}"   # both ICs
 naming-refs: {ab-merge: nt51951-ab-merge, NT51951: nt51951-ctrlram-replace-fw1x-cascade}
 
 ab-view: nested                        # the AB view keeps the rows one inside another
@@ -35,14 +38,22 @@ relocation-parts: {diff: difference}
 variant-suffix: {desay: "@format=desay"}
 
 route-order:
-  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge]
+  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge,
+            ab-ctrlram-single, ab-ctrlram-cascade]
+rule-files: {ab-replace: ab-replace.nt51950-and-nt51951}   # one file for both ICs
+shared-rule-files: {ab-replace: [nt51950]}
+marker-within-bank-a: true
+contract-restates: {nt51951-ctrlram-replace-fw200-single: [views]}
 contracts:
   ab-merge: {NT51951: nt51951-ab-merge}
   ctrlram-single: {NT51951: nt51951-ctrlram-replace-fw200-single}
+  ab-replace: {NT51951: nt51951-ctrlram-replace-fw200-single}
 rule-contracts:
+  ab-merge: {base: nt51951-ab-merge}   # this rules file names no default
+  ab-replace: {base: nt51950-ctrlram-replace-fw200-single, default: nt51950-ctrlram-replace-fw200-single}
   ctrlram-replace: {base: nt51951-ctrlram-replace-fw200-single, default: nt51951-ctrlram-replace-fw1x-cascade}
 publishes:                             # how CtrlRAM Replace links back to Standard Merge
-  NT51951: {ctrlram: memory-layout}
+  NT51951: {ctrlram: memory-layout, on-ab-image: memory-layout}
 
 # CtrlRAM Replace: names only
 gap-ids:
@@ -107,6 +118,9 @@ structures:
   fw-general: {ab: "{tp-a|tp-b}-fwconfig-backup"}
   dpcmi:      {standard: nt51951-dpcmi-standard-merge}
 reads:
+  - [ctrlram-replace, tp-a tp-b, fw-primary, inspect]           # AB image only
+  - [ctrlram-replace, tp-a tp-b, fw-general, ""]                # AB image only
+  - [ctrlram-replace, tp-a tp-b, tp-svn,     display]           # AB image only
   - [ab-merge, tp-a tp-b, fw-primary, inspect]
   - [ab-merge, tp-a tp-b, fw-general, ""]
   - [ab-merge, tp-a tp-b, tp-svn,     display]
@@ -125,11 +139,12 @@ field-order:
   ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn, ldc-version]
   standard-merge: [version-info, fw-general, dpcmi, tp-svn, ldc-version]
 header-crc-statement:
+  ab-replace: "Clone the immutable AB reference; selected banks retain the declared local CtrlRAM processors. Selecting B also retains its declared AB finalizer and exact imports; unselected banks remain unchanged."
   ctrlram-replace: preserve            # the shared sentence the CtrlRAM rules use
   ctrlram-unknown: "Locations declared by V2 profile {rule} views {views}. CRC coverage and algorithm remain unknown; no byte validation is claimed."
   standard-merge: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
-unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab, ldc]}
+unlisted-inputs: {ab-merge: [dp], ab-replace: [dp, ldc], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab, ldc]}
 input-lengths: {dp-ab: whole flash}
 
 route-selections:                      # today's route: the Desay format only with the DP AB file
@@ -138,6 +153,11 @@ route-selections:                      # today's route: the Desay format only wi
 texts:
   dlm-crc-count: 19
   refusal:                              # by region; the rest come from shared.target.yaml
+    ab-image:          "Seed the exact one-mebibyte DP AB container before TP overlays."
+    a-bank:            "Read the completed output A bank into the private Combiner transport image."
+    b-bank:            "Read the completed output B bank into the private Combiner transport image."
+    a-tp-code:         "Overlay the exact immutable TPA native section at the declared A placement."
+    b-tp-code:         "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
     diff-ctrlram: "Copy only the active 0x0910-byte Diff CtrlRAM prefix from the required 0x1400-byte source record and preserve its 0x0AF0-byte Diff NF tail."
     fw-config-backup: "Only the declared postbuild processor may copy the primary 0x0780-byte FWConfig to the fixed 0x36000 Backup."
     kept-diff-nf: "Exact-2-IC Cascade preserves active Diff NF from the immutable reference; no independent NF source is accepted."

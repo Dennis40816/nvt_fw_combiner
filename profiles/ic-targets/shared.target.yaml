@@ -16,7 +16,7 @@ many-files: [ctrlram-source, source]    # inputs that take any number of files
 slot:                                   # what every input slot of a rule contract shares
   accepted-extensions: [.bin]
   unbounded-max: 0x7FFFFFFF             # "at least n bytes" has no upper limit
-  optional-groups: {dp-firmware: dp-selection}   # optional files of one class form this group
+  optional-groups: {dp-firmware: dp-selection, ldc-firmware: ldc-selection}   # one group by class
 
 logical-output:         # the layout Customized Merge writes into; it has no memory map
   layout: logical-output
