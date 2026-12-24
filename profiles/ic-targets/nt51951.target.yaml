@@ -10,7 +10,11 @@ map:
     standard:
       - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
       - [tp-code,     0x0A000, 0x37000, code, tp]
-      - [dp-after-tp, 0x37000, 0x80000, code, dp]
+      - [customer-info,        0x37000, 0x38000, data,     customer]   # kept from the DP file
+      - [unmapped-before-ldc,  0x38000, 0x41000, unmapped, ~]
+      - [ldc-primary-low,      0x41000, 0x42000, data,     ldc]
+      - [unmapped-between-ldc, 0x42000, 0x43000, unmapped, ~]
+      - [ldc-primary-high,     0x43000, 0x5E000, data,     ldc]
     # One AB map, flash 1024K = bank A + bank B. An "X-" row is in both banks and states bank A;
     # an "a-" or "b-" row is in one bank only and states its own address.
     ab:
@@ -42,11 +46,12 @@ map:
 
 standard-merge:
   status: supported
-  profile: 0.7.0
-  inputs: {dp: required, tp: required}
+  profile: 0.8.0
+  inputs: {dp: required, tp: required, ldc: optional}
   steps:
     - [copy,    dp, dp-container]
     - [replace, tp, tp-code]
+    - [copy,    ldc, ldc-windows]                      # only when an LDC file is given; by TP IC count
   warn-if-uniform: [dp, tp]
 
 ab-merge:
@@ -72,6 +77,7 @@ ab-merge:
 fields:
   - [dp-version, map, 3, dp.initial-code]    # where: the command row of the AB map
   - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
-  - [fw-backup,  marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
+  - [fw-general, marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
   - [tp-svn,     tp+0x024, 0x4, tp-svn]
+  - [dpcmi,      ab-dp-version, 3, dpcmi]       # in the DP file, at the AB map's DP version
   - [ldc-version, {1: 0x4320A, 2: 0x4420A}, 0x1, ldc-version]   # in the LDC file, by TP IC count

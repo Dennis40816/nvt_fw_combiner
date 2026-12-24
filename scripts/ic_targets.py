@@ -385,7 +385,7 @@ class Target:
 
     def _step(self, row: list[Any], destinations: Iterable[str], relocates: bool = False) -> Step:
         match row:
-            case ["copy", source, "ldc-windows" as where] if relocates:
+            case ["copy", source, "ldc-windows" as where]:
                 return Step("windows", source, where)  # the parts of the file "map.ldc" states
             case ["copy", source, where] if where in destinations:
                 return Step("copy", source, where)
@@ -846,9 +846,8 @@ class Family:
         # a row may belong to one flash size only, stated like "256k" in its last column
         dp = (r for r in dp if not str(r.only).endswith("k") or r.only == fw)
         target.dp = {row.name: row for row in dp if row.end <= size}
-        target.standard_steps = [
-            s for s in self.target.standard_steps if s.where in (*target.dp, "dp-container")
-        ]
+        here = (*target.dp, "dp-container", "ldc-windows")
+        target.standard_steps = [s for s in self.target.standard_steps if s.where in here]
         used = {step.source for step in target.standard_steps}
         target.warn_if_uniform = [x for x in self.target.warn_if_uniform if x in used]
         return view
@@ -907,7 +906,8 @@ class Family:
         return [
             {"fact": f"{name}-input", "kind": "present" if name in self._sources(fw) else "absent"}
             for name, need in self.target.merge_inputs["standard-merge"].items()
-            if not need
+            # only a file that some flash size does not take tells the sizes apart
+            if not need and any(name not in self._sources(v) for v in self._standard_variants())
         ]
 
     def _version_fact(self, fw: str) -> dict[str, Any]:
@@ -1124,7 +1124,9 @@ class Family:
             "at least 1 byte": {"min-length": _hex(1)},
         }
         if target.windows:
-            lengths["covers ldc-code"] = {"min-length": _hex(max(w[2] for w in target.windows))}
+            every = layout.function != "standard-merge"  # which takes only windows with a count
+            end = max(w[2] for w in target.windows if w[3:] or every)
+            lengths["covers ldc-code"] = {"min-length": _hex(end)}
         records = []
         for rule in self.input_rules:
             replaces = rule.kind in REPLACE_CLASSES
@@ -1578,7 +1580,11 @@ class Family:
             headers = [header]
             spans = {name: (row.start, row.end) for name, row in target.dp.items()}
             spans["dp-container"] = (0, target.bank)
-            written = [(step.source, spans[step.where]) for step in target.standard_steps]
+            written = [
+                # a windowed file is listed too: its windows are chosen at run time
+                (step.source, spans.get(step.where, (0, target.bank)))
+                for step in target.standard_steps
+            ]
         else:
             headers = [header, target.bank + header]
             written = [
@@ -1606,7 +1612,7 @@ class Family:
             for rule in self.input_rules
             if rule.kind == "tp-firmware" and rule.name in self.target.merge_inputs[function]
         )
-        integrity = self._preserved_header(reason, sources, [])
+        integrity = self._preserved_header(reason, sorted(sources), [])
         lead = (standard and self.target.container) or tp  # the DP container is Standard Merge's
         when = [*self._variant_facts(fw), _present(f"{lead}-input")]
         if not standard:  # a format may not take an optional file
@@ -1953,7 +1959,8 @@ class Family:
         if container and (end := max(row.end for row in rows)) < bank:
             rows.append(Row("unmapped-suffix", end, bank, "unmapped"))
         copies = target.standard_steps[1:] if container else target.standard_steps
-        steps = {step.source: dp[step.where] for step in copies}
+        steps = {step.source: dp[step.where] for step in copies if step.operation != "windows"}
+        windowed = [step.source for step in copies if step.operation == "windows"]
         written = {row.name for row in steps.values()}
         shown = self.compat.get("region-as", {})
         root = "dp-container" if container else "flash-image"
@@ -2013,6 +2020,8 @@ class Family:
         )
         span = (0, bank) if container else (code.start, code.end)
         regions.append(_operation("dp-region", span, f"{container or 'dp'}-input"))
+        for _ in windowed:
+            regions += [_operation(name, (low, high)) for name, low, high, *n in target.windows if n]
         return regions
 
     def _ab_view(self, *, physical: bool) -> list[dict[str, Any]]:
@@ -3042,9 +3051,12 @@ class Family:
         for step in self.target.standard_steps if standard else self.target.ab_steps:
             if step.operation == "windows":
                 for window, _, _, *count in self.target.windows:
+                    if standard and not count:  # the backup windows are AB Merge only
+                        continue
                     kind = f"copy-{step.name}{'-counted' if count else ''}"
+                    kind = f"standard-{kind}" if standard else kind
                     operations.append((f"copy-{window}", texts["report"][kind]))
-                    tens.add(f"copy-{window}")
+                    tens |= set() if standard else {f"copy-{window}"}
             elif step.operation == "relocate":
                 operations += [
                     (

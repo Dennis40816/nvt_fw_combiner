@@ -2,14 +2,18 @@
 
 id-templates:
   layout:
+    standard-merge: "{ic}-standard-merge{variant}"
     ab-merge: "{ic}-ab-merge-1024k-ab-merge-ic-count1-banks"
   map-variant:
+    standard-merge: "{ic}-standard-merge{variant}"
     ab-merge:       "{ic}-ab-merge-1024k"
     ab-merge-route: "{ic}-ab-merge-1024k"
   profile:
+    standard-merge: "{ic}-standard-merge-dp-perspective"
     ab-merge: "{ic}-ab-merge"
 
 plans:
+  standard-merge: "standard-merge-for-nt51951-with-ldc"        # one plan for both sizes
   ab-merge: "ab-merge-for-{layout}"
 naming-refs: {ab-merge: nt51951-ab-merge}
 
@@ -25,7 +29,22 @@ relocation-parts: {diff: difference}
 variant-suffix: {desay: "@format=desay"}
 
 contracts: {ab-merge: {NT51951: nt51951-ab-merge}}
-merge-contracts: {common: nt51951-ab-merge-with-ldc}   # the common format also takes the LDC file
+merge-contracts:                       # the contract of each variant that takes the LDC file
+  common: nt51951-ab-merge-with-ldc
+  512k: nt51951-standard-merge-with-ldc
+  1024k: nt51951-standard-merge-with-ldc
+standard-merge-variants: {512k: "-512k", 1024k: "-1024k"}
+step-words: {replace: overlay}          # old step ids
+content-views: {dp: dp-identity-source, tp: tp-overlay-source}
+region-as:                              # today's names of the Standard Merge rows
+  dp-code: [unmapped-prefix, unmapped, unknown]
+  tp-code: [tp-overlay, code, tp]
+map-selection: [fw-general]
+other-dp-lengths: dp                  # a DP file of another length is accepted, on the 512K map
+dp-replace-fields:                     # the same places in the files DP Replace takes
+  fw-general: {id: firmware-config-dp-replace, space: reference-base}
+  dpcmi: {id: nt51951-dpcmi-dp-replace, space: dp-replacement}
+binding-names: {firmware-config-general-parameters: firmware-config-standard-merge}
 
 combine:                               # names of the Legacy Combiner run
   run: nt51951-ab-combiner
@@ -44,17 +63,22 @@ uses:
 structures:
   ldc-version: {fields: every field}
   fw-primary: {ab: "{tp-a|tp-b}-primary-firmware-config"}
-  fw-backup:  {ab: "{tp-a|tp-b}-fwconfig-backup"}
+  fw-general: {ab: "{tp-a|tp-b}-fwconfig-backup"}
+  dpcmi:      {standard: nt51951-dpcmi-standard-merge}
 reads:
   - [ab-merge, tp-a tp-b, fw-primary, inspect]
-  - [ab-merge, tp-a tp-b, fw-backup,  ""]
+  - [ab-merge, tp-a tp-b, fw-general, ""]
   - [ab-merge, tp-a tp-b, tp-svn,     display]
   - [ab-merge, ldc,       ldc-version, show-version]
+  - [standard-merge, ldc, ldc-version, show-version]
 ic-count-field:                        # the field today's layouts choose by
+  standard-merge: fields.firmware-config-general-parameters.observed-ic-count
   ab-merge: fields.tp-a-fwconfig-backup.observed-ic-count
 field-order:
-  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn, ldc-version]
+  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn, ldc-version]
+  standard-merge: [version-info, fw-general, dpcmi, tp-svn, ldc-version]
 header-crc-statement:
+  standard-merge: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
 unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
 input-lengths: {dp-ab: whole flash}
@@ -64,6 +88,9 @@ route-selections:                      # today's route: the Desay format only wi
 
 texts:
   report:
+    copy-dp-container: "Copy the selected NT51951 full DP Perspective container into the output image."
+    overlay-tp: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
+    standard-copy-ldc-counted: "Replace the optional primary LDC window after DP and TP."
     copy-dp-ab-image: "Seed the complete exact-capacity DP AB image."
     copy-tpa: "Copy the address-aligned immutable TPA section directly into its named output placement."
     relocate: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
@@ -83,7 +110,8 @@ blocker-sentences:
     firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."]
 
 evidence:
-  standard-merge: {NT51951: []}
+  standard-merge:
+    NT51951: [dp-perspective-51950-51951-owner-map, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:
     NT51951: [nt51951-ab-combiner-topology-regression-2026-07-15]
 
