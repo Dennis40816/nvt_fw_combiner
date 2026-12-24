@@ -43,6 +43,7 @@ route-order:
 rule-files: {ab-replace: ab-replace.nt51950-and-nt51951}   # one file for both ICs
 shared-rule-files: {ab-replace: [nt51950]}
 marker-within-bank-a: true
+contract-classes: {ldc-firmware: auxiliary}   # the AB Merge contract's class of an LDC file
 contract-restates: {nt51951-ctrlram-replace-fw200-single: [views]}
 contracts:
   ab-merge: {NT51951: nt51951-ab-merge}

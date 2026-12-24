@@ -3153,7 +3153,7 @@ class Family:
                 {
                     "slot-id": slot,
                     "role": rule.name,
-                    "artifact-class": rule.kind,
+                    "artifact-class": self.compat.get("contract-classes", {}).get(rule.kind, rule.kind),
                     "required": required,
                     "cardinality": CARDINALITY[many, required],
                     "accepted-extensions": slot_facts["accepted-extensions"],
