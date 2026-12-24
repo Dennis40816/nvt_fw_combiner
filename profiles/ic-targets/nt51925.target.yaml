@@ -1,8 +1,6 @@
 # NT51925. The build will generate this IC's documents from here (scripts/ic_targets.py).
 # Addresses are hex, ranges are [start, end). Values needed only to keep today's bytes: nt51925.compat.yaml.
-# Candidate: no official map. Golden only for Common FW 2.0.0 cascade: Standard Merge (whole output),
-# and CtrlRAM Replace of Normal CtrlRAM on the TP work image (four CRC words differ). Every other
-# route has no Golden.
+# Candidate: no official map.
 
 ics: [NT51925]
 flash: [256K]
