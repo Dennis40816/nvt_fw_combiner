@@ -38,19 +38,29 @@ uses:
     purposes: [inspection]
     binding: "{structure}-inspection"
     targets: [field tp-firmware-version, field tp-firmware-version-complement, field event-buffer-format-version]
+  show-version:
+    purposes: [display, version, output-naming]
+    binding: "{structure}-display"
 structures:
+  ldc-version: {fields: every field}
   fw-primary: {ab: "{tp-a|tp-b}-primary-firmware-config"}
   fw-backup:  {ab: "{tp-a|tp-b}-fwconfig-backup"}
 reads:
   - [ab-merge, tp-a tp-b, fw-primary, inspect]
   - [ab-merge, tp-a tp-b, fw-backup,  ""]
   - [ab-merge, tp-a tp-b, tp-svn,     display]
+  - [ab-merge, ldc,       ldc-version, show-version]
+ic-count-field:                        # the field today's layouts choose by
+  ab-merge: fields.tp-a-fwconfig-backup.observed-ic-count
 field-order:
-  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn]
+  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn, ldc-version]
 header-crc-statement:
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
 unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
 input-lengths: {dp-ab: whole flash}
+
+route-selections:                      # today's route: the Desay format only with the DP AB file
+  ab-merge: [[common, 0], [desay, 0], [common, 1], [common, 2], [common, 3]]
 
 texts:
   report:
@@ -58,9 +68,11 @@ texts:
     copy-tpa: "Copy the address-aligned immutable TPA section directly into its named output placement."
     relocate: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
     copy-tpb: "Copy the relocated TPB native section into its named B placement."
+    copy-ldc-counted: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+    copy-ldc: "Paste the optional backup LDC window at the same flash address."
     copy-a-bank-to-combiner-work: "Materialize the completed A output bank in the private Combiner transport image."
     copy-b-bank-to-combiner-work: "Materialize the completed B output bank in the private Combiner transport image."
-    run-nt51951-ab-combiner: "Run the audited legacy TP-only postbuild against private staged A/B artifacts."
+    run-nt51951-ab-combiner: "Run the workflow-logic-verified legacy TP-only postbuild against private staged A/B artifacts."
     import-postbuild-b-ilm: "Import only the verified TPB ILM postbuild field."
     import-postbuild-b-dlm: "Import only the verified TPB DLM postbuild field."
     import-postbuild-b-crc: "Import only the verified TPB CRC postbuild field."

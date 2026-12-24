@@ -223,7 +223,7 @@ class Copy(NamedTuple):
 
 
 class Field(NamedTuple):
-    """fields: [name, where, length, layout]. "where" takes one of four forms."""
+    """fields: [name, where, length, layout]. "where" takes one of five forms."""
 
     name: str
     length: int  # 0 (written "~"): the whole region
@@ -232,6 +232,7 @@ class Field(NamedTuple):
     address: int = 0  # 0x0401A
     region: str = ""  # a region of the map
     marker: tuple[str, int] = ("", 0)  # "marker <bytes> minus <back>": bytes, offset to start
+    by_count: dict[int, int] | None = None  # "{1: 0x4320A, 2: 0x4420A}": address by TP IC count
     search: tuple[int, ...] = ()  # "marker <bytes> at <address> minus <back>": where it must be
 
 
@@ -426,6 +427,8 @@ class Target:
     def _field(self, row: list[Any]) -> Field:
         name, where, length, layout = row
         field = Field(name, length or 0, layout)
+        if isinstance(where, dict):
+            return field._replace(by_count=where)
         if isinstance(where, int):
             return field._replace(address=where)
         if where == "map":  # the maps say where, one row each
@@ -1352,9 +1355,9 @@ class Family:
         field = target.fields[structure]
         ab = layout.function in AB_FUNCTIONS
         space = "reference-base" if layout.function == "ab-replace" else f"{file}-input"
-        letter = file.removeprefix("tp-") if ab else ""
-        word = f"tp{letter}" if ab else ""
-        if ab:
+        letter = file.removeprefix("tp-") if ab and file.startswith("tp-") else ""
+        word = f"tp{letter}" if letter else ""
+        if letter:
             template = self.structures[structure]["ab"]
             name = _fill(template, **{"tpa|tpb": word, "tp-a|tp-b": file})
         else:
@@ -1368,6 +1371,8 @@ class Family:
             version = f"{target.dp_version.layout}.a"
             return record | {"version": version, "space": space, "region": field.region}
         record["definition"] = field.layout
+        if field.by_count:
+            return record | {"at": self._by_count(layout.function, field, space)}
         within = self.region_name("tp-code")
         if ab:  # a TP file is laid out like bank A; only the AB reference has a bank B
             row = next(row.name for row in target.dp_ab if row.owner == "tp")
@@ -1390,6 +1395,23 @@ class Family:
                 "length": _hex(field.length),
             }
         return record
+
+    def _by_count(self, function: str, field: Field, space: str) -> dict[str, Any]:
+        """A location in a file that moves with the TP IC count the TP file reports."""
+        fact = self.compat["ic-count-field"][function]
+        cases = []
+        for count, start in field.by_count.items():
+            span = _span(space, start, start + field.length)
+            when = {"fact": fact, "kind": "interval", "at-least": count, "at-most": count}
+            cases.append({"when": when, "anchor": span, "result": span})
+        return {
+            "kind": "selected",
+            "space": space,
+            "from-fields": fact,
+            "length": _hex(field.length),
+            "within": "ab-image" if function in AB_FUNCTIONS else "dp-container",
+            "cases": cases,
+        }
 
     def _marker(
         self, field: Field, space: str, within: str, search: tuple[int, int]
@@ -2918,7 +2940,8 @@ class Family:
                         self.evidence(workflow, ic) + self._read_evidence("tp-flash-header")
                     )
                 for file in item.files:
-                    word = f"tp{file.removeprefix('tp-')}" if workflow == "ab-merge" else ""
+                    banked = workflow == "ab-merge" and file.startswith("tp-")
+                    word = f"tp{file.removeprefix('tp-')}" if banked else ""
                     if word:
                         template = self.structures[item.structure]["ab"]
                         name = _fill(template, **{"tpa|tpb": word, "tp-a|tp-b": file})
@@ -2946,8 +2969,14 @@ class Family:
         words = texts.get("report-words", {}).get(ic, {})
         standard = workflow == "standard-merge"
         operations: list[tuple[str, str]] = []
+        tens: set[str] = set()  # numbered in tens: they stay in the hundred of the step before
         for step in self.target.standard_steps if standard else self.target.ab_steps:
-            if step.operation == "relocate":
+            if step.operation == "windows":
+                for window, _, _, *count in self.target.windows:
+                    kind = f"copy-{step.name}{'-counted' if count else ''}"
+                    operations.append((f"copy-{window}", texts["report"][kind]))
+                    tens.add(f"copy-{window}")
+            elif step.operation == "relocate":
                 operations += [
                     (
                         self._ab_step_id(f"relocate-{step.name}-{part}"),
@@ -2970,9 +2999,11 @@ class Family:
             run = self.compat["combine"]["run"]
             names = [item[0] for item in banks] + [f"run-{run}"] + [item[0] for item in back]
             operations += [(name, texts["report"][name]) for name in names]
-        numbers = [100 * number for number in range(1, len(operations) + 1)]
-        if back:  # the words taken back are one step, numbered in tens
-            numbers[-len(back) :] = [numbers[-len(back)] + 10 * k for k in range(len(back))]
+        tens |= {item[0] for item in back[1:]}  # the words taken back are one step
+        numbers: list[int] = []
+        for name, _ in operations:
+            last = numbers[-1] if numbers else 0
+            numbers.append(last + 10 if name in tens else last - last % 100 + 100)
         return {
             "operations": [
                 {"operation-id": name, "sequence": number, "reason": reason}
@@ -3020,10 +3051,14 @@ class Family:
         files = self._contract_files(workflow)
         optional = [slot for _, slot, required in files if not required]
         size = self.target.bank if workflow == "standard-merge" else self.target.image
-        # one selection with every file, and one without the optional ones
-        chosen = [[slot for _, slot, _ in files]]
-        if optional:
+        steps = self.target.standard_steps if workflow == "standard-merge" else self.target.ab_steps
+        windowed = [f"{step.name}-input" for step in steps if step.operation == "windows"]
+        # one selection with every file, and one without the optional ones; then both again
+        # with a file that is copied in windows
+        chosen = [[slot for _, slot, _ in files if slot not in windowed]]
+        if set(optional) - set(windowed):
             chosen.append([slot for _, slot, required in files if required])
+        chosen += [slots + windowed for slots in chosen] if windowed else []
         unstated = self.compat.get("unstated-facts", [])
         selections = []
         choices = {
@@ -3034,6 +3069,9 @@ class Family:
         # [variant, 0: every file | 1: without the optional ones], where today's route differs
         for fw, number in self.compat.get("route-selections", {}).get(workflow, choices):
             facts, slots = choices[fw, number]
+            if set(windowed) & set(slots):  # the windows are chosen by TP IC count
+                counts = (row[3] for row in self.target.windows if row[3:])
+                facts = facts | {"tp-ic-count": min(counts)}
             layout = self._layout(workflow, ic, fw=fw).id
             selections.append(
                 self._selection(
@@ -3042,7 +3080,7 @@ class Family:
                     self.compat["rule-files"][workflow],
                     _fill(self.compat["plans"][workflow], layout=layout),
                     {k: v for k, v in facts.items() if k not in unstated}
-                    | {slot: "present" for slot in slots},
+                    | {slot: "selected" if slot in windowed else "present" for slot in slots},
                 )
             )
         record = self._merge_profile(workflow, ic, fws)
@@ -3064,7 +3102,10 @@ class Family:
             route_map,
             [record],
             selections,
-            discriminators=[*self._merge_discriminators(fws), *optional],
+            discriminators=[
+                *self._merge_discriminators(fws),
+                *sorted(optional, key=lambda slot: slot in windowed),
+            ],
         )
 
     def _merge_discriminators(self, fws: list[str]) -> list[str]:

@@ -74,3 +74,4 @@ fields:
   - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
   - [fw-backup,  marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
   - [tp-svn,     tp+0x024, 0x4, tp-svn]
+  - [ldc-version, {1: 0x4320A, 2: 0x4420A}, 0x1, ldc-version]   # in the LDC file, by TP IC count
