@@ -734,7 +734,7 @@ class Family:
         stated = read(root / f"{name}.compat.yaml")
         compat = _with_defaults(_filled(shared_compat["defaults"], name), stated)
         family = cls(
-            read(root / f"{name}.target.yaml"),
+            _with_shared_ctrlram(read(root / f"{name}.target.yaml"), root),
             compat,
             read(root / "shared.target.yaml"),
             shared_compat,
@@ -3625,6 +3625,17 @@ def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]
         document.root = node_from(value)
         rendered[relative] = document.render()
     return rendered
+
+
+def _with_shared_ctrlram(data: dict[str, Any], root: Path) -> dict[str, Any]:
+    """"ctrlram-replace: {same-map-as: <family>}" takes that family's TP work size, TP rows,
+    CtrlRAM Replace facts and Combiner steps. Nothing else is inherited."""
+    other = (data.get("ctrlram-replace") or {}).get("same-map-as")
+    if not other:
+        return data
+    source = read(root / f"{other}.target.yaml")
+    taken = {key: source[key] for key in ("tp-size", "ctrlram-replace", "postbuild")}
+    return data | taken | {"map": data["map"] | {"tp": source["map"]["tp"]}}
 
 
 def load_family(

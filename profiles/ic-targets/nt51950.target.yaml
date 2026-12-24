@@ -106,9 +106,6 @@ postbuild:
 
 output-name:
   ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
-  ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
-  ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
-  unknown:         {dp: Dxxxx, tp: Txxxx}
 
 customized-merge:
   status: executable-candidate

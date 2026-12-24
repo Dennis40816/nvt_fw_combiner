@@ -5,6 +5,9 @@ ics: [NT51951]
 flash: [512K, 1024K]
 ic-count: {kind: numeric, min: 1}
 
+per-ic:
+  NT51951: {single: fw200, cascade: fw1x}
+
 map:
   dp:
     standard:
@@ -74,8 +77,16 @@ fields:
   - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
   - [fw-general, marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
   - [tp-svn,     tp+0x024, 0x4, tp-svn]
+  - [fwconfig, marker 004e5654 at 0x36FFC minus 0xFFC, 0x1000, nt51951-fwconfig-backup-envelope]
   - [dpcmi,      ab-dp-version, 3, dpcmi]       # in the DP file, at the AB map's DP version
   - [ldc-version, {1: 0x4320A, 2: 0x4420A}, 0x1, ldc-version]   # in the LDC file, by TP IC count
+
+# TP rows, TP work size, facts and Combiner steps of NT51950. The full flash differs in its tail:
+# it ends at 0x80000 here (NT51950: 0x40000), with no initial code after TP (NT51950: 0x38000-0x3E000).
+ctrlram-replace: {same-map-as: nt51950}
+
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
 
 customized-merge:
   status: executable-candidate

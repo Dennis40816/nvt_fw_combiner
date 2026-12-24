@@ -4,18 +4,24 @@ id-templates:
   layout:
     standard-merge: "{ic}-standard-merge{variant}"
     ab-merge: "{ic}-ab-merge-1024k-ab-merge-ic-count1-banks"
+  ctrlram-layout:
+    tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
   map-variant:
     standard-merge: "{ic}-standard-merge{variant}"
     ab-merge:       "{ic}-ab-merge-1024k"
     ab-merge-route: "{ic}-ab-merge-1024k"
+    tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash"
   profile:
     standard-merge: "{ic}-standard-merge-dp-perspective"
     ab-merge: "{ic}-ab-merge"
+    ctrlram: "{ic}-ctrlram-replace-{fw}-{shape}"
 
 plans:
   standard-merge: "standard-merge-for-nt51951-with-ldc"        # one plan for both sizes
   ab-merge: "ab-merge-for-{layout}"
-naming-refs: {ab-merge: nt51951-ab-merge}
+naming-refs: {ab-merge: nt51951-ab-merge, NT51951: nt51951-ctrlram-replace-fw1x-cascade}
 
 ab-view: nested                        # the AB view keeps the rows one inside another
 ab-seed: dp-ab                         # the DP AB file starts the output image
@@ -28,7 +34,34 @@ step-ids:                              # old step ids
 relocation-parts: {diff: difference}
 variant-suffix: {desay: "@format=desay"}
 
-contracts: {ab-merge: {NT51951: nt51951-ab-merge}}
+route-order:
+  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge]
+contracts:
+  ab-merge: {NT51951: nt51951-ab-merge}
+  ctrlram-single: {NT51951: nt51951-ctrlram-replace-fw200-single}
+rule-contracts:
+  ctrlram-replace: {base: nt51951-ctrlram-replace-fw200-single, default: nt51951-ctrlram-replace-fw1x-cascade}
+publishes:                             # how CtrlRAM Replace links back to Standard Merge
+  NT51951: {ctrlram: memory-layout}
+
+# CtrlRAM Replace: names only
+gap-ids:
+  single: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
+  cascade: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
+full-flash-tail: full-flash-tail       # the unused end of the full flash
+diff-source-minimum: region            # a cascade DiffDLM file must fill the whole region
+# a reference of these lengths is accepted on the full-flash view
+reference-lengths: ["0x40000", "0x80000", "0x100000"]
+smallest-reference: [standard-merge, ab-merge]   # these layouts list the smallest reference
+tool:
+  run: "{ic}-{fw}-{shape}-combiner"
+  family-ref: family-ntbased-normal-mode
+  may-write-header-names: rows
+  may-write-omits: [fw-config-backup]
+  backup-on-mismatch: warn
+  cascade-nf-source: postbuild-nf-ctrlram-bytes
+  cascade-nf-target: slice-invocation-{id}-nf-to-output-image
+envelope-definition: nt51927-fwconfig-backup-envelope
 merge-contracts:                       # the contract of each variant that takes the LDC file
   common: nt51951-ab-merge-with-ldc
   512k: nt51951-standard-merge-with-ldc
@@ -92,15 +125,28 @@ field-order:
   ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn, ldc-version]
   standard-merge: [version-info, fw-general, dpcmi, tp-svn, ldc-version]
 header-crc-statement:
+  ctrlram-replace: preserve            # the shared sentence the CtrlRAM rules use
+  ctrlram-unknown: "Locations declared by V2 profile {rule} views {views}. CRC coverage and algorithm remain unknown; no byte validation is claimed."
   standard-merge: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
-unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
+unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab, ldc]}
 input-lengths: {dp-ab: whole flash}
 
 route-selections:                      # today's route: the Desay format only with the DP AB file
   ab-merge: [[common, 0], [desay, 0], [common, 1], [common, 2], [common, 3]]
 
 texts:
+  dlm-crc-count: 19
+  refusal:                              # by region; the rest come from shared.target.yaml
+    diff-ctrlram: "Copy only the active 0x0910-byte Diff CtrlRAM prefix from the required 0x1400-byte source record and preserve its 0x0AF0-byte Diff NF tail."
+    fw-config-backup: "Only the declared postbuild processor may copy the primary 0x0780-byte FWConfig to the fixed 0x36000 Backup."
+    kept-diff-nf: "Exact-2-IC Cascade preserves active Diff NF from the immutable reference; no independent NF source is accepted."
+  refusal-special:                      # one case uses a different sentence
+    fw200-single.normal-ctrlram: truncated-by-ctrlram-rule
+    fw1x-cascade.normal-ctrlram: truncated-by-ctrlram-rule
+    fw1x-cascade.nf-ctrlram: kept-diff-nf
+  report-words:
+    NT51951: {single: "the exact NT51951 Common FW 2.0.0 single", cascade: "the owner-approved NT51951 cascade"}
   report:
     copy-dp-container: "Copy the selected NT51951 full DP Perspective container into the output image."
     overlay-tp: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
@@ -125,6 +171,10 @@ blocker-sentences:
 
 evidence:
   customized-merge: [customized-merge-v2-candidate-parity]
+  ctrlram-replace:
+    NT51951:
+      single:  [nt51951-fw200-single-auto-prj-695-owner-golden-20260718]
+      cascade: [nt51951-fw200-cascade2-auto-prj-599-20260731]
   standard-merge:
     NT51951: [dp-perspective-51950-51951-owner-map, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:
@@ -135,6 +185,9 @@ evidence:
     dpcmi:      [ic-flashmap-20260725-51950-dp-perspective]
 
 metadata-documents:
+  nt51951-ctrlram-replace-candidate:  # its text is not generated yet
+    version: 0.6.2
+    file: nt51951-ctrlram-replace
   nt51950-ab-merge:                    # the AB document is the NT51950 family's
     version: 0.7.4
     file: nt51950-ab-merge
