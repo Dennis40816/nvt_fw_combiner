@@ -1,6 +1,9 @@
 # Values every IC shares that the loader needs only so that today's output stays byte-identical.
 # Nobody reads this to learn the IC.
 
+built-families: [nt51929]               # the target files the build generates from; the rest are
+                                        # checked against their hand-written files, then switched
+
 evidence:                               # the run or decision behind a read
   display: [owner-decision-2026-09-26-tp-svn-display]                                 # every "display" use
   tp-flash-header: [tddi-flash-header-workbook-932-owner-classification-2026-07-24]   # after the IC's own merge evidence
@@ -14,9 +17,17 @@ defaults:
     map-variant:
       standard-merge:   "{ic}-standard-merge-256k"
       customized-merge: "generic"
+      tp-work:          "{ic}-ctrlram-{fw}-tp-work-{tp}"         # a family with variants, by view
+      full-flash:       "{ic}-ctrlram-{fw}-full-flash-{flash}"
     profile:
       standard-merge:   "{ic}-standard-merge-gen-flash"
       customized-merge: "{ic}-customized-merge-logical-candidate"
+      ctrlram:          "{ic}-ctrlram-replace-{fw}-runtime-{shape}"
+    ctrlram-layout:                     # a family with variants; {n} is the first IC Count of the shape
+      tp-work:    "{ic}-ctrlram-{fw}-tp-work-{tp}-ic-count{n}"
+      full-flash: "{ic}-ctrlram-{fw}-full-flash-{flash}-ctrlram-replace-ic-count{n}"
+    full-flash-region: "full-flash-{name}"   # a DP row as the CtrlRAM view of the full flash names it
+  gap-id: "gap-offset{start}"           # an unused range of a CtrlRAM view, where gap-ids does not name it
   alias-suffix: -alias                  # added to the two merge profile ids of an alias IC
   rule-files:                           # the rules/*.yaml file a rule entry names
     standard-merge:  standard-merge
@@ -28,12 +39,20 @@ defaults:
     ctrlram-replace: "ctrlram-replace-for-{layout}"
   naming-refs:
     standard-merge: nt51917-standard-merge-gen-flash-alias
-  tool:                                 # Legacy Combiner invocation name
+  tool:                                 # Legacy Combiner run, command and invocation names
     invocation:  "nfc.{ic}.ctrlram-postbuild-v1"
+    variant-run: "{ic}-{fw}-{shape}-runtime-combiner"
+    command:     "{ic}-{fw}-{shape}"
+  full-image-view:
+    map: "{family}-standard-merge-256k"
+  other-family-documents:               # referred to by a metadata set: field: [family, version]
+    tp-svn: [nt51929-nt51932, 1.4.0]
   shown-name-attributes:                # [shown name, alias, kind, visibility, tags]
     - [DP Region,            dp,             dp]
+    - [Project ID,           project-id,     project-id]
     - [Customer information, customer-info,  customer-info, ~,               [preserve]]
     - [DIFF CtrlRAM,         ~,              ~,             multi-chip-only, [diff]]
+    - [FW Config Backup,     ~,              other,         ~,               [backup, postbuild]]
     - [FW Information,       fw-information, other,         ~,               [fw-information, protected]]
   reads:                                # [function, input, structure, use], in plan order
     - [standard-merge, tp, fw-general,      identify]
