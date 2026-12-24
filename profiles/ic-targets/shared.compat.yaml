@@ -1,7 +1,7 @@
 # Values every IC shares that the loader needs only so that today's output stays byte-identical.
 # Nobody reads this to learn the IC.
 
-built-families: [nt51929]               # the target files the build generates from; the rest are
+built-families: [nt51923, nt51925, nt51926, nt51927, nt51928bt, nt51929, nt51950, nt51951]               # the target files the build generates from; the rest are
                                         # checked against their hand-written files, then switched
 
 evidence:                               # the run or decision behind a read

@@ -3862,12 +3862,17 @@ def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any
     tool = documents[TOOL_FILE].root.plain()
     built = {TOOL_FILE: tool}
     for name in names:
-        family = load_family(name, targets, tree / "definitions")
-        tool["invocations"] = _with_family_runs(tool["invocations"], name, *family.invocations())
-        built |= {
-            f"ic/{name}.yaml": family.ic_file(),
-            **family.rule_documents(),
-            **family.route_documents(),
-            **family.definition_documents(),
-        }
+        stated = read(targets / f"{name}.target.yaml")
+        # a target with an NF file per chip gives one IC file for each of its ICs
+        others = stated["ics"][1:] if "nf-file" in stated.get("postbuild", {}) else []
+        for member in ["", *others]:
+            family = load_family(name, targets, tree / "definitions", member=member)
+            ic = (member or name).lower()
+            tool["invocations"] = _with_family_runs(tool["invocations"], ic, *family.invocations())
+            built |= {
+                f"ic/{ic}.yaml": family.ic_file(),
+                **family.rule_documents(),
+                **family.route_documents(),
+                **family.definition_documents(),
+            }
     return built
