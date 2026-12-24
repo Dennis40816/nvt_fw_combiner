@@ -3,6 +3,9 @@ namespace NvtFwCombiner.Architecture.Tests;
 
 public sealed partial class ProfileBoundaryTests
 {
+    // ic-targets holds the IC families that exist only in the built tree.
+    private static readonly string[] IcSourceFolders = ["ic-files", "ic-targets"];
+
     /// <summary>Workflow labels may remain wire tokens, but cannot survive as normalized or compiled semantic types.</summary>
     [Fact]
     public void NormalizedProfilePoliciesUseOneProfilesRepresentation()
@@ -365,7 +368,8 @@ public sealed partial class ProfileBoundaryTests
             "docs/contracts/firmware-family-v1.1-tp-header.schema.json");
         string productionFamilyJson = string.Join(
             Environment.NewLine,
-            Directory.EnumerateFiles(Path.Combine(Root.FullName, "profiles", "ic-files"), "*.yaml", SearchOption.AllDirectories)
+            IcSourceFolders
+                .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(Root.FullName, "profiles", folder), "*.yaml", SearchOption.AllDirectories))
                 .Order(StringComparer.Ordinal)
                 .Select(File.ReadAllText)).Replace("\\\"", "\"", StringComparison.Ordinal);
 

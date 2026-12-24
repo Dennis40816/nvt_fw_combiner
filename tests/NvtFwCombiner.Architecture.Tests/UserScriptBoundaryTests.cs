@@ -9,13 +9,16 @@ namespace NvtFwCombiner.Architecture.Tests;
 /// <summary>Protects the boundary between user scripts and built-in profile, IC preset and rule data.</summary>
 public sealed partial class UserScriptBoundaryTests
 {
+    // ic-targets holds the IC families that exist only in the built tree.
+    private static readonly string[] IcSourceFolders = ["ic-files", "ic-targets"];
+
     /// <summary>All shipped built-in and IC definitions remain free of user-script references.</summary>
     [Fact]
     public void BuiltInDefinitionsCannotReferenceUserScripts()
     {
         string root = RepositoryPaths.FindRepositoryRoot();
-        string directory = Path.Combine(root, "profiles", "ic-files");
-        string[] definitions = [.. Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+        string[] definitions = [.. IcSourceFolders
+            .SelectMany(folder => Directory.EnumerateFiles(Path.Combine(root, "profiles", folder), "*", SearchOption.AllDirectories))
             .Where(path => Path.GetExtension(path) is ".json" or ".yaml" or ".yml")];
 
         Assert.NotEmpty(definitions);

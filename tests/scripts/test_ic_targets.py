@@ -1,23 +1,19 @@
 # Copyright (c) 2026. All rights reserved.
-"""The compact IC target files generate exactly what the current IC files expand to (N-70)."""
+"""The compact IC target files and the documents a build takes from them (N-70)."""
 
 import hashlib
 import json
-import re
 from pathlib import Path
 
 import pytest
 
 from scripts import apply_ic_plan_fingerprints as apply
 from scripts import ic_targets
-from scripts.ic_files import GROUP_REFS, YamlDocument, expand_sources
+from scripts.ic_files import YamlDocument
 
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 IC_FILES = REPOSITORY / "profiles/ic-files"
-IC = "ic/nt51929.yaml"
-TOOLS = "tools/legacy-combiner.yaml"
-PART = "parts/nt51929.facts.yaml"
 # SHA-256 of each metadata document in IC-file order, taken from the hand-written JSON
 # files the generator replaced. The current loader reads exactly these bytes.
 METADATA_SHA256 = [
@@ -28,123 +24,10 @@ METADATA_SHA256 = [
     "20841259a65c05f9a8270e859e562b8a86be12960a5f994a7da076dc8e40aecd",  # AB Merge
 ]
 
-# Whole files that are generated, with their sections.
-RULE_SECTIONS = "schema-version ic-refs rule naming plans contracts default-contract"
-DEFINITION_SECTIONS = "schema-version definition kind from-fields decoder target"
-FILES = {
-    "rules/ab-merge.nt51929.yaml": RULE_SECTIONS,
-    "rules/ab-replace.nt51929.yaml": f"{RULE_SECTIONS} integrity",
-    "rules/ctrlram-replace.nt51929.yaml": RULE_SECTIONS,
-    "catalog/routes-nt51919-part1.yaml": "schema-version routes",
-    "catalog/routes-nt51929-part1.yaml": "schema-version routes",
-    "catalog/routes-nt51932-part1.yaml": "schema-version routes",
-    "definitions/field-common-fw-version-from-nt51929-fwconfig-envelope.yaml": DEFINITION_SECTIONS,
-    "definitions/field-common-fw-version-from-nt51932-fwconfig-backup-envelope.yaml": (
-        DEFINITION_SECTIONS
-    ),
-}
-
-# Every section of the family's current files is either generated and compared here, or listed
-# below. The list may only shrink.
-GENERATED = (
-    {(TOOLS, "invocations")}
-    | {
-        (IC, key)
-        for key in """schema-version ic sizes topology version-info rules binding-integrity aliases
-            read-views metadata-families physical-maps disclosure flash-maps
-            layouts.additional-delivery-fill layouts.bank-processing layouts.banks
-            layouts.check-order layouts.checks layouts.extents layouts.fields layouts.id
-            layouts.inputs layouts.integrity layouts.mutable-space-order layouts.physical-map
-            layouts.regions layouts.size layouts.source-checks""".split()
-    }
-    | {(name, key) for name, keys in FILES.items() for key in keys.split()}
-)
-NOT_YET_GENERATED = {
-    # The header of an include file. The generated IC file holds each layout whole and includes
-    # nothing, so nothing replaces it; every fact of the file is compared through the layouts.
-    PART: "schema-version part",
-}
-
-
-@pytest.fixture(scope="module")
-def tree():
-    documents = {
-        path.relative_to(IC_FILES).as_posix(): YamlDocument(path, path.read_bytes())
-        for folder in ("ic", "parts", "rules", "tools", "catalog", "definitions")
-        for path in sorted((IC_FILES / folder).glob("*.yaml"))
-    }
-    expand_sources(documents)
-    return {name: document.root.plain() for name, document in documents.items()}
-
 
 @pytest.fixture(scope="module")
 def family():
     return ic_targets.Family.load("nt51929")
-
-
-def flatten(layout, tree):
-    """A layout with its include refs replaced by the records, as the C# loader merges them
-    (IcFileTreeLoader.ExpandLayout): all six lists exist, own records before included ones."""
-    merged = {group: list(layout.get(group, [])) for group in GROUP_REFS}
-    for include in layout.get("include", []):
-        source = tree[include["file"]]
-        if "fact-set" in include:
-            source = next(item for item in source["fact-sets"] if item["id"] == include["fact-set"])
-        for group, refs in GROUP_REFS.items():
-            records = {record["id"]: record for record in source.get(group, [])}
-            merged[group] += [records[name] for name in include.get(refs, [])]
-    return {**{key: value for key, value in layout.items() if key != "include"}, **merged}
-
-
-def assert_same(generated, current):
-    """Byte-identical canonical JSON: values, types and the order of every list. The order of
-    mapping keys is not compared."""
-    assert generated == current  # first, for a readable difference
-    assert json.dumps(generated, sort_keys=True) == json.dumps(current, sort_keys=True)
-
-
-def test_layouts_match(tree, family):
-    current = [flatten(layout, tree) for layout in tree[IC]["layouts"]]
-    generated = family.layout_records()
-    assert [layout["id"] for layout in generated] == [layout["id"] for layout in current]
-    for new, old in zip(generated, current):
-        assert sorted(new) == sorted(old), new["id"]
-        for key, value in new.items():
-            assert_same(value, old[key])
-    compared = {(IC, f"layouts.{key}") for layout in generated for key in layout}
-    assert compared == {item for item in GENERATED if item[1].startswith("layouts.")}
-
-
-def test_ic_sections_match(tree, family):
-    generated = family.ic_file()
-    compared = {key for name, key in GENERATED if name == IC and not key.startswith("layouts.")}
-    assert set(generated) == compared | {"layouts"}  # layouts: compared above
-    for key in sorted(compared):
-        assert_same(generated[key], tree[IC][key])
-
-
-def test_tool_invocations_match(tree, family):
-    used = {
-        item["run"]
-        for layout in tree[IC]["layouts"]
-        for item in flatten(layout, tree).get("integrity", [])
-        if "run" in item
-    }
-    current = [run for run in tree[TOOLS]["invocations"] if run["id"] in used]
-    generated = family.invocations()
-    assert [run["id"] for run in generated] == [run["id"] for run in current]
-    for new, old in zip(generated, current):
-        assert_same(new, old)
-
-
-def test_whole_files_match(tree, family):
-    generated = family.rule_documents() | family.route_documents() | family.definition_documents()
-    assert sorted(generated) == sorted(FILES)
-    for name, document in generated.items():
-        current = tree[name]
-        assert sorted(document) == sorted(FILES[name].split()) == sorted(current), name
-        for key, value in document.items():
-            assert_same(value, current[key])
 
 
 def test_metadata_documents_keep_their_bytes(family):
@@ -156,10 +39,7 @@ def test_metadata_documents_keep_their_bytes(family):
 
 
 def test_fingerprint_script_writes_the_pins(tmp_path, monkeypatch):
-    documents = {
-        path: YamlDocument(path, path.read_bytes())
-        for path in sorted((IC_FILES / "catalog").glob("*.yaml"))
-    }
+    documents = apply.catalog_documents(IC_FILES)[0]
     committed = (ic_targets.ROOT / "pins/nt51929.yaml").read_bytes()
     pins = tmp_path / "pins/nt51929.yaml"
     pins.parent.mkdir()
@@ -190,26 +70,6 @@ def test_fingerprint_script_writes_the_pins(tmp_path, monkeypatch):
     # the current files already hold these fingerprints, so only the pins change
     assert writes == [{pins: (pins.read_bytes(), committed)}]
     assert apply.pin_changes(ic_targets.ROOT, documents) == {}
-
-
-def test_every_fact_of_the_part_reaches_a_layout(tree):
-    """What is left of the part file is its header: no record in it goes uncompared."""
-    used = {
-        (include.get("fact-set"), group, name)
-        for layout in tree[IC]["layouts"]
-        for include in layout.get("include", [])
-        if include["file"] == PART
-        for group, refs in GROUP_REFS.items()
-        for name in include.get(refs, [])
-    }
-    declared = {
-        (fact_set["id"], group, record["id"])
-        for fact_set in tree[PART]["fact-sets"]
-        for group in GROUP_REFS
-        for record in fact_set.get(group, [])
-    }
-    assert declared == used
-    assert sorted(tree[PART]) == ["fact-sets", "part", "schema-version"]
 
 
 def target_data():
@@ -245,29 +105,23 @@ def test_rebased_pointers_need_no_second_statement():
     assert ic_targets.Target(data).rebase_in_bank_b == stated
 
 
-def test_every_current_section_is_generated_or_listed(tree):
-    names = [name for name in tree if re.search("nt519(19|29|32)", name)]
-    sections = {
-        (name, key)
-        for name in names
-        for key in tree[name]
-        if (name, key) != (IC, "layouts") and key != "fact-sets"
-    }  # flattened into the layouts
-    sections |= {
-        (IC, f"layouts.{key}") for layout in tree[IC]["layouts"] for key in flatten(layout, tree)
-    }
-    sections.add((TOOLS, "invocations"))
-    listed = {(name, key) for name, keys in NOT_YET_GENERATED.items() for key in keys.split()}
-    assert not GENERATED & listed
-    assert sorted(sections) == sorted(GENERATED | listed)
-
-
 @pytest.mark.parametrize(
     "name",
     ["nt51929.target", "nt51929.compat", "shared.target", "shared.compat", "pins/nt51929"],
 )
 def test_target_files_parse(name):
     assert ic_targets.read(ic_targets.ROOT / f"{name}.yaml")
+
+
+def test_family_runs_are_placed_at_the_family_chip_number():
+    authored = [{"id": "nt51928-a"}, {"id": "nt51950-a"}]
+    placed = ic_targets._with_family_runs(authored, "nt51929", [{"id": "nt51919-a"}], [{"id": "nt51919-b"}])
+    assert [run["id"] for run in placed] == ["nt51928-a", "nt51919-a", "nt51950-a", "nt51919-b"]
+
+
+def test_a_built_run_written_in_the_tool_file_is_refused():
+    with pytest.raises(ValueError, match="remove them from tools/legacy-combiner.yaml: nt51929-a"):
+        ic_targets._with_family_runs([{"id": "nt51929-a"}], "nt51929", [{"id": "nt51929-a"}], [])
 
 
 def test_reader_values():

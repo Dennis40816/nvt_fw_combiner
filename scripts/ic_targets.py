@@ -2,8 +2,8 @@
 
 Generated: the IC file, its tool runs, rules, route catalogs, projection definitions and the
 metadata family documents the IC file embeds.
-The build takes these documents from here (eng/ic-tree/build_receipt.py). Their hand-written
-copies stay under profiles/ic-files, and tests/scripts/test_ic_targets.py proves both are equal.
+The build takes these documents from here (eng/ic-tree/build_receipt.py). They exist only in the
+built tree; profiles/ic-targets is the one place to change them.
 """
 
 from __future__ import annotations
@@ -14,12 +14,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn
 
-from scripts.ic_files import YamlDocument, expand_sources
+from scripts.ic_files import YamlDocument, expand_sources, node_from
 from scripts.ic_metadata_documents import MetadataDocument, document_text
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 ROOT = REPOSITORY / "profiles/ic-targets"
+# the one authored file the build adds to; every other built document has no authored copy
+TOOL_FILE = "tools/legacy-combiner.yaml"
 # structure definitions stay hand-written; the generator only reads the ids they declare
 DEFINITIONS = REPOSITORY / "profiles/ic-files/definitions"
 
@@ -1643,14 +1645,16 @@ class Family:
         return regions + self._tool_run(layout)[1]
 
     # ------------------------------------------------------------ postbuild
-    def invocations(self) -> list[dict[str, Any]]:
-        """Tool runs in the order of today's file: up to two chips first, then by id."""
+    def invocations(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Tool runs for up to two chips, and for more chips; each sorted by id."""
         runs = [
             (layout.ic_count > 2, self._tool_run(layout)[0])
             for layout in self.layouts()
             if layout.function == "ctrlram-replace"
         ]
-        return [run for _, run in sorted(runs, key=lambda item: (item[0], item[1]["id"]))]
+        few, many = (sorted((run for more, run in runs if more is wanted), key=lambda run: run["id"])
+                     for wanted in (False, True))
+        return few, many
 
     def _tool_run(self, layout: Layout) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """One Legacy Combiner run and the operation regions it names."""
@@ -2528,25 +2532,67 @@ class Family:
         return result
 
 
+def _with_family_runs(authored: list, family: str, few: list, many: list) -> list:
+    """Place a family's runs where the tool file has always listed them.
+
+    The runs for up to two chips sit at the family's chip number; those for more chips are at the end.
+    """
+    repeated = sorted({run["id"] for run in authored} & {run["id"] for run in few + many})
+    if repeated:
+        raise ValueError(f"tool runs are built from the target files; remove them from {TOOL_FILE}: "
+                         f"{', '.join(repeated)}")
+    at = next((index for index, run in enumerate(authored) if run["id"] > family), len(authored))
+    return authored[:at] + few + authored[at:] + many
+
+
+def header(relative: str) -> bytes:
+    """The comment lines on top of a built document."""
+    source = "# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.\n"
+    second = {
+        "rules": "# Plans are complete named rule declarations; IC variants return layout names only.\n",
+        "definitions": "# Local $self space is rebound to the located field id; no IC addresses are stored here.\n",
+    }
+    folder = relative.split("/")[0]
+    if folder == "catalog":
+        return b""
+    return (source + second.get(folder, "")).encode("utf-8")
+
+
+def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]:
+    """The files a build writes into ``tree``. Only the tool file has an authored copy."""
+    rendered = {}
+    for relative, value in built_documents(tree, targets).items():
+        path = tree / relative
+        if relative == TOOL_FILE:  # keeps its authored header lines
+            start = path.read_bytes()
+        elif path.exists():
+            raise ValueError(f"{relative} is built from {targets}; remove the hand-written copy")
+        else:
+            start = header(relative) + b"[]\n"
+        document = YamlDocument(relative, start)
+        document.root = node_from(value)
+        rendered[relative] = document.render()
+    return rendered
+
+
 def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any]]:
-    """The documents a build takes from the target files instead of ``tree``, by tree path."""
-    family = Family.load("nt51929", targets, tree / "definitions")
+    """The documents a build takes from the target files, by path in the built tree.
+
+    ``tree`` is the authored tree: it supplies the tool file and the structure definitions.
+    """
+    name = "nt51929"
+    family = Family.load(name, targets, tree / "definitions")
     documents = {
         path.relative_to(tree).as_posix(): YamlDocument(path.relative_to(tree).as_posix(), path.read_bytes())
         for folder in ("ic", "parts", "rules", "tools", "catalog", "definitions")
         for path in sorted((tree / folder).glob("*.yaml"))
     }
     expand_sources(documents)  # the tool file is shared, so it is expanded before its runs are replaced
-    tool_file = "tools/legacy-combiner.yaml"
-    tool = documents[tool_file].root.plain()
-    runs = {run["id"]: run for run in family.invocations()}
-    unused = set(runs) - {run["id"] for run in tool["invocations"]}
-    if unused:
-        raise ValueError(f"tool runs missing from {tool_file}: {', '.join(sorted(unused))}")
-    tool["invocations"] = [runs.get(run["id"], run) for run in tool["invocations"]]
+    tool = documents[TOOL_FILE].root.plain()
+    tool["invocations"] = _with_family_runs(tool["invocations"], name, *family.invocations())
     return {
         "ic/nt51929.yaml": family.ic_file(),
-        tool_file: tool,
+        TOOL_FILE: tool,
         **family.rule_documents(),
         **family.route_documents(),
         **family.definition_documents(),
