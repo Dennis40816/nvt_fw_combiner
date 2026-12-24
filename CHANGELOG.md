@@ -250,13 +250,13 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Verification: The change includes complete-output tests for Standard Merge and Dummy AB Merge with default, zero and other fill values, plus invalid-value checks.
 - Limitations: This adds no Desktop fill control for Standard Merge or AB Merge. Check outputs made with a non-default fill before use.
 
-#### 23. The application file is smaller
+#### 23. The application no longer bundles Linux, macOS and designer files
 
-- Before → After: The Windows application carried Avalonia files for Linux, macOS and the visual designer. 1.3.0 leaves them out, so `NvtFwCombiner.exe` is about 5 MB smaller.
+- Before → After: The Windows application carried Avalonia files for Linux, macOS and the visual designer. 1.3.0 leaves them out of `NvtFwCombiner.exe`.
 - Affected: The Desktop application file only.
 - Support status: Unchanged. NVT FW Combiner runs on Windows x64 only.
 - Compatibility: Output images, reports, settings and the command line do not change.
-- Verification: The release packaging produced a smaller application that starts and shows a saved report.
+- Verification: The release packaging produced an application that starts and shows a saved report.
 - Limitations: None.
 
 ### Security
