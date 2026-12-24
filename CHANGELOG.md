@@ -250,6 +250,11 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 - Verification: The change includes complete-output tests for Standard Merge and Dummy AB Merge with default, zero and other fill values, plus invalid-value checks.
 - Limitations: This adds no Desktop fill control for Standard Merge or AB Merge. Check outputs made with a non-default fill before use.
 
+#### 23. The application file is smaller
+
+- Before → After: The Windows application carried Avalonia files for Linux, macOS and the visual designer. 1.3.0 leaves them out, so `NvtFwCombiner.exe` is about 5 MB smaller.
+- Affected: The Desktop application file only. Output images do not change.
+
 ### Security
 
 Source BINs remain read-only during composition. Importing a script does not authorize it to run; each build requires consent for the selected script contents. Scripts run with your account permissions and are not isolated from other files or the network. Run only scripts you trust. The read-only Hex view cannot change an input file.

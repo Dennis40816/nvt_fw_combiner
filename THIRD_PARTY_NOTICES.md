@@ -40,6 +40,12 @@ NVT FW Combiner restores third-party packages from their official package regist
 
 Initial direct dependencies include Avalonia, CommunityToolkit.Mvvm, xUnit.net v3, Hatchling, Ruff, Pyright, Pylint, pytest, Hypothesis, coverage tooling, and PyInstaller. Their licenses remain governed by their respective projects; this inventory is not a substitute for release-time license scanning and legal review.
 
+The Windows desktop application does not contain the Avalonia assemblies for Linux
+(`Avalonia.X11`, `Avalonia.FreeDesktop`, `Avalonia.FreeDesktop.AtSpi`, `Tmds.DBus.Protocol`),
+macOS (`Avalonia.Native`) or the visual designer (`Avalonia.DesignerSupport`,
+`Avalonia.Remote.Protocol`). The resolved lock graph still lists their packages because
+the source build restores them.
+
 The repository-only `DiffNFMerge` intake includes `CommandLineParser` 2.9.1 (`lib/net45`), copyright Giacomo Stelluti Scala and contributors, licensed under the MIT License. The exact license text is preserved beside the tool package. `DiffNFMerge` is not currently copied into release artifacts.
 
 The repository-adapted agent workflows under `.agents/skills/` include material

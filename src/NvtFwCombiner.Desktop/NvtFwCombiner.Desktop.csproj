@@ -12,4 +12,27 @@
     <ProjectReference Include="..\NvtFwCombiner.VersionManagement.Application\NvtFwCombiner.VersionManagement.Application.csproj" />
     <ProjectReference Include="..\NvtFwCombiner.VersionManagement.Infrastructure\NvtFwCombiner.VersionManagement.Infrastructure.csproj" />
   </ItemGroup>
+  <!--
+    The product runs only on Windows. Leave the Linux, macOS and visual designer assemblies of Avalonia
+    out of the publish output. This must run before ReadyToRun compiles the composite image.
+  -->
+  <Target Name="DropNonWindowsAssemblies"
+          Condition="'$(RuntimeIdentifier)' == 'win-x64'"
+          AfterTargets="ComputeResolvedFilesToPublishList"
+          BeforeTargets="PrepareReadyToRunFiles;CreateReadyToRunImages">
+    <ItemGroup>
+      <NonWindowsAssembly Include="@(ResolvedFileToPublish)"
+                          Condition="'%(Filename)%(Extension)' == 'Avalonia.X11.dll' Or
+                                     '%(Filename)%(Extension)' == 'Avalonia.FreeDesktop.dll' Or
+                                     '%(Filename)%(Extension)' == 'Avalonia.FreeDesktop.AtSpi.dll' Or
+                                     '%(Filename)%(Extension)' == 'Tmds.DBus.Protocol.dll' Or
+                                     '%(Filename)%(Extension)' == 'Avalonia.Native.dll' Or
+                                     '%(Filename)%(Extension)' == 'Avalonia.DesignerSupport.dll' Or
+                                     '%(Filename)%(Extension)' == 'Avalonia.Remote.Protocol.dll'" />
+      <ResolvedFileToPublish Remove="@(NonWindowsAssembly)" />
+    </ItemGroup>
+    <!-- A renamed or missing assembly means an Avalonia update changed this list: review it. -->
+    <Error Condition="'@(NonWindowsAssembly->Count())' != '7'"
+           Text="Expected to drop 7 non-Windows assemblies, found: @(NonWindowsAssembly->'%(Filename)')" />
+  </Target>
 </Project>
