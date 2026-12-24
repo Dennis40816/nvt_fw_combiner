@@ -8,9 +8,9 @@ using Synthetic = NvtFwCombiner.Bootstrap.Tests.CtrlRamReplaceSyntheticPayloadTe
 namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>
-/// NT51928 is NT51927 plus an LDC part (owner, 2026-12-24). With the same made-up CtrlRAM files its TP part must
-/// equal the NT51927 output, which the synthetic slot tests prove against the owner image, and everything behind the
-/// TP part must stay as in the Base. These tests are synthetic and are not Golden evidence.
+/// NT51928 is NT51927 plus an LDC part (owner, 2026-12-24). With the same made-up CtrlRAM files the NT51927 output
+/// must be the image the test calculates, the NT51928 TP part must equal it, and everything behind the TP part must
+/// stay as in the Base. These tests are synthetic and are not Golden evidence.
 /// </summary>
 public sealed class Nt51928SyntheticCtrlRamTests
 {
@@ -33,8 +33,9 @@ public sealed class Nt51928SyntheticCtrlRamTests
     {
         Assert.True(OperatingSystem.IsWindows(), "The registered legacy Combiner requires the Windows host gate.");
         Model.Step[] steps = Model.Layout(layout);
-        (_, Dictionary<string, byte[]> ownerFiles, string basePath) =
+        (byte[] ownerImage, Dictionary<string, byte[]> ownerFiles, string basePath) =
             Synthetic.ReadOwnerCase(caseId, ownerRole, ownerRole, Model.Slots(steps));
+        steps = Model.AssertOwnerImageAgrees(ownerImage, ownerFiles, steps);
         Dictionary<string, byte[]> synthetic = Synthetic.MadeUpFiles(caseId, ownerFiles);
         byte[] tpBase = File.ReadAllBytes(basePath);
 
@@ -46,6 +47,8 @@ public sealed class Nt51928SyntheticCtrlRamTests
         byte[] output51928 = await Synthetic.BuildAsync(
             workspace, "NT51928", number, workspace.Write("base-51928.bin", base51928), synthetic);
 
+        // Without this, a fault that hits both ICs the same way would still give equal TP parts.
+        Synthetic.AssertSameImage(Model.Apply(base51927, synthetic, steps), output51927);
         Assert.Equal(base51928.Length, output51928.Length);
         Synthetic.AssertSameImage(output51927[..TpEnd], output51928[..TpEnd]);
         if (!tpOnly)

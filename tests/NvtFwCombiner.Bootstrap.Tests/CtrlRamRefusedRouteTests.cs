@@ -49,7 +49,8 @@ public sealed class CtrlRamRefusedRouteTests
             Assert.False(File.Exists(outputPath));
             CompositionIssue refusal = Assert.Single(
                 result.Report.Issues, static issue => issue.Code == "external-tool.write-range.violation");
-            Assert.EndsWith(refusedRanges, refusal.Message, StringComparison.Ordinal);
+            Assert.Equal(
+                "External processor changed bytes outside declared write ranges: " + refusedRanges, refusal.Message);
         }
     }
 }

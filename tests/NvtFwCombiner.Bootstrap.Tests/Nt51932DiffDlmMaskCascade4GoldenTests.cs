@@ -59,7 +59,7 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
             evidence.Expected.Bytes, files, CtrlRamPostbuildModel.Layout("nt51932-fw200-four"));
         CtrlRamReplaceSyntheticPayloadTests.AssertSameImage(
             CtrlRamPostbuildModel.Apply(evidence.Base.Bytes, files, steps), output);
-        // The owner image keeps two CRC words and their copies from before the last CRC run.
+        // The owner image differs from the output only in 16 bytes of CRC words and their copies.
         Assert.Equal(16, manifestDifferences.DifferenceCount);
         Assert.Equal(16, AssertOnlyPostbuildCrcDiffers(evidence.Expected.Bytes, output));
     }

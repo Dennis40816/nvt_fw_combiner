@@ -8,9 +8,10 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// <summary>
 /// What the postbuild does to a CtrlRAM Replace image, written out in test code: the file parts, the copies and the
 /// CRC words. Nothing here is read from the product profiles. The addresses and lengths are the postbuild tool
-/// arguments that the evidence tests lock, and <see cref="AssertOwnerImageAgrees"/> checks them against the owner
-/// image before a test relies on them. The header copies change between the two CRC runs, so the model repeats the
-/// order of the runs.
+/// arguments that the evidence tests lock. Before a test relies on them, <see cref="AssertOwnerImageAgrees"/> checks
+/// the file positions (except one marked below) and the CRC words against the owner image. It checks a block copy
+/// only over the leading bytes given as unchanged, which is none for the NT51927 two- and three-chip copies. The
+/// header copies change between the two CRC runs, so the model repeats the order of the runs.
 /// </summary>
 internal static class CtrlRamPostbuildModel
 {
@@ -55,7 +56,8 @@ internal static class CtrlRamPostbuildModel
                 [Part(Normal, 0, 0x21B90, 0x4A00), Part(Vn, 0, 0x26590, 0x1960), Part(Nf, 0, 0x1FC00, 0x1F90)],
                 diffCrcWords: [],
 
-                // NT51929 keeps a backup of the block that holds NF. Its last four bytes are the end flag.
+                // NT51929 keeps a backup of the block at 0x1F200, which holds the start of NF. Its last four bytes are the
+                // end flag.
                 new BlockCopy(0x1F200, 0x2E000, 0xFFC, 0xFFC)),
             "nt51932-fw200-three" => Fw200At7000(
                 [

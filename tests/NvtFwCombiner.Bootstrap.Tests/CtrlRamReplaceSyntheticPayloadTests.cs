@@ -21,6 +21,11 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
     private const string SelfBase = "reference-base";
     private const string MarchBase = "march-reference-for-diffnf-preservation";
     private const string TpBase = "standard-merge-tp-input";
+    private const string TpOverlayBase = "standard-merge-tp-overlay-and-ctrlram-reference-recipe";
+
+    // The NT51927 self-derived cases have no TP firmware file, so their Base is cut at the TP end.
+    private const string TpPartOfReference = "tp-part-of-reference-base";
+    private const int Nt51927TpEnd = 0x35000;
 
     private const string Cascade = "cascade";
     private const string Single = "single";
@@ -58,13 +63,19 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
     [InlineData("NT51927", Single, "nt51927-single", Nt51927Single, Expected, Expected)]
     [InlineData("NT51927", Single, "nt51927-single", Nt51927Single, Expected, TpBase)]
     [InlineData("NT51917", Single, "nt51927-single", Nt51927Single, Expected, Expected)]
+    [InlineData("NT51917", Single, "nt51927-single", Nt51927Single, Expected, TpBase)]
     [InlineData("NT51927", "2", "nt51927-twochip", Nt51927TwoChip, SelfBase, SelfBase)]
+    [InlineData("NT51927", "2", "nt51927-twochip", Nt51927TwoChip, SelfBase, TpPartOfReference)]
     [InlineData("NT51917", "2", "nt51927-twochip", Nt51927TwoChip, SelfBase, SelfBase)]
+    [InlineData("NT51917", "2", "nt51927-twochip", Nt51927TwoChip, SelfBase, TpPartOfReference)]
     [InlineData("NT51927", "3", "nt51927-threechip", Nt51927ThreeChip, SelfBase, SelfBase)]
+    [InlineData("NT51927", "3", "nt51927-threechip", Nt51927ThreeChip, SelfBase, TpPartOfReference)]
     [InlineData("NT51917", "3", "nt51927-threechip", Nt51927ThreeChip, SelfBase, SelfBase)]
+    [InlineData("NT51917", "3", "nt51927-threechip", Nt51927ThreeChip, SelfBase, TpPartOfReference)]
     [InlineData("NT51929", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, ExpectedSingle)]
     [InlineData("NT51929", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, TpBase)]
     [InlineData("NT51919", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, ExpectedSingle)]
+    [InlineData("NT51919", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, TpBase)]
     [InlineData("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-three", Nt51932Three, Expected, Expected)]
     [InlineData("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-three", Nt51932Three, Expected, TpBase)]
     [InlineData("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-four", Nt51932Four, Expected0723, MarchBase)]
@@ -73,7 +84,9 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
     [InlineData("NT51951", Single, "nt51950-fw200", Nt51951Single, Expected, Expected)]
     [InlineData("NT51951", Single, "nt51950-fw200", Nt51951Single, Expected, TpBase)]
     [InlineData("NT51951", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, ExpectedFlash)]
+    [InlineData("NT51951", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, TpOverlayBase)]
     [InlineData("NT51950", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, ExpectedFlash)]
+    [InlineData("NT51950", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, TpOverlayBase)]
     public async Task EverySlotFileReachesItsOwnerPositionAsync(
         string icId, string number, string layout, string caseId, string ownerRole, string baseRole)
     {
@@ -84,13 +97,19 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
             steps = Model.WithoutSlot(steps, Model.Diff);
         }
 
+        bool cutAtTpEnd = baseRole == TpPartOfReference;
         (byte[] ownerImage, Dictionary<string, byte[]> ownerFiles, string basePath) =
-            ReadOwnerCase(caseId, ownerRole, baseRole, Model.Slots(steps));
+            ReadOwnerCase(caseId, ownerRole, cutAtTpEnd ? SelfBase : baseRole, Model.Slots(steps));
         steps = Model.AssertOwnerImageAgrees(ownerImage, ownerFiles, steps);
         Dictionary<string, byte[]> synthetic = MadeUpFiles(caseId, ownerFiles);
-        byte[] expected = Model.Apply(File.ReadAllBytes(basePath), synthetic, steps);
 
         using var workspace = TempWorkspace.Create("nfc-ctrlram-synthetic");
+        if (cutAtTpEnd)
+        {
+            basePath = workspace.Write("base-tp-part.bin", File.ReadAllBytes(basePath)[..Nt51927TpEnd]);
+        }
+
+        byte[] expected = Model.Apply(File.ReadAllBytes(basePath), synthetic, steps);
         byte[] actual = await BuildAsync(workspace, icId, number, basePath, synthetic);
 
         AssertSameImage(expected, actual);
