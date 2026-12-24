@@ -49,9 +49,6 @@ class Proof(NamedTuple):
     dead_facts: frozenset[tuple[str, str, str]] = frozenset()
     # the target file that states this IC beside others
     of: str = ""
-    # metadata documents and IC file sections that stay written by hand in the IC file
-    hand_documents: frozenset[str] = frozenset()
-    hand_sections: frozenset[str] = frozenset()
 
     @property
     def ic(self) -> str:
@@ -189,9 +186,6 @@ PROOFS = [
             "logical-output",
         ],
         {"definitions/field-nt51950-partial-family-ab-event-buffer.yaml"},
-        # the AB Merge document, the shared DP perspective document and the DiffDLM policies
-        hand_documents=frozenset({"nt51950-ab-merge", "nt51950-nt51951-dp-perspective"}),
-        hand_sections=frozenset({"disclosure-postbuild"}),
     ),
     Proof(
         "nt51951",
@@ -284,14 +278,7 @@ def test_layouts_match(proof, tree, family):
 
 def test_ic_sections_match(proof, tree, family):
     generated = family.ic_file()
-    current = {k: v for k, v in tree[proof.ic].items() if k not in proof.hand_sections}
-    assert len(current) == len(tree[proof.ic]) - len(proof.hand_sections)
-    if proof.hand_documents:
-        documents = current["metadata-families"]
-        current["metadata-families"] = [
-            item for item in documents if Path(item["source-path"]).stem not in proof.hand_documents
-        ]
-        assert len(current["metadata-families"]) == len(documents) - len(proof.hand_documents)
+    current = tree[proof.ic]
     assert sorted(generated) == sorted(current)
     for key in sorted(set(generated) - {"layouts", "rules", "aliases"}):  # layouts: above
         assert_same(generated[key], current[key])

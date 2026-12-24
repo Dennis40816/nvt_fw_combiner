@@ -793,6 +793,11 @@ class Family:
             "region-containment": self.compat.get("region-containment"),
             "flash-maps": self.flash_maps(),
         }
+        if written := self.compat.get("disclosure-postbuild"):
+            record["disclosure-postbuild"] = {
+                "source-content-hash": self.pins["source-content-hash"]["disclosure-postbuild"],
+                "document-json": self._written(written),
+            }
         return {key: value for key, value in record.items() if value not in (None, [])}
 
     def _version_places(self) -> dict[str, Any] | None:
@@ -2020,12 +2025,18 @@ class Family:
                 "source-content-hash": self.pins["source-content-hash"][document.path],
                 "metadata-provider": document.metadata,
                 "disclosure-provider": document.disclosure,
-                "configuration-provider": configuration,
-                "document-json": document_text(document, self),
+                "configuration-provider": configuration or "configuration" in document.facts.get("gives", []),
+                "document-json": self._written(document.facts["written"])
+                if "written" in document.facts
+                else document_text(document, self),
             }
             for document in self.metadata
             if document.facts.get("generated", True)
         ]
+
+    def _written(self, path: str) -> str:
+        """A document kept by hand beside the target files, embedded as it is."""
+        return (self.loaded_from[0] / path).read_text(encoding="utf-8")
 
     def disclosure(self) -> list[dict[str, Any]]:
         defaults = self.shared["disclosure"]
