@@ -4,18 +4,24 @@ id-templates:
   layout:
     standard-merge: "{ic}-standard-merge{variant}"
     ab-merge: "{ic}-ab-merge-512k-ab-merge-banks"
+  ctrlram-layout:
+    tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
   map-variant:
     standard-merge: "{ic}-standard-merge{variant}"
     ab-merge:       "{ic}-ab-merge-512k"
     ab-merge-route: "{ic}-ab-merge-maps"
+    tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash"
   profile:
     standard-merge: "{ic}-standard-merge-dp-perspective"
     ab-merge: "{ic}-ab-merge"
+    ctrlram: "{ic}-ctrlram-replace-{fw}-{shape}"
 
 plans:
   standard-merge: "standard-merge-for-nt51950-standard-merge-256k"   # one plan for all sizes
   ab-merge: "ab-merge-for-{layout}"
-naming-refs: {ab-merge: nt51950-ab-merge}
+naming-refs: {ab-merge: nt51950-ab-merge, NT51950: nt51950-ctrlram-replace-fw1x-cascade}
 
 # Standard Merge is stated once per flash size; today's rules name no contract
 standard-merge-variants: {256k: "-256k", 512k: "-512k", 1024k: "-1024k"}
@@ -55,7 +61,29 @@ ab-shapes:                             # what the 2-or-more-IC map changes in th
         direct-golden-evidence: [golden, "Direct format-specific full-output certification remains required; synthetic byte tests are not certified firmware evidence.", [owner-decision-20260921-partial-ab-bank-consolidation]]
         firmware-owner-review: [human-review, "Exact candidate firmware-owner review of format selection, coupled bank transport and TP-only imports remains required.", [owner-decision-20260921-partial-ab-bank-consolidation]]
 
-contracts: {ab-merge: {NT51950: nt51950-ab-merge}}
+route-order:
+  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge]
+contracts:
+  ab-merge: {NT51950: nt51950-ab-merge}
+  ctrlram-single: {NT51950: nt51950-ctrlram-replace-fw200-single}
+
+# CtrlRAM Replace: names only
+gap-ids:
+  single: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
+  cascade: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
+full-flash-tail: full-flash-tail       # the unused end of the full flash
+diff-source-minimum: region            # a cascade DiffDLM file must fill the whole region
+# a reference of these lengths is accepted on the full-flash view
+reference-lengths: ["0x40000", "0x80000", "0x100000"]
+tool:
+  run: "{ic}-{fw}-{shape}-combiner"
+  family-ref: family-ntbased-normal-mode
+  may-write-header-names: rows
+  may-write-omits: [fw-config-backup]
+  backup-on-mismatch: warn
+  cascade-nf-source: postbuild-nf-ctrlram-bytes
+  cascade-nf-target: slice-invocation-{id}-nf-to-output-image
+envelope-definition: nt51927-fwconfig-backup-envelope
 
 combine:                               # names of the Legacy Combiner run
   run: nt51950-ab-combiner
@@ -100,9 +128,11 @@ field-order:
   ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn]
   standard-merge: [version-info, fw-general, dpcmi, tp-svn]
 header-crc-statement:
+  ctrlram-replace: preserve            # the shared sentence the CtrlRAM rules use
+  ctrlram-unknown: "Locations declared by V2 profile {rule} views {views}. CRC coverage and algorithm remain unknown; no byte validation is claimed."
   standard-merge: "Rule-scoped Standard Merge preservation for DP and TP only: copy the whole DP onto the FF-initialized output, then overwrite the TP window, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
-unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
+unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab]}
 input-lengths: {dp-ab: whole flash}
 
 texts:
@@ -143,3 +173,6 @@ metadata-documents:
   nt51950-ab-merge:
     version: 0.7.4
     file: nt51950-ab-merge
+  nt51950-ctrlram-replace-candidate:  # its text is not generated yet
+    version: 0.6.2
+    file: nt51950-ctrlram-replace

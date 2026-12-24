@@ -3,7 +3,11 @@
 
 ics: [NT51950]
 flash: [256K, 512K, 1024K]
+tp-size: 220K                      # TP work image; CtrlRAM Replace also takes it without the DP part
 ic-count: {kind: numeric, min: 1}
+
+per-ic:
+  NT51950: {single: fw200, cascade: fw1x}
 
 map:
   dp:
@@ -31,6 +35,20 @@ map:
       - [b-dp-before-cmi,          0x80000, 0x84016, data,    dp]    # 0x4016 into bank B, not 0x5016
       - [b-cmi-dp-version,         0x84016, 0x84019, command, dp]
       - [b-dp-after-cmi-before-tp, 0x84019, 0x8A000, data,    dp]
+  tp:                          # CtrlRAM Replace view
+    - [header-crc-a11c,          0x0A11C, 0x0A120, header,          system, tool]
+    - [header-crc-a130,          0x0A130, 0x0A134, header,          system, tool]
+    - [header-dlm-crc-a134-a180, 0x0A134, 0x0A180, header,          system, replace, ~, single]
+    - [header-dlm-crc-a134-a180, 0x0A134, 0x0A180, header,          system, tool,    ~, cascade]
+    - [fw-config-source,         0x22200, 0x22980, firmware-config, tp]
+    - [nf-ctrlram,               0x22C00, 0x25610, ctrlram,         tp,     replace, NF CtrlRAM,     single]
+    - [nf-ctrlram,               0x22C00, 0x25610, ctrlram,         tp,     tool,    NF CtrlRAM,     cascade]
+    - [normal-ctrlram,           0x25610, 0x2B210, ctrlram,         tp,     replace, Normal CtrlRAM]
+    - [vn-ctrlram,               0x2B210, 0x2D30C, ctrlram,         tp,     replace, VN CtrlRAM]
+    - [header-copy,              0x2D30C, 0x2D50C, header,          system, tool]
+    - [diff-ctrlram,             0x33200, 0x34600, ctrlram,         tp,     replace, Diff CtrlRAM]
+    - [fw-config-backup,         0x36000, 0x36780, firmware-config, tp,     replace, ~,          single]
+    - [fw-config-backup,         0x36000, 0x36780, firmware-config, tp,     tool,    ~,          cascade]
 
 standard-merge:
   status: supported
@@ -65,9 +83,32 @@ fields:
   - [dp-version, map, 3, dp.initial-code]    # where: the command row of each AB map
   - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
   - [fw-general, marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
-  - [fwconfig, marker 004e5654 minus 0xFFC, 0x1000, nt51950-fwconfig-envelope]
+  - [fwconfig, marker 004e5654 at 0x36FFC minus 0xFFC, 0x1000, nt51950-fwconfig-backup-envelope]
   - [tp-svn,   tp+0x024, 0x4, tp-svn]
   - [dpcmi,    ab-dp-version, 3, dpcmi]     # in the DP file, by TP IC count
+
+ctrlram-replace:
+  status: supported
+  needs: common-fw-version >= 1.0.0
+  single:  {ic-count: 1, profile: 0.7.0}
+  cascade: {ic-count: 2, profile: 0.7.0}
+
+postbuild:
+  mode: [mode-nt51950based-normal-mode, crc8]
+  diff-slots: {stride: 0xA00, used: 0x910, count: ic-count - 1}
+  fwconfig-backup-at: [0x36000]
+  copy:
+    - [normal-ctrlram,  normal-ctrlram]
+    - [diffdlm,         diff-ctrlram]
+    - [vn-ctrlram,      vn-ctrlram]
+    - [nf-ctrlram,      nf-ctrlram]
+    - [tp+0x000..0x200, header-copy]
+
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
+  ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
+  unknown:         {dp: Dxxxx, tp: Txxxx}
 
 customized-merge:
   status: executable-candidate

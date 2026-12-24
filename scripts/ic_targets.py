@@ -337,8 +337,9 @@ class Target:
         replace = data.get("ctrlram-replace") or {}  # a family may have no CtrlRAM Replace
         self.counts, self.open_cascade = _shapes(replace)
         self.needs, self.needs_version = replace.get("needs", " >= ").split(" >= ")
+        self.ab_banks: list[str] = []  # empty: the family states no AB Replace
         if on_ab := replace.get("on-ab-image"):
-            self.ab_banks: list[str] = on_ab["banks"]
+            self.ab_banks = on_ab["banks"]
             self.on_ab_version: str = on_ab["version"]
             self.rebase_in_bank_b = self._rebased(on_ab.get("rebase-in-bank-b"))
 
@@ -810,18 +811,36 @@ class Family:
 
     # ------------------------------------------------------------ ids
     def _layout(
-        self, function: str, ic: str, shape: str = "", count: int = 1, fw: str = ""
+        self, function: str, ic: str, shape: str = "", count: int = 1, fw: str = "", view: str = ""
     ) -> Layout:
         templates = self.compat["id-templates"]["layout"]
         if function == "ctrlram-replace":
             fw = self.target.chips[ic].fw[shape]
-            template = templates.get(f"ctrlram-{ic}", templates["ctrlram"])
+            view = view or self._views()[0]
+            if view:
+                template = self.compat["id-templates"]["ctrlram-layout"][view]
+            else:
+                template = templates.get(f"ctrlram-{ic}", templates["ctrlram"])
             suffix = f"-ic-count{count}" if shape == "cascade" else ""
             template = template.replace("[-ic-count{n}]", suffix)
             name = _fill(template, fw=fw, shape=shape, ic=ic.lower())
-            return Layout(name, ic, function, shape, fw, count)
+            return Layout(name, ic, function, shape, fw, count, view)
         values = {"ic": ic.lower(), "1|2": count, "variant": self._suffix(fw)}
         return Layout(_fill(templates[function], **values), ic, function, fw=fw, ic_count=count)
+
+    # ------------------------------------------------------------ CtrlRAM Replace views
+    def _views(self) -> tuple[str, ...]:
+        """With a TP work size, CtrlRAM Replace works on that image and on the full flash. The
+        first view is the one Legacy Combiner runs on; the others reuse its runs."""
+        return ("tp-work", "full-flash") if self.target.tp_size else ("",)
+
+    def _flash_size(self) -> int:
+        """The full flash a CtrlRAM Replace works on."""
+        return self.target.bank
+
+    def _view_size(self, view: str) -> int:
+        work = self.target.tp_size or self.target.bank
+        return work if view == "tp-work" else self._flash_size()
 
     # ------------------------------------------------------------ Standard Merge per variant
     def _standard_variants(self) -> dict[str, str]:
@@ -936,20 +955,22 @@ class Family:
             for ic in ics  # a variant picked by a field has no layout of its own
             for fw in (self.merge_variants(function) if function == "standard-merge" else [""])
         ] + [
-            self._layout("ctrlram-replace", ic, shape, counts[shape][0])
+            self._layout("ctrlram-replace", ic, shape, counts[shape][0], view=view)
             for ic in ics
             for shape in counts
+            for view in self._views()
         ]
         yield from sorted(first, key=self._source_profile)
         # 2. AB Replace, one layout per shape: the base IC's single chip, then by IC
-        cases = [(ic, shape) for ic in ics for shape in counts]
+        cases = [(ic, shape) for ic in ics for shape in counts if self.target.ab_banks]
         for ic, shape in sorted(cases, key=lambda case: case != (self.target.ics[0], "single")):
             yield self._layout("ab-replace", ic, count=counts[shape][0])
         # 3. CtrlRAM Replace for the other IC counts, by IC and count
         for ic in ics:
             for shape in counts:
                 for count in counts[shape][1:]:
-                    yield self._layout("ctrlram-replace", ic, shape, count)
+                    for view in self._views():
+                        yield self._layout("ctrlram-replace", ic, shape, count, view=view)
         # 4. Customized Merge
         yield from self._customized_layouts()
 
@@ -1010,17 +1031,20 @@ class Family:
         suffix = self.compat["alias-suffix"] if chip.alias_of else ""
         return _fill(templates[function], ic=ic.lower()) + suffix
 
-    def map_variant(self, function: str, ic: str, shape: str = "", fw: str = "") -> str:
+    def map_variant(
+        self, function: str, ic: str, shape: str = "", fw: str = "", view: str = ""
+    ) -> str:
         templates = self.compat["id-templates"]["map-variant"]
         if not shape:
             return _fill(templates[function], ic=ic.lower(), variant=self._suffix(fw))
-        template = templates.get(f"ctrlram-{ic}", templates["ctrlram"])
+        view = view or self._views()[0]
+        template = templates[view] if view else templates.get(f"ctrlram-{ic}", templates["ctrlram"])
         return _fill(template, ic=ic.lower(), fw=self.target.chips[ic].fw[shape], shape=shape)
 
-    def _ctrlram_rule_id(self, ic: str, shape: str) -> str:
+    def _ctrlram_rule_id(self, ic: str, shape: str, view: str = "") -> str:
         return (
             f"{self._profile('ctrlram-replace', ic, shape)}@"
-            f"{self.map_variant('ctrlram-replace', ic, shape)}"
+            f"{self.map_variant('ctrlram-replace', ic, shape, view=view)}"
         )
 
     def _run(self, ic: str, shape: str) -> str:
@@ -1046,7 +1070,10 @@ class Family:
         ab = layout.function in AB_FUNCTIONS
         record: dict[str, Any] = {
             "id": layout.id,
-            "size": _hex(self.target.image if ab else self.target.bank),
+            "size": _hex(
+                self._view_size(layout.view) if layout.view
+                else self.target.image if ab else self.target.bank
+            ),
             "banks": self._banks() if ab else [],
             "regions": self.regions(layout),
             "fields": self._fields(layout),
@@ -1066,6 +1093,13 @@ class Family:
             record |= self._envelope(source, template, "dp-container", "reject", sizes)
         if layout.function == "standard-merge" and (self.compat["full-image-view"] or {}).get("in-layouts"):
             record["read-view"] = self._read_view_id(layout.fw)
+        lengths = self.compat.get("reference-lengths")
+        if layout.view == "full-flash" and lengths:  # a reference of another flash size is accepted
+            template = self.map_variant("ctrlram-replace", layout.ic, layout.shape, view=layout.view)
+            sizes = [int(length, 16) for length in lengths]
+            record |= self._envelope(
+                "reference-base", template, "flash-image", "reject", sizes, "reference"
+            )
         if layout.function == "ab-replace":
             record["bank-processing"] = self._bank_processing(layout)
         if layout.shape == "cascade":
@@ -1115,7 +1149,9 @@ class Family:
 
     def _map_size(self, layout: Layout) -> int:
         """The size of the reference image a layout takes."""
-        return self.target.image if layout.function == "ab-replace" else self.target.bank
+        if layout.view:
+            return self._view_size(layout.view)
+        return self.target.image if layout.function == "ab-replace" else self._flash_size()
 
     def _file_count(self, name: str, required: bool) -> dict[str, int]:
         least = {"min": int(required)}
@@ -1174,8 +1210,17 @@ class Family:
         start = self.target.tp_start + header.tp_offset
         return _span("output-image", start, start + header.length)
 
-    def _header_locations(self) -> list[dict[str, str]]:
-        return [self._header_span()] if self.target.tp_header else []
+    def _header_locations(self, shape: str = "") -> list[dict[str, str]]:
+        """The TP header; where the target states none, what a CtrlRAM Replace rewrites of it."""
+        if self.target.tp_header:
+            return [self._header_span()]
+        rows = self._written_headers(shape)
+        return [_span("output-image", row.start, row.end) for row in rows]
+
+    def _written_headers(self, shape: str) -> list[Row]:
+        """The header rows Legacy Combiner rewrites in one CtrlRAM Replace shape."""
+        rows = self._tp_rows(shape) if shape else []
+        return [row for row in rows if row.kind == "header" and row.rule == "tool"]
 
     def _unknown_header_crc(self, locations: list[dict[str, str]]) -> dict[str, Any]:
         return {
@@ -1192,6 +1237,14 @@ class Family:
         ]
         if layout.function == "ctrlram-replace":
             run = self._run(layout.ic, layout.shape)
+            used = self._layout(layout.function, layout.ic, layout.shape, layout.ic_count)
+            records[0] = self._unknown_header_crc(self._header_locations(layout.shape))
+            if reason := self.statements.get("ctrlram-unknown"):
+                rows = self._written_headers(layout.shape)
+                views = ", ".join(f"{row.name}-output" for row in rows)
+                profile = self._profile("ctrlram-replace", layout.ic, layout.shape)
+                records[0]["reason"] = _fill(reason, rule=profile, views=views)
+            return [{"id": run, "run": f"{run}-for-{used.id}"}, *records]
         elif layout.function == "ab-merge" and self.target.combine_mode:
             # the run writes these words of bank B; no check here covers their CRC
             run = self.compat["combine"]["run"]
@@ -1227,12 +1280,13 @@ class Family:
         return extras
 
     def _envelope(
-        self, source: str, template: str, root: str, absent: str, lengths: list[int]
+        self, source: str, template: str, root: str, absent: str, lengths: list[int],
+        kind: str = "merge",
     ) -> dict[str, Any]:
-        """A DP file of another length is still accepted: only the declared ranges are used."""
+        """A file of another length is still accepted: only the declared ranges are used."""
         envelope = {
-            "kind": "merge",
-            "input": f"{source}-input",
+            "kind": kind,
+            "input": f"{source}-input" if kind == "merge" else source,
             "template-map": template,
             "root-region": root,
             "when-absent": absent,
@@ -1244,7 +1298,8 @@ class Family:
 
     def _bank_processing(self, layout: Layout) -> list[dict[str, Any]]:
         """AB Replace runs the CtrlRAM rule of the same IC Count on each bank."""
-        rule = self._ctrlram_rule_id(layout.ic, "single" if layout.ic_count == 1 else "cascade")
+        shape = "single" if layout.ic_count == 1 else "cascade"
+        rule = self._ctrlram_rule_id(layout.ic, shape, self._views()[-1])
         bank = self.target.bank
         rebases = [
             {
@@ -1265,13 +1320,17 @@ class Family:
         stride, used = self.target.file_stride, self.target.used
         active = layout.ic_count - 1
         codes = self.shared["diff-slot-check"]
+        region = next(copy.region for copy in self.target.copies if copy.source == "diffdlm")
+        minimum = active * stride
+        # some of today's checks ask for the whole DiffDLM region, not only the active slots
+        if self.compat.get("diff-source-minimum") == "region":
+            row = next(row for row in self._tp_rows(layout.shape) if row.name == region)
+            minimum = row.end - row.start
         return [
             {
                 "input": "ctrlram-source",
-                "target-region": next(
-                    copy.region for copy in self.target.copies if copy.source == "diffdlm"
-                ),
-                "minimum-length": _hex(active * stride),
+                "target-region": region,
+                "minimum-length": _hex(minimum),
                 "nonuniform-ranges": [
                     _span("ctrlram-source", slot * stride, slot * stride + used)
                     for slot in range(active)
@@ -1557,8 +1616,18 @@ class Family:
                 for ic in ics
                 for fw in self.merge_variants(flow)
             ),
-            *(self._ctrlram_rule(ic, shape) for ic in ics for shape in shapes),
-            *(self._ab_replace_rule(ic, shape) for ic in ics for shape in shapes),
+            *(
+                self._ctrlram_rule(ic, shape, view)
+                for ic in ics
+                for shape in shapes
+                for view in self._views()
+            ),
+            *(
+                self._ab_replace_rule(ic, shape)
+                for ic in ics
+                for shape in shapes
+                if self.target.ab_banks
+            ),
             *self._customized_rules(),
         ]
         position = {layout.id: index for index, layout in enumerate(self.layouts())}
@@ -1579,7 +1648,7 @@ class Family:
         return record if integrity is None else record | {"integrity": [integrity]}
 
     def _preserved_header(
-        self, reason: str, sources: list[str], stages: list[str]
+        self, reason: str, sources: list[str], stages: list[str], shape: str = ""
     ) -> dict[str, Any]:
         return {
             "id": "header-crc",
@@ -1587,7 +1656,7 @@ class Family:
             "reason": reason,
             "sources": sources,
             "processor-stages": stages,
-            "write-locations": self._header_locations(),
+            "write-locations": self._header_locations(shape),
         }
 
     def _header_writers(self, function: str) -> list[str]:
@@ -1675,22 +1744,26 @@ class Family:
         }
         return [count, version, _present("reference-base")]
 
-    def _ctrlram_rule(self, ic: str, shape: str) -> dict[str, Any]:
+    def _ctrlram_rule(self, ic: str, shape: str, view: str) -> dict[str, Any]:
         cases, plans = [], []
-        # a cascade takes its preserved header from binding-integrity instead
+        # a shape with several IC Counts takes its preserved header from binding-integrity instead
         integrity = None
-        if shape == "single":
-            reason = self.statements["default"]
-            integrity = self._preserved_header(reason, ["reference-base"], [self._run(ic, shape)])
+        if len(self.target.counts[shape]) == 1:
+            sentence = self.statements[self.statements.get("ctrlram-replace", "default")]
+            reason = _fill(sentence, rule=self._profile("ctrlram-replace", ic, shape))
+            stages = [self._run(ic, shape)]
+            integrity = self._preserved_header(reason, ["reference-base"], stages, shape)
         for count in self.target.counts[shape]:
-            layout = self._layout("ctrlram-replace", ic, shape, count).id
+            layout = self._layout("ctrlram-replace", ic, shape, count, view=view).id
             when = self._replace_when(shape)
-            if shape == "cascade":
+            if len(self.target.counts[shape]) > 1:  # tell the cases of the counts apart
                 when.append({"fact": "ic-count", "kind": "equals", "equals": count})
             cases.append({"when": when, "use": layout})
-            plans.append(self._plan("ctrlram-replace", layout, ic, integrity))
+            run = self._layout("ctrlram-replace", ic, shape, count).id  # every view runs its plan
+            plan = self._plan("ctrlram-replace", layout, ic, integrity)
+            plans.append(plan | {"plan": _fill(self.compat["plans"]["ctrlram-replace"], layout=run)})
         return _rule(
-            self._ctrlram_rule_id(ic, shape),
+            self._ctrlram_rule_id(ic, shape, view),
             [ic],
             self.compat["rule-files"]["ctrlram-replace"],
             cases,
@@ -1728,15 +1801,18 @@ class Family:
         return _rule(rule["rule"], self.target.ics, rule["rule"], cases, [plan], rule["contract"])
 
     def binding_integrity(self) -> dict[str, Any] | None:
-        """The preserved header of the cascade rules, stated once for all of them."""
-        if "cascade" not in self.target.counts:
+        """The preserved header of the rules with several IC Counts, stated once for all."""
+        shapes = [shape for shape, counts in self.target.counts.items() if len(counts) > 1]
+        if not shapes:
             return None
         bindings = [
             {
-                "id": self._ctrlram_rule_id(ic, "cascade"),
-                "processor-stages": [self._run(ic, "cascade")],
+                "id": self._ctrlram_rule_id(ic, shape, view),
+                "processor-stages": [self._run(ic, shape)],
             }
             for ic in self.target.ics
+            for shape in shapes
+            for view in self._views()
         ]
         reason = self.statements["default"]
         return {
@@ -2238,8 +2314,8 @@ class Family:
             if row.start > cursor:
                 holes.append((cursor, row.start))
             cursor = max(cursor, row.end)
-        if cursor < self.target.bank:
-            holes.append((cursor, self.target.bank))
+        if cursor < self._view_size("tp-work"):
+            holes.append((cursor, self._view_size("tp-work")))
         only = f"{layout.ic}-{layout.shape}"
         for point in [row.start for row in self.target.shown if not row.name and row.only == only]:
             holes = [
@@ -2255,7 +2331,7 @@ class Family:
 
     def _ctrlram(self, layout: Layout) -> list[dict[str, Any]]:
         rows = self._tp_rows(layout.shape)
-        tp_start = self.target.tp_start
+        tp_start, end_of_work = self.target.tp_start, self._view_size("tp-work")
 
         def parent(start: int) -> str:
             return "tp-region" if start >= tp_start else "flash-image"
@@ -2263,10 +2339,10 @@ class Family:
         areas = [  # (start, end, region)
             (
                 tp_start,
-                self.target.bank,
+                end_of_work,
                 _region(
                     "tp-region",
-                    (tp_start, self.target.bank),
+                    (tp_start, end_of_work),
                     kind="image",
                     owner="tp",
                     parent="flash-image",
@@ -2304,7 +2380,8 @@ class Family:
             areas.append((start, end, region))
         # by address; of two areas with one start, the containing one first
         areas.sort(key=lambda area: (area[0], -area[1]))
-        regions = [self._whole_image(), *(region for _, _, region in areas)]
+        whole = self._whole_image() | {"end": _hex(end_of_work)}
+        regions = [whole, *(region for _, _, region in areas)]
         code = self.target.dp["dp-code"]
         regions.append(
             _region(
@@ -2317,7 +2394,31 @@ class Family:
             )
         )
         regions.append(_region("dp-region", (code.start, code.end), origin="operation"))
-        return regions + self._tool_run(layout)[1]
+        if layout.view == "full-flash":
+            regions += self._full_flash_rows()
+        used = self._layout(layout.function, layout.ic, layout.shape, layout.ic_count)
+        return regions + self._tool_run(used)[1]
+
+    def _full_flash_rows(self) -> list[dict[str, Any]]:
+        """What the full flash has beyond the TP work image: its unused tail, and the DP
+        initial code written there."""
+        end, size = self._view_size("tp-work"), self._flash_size()
+        name = self.compat["full-flash-tail"]
+        regions = [_region(name, (end, size), kind="unmapped", owner="unknown", access="hidden")]
+        names = self.compat.get("region-as", {})
+        for row in self.target.dp.values():
+            if row.kind == "initial-code" and end <= row.start and row.end <= size:
+                regions.append(
+                    _region(
+                        names.get(row.name, [row.name])[0],
+                        (row.start, row.end),
+                        kind="code",
+                        owner="dp",
+                        access="hidden",
+                        origin="operation",
+                    )
+                )
+        return regions
 
     # ------------------------------------------------------------ postbuild
     def invocations(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -2325,7 +2426,7 @@ class Family:
         runs = [
             (layout.ic_count > 2, self._tool_run(layout)[0])
             for layout in self.layouts()
-            if layout.function == "ctrlram-replace"
+            if layout.function == "ctrlram-replace" and layout.view == self._views()[0]
         ]
         few, many = (sorted((run for more, run in runs if more is wanted), key=lambda run: run["id"])
                      for wanted in (False, True))
@@ -2349,15 +2450,25 @@ class Family:
 
         # header CRC words, then the copy targets, then the backup or the DiffDLM slots
         written: list[tuple[str, tuple[int, int]]] = []
-        for row in rows.values():
+        by_row = tool.get("may-write-header-names") == "rows"
+        for row in self._written_headers(layout.shape):
             if row.name.startswith("header-dlm-crc"):
-                written.append((f"header-dlm-crc-index{row.start:x}-index{row.end:x}", whole(row)))
+                name = f"header-dlm-crc-index{row.start:x}-index{row.end:x}"
+                written.append((row.name if by_row else name, whole(row)))
             elif row.name.startswith("header-crc"):
-                written.append((f"header-crc-index{row.start:x}", whole(row)))
+                name = f"header-crc-index{row.start:x}"
+                written.append((row.name if by_row else name, whole(row)))
         targets = {copy.region for copy in target.copies if copy.source != "diffdlm"}
-        written += [(row.name, whole(row)) for row in rows.values() if row.name in targets]
+        written += [
+            (row.name, whole(row))
+            for row in rows.values()
+            # CtrlRAM bytes the user may not replace are listed by the NF block that writes them
+            if row.name in targets and (row.kind, row.rule) != ("ctrlram", "tool")
+        ]
         if "fw-config-backup" in rows:
             written.append(("fw-config-backup", whole(rows["fw-config-backup"])))
+        omitted = tool.get("may-write-omits", [])
+        written = [entry for entry in written if entry[0] not in omitted]
         for slot in slots:
             start = rows["diff-ctrlram"].start + slot * stride
             label = f"diff-ctrlram-offset{slot * stride}bytes-length{used}bytes"
@@ -2409,8 +2520,9 @@ class Family:
             {"id": f"{ic}-{layout.shape}-merge-crc", "blocks": blocks, "parameter-refs": refs},
             {"id": f"{ic}-{layout.shape}-header-crc", "parameter-refs": refs, "blocks": [final]},
         ]
+        area = self._view_size("tp-work")  # the Combiner stages the image it works on
         result, regions = self._legacy_run(
-            run_id, prefix, target.bank, written, commands, _fill(tool["invocation"], ic=ic)
+            run_id, prefix, area, written, commands, _fill(tool["invocation"], ic=ic)
         )
         if cascade:
             placed, backup_regions = self._backup(layout, prefix, rows["diff-ctrlram"])
@@ -2519,6 +2631,10 @@ class Family:
         """Where the tool may leave the FWConfig backup of a cascade."""
         envelope = self.target.envelope(layout.ic)
         starts = self.target.backup_at
+        # what it writes is the map's backup row; the envelope that reads it may be longer
+        rows = {row.name: row for row in self._tp_rows(layout.shape)}
+        backup = rows.get("fw-config-backup")
+        length = backup.end - backup.start if backup else envelope.length
         regions: list[dict[str, Any]] = []
 
         def add(name: str, span: tuple[int, int]) -> dict[str, str]:
@@ -2528,17 +2644,17 @@ class Family:
         expected = [
             {
                 "ic-count": count,
-                "at": add(f"expected-backup-ic-count{count}", (start, start + envelope.length)),
+                "at": add(f"expected-backup-ic-count{count}", (start, start + length)),
             }
             for count, start in zip(self.target.counts["cascade"], starts, strict=True)
         ]
         first = max(starts[0], diff.start + (layout.ic_count - 1) * self.target.stride)
-        within = add("within", (first, starts[-1] + envelope.length))
+        within = add("within", (first, starts[-1] + length))
         return {
             "marker": envelope.layout,
             "expected-start": expected,
             "within": within,
-            "length": _hex(envelope.length),
+            "length": _hex(length),
             "on-mismatch": self.compat["tool"]["backup-on-mismatch"],
         }, regions
 
@@ -2549,7 +2665,7 @@ class Family:
         merges, replaces = self.target.merge_inputs, bool(self.target.counts)
         present = {
             "ab-merge": "ab-merge" in merges,
-            "ab-replace": "ab-merge" in merges and replaces,
+            "ab-replace": bool(self.target.ab_banks),
             "ctrlram-replace": replaces,
         }
         for function in (name for name in RULE_CONTRACTS if present[name]):
@@ -2656,7 +2772,7 @@ class Family:
             return [self._ctrlram_plan(self.compat["plans"][function], [], [setting], [])]
         plans = []
         for layout in self.layouts():
-            if layout.function != function:
+            if layout.function != function or layout.view != self._views()[0]:
                 continue
             allowed = [row.name for row in self._tp_rows(layout.shape) if row.rule == "replace"]
             mapping = {
@@ -2947,14 +3063,21 @@ class Family:
         orders = self.compat["route-order"]
         for ic in self.target.ics:
             routes = {
-                flow: [self._merge_route(flow, ic, fws) for fws in self._route_variants(flow)]
+                flow: [
+                    view._merge_route(flow, ic, fws)
+                    for view in self._merge_views(flow)
+                    for fws in view._route_variants(flow)
+                ]
                 for flow in self.target.merge_inputs
             }
             if self.target.customized:
                 routes["customized-merge"] = [self._customized_route(ic)]
             for shape in self.target.counts:
-                routes[f"ctrlram-{shape}"] = [self._ctrlram_route(ic, shape)]
-                if "ab-merge" in self.target.merge_inputs:
+                routes[f"ctrlram-{shape}"] = [
+                    # today's catalogs list the full-flash route first
+                    self._ctrlram_route(ic, shape, view) for view in reversed(self._views())
+                ]
+                if self.target.ab_banks:
                     routes[f"ab-ctrlram-{shape}"] = [self._ab_ctrlram_route(ic, shape)]
             order = orders.get(ic, orders["default"])
             if sorted(order) != sorted(routes):
@@ -3316,7 +3439,7 @@ class Family:
             for name in ("report-metadata", "memory-layout")
         }
 
-    def _ctrlram_route(self, ic: str, shape: str) -> dict[str, Any]:
+    def _ctrlram_route(self, ic: str, shape: str, view: str) -> dict[str, Any]:
         profile = self._replace_profile(ic, shape)
         reason = self.shared["report-text"][f"postbuild-{shape}"]
         profile["static-trace"] = {
@@ -3329,19 +3452,21 @@ class Family:
             ],
             "validations": [],
         }
-        layout = self._layout("ctrlram-replace", ic, shape, self.target.counts[shape][0]).id
+        count = self.target.counts[shape][0]
+        layout = self._layout("ctrlram-replace", ic, shape, count, view=view).id
+        run = self._layout("ctrlram-replace", ic, shape, count).id  # every view runs its plan
         selection = self._selection(
-            self._ctrlram_rule_id(ic, shape),
+            self._ctrlram_rule_id(ic, shape, view),
             layout,
             self.compat["rule-files"]["ctrlram-replace"],
-            _fill(self.compat["plans"]["ctrlram-replace"], layout=layout),
-            self._replace_facts(shape, self.target.bank),
+            _fill(self.compat["plans"]["ctrlram-replace"], layout=run),
+            self._replace_facts(shape, self._view_size(view)),
         )
         return self._route(
             ic,
             "ctrlram-replace",
             self._count_variant(shape),
-            self.map_variant("ctrlram-replace", ic, shape),
+            self.map_variant("ctrlram-replace", ic, shape, view=view),
             [profile],
             [selection],
             publication=self._publication(ic, "ctrlram"),
