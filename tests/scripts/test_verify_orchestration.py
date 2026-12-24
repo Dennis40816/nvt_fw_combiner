@@ -6831,7 +6831,8 @@ class VerifyOrchestrationTests(unittest.TestCase):
         self.assertEqual(
             [
                 "tests/NvtFwCombiner.Bootstrap.Tests/"
-                "NvtFwCombiner.Bootstrap.Tests.csproj"
+                "NvtFwCombiner.Bootstrap.Tests.csproj",
+                "tests/NvtFwCombiner.UiSmoke.Tests/NvtFwCombiner.UiSmoke.Tests.csproj",
             ],
             [
                 project.relative_path
