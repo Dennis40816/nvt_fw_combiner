@@ -7,8 +7,8 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>
 /// What the postbuild does to a CtrlRAM Replace image, written out in test code: the file parts, the copies and the
-/// CRC words. Nothing here is read from the product profiles. The addresses and lengths are the postbuild tool
-/// arguments that the evidence tests lock. Before a test relies on them, <see cref="AssertOwnerImageAgrees"/> checks
+/// CRC words. Nothing is read from the product at run time. The addresses and lengths are the postbuild tool
+/// arguments that the evidence tests lock, except the backup table in <see cref="Fw200Cascade"/>. Before a test relies on them, <see cref="AssertOwnerImageAgrees"/> checks
 /// the file positions (except one marked below) and the CRC words against the owner image. It checks a block copy
 /// only over the leading bytes given as unchanged, which is none for the NT51927 two- and three-chip copies. The
 /// header copies change between the two CRC runs, so the model repeats the order of the runs.
@@ -188,7 +188,9 @@ internal static class CtrlRamPostbuildModel
     /// <summary>
     /// The NT51929 family cascade: one DiffDLM record for each chip after the first, 0x1400 bytes apart. A cascade has
     /// no NF slot, so the Base keeps its NF. The postbuild copies the FW config block to a backup place that depends on
-    /// the chip count. The three- and four-chip owner images check the first three records and their two places.
+    /// the chip count. The three- and four-chip owner images check the first three records and their own two places.
+    /// The other places are copied from the NT51929 profile, and records four to seven and their CRC words continue the
+    /// same step.
     /// </summary>
     internal static Step[] Fw200Cascade(int chipCount, bool vn)
     {
@@ -209,7 +211,7 @@ internal static class CtrlRamPostbuildModel
             parts.Add(Part(Vn, 0, 0x26590, 0x1960));
         }
 
-        // The observed vendor addresses for 2 to 8 chips; no formula fits them.
+        // The places for 2 to 8 chips.
         int[] backupPlaces = [0x2F000, 0x30000, 0x31000, 0x33000, 0x34000, 0x35000, 0x36000];
         return Fw200At7000(
             [.. parts], [.. words], new BlockCopy(0x1F200, backupPlaces[chipCount - 2], 0xFFC, 0xFFC));

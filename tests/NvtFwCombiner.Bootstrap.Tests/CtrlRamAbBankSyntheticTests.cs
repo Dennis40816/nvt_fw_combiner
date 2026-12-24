@@ -11,9 +11,11 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 
 /// <summary>
 /// CtrlRAM Replace on an AB image has no owner case. These tests expect each bank to get the made-up files at the
-/// positions of the single-image route, which is checked against that route's owner image. The B Header addresses stay
-/// in bank B. The Base is the derived AB image of the runtime closure tests. These tests are synthetic and are not
-/// Golden evidence.
+/// positions of a single-image route of the same family, checked against that route's owner image: NT51932 single uses
+/// the NT51929 files, the NT51919 and NT51929 cascades use the NT51932 files, and the NT51950 cascade uses the
+/// NT51951 files. The 2- and 8-chip cascade steps go beyond that owner image. The B Header addresses stay in bank B,
+/// while the header copies keep bank-local addresses, which no owner image checks. The Base is the derived AB image of
+/// the runtime closure tests. These tests are synthetic and are not Golden evidence.
 /// </summary>
 public sealed class CtrlRamAbBankSyntheticTests
 {
