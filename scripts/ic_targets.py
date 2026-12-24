@@ -269,8 +269,9 @@ class Target:
         self.tp_start = self.dp["tp-code"].start
 
         standard, ab = data["standard-merge"], data.get("ab-merge")
-        custom = data["customized-merge"]
-        merges = {"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
+        custom = data.get("customized-merge")  # an IC may have none
+        self.customized = custom is not None
+        merges ={"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
         self.merge_inputs: dict[str, dict[str, bool]] = {  # file -> required
             function: {name: need == "required" for name, need in flow["inputs"].items()}
             for function, flow in merges.items()
@@ -299,13 +300,13 @@ class Target:
             self.on_ab_version: str = on_ab["version"]
             self.rebase_in_bank_b = self._rebased(on_ab.get("rebase-in-bank-b"))
 
-        flows = merges | {"customized-merge": custom}
+        flows: dict[str, Any] = merges | ({"customized-merge": custom} if custom else {})
         self.status: dict[str, str] = {name: flow["status"] for name, flow in flows.items()}
         self.status["ctrlram-replace"] = replace["status"]
         # by workflow; CtrlRAM Replace has one profile version per shape
         self.versions: dict[str, str] = {name: flow["profile"] for name, flow in flows.items()}
         self.versions |= {shape: replace[shape]["profile"] for shape in self.counts}
-        self.blocked_by: list[str] = custom["blocked-by"]
+        self.blocked_by: list[str] = custom["blocked-by"] if custom else []
         self.names: dict[str, Any] = data["output-name"]
 
         postbuild = data["postbuild"]
@@ -422,6 +423,9 @@ class Shown(NamedTuple):
 ACCESS = {
     "replace": ("explicit", None),
     "tool": ("hidden", "explicit-range"),
+    "open": ("explicit", None),  # holds other rows
+    "read": ("read-only", None),
+    "read-tool": ("read-only", "explicit-range"),
     None: ("hidden", None),
 }
 # the input classes CtrlRAM Replace takes; every other input is a file of one of the merges
@@ -449,6 +453,7 @@ CARDINALITY = {
     (True, True): "one-or-more",
 }
 LAST_SEQUENCE = 2**31 - 1  # the postbuild operation is traced after every other one
+NOT_MERGED = ("unmapped", "customer-information")  # DP rows Standard Merge puts no file into
 
 
 class Layout(NamedTuple):
@@ -660,7 +665,9 @@ class Family:
         }
 
     # ------------------------------------------------------------ ids
-    def _layout(self, function: str, ic: str, shape: str = "", count: int = 1) -> Layout:
+    def _layout(
+        self, function: str, ic: str, shape: str = "", count: int = 1, fw: str = ""
+    ) -> Layout:
         templates = self.compat["id-templates"]["layout"]
         if function == "ctrlram-replace":
             fw = self.target.chips[ic].fw[shape]
@@ -669,8 +676,39 @@ class Family:
             template = template.replace("[-ic-count{n}]", suffix)
             name = _fill(template, fw=fw, shape=shape, ic=ic.lower())
             return Layout(name, ic, function, shape, fw, count)
-        name = _fill(templates[function], ic=ic.lower(), **{"1|2": count})
-        return Layout(name, ic, function, ic_count=count)
+        values = {"ic": ic.lower(), "1|2": count, "variant": self._suffix(fw)}
+        return Layout(_fill(templates[function], **values), ic, function, fw=fw, ic_count=count)
+
+    # ------------------------------------------------------------ Standard Merge per variant
+    def _standard_variants(self) -> dict[str, str]:
+        """compat "standard-merge-variants": the firmware variants today's files state Standard
+        Merge for one by one, and what each one's ids add. Most state it once."""
+        return self.compat.get("standard-merge-variants") or {"": ""}
+
+    def _suffix(self, fw: str = "") -> str:
+        """What a variant adds to the Standard Merge ids; without one, the first variant's."""
+        variants = self._standard_variants()
+        return variants[fw] if fw in variants else next(iter(variants.values()))
+
+    def merge_variants(self, function: str) -> list[str]:
+        return list(self._standard_variants()) if function == "standard-merge" else [""]
+
+    def _route_map(self, function: str, ic: str) -> str:
+        """The map-variant of a merge's one route."""
+        if self.merge_variants(function) == [""]:
+            return self.map_variant(function, ic)
+        template = self.compat["id-templates"]["map-variant"][f"{function}-route"]
+        return _fill(template, ic=ic.lower())
+
+    def _version_fact(self, fw: str) -> dict[str, Any]:
+        limits = self.target.variants[fw]
+        fact = {"fact": f"fields.{self.target.needs}", "kind": "interval"}
+        fact["at-least"] = limits["from"]
+        return fact | ({"below": limits["below"]} if "below" in limits else {})
+
+    def reference_header_region(self) -> str:
+        """The region of a CtrlRAM Replace reference image the TP header's fields are read from."""
+        return "tp-code"
 
     # ------------------------------------------------------------ list order
     # The loader hashes lists in their order (CompiledComposition.IcIdentityFingerprint.cs), so
@@ -698,7 +736,12 @@ class Family:
                 for count in counts[shape][1:]:
                     yield self._layout("ctrlram-replace", ic, shape, count)
         # 4. Customized Merge
-        yield Layout(self.logical_output["layout"], "", "customized-merge")
+        yield from self._customized_layouts()
+
+    def _customized_layouts(self) -> list[Layout]:
+        if not self.target.customized:
+            return []
+        return [Layout(self.logical_output["layout"], "", "customized-merge")]
 
     def _source_profile(self, layout: Layout) -> tuple[str, str]:
         """(source folder, profile) a layout came from. An alias's CtrlRAM Replace profile is in
@@ -738,10 +781,10 @@ class Family:
         suffix = self.compat["alias-suffix"] if chip.alias_of else ""
         return _fill(templates[function], ic=ic.lower()) + suffix
 
-    def map_variant(self, function: str, ic: str, shape: str = "") -> str:
+    def map_variant(self, function: str, ic: str, shape: str = "", fw: str = "") -> str:
         templates = self.compat["id-templates"]["map-variant"]
         if not shape:
-            return _fill(templates[function], ic=ic.lower())
+            return _fill(templates[function], ic=ic.lower(), variant=self._suffix(fw))
         template = templates.get(f"ctrlram-{ic}", templates["ctrlram"])
         return _fill(template, ic=ic.lower(), fw=self.target.chips[ic].fw[shape], shape=shape)
 
@@ -1008,8 +1051,12 @@ class Family:
                         envelope, "reference-base", "flash-image", (0, self.target.bank)
                     ),
                     "required": False,
-                    "definition-id": envelope.layout,
                 }
+                | (  # named only where the definition is another one
+                    {"definition-id": envelope.layout}
+                    if self.compat["envelope-definition"] != envelope.layout
+                    else {}
+                )
             ],
             needs: [
                 {
@@ -1145,7 +1192,7 @@ class Family:
             *(self._merge_rule(flow, ic) for flow in self.target.merge_inputs for ic in ics),
             *(self._ctrlram_rule(ic, shape) for ic in ics for shape in shapes),
             *(self._ab_replace_rule(ic, shape) for ic in ics for shape in shapes),
-            self._customized_rule(),
+            *self._customized_rules(),
         ]
         position = {layout.id: index for index, layout in enumerate(self.layouts())}
         return sorted(rules, key=lambda rule: position[rule["variants"][0]["cases"][0]["use"]])
@@ -1197,8 +1244,8 @@ class Family:
             source for source, (low, high) in written if any(low <= at < high for at in headers)
         ]
 
-    def _merge_rule(self, function: str, ic: str) -> dict[str, Any]:
-        layout = self._layout(function, ic).id
+    def _merge_rule(self, function: str, ic: str, fw: str = "") -> dict[str, Any]:
+        layout = self._layout(function, ic, fw=fw).id
         profile = self._profile(function, ic)
         standard = function == "standard-merge"
         reason = (
@@ -1214,11 +1261,12 @@ class Family:
             if rule.kind == "tp-firmware" and rule.name in self.target.merge_inputs[function]
         )
         integrity = self._preserved_header(reason, sources, [])
+        when = [*([self._version_fact(fw)] if fw else []), _present(f"{tp}-input")]
         return _rule(
-            f"{profile}@{self.map_variant(function, ic)}",
+            f"{profile}@{self.map_variant(function, ic, fw=fw)}",
             [ic],
             self.compat["rule-files"][function],
-            [{"when": [_present(f"{tp}-input")], "use": layout}],
+            [{"when": when, "use": layout}],
             [self._plan(function, layout, ic, integrity)],
             profile if standard else self._contract(function, ic),
         )
@@ -1278,8 +1326,11 @@ class Family:
             self._contract("ab-replace", ic),
         )
 
+    def _customized_rules(self) -> list[dict[str, Any]]:
+        return [self._customized_rule()] if self.target.customized else []
+
     def _customized_rule(self) -> dict[str, Any]:
-        rule = self.shared["customized-merge"]
+        rule =self.shared["customized-merge"]
         layout = self.logical_output["layout"]
         # "when" is one condition here, not a list: kept as today's file writes it
         cases = [{"when": _present("ic-count"), "use": layout}]
@@ -1323,16 +1374,23 @@ class Family:
                 )
         return [
             {
-                "id": f"{view['map']}-full-image-metadata",
-                "map": view["map"],
+                "id": self._read_view_id(fw),
+                "map": _fill(view["map"], variant=self._suffix(fw)),
                 "members": sorted(self.target.ics),
-                "metadata": metadata,
+                "metadata": metadata or "none",
                 "access": self.shared["read-view"]["access"],
                 "evidence-refs": self.compat["evidence"]["full-image-view"],
                 "source": self._shared_source(),
                 "capacity": _hex(self.target.bank),
             }
+            for fw in self.merge_variants("standard-merge")
         ]
+
+    def _read_view_id(self, fw: str = "") -> str:
+        """A view that shows no field is named by its map alone."""
+        map_id = _fill(self.compat["full-image-view"]["map"], variant=self._suffix(fw))
+        shown = any(item.function == "full-image" for item in self.reads)
+        return f"{map_id}-full-image-metadata" if shown else map_id
 
     def _view_evidence(self, structure: str) -> list[str]:
         return self.compat["evidence"]["full-image-view-metadata"]
@@ -1354,10 +1412,13 @@ class Family:
 
     # ------------------------------------------------------------ metadata documents
     def _shared_document(self) -> MetadataDocument:
-        """The family facts every IC of it shows."""
-        return next(
-            document for document in self.metadata if document.folder.endswith("-shared-facts")
-        )
+        """The family facts every IC of it shows: its shared facts, else its Standard Merge ones."""
+        shared = (d for d in self.metadata if d.folder.endswith("-shared-facts"))
+        return next(shared, None) or self._merge_document("standard-merge")
+
+    def _merge_document(self, workflow: str) -> MetadataDocument:
+        endings = (f"-{workflow}", f"-{workflow}-candidate")
+        return next(item for item in self.metadata if item.folder.endswith(endings))
 
     def _source(self, document: MetadataDocument) -> dict[str, str]:
         return {
@@ -1398,9 +1459,11 @@ class Family:
                     {
                         "workflow": workflow,
                         "profile-id": profile,
-                        "route-id": _route_id(ic, workflow, "selector-free", variant),
+                        "route-id": _route_id(
+                            ic, workflow, "selector-free", self._route_map(workflow, ic)
+                        ),
                         "selection-id": f"{profile}@{variant}",
-                        "summary-kind": defaults["summary-kind"],
+                        "summary-kind": self.compat.get("summary-kind", defaults["summary-kind"]),
                     }
                 )
             records.append(
@@ -1519,7 +1582,7 @@ class Family:
                     kind=row.kind,
                     owner=row.owner or "unknown",
                     parent=parent or "flash-image",
-                    access="hidden" if row.kind == "unmapped" else "whole",
+                    access="hidden" if row.kind in NOT_MERGED else "whole",
                 )
             )
         steps = {step.source: dp[step.where] for step in self.target.standard_steps}
@@ -1953,7 +2016,7 @@ class Family:
         return [  # a CtrlRAM Replace name holds no run-time token: the IC is filled in here
             {
                 "template": _fill(template, ic=ic.removeprefix("NT")),
-                "locked": False,
+                "locked": function in self.compat.get("locked-names", []),
                 "tokens": [],
                 "id": refs[ic],
             }
@@ -2365,8 +2428,7 @@ class Family:
     def _metadata_source(self, workflow: str) -> dict[str, str]:
         """The family document a merge reads its metadata from."""
         owner = self._documents_owner()
-        document = next(item for item in owner.metadata if item.folder.endswith(f"-{workflow}"))
-        return owner._source(document)
+        return owner._source(owner._merge_document(workflow))
 
     def _read_evidence(self, use: str) -> list[str]:
         return self.read_evidence.get(use, [])
@@ -2374,17 +2436,20 @@ class Family:
     def _metadata_plan(self, workflow: str, ic: str) -> list[dict[str, Any]]:
         """What the app reads from each input file of a merge, use by use, then file by file."""
         source = self._metadata_source(workflow)
-        map_source = source | {"map": self.map_variant(workflow, ic)}
         skips = self.target.chips[ic].skips if workflow == "standard-merge" else []
         entries = []
-        for item in self.reads:
-            if item.function != workflow or item.structure in skips:
+        wanted = [item for item in self.reads if item.function == workflow]
+        for fw, item in ((fw, item) for fw in self.merge_variants(workflow) for item in wanted):
+            if item.structure in skips:
                 continue
+            map_source = source | {"map": self.map_variant(workflow, ic, fw=fw)}
             for use in item.uses:
                 meaning = self.uses[use]
                 evidence = self._read_evidence(use)
                 if item.structure == "tp-flash-header":
-                    evidence = self.evidence(workflow, ic) + self._read_evidence("tp-flash-header")
+                    evidence = self.compat.get("header-read-evidence") or (
+                        self.evidence(workflow, ic) + self._read_evidence("tp-flash-header")
+                    )
                 for file in item.files:
                     word = f"tp{file.removeprefix('tp-')}" if workflow == "ab-merge" else ""
                     if word:
@@ -2440,10 +2505,13 @@ class Family:
             ],
         }
 
+    def _merge_blockers(self) -> list[dict[str, Any]]:
+        """What keeps a merge profile from support; only an unproven family states any."""
+        return []
+
     def _merge_route(self, workflow: str, ic: str) -> dict[str, Any]:
         profile = self._profile(workflow, ic)
-        variant = self.map_variant(workflow, ic)
-        layout = self._layout(workflow, ic).id
+        fws = self.merge_variants(workflow)
         files = self._contract_files(workflow)
         optional = [slot for _, slot, required in files if not required]
         size = self.target.bank if workflow == "standard-merge" else self.target.image
@@ -2451,27 +2519,35 @@ class Family:
         chosen = [[slot for _, slot, _ in files]]
         if optional:
             chosen.append([slot for _, slot, required in files if required])
-        selections = [
-            self._selection(
-                f"{profile}@{variant}",
-                layout,
-                self.compat["rule-files"][workflow],
-                _fill(self.compat["plans"][workflow], layout=layout),
-                {"ic-count": self.target.min_count, "reference-base.length": size}
-                | {slot: "present" for slot in slots},
-            )
-            for slots in chosen
-        ]
+        selections = []
+        for fw in fws:
+            layout = self._layout(workflow, ic, fw=fw).id
+            version = {}
+            if fw:
+                version = {f"fields.{self.target.needs}": self.target.variants[fw]["from"]}
+            selections += [
+                self._selection(
+                    f"{profile}@{self.map_variant(workflow, ic, fw=fw)}",
+                    layout,
+                    self.compat["rule-files"][workflow],
+                    _fill(self.compat["plans"][workflow], layout=layout),
+                    {"ic-count": self.target.min_count, "reference-base.length": size}
+                    | version
+                    | {slot: "present" for slot in slots},
+                )
+                for slots in chosen
+            ]
         record = self._merge_profile(workflow, ic)
+        record["promotion"]["blockers"] += self._merge_blockers()
         record["static-trace"] = self._merge_trace(workflow, ic)
         return self._route(
             ic,
             workflow,
             "selector-free",
-            variant,
+            self._route_map(workflow, ic),
             [record],
             selections,
-            discriminators=optional,
+            discriminators=[*([f"fields.{self.target.needs}"] if fws != [""] else []), *optional],
         )
 
     def _count_variant(self, shape: str) -> str:
@@ -2500,10 +2576,10 @@ class Family:
     def _publication(self, ic: str, function: str) -> dict[str, Any]:
         """The Standard Merge route a CtrlRAM Replace result links back to, and how."""
         kind = self.compat["publishes"][ic].get(function)
-        variant = self.map_variant("standard-merge", ic)
+        route_map = self._route_map("standard-merge", ic)
         link = {
-            "route-id": _route_id(ic, "standard-merge", "selector-free", variant),
-            "map-id": variant,
+            "route-id": _route_id(ic, "standard-merge", "selector-free", route_map),
+            "map-id": self.map_variant("standard-merge", ic),
         }
         return {
             f"{name}-routes": [link] if name == kind else []

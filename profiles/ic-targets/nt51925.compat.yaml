@@ -1,0 +1,186 @@
+# NT51925: what differs from the defaults in shared.compat.yaml, for byte-identical output.
+# Nobody reads this to learn the IC.
+
+standard-merge-variants: {fw141: "", fw200: "-fw2"}   # Standard Merge is stated once per variant
+
+id-templates:
+  layout:
+    standard-merge: "{ic}-standard-merge{variant}-256k"
+  map-variant:
+    standard-merge:       "{ic}-standard-merge{variant}-256k"
+    standard-merge-route: "{ic}-common-fw-256k"       # its one route covers both
+    tp-work:    "{ic}-ctrlram-{fw}-{shape}-tp-work-{tp}"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-{flash}"
+  ctrlram-layout:
+    tp-work:    "{ic}-ctrlram-{fw}-{shape}-tp-work-{tp}"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-{flash}-ctrlram-replace"
+
+full-image-view:
+  map: "nt51925-standard-merge{variant}-256k"
+
+route-parts: {standard-merge: part2}   # which catalog file holds the route
+count-variants: {cascade: 2-plus-ic}   # the route says this, though the cascade ends at 3
+locked-names: [ctrlram-replace]
+summary-kind: declaration
+
+gap-ids:                               # [start, id, inside row]: the ranges gap-id does not name
+  - [0x000, gap-prefix-offset00,                 fw-header]
+  - [0x020, gap-prefix-offset20,                 fw-header]
+  - [0x040, gap-prefix-offset40-to-offset4c,     fw-header]
+  - [0x050, gap-prefix-offset50-to-offset5c,     fw-header]
+  - [0x060, gap-prefix-offset60-to-fc,           fw-header]
+  - [0x100, gap-s0-header-offset00-to-offset1c,  s0-fw-header]
+  - [0x100, gap-prefix-offset100]
+  - [0x120, gap-s0-header-offset20-to-fc,        s0-fw-header]
+
+metadata-membership: no                # every field of a layout is selected
+
+field-ids: {tp-flash-header: nt51926-normal-tp-flash-header}
+envelope-definition: nt51925-fwconfig-backup-envelope
+may-write-labels: {header-crc-18: header-crc-index18}
+renamed-ids:                           # old saved ids still accepted; the gap ids are derived
+  header-crc-18-output: header-crc-offset18-output
+view-ids:                              # one view id, whichever variant holds the area
+  vn-ctrlram-fw141-output: vn-ctrlram-output
+  vn-ctrlram-fw200-output: vn-ctrlram-output
+
+rule-contracts:                        # the contract written in full, and the file default
+  ctrlram-replace:
+    base:    nt51925-ctrlram-replace-fw141-runtime-single
+    default: nt51925-ctrlram-replace-fw141-runtime-cascade
+
+tool:                                  # names the shared templates do not give
+  invocations: {fw141: "nfc.{ic}.ctrlram-postbuild-fw1.4.1"}
+  runs: {fw141: {cascade: nt51925-fw141-runtime-combiner}}
+  commands: {fw200: {cascade: nt51925-cascade, single: nt51925-single}}
+  family-ref: family-normal-mode
+
+publishes:
+  NT51925: {ctrlram: report-metadata}
+
+read-evidence:                          # where it differs from shared.compat.yaml
+  display: [nt51925-isolated-candidate-pending-owner-evidence]
+header-read-evidence: [nt51925-isolated-candidate-pending-owner-evidence]
+truncation-evidence: nt51925-isolated-candidate-pending-owner-evidence
+
+shown-name-attributes:                  # [shown name, alias, kind, visibility, tags]; no = none
+  - [Normal CtrlRAM_S,         ~,             ~,     ~, [slave]]
+  - [MP CtrlRAM_S,             ~,             ~,     ~, [slave]]
+  - [FW Header Copy,           header-backup, other, ~, [backup, postbuild]]
+  - [FW Config and Reg Backup, ~,             other, ~, [backup, postbuild]]
+
+texts:
+  report:                               # the Standard Merge sentences
+    copy-tp: "Prepared isolated NT51925 candidate: Copy the owner's TP range from the TP overview and postbuild flow. Official NT51925 evidence remains pending."
+    copy-dp: "Prepared isolated NT51925 candidate: Copy the owner's DP range from the TP overview and postbuild flow. Official NT51925 evidence remains pending."
+  report-text:                          # the postbuild sentences
+    postbuild-single:  "Prepared isolated NT51925 candidate: Refresh the owner's Common FW {copy} single header and integrity fields after all runtime CtrlRAM mappings under the TP overview and postbuild flow. Official NT51925 evidence remains pending."
+    postbuild-cascade: "Prepared isolated NT51925 candidate: Refresh the owner's Common FW {copy} cascade header and integrity fields after all runtime CtrlRAM mappings under the TP overview and postbuild flow. Official NT51925 evidence remains pending."
+  report-words:                         # fills {copy}
+    NT51925: {copy: ""}
+    fw141: {copy: "1.x"}
+    fw200: {copy: "2.0.0"}
+  refusal:                              # by region, then the sentence of every other replaceable region
+    ctrlram:              "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most {len} bytes and preserve the reference tail when the immutable source is shorter."
+    normal-slave-ctrlram: "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Copy at most 0x2800 bytes into the second IC (S0) CtrlRAM and preserve the reference tail when the immutable source is shorter. Owner decision 2026-11-28 12:40 (9b, 9c). The official Common FW 1.x cascade postbuild passes the ICS CtrlRAM at 0x26F80 with length 10240."
+    mp-slave-ctrlram:     "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: The postbuild flow declares no replacement source for this CtrlRAM_S range; preserve the reference bytes."
+    vector-table:         "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Preserve the Vec Table; no replacement source or processor write contract is declared."
+    fw-config-backup:     "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the firmware-config and register backup."
+    header-copy:          "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may refresh the TP header copy."
+    header-crc:           "Prepared isolated NT51925 candidate, owner's TP overview and postbuild flow: Only the declared Legacy Combiner processor may recalculate this header CRC."
+    s0-header-crc-1c:     "Second IC (S0) header field +0x1C at 0x11C. Owner decision 2026-11-28 12:40 (9b, 9c). Evidence: the S0 header at 0x100 has the P header layout. In the official Common FW 1.x cascade sample this field equals the P header +0x1C value and changes with the TP FW, so it is likely a copy of the code CRC. The algorithm is not verified. Only the declared Legacy Combiner processor may write it."
+    s0-header-crc-fc:     "Second IC (S0) header field +0xFC at 0x1FC. Owner decision 2026-11-28 12:40 (9b, 9c). Evidence: in the same sample it differs from the P header +0xFC value and changes between the original and the new TP FW, so it is likely the S0 header's own CRC. The algorithm is not verified. Only the declared Legacy Combiner processor may write it."
+
+flash-map-proof:
+  source: "The owner's postbuild flow"
+  per-variant:
+    fw141: "The owner's postbuild flow is the authority. Common FW 1.x cascade: postbuild plus two real BINs agree (owner-reported); Common FW 1.x single: postbuild only, no real BIN. The single-chip .data position is unknown. Candidate execution remains blocked; no support, approval or Golden claim."
+    fw200: "The owner's postbuild flow is the authority. Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); Common FW 2.0.0 single: postbuild only, no real BIN, and differs only by omitting DIFF. Full DIFF use in a two-chip cascade and the gaps before/after Header Copy remain unknown. Candidate execution remains blocked; no support, approval or Golden claim."
+
+evidence:                               # the run or decision behind each claim
+  standard-merge:
+    NT51925:
+      - owner-decision-2026-10-10-nt51925-tp-overview-postbuild
+      - nt51925-fw1x-single-postbuild-only-no-real-bin-no-independent-golden
+      - nt51925-fw1x-cascade-postbuild-two-real-bins-owner-reported-no-independent-golden
+      - nt51925-fw200-single-postbuild-only-no-real-bin-no-independent-golden
+      - nt51925-fw200-cascade-postbuild-three-real-bins-owner-reported-no-independent-golden
+      - nt51925-isolated-candidate-pending-owner-evidence
+  ctrlram-replace:
+    fw141:
+      single:
+        - owner-decision-2026-10-10-nt51925-tp-overview-postbuild
+        - nt51925-fw1x-single-postbuild-only-no-real-bin-no-independent-golden
+        - nt51925-isolated-candidate-pending-owner-evidence
+      cascade:
+        - owner-decision-2026-10-10-nt51925-tp-overview-postbuild
+        - nt51925-fw1x-cascade-postbuild-two-real-bins-owner-reported-no-independent-golden
+        - nt51925-isolated-candidate-pending-owner-evidence
+    fw200:
+      single:
+        - owner-decision-2026-10-10-nt51925-tp-overview-postbuild
+        - nt51925-fw200-single-postbuild-only-no-real-bin-no-independent-golden
+        - nt51925-isolated-candidate-pending-owner-evidence
+      cascade:
+        - owner-decision-2026-10-10-nt51925-tp-overview-postbuild
+        - nt51925-fw200-cascade-postbuild-three-real-bins-owner-reported-no-independent-golden
+        - nt51925-isolated-candidate-pending-owner-evidence
+  full-image-view: [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-isolated-candidate-pending-owner-evidence]
+
+candidate-blockers:                     # on every profile; {notes} is what is known of its cases
+  evidence-refs: [nt51925-isolated-candidate-pending-owner-evidence]
+  rows:                                 # [id, kind, reason]
+    - [nt51925-official-map-and-postbuild, map,          "Official NT51925 evidence remains pending (no independent expected output); candidate geometry follows the owner's TP overview and postbuild flow. {notes}"]
+    - [nt51925-independent-golden,         golden,       "Independent NT51925 full-output Golden cases have not been supplied."]
+    - [nt51925-r3-owner-approval,          human-review, "Proposed ADR 0084 awaits firmware-owner R3 approval and exact write-range audit."]
+  notes:
+    fw141:
+      single:  "Common FW 1.x single: postbuild only, no real BIN; no independent expected output (Golden)."
+      cascade: "Common FW 1.x cascade: postbuild plus two real BINs agree (owner-reported); no independent expected output (Golden)."
+    fw200:
+      single:  "Common FW 2.0.0 single: postbuild only, no real BIN; no independent expected output (Golden)."
+      cascade: "Common FW 2.0.0 cascade: postbuild plus three real BINs agree (owner-reported); no independent expected output (Golden)."
+
+# For the current loader only, as in nt51929.compat.yaml.
+metadata-documents:                     # by source folder, in the order of the IC file
+  nt51925-standard-merge-candidate:
+    version: 0.1.0
+    file: nt51925-standard-merge
+    gives: [metadata]
+    declares: [tp-flash-header]
+    region-sets:
+      nt51925-standard-merge-flash: [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-isolated-candidate-pending-owner-evidence]
+    map-evidence: [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-isolated-candidate-pending-owner-evidence]
+    metadata-sets:
+      - [nt51926-normal-tp-flash-header-metadata, tp-flash-header, [gen-flash-bin-v2-51926-golden, tddi-flash-header-workbook-925-926]]
+      - [firmware-config-general-parameters-metadata, fw-general, [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]]
+      - [dpcmi-metadata, dpcmi, [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]]
+      - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]]
+    evidence-order:
+      - owner-decision-2026-10-10-nt51925-tp-overview-postbuild
+      - nt51925-fw1x-single-postbuild-only-no-real-bin-no-independent-golden
+      - nt51925-fw1x-cascade-postbuild-two-real-bins-owner-reported-no-independent-golden
+      - nt51925-fw200-single-postbuild-only-no-real-bin-no-independent-golden
+      - nt51925-fw200-cascade-postbuild-three-real-bins-owner-reported-no-independent-golden
+      - nt51925-isolated-candidate-pending-owner-evidence
+  nt51925-ctrlram-replace-candidate:
+    version: 0.1.0
+    file: nt51925-ctrlram-replace
+    declares: [fwconfig]
+    compact: yes
+    tp-read-area: no
+    region-sets:                        # by variant and shape, then the part only the full flash has
+      nt51925-ctrlram-fw141-single-tp-work:  [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-fw1x-single-postbuild-only-no-real-bin-no-independent-golden, nt51925-isolated-candidate-pending-owner-evidence]
+      nt51925-ctrlram-fw141-cascade-tp-work: [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-fw1x-cascade-postbuild-two-real-bins-owner-reported-no-independent-golden, nt51925-isolated-candidate-pending-owner-evidence]
+      nt51925-ctrlram-fw200-single-tp-work:  [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-fw200-single-postbuild-only-no-real-bin-no-independent-golden, nt51925-isolated-candidate-pending-owner-evidence]
+      nt51925-ctrlram-fw200-cascade-tp-work: [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-fw200-cascade-postbuild-three-real-bins-owner-reported-no-independent-golden, nt51925-isolated-candidate-pending-owner-evidence]
+      nt51925-full-flash-tail:               [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-isolated-candidate-pending-owner-evidence]
+    metadata-sets:                      # "variant.field": only that variant's maps list it
+      - [nt51925-fwconfig-backup-locator, fwconfig, [nt51926-fwconfig-backup-golden, owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-isolated-candidate-pending-owner-evidence]]
+      - [tp-svn-header-copy-metadata, fw200.tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-10-10-nt51925-tp-overview-postbuild, owner-decision-2026-09-25-tp-svn-location-encoding, nt51925-isolated-candidate-pending-owner-evidence]]
+      - [tp-svn-header-metadata, fw141.tp-svn, [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, owner-decision-2026-09-25-tp-svn-location-encoding, nt51925-isolated-candidate-pending-owner-evidence]]
+    evidence-order: [owner-decision-2026-10-10-nt51925-tp-overview-postbuild, nt51925-isolated-candidate-pending-owner-evidence]
+
+other-family-documents:                 # referred to by a metadata set: field: [family, version]
+  fw-general: [nt51917-nt51927-nt51928-canonical-container, 1.4.1]
+  dpcmi:      [nt51929-nt51932, 1.4.0]

@@ -14,6 +14,7 @@ from scripts.ic_metadata_documents import (
     MetadataDocument,
     _document_regions,
     _metadata_set,
+    _row_field,
     _union,
     document_text,
 )
@@ -55,13 +56,21 @@ class VariantFamily(Family):
         stated.setdefault("ctrlram-replace", {"base": single, "default": single})
         # an unused range is named by its start address; an id that says "offset" keeps the
         # spelling without it as an accepted old id
-        gaps = [self._gap_id(start) for case in self._cases() for start, _ in self._holes(case)]
+        gaps = [
+            self._gap_id(start, parent)
+            for case in self._cases()
+            for start, _, parent in self._holes(case)
+        ]
         old = {gap.replace("offset", ""): gap for gap in gaps if "offset" in gap}
         compat["renamed-ids"] = dict(sorted((old | compat.get("renamed-ids", {})).items()))
 
-    def _gap_id(self, start: int) -> str:
-        stated = dict(self.compat.get("gap-ids", []))  # [start, id]
-        return stated.get(start) or _fill(self.compat["gap-id"], start=f"{start:x}")
+    def _gap_id(self, start: int, parent: str) -> str:
+        """compat gap-ids rows: [start, id], or [start, id, parent] for a range inside a row."""
+        stated = {
+            (row[0], row[2] if len(row) > 2 else "flash-image"): row[1]
+            for row in self.compat.get("gap-ids", [])
+        }
+        return stated.get((start, parent)) or _fill(self.compat["gap-id"], start=f"{start:x}")
 
     def _word(self, shape: str) -> str:
         """The shape as ids spell it: compat "shape-names", else the shape itself."""
@@ -115,17 +124,26 @@ class VariantFamily(Family):
     def layouts(self) -> Iterator[Layout]:
         ics = sorted(self.target.ics)
         for ic in ics:
-            yield self._layout("standard-merge", ic)
+            for fw in self.merge_variants("standard-merge"):
+                yield self._layout("standard-merge", ic, fw=fw)
         for ic in ics:
             for case in self._cases():
                 for view in self._views():
                     yield self._variant_layout(ic, case, view)
-        yield Layout(self.logical_output["layout"], "", "customized-merge")
+        yield from self._customized_layouts()
 
     def map_variant(self, function: str, ic: str, shape: str = "", fw: str = "", view: str = "") -> str:
         templates = self.compat["id-templates"]["map-variant"]
         values = self._sizes_in_ids(ic) | {"fw": fw, "shape": self._word(shape)}
-        return _fill(templates[view or function], **values)
+        return _fill(templates[view or function], **values, variant=self._suffix(fw))
+
+    def reference_header_region(self) -> str:
+        header = self.target.tp_start + self.target.tp_header.tp_offset
+        return next(
+            row.name
+            for row in self.target.tp
+            if (row.start, row.end - row.start) == (header, self.target.tp_header.length)
+        )
 
     def _maps_by_shape(self) -> bool:
         """One physical map per shape, where the CtrlRAM map ids name it; else one per variant."""
@@ -155,7 +173,8 @@ class VariantFamily(Family):
 
     # ------------------------------------------------------------ CtrlRAM view
     def _rows_of(self, case: Case) -> list[Row]:
-        rows = (row for row in self.target.tp if row.only in (None, case.shape, case.fw))
+        here = (None, case.shape, case.fw, f"{case.fw}-{case.shape}")
+        rows = (row for row in self.target.tp if row.only in here)
         return sorted(rows, key=lambda row: row.start)
 
     def _copies_of(self, case: Case, rows: dict[str, Row]) -> list[Copy]:
@@ -166,23 +185,44 @@ class VariantFamily(Family):
         """What the tool writes: the copy destinations in copy order, then the header CRC words."""
         rows = {row.name: row for row in self._rows_of(case)}
         copied = [rows[copy.region] for copy in self._copies_of(case, rows)]
-        return copied + [row for row in rows.values() if row.name.startswith("header-crc")]
+        return copied + [row for row in rows.values() if "header-crc" in row.name]
 
-    def _holes(self, case: Case) -> list[tuple[int, int]]:
-        """The ranges of the TP area no map row covers."""
-        rows, size = self._rows_of(case), self._tp_area()
-        holes, cursor = [], 0
+    def _parents(self, rows: list[Row]) -> dict[str, str]:
+        """Each row's part-of: the smallest other row around it, else the whole image."""
+        parents = {}
         for row in rows:
-            if row.start > cursor:
-                holes.append((cursor, row.start))
-            cursor = max(cursor, row.end)
-        if cursor < size:
-            holes.append((cursor, size))
+            around = [
+                other
+                for other in rows
+                if other.start <= row.start
+                and row.end <= other.end
+                and (other.start, other.end) != (row.start, row.end)
+            ]
+            smallest = min(around, key=lambda other: other.end - other.start, default=None)
+            parents[row.name] = smallest.name if smallest else "flash-image"
+        return parents
+
+    def _holes(self, case: Case) -> list[tuple[int, int, str]]:
+        """The ranges no map row covers: of the TP area, and of every row that has parts."""
+        rows = self._rows_of(case)
+        parents = self._parents(rows)
+        around = [("flash-image", 0, self._tp_area())]
+        around += [(row.name, row.start, row.end) for row in rows if row.name in parents.values()]
+        holes = []
+        for name, start, end in around:
+            cursor = start
+            for row in (row for row in rows if parents[row.name] == name):
+                if row.start > cursor:
+                    holes.append((cursor, row.start, name))
+                cursor = max(cursor, row.end)
+            if cursor < end:
+                holes.append((cursor, end, name))
         return holes
 
     def _tp_view(self, case: Case) -> list[dict[str, Any]]:
         """The TP area by address: the map rows and the unused ranges between them."""
         rows, size = self._rows_of(case), self._tp_area()
+        parents = self._parents(rows)
         areas = []
         kinds = self.compat.get("region-kinds", {})  # where today's files call a row otherwise
         for row in rows:
@@ -192,15 +232,15 @@ class VariantFamily(Family):
                 (row.start, row.end),
                 kind=kinds.get(row.name, row.kind),
                 owner=row.owner,
-                parent="flash-image",
+                parent=parents[row.name],
                 access=access,
                 write_constraint=constraint,
             )
             areas.append((row.start, row.end, region))
-        for start, end in self._holes(case):
+        for start, end, parent in self._holes(case):
             region = _region(
-                self._gap_id(start), (start, end), kind="unmapped", owner="unknown",
-                parent="flash-image", access="hidden",
+                self._gap_id(start, parent), (start, end), kind="unmapped", owner="unknown",
+                parent=parent, access="hidden",
             )
             areas.append((start, end, region))
         areas.sort(key=lambda area: (area[0], -area[1]))
@@ -246,8 +286,7 @@ class VariantFamily(Family):
             record = self._logical_output()
         elif layout.function == "standard-merge":
             record = super()._layout_record(layout)
-            view = self.compat["full-image-view"]["map"]
-            record["read-view"] = f"{view}-full-image-metadata"
+            record["read-view"] = self._read_view_id(layout.fw)
         else:
             record = {
                 "id": layout.id,
@@ -268,6 +307,16 @@ class VariantFamily(Family):
                 field["id"] for field in record["fields"] if field["id"] not in unlisted
             ]
         return record
+
+    def _replace_fields(self, layout: Layout) -> dict[str, list[dict[str, Any]]]:
+        """Where a variant has no header copy, TP SVN is read from the TP header itself."""
+        found = super()._replace_fields(layout)
+        rows = {row.name: row for row in self._rows_of(Case(layout.fw, layout.shape))}
+        [record] = found["tp-svn"]
+        if record["at"]["region"] not in rows:
+            record["id"] = self.target.fields["tp-svn"].name
+            record["at"]["region"] = self.reference_header_region()
+        return found
 
     def _integrity(self, layout: Layout) -> list[dict[str, Any]]:
         if layout.function != "ctrlram-replace":
@@ -324,14 +373,18 @@ class VariantFamily(Family):
     # ------------------------------------------------------------ rules
     def rules(self) -> list[dict[str, Any]]:
         rules = [
-            *(self._merge_rule("standard-merge", ic) for ic in self.target.ics),
+            *(
+                self._merge_rule("standard-merge", ic, fw)
+                for ic in self.target.ics
+                for fw in self.merge_variants("standard-merge")
+            ),
             *(
                 self._case_rule(ic, case, view)
                 for ic in self.target.ics
                 for case in self._cases()
                 for view in self._views()
             ),
-            self._customized_rule(),
+            *self._customized_rules(),
         ]
         position = {layout.id: index for index, layout in enumerate(self.layouts())}
         return sorted(rules, key=lambda rule: position[rule["variants"][0]["cases"][0]["use"]])
@@ -345,11 +398,7 @@ class VariantFamily(Family):
             count |= {"kind": "equals", "equals": counts[0]}
         else:
             count |= {"kind": "interval", "at-least": counts[0], "at-most": counts[-1]}
-        limits = self.target.variants[case.fw]
-        version = {"fact": f"fields.{self.target.needs}", "kind": "interval"}
-        version["at-least"] = limits["from"]
-        if "below" in limits:
-            version["below"] = limits["below"]
+        version = self._version_fact(case.fw)
         return [count, version, {"fact": "reference-base", "kind": "present"}]
 
     def _plan_id(self, ic: str, case: Case) -> str:
@@ -389,32 +438,41 @@ class VariantFamily(Family):
         return list(dict.fromkeys(self._invocation(ic, fw) for fw in newest_first))
 
     def flash_maps(self) -> list[dict[str, Any]]:
-        """The full flash of the newest variant, cascade."""
+        """The full flash, cascade: of the newest variant, or one map per variant where compat
+        "flash-map-proof" states a sentence per variant."""
         proof = self.compat["flash-map-proof"]
-        newest = list(self.target.variants)[-1]
-        case = Case(newest, "cascade")
+        if "per-variant" not in proof:
+            return [self._flash_map(list(self.target.variants)[-1], proof["base"])]
+        ic = min(self.target.ics)
+        maps = []
+        for fw, sentence in proof["per-variant"].items():
+            record = self._flash_map(fw, sentence, both_shapes=True)
+            record["version-binding"] = self._rule_id(ic, Case(fw, "cascade"), "full-flash")
+            record["use-declared-region-ranges"] = True
+            maps.append(record)
+        return maps
+
+    def _flash_map(self, fw: str, sentence: str, both_shapes: bool = False) -> dict[str, Any]:
+        """``both_shapes``: a row that only one shape of the variant has says so, and the
+        single-chip ones are listed too, from the single-chip layout."""
+        proof = self.compat["flash-map-proof"]
+        case = Case(fw, "cascade")
         members = [
-            {
-                "ic": ic,
-                "layout": self._variant_layout(ic, case, "full-flash").id,
-                "evidence": proof[ic],
-            }
+            {"ic": ic, "layout": self._variant_layout(ic, case, "full-flash").id}
+            | ({"evidence": proof[ic]} if ic in proof else {})
             for ic in sorted(self.target.ics)
         ]
+        only = (None, fw, "cascade")
+        if both_shapes:
+            only += (f"{fw}-single", f"{fw}-cascade")
         in_dp = [row for row in self.target.shown if not row.name or row.name in self.target.dp]
-        in_tp = [
-            row
-            for row in self.target.shown
-            if row not in in_dp and row.only in (None, newest, "cascade")
-        ]
-        return [
-            {
-                "members": members,
-                "overview-source": proof["source"],
-                "base-shape-evidence": proof["base"],
-                "regions": [self._shown_area(row) for row in in_tp + in_dp],
-            }
-        ]
+        in_tp = [row for row in self.target.shown if row not in in_dp and row.only in only]
+        return {
+            "members": members,
+            "overview-source": proof["source"],
+            "base-shape-evidence": sentence,
+            "regions": [self._shown_area(row) for row in in_tp + in_dp],
+        }
 
     def _shown_area(self, row: Row) -> dict[str, Any]:
         at: dict[str, Any] = {"space": "flash", "region": row.name}
@@ -429,6 +487,14 @@ class VariantFamily(Family):
             if row.end < area.end:
                 at["length"] = _hex(row.end - row.start)
         record |= self._shown_attributes(row.label)
+        fw, _, shape = (row.only or "").partition("-")
+        if shape == "cascade":
+            record["visibility"] = "multi-chip-only"
+        elif shape == "single":
+            layout = self._variant_layout(min(self.target.ics), Case(fw, shape), self._views()[0])
+            record["layout"] = layout.id
+            record["alias"] = f"{row.name.split('-ctrlram')[0]}-single"
+            record["visibility"] = "single-chip-only"
         for copy in self.target.copies:
             if copy.region == row.name and not copy.own and not copy.from_region:
                 record["artifact"] = f"postbuild-{copy.source}"
@@ -505,15 +571,19 @@ class VariantFamily(Family):
                     "applicability": applicability,
                     "coveragePolicy": "complete-with-explicit-gaps",
                     "regionSetIds": [own_set, *more],
-                    "metadataSetIds": [row[0] for row in facts["metadata-sets"]],
+                    "metadataSetIds": [  # "variant.field": only that variant's maps list it
+                        row[0]
+                        for row in facts["metadata-sets"]
+                        if _row_field(row[1])[0] in ("", case.fw)
+                    ],
                     "evidenceRefs": _union(
                         stated_evidence[case.fw], *(facts["region-sets"][name] for name in more)
                     )
                     if stated_evidence
                     else facts["region-sets"][own_set],
                 }
-                if self.target.tp_size:
-                    area = {"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
+                if self.target.tp_size and facts.get("tp-read-area", True):
+                    area ={"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
                     record["tpReadArea"] = area
                 maps.append(record)
         stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
@@ -529,6 +599,8 @@ class VariantFamily(Family):
             "factAliases": [],
             "evidenceRefs": facts.get("evidence-order") or _union(*stated),
         }
+        if facts.get("compact"):  # today's file keeps it on one line
+            return json.dumps(content, separators=(",", ":"), ensure_ascii=False)
         return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
 
     # ------------------------------------------------------------ postbuild
@@ -608,16 +680,15 @@ class VariantFamily(Family):
             else:
                 source = (copy.offset, copy.offset + length)
                 blocks.append(block(merge, block_id, f"postbuild-{copy.source}", source, span))
-        if header is None:
-            raise ValueError(f"{layout.id}: the postbuild copies no TP header")
-        commands = [
-            {"id": merge, "blocks": blocks, "parameter-refs": refs},
-            {
-                "id": final,
-                "parameter-refs": dict(refs),
-                "blocks": [block(final, "header-copy-final", "output-image", *header)],
-            },
-        ]
+        commands = [{"id": merge, "blocks": blocks, "parameter-refs": refs}]
+        if header is not None:  # copied again after the header CRC step
+            commands.append(
+                {
+                    "id": final,
+                    "parameter-refs": dict(refs),
+                    "blocks": [block(final, "header-copy-final", "output-image", *header)],
+                }
+            )
         result = {
             "id": f"{run}-for-{layout.id}",
             "kind": "legacy-combiner-v1",
@@ -678,11 +749,14 @@ class VariantFamily(Family):
             for ic in self.target.ics
             for case in self._cases([shape])
         }
-        ids = list(dict.fromkeys([stated["base"], stated["default"], *owners]))
+        ids = list(dict.fromkeys([stated["base"], *owners]))
         full = {}
         for name in ids:
             ic, case = owners[name]
-            parts = self._contract_inputs("ctrlram-replace", self.evidence("ctrlram-replace", ic, case)[0])
+            proof = self.compat.get("truncation-evidence")
+            parts = self._contract_inputs(
+                "ctrlram-replace", proof or self.evidence("ctrlram-replace", ic, case)[0]
+            )
             access, views = self._case_access(case)
             full[name] = parts | {"access": access, "views": views}
         base = full[stated["base"]]
@@ -702,13 +776,15 @@ class VariantFamily(Family):
         self, case: Case
     ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
         rows = self._written(case)
+        # a shown row the user cannot replace states why, and has no view
+        shown = [row for row in self._rows_of(case) if row.rule in ("read", "read-tool")]
         access = [
             {
                 "region": row.name,
-                "access": "explicit-range" if row.rule == "replace" else "hidden",
+                "access": "explicit-range" if row.rule == "replace" else ACCESS[row.rule][0],
                 "reason": self._reason(row),
             }
-            for row in rows
+            for row in rows + shown
         ]
         renamed = {**self.compat["renamed-ids"], **self.compat.get("view-ids", {})}
         views = [{"id": "processor-image", "space": "output-image", "region": "flash-image"}]
@@ -727,25 +803,46 @@ class VariantFamily(Family):
         if row.rule == "replace":
             sentence = texts.get("ctrlram") or self.shared["refusal-text"]["ctrlram"]
             return _fill(sentence, len=_hex(row.end - row.start), label=row.label)
-        return texts["header-crc" if row.name.startswith("header-crc") else row.name]
+        return texts["header-crc" if "header-crc" in row.name else row.name]
 
     # ------------------------------------------------------------ route catalog
     def route_documents(self) -> dict[str, dict[str, Any]]:
-        result = {}
+        """One catalog file per IC and part; compat "route-parts" names the functions whose routes
+        today's files hold in another part."""
+        parts = self.compat.get("route-parts", {})
+        result: dict[str, dict[str, Any]] = {}
         for ic in self.target.ics:
-            routes = {
-                "standard-merge": self._merge_route("standard-merge", ic),
-                "customized-merge": self._customized_route(ic),
-            }
+            routes = [("standard-merge", self._merge_route("standard-merge", ic))]
+            if self.target.customized:
+                routes.append(("customized-merge", self._customized_route(ic)))
             for case in self._cases():
                 for view in self._views():
-                    name = f"ctrlram-{case.shape}-{case.fw}-{view}"
-                    routes[name] = self._case_route(ic, case, view)
-            result[f"catalog/routes-{ic.lower()}-part1.yaml"] = {
-                "schema-version": self.shared["schema-version"],
-                "routes": list(routes.values()),
-            }
+                    routes.append(("ctrlram-replace", self._case_route(ic, case, view)))
+            for function, route in routes:
+                path = f"catalog/routes-{ic.lower()}-{parts.get(function, 'part1')}.yaml"
+                empty = {"schema-version": self.shared["schema-version"], "routes": []}
+                result.setdefault(path, empty)["routes"].append(route)
         return result
+
+    def _candidate_blockers(self, cases: list[Case]) -> list[dict[str, Any]]:
+        """compat "candidate-blockers": what keeps an unproven family from support. Its "{notes}"
+        is the note of every case the profile covers."""
+        stated = self.compat.get("candidate-blockers")
+        if not stated:
+            return []
+        notes = " ".join(stated["notes"][case.fw][case.shape] for case in cases)
+        return [
+            {
+                "blocker-id": blocker,
+                "kind": kind,
+                "reason": _fill(reason, notes=notes),
+                "evidence-refs": stated["evidence-refs"],
+            }
+            for blocker, kind, reason in stated["rows"]
+        ]
+
+    def _merge_blockers(self) -> list[dict[str, Any]]:
+        return self._candidate_blockers(self._cases())
 
     def _case_route(self, ic: str, case: Case, view: str) -> dict[str, Any]:
         shape = case.shape
@@ -757,6 +854,7 @@ class VariantFamily(Family):
             [],
         )
         profile["evidence-refs"] = self.evidence("ctrlram-replace", ic, case)
+        profile["promotion"]["blockers"] += self._candidate_blockers([case])
         profile["ic-number-input-mode"] = f"{shape}-selector"
         texts = self.compat["texts"]
         sentences = self.shared["report-text"] | texts.get("report-text", {})
@@ -788,10 +886,11 @@ class VariantFamily(Family):
             facts,
         )
         open_ended = shape == "cascade" and self.target.open_cascade
+        count_variant = f"{counts[0]}-plus-ic" if open_ended else self._count_variant(shape)
         return self._route(
             ic,
             "ctrlram-replace",
-            f"{counts[0]}-plus-ic" if open_ended else self._count_variant(shape),
+            self.compat.get("count-variants", {}).get(shape, count_variant),
             self.map_variant("ctrlram-replace", ic, shape, case.fw, view),
             [profile],
             [selection],
