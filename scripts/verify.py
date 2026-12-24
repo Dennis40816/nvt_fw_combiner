@@ -622,6 +622,7 @@ CI_DOTNET_SHARDS: dict[str, tuple[CiDotnetProject, ...]] = {
         CiDotnetProject(
             "tests/NvtFwCombiner.UiSmoke.Tests/NvtFwCombiner.UiSmoke.Tests.csproj",
             requires_exclusive_local_coverage=True,
+            requires_external_tools_fixture=True,
         ),
     ),
     "core": (
