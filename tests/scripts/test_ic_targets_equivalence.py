@@ -19,9 +19,12 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 IC_FILES = REPOSITORY / "profiles/ic-files"
 TOOLS = "tools/legacy-combiner.yaml"
 # Nothing reads the order of these lists, so only their members are compared: the loader keys
-# layouts, regions, fields, inputs, rules and plans by id, and IcCatalogProjector sorts the
-# routes. Every other list has to keep today's order.
-ANY_ORDER_IN_A_LAYOUT = ("regions", "fields", "inputs", "metadata-membership")
+# layouts, regions, fields, inputs, integrity, aliases, rules, plans, contract parts and the
+# ranges a tool may read or write by id, and IcCatalogProjector sorts the routes. Every other
+# list has to keep today's order.
+ANY_ORDER_IN_A_LAYOUT = ("regions", "fields", "inputs", "integrity", "metadata-membership")
+ANY_ORDER_IN_A_RUN = ("may-read", "may-write")
+ANY_ORDER_IN_A_CONTRACT = ("inputs", "bindings", "groups", "access", "views")
 
 
 class Proof(NamedTuple):
@@ -68,6 +71,18 @@ PROOFS = [
         ],
         {"definitions/nt51926-normal-tp-fw-header.yaml"},
         dead_contract="nt51926-ctrlram-replace-fw141-cascade",
+    ),
+    Proof(
+        "nt51923",
+        [
+            "nt51923-standard-merge-256k",
+            "nt51923-ctrlram-fw141-cascade3-tp-work-240k",
+            "nt51923-ctrlram-fw141-cascade3-full-flash-ctrlram-replace",
+            "nt51923-ctrlram-fw141-single-tp-work-240k",
+            "nt51923-ctrlram-fw141-single-full-flash-ctrlram-replace",
+            "logical-output",
+        ],
+        {"definitions/nt51923-normal-tp-fw-header.yaml"},
     ),
 ]
 
@@ -117,6 +132,10 @@ def members(items):
     return sorted(items, key=lambda item: json.dumps(item, sort_keys=True))
 
 
+def any_order(record, keys):
+    return {key: members(value) if key in keys else value for key, value in record.items()}
+
+
 def test_layouts_match(proof, tree, family):
     current = [flatten(layout, tree) for layout in tree[proof.ic]["layouts"]]
     generated = family.layout_records()
@@ -139,9 +158,20 @@ def test_ic_sections_match(proof, tree, family):
     generated = family.ic_file()
     current = tree[proof.ic]
     assert sorted(generated) == sorted(current)
-    for key in sorted(set(generated) - {"layouts", "rules"}):  # layouts: compared above
+    for key in sorted(set(generated) - {"layouts", "rules", "aliases"}):  # layouts: above
         assert_same(generated[key], current[key])
-    assert_same(members(generated["rules"]), members(current["rules"]))
+    assert_same(members(generated["aliases"]), members(current["aliases"]))
+    # a hand-written rule that names no contract takes its rule file's default
+    defaults = {
+        document["rule"]: document["default-contract"]
+        for name, document in tree.items()
+        if name.startswith("rules/") and "default-contract" in document
+    }
+    stated = [
+        rule if "contract" in rule else rule | {"contract": defaults[rule["rule"]]}
+        for rule in current["rules"]
+    ]
+    assert_same(members(generated["rules"]), members(stated))
 
 
 def test_tool_invocations_match(proof, tree, family):
@@ -155,7 +185,7 @@ def test_tool_invocations_match(proof, tree, family):
     few, many = family.invocations()
     assert [run["id"] for run in few + many] == [run["id"] for run in current]
     for new, old in zip(few + many, current):
-        assert_same(new, old)
+        assert_same(any_order(new, ANY_ORDER_IN_A_RUN), any_order(old, ANY_ORDER_IN_A_RUN))
 
 
 def test_whole_files_match(proof, tree, family):
@@ -174,6 +204,11 @@ def test_whole_files_match(proof, tree, family):
         for key, value in document.items():
             if key in ("plans", "routes"):
                 assert_same(members(value), members(current[key]))
+            elif key == "contracts":  # a contract extends one before it
+                assert_same(
+                    [any_order(item, ANY_ORDER_IN_A_CONTRACT) for item in value],
+                    [any_order(item, ANY_ORDER_IN_A_CONTRACT) for item in current[key]],
+                )
             else:
                 assert_same(value, current[key])
 
