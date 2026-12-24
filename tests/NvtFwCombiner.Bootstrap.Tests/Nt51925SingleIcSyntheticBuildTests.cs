@@ -28,7 +28,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         ByteRange tpRange = GetRegion(map, "tp-code");
         ByteRange dpRange = GetRegion(map, "dp-code");
         byte[] dp = new byte[checked((int)map.CapacityBytes)];
-        Pattern(checked((int)dpRange.Length), 17).CopyTo(dp, checked((int)dpRange.Start));
+        SyntheticPayload.Create(checked((int)dpRange.Length), "dp-code").CopyTo(dp, checked((int)dpRange.Start));
         Dictionary<string, string> paths = new(StringComparer.Ordinal)
         {
             [CompositionAddressSpaceIds.TpInput] = workspace.Write("source-a.bin", tp),
@@ -195,7 +195,7 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         foreach (FirmwareRegion region in map.Regions.Where(static region => region.Range.Start >= 0x100 &&
             region.Kind is FirmwareRegionKind.Code or FirmwareRegionKind.Unmapped or FirmwareRegionKind.CtrlRam or FirmwareRegionKind.CustomerInformation))
         {
-            Pattern(checked((int)region.Range.Length), 23).CopyTo(reference, checked((int)region.Range.Start));
+            SyntheticPayload.Create(checked((int)region.Range.Length), region.RegionId).CopyTo(reference, checked((int)region.Range.Start));
         }
         ByteRange backup = GetRegion(map, "fw-config-backup");
         ByteRange primary = GetRegion(map, "fw-config-source");
@@ -245,11 +245,11 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         return new Dictionary<string, byte[]>(StringComparer.Ordinal)
         {
             [CompositionSlotIds.ReplaceBase] = reference,
-            ["replace-ctrlram-normal"] = Pattern(checked((int)GetRegion(map, "normal-ctrlram").Length), 41),
-            ["replace-ctrlram-mp"] = Pattern(checked((int)GetRegion(map, "mp-ctrlram").Length), 53),
-            ["replace-ctrlram-vn"] = Pattern(checked((int)Assert.Single(map.Regions,
-                static region => region.RegionId.StartsWith("vn-ctrlram-", StringComparison.Ordinal)).Range.Length), 67),
-            ["replace-ctrlram-nf"] = Pattern(checked((int)GetRegion(map, "nf-ctrlram").Length), 79),
+            ["replace-ctrlram-normal"] = SyntheticPayload.Create(checked((int)GetRegion(map, "normal-ctrlram").Length), "normal"),
+            ["replace-ctrlram-mp"] = SyntheticPayload.Create(checked((int)GetRegion(map, "mp-ctrlram").Length), "mp"),
+            ["replace-ctrlram-vn"] = SyntheticPayload.Create(checked((int)Assert.Single(map.Regions,
+                static region => region.RegionId.StartsWith("vn-ctrlram-", StringComparison.Ordinal)).Range.Length), "vn"),
+            ["replace-ctrlram-nf"] = SyntheticPayload.Create(checked((int)GetRegion(map, "nf-ctrlram").Length), "nf"),
         };
     }
 
@@ -271,11 +271,6 @@ public sealed class Nt51925SingleIcSyntheticBuildTests
         ByteRange backup = GetRegion(map, "fw-config-backup");
         Assert.Equal(actual.AsSpan(checked((int)primary.Start), checked((int)primary.Length)).ToArray(),
             actual.AsSpan(checked((int)backup.Start), checked((int)backup.Length)).ToArray());
-    }
-
-    private static byte[] Pattern(int length, int seed)
-    {
-        return [.. Enumerable.Range(0, length).Select(index => (byte)(((index * 37) + seed) % 251))];
     }
 
     private static void AssertOutsideRangesEqual(byte[] reference, byte[] actual, ByteRange[] writes)

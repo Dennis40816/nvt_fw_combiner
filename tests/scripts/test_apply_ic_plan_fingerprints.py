@@ -16,10 +16,7 @@ BASE = Path(__file__).resolve().parents[2] / "profiles/ic-files"
 
 @pytest.fixture
 def rows():
-    documents = [
-        YamlDocument(path, path.read_bytes()).root.plain()
-        for path in sorted((BASE / "catalog").glob("*.yaml"))
-    ]
+    documents = [document.root.plain() for document in apply.catalog_documents(BASE)[0].values()]
     # A serialization fixture only. No value is written to the repository or claimed as a V2 result.
     existing = next(
         selection["v2-plan-fingerprint"]

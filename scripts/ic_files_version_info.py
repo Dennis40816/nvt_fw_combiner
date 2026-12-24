@@ -246,13 +246,11 @@ def add_rejections(reject):
     def source(tree):
         return tree.documents[file]["version-info"]["dp"]["initial-code"]
 
+    def declared(tree):  # the layout's own declaration, before it is compiled
+        return next(x for x in tree.documents[file]["layouts"] if x["id"] == layout)
+
     def region(tree):
-        return next(
-            r
-            for facts in tree.parts["parts/nt51929.facts.yaml"]["fact-sets"]
-            for r in facts.get("regions", [])
-            if r.get("range-from") == "dp.initial-code.a"
-        )
+        return next(r for r in declared(tree)["regions"] if r.get("range-from") == "dp.initial-code.a")
 
     def check(tree):
         tree.layout(file, layout)
@@ -289,13 +287,7 @@ def add_rejections(reject):
     )
 
     def shorten_input(tree):
-        declared = next(
-            i
-            for facts in tree.parts["parts/nt51929.facts.yaml"]["fact-sets"]
-            for i in facts.get("inputs", [])
-            if i["id"] == "dp-ab-input"
-        )
-        declared["sizes"] = ["0x4401B"]
+        next(i for i in declared(tree)["inputs"] if i["id"] == "dp-ab-input")["sizes"] = ["0x4401B"]
 
     reject("version input length", shorten_input, check, "Version outside input length")
 
@@ -323,13 +315,19 @@ def compare_base(base):
     repository = Path(__file__).resolve().parents[1]
     root = repository / "profiles/ic-files"
     current = Tree(root)
-    paths = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", base, "--", "profiles/ic-files"],
-        cwd=repository,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.splitlines()
+    def listed(folder):
+        return subprocess.run(
+            ["git", "ls-tree", "-r", "--name-only", base, "--", folder],
+            cwd=repository,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.splitlines()
+
+    paths = listed("profiles/ic-files")
+    # A base without the hand-written family documents builds them from its own target files.
+    if "profiles/ic-files/ic/nt51929.yaml" not in paths:
+        paths += listed("profiles/ic-targets")
 
     def snapshot(tree):
         result = {}
@@ -372,10 +370,10 @@ def compare_base(base):
         return result
 
     with TemporaryDirectory(prefix="nfc-version-compare-") as temporary:
-        previous_root = Path(temporary)
+        previous_root = Path(temporary) / "ic-files"
         for path in paths:
-            relative = Path(path).relative_to("profiles/ic-files")
-            if relative.parts[0] not in {
+            relative = Path(path).relative_to("profiles")
+            if relative.parts[0] == "ic-files" and relative.parts[1] not in {
                 "ic",
                 "parts",
                 "definitions",
@@ -391,7 +389,7 @@ def compare_base(base):
                 check=True,
                 capture_output=True,
             ).stdout
-            target = previous_root / relative
+            target = Path(temporary) / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
         before = snapshot(Tree(previous_root))

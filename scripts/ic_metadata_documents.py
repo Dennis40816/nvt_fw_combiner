@@ -303,9 +303,12 @@ def _locator(target: Any, field: Any, ab: bool, copy: bool, reference: bool) -> 
         }
     if field.marker[0]:  # a reference is a whole image; a TP file is searched in its TP area
         data, offset = field.marker
+        searched = _flash(0, bank) if reference else _flash(tp_start, bank - tp_start)
+        if field.search:  # the target file states the one place the marker may be
+            searched = _flash(field.search[0], field.search[1] - field.search[0])
         return {
             "kind": "marker-relative",
-            "searchRange": _flash(0, bank) if reference else _flash(tp_start, bank - tp_start),
+            "searchRange": searched,
             "markerHex": data,
             "selection": {"kind": "unique"},
             "resultOffset": offset,

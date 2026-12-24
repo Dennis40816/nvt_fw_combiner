@@ -14,9 +14,9 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-sys.path.insert(1, str(Path(__file__).resolve().parents[2]))  # the target reader is in the scripts package
-import ic_files  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# The target reader imports this module by package, so the errors of both have one type.
+from scripts import ic_files  # noqa: E402
 
 
 SCHEMAS = {f"schema/{kind}.schema.json" for kind in
@@ -51,15 +51,17 @@ def write_loader_version(output: Path) -> None:
 
 
 def take_target_documents(staged: Path, targets: Path, config: Path) -> dict:
-    """Write the documents generated from ``targets`` over the staged copy and lock it again."""
+    """Write the documents generated from ``targets`` into the staged copy and lock it again."""
     from scripts import ic_targets
 
-    for relative, value in ic_targets.built_documents(staged, targets).items():
+    rendered = ic_targets.render_built_documents(staged, targets)
+    # The authored files pass their lock and format checks first; only the copy changes.
+    if ic_files.prepare_tree(staged, config, True, rendered) is None:
+        raise ValueError("IC lock, H1, dependency or canonical format mismatch")
+    for relative, raw in rendered.items():
         path = staged / relative
-        # Keep the file's own header lines: a document with the same value then keeps its bytes.
-        document = ic_files.YamlDocument(relative, path.read_bytes())
-        document.root = ic_files.node_from(value)
-        path.write_bytes(document.render())
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw)
     with contextlib.redirect_stdout(io.StringIO()):  # formatting reports every file it rewrites
         return ic_files.prepare_tree(staged, config, False)
 
@@ -92,15 +94,14 @@ def generate(root: Path, output: Path, embedded_output: Path | None = None) -> d
             destination = normalized / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(raw)
-        sources = ic_files.prepare_tree(normalized, config, True)
-        if sources is None:
-            raise ValueError("IC lock, H1, dependency or canonical format mismatch")
-        # A tree next to target files is built from them for the families they describe. The
-        # authored tree has passed its lock and format checks above; only the copy changes.
+        # The families described by the target files exist only in the build.
         targets = root.parent / "ic-targets"
-        if targets.is_dir():
-            sources = take_target_documents(normalized, targets, config)
-            files["ic-files.lock.yaml"] = (normalized / "ic-files.lock.yaml").read_bytes()
+        if not targets.is_dir():
+            raise ValueError(f"Missing IC target folder: {targets}")
+        sources = take_target_documents(normalized, targets, config)
+        files["ic-files.lock.yaml"] = (normalized / "ic-files.lock.yaml").read_bytes()
+        for relative in sources:
+            files.setdefault(relative, b"")  # a built-only document; rendered below
     entries = ic_files.YamlDocument("ic-files.lock.yaml", files["ic-files.lock.yaml"]).root.plain()
     hashes = {entry["path"]: entry["sha256"] for entry in entries}
     if set(hashes) | SCHEMAS | {"ic-files.lock.yaml"} != files.keys():

@@ -13,7 +13,7 @@ import pytest
 from scripts import check_ic_files as checker
 from scripts import ic_files_metadata_envelopes as envelopes
 from scripts import ic_files_vendor_options as vendors
-from scripts.ic_files import node_from
+from scripts.ic_files import GROUP_REFS, node_from
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -357,6 +357,28 @@ def comparable(document):
     return document
 
 
+# The built IC file of this family writes each layout out; the frozen base included part records.
+BUILT_IC = "ic/nt51929.yaml"
+
+
+def with_included_records(path, documents):
+    """The IC file of the built family with each layout's included records written out."""
+    document = copy.deepcopy(documents[path])
+    if path != BUILT_IC:
+        return document
+    for layout in document["layouts"]:
+        for group in GROUP_REFS:  # a built layout spells every list
+            layout.setdefault(group, [])
+        for include in layout.pop("include", []):
+            source = documents[include["file"]]
+            if "fact-set" in include:
+                source = next(item for item in source["fact-sets"] if item["id"] == include["fact-set"])
+            for group, refs in GROUP_REFS.items():
+                records = {record["id"]: record for record in source.get(group, [])}
+                layout[group].extend(records[name] for name in include.get(refs, []))
+    return document
+
+
 def catalog_routes(documents):
     return [route for path, document in documents.items() if path.startswith("catalog/")
             for route in document["routes"]]
@@ -534,7 +556,8 @@ def test_every_existing_semantic_source_and_resolved_route_matches_frozen_base(t
         if path.startswith("rules/"):
             assert baseline.documents[path] == document, path
         else:
-            assert removal_only(comparable(baseline.documents[path]), comparable(document)), path
+            assert removal_only(comparable(baseline.documents[path]),
+                                comparable(with_included_records(path, frozen))), path
     routes = catalog_routes(baseline.documents)
     retired = [route for route in catalog_routes(frozen) if route["workflow"] == RETIRED_WORKFLOW]
     assert [route for route in catalog_routes(frozen) if route["workflow"] != RETIRED_WORKFLOW] == routes

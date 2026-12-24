@@ -2,8 +2,8 @@
 
 Generated: the IC file, its tool runs, rules, route catalogs, projection definitions and the
 metadata family documents the IC file embeds.
-The build takes these documents from here (eng/ic-tree/build_receipt.py). Their hand-written
-copies stay under profiles/ic-files, and tests/scripts/test_ic_targets.py proves both are equal.
+The build takes these documents from here (eng/ic-tree/build_receipt.py). They exist only in the
+built tree; profiles/ic-targets is the one place to change them.
 """
 
 from __future__ import annotations
@@ -14,12 +14,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable, Iterator, NamedTuple, NoReturn
 
-from scripts.ic_files import YamlDocument, expand_sources
+from scripts.ic_files import YamlDocument, expand_sources, node_from
 from scripts.ic_metadata_documents import MetadataDocument, document_text
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 ROOT = REPOSITORY / "profiles/ic-targets"
+# the one authored file the build adds to; every other built document has no authored copy
+TOOL_FILE = "tools/legacy-combiner.yaml"
 # structure definitions stay hand-written; the generator only reads the ids they declare
 DEFINITIONS = REPOSITORY / "profiles/ic-files/definitions"
 
@@ -210,6 +212,8 @@ class Copy(NamedTuple):
     source: str
     region: str
     own: tuple[int, int] | None = None  # that part, as bank addresses
+    only: str | None = None  # "cascade": only the runs of that shape copy it
+    from_region: str = ""  # "region <name>": the first bytes of that region, not a file
 
 
 class Field(NamedTuple):
@@ -222,6 +226,7 @@ class Field(NamedTuple):
     address: int = 0  # 0x0401A
     region: str = ""  # a region of the map
     marker: tuple[str, int] = ("", 0)  # "marker <bytes> minus <back>": bytes, offset to start
+    search: tuple[int, ...] = ()  # "marker <bytes> at <address> minus <back>": where it must be
 
 
 def _map(rows: list[list[Any]]) -> list[Row]:
@@ -233,7 +238,10 @@ class Target:
 
     def __init__(self, data: dict[str, Any]):
         self.ics: list[str] = data["ics"]
-        self.chips = {
+        # per-ic states the one firmware branch each shape takes; a family with "variants" lets the
+        # reference's version pick the branch instead
+        self.variants: dict[str, dict[str, str]] = data.get("variants", {})
+        self.chips = {ic: Chip({}, None, []) for ic in self.ics} if self.variants else {
             ic: Chip(
                 {shape: entry[shape] for shape in ("single", "cascade")},
                 entry.get("alias-of"),
@@ -243,44 +251,50 @@ class Target:
         }
         self.sizes = [int(size.removesuffix("K")) * 1024 for size in data["flash"]]
         self.bank, self.image = self.sizes[0], self.sizes[-1]  # one bank, the whole AB flash
+        # the TP work image CtrlRAM Replace also takes without the DP part; 0: none
+        self.tp_size = int(str(data.get("tp-size", "0K")).removesuffix("K")) * 1024
         self.count_kind: str = data["ic-count"]["kind"]
         self.min_count: int = data["ic-count"]["min"]
 
-        standard_view, ab_view = data["map"]["dp"]["standard"], data["map"]["dp"]["ab"]
+        standard_view, ab_view = data["map"]["dp"]["standard"], data["map"]["dp"].get("ab", [])
         self.dp = {row.name: row for row in _map(standard_view) if row.name}
         self.dp_ab = [row for row in _map(ab_view) if row.name]
         self.tp = [row for row in _map(data["map"]["tp"]) if row.name]
         self.shown = [row for row in _map(standard_view + data["map"]["tp"]) if row.label]
         self.tp_start = self.dp["tp-code"].start
 
-        standard, ab = data["standard-merge"], data["ab-merge"]
+        standard, ab = data["standard-merge"], data.get("ab-merge")
         custom = data["customized-merge"]
+        merges = {"standard-merge": standard} | ({"ab-merge": ab} if ab else {})
         self.merge_inputs: dict[str, dict[str, bool]] = {  # file -> required
             function: {name: need == "required" for name, need in flow["inputs"].items()}
-            for function, flow in (("standard-merge", standard), ("ab-merge", ab))
+            for function, flow in merges.items()
         }
         self.standard_steps = [self._step(row, self.dp) for row in standard["steps"]]
         self.warn_if_uniform: list[str] = standard["warn-if-uniform"]
-        self.ab_steps = [self._step(row, AB_DESTINATIONS, relocates=True) for row in ab["steps"]]
-        self.a_code_only_fill: str = ab["a-code-only-fills"]
-        self.fully_symmetric: bool = ab["fully-symmetric"]
-        if ab["also-export-a-code-only"] != [0, self.bank]:
-            raise ValueError("also-export-a-code-only must be bank A")
+        self.ab_steps: list[Step] = []
+        if ab:
+            self.ab_steps = [self._step(row, AB_DESTINATIONS, relocates=True) for row in ab["steps"]]
+            self.a_code_only_fill: str = ab["a-code-only-fills"]
+            self.fully_symmetric: bool = ab["fully-symmetric"]
+            if ab["also-export-a-code-only"] != [0, self.bank]:
+                raise ValueError("also-export-a-code-only must be bank A")
 
         replace = data["ctrlram-replace"]
         single = replace["single"]["ic-count"]
         low, high = replace["cascade"]["ic-count"].split("..")
+        self.open_cascade = high == ""  # "2..": no upper limit, one layout stands for every count
         self.counts = {
             "single": range(single, single + 1),
-            "cascade": range(int(low), int(high) + 1),
+            "cascade": range(int(low), int(high or low) + 1),
         }
         self.needs, self.needs_version = replace["needs"].split(" >= ")
-        on_ab = replace["on-ab-image"]
-        self.ab_banks: list[str] = on_ab["banks"]
-        self.on_ab_version: str = on_ab["version"]
-        self.rebase_in_bank_b = self._rebased(on_ab.get("rebase-in-bank-b"))
+        if on_ab := replace.get("on-ab-image"):
+            self.ab_banks: list[str] = on_ab["banks"]
+            self.on_ab_version: str = on_ab["version"]
+            self.rebase_in_bank_b = self._rebased(on_ab.get("rebase-in-bank-b"))
 
-        flows = {"standard-merge": standard, "ab-merge": ab, "customized-merge": custom}
+        flows = merges | {"customized-merge": custom}
         self.status: dict[str, str] = {name: flow["status"] for name, flow in flows.items()}
         self.status["ctrlram-replace"] = replace["status"]
         # by workflow; CtrlRAM Replace has one profile version per shape
@@ -290,13 +304,15 @@ class Target:
         self.names: dict[str, Any] = data["output-name"]
 
         postbuild = data["postbuild"]
-        self.mode, self.crc = postbuild["mode"]
+        self.mode, self.crc = [*postbuild["mode"], ""][:2]  # the CRC word is not always stated
         self.copies = [self._copy(row) for row in postbuild["copy"]]
-        self.stride: int = postbuild["diff-slots"]["stride"]
-        self.used: int = postbuild["diff-slots"]["used"]
-        if postbuild["diff-slots"]["count"] != "ic-count - 1":
-            raise ValueError("diff-slots count: only 'ic-count - 1' is generated")
-        self.backup_at: list[int] = postbuild["fwconfig-backup-at"]
+        if slots := postbuild.get("diff-slots"):  # without it DIFF is one file of fixed size
+            self.stride: int = slots["stride"]  # one slot after another in flash
+            self.file_stride: int = slots.get("file-stride", self.stride)  # ... and in the file
+            self.used: int = slots["used"]
+            if slots["count"] != "ic-count - 1":
+                raise ValueError("diff-slots count: only 'ic-count - 1' is generated")
+        self.backup_at: list[int] = postbuild.get("fwconfig-backup-at", [])  # else the tool places it
         self.fields = {row[0]: self._field(row) for row in data["fields"]}
         self.dp_version = self.fields["dp-version"]
         self.tp_header = self.fields["tp-flash-header"]
@@ -333,9 +349,12 @@ class Target:
         return list(moved[0])
 
     def _copy(self, row: list[Any]) -> Copy:
-        source, region = row
+        source, region, *only = row
+        if source.startswith("region "):
+            name = source.removeprefix("region ")
+            return Copy(name, region, only=only[0] if only else None, from_region=name)
         if not source.startswith("tp+"):
-            return Copy(source, region)
+            return Copy(source, region, only=only[0] if only else None)
         low, high = source.removeprefix("tp+").split("..")
         return Copy(source, region, (self._tp(f"tp+{low}"), self._tp(f"tp+{high}")))
 
@@ -347,10 +366,14 @@ class Target:
         if where.startswith("tp+"):
             return field._replace(tp_offset=self._tp(where) - self.tp_start)
         if where.startswith("marker "):
-            _, data, word, back = where.split()
-            if word != "minus":
-                raise ValueError(f"{name}: expected 'marker <bytes> minus <back>'")
-            return field._replace(marker=(data, -int(back, 16)))
+            _, data, *rest = where.split()
+            if rest[:1] == ["at"]:
+                found = int(rest[1], 16)
+                field = field._replace(search=(found, found + len(data) // 2))
+                rest = rest[2:]
+            if len(rest) != 2 or rest[0] != "minus":
+                raise ValueError(f"{name}: expected 'marker <bytes> [at <address>] minus <back>'")
+            return field._replace(marker=(data, -int(rest[1], 16)))
         return field._replace(region=where)
 
 
@@ -429,6 +452,7 @@ class Layout(NamedTuple):
     shape: str = ""
     fw: str = ""
     ic_count: int = 1
+    view: str = ""  # a CtrlRAM Replace layout: "tp-work" or "full-flash", where a family has both
 
 
 def _fill(template: str, **values: object) -> str:
@@ -521,6 +545,26 @@ def _rule(
     return record if contract is None else record | {"contract": contract}
 
 
+def _filled(value: Any, family: str) -> Any:
+    """A shared default with {family} replaced; the other placeholders are filled where used."""
+    if isinstance(value, str):
+        return _fill(value, family=family)
+    if isinstance(value, dict):
+        return {key: _filled(item, family) for key, item in value.items()}
+    return [_filled(item, family) for item in value] if isinstance(value, list) else value
+
+
+def _with_defaults(defaults: Any, stated: Any, key: str = "") -> Any:
+    """A family's compat value over the shared one. Mappings merge, the rows of ``reads`` and
+    ``shown-name-attributes`` come after the shared rows, any other value replaces."""
+    if isinstance(defaults, dict) and isinstance(stated, dict):
+        merged = defaults | stated
+        for name in defaults.keys() & stated.keys():
+            merged[name] = _with_defaults(defaults[name], stated[name], name)
+        return merged
+    return defaults + stated if key in ("reads", "shown-name-attributes") else stated
+
+
 class Family:
     def __init__(
         self,
@@ -556,12 +600,14 @@ class Family:
             YamlDocument(path, path.read_bytes()).root.plain()
             for path in sorted(definitions.glob("*.yaml"))
         ]
-        compat = read(root / f"{name}.compat.yaml")
+        shared_compat = read(root / "shared.compat.yaml")
+        stated = read(root / f"{name}.compat.yaml")
+        compat = _with_defaults(_filled(shared_compat["defaults"], name), stated)
         return cls(
             read(root / f"{name}.target.yaml"),
             compat,
             read(root / "shared.target.yaml"),
-            read(root / "shared.compat.yaml"),
+            shared_compat,
             {document["definition"]: document for document in documents},
             read(root / "pins" / f"{name}.yaml"),
         )
@@ -655,7 +701,7 @@ class Family:
         records were made in."""
         keys = [[json.dumps(item, sort_keys=True) for item in record[group]] for record in records]
         held = Counter(key for layout in keys for key in layout)
-        nf_source = self.compat["tool"]["cascade-nf-source"]
+        nf_source = self.compat["tool"].get("cascade-nf-source")
         for record, layout in zip(records, keys):
             order = sorted(
                 zip(record[group], layout),
@@ -762,6 +808,14 @@ class Family:
             for x, base in (("a", 0), ("b", self.target.bank))
         ]
 
+    def _tp_area(self) -> int:
+        """How many bytes of the bank a TP file must reach."""
+        return self.target.bank
+
+    def _map_size(self, layout: Layout) -> int:
+        """The size of the reference image a layout takes."""
+        return self.target.image if layout.function == "ab-replace" else self.target.bank
+
     def _file_count(self, name: str, required: bool) -> dict[str, int]:
         least = {"min": int(required)}
         return least if name in self.shared["many-files"] else least | {"max": 1}
@@ -770,12 +824,12 @@ class Family:
         """Every layout lists all inputs of the family, not only those of its function."""
         target = self.target
         # only AB Replace takes a whole AB image as its reference
-        size = target.image if layout.function == "ab-replace" else target.bank
+        size = self._map_size(layout)
         merged = {
             name: need for files in target.merge_inputs.values() for name, need in files.items()
         }
         lengths: dict[str, dict[str, Any]] = {
-            "covers the TP area": {"min-length": _hex(target.bank)},
+            "covers the TP area": {"min-length": _hex(self._tp_area())},
             "covers dp-code": {"min-length": _hex(target.dp["dp-code"].end)},
             "exactly flash size": {
                 "sizes": [_hex(target.image)],
@@ -858,7 +912,7 @@ class Family:
 
     def _source_checks(self, layout: Layout) -> list[dict[str, Any]]:
         """A cascade file must reach every active DiffDLM slot, and none may be uniform."""
-        stride, used = self.target.stride, self.target.used
+        stride, used = self.target.file_stride, self.target.used
         active = layout.ic_count - 1
         codes = self.shared["diff-slot-check"]
         return [
@@ -885,7 +939,7 @@ class Family:
             found = self._read_fields(layout)
             order = "ab" if layout.function in AB_FUNCTIONS else layout.function
         found["version-info"] = [self._version_info(layout)]
-        names = self.compat["field-order"][order]
+        names = self.compat.get("field-order", {}).get(order, found)  # else as they were found
         if unordered := set(found) - set(names):
             raise ValueError(f"{layout.id}: field-order lacks {sorted(unordered)}")
         return [record for name in names for record in found.get(name, [])]
@@ -1016,7 +1070,7 @@ class Family:
         return {
             "kind": "marker",
             "space": space,
-            "search": _span(space, *search),
+            "search": _span(space, *(field.search or search)),
             "bytes": data,
             "offset": offset,
             "length": _hex(field.length),
@@ -1034,7 +1088,7 @@ class Family:
         targets: list[dict[str, str]] = []
         for item in wanted:
             if item == "every series":
-                series = self.definitions[field.layout]["series"]
+                series = self.definitions[field.layout].get("series", [])  # some headers have none
                 targets += [{"series-ref": entry["id"]} for entry in series]
             elif item == "every group":
                 groups = self.definitions[field.layout]["groups"]
@@ -1237,13 +1291,13 @@ class Family:
             field = self.target.fields[item.structure]
             name = self.field_id(item.structure)
             for use in item.uses:
-                meaning = self.uses[use]
+                meaning = self._view_meaning(item.structure, use)
                 metadata.append(
                     {
                         "binding-id": _fill(meaning["binding"], structure=name),
                         "structure-id": name,
                         "target-references": self._target_references(field, meaning),
-                        "evidence-refs": self.compat["evidence"]["full-image-view-metadata"],
+                        "evidence-refs": self._view_evidence(item.structure),
                     }
                 )
         return [
@@ -1254,10 +1308,19 @@ class Family:
                 "metadata": metadata,
                 "access": self.shared["read-view"]["access"],
                 "evidence-refs": self.compat["evidence"]["full-image-view"],
-                "source": self._source(self._shared_document()),
+                "source": self._shared_source(),
                 "capacity": _hex(self.target.bank),
             }
         ]
+
+    def _view_evidence(self, structure: str) -> list[str]:
+        return self.compat["evidence"]["full-image-view-metadata"]
+
+    def _shared_source(self) -> dict[str, str]:
+        return self._source(self._shared_document())
+
+    def _view_meaning(self, structure: str, use: str) -> dict[str, Any]:
+        return self.uses[use]
 
     def _target_references(self, field: Field, meaning: dict[str, Any]) -> list[dict[str, str]]:
         """The same targets as a layout binding, as metadata names them."""
@@ -1316,16 +1379,18 @@ class Family:
                         "summary-kind": defaults["summary-kind"],
                     }
                 )
-            invocation = _fill(self.compat["tool"]["invocation"], ic=ic.lower())
             records.append(
                 {
                     "ic": ic,
-                    "number-choice-profiles": [invocation],
+                    "number-choice-profiles": self._number_choices(ic),
                     "dp-perspective": defaults["dp-perspective"],
                     "profile-summaries": summaries,
                 }
             )
         return records
+
+    def _number_choices(self, ic: str) -> list[str]:
+        return [_fill(self.compat["tool"]["invocation"], ic=ic.lower())]
 
     def flash_maps(self) -> list[dict[str, Any]]:
         proof = self.compat["flash-map-proof"]
@@ -1362,9 +1427,17 @@ class Family:
             if row.end != end:
                 at["length"] = _hex(row.end - row.start)
         record["at"] = at
+        record |= self._shown_attributes(row.label)
+        for copy in target.copies:
+            if copy.region == row.name and not copy.own:
+                record["artifact"] = f"postbuild-{copy.source}"
+        return record
+
+    def _shown_attributes(self, label: str | None) -> dict[str, Any]:
+        found: dict[str, Any] = {}
         for entry in self.compat["shown-name-attributes"]:
             extra = Shown(*entry)
-            if extra.name != row.label:
+            if extra.name != label:
                 continue
             attributes = {
                 "alias": extra.alias,
@@ -1372,11 +1445,8 @@ class Family:
                 "visibility": extra.visibility,
                 "tags": extra.tags,
             }
-            record |= {key: value for key, value in attributes.items() if value is not None}
-        for copy in target.copies:
-            if copy.region == row.name and not copy.own:
-                record["artifact"] = f"postbuild-{copy.source}"
-        return record
+            found |= {key: value for key, value in attributes.items() if value is not None}
+        return found
 
     # ------------------------------------------------------------ regions
     def regions(self, layout: Layout) -> list[dict[str, Any]]:
@@ -1643,14 +1713,16 @@ class Family:
         return regions + self._tool_run(layout)[1]
 
     # ------------------------------------------------------------ postbuild
-    def invocations(self) -> list[dict[str, Any]]:
-        """Tool runs in the order of today's file: up to two chips first, then by id."""
+    def invocations(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Tool runs for up to two chips, and for more chips; each sorted by id."""
         runs = [
             (layout.ic_count > 2, self._tool_run(layout)[0])
             for layout in self.layouts()
             if layout.function == "ctrlram-replace"
         ]
-        return [run for _, run in sorted(runs, key=lambda item: (item[0], item[1]["id"]))]
+        few, many = (sorted((run for more, run in runs if more is wanted), key=lambda run: run["id"])
+                     for wanted in (False, True))
+        return few, many
 
     def _tool_run(self, layout: Layout) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """One Legacy Combiner run and the operation regions it names."""
@@ -1735,8 +1807,8 @@ class Family:
         for copy in target.copies:
             if copy.source == "diffdlm":
                 for slot in slots:
-                    offset = slot * stride
-                    start = rows[copy.region].start + offset
+                    offset = slot * target.file_stride
+                    start = rows[copy.region].start + slot * stride
                     blocks.append(
                         block(
                             merge,
@@ -2051,6 +2123,15 @@ class Family:
         ]
 
     def _contract_parts(self, function: str, ic: str, shape: str) -> dict[str, list[Any]]:
+        inputs = self._contract_inputs(function, self.evidence("ctrlram-replace", ic)[0])
+        # AB Replace's contracts carry the access rows and views of AB Merge, as today's file does
+        access, views = (
+            self._ctrlram_access(ic, shape) if function == "ctrlram-replace" else self._ab_access()
+        )
+        return inputs | {"access": access, "views": views}
+
+    def _contract_inputs(self, function: str, evidence: str) -> dict[str, list[Any]]:
+        """The inputs, bindings and groups of one contract. ``evidence`` backs a truncation."""
         slot_facts = self.shared["slot"]
         inputs, bindings = [], []
         groups: dict[str, list[str]] = {}
@@ -2068,7 +2149,7 @@ class Family:
                 normalization = {
                     "kind": "truncate-ctrlram",
                     "warning-issue-code": warning[-1],
-                    "evidence-ref": self.evidence("ctrlram-replace", ic)[0],
+                    "evidence-ref": evidence,
                 }
             inputs.append(
                 {
@@ -2085,10 +2166,6 @@ class Family:
             bindings.append({"space": space, "input": slot, "policy": policy})
             if not required:
                 groups.setdefault(slot_facts["optional-groups"][rule.kind], []).append(slot)
-        # AB Replace's contracts carry the access rows and views of AB Merge, as today's file does
-        access, views = (
-            self._ctrlram_access(ic, shape) if function == "ctrlram-replace" else self._ab_access()
-        )
         return {
             "inputs": inputs,
             "bindings": bindings,
@@ -2096,8 +2173,6 @@ class Family:
                 {"id": group, "inputs": slots, "min": 0, "max": 1, "applicable": slots}
                 for group, slots in groups.items()
             ],
-            "access": access,
-            "views": views,
         }
 
     def _ab_access(self) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
@@ -2261,14 +2336,22 @@ class Family:
             record["ab"] = {"fully-symmetric": self.target.fully_symmetric}
         return record
 
-    def _metadata_plan(self, workflow: str, ic: str) -> list[dict[str, Any]]:
-        """What the app reads from each input file of a merge, use by use, then file by file."""
+    def _metadata_source(self, workflow: str) -> dict[str, str]:
+        """The family document a merge reads its metadata from."""
         document = next(
             document
             for document in self.metadata
             if document.path.split("/")[0].endswith(f"-{workflow}")
         )
-        map_source = self._source(document) | {"map": self.map_variant(workflow, ic)}
+        return self._source(document)
+
+    def _read_evidence(self, use: str) -> list[str]:
+        return self.read_evidence.get(use, [])
+
+    def _metadata_plan(self, workflow: str, ic: str) -> list[dict[str, Any]]:
+        """What the app reads from each input file of a merge, use by use, then file by file."""
+        source = self._metadata_source(workflow)
+        map_source = source | {"map": self.map_variant(workflow, ic)}
         skips = self.target.chips[ic].skips if workflow == "standard-merge" else []
         entries = []
         for item in self.reads:
@@ -2276,11 +2359,9 @@ class Family:
                 continue
             for use in item.uses:
                 meaning = self.uses[use]
-                evidence = self.read_evidence.get(use, [])
+                evidence = self._read_evidence(use)
                 if item.structure == "tp-flash-header":
-                    evidence = (
-                        self.evidence(workflow, ic) + self.read_evidence["tp-flash-header"]
-                    )
+                    evidence = self.evidence(workflow, ic) + self._read_evidence("tp-flash-header")
                 for file in item.files:
                     word = f"tp{file.removeprefix('tp-')}" if workflow == "ab-merge" else ""
                     if word:
@@ -2496,7 +2577,7 @@ class Family:
             f"{rule['rule']}-for-{layout}",
             {"ic-count": self.target.min_count, fact: _hex(rule["probe-length"])},
         )
-        family = self._shared_document().facts["file"]
+        family = self._shared_source()["family"]
         return self._route(
             ic,
             workflow,
@@ -2528,26 +2609,80 @@ class Family:
         return result
 
 
+def _with_family_runs(authored: list, family: str, few: list, many: list) -> list:
+    """Place a family's runs where the tool file has always listed them.
+
+    The runs for up to two chips sit at the family's chip number; those for more chips are at the end.
+    """
+    repeated = sorted({run["id"] for run in authored} & {run["id"] for run in few + many})
+    if repeated:
+        raise ValueError(f"tool runs are built from the target files; remove them from {TOOL_FILE}: "
+                         f"{', '.join(repeated)}")
+    at = next((index for index, run in enumerate(authored) if run["id"] > family), len(authored))
+    return authored[:at] + few + authored[at:] + many
+
+
+def header(relative: str) -> bytes:
+    """The comment lines on top of a built document."""
+    source = "# NFC 1.3.0 g.1 IC source. No firmware execution or byte-parity claim.\n"
+    second = {
+        "rules": "# Plans are complete named rule declarations; IC variants return layout names only.\n",
+        "definitions": "# Local $self space is rebound to the located field id; no IC addresses are stored here.\n",
+    }
+    folder = relative.split("/")[0]
+    if folder == "catalog":
+        return b""
+    return (source + second.get(folder, "")).encode("utf-8")
+
+
+def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]:
+    """The files a build writes into ``tree``. Only the tool file has an authored copy."""
+    rendered = {}
+    for relative, value in built_documents(tree, targets).items():
+        path = tree / relative
+        if relative == TOOL_FILE:  # keeps its authored header lines
+            start = path.read_bytes()
+        elif path.exists():
+            raise ValueError(f"{relative} is built from {targets}; remove the hand-written copy")
+        else:
+            start = header(relative) + b"[]\n"
+        document = YamlDocument(relative, start)
+        document.root = node_from(value)
+        rendered[relative] = document.render()
+    return rendered
+
+
+def load_family(name: str, root: Path = ROOT, definitions: Path = DEFINITIONS) -> Family:
+    """A target with "variants" picks its CtrlRAM firmware branch from the reference."""
+    if "variants" in read(root / f"{name}.target.yaml"):
+        from scripts.ic_targets_variants import VariantFamily
+
+        return VariantFamily.load(name, root, definitions)
+    return Family.load(name, root, definitions)
+
+
 def built_documents(tree: Path, targets: Path = ROOT) -> dict[str, dict[str, Any]]:
-    """The documents a build takes from the target files instead of ``tree``, by tree path."""
-    family = Family.load("nt51929", targets, tree / "definitions")
+    """The documents a build takes from the target files, by path in the built tree.
+
+    ``tree`` is the authored tree: it supplies the tool file and the structure definitions.
+    """
+    # a target file is built once it is listed; until then its hand-written files still serve
+    names = read(targets / "shared.compat.yaml")["built-families"]
     documents = {
         path.relative_to(tree).as_posix(): YamlDocument(path.relative_to(tree).as_posix(), path.read_bytes())
         for folder in ("ic", "parts", "rules", "tools", "catalog", "definitions")
         for path in sorted((tree / folder).glob("*.yaml"))
     }
     expand_sources(documents)  # the tool file is shared, so it is expanded before its runs are replaced
-    tool_file = "tools/legacy-combiner.yaml"
-    tool = documents[tool_file].root.plain()
-    runs = {run["id"]: run for run in family.invocations()}
-    unused = set(runs) - {run["id"] for run in tool["invocations"]}
-    if unused:
-        raise ValueError(f"tool runs missing from {tool_file}: {', '.join(sorted(unused))}")
-    tool["invocations"] = [runs.get(run["id"], run) for run in tool["invocations"]]
-    return {
-        "ic/nt51929.yaml": family.ic_file(),
-        tool_file: tool,
-        **family.rule_documents(),
-        **family.route_documents(),
-        **family.definition_documents(),
-    }
+    tool = documents[TOOL_FILE].root.plain()
+    built = {TOOL_FILE: tool}
+    for name in names:
+        family = load_family(name, targets, tree / "definitions")
+        tool["invocations"] = _with_family_runs(tool["invocations"], name, *family.invocations())
+        built |= {
+            f"ic/{name}.yaml": family.ic_file(),
+            **family.rule_documents(),
+            **family.route_documents(),
+            **family.definition_documents(),
+        }
+    return built
