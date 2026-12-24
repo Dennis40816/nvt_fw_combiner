@@ -105,6 +105,23 @@ def test_rebased_pointers_need_no_second_statement():
     assert ic_targets.Target(data).rebase_in_bank_b == stated
 
 
+def test_diff_file_may_step_by_its_own_stride():
+    family = ic_targets.Family.load("nt51929")
+    flash = family.target.stride
+    assert family.target.file_stride == flash  # the same unless the target states "file-stride"
+    family.target.file_stride = step = 2 * flash
+    layout = next(x for x in family.layouts() if x.function == "ctrlram-replace" and x.ic_count == 3)
+
+    [check] = family._source_checks(layout)
+    assert check["minimum-length"] == f"0x{2 * step:X}"  # two active slots
+    assert [item["start"] for item in check["nonuniform-ranges"]] == ["0x0", f"0x{step:X}"]
+
+    record = next(x for x in family.ic_file()["layouts"] if x["id"] == layout.id)
+    second = {r["space"]: r["start"] for r in record["regions"] if "blocks-diff-write-index1-" in r["id"]}
+    diff = next(row for row in family.target.tp if row.name == "diff-ctrlram")
+    assert second == {"postbuild-diffdlm": f"0x{step:X}", "output-image": f"0x{diff.start + flash:X}"}
+
+
 @pytest.mark.parametrize(
     "name",
     ["nt51929.target", "nt51929.compat", "shared.target", "shared.compat", "pins/nt51929"],

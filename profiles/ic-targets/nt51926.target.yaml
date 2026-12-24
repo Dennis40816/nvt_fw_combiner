@@ -1,0 +1,92 @@
+# NT51926. The build will generate this IC's documents from here (scripts/ic_targets.py).
+# Addresses are hex, ranges are [start, end). Values needed only to keep today's bytes: nt51926.compat.yaml.
+
+ics: [NT51926]
+flash: [256K]
+tp-size: 240K                      # TP work image; CtrlRAM Replace also takes it without the DP part
+ic-count: {kind: numeric, min: 1}
+
+# CtrlRAM Replace picks the variant from the reference's FWConfig common-fw-version.
+# The variant names are the ones already used in layout and route ids.
+variants:
+  fw141: {from: 1.0.0, below: 2.0.0}
+  fw200: {from: 2.0.0}
+
+# ============================================================ MEMORY MAP (one 256K image)
+# row: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]
+#   CtrlRAM Replace:  replace = the user's file may overwrite it,  tool = Legacy Combiner rewrites it,  ~ = kept
+#   name ~ = no region of its own; the row only gives a shown name to part of the row above
+map:
+  dp:
+    standard:
+      - [tp-code,                 0x00000, 0x3C000, code,     tp]
+      - [unmapped-gap,            0x3C000, 0x3E000, unmapped, ~]
+      - [~,                       0x3C000, 0x3D000, label,    ~,      ~,       Project ID]
+      - [~,                       0x3D000, 0x3E000, label,    ~,      ~,       Customer information]
+      - [dp-code,                 0x3E000, 0x40000, code,     dp,     ~,       DP Region]
+  tp:                             # CtrlRAM Replace view
+    - [header-crc-18,             0x00018, 0x0001C, header,          system, tool]
+    - [header-crc-1c,             0x0001C, 0x00020, header,          system, tool]
+    - [header-crc-3c,             0x0003C, 0x00040, header,          system, tool]
+    - [header-crc-4c,             0x0004C, 0x00050, header,          system, tool]
+    - [header-crc-5c,             0x0005C, 0x00060, header,          system, tool]
+    - [header-crc-fc,             0x000FC, 0x00100, header,          system, tool]
+    - [fw-config-source,          0x22000, 0x22800, firmware-config, tp]
+    - [normal-ctrlram,            0x22800, 0x25400, ctrlram,         tp,     replace, Normal CtrlRAM]
+    - [mp-ctrlram,                0x25400, 0x27800, ctrlram,         tp,     replace, MP CtrlRAM]
+    - [diff-ctrlram,              0x27800, 0x2A000, ctrlram,         tp,     replace, DIFF CtrlRAM]   # single chip has it too
+    - [nf-ctrlram,                0x2C800, 0x2F5D0, ctrlram,         tp,     replace, NF CtrlRAM]
+    - [vn-ctrlram-fw141,          0x315D0, 0x32C30, ctrlram,         tp,     replace, VN CtrlRAM,   fw141]
+    - [vn-ctrlram-fw200,          0x315D0, 0x32A6E, ctrlram,         tp,     replace, VN CtrlRAM,   fw200]
+    - [header-copy,               0x32F50, 0x33050, header,          system, tool,    ~,            fw141]
+    - [header-copy,               0x32A70, 0x32B70, header,          system, tool,    ~,            fw200]
+    - [fw-config-backup,          0x3B000, 0x3B800, firmware-config, system, tool,    FW Config Backup, fw141]
+    - [fw-config-backup,          0x3B000, 0x3B780, firmware-config, system, tool,    FW Config Backup, fw200]
+
+# ============================================================ FUNCTIONS
+standard-merge:
+  status: supported
+  profile: 0.6.0
+  inputs: {dp: required, tp: required}
+  steps:
+    - [copy, tp, tp-code]
+    - [copy, dp, dp-code]
+  warn-if-uniform: [dp, tp]
+
+ctrlram-replace:
+  status: supported
+  needs: common-fw-version >= 1.0.0
+  single:  {ic-count: 1,   profile: 0.4.0}
+  cascade: {ic-count: 2.., profile: 0.4.0}
+
+customized-merge:
+  status: executable-candidate
+  profile: 0.1.0
+  blocked-by: [legacy-parity-review, support-decision]
+
+# ============================================================ POSTBUILD (Legacy Combiner)
+postbuild:
+  mode: [mode-crc-enable]
+  copy:                                 # [source, destination region, only-in]; source: a file unless "region x"
+    - [normal-ctrlram,   normal-ctrlram]           # a copy runs where its destination region exists
+    - [diffdlm,          diff-ctrlram,     cascade]  # one file of fixed size
+    - [mp-ctrlram,       mp-ctrlram]
+    - [vn-ctrlram,       vn-ctrlram-fw141]
+    - [vn-ctrlram,       vn-ctrlram-fw200]
+    - [nf-ctrlram,       nf-ctrlram]
+    - [region fw-config-source, fw-config-backup]  # first bytes, as long as the backup region
+    - [tp+0x000..0x100,  header-copy]              # copied again after the header CRC step
+
+# ============================================================ FIELDS THE APP READS
+fields:                                 # [name, where, length, layout]
+  - [tp-flash-header,  tp+0x000, 0x100, nt51926-normal-tp-flash-header]
+  - [tp-svn,           tp+0x024, 0x4,   tp-svn]
+  - [dpcmi,            0x3E014,  3,     dpcmi]
+  - [dp-version,       0x3E014,  3,     dp.initial-code]
+  - [fwconfig,         marker 004e5654 at 0x3BFFC minus 0xFFC, 0x1000, nt51926-fwconfig-backup-envelope]
+  - [fw-general,       marker 004e5654 at 0x3BFFC minus 0xFFC, 0x29,   firmware-config-general-parameters]
+
+# ============================================================ OUTPUT NAMES
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  unknown:         {dp: Dxxxx, tp: Txxxx}
