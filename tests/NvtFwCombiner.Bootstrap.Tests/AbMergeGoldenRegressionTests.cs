@@ -227,9 +227,8 @@ public sealed partial class AbMergeGoldenRegressionTests
             CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(
                 composition.Plan,
                 new CompositionExecutionInput(inputs),
-                async (operation, inputBytes, stagedSources, stagedArtifacts, cancellationToken) =>
+                async (operation, inputBytes, stagedArtifacts, cancellationToken) =>
                 {
-                    Assert.Empty(stagedSources);
                     ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(
                         operation.ExternalProcessorInvocation);
                     externalResult = await processor.TransformAsync(
@@ -341,9 +340,8 @@ public sealed partial class AbMergeGoldenRegressionTests
                     ["tp-a-input"] = tpA,
                     ["tp-b-input"] = tpB,
                 }),
-                async (operation, inputBytes, stagedSources, stagedArtifacts, cancellationToken) =>
+                async (operation, inputBytes, stagedArtifacts, cancellationToken) =>
                 {
-                    Assert.Empty(stagedSources);
                     ExternalProcessorInvocation invocation = Assert.IsType<ExternalProcessorInvocation>(
                         operation.ExternalProcessorInvocation);
                     externalResult = await processor.TransformAsync(

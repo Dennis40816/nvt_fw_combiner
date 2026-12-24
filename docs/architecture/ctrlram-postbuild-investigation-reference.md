@@ -114,13 +114,13 @@ Current model:
 
 ```text
 base TP work image
--> stage selected CtrlRAM replacement BIN bytes as virtual source for BIN/*.bin
--> stage unselected postbuild BIN bytes from the base TP work image
+-> write selected CtrlRAM replacement BIN bytes into the work image
+-> stage each postbuild BIN/*.bin input from the work image
 -> run the normalized postbuild Combiner.exe commands
 -> Combiner.exe performs the pasteback and header/CRC refresh
 ```
 
-Representative real-tool smoke tests confirmed the old pre-pasted work-image model and the current staged-source model produce identical output for NT51920, NT51923, NT51926, NT51927, and NT51950. Therefore the workbench path uses the cleaner staged-source model.
+Representative real-tool smoke tests confirmed the old pre-pasted work-image model and the current staged-source model produce identical output for NT51920, NT51923, NT51926, NT51927, and NT51950. The staged-source model was removed on 2026-12-24 because no product profile declared it; the replacement bytes are in the work image before the Combiner runs.
 
 The base may be the Combiner TP work image or a declared full-Flash container. The V2 prefix contract clones the complete base, slices the owner-confirmed zero-based TP range for this postbuild model, and reinserts only the audited TP result; bytes after the TP prefix remain unchanged.
 

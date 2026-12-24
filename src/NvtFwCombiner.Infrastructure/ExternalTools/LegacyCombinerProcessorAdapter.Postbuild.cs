@@ -17,14 +17,6 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         ReadOnlyMemory<byte> inputBytes = request.InputBytes;
         await File.WriteAllBytesAsync(Path.Combine(outputDirectory, MapFileName), [], cancellationToken).ConfigureAwait(false);
 
-        // Staged BIN files use replacement bytes without pre-writing the image given to Combiner.exe.
-        byte[] stagedSourceBytes = inputBytes.ToArray();
-        CompositionIssue? stagedSourceIssue = ApplyStagedSourceOverrides(stagedSourceBytes, request.StagedSources);
-        if (stagedSourceIssue is not null)
-        {
-            return stagedSourceIssue;
-        }
-
         Dictionary<string, ExternalProcessorStagedArtifact> artifacts = request.StagedArtifacts.ToDictionary(
             static artifact => artifact.ArtifactId, StringComparer.Ordinal);
         CompositionIssue? stagedArtifactIssue = ValidateStagedArtifacts(commandPlan, artifacts);
@@ -37,7 +29,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         foreach ((ExternalProcessorProtocolCommand command, string[] arguments) in session.Invocation.Commands)
         {
             CompositionIssue? commandIssue = await ExecutePostbuildCommandAsync(
-                session, command, arguments, stagedSourceBytes, stagingTreePolicy, cancellationToken).ConfigureAwait(false);
+                session, command, arguments, inputBytes, stagingTreePolicy, cancellationToken).ConfigureAwait(false);
             if (commandIssue is not null)
             {
                 return commandIssue;
@@ -53,7 +45,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
         StagedExternalProcessorHost.Session session,
         ExternalProcessorProtocolCommand command,
         string[] arguments,
-        byte[] stagedSourceBytes,
+        ReadOnlyMemory<byte> inputBytes,
         StagingTreePolicy stagingTreePolicy,
         CancellationToken cancellationToken)
     {
@@ -63,7 +55,7 @@ internal sealed partial class LegacyCombinerProcessorAdapter
 
         ResetDirectory(binDirectory);
         CompositionIssue? stagingIssue = MaterializeStagedBlockFiles(
-            command.Blocks, stagedSourceBytes, stagingTreePolicy.Artifacts, binDirectory);
+            command.Blocks, inputBytes, stagingTreePolicy.Artifacts, binDirectory);
         if (stagingIssue is not null)
         {
             return stagingIssue;

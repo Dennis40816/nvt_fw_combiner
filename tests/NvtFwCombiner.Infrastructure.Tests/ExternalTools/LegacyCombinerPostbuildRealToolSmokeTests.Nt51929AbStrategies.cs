@@ -71,13 +71,14 @@ public sealed partial class LegacyCombinerPostbuildRealToolSmokeTests
             new LegacyCombinerProcessorAdapter([], LegacyCombinerInvocationMode.CompiledPostbuild),
             runtimeDeployment: null);
 
-        async Task<ExternalProcessorResult> RunAsync(string name, byte[] input)
+        async Task<ExternalProcessorResult> RunAsync(string name, byte[] source)
         {
+            byte[] input = [.. source];
+            replacement.CopyTo(input, (int)region.Range.Start);
             byte[] before = [.. input];
             File.WriteAllBytes(Path.Combine(evidenceRoot, name + "-input.bin"), input);
             ExternalProcessorResult result = await processor.TransformAsync(new ExternalProcessorRequest(
                 name, profile.ProcessorId, profile.ToolBindingId, input, allowedWrites, selection,
-                [new ExternalProcessorStagedSource(region.Range, replacement)],
                 protocolPlan: plan.ProtocolPlan), CancellationToken.None);
             GoldenAssert.AssertEqualsGolden(before, input);
             if (result.Succeeded)

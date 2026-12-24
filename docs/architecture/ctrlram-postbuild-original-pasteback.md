@@ -381,7 +381,8 @@ path. Windows is required; other platforms explicitly skip the real-tool test.
   existing two-command `NT51932BASED_NORMAL_MODE CRC8` single-IC plan.
 - Normal control replacement: typed flash-map region `normal`, whose range
   contains `0x21B90`; toggle the first source byte with `0x5A`, supplied through
-  `ExternalProcessorStagedSource`. Assert that it reaches the resulting output.
+  `ExternalProcessorStagedSource` (removed from the product on 2026-12-24). Assert
+  that it reaches the resulting output.
 - Compare complete outputs. Differences are classified only against the three
   address words, declared CRC words `[0x7100,0x7104)` / `[0x7118,0x711C)`, and
   their exact counterparts in the `[0x27EF0,0x280F0)` header copy. The whole copy

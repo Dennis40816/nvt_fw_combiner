@@ -134,7 +134,7 @@ public sealed partial class IcRuleBankReplaceCompilerTests
         // Per-execution capture, written by the engine's sequential processor callback.
         byte[]? beforeFinalizer = null;
         CompositionExecutionResult result = await CompositionEngine.ExecuteAsync(compiled.Plan, new CompositionExecutionInput(inputs),
-            (operation, bytes, _, _, _) =>
+            (operation, bytes, _, _) =>
             {
                 byte[] output = bytes.ToArray();
                 if (operation.OperationId == "ab-replace/b-finalize")
