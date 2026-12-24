@@ -49,6 +49,9 @@ class Proof(NamedTuple):
     dead_facts: frozenset[tuple[str, str, str]] = frozenset()
     # the target file that states this IC beside others
     of: str = ""
+    # metadata documents and IC file sections that stay written by hand in the IC file
+    hand_documents: frozenset[str] = frozenset()
+    hand_sections: frozenset[str] = frozenset()
 
     @property
     def ic(self) -> str:
@@ -165,6 +168,49 @@ PROOFS = [
         ],
         {"rules/standard-merge.nt51928bt.yaml"},
     ),
+    # AB Merge, CtrlRAM Replace by shape and view, Standard Merge, AB Replace by bank choice, then
+    # the Customized Merge output. One rule file holds the AB Replace rules of both ICs.
+    Proof(
+        "nt51950",
+        [
+            "nt51950-ab-merge-512k-ab-merge-banks",
+            "nt51950-ab-merge-1024k-ab-merge-banks",
+            "nt51950-ctrlram-fw1x-cascade-tp-work",
+            "nt51950-ctrlram-fw1x-cascade-full-flash-ctrlram-replace",
+            "nt51950-ctrlram-fw200-single-tp-work",
+            "nt51950-ctrlram-fw200-single-full-flash-ctrlram-replace",
+            "nt51950-standard-merge-256k",
+            "nt51950-standard-merge-512k",
+            "nt51950-standard-merge-1024k",
+            "nt51950-ab-merge-512k-ab-replace-banks-b-and-both",
+            "nt51950-ab-merge-1024k-ab-replace-banks-b-and-both",
+            "nt51950-ab-merge-512k-ab-replace-banks-a",
+            "nt51950-ab-merge-1024k-ab-replace-banks-a",
+            "logical-output",
+        ],
+        {"definitions/field-nt51950-partial-family-ab-event-buffer.yaml"},
+        # the AB Merge document, the shared DP perspective document and the DiffDLM policies
+        hand_documents=frozenset({"nt51950-ab-merge", "nt51950-nt51951-dp-perspective"}),
+        hand_sections=frozenset({"disclosure-postbuild"}),
+    ),
+    Proof(
+        "nt51951",
+        [
+            "nt51951-ab-merge-1024k-ab-merge-ic-count1-banks",
+            "nt51951-standard-merge-512k",
+            "nt51951-standard-merge-1024k",
+            "nt51951-ctrlram-fw1x-cascade-tp-work",
+            "nt51951-ctrlram-fw1x-cascade-full-flash-ctrlram-replace",
+            "nt51951-ctrlram-fw200-single-tp-work",
+            "nt51951-ctrlram-fw200-single-full-flash-ctrlram-replace",
+            "nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-b-and-both",
+            "nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-b-and-both",
+            "nt51951-ab-merge-1024k-ab-replace-ic-count1-banks-a",
+            "nt51951-ab-merge-1024k-ab-replace-ic-count2-banks-a",
+            "logical-output",
+        ],
+        set(),
+    ),
 ]
 
 
@@ -238,22 +284,32 @@ def test_layouts_match(proof, tree, family):
 
 def test_ic_sections_match(proof, tree, family):
     generated = family.ic_file()
-    current = tree[proof.ic]
+    current = {k: v for k, v in tree[proof.ic].items() if k not in proof.hand_sections}
+    assert len(current) == len(tree[proof.ic]) - len(proof.hand_sections)
+    if proof.hand_documents:
+        documents = current["metadata-families"]
+        current["metadata-families"] = [
+            item for item in documents if Path(item["source-path"]).stem not in proof.hand_documents
+        ]
+        assert len(current["metadata-families"]) == len(documents) - len(proof.hand_documents)
     assert sorted(generated) == sorted(current)
     for key in sorted(set(generated) - {"layouts", "rules", "aliases"}):  # layouts: above
         assert_same(generated[key], current[key])
     assert_same(members(generated.get("aliases", [])), members(current.get("aliases", [])))
-    # a hand-written rule that names no contract takes its rule file's default
+    # a rule that names no contract takes its rule file's default
     defaults = {
         document["rule"]: document["default-contract"]
         for name, document in tree.items()
         if name.startswith("rules/") and "default-contract" in document
     }
-    stated = [
-        rule if "contract" in rule else rule | {"contract": defaults[rule["rule"]]}
-        for rule in current["rules"]
-    ]
-    assert_same(members(generated["rules"]), members(stated))
+
+    def stated(rules):
+        return [
+            rule if "contract" in rule else rule | {"contract": defaults[rule["rule"]]}
+            for rule in rules
+        ]
+
+    assert_same(members(stated(generated["rules"])), members(stated(current["rules"])))
 
 
 def test_tool_invocations_match(proof, tree, family):
@@ -311,7 +367,11 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
         if step.where == "dp-container"
         else (f"0x{rows[step.where].start:X}", f"0x{rows[step.where].end:X}")
         for step in target.standard_steps
+        if step.operation != "windows"
     }
+    # a windowed file: the windows a TP IC count chooses, which its conditional steps copy
+    windowed = {f"{step.source}-input" for step in target.standard_steps if step.operation == "windows"}
+    windows = {(f"0x{row[1]:X}", f"0x{row[2]:X}") for row in target.windows if row[3:]}
     checked_layouts = [name for name in proof.layouts if "standard-merge" in name]
     assert checked_layouts
     for name in checked_layouts:
@@ -330,7 +390,13 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
             for source, span in stated.items()
             if span is None or int(span[1], 16) <= size
         }
-        assert copied == [(f"{source}-input", span, span) for source, span in here.items()]
+        chosen = {(space, to) for space, _, to in copied if space in windowed}
+        assert chosen == {
+            (space, span) for space in windowed for span in windows if int(span[1], 16) <= size
+        }
+        assert [item for item in copied if item[0] not in windowed] == [
+            (f"{source}-input", span, span) for source, span in here.items()
+        ]
         checked = {(item["from"]["space"], spans[item["from"]["region"]]) for item in plan["pre"]}
         warned = [source for source in target.warn_if_uniform if source in here]
         # of a file that is the whole flash, the DP code at its start is the part checked
