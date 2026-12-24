@@ -1,0 +1,49 @@
+# SPIKE, AB Merge only (N-70 concept 7). Not a complete target; do not merge.
+# Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51950.compat.yaml.
+
+ics: [NT51950]
+flash: [256K, 512K]
+ic-count: {kind: numeric, min: 1}
+
+map:
+  dp:
+    standard:
+      - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
+      - [tp-code,     0x0A000, 0x37000, code, tp]
+      - [dp-after-tp, 0x37000, 0x40000, code, dp]
+    ab:                        # X = a or b. Flash (512K) = bank A + bank B, B = A + 0x40000
+      - [X-dp-before-tp, 0x00000, 0x0A000, code, dp]
+      - [X-tp-code,      0x0A000, 0x37000, code, tp]
+      - [X-dp-after-tp,  0x37000, 0x40000, code, dp]
+
+standard-merge:
+  status: supported
+  profile: 0.7.0
+  inputs: {dp: required, tp: required}
+  steps:
+    - [copy, tp, tp-code]
+    - [copy, dp, dp-code]
+  warn-if-uniform: [dp, tp]
+
+ab-merge:
+  status: executable-candidate
+  profile: 0.8.0
+  blocked-by: [golden-certification-closure, firmware-owner-review]
+  fully-symmetric: false
+  ic-count: 1
+  formats: [common, desay]     # the event buffer format picks the rule; the bytes are the same
+  inputs: {dp-ab: optional, tp-a: required, tp-b: required}
+  steps:
+    - [copy,     dp-ab, ab-image]                     # only when a DP AB file is given
+    - [copy,     tp-a,  bank-a.tp]
+    - [relocate, tp-b,  [tp+0x120], +0x40000]         # Diff pointer
+    - [copy,     tp-b,  bank-b.tp]
+  combine:                     # then Legacy Combiner runs on a work copy of bank A + bank B
+    mode: [mode-nt51950based-merge-ab-mode, crc8]
+    take-back-from-b: {ilm: tp+0x100, dlm: tp+0x110, crc: tp+0x130}    # only these words return
+  also-export-a-code-only: [0x00000, 0x40000]
+  a-code-only-fills: unmapped-gap
+
+fields:
+  - [fwconfig, marker 004e5654 minus 0xFFC, 0x1000, nt51950-fwconfig-envelope]
+  - [tp-svn,   tp+0x024, 0x4, tp-svn]

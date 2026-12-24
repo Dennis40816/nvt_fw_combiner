@@ -287,6 +287,14 @@ class Target:
         self.container = first.source if first.where == "dp-container" else ""
         self.warn_if_uniform: list[str] = standard["warn-if-uniform"]
         self.ab_steps: list[Step] = []
+        flow = ab or {}
+        combine = flow.get("combine", {})  # a Legacy Combiner run after the copies
+        self.combine_mode: list[str] = combine.get("mode", [])
+        self.taken_back = {
+            word: self._tp(at) for word, at in combine.get("take-back-from-b", {}).items()
+        }
+        self.ab_formats: list[str] = flow.get("formats", [""])  # one selection per format
+        self.ab_count: int = flow.get("ic-count", 0)  # 0: one AB map for every IC count
         if ab:
             self.ab_steps = [self._step(row, AB_DESTINATIONS, relocates=True) for row in ab["steps"]]
             self.a_code_only_fill: str = ab["a-code-only-fills"]
@@ -1832,6 +1840,25 @@ class Family:
                 )
         return regions
 
+    def _ab_step_id(self, name: str) -> str:
+        return self.compat.get("step-ids", {}).get(name, name)
+
+    def _combine_copies(self) -> tuple[list[tuple], list[tuple]]:
+        """(step, from, to, range) of the copies around the AB Merge Combiner run: each bank
+        goes into its work image, and only the stated words of bank B come back."""
+        if not self.target.combine_mode:
+            return [], []
+        bank, work, output = self.target.bank, "ab-combiner-work", "output-image"
+        banks = [
+            (f"copy-{x}-bank-to-combiner-work", output, work, (base, base + bank))
+            for x, base in (("a", 0), ("b", bank))
+        ]
+        back = [
+            (f"import-postbuild-b-{word}", work, output, (bank + at, bank + at + 4))
+            for word, at in self.target.taken_back.items()
+        ]
+        return banks, back
+
     def _ab_copy(self, step: Step) -> tuple[tuple[int, int], tuple[int, int]]:
         """The range an AB Merge copy reads and the range it writes."""
         bank, start = self.target.bank, self.target.tp_start
@@ -1839,7 +1866,8 @@ class Family:
         if not letter:
             return (0, self.target.image), (0, self.target.image)
         base = 0 if letter == "a" else bank
-        return (start, bank), (base + start, base + bank)
+        end = self.target.dp["tp-code"].end
+        return (start, end), (base + start, base + end)
 
     def _ab_steps(self) -> list[dict[str, Any]]:
         regions: list[dict[str, Any]] = []
@@ -1850,19 +1878,28 @@ class Family:
                 relocated.add(source)
                 parts = self.compat["relocation-parts"]
                 for part, address in zip(parts, step.pointers, strict=True):
+                    step_id = self._ab_step_id(f"relocate-{short}-{part}")
                     for side in ("from", "to"):
                         regions.append(
                             _operation(
-                                f"slice-steps-relocate-{short}-{part}-{side}-{source}-work",
+                                f"slice-steps-{step_id}-{side}-{source}-work",
                                 (address, address + 4),
                                 f"{source}-work",
                             )
                         )
                 continue
+            if step.where == "ab-image" and "whole-image-region" in self.compat:
+                continue
             space = f"{source}-work" if source in relocated else f"{source}-input"
             copied, written = self._ab_copy(step)
-            regions.append(_operation(f"slice-steps-copy-{short}-from-{space}", copied, space))
-            regions.append(_operation(f"slice-steps-copy-{short}-to-output-image", written))
+            step_id = self._ab_step_id(f"copy-{short}")
+            regions.append(_operation(f"slice-steps-{step_id}-from-{space}", copied, space))
+            regions.append(_operation(f"slice-steps-{step_id}-to-output-image", written))
+        for step_id, source, destination, span in [
+            item for group in self._combine_copies() for item in group
+        ]:
+            regions.append(_operation(f"slice-steps-{step_id}-from-{source}", span, source))
+            regions.append(_operation(f"slice-steps-{step_id}-to-{destination}", span, destination))
         return regions
 
     # ------------------------------------------------------------ CtrlRAM view
@@ -2068,9 +2105,13 @@ class Family:
         written: list[tuple[str, tuple[int, int]]],
         commands: list[dict[str, Any]],
         invocation: str,
+        space: str = "output-image",
+        read: str = "flash-image",
+        artifacts: Iterable[tuple[str, tuple[int, int]]] = (),
     ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-        """The run record every family shares: it stages and may read ``area``, may write
-        ``written`` and runs ``commands``, whose "blocks" are Block values."""
+        """The run record every family shares: it stages and may read ``area`` of ``space``, may
+        write ``written``, runs ``commands``, whose "blocks" are Block values, and hands
+        ``artifacts`` of the output to the tool as files."""
         regions: list[dict[str, Any]] = []
 
         def add(
@@ -2090,10 +2131,14 @@ class Family:
                 "to": add(names[1], block.destination, row=block.facts),
             }
 
-        stage = add(f"{prefix}-stage-output-image", (0, area))
-        may_read = [add(f"{prefix}-may-read-flash-image-output-image", (0, area))]
+        stage = add(f"{prefix}-stage-{space}", (0, area), space)
+        may_read = [add(f"{prefix}-may-read-{read}-{space}", (0, area), space)]
         may_write = [
-            add(f"{prefix}-may-write-{label}-output-image", span) for label, span in written
+            add(f"{prefix}-may-write-{label}-{space}", span, space) for label, span in written
+        ]
+        files = [
+            {"id": name, "from": add(f"{prefix}-artifacts-{name}-from-output-image", span)}
+            for name, span in artifacts
         ]
         records = [
             command  # keeps the order of its keys
@@ -2113,8 +2158,39 @@ class Family:
             "may-write": may_write,
             "pre": [],
             "commands": records,
-            "artifacts": [],
+            "artifacts": files,
         }, regions
+
+    def _combine_run(self, layout: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """The Legacy Combiner run in the middle of AB Merge, on a work copy of both banks."""
+        tool, bank, image = self.compat["combine"], self.target.bank, self.target.image
+        mode, crc = self.target.combine_mode
+        refs = {
+            "family": tool["family-ref"],
+            "mode": mode,
+            "crc": f"crc-{mode.removeprefix('mode-')}-{crc}",
+            "artifact-order": tool["artifact-order"],
+            "b-offset": f"b-offset-{_hex(bank)}",
+        }
+        written = [
+            (
+                f"b-tp-code-offset{at - self.target.tp_start}bytes-length4bytes",
+                (bank + at, bank + at + 4),
+            )
+            for at in self.target.taken_back.values()
+        ]
+        invocation = tool["invocation"]
+        return self._legacy_run(
+            f"{tool['run']}-for-{layout}",
+            f"slice-invocation-{tool['run']}",
+            image,
+            written,
+            [{"id": invocation, "blocks": [], "parameter-refs": refs}],
+            invocation,
+            space="ab-combiner-work",
+            read="ab-image",
+            artifacts=[("a-bank", (0, bank)), ("b-bank", (bank, image))],
+        )
 
     def _backup(
         self, layout: Layout, prefix: str, diff: Row
@@ -2289,12 +2365,14 @@ class Family:
             if step.operation == "relocate":
                 relocated.append(source)
                 space = f"{source}-work"
+                instances = self.compat.get("bank-instances", ["a-bank", "b-bank"])
                 for part in self.compat["relocation-parts"]:
-                    region = f"slice-steps-relocate-{name}-{part}"
+                    step_id = self._ab_step_id(f"relocate-{name}-{part}")
+                    region = f"slice-steps-{step_id}"
                     steps.append(
                         {
                             "kind": "transform",
-                            "id": f"relocate-{name}-{part}",
+                            "id": step_id,
                             "overlap": "reject",
                             "from": {"space": space, "region": f"{region}-from-{space}"},
                             "to": {"space": space, "region": f"{region}-to-{space}"},
@@ -2302,22 +2380,43 @@ class Family:
                             "encoding": "u32le",
                             "addend-source": {
                                 "kind": "region-instance-delta",
-                                "source-region-instance": "a-bank",
-                                "target-region-instance": "b-bank",
+                                "source-region-instance": instances[0],
+                                "target-region-instance": instances[1],
                             },
                         }
                     )
                 continue
             space = f"{source}-work" if source in relocated else f"{source}-input"
-            record: dict[str, Any] = {"kind": "copy", "id": f"copy-{name}"}
+            step_id = self._ab_step_id(f"copy-{name}")
+            record: dict[str, Any] = {"kind": "copy", "id": step_id}
             if source in optional:
                 record["when"] = _present(f"{source}-input")
             # the whole-image copy writes first; every later one writes over it
             record["overlap"] = "reject" if step.where == "ab-image" else "replace-existing"
-            record["from"] = {"space": space, "region": f"slice-steps-copy-{name}-from-{space}"}
-            to = f"slice-steps-copy-{name}-to-output-image"
+            source_region = f"slice-steps-{step_id}-from-{space}"
+            to = f"slice-steps-{step_id}-to-output-image"
+            if step.where == "ab-image":
+                source_region = self.compat.get("whole-image-region", source_region)
+                to = self.compat.get("whole-image-region", to)
+            record["from"] = {"space": space, "region": source_region}
             record["to"] = {"space": "output-image", "region": to}
             steps.append(record)
+        layout = self._layout("ab-merge", self.target.ics[0]).id
+        banks, back = self._combine_copies()
+        around = [
+            {
+                "kind": "copy",
+                "id": step_id,
+                "overlap": "reject" if source == "output-image" else "replace-existing",
+                "from": {"space": source, "region": f"slice-steps-{step_id}-from-{source}"},
+                "to": {"space": to, "region": f"slice-steps-{step_id}-to-{to}"},
+            }
+            for step_id, source, to, _ in banks + back
+        ]
+        if banks:
+            run = self.compat["combine"]["run"]
+            integrity = {"kind": "integrity", "id": f"run-{run}", "run": f"{run}-for-{layout}"}
+            steps += around[: len(banks)] + [integrity] + around[len(banks) :]
         work = [
             {
                 "kind": "initialize",
@@ -2330,11 +2429,18 @@ class Family:
             }
             for source in relocated
         ]
+        if self.target.combine_mode:
+            blank = {"kind": "blank", "fill": "0x0", "length": {"extent": "ab-combiner-work-length"}}
+            work.insert(0, {"kind": "initialize", "to": "ab-combiner-work", "initial": blank})
+        initial: dict[str, Any] = {"kind": "blank", "length": {"extent": "output"}}
+        if seed := self.compat.get("ab-seed"):  # the DP AB file sets the output size
+            initial |= {"input": f"{seed}-input", "root": "ab-image"}
+            initial["size-without-source"] = {"extent": "output"}
         return {
-            "id": self.compat["plans"]["ab-merge"],
+            "id": _fill(self.compat["plans"]["ab-merge"], layout=layout),
             "kind": "ab-merge",
             "uses-inputs": [slot for _, slot, _ in files],
-            "initial": {"kind": "blank", "length": {"extent": "output"}},
+            "initial": initial,
             "settings": [],
             "user-mappings": [],
             "option-defaults": [],
@@ -2595,6 +2701,8 @@ class Family:
             ic,
             self._metadata_plan(workflow, ic, fws),
         )
+        if workflow == "ab-merge" and "ab-seed" in self.compat:  # the DP AB file's size counts
+            record["source-envelope-scope"] = "profile"
         if workflow == "ab-merge":
             record["ab"] = {"fully-symmetric": self.target.fully_symmetric}
         return record
@@ -2661,7 +2769,7 @@ class Family:
             if step.operation == "relocate":
                 operations += [
                     (
-                        f"relocate-{step.name}-{part}",
+                        self._ab_step_id(f"relocate-{step.name}-{part}"),
                         _fill(texts["report"]["relocate"], part=word),
                     )
                     for part, word in self.compat["relocation-parts"].items()
@@ -2674,11 +2782,20 @@ class Family:
                     key = f"{word}-{step.name}"
                 else:
                     key = f"copy-{step.name}"
-                operations.append((key, _fill(texts["report"][key], **words)))
+                name = key if standard else self._ab_step_id(key)
+                operations.append((name, _fill(texts["report"][key], **words)))
+        banks, back = ([], []) if standard else self._combine_copies()
+        if banks:
+            run = self.compat["combine"]["run"]
+            names = [item[0] for item in banks] + [f"run-{run}"] + [item[0] for item in back]
+            operations += [(name, texts["report"][name]) for name in names]
+        numbers = [100 * number for number in range(1, len(operations) + 1)]
+        if back:  # the words taken back are one step, numbered in tens
+            numbers[-len(back) :] = [numbers[-len(back)] + 10 * k for k in range(len(back))]
         return {
             "operations": [
-                {"operation-id": name, "sequence": 100 * number, "reason": reason}
-                for number, (name, reason) in enumerate(operations, 1)
+                {"operation-id": name, "sequence": number, "reason": reason}
+                for number, (name, reason) in zip(numbers, operations, strict=True)
             ],
             "validations": [
                 {
@@ -2727,37 +2844,50 @@ class Family:
             chosen.append([slot for _, slot, required in files if required])
         unstated = self.compat.get("unstated-facts", [])
         selections = []
+        formats = self._formats(workflow)
         for fw in fws:
             layout = self._layout(workflow, ic, fw=fw).id
-            selections += [
-                self._selection(
-                    f"{profile}@{self.map_variant(workflow, ic, fw=fw)}",
-                    layout,
-                    self.compat["rule-files"][workflow],
-                    _fill(self.compat["plans"][workflow], layout=layout),
-                    {k: v for k, v in facts.items() if k not in unstated}
-                    | {slot: "present" for slot in slots},
-                )
-                for facts, slots in self._merge_selections(fw, chosen, size)
-            ]
+            for number, (facts, slots) in enumerate(self._merge_selections(fw, chosen, size)):
+                # without an optional file, only the first format is listed
+                for style in formats if number == 0 else formats[:1]:
+                    named = f"{profile}@{self.map_variant(workflow, ic, fw=fw)}"
+                    stated = {k: v for k, v in facts.items() if k not in unstated}
+                    stated |= {slot: "present" for slot in slots}
+                    if style:
+                        named += "" if style == formats[0] else f"@format={style}"
+                        stated[self.compat["format-fact"]] = style
+                    plan = _fill(self.compat["plans"][workflow], layout=layout)
+                    rule = self.compat["rule-files"][workflow]
+                    selections.append(self._selection(named, layout, rule, plan, stated))
         record = self._merge_profile(workflow, ic, fws)
         record["promotion"]["blockers"] += self._merge_blockers(workflow, ic)
         record["static-trace"] = self._merge_trace(workflow, ic)
+        count = "selector-free"
+        if len(fws) == 1:
+            route_map = self.map_variant(workflow, ic, fw=fws[0])
+        else:
+            route_map = self._route_map(workflow, ic)
+        if workflow == "ab-merge" and self.target.ab_count:  # the AB map depends on the IC count
+            count = f"{self.target.ab_count}-ic"
+            templates = self.compat["id-templates"]["map-variant"]
+            route_map = _fill(templates["ab-merge-route"], ic=ic.lower())
+        styled = [self.compat["format-fact"]] if len(formats) > 1 else []
         return self._route(
             ic,
             workflow,
-            "selector-free",
-            self.map_variant(workflow, ic, fw=fws[0])
-            if len(fws) == 1
-            else self._route_map(workflow, ic),
+            count,
+            route_map,
             [record],
             selections,
-            discriminators=[*self._merge_discriminators(fws), *optional],
+            discriminators=[*self._merge_discriminators(fws), *styled, *optional],
         )
 
     def _merge_discriminators(self, fws: list[str]) -> list[str]:
         branches = any(fw in self.target.variants for fw in fws)
         return [f"fields.{self.target.needs}"] if branches else []
+
+    def _formats(self, workflow: str) -> list[str]:
+        return self.target.ab_formats if workflow == "ab-merge" else [""]
 
     def _merge_selections(
         self, fw: str, chosen: list[list[str]], size: int
