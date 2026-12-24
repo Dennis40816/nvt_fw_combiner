@@ -321,7 +321,8 @@ def _metadata_set(
             record["length"] = field.length or family.target.dp_version.length
             record |= {"locator": locator} | _declared_fields(structure, field, family)
         else:
-            reference = {"definitionReference": _reference(structure, family)}
+            stated_at = document.facts.get("references", {})
+            reference = {"definitionReference": _reference(structure, family, stated_at)}
             # the AB header pair and compat "locator-first" list the locator first; the others
             # list the definition first
             if (ab and structure == "tp-flash-header") or structure in document.facts.get(
@@ -393,7 +394,9 @@ def _declared_fields(structure: str, field: Any, family: Any) -> dict[str, Any]:
         fields = []
         for item in definition["fields"]:
             start, end = (int(str(item["at"][key]), 0) for key in ("start", "end"))
-            fields.append(_document_field(item["id"], start, end - start, item["decoder"]))
+            field_ = _document_field(item["id"], start, end - start, item["decoder"])
+            source = {"sourceName": item["source-name"]} if "source-name" in item else {}
+            fields.append({"fieldId": item["id"]} | source | field_)
     record = {
         "fields": fields,
         "assertions": [
@@ -401,6 +404,12 @@ def _declared_fields(structure: str, field: Any, family: Any) -> dict[str, Any]:
             for item in definition.get("asserts", [])
         ],
     }
+    if "relations" in definition:
+        record["relations"] = [
+            {"relationId": item["id"], "kind": item["relation"]}
+            | {"sourceFieldId": item["field"], "relatedFieldId": item["other"]}
+            for item in definition["relations"]
+        ]
     if "semantics" in definition:
         record |= {"relations": [], "structureKind": structure}
         record["tpFlashHeader"] = _header_facts(definition)
@@ -460,15 +469,17 @@ def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
     return {"spans": spans, "fieldSemantics": fields, "fieldSeries": series, "fieldGroups": groups}
 
 
-def _reference(structure: str, family: Any) -> dict[str, str]:
-    """The document that declares a structure: one of this family, else another family's."""
+def _reference(structure: str, family: Any, stated: dict[str, list[str]]) -> dict[str, str]:
+    """The document that declares a structure: one of this family, else another family's.
+    ``stated``: a document that names another one."""
     home = next(
         (item for item in family.metadata if structure in item.facts.get("declares", [])), None
     )
-    if home:
-        family_id, version, key = home.facts["file"], home.version, home.path
+    if home and structure not in stated:
+        family_id = home.facts.get("family-id", home.facts["file"])
+        version, key = home.version, home.path
     else:
-        family_id, version = family.compat["other-family-documents"][structure]
+        family_id, version = (family.compat["other-family-documents"] | stated)[structure]
         key = family_id
     return {
         "familyId": family_id,

@@ -70,7 +70,8 @@ class VariantFamily(Family):
             (row[0], row[2] if len(row) > 2 else "flash-image"): row[1]
             for row in self.compat.get("gap-ids", [])
         }
-        return stated.get((start, parent)) or _fill(self.compat["gap-id"], start=f"{start:x}")
+        values = {"start": f"{start:x}", "start4": f"{start:04x}"}
+        return stated.get((start, parent)) or _fill(self.compat["gap-id"], **values)
 
     def _word(self, shape: str) -> str:
         """The shape as ids spell it: compat "shape-names", else the shape itself."""
@@ -521,15 +522,32 @@ class VariantFamily(Family):
                 "configuration-provider": configuration,
                 "document-json": self._document_text(document)
                 if document.function == "ctrlram-replace"
-                else document_text(document, self),
+                else self._merge_text(document),
             }
-            for document in self.metadata
+            for document in self._held()
         ]
+
+    def _held(self) -> list[MetadataDocument]:
+        """The documents this IC file holds."""
+        return self.metadata
+
+    def _merge_text(self, document: MetadataDocument) -> str:
+        return document_text(document, self)
+
+    def _topology(self, shape: str) -> dict[str, Any]:
+        topology: dict[str, Any] = {"kind": shape}
+        if shape == "cascade":
+            counts = self.target.counts[shape]
+            topology["minimumChipCount"] = counts[0]
+            if not self.target.open_cascade:
+                topology["maximumChipCount"] = counts[-1]
+        return topology
 
     def _document_text(self, document: MetadataDocument) -> str:
         """The CtrlRAM Replace document: one region set per variant (and per shape where the map
         ids name it), plus the full-flash tail."""
-        facts, ics = document.facts, sorted(self.target.ics)
+        facts = document.facts
+        ics = facts.get("members") or sorted(self.target.ics)
         by_shape = self._maps_by_shape()
         cases = self._cases(list(self.target.counts) if by_shape else ["cascade"])
         names = list(facts["region-sets"])
@@ -548,15 +566,11 @@ class VariantFamily(Family):
         metadata_sets = [_metadata_set(document, base, row, self) for row in facts["metadata-sets"]]
         maps = []
         stated_evidence = facts.get("map-evidence")  # by variant; else that of the own region set
-        for case, own_set in zip(cases, own, strict=True):
-            topology: dict[str, Any] = {"kind": "none"}
-            if by_shape:
-                topology = {"kind": case.shape}
-                if case.shape == "cascade":
-                    counts = self.target.counts[case.shape]
-                    topology["minimumChipCount"] = counts[0]
-                    if not self.target.open_cascade:
-                        topology["maximumChipCount"] = counts[-1]
+        pairs = list(zip(cases, own, strict=True))
+        if order := facts.get("map-order"):  # where the maps are not in region set order
+            pairs.sort(key=lambda pair: order.index(pair[0].shape))
+        for case, own_set in pairs:
+            topology = self._topology(case.shape) if by_shape else {"kind": "none"}
             for view in self._views():
                 more = tail if view == "full-flash" else []
                 applicability = {
@@ -754,6 +768,8 @@ class VariantFamily(Family):
         for name in ids:
             ic, case = owners[name]
             proof = self.compat.get("truncation-evidence")
+            if isinstance(proof, dict):  # by shape
+                proof = proof.get(case.shape)
             parts = self._contract_inputs(
                 "ctrlram-replace", proof or self.evidence("ctrlram-replace", ic, case)[0]
             )
@@ -782,7 +798,7 @@ class VariantFamily(Family):
             {
                 "region": row.name,
                 "access": "explicit-range" if row.rule == "replace" else ACCESS[row.rule][0],
-                "reason": self._reason(row),
+                "reason": self._reason(row, case),
             }
             for row in rows + shown
         ]
@@ -795,7 +811,7 @@ class VariantFamily(Family):
             )
         return access, views
 
-    def _reason(self, row: Row) -> str:
+    def _reason(self, row: Row, case: Case) -> str:
         """The sentence shown when an edit of this area is refused."""
         texts = self.compat["texts"]["refusal"]
         if row.name in texts:

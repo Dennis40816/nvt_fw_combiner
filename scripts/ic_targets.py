@@ -246,13 +246,14 @@ class Target:
         # per-ic states the one firmware branch each shape takes; a family with "variants" lets the
         # reference's version pick the branch instead
         self.variants: dict[str, dict[str, str]] = data.get("variants", {})
-        self.chips = {ic: Chip({}, None, []) for ic in self.ics} if self.variants else {
+        self.chips = {
             ic: Chip(
-                {shape: entry[shape] for shape in ("single", "cascade")},
+                {shape: entry[shape] for shape in ("single", "cascade") if shape in entry},
                 entry.get("alias-of"),
                 entry.get("standard-merge-skips", []),
             )
-            for ic, entry in data["per-ic"].items()
+            for ic in self.ics
+            for entry in [data.get("per-ic", {}).get(ic, {})]
         }
         self.sizes = [int(size.removesuffix("K")) * 1024 for size in data["flash"]]
         self.bank, self.image = self.sizes[0], self.sizes[-1]  # one bank, the whole AB flash
@@ -287,13 +288,12 @@ class Target:
                 raise ValueError("also-export-a-code-only must be bank A")
 
         replace = data["ctrlram-replace"]
-        single = replace["single"]["ic-count"]
-        low, high = replace["cascade"]["ic-count"].split("..")
-        self.open_cascade = high == ""  # "2..": no upper limit, one layout stands for every count
-        self.counts = {
-            "single": range(single, single + 1),
-            "cascade": range(int(low), int(high or low) + 1),
-        }
+        self.counts, self.open_cascade = {}, False
+        for shape, entry in replace.items():
+            if isinstance(entry, dict) and "ic-count" in entry:
+                low, dots, high = str(entry["ic-count"]).partition("..")
+                self.counts[shape] = range(int(low), int(high or low) + 1)
+                self.open_cascade |= bool(dots) and not high  # "2..": one layout for every count
         self.needs, self.needs_version = replace["needs"].split(" >= ")
         if on_ab := replace.get("on-ab-image"):
             self.ab_banks: list[str] = on_ab["banks"]
@@ -322,6 +322,10 @@ class Target:
         self.fields = {row[0]: self._field(row) for row in data["fields"]}
         self.dp_version = self.fields["dp-version"]
         self.tp_header = self.fields["tp-flash-header"]
+
+    def header_copy(self, address: int) -> str:
+        """The first region that copies the TP part holding ``address``."""
+        return next(c.region for c in self.copies if c.own and c.own[0] <= address < c.own[1])
 
     def envelope(self, ic: str) -> Field:
         """The FWConfig backup envelope of one IC."""
@@ -355,7 +359,11 @@ class Target:
         return list(moved[0])
 
     def _copy(self, row: list[Any]) -> Copy:
+        if row == ["gen-crc"]:  # a CRC step between the copies
+            return Copy("gen-crc", "")
         source, region, *only = row
+        if isinstance(region, int):  # an address: the map row that starts there
+            region = next(item.name for item in self.tp if item.start == region)
         if source.startswith("region "):
             name = source.removeprefix("region ")
             return Copy(name, region, only=only[0] if only else None, from_region=name)
@@ -596,7 +604,7 @@ def _expand_evidence(compat: dict[str, Any], ics: list[str]) -> None:
         "standard-merge": {ic: named["every-case"] for ic in ics},
         "ctrlram-replace": by_variant,
         "full-image-view": named["shared"],
-    }
+    } | {key: value for key, value in parts.items() if key not in ("before", "after", "case")}
     for document in compat["metadata-documents"].values():
         sets = document["region-sets"].items()
         document["region-sets"] = {k: named[v] if isinstance(v, str) else v for k, v in sets}
@@ -641,7 +649,9 @@ class Family:
         return stated if isinstance(stated, list) else stated[ic]
 
     @classmethod
-    def load(cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS) -> Family:
+    def load(
+        cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS, **options: Any
+    ) -> Family:
         documents = [
             YamlDocument(path, path.read_bytes()).root.plain()
             for path in sorted(definitions.glob("*.yaml"))
@@ -656,8 +666,9 @@ class Family:
             shared_compat,
             {document["definition"]: document for document in documents},
             read(root / "pins" / f"{name}.yaml"),
+            **options,
         )
-        family.loaded_from = (root, definitions)
+        family.name, family.loaded_from = name, (root, definitions)
         return family
 
     def _sibling(self, name: str) -> Family:
@@ -928,8 +939,8 @@ class Family:
             name: need for files in target.merge_inputs.values() for name, need in files.items()
         }
         lengths: dict[str, dict[str, Any]] = {
+            **{f"covers {name}": {"min-length": _hex(row.end)} for name, row in target.dp.items()},
             "covers the TP area": {"min-length": _hex(self._tp_area())},
-            "covers dp-code": {"min-length": _hex(target.dp["dp-code"].end)},
             "exactly flash size": {
                 "sizes": [_hex(target.image)],
                 "min-length": _hex(target.image),
@@ -948,7 +959,8 @@ class Family:
                     "id": rule.name if replaces else f"{rule.name}-input",
                     "kind": rule.name,
                     "required": required,
-                    **lengths[rule.length],
+                    # a view without the named area takes any file that is not empty
+                    **lengths.get(rule.length, {"min-length": _hex(1)}),
                     "too-short": self.shared["too-short"],
                     "too-long": TOO_LONG[rule.too_long.split()[0]],
                     "count": self._file_count(rule.name, required),
@@ -1071,7 +1083,7 @@ class Family:
                     "definition": svn.layout,
                     "at": {
                         "space": "reference-base",
-                        "region": next(copy.region for copy in self.target.copies if copy.own),
+                        "region": self.target.header_copy(self.target.tp_start + svn.tp_offset),
                         "offset": _hex(svn.tp_offset),
                         "length": _hex(svn.length),
                     },
@@ -1205,6 +1217,7 @@ class Family:
         self, use: str, field: Field, name: str, space: str, bank_word: str
     ) -> dict[str, Any]:
         meaning = self.uses[use]
+        name = self.compat.get("binding-names", {}).get(name, name)
         template = meaning.get("ab-binding") if bank_word else None
         binding_id = _fill(template or meaning["binding"], structure=name, **{"tpa|tpb": bank_word})
         targets = self._targets(field, meaning.get("targets"))
@@ -2557,20 +2570,15 @@ class Family:
         selections = []
         for fw in fws:
             layout = self._layout(workflow, ic, fw=fw).id
-            version = {}
-            if fw:
-                version = {f"fields.{self.target.needs}": self.target.variants[fw]["from"]}
             selections += [
                 self._selection(
                     f"{profile}@{self.map_variant(workflow, ic, fw=fw)}",
                     layout,
                     self.compat["rule-files"][workflow],
                     _fill(self.compat["plans"][workflow], layout=layout),
-                    {"ic-count": self.target.min_count, "reference-base.length": size}
-                    | version
-                    | {slot: "present" for slot in slots},
+                    facts | {slot: "present" for slot in slots},
                 )
-                for slots in chosen
+                for facts, slots in self._merge_selections(fw, chosen, size)
             ]
         record = self._merge_profile(workflow, ic)
         record["promotion"]["blockers"] += self._merge_blockers()
@@ -2582,8 +2590,21 @@ class Family:
             self._route_map(workflow, ic),
             [record],
             selections,
-            discriminators=[*([f"fields.{self.target.needs}"] if fws != [""] else []), *optional],
+            discriminators=[*self._merge_discriminators(fws), *optional],
         )
+
+    def _merge_discriminators(self, fws: list[str]) -> list[str]:
+        return [f"fields.{self.target.needs}"] if fws != [""] else []
+
+    def _merge_selections(
+        self, fw: str, chosen: list[list[str]], size: int
+    ) -> list[tuple[dict[str, Any], list[str]]]:
+        """(facts, files taken) of each selection of one variant."""
+        facts: dict[str, Any] = {"ic-count": self.target.min_count}
+        facts["reference-base.length"] = size
+        if fw:
+            facts[f"fields.{self.target.needs}"] = self.target.variants[fw]["from"]
+        return [(facts, slots) for slots in chosen]
 
     def _count_variant(self, shape: str) -> str:
         counts = self.target.counts[shape]
@@ -2786,9 +2807,17 @@ def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]
     return rendered
 
 
-def load_family(name: str, root: Path = ROOT, definitions: Path = DEFINITIONS) -> Family:
-    """A target with "variants" picks its CtrlRAM firmware branch from the reference."""
-    if "variants" in read(root / f"{name}.target.yaml"):
+def load_family(
+    name: str, root: Path = ROOT, definitions: Path = DEFINITIONS, member: str = ""
+) -> Family:
+    """A target with "variants" picks its CtrlRAM firmware branch from the reference; one that
+    cuts an NF file per chip picks it by IC Count and is one IC file per ``member`` IC."""
+    data = read(root / f"{name}.target.yaml")
+    if "nf-file" in data["postbuild"]:
+        from scripts.ic_targets_counts import CountFamily
+
+        return CountFamily.load(name, root, definitions, member=member)
+    if "variants" in data:
         from scripts.ic_targets_variants import VariantFamily
 
         return VariantFamily.load(name, root, definitions)

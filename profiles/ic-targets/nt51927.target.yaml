@@ -1,0 +1,129 @@
+# NT51927 family. The build will generate this family's documents from here (scripts/ic_targets.py).
+# Addresses are hex, ranges are [start, end). Values needed only to keep today's bytes: nt51927.compat.yaml.
+
+ics: [NT51927, NT51917, NT51928]
+flash: [256K]
+tp-size: 212K                     # TP work image
+ic-count: {kind: numeric, min: 1}
+
+per-ic:
+  NT51917: {alias-of: NT51927}
+  NT51928: {flash: [256K, 512K]}  # not NT51928 NB
+
+# ============================================================ MEMORY MAP
+# row: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]
+#   CtrlRAM Replace:  replace = the user's file may overwrite it,  tool = Legacy Combiner rewrites it,  ~ = kept
+#   name ~ = no region of its own; the row only gives a shown name to part of the row above
+#   only-in: cascade = two or three chips,  three-chip,  or an IC name
+map:
+  dp:
+    standard:                     # Standard Merge view
+      - [tp-code,                 0x00000, 0x35000, code,     tp]
+      - [unmapped-gap,            0x35000, 0x3C000, unmapped, ~]
+      - [~,                       0x3B000, 0x3C000, label,    ~,    ~, Customer information]
+      - [dp-code,                 0x3C000, 0x40000, code,     dp,   ~, DP Region (Initial Code)]
+      - [ldc-code,                0x40000, 0x62000, code,     ldc,  ~, DP Region (LDC) - NT51928 only, NT51928]
+      - [unmapped-tail,           0x62000, 0x80000, unmapped, ~,    ~, ~,                              NT51928]
+  tp:                             # CtrlRAM Replace view
+    - [header-crc-022c,           0x0022C, 0x00230, header,          system, tool, ~, three-chip]
+    - [header-crc-023c,           0x0023C, 0x00240, header,          system, tool]
+    - [header-crc-024c,           0x0024C, 0x00250, header,          system, tool]
+    - [header-crc-026c,           0x0026C, 0x00270, header,          system, tool]
+    - [header-crc-027c,           0x0027C, 0x00280, header,          system, tool]
+    - [header-crc-029c,           0x0029C, 0x002A0, header,          system, tool, ~, three-chip]
+    - [header-crc-02ac,           0x002AC, 0x002B0, header,          system, tool, ~, three-chip]
+    - [fw-config-source,          0x16000, 0x16800, firmware-config, tp]
+    # master chip
+    - [nf-master,                 0x16800, 0x177D0, ctrlram,         tp,     replace, NF CtrlRAM (Master)]
+    - [normal-master,             0x177D0, 0x1A7D0, ctrlram,         tp,     replace, Normal CtrlRAM (Master)]
+    - [mp-master,                 0x1A7D0, 0x1CBD0, ctrlram,         tp,     replace, MP CtrlRAM (Master)]
+    - [vn-master,                 0x1CBD0, 0x1E230, ctrlram,         tp,     replace, VN CtrlRAM (Master)]
+    - [header-copy-master,        0x1E230, 0x1E3C0, header,          system, tool]
+    # right window (second chip)
+    - [right-window-prefix,       0x1F000, 0x1F800, header,          system, tool,    ~, cascade]
+    - [nf-slave-r,                0x1F800, 0x207D0, ctrlram,         tp,     replace, NF CtrlRAM (Slave R),     cascade]
+    - [normal-slave-r,            0x207D0, 0x237D0, ctrlram,         tp,     replace, Normal CtrlRAM (Slave R), cascade]
+    - [mp-slave-r,                0x237D0, 0x25BD0, ctrlram,         tp,     replace, MP CtrlRAM (Slave R),     cascade]
+    - [vn-slave-r,                0x25BD0, 0x27230, ctrlram,         tp,     replace, VN CtrlRAM (Slave R),     cascade]
+    - [header-copy-slave-r,       0x27230, 0x273C0, header,          system, tool,    ~, cascade]
+    - [right-window-tail,         0x273C0, 0x28000, header,          system, tool,    ~, cascade]
+    # left window (third chip)
+    - [left-window-prefix,        0x28000, 0x28800, header,          system, tool,    ~, three-chip]
+    - [nf-slave-l,                0x28800, 0x297D0, ctrlram,         tp,     replace, NF CtrlRAM (Slave L),     three-chip]
+    - [normal-slave-l,            0x297D0, 0x2C7D0, ctrlram,         tp,     replace, Normal CtrlRAM (Slave L), three-chip]
+    - [mp-slave-l,                0x2C7D0, 0x2EBD0, ctrlram,         tp,     replace, MP CtrlRAM (Slave L),     three-chip]
+    - [vn-slave-l,                0x2EBD0, 0x30230, ctrlram,         tp,     replace, VN CtrlRAM (Slave L),     three-chip]
+    - [header-copy-slave-l,       0x30230, 0x303C0, header,          system, tool,    ~, three-chip]
+    - [left-window-tail,          0x303C0, 0x31000, header,          system, tool,    ~, three-chip]
+    # backups
+    - [final-header-backup,       0x32DC0, 0x33220, header,          system, tool,    FW Header Backup]
+    - [fw-config-backup-copy,     0x34000, 0x34800, firmware-config, system, tool,    FW Config/Reg Backup]
+
+# ============================================================ FUNCTIONS
+standard-merge:
+  status: supported
+  profile: 0.8.1
+  inputs: {dp: required, tp: required, ldc: optional}
+  steps:
+    - [copy, tp,  tp-code]
+    - [copy, dp,  dp-code]
+    - [copy, ldc, ldc-code]
+  warn-if-uniform: [dp, tp, ldc]
+
+ctrlram-replace:
+  status: supported
+  needs: common-fw-version >= 1.0.0
+  single:     {ic-count: 1, profile: 0.3.0}
+  two-chip:   {ic-count: 2, profile: 0.3.0}
+  three-chip: {ic-count: 3, profile: 0.3.0}
+
+customized-merge:
+  status: executable-candidate
+  profile: 0.1.0
+  blocked-by: [legacy-parity-review, support-decision]
+
+# ============================================================ POSTBUILD (Legacy Combiner)
+# Steps run in this order. A step runs only in the shapes that have its destination.
+postbuild:
+  mode: [merge-mode, nt51927-gen-crc, crc32]
+  nf-file:                        # one NF file for every chip: a shared prefix, then one body per chip
+    prefix: 0x10
+    body: 0xFC0
+    bodies: {single: [master], two-chip: [master, slave-r], three-chip: [slave-l, master, slave-r]}
+  copy:                           # [source, destination]; a range source is read from the image built so far
+    - [nf-ctrlram,            nf-master]
+    - [normal-ctrlram,        normal-master]
+    - [mp-ctrlram,            mp-master]
+    - [vn-ctrlram,            vn-master]
+    - [region fw-config-source, fw-config-backup-copy]
+    - [tp+0x200..0x390,       header-copy-master]
+    - [tp+0x16000..0x1F000,   0x1F000, cascade]          # the right window starts as a copy
+    - [nf-ctrlram,            nf-slave-r]
+    - [normal-ctrlram-r,      normal-slave-r]
+    - [mp-ctrlram-r,          mp-slave-r]
+    - [vn-ctrlram,            vn-slave-r]
+    - [tp+0x16000..0x1F000,   0x28000, three-chip]       # the left window starts as a copy
+    - [nf-ctrlram,            nf-slave-l]
+    - [normal-ctrlram-l,      normal-slave-l]
+    - [mp-ctrlram-l,          mp-slave-l]
+    - [vn-ctrlram,            vn-slave-l]
+    - [tp+0x000..0x460,       final-header-backup]
+    - [gen-crc]
+    - [tp+0x200..0x390,       header-copy-master]        # again: the header holds the CRCs now
+    - [tp+0x200..0x390,       header-copy-slave-r]
+    - [tp+0x200..0x390,       header-copy-slave-l]
+    - [gen-crc]
+
+# ============================================================ FIELDS THE APP READS
+fields:                                 # [name, where, length, layout]
+  - [tp-flash-header,  tp+0x000, 0x460, nt51927-927-tp-flash-header]
+  - [tp-svn,           tp+0x024, 0x4,   tp-svn]
+  - [dpcmi,            0x3C01C,  3,     dpcmi]
+  - [dp-version,       0x3C01C,  3,     dp.initial-code]
+  - [fwconfig,         marker 004e5654 at 0x34FFC minus 0xFFC, 0x1000, nt51927-fwconfig-backup-envelope]
+  - [fw-general,       marker 004e5654 at 0x34FFC minus 0xFFC, 0x29,   firmware-config-general-parameters]
+
+# ============================================================ OUTPUT NAMES
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  unknown:         {dp: Dxxxx, tp: Txxxx}
