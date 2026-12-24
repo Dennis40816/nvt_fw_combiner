@@ -9,15 +9,17 @@ scripts/ic_targets.py loads this class.
 from __future__ import annotations
 
 import copy
-import json
 from typing import Any
 
 from scripts.ic_metadata_documents import (
     MetadataDocument,
+    _content,
     _document_regions,
     _document_views,
+    _image_map,
     _metadata_set,
-    _union,
+    _region_set,
+    _text,
 )
 from scripts.ic_targets import (
     Block,
@@ -441,52 +443,34 @@ class CountFamily(VariantFamily):
         for name, (ic, fw, ids, proof) in facts["region-sets"].items():
             regions = _document_regions(self.member(ic), "", fw)
             chosen = [region for region in regions if not ids or region["regionId"] in ids]
-            region_sets.append(
-                {"regionSetId": name, "addressSpaceId": "flash", "regions": chosen}
-                | {"evidenceRefs": proof}
-            )
+            region_sets.append(_region_set(name, {"regions": chosen}, proof))
         base = document.folder.split("-")[0].upper()
         rows = [[name, *row] for name, row in facts["metadata-sets"].items()]
         metadata_sets = [_metadata_set(document, base, row, self) for row in rows]
         maps = [
-            {
-                "mapId": map_id,
-                "addressSpaceId": "flash",
-                "applicability": {
-                    "memberIds": members,
-                    "modeIds": modes,
-                    "topologyRequirement": {"kind": "none"},
-                    "capacityBytes": size,
-                },
-                "coveragePolicy": "complete-with-explicit-gaps",
-                "regionSetIds": sets,
-                "metadataSetIds": list(facts["metadata-sets"]),
-                "evidenceRefs": proof,
-            }
+            _image_map(map_id, members, modes, {"kind": "none"}, size, sets, listed, proof)
+            for listed in [list(facts["metadata-sets"])]
             for map_id, members, modes, size, sets, proof in facts["maps"]
         ]
-        content: dict[str, Any] = {
-            "schemaVersion": "1.1",
-            "familyId": facts.get("family-id", facts["file"]),
-            "familyVersion": document.version,
-            "members": [{"memberId": ic, "displayName": ic} for ic in facts["members"]],
-            "capabilities": [],
-            "regionSets": region_sets,
-            "metadataSets": metadata_sets,
-            "imageMaps": maps,
-            "factAliases": [self._fact_alias(row) for row in facts.get("aliases", [])],
-        }
-        if relations := facts.get("relationships"):
-            mapped = [item["mapId"] for item in maps]
-            content["familyRelationships"] = [
-                self._relationship([name, *row], mapped) for name, row in relations.items()
-            ]
-        stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
-        content["evidenceRefs"] = facts.get("evidence-order") or _union(*stated)
+        mapped = [item["mapId"] for item in maps]
+        views = None
         if viewed := facts.get("member-views"):
             views = [view for ic in viewed for view in _document_views(self.member(ic))]
-            content["fullImageMetadataViews"] = views
-        return json.dumps(content, separators=(",", ":"), ensure_ascii=False)
+        content = _content(
+            document,
+            facts.get("family-id", facts["file"]),
+            facts["members"],
+            region_sets,
+            metadata_sets,
+            maps,
+            aliases=[self._fact_alias(row) for row in facts.get("aliases", [])],
+            relationships=[
+                self._relationship([name, *row], mapped)
+                for name, row in facts.get("relationships", {}).items()
+            ],
+            views=views,
+        )
+        return _text(content, True)
 
     def _fact_alias(self, row: list[Any]) -> dict[str, Any]:
         alias_id, target, source, sets, modes, size, reason, proof = row

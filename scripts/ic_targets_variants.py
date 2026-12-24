@@ -7,14 +7,17 @@ has a smaller TP image than the flash, as the full flash. scripts/ic_targets.py 
 
 from __future__ import annotations
 
-import json
 from typing import Any, Iterator, NamedTuple
 
 from scripts.ic_metadata_documents import (
     MetadataDocument,
+    _content,
     _document_regions,
+    _image_map,
     _metadata_set,
+    _region_set,
     _row_field,
+    _text,
     _union,
     document_text,
 )
@@ -558,12 +561,9 @@ class VariantFamily(Family):
         own, tail = names[: len(cases)], names[len(cases) :]
         calls = [("tp", *case) for case in cases] + [("full",) for _ in tail]
         region_sets = [
-            {
-                "regionSetId": name,
-                "addressSpaceId": "flash",
-                "regions": _document_regions(self, *call),
-                "evidenceRefs": facts["region-sets"][name],
-            }
+            _region_set(
+                name, {"regions": _document_regions(self, *call)}, facts["region-sets"][name]
+            )
             for name, call in zip(names, calls, strict=True)
         ]
         base = document.folder.split("-")[0].upper()
@@ -577,49 +577,32 @@ class VariantFamily(Family):
             topology = self._topology(case.shape) if by_shape else {"kind": "none"}
             for view in self._views():
                 more = tail if view == "full-flash" else []
-                applicability = {
-                    "memberIds": ics,
-                    "modeIds": [document.function],
-                    "topologyRequirement": topology,
-                    "capacityBytes": self._view_size(view),
-                }
-                record = {
-                    "mapId": self.map_variant(document.function, ics[0], case.shape, case.fw, view),
-                    "addressSpaceId": "flash",
-                    "applicability": applicability,
-                    "coveragePolicy": "complete-with-explicit-gaps",
-                    "regionSetIds": [own_set, *more],
-                    "metadataSetIds": [  # "variant.field": only that variant's maps list it
-                        row[0]
-                        for row in facts["metadata-sets"]
-                        if _row_field(row[1])[0] in ("", case.fw)
-                    ],
-                    "evidenceRefs": _union(
-                        stated_evidence[case.fw], *(facts["region-sets"][name] for name in more)
-                    )
-                    if stated_evidence
-                    else _union(facts["region-sets"][own_set], facts.get("also-evidence", [])),
-                }
+                listed = [  # "variant.field": only that variant's maps list it
+                    row[0]
+                    for row in facts["metadata-sets"]
+                    if _row_field(row[1])[0] in ("", case.fw)
+                ]
+                if stated_evidence:
+                    tail_proof = (facts["region-sets"][name] for name in more)
+                    proof = _union(stated_evidence[case.fw], *tail_proof)
+                else:
+                    proof = _union(facts["region-sets"][own_set], facts.get("also-evidence", []))
+                record = _image_map(
+                    self.map_variant(document.function, ics[0], case.shape, case.fw, view),
+                    ics,
+                    [document.function],
+                    topology,
+                    self._view_size(view),
+                    [own_set, *more],
+                    listed,
+                    proof,
+                )
                 if self.target.tp_size and facts.get("tp-read-area", True):
-                    area ={"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
+                    area = {"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
                     record["tpReadArea"] = area
                 maps.append(record)
-        stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
-        content = {
-            "schemaVersion": "1.1",
-            "familyId": facts["file"],
-            "familyVersion": document.version,
-            "members": [{"memberId": ic, "displayName": ic} for ic in ics],
-            "capabilities": [],
-            "regionSets": region_sets,
-            "metadataSets": metadata_sets,
-            "imageMaps": maps,
-            "factAliases": [],
-            "evidenceRefs": facts.get("evidence-order") or _union(*stated),
-        }
-        if facts.get("compact"):  # today's file keeps it on one line
-            return json.dumps(content, separators=(",", ":"), ensure_ascii=False)
-        return json.dumps(content, indent=2, ensure_ascii=False) + "\n"
+        content = _content(document, facts["file"], ics, region_sets, metadata_sets, maps)
+        return _text(content, bool(facts.get("compact")))
 
     # ------------------------------------------------------------ postbuild
     def invocations(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
