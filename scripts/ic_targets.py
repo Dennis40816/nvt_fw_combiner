@@ -716,10 +716,11 @@ class Family:
         self.statements = shared["header-crc-statement"] | compat.get("header-crc-statement", {})
         self.logical_output = shared["logical-output"]
 
-    def evidence(self, workflow: str, ic: str) -> list[str]:
-        """Customized Merge states one list for every IC."""
+    def evidence(self, workflow: str, ic: str, shape: str = "") -> list[str]:
+        """Customized Merge states one list for every IC; CtrlRAM Replace may state one by shape."""
         stated = self.compat["evidence"][workflow]
-        return stated if isinstance(stated, list) else stated[ic]
+        refs = stated if isinstance(stated, list) else stated[ic]
+        return refs[shape] if shape and isinstance(refs, dict) else refs
 
     @classmethod
     def load(
@@ -1151,7 +1152,9 @@ class Family:
         """The size of the reference image a layout takes."""
         if layout.view:
             return self._view_size(layout.view)
-        return self.target.image if layout.function == "ab-replace" else self._flash_size()
+        if layout.function == "ab-replace":
+            return self.target.image
+        return self._flash_size()
 
     def _file_count(self, name: str, required: bool) -> dict[str, int]:
         least = {"min": int(required)}
@@ -1189,13 +1192,18 @@ class Family:
                 continue
             required = merged.get(rule.name, rule.required)
             length = self.compat.get("input-lengths", {}).get(rule.name, rule.length)
+            # a view without the named area takes any file that is not empty
+            bounds = lengths.get(length, {"min-length": _hex(1)})
+            # some of today's merge layouts list the smallest flash, whatever size they are
+            if rule.name == "reference-base":
+                if layout.function in self.compat.get("smallest-reference", []):
+                    bounds = {"sizes": [_hex(target.sizes[0])]}
             records.append(
                 {
                     "id": rule.name if replaces else f"{rule.name}-input",
                     "kind": rule.name,
                     "required": required,
-                    # a view without the named area takes any file that is not empty
-                    **lengths.get(length, {"min-length": _hex(1)}),
+                    **bounds,
                     "too-short": self.shared["too-short"],
                     "too-long": TOO_LONG[rule.too_long.split()[0]],
                     "count": self._file_count(rule.name, required),
@@ -2300,6 +2308,17 @@ class Family:
         return regions
 
     # ------------------------------------------------------------ CtrlRAM view
+    def _editable_rows(self, shape: str) -> list[Row]:
+        """The rows a refusal or a mapping can name: what the tool rewrites, and what the user may
+        replace and this shape copies (one chip has no DiffDLM slot to copy into)."""
+        copied = {
+            copy.region
+            for copy in self.target.copies
+            if copy.source != "diffdlm" or shape == "cascade"
+        }
+        rows = self._tp_rows(shape)
+        return [r for r in rows if r.rule == "tool" or (r.rule == "replace" and r.name in copied)]
+
     def _tp_rows(self, shape: str) -> list[Row]:
         rows = (row for row in self.target.tp if row.only in (None, shape))
         return sorted(rows, key=lambda row: row.start)
@@ -2774,7 +2793,8 @@ class Family:
         for layout in self.layouts():
             if layout.function != function or layout.view != self._views()[0]:
                 continue
-            allowed = [row.name for row in self._tp_rows(layout.shape) if row.rule == "replace"]
+            editable = self._editable_rows(layout.shape)
+            allowed = [row.name for row in editable if row.rule == "replace"]
             mapping = {
                 "input": "ctrlram-source",
                 "root": "flash-image",
@@ -2940,7 +2960,8 @@ class Family:
         ]
 
     def _contract_parts(self, function: str, ic: str, shape: str) -> dict[str, list[Any]]:
-        inputs = self._contract_inputs(function, self.evidence("ctrlram-replace", ic)[0])
+        proof = self.evidence("ctrlram-replace", ic, "single")  # today's files cite this run
+        inputs = self._contract_inputs(function, proof[0])
         # AB Replace's contracts carry the access rows and views of AB Merge, as today's file does
         access, views = (
             self._ctrlram_access(ic, shape) if function == "ctrlram-replace" else self._ab_access()
@@ -3020,7 +3041,7 @@ class Family:
     def _ctrlram_access(
         self, ic: str, shape: str
     ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
-        rows = [row for row in self._tp_rows(shape) if row.rule is not None]
+        rows = self._editable_rows(shape)
         access = [
             {
                 "region": row.name,
@@ -3032,6 +3053,8 @@ class Family:
         renamed = self.compat["renamed-ids"]
         views = [{"id": "processor-image", "space": "output-image", "region": "flash-image"}]
         for row in rows:
+            if (row.kind, row.rule) == ("ctrlram", "tool"):  # kept bytes are no output of their own
+                continue
             view = f"{row.name}-output"
             views.append(
                 {"id": renamed.get(view, view), "space": "output-image", "region": row.name}
@@ -3052,7 +3075,7 @@ class Family:
                 kinds = ("header-dlm-crc", "header-crc")
                 key = next((kind for kind in kinds if row.name.startswith(kind)), None)
                 key = key or ("ctrlram" if row.name.endswith("-ctrlram") else row.name)
-            template = shared[key]
+            template = shared[key] if key in shared else texts["refusal"][key]
         length = _hex(row.end - row.start)
         return _fill(template, len=length, **{"dlm-crc-count": texts["dlm-crc-count"]})
 
@@ -3415,6 +3438,7 @@ class Family:
             ic,
             [],
         )
+        record["evidence-refs"] = self.evidence("ctrlram-replace", ic, shape)
         return record | {"ic-number-input-mode": f"{shape}-selector"}
 
     def _replace_facts(self, shape: str, size: int) -> dict[str, Any]:
@@ -3426,13 +3450,17 @@ class Family:
             f"fields.{self.target.needs}": self.target.needs_version,
         }
 
-    def _publication(self, ic: str, function: str) -> dict[str, Any]:
+    def _publication(self, ic: str, function: str, shape: str = "") -> dict[str, Any]:
         """The Standard Merge route a CtrlRAM Replace result links back to, and how."""
         kind = self.compat["publishes"][ic].get(function)
-        route_map = self._route_map("standard-merge", ic)
+        flash = self.compat.get("publishes-flash", {}).get(ic, {}).get(shape, "")
+        if self.target.container:  # each flash size is a Standard Merge route of its own
+            flash = flash or next(iter(self._standard_variants()))
+        map_id = self.map_variant("standard-merge", ic, fw=flash)
+        route_map = map_id if flash else self._route_map("standard-merge", ic)
         link = {
             "route-id": _route_id(ic, "standard-merge", "selector-free", route_map),
-            "map-id": self.map_variant("standard-merge", ic),
+            "map-id": map_id,
         }
         return {
             f"{name}-routes": [link] if name == kind else []
@@ -3469,7 +3497,7 @@ class Family:
             self.map_variant("ctrlram-replace", ic, shape, view=view),
             [profile],
             [selection],
-            publication=self._publication(ic, "ctrlram"),
+            publication=self._publication(ic, "ctrlram", shape),
         )
 
     def _ab_ctrlram_route(self, ic: str, shape: str) -> dict[str, Any]:

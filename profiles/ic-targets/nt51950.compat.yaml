@@ -75,6 +75,7 @@ full-flash-tail: full-flash-tail       # the unused end of the full flash
 diff-source-minimum: region            # a cascade DiffDLM file must fill the whole region
 # a reference of these lengths is accepted on the full-flash view
 reference-lengths: ["0x40000", "0x80000", "0x100000"]
+smallest-reference: [standard-merge, ab-merge]   # these layouts list the smallest reference
 tool:
   run: "{ic}-{fw}-{shape}-combiner"
   family-ref: family-ntbased-normal-mode
@@ -136,6 +137,17 @@ unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab], ctrlram-replace: [dp,
 input-lengths: {dp-ab: whole flash}
 
 texts:
+  dlm-crc-count: 19
+  refusal:                              # by region; the rest come from shared.target.yaml
+    diff-ctrlram: "Copy only the active 0x0910-byte Diff CtrlRAM prefix from the required 0x1400-byte source record and preserve its 0x0AF0-byte Diff NF tail."
+    fw-config-backup: "Only the declared postbuild processor may copy the primary 0x0780-byte FWConfig to the fixed 0x36000 Backup."
+    kept-diff-nf: "Exact-2-IC Cascade preserves active Diff NF from the immutable reference; no independent NF source is accepted."
+  refusal-special:                      # one case uses a different sentence
+    fw200-single.normal-ctrlram: truncated-by-ctrlram-rule
+    fw1x-cascade.normal-ctrlram: truncated-by-ctrlram-rule
+    fw1x-cascade.nf-ctrlram: kept-diff-nf
+  report-words:
+    NT51950: {single: "the exact NT51950 Common FW 2.0.0 single", cascade: "the owner-approved NT51950 cascade"}
   report:
     copy-dp-container: "Copy the selected NT51950 full DP Perspective container into the output image."
     overlay-tp: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
@@ -155,8 +167,18 @@ blocker-sentences:
     golden-certification-closure: [golden, "Direct NT51950 single output evidence is retained; exact candidate certification and firmware-owner review remain required."]
     firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51950 AB Combiner staging and TP-only import sequence before certified release."]
 
+publishes:                             # how CtrlRAM Replace links back to Standard Merge
+  NT51950: {ctrlram: memory-layout}
+publishes-flash: {NT51950: {cascade: 512k}}   # a cascade links to the 512K map
+rule-contracts:
+  ctrlram-replace: {base: nt51950-ctrlram-replace-fw200-single, default: nt51950-ctrlram-replace-fw1x-cascade}
+
 evidence:
   customized-merge: [customized-merge-v2-candidate-parity]
+  ctrlram-replace:
+    NT51950:
+      single:  [nt51950-fw200-single-auto-prj-676-owner-golden-20260717]
+      cascade: [nt51950-cascade2-geometry-nt51951-auto-prj-599-alias]
   standard-merge:
     NT51950: [dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:

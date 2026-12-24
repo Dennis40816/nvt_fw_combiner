@@ -90,7 +90,7 @@ fields:
 ctrlram-replace:
   status: supported
   needs: common-fw-version >= 1.0.0
-  single:  {ic-count: 1, profile: 0.7.0}
+  single:  {ic-count: 1, profile: 0.5.0}
   cascade: {ic-count: 2, profile: 0.7.0}
 
 postbuild:
