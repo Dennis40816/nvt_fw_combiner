@@ -148,6 +148,16 @@ PROOFS = [
         set(),
         of="nt51927",
     ),
+    # Standard Merge only, one route and one layout per flash size; its rules file stays hand-written.
+    Proof(
+        "nt51928bt",
+        [
+            "nt51928bt-standard-merge-256k",
+            "nt51928bt-standard-merge-512k",
+            "nt51928bt-standard-merge-1024k",
+        ],
+        {"rules/standard-merge.nt51928bt.yaml"},
+    ),
 ]
 
 
@@ -225,7 +235,7 @@ def test_ic_sections_match(proof, tree, family):
     assert sorted(generated) == sorted(current)
     for key in sorted(set(generated) - {"layouts", "rules", "aliases"}):  # layouts: above
         assert_same(generated[key], current[key])
-    assert_same(members(generated["aliases"]), members(current["aliases"]))
+    assert_same(members(generated.get("aliases", [])), members(current.get("aliases", [])))
     # a hand-written rule that names no contract takes its rule file's default
     defaults = {
         document["rule"]: document["default-contract"]
@@ -282,10 +292,17 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
     """The Standard Merge plan is shared and written by hand: it has to do the stated steps."""
     records = {layout["id"]: layout for layout in family.layout_records()}
     rules = family.rules()
-    plans = {item["id"]: item for item in tree["rules/standard-merge.yaml"]["plans"]}
+    plans = {
+        item["id"]: item
+        for name, document in tree.items()
+        if name.startswith("rules/standard-merge")
+        for item in document["plans"]
+    }
     rows, target = family.target.dp, family.target
-    stated = {
-        step.source: (f"0x{rows[step.where].start:X}", f"0x{rows[step.where].end:X}")
+    stated = {  # None: the whole flash of the layout's size
+        step.source: None
+        if step.where == "dp-container"
+        else (f"0x{rows[step.where].start:X}", f"0x{rows[step.where].end:X}")
         for step in target.standard_steps
     }
     checked_layouts = [name for name in proof.layouts if "standard-merge" in name]
@@ -300,11 +317,21 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
             for step in plan["steps"]
         ]
         size = int(records[name]["size"], 16)  # a smaller flash leaves out the steps past its end
-        here = {source: span for source, span in stated.items() if int(span[1], 16) <= size}
+        whole = ("0x0", f"0x{size:X}")
+        here = {
+            source: span or whole
+            for source, span in stated.items()
+            if span is None or int(span[1], 16) <= size
+        }
         assert copied == [(f"{source}-input", span, span) for source, span in here.items()]
         checked = {(item["from"]["space"], spans[item["from"]["region"]]) for item in plan["pre"]}
         warned = [source for source in target.warn_if_uniform if source in here]
-        assert checked == {(f"{source}-input", here[source]) for source in warned}
+        # of a file that is the whole flash, the DP code at its start is the part checked
+        parts = dict(here)
+        if target.container:
+            code = rows["dp-code"]
+            parts[target.container] = (f"0x{code.start:X}", f"0x{code.end:X}")
+        assert checked == {(f"{source}-input", parts[source]) for source in warned}
 
 
 def test_every_fact_of_the_part_reaches_a_layout(proof, tree):
@@ -319,7 +346,7 @@ def test_every_fact_of_the_part_reaches_a_layout(proof, tree):
     }
     declared = {
         (fact_set["id"], group, record["id"])
-        for fact_set in tree[proof.part]["fact-sets"]
+        for fact_set in tree.get(proof.part, {"fact-sets": []})["fact-sets"]  # not every IC has one
         for group in GROUP_REFS
         for record in fact_set.get(group, [])
     }
