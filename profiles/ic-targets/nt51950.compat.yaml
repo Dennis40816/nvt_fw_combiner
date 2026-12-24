@@ -85,6 +85,11 @@ full-image-view:                      # the DP perspective view both ICs share
 binding-names: {firmware-config-general-parameters: firmware-config-standard-merge}
 binding-names-in-routes: true          # today's route ids use these names too
 map-selection: [fw-general]
+dp-perspective: true                   # disclosure: a DP perspective map
+region-containment: loose
+summary-order: [ab-merge, standard-merge]
+summary-kind: {standard-merge: declaration}
+renamed-ids: {gap-2d50c-to-diff: gap-offset2d50c-to-diff, gap-prefix-00000: gap-prefix-offset00000}
 other-dp-lengths: dp                  # a DP file of another length is accepted, on the 256K map
 ic-count-field:                        # the field today's layouts choose by
   standard-merge: fields.firmware-config-general-parameters.observed-ic-count

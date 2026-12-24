@@ -777,6 +777,7 @@ class Family:
             "metadata-families": self.metadata_families(),
             "physical-maps": self.physical_maps(),
             "disclosure": self.disclosure(),
+            "region-containment": self.compat.get("region-containment"),
             "flash-maps": self.flash_maps(),
         }
         return {key: value for key, value in record.items() if value not in (None, [])}
@@ -1854,29 +1855,36 @@ class Family:
         records = []
         for ic in self.target.ics:
             summaries = []
-            for workflow in self.target.merge_inputs:
-                profile = self._profile(workflow, ic)
-                variant = self.map_variant(workflow, ic)
+            order = self.compat.get("summary-order", list(self.target.merge_inputs))
+            merges = [(w, v) for w in order for v in self._merge_views(w)]
+            for workflow, view in merges:
+                profile = view._profile(workflow, ic)
+                variant = view.map_variant(workflow, ic)
+                first = view._route_variants(workflow)[0]
                 summaries.append(
                     {
                         "workflow": workflow,
                         "profile-id": profile,
-                        "route-id": _route_id(
-                            ic, workflow, "selector-free", self._route_map(workflow, ic)
-                        ),
+                        "route-id": _route_id(ic, workflow, *view._route_name(workflow, ic, first)),
                         "selection-id": f"{profile}@{variant}",
-                        "summary-kind": self.compat.get("summary-kind", defaults["summary-kind"]),
+                        "summary-kind": self._summary_kind(workflow),
                     }
                 )
             records.append(
                 {
                     "ic": ic,
                     "number-choice-profiles": self._number_choices(ic),
-                    "dp-perspective": defaults["dp-perspective"],
+                    "dp-perspective": self.compat.get("dp-perspective", defaults["dp-perspective"]),
                     "profile-summaries": summaries,
                 }
             )
         return records
+
+    def _summary_kind(self, workflow: str) -> str:
+        """compat "summary-kind": one word, or one per merge that differs from the default."""
+        default = self.shared["disclosure"]["summary-kind"]
+        stated = self.compat.get("summary-kind", default)
+        return stated.get(workflow, default) if isinstance(stated, dict) else stated
 
     def _number_choices(self, ic: str) -> list[str]:
         name = _fill(self.compat["tool"]["invocation"], ic=ic.lower())
@@ -3179,6 +3187,19 @@ class Family:
         split = workflow == "standard-merge" and self.target.container
         return [[fw] for fw in fws] if split else [fws]
 
+    def _route_name(self, workflow: str, ic: str, fws: list[str]) -> tuple[str, str]:
+        """(IC-count variant, map variant) in a merge route's id."""
+        count, shape = "selector-free", self.target.ab_shape
+        if len(fws) == 1:
+            route_map = self.map_variant(workflow, ic, fw=fws[0])
+        else:
+            route_map = self._route_map(workflow, ic)
+        if workflow == "ab-merge" and shape:  # the AB map depends on the IC count
+            counts = self.target.ab_counts[shape]
+            open_ended = self.target.open_ab and shape == "cascade"
+            count = f"{counts[0]}-plus-ic" if open_ended else f"{counts[0]}-ic"
+        return count, route_map
+
     def _merge_route(
         self, workflow: str, ic: str, fws: list[str] | None = None
     ) -> dict[str, Any]:
@@ -3222,15 +3243,7 @@ class Family:
         record = self._merge_profile(workflow, ic, fws)
         record["promotion"]["blockers"] += self._merge_blockers(workflow, ic)
         record["static-trace"] = self._merge_trace(workflow, ic)
-        count, shape = "selector-free", self.target.ab_shape
-        if len(fws) == 1:
-            route_map = self.map_variant(workflow, ic, fw=fws[0])
-        else:
-            route_map = self._route_map(workflow, ic)
-        if workflow == "ab-merge" and shape:  # the AB map depends on the IC count
-            counts = self.target.ab_counts[shape]
-            open_ended = self.target.open_ab and shape == "cascade"
-            count = f"{counts[0]}-plus-ic" if open_ended else f"{counts[0]}-ic"
+        count, route_map = self._route_name(workflow, ic, fws)
         return self._route(
             ic,
             workflow,

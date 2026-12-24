@@ -139,4 +139,9 @@ metadata-documents:
     version: 0.7.4
     file: nt51950-ab-merge
 
+dp-perspective: true                   # disclosure: a DP perspective map
+region-containment: loose
+summary-order: [ab-merge, standard-merge]
+summary-kind: {standard-merge: declaration}
+renamed-ids: {gap-2d50c-to-diff: gap-offset2d50c-to-diff, gap-prefix-00000: gap-prefix-offset00000}
 documents-of: nt51950                  # merges and read views name NT51950's documents
