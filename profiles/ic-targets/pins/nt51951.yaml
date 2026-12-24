@@ -2,6 +2,7 @@
 source-content-hash:
   nt51929-nt51932: "0d3e0ac10ab8c726925e46f1383c2202ab85e9bff896e38468dd1038556c3b9a"
   nt51950-ab-merge/families/nt51950-ab-merge.json: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+  nt51951-ctrlram-replace-candidate/families/nt51951-ctrlram-replace.json: "f697bf53fba46bc8d0253aff05cd347d45a09e1dba571bfef9d0cab7234752b4"
 plan-fingerprint:
   route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k: ["51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18", "51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18", "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6", "ffd89dc94deef939f637e0326d6263f49cb5791e318bd8a0ce6db7738144d790", "59678c2936d29681e54984fae0f304ee9975835f444c24352276fcecc84cee4b"]
   route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash: ["df54834bdcb695fdf4832b0e1c19a9ca3d9e4907f86a70fa1981c3ddb3cc9c5c"]

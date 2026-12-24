@@ -2024,6 +2024,7 @@ class Family:
                 "document-json": document_text(document, self),
             }
             for document in self.metadata
+            if document.facts.get("generated", True)
         ]
 
     def disclosure(self) -> list[dict[str, Any]]:

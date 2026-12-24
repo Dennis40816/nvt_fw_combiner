@@ -219,6 +219,7 @@ metadata-documents:
   nt51950-ab-merge:                    # the AB document is the NT51950 family's
     version: 0.7.4
     file: nt51950-ab-merge
+    generated: false
 
 dp-perspective: true                   # disclosure: a DP perspective map
 region-containment: loose

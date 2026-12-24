@@ -210,12 +210,14 @@ evidence:
     dpcmi:      [ic-flashmap-20260725-51950-dp-perspective]
 
 metadata-documents:
-  nt51950-nt51951-standard-merge:      # shared with NT51951; its text is not generated yet
+  nt51950-nt51951-standard-merge:      # shared with NT51951; its text stays written by hand
     version: 1.4.3
     file: nt51950-nt51951-dp-perspective
-  nt51950-ab-merge:
+    generated: false
+  nt51950-ab-merge:                    # its text stays written by hand
     version: 0.7.4
     file: nt51950-ab-merge
+    generated: false
   nt51950-ctrlram-replace-candidate:
     version: 0.6.2
     file: nt51950-ctrlram-replace
