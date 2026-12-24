@@ -12,6 +12,7 @@ try:
     from .ic_files import (
         FormatError,
         YamlDocument,
+        built_beside,
         format_tree,
         replace_all,
         unique_pairs,
@@ -20,6 +21,7 @@ except ImportError:
     from ic_files import (
         FormatError,
         YamlDocument,
+        built_beside,
         format_tree,
         replace_all,
         unique_pairs,
@@ -57,13 +59,19 @@ def pin_changes(
     return changes
 
 
+def catalog_documents(root: Path) -> tuple[dict[Path, YamlDocument], set[Path]]:
+    """Every catalog of the built tree in path order, and the paths that exist only in a build."""
+    authored = {path: path.read_bytes() for path in (root / "catalog").glob("*.yaml")}
+    built = {root / name: raw for name, raw in built_beside(root).items() if name.startswith("catalog/")}
+    documents = {path: YamlDocument(path, raw) for path, raw in sorted({**authored, **built}.items())}
+    return documents, set(built)
+
+
 def apply_rows(
     log: str, root: Path, *, replace_stale: bool = False, targets: Path | None = None
 ) -> int:
-    documents = {
-        path: YamlDocument(path, path.read_bytes())
-        for path in sorted((root / "catalog").glob("*.yaml"))
-    }
+    # Catalogs that exist only in a build take their pins from <targets>; they are not written.
+    documents, built = catalog_documents(root)
     selections = {
         (route.value["route-id"].value, index): selection
         for document in documents.values()
@@ -107,7 +115,7 @@ def apply_rows(
     changes = {
         path: (document.raw, document.render())
         for path, document in documents.items()
-        if document.raw != document.render()
+        if path not in built and document.raw != document.render()
     }
     for path, (before, after) in changes.items():
         if PIN_VALUE.sub(rb'\1\2', before) != PIN_VALUE.sub(rb'\1\2', after):

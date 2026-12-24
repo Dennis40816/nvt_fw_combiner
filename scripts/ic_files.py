@@ -633,9 +633,12 @@ def source_index(sources: list[Source], local_fields: list[str]) -> dict[tuple[s
     return identities
 
 
-def find_uses(sources: list[Source], identities: dict[tuple[str, str], Source]) -> None:
+def find_uses(sources: list[Source], identities: dict[tuple[str, str], Source],
+              skip: Any = ()) -> None:
     paths = {source.relative: source for source in sources}
     for source in sources:
+        if source.relative in skip:  # a built-only document: checked with the whole built tree
+            continue
         for target, selectors in source.config.get("references", {}).items():
             for node in selected(source, selectors):
                 if not isinstance(node.value, str):
@@ -728,9 +731,25 @@ def replace_all(changes: dict[Path, tuple[bytes | None, bytes]]) -> None:
                 backup.unlink(missing_ok=True)
 
 
+def built_beside(root: Path) -> dict[str, bytes]:
+    """The files a build writes into ``root``, when target files sit next to it."""
+    targets = root.resolve().parent / "ic-targets"
+    if not targets.is_dir():
+        return {}
+    repository = str(Path(__file__).resolve().parents[1])
+    if repository not in sys.path:
+        sys.path.append(repository)
+    from scripts import ic_files as package, ic_targets  # the reader imports this module by package
+
+    try:
+        return ic_targets.render_built_documents(root.resolve(), targets)
+    except (ValueError, package.FormatError) as error:
+        raise FormatError(targets, 1, str(error)) from error
+
+
 def format_tree(root: Path, config_path: Path, check: bool) -> int:
     try:
-        return int(prepare_tree(root, config_path, check) is None)
+        return int(prepare_tree(root, config_path, check, built_beside(root)) is None)
     except RecursionError as error:
         raise FormatError(root, 1, "input nesting exceeds the supported depth") from error
 
@@ -743,9 +762,15 @@ def required_key(document: dict[str, Any], name: str, path: Path) -> Any:
         raise FormatError(path, 1, f"missing required key {name!r}") from error
 
 
-def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source] | None:
-    """Return the validated, expanded source snapshot, or None for check-mode drift."""
+def prepare_tree(root: Path, config_path: Path, check: bool,
+                 built: dict[str, bytes] | None = None) -> dict[str, Source] | None:
+    """Return the validated, expanded source snapshot, or None for check-mode drift.
+
+    ``built`` are documents that exist only in a build (profiles/ic-targets), by tree path. They
+    resolve the authored files' references; they are neither checked, written nor locked.
+    """
     root = root.resolve()
+    built = {relative: raw for relative, raw in (built or {}).items() if not (root / relative).is_file()}
     if not root.is_dir():
         raise FormatError(root, 1, "root must be an existing directory")
     config = read_json(config_path)
@@ -770,6 +795,10 @@ def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source
             if not isinstance(document.root.value, dict):
                 raise FormatError(relative, 1, "source document must be a mapping")
             sources.append(Source(path, relative, kind, policy, document))
+        for relative, raw in built.items():
+            if relative.split("/")[0] == policy["folder"]:
+                document = YamlDocument(relative, raw)
+                sources.append(Source(root / relative, relative, kind, policy, document))
     if not any(source.kind != "override" for source in sources):
         raise FormatError(root, 1, "no IC source files found")
     authored = expand_sources({source.relative: source.document for source in sources})
@@ -784,7 +813,7 @@ def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source
         schemas.order(source.document.root, schema, schema_path, source.relative)
     sources.sort(key=lambda source: source.relative)
     identities = source_index(sources, local_fields)
-    find_uses(sources, identities)
+    find_uses(sources, identities, built)
     by_path = {source.relative: source for source in sources}
     canonical = {source.relative: source.document.render() for source in sources}
     hashes = {path: hashlib.sha256(raw).hexdigest() for path, raw in canonical.items()}
@@ -793,7 +822,7 @@ def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source
     reasons: dict[str, list[str]] = {}
     h3_cache: dict[str, str] = {}
     for source in sources:
-        if canonical[source.relative] != source.document.raw:
+        if source.relative not in built and canonical[source.relative] != source.document.raw:
             reasons[source.relative] = ["layout"]
         if source.kind == "override":
             base_field = required_key(override, "baseField", config_path)
@@ -840,9 +869,11 @@ def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source
             )
             canonical[source.relative] = source.document.render()
             hashes[source.relative] = hashlib.sha256(canonical[source.relative]).hexdigest()
+    authored_sources = [source for source in sources if source.relative not in built]
     entries = [
-        {"path": source.relative, "sha256": hashes[source.relative], "uses": sorted(source.uses)}
-        for source in sources
+        {"path": source.relative, "sha256": hashes[source.relative],
+         "uses": sorted(source.uses - built.keys())}
+        for source in authored_sources
     ]
     lock_path = root / "ic-files.lock.yaml"
     old_lock = lock_path.read_bytes() if lock_path.exists() else None
@@ -884,13 +915,13 @@ def prepare_tree(root: Path, config_path: Path, check: bool) -> dict[str, Source
         return None if reasons else by_path
     changes = {
         source.path: (source.document.raw, canonical[source.relative])
-        for source in sources
+        for source in authored_sources
         if source.document.raw != canonical[source.relative]
     }
     if old_lock != lock_bytes:
         changes[lock_path] = old_lock, lock_bytes
     replace_all(changes)
-    print(f"Formatted {len(sources)} files; changed {len(changes)} files.")
+    print(f"Formatted {len(authored_sources)} files; changed {len(changes)} files.")
     return by_path
 
 

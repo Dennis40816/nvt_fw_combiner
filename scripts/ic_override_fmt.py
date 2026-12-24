@@ -15,6 +15,9 @@ except ImportError:
 
 def builtin_units(root: Path, config_path: Path):
     """Consume fmt's verified lock and reuse its H3 wire format, without another hasher."""
+    if (root.resolve().parent / "ic-targets").is_dir():  # its own lock lacks the built documents
+        raise ic_files.FormatError(root, 1, "part of this tree is built from ic-targets; pass the built tree "
+                                   "(the ic-tree-files folder of a build)")
     lock_path = root / "ic-files.lock.yaml"
     lock_bytes = lock_path.read_bytes()
     sources = ic_files.prepare_tree(root, config_path, check=True)

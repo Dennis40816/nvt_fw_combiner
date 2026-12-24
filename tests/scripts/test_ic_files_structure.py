@@ -1075,6 +1075,8 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         "ic_files_vendor_options.py",
         "ic_files.py",
         "ic_override_fmt.py",
+        "ic_targets.py",
+        "ic_metadata_documents.py",
         "ic_files_refs.json",
         "ic_files_structure_refs.json",
         "ic_files_routes.json",
@@ -1085,6 +1087,7 @@ def test_checker_and_formatter_work_in_an_isolated_clone_without_site_packages(
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPOSITORY / "scripts" / name, destination)
     shutil.copytree(IC_FILES, clone / "profiles/ic-files")
+    shutil.copytree(IC_FILES.parent / "ic-targets", clone / "profiles/ic-targets")
     for relative in (
         "docs/contracts/canonical-capability-policy-v1.json",
         *(path.relative_to(REPOSITORY).as_posix()
