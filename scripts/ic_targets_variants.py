@@ -20,6 +20,7 @@ from scripts.ic_metadata_documents import (
 )
 from scripts.ic_targets import (
     ACCESS,
+    Block,
     CONTRACT_PARTS,
     LAST_SEQUENCE,
     Copy,
@@ -28,7 +29,6 @@ from scripts.ic_targets import (
     Row,
     _fill,
     _hex,
-    _operation,
     _region,
     _rule,
 )
@@ -636,90 +636,65 @@ class VariantFamily(Family):
 
     def _tool_run(self, layout: Layout) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         case = Case(layout.fw, layout.shape)
-        tool = self.compat["tool"]
         run = self._run_name(layout.ic, case)
-        prefix = f"slice-invocation-{run}"
         rows = {row.name: row for row in self._rows_of(case)}
         labels = self.compat.get("may-write-labels", {})
-        regions: list[dict[str, Any]] = []
-
-        def add(name: str, span: tuple[int, int], space: str = "output-image") -> dict[str, str]:
-            regions.append(_operation(name, span, space))
-            return {"space": space, "region": name}
-
-        stage = add(f"{prefix}-stage-output-image", (0, self._tp_area()))
-        may_read = [add(f"{prefix}-may-read-flash-image-output-image", (0, self._tp_area()))]
-        may_write = [
-            add(
-                f"{prefix}-may-write-{labels.get(row.name, row.name)}-output-image",
-                (row.start, row.end),
-            )
-            for row in self._written(case)
+        written = [
+            (labels.get(row.name, row.name), (row.start, row.end)) for row in self._written(case)
         ]
+        return self._legacy_run(
+            f"{run}-for-{layout.id}",
+            f"slice-invocation-{run}",
+            self._tp_area(),
+            written,
+            self._commands(layout.ic, case, rows),
+            self._invocation(layout.ic, case.fw),
+        )
+
+    def _run_refs(self) -> dict[str, str]:
+        mode = self.target.mode
+        refs = {"family": self.compat["tool"]["family-ref"], "mode": mode}
+        if self.target.crc:
+            refs["crc"] = f"crc-{mode.removeprefix('mode-')}-{self.target.crc}"
+        return refs
+
+    def _commands(self, ic: str, case: Case, rows: dict[str, Row]) -> list[dict[str, Any]]:
+        """The postbuild commands in order; the header copy is repeated after the header CRC
+        step."""
+        tool = self.compat["tool"]
 
         def block(
-            command: str,
-            block_id: str,
-            space: str,
-            source: tuple[int, int],
-            destination: tuple[int, int],
-        ) -> dict[str, Any]:
-            word = tool.get("block-range-names", {}).get(block_id, block_id)  # in its range ids
-            base = f"{prefix}-commands-{command}-blocks-{word}"
-            return {
-                "kind": "copy",
-                "id": block_id,
-                "overlap": "replace-existing",
-                "from": add(f"{base}-from-{space}", source, space),
-                "to": add(f"{base}-to-output-image", destination),
-            }
+            block_id: str, space: str, source: tuple[int, int], destination: tuple[int, int]
+        ) -> Block:
+            word = tool.get("block-range-names", {}).get(block_id, "")  # in its range ids
+            return Block(block_id, space, source, destination, word)
 
-        refs = {"family": tool["family-ref"], "mode": self.target.mode}
-        if self.target.crc:
-            refs["crc"] = f"crc-{self.target.mode.removeprefix('mode-')}-{self.target.crc}"
-        command = self._tool_value("commands", "command", layout.ic, case)
-        merge, final = f"{command}-merge-crc", f"{command}-header-crc"
-        blocks: list[dict[str, Any]] = []
+        blocks: list[Block] = []
         header: tuple[tuple[int, int], tuple[int, int]] | None = None  # TP header and its copy
         for copy in self._copies_of(case, rows):
             row = rows[copy.region]
             span, length = (row.start, row.end), row.end - row.start
             if copy.own:
                 header = (copy.own, span)
-                blocks.append(block(merge, "header-copy", "output-image", *header))
+                blocks.append(block("header-copy", "output-image", *header))
                 continue
             block_ids = tool.get("block-ids", {})
             block_id = block_ids.get(copy.region) or copy.region.split("-ctrlram")[0]
             if copy.from_region:
                 start = rows[copy.from_region].start
-                blocks.append(
-                    block(merge, block_id, "output-image", (start, start + length), span)
-                )
+                blocks.append(block(block_id, "output-image", (start, start + length), span))
             else:
                 source = (copy.offset, copy.offset + length)
-                blocks.append(block(merge, block_id, f"postbuild-{copy.source}", source, span))
-        commands = [{"id": merge, "blocks": blocks, "parameter-refs": refs}]
-        if header is not None:  # copied again after the header CRC step
+                blocks.append(block(block_id, f"postbuild-{copy.source}", source, span))
+        command = self._tool_value("commands", "command", ic, case)
+        refs = self._run_refs()
+        commands = [{"id": f"{command}-merge-crc", "blocks": blocks, "parameter-refs": refs}]
+        if header is not None:
+            final = block("header-copy-final", "output-image", *header)
             commands.append(
-                {
-                    "id": final,
-                    "parameter-refs": dict(refs),
-                    "blocks": [block(final, "header-copy-final", "output-image", *header)],
-                }
+                {"id": f"{command}-header-crc", "parameter-refs": refs, "blocks": [final]}
             )
-        result = {
-            "id": f"{run}-for-{layout.id}",
-            "kind": "legacy-combiner-v1",
-            "tool": "legacy-combiner",
-            "invocation": self._invocation(layout.ic, case.fw),
-            "stage": stage,
-            "may-read": may_read,
-            "may-write": may_write,
-            "pre": [],
-            "commands": commands,
-            "artifacts": [],
-        }
-        return result, regions
+        return commands
 
     # ------------------------------------------------------------ rules file
     def rule_documents(self) -> dict[str, dict[str, Any]]:

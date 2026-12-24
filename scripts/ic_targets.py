@@ -617,6 +617,18 @@ def _expand_evidence(compat: dict[str, Any], ics: list[str]) -> None:
 TARGET_FACTS = ("standard-merge-variants", "locked-names", "shown-name-attributes")
 
 
+class Block(NamedTuple):
+    """One copy a tool command makes; ``word``, ``names`` and ``facts`` only name its ranges."""
+
+    id: str
+    space: str  # what it reads
+    source: tuple[int, int]
+    destination: tuple[int, int]  # in output-image
+    word: str = ""  # in its range ids; the id unless stated
+    names: tuple[str, str] | None = None  # both range ids, stated whole
+    facts: Row | None = None  # what the written range is
+
+
 class Family:
     def __init__(
         self,
@@ -1873,73 +1885,44 @@ class Family:
         rows = {row.name: row for row in self._tp_rows(layout.shape)}
         stride, used = target.stride, target.used
         slots = range(layout.ic_count - 1) if cascade else range(0)
-        regions: list[dict[str, Any]] = []
-
-        def add(
-            name: str, span: tuple[int, int], space: str = "output-image", row: Row | None = None
-        ) -> dict[str, str]:
-            regions.append(_operation(name, span, space, row))
-            return {"space": space, "region": name}
 
         def whole(row: Row) -> tuple[int, int]:
             return row.start, row.end
 
-        stage = add(f"{prefix}-stage-output-image", (0, target.bank))
-        may_read = [add(f"{prefix}-may-read-flash-image-output-image", (0, target.bank))]
-
-        may_write: list[dict[str, str]] = []
-
-        def writes(label: str, span: tuple[int, int]) -> None:
-            may_write.append(add(f"{prefix}-may-write-{label}-output-image", span))
-
         # header CRC words, then the copy targets, then the backup or the DiffDLM slots
+        written: list[tuple[str, tuple[int, int]]] = []
         for row in rows.values():
             if row.name.startswith("header-dlm-crc"):
-                writes(f"header-dlm-crc-index{row.start:x}-index{row.end:x}", whole(row))
+                written.append((f"header-dlm-crc-index{row.start:x}-index{row.end:x}", whole(row)))
             elif row.name.startswith("header-crc"):
-                writes(f"header-crc-index{row.start:x}", whole(row))
+                written.append((f"header-crc-index{row.start:x}", whole(row)))
         targets = {copy.region for copy in target.copies if copy.source != "diffdlm"}
-        for row in rows.values():
-            if row.name in targets:
-                writes(row.name, whole(row))
+        written += [(row.name, whole(row)) for row in rows.values() if row.name in targets]
         if "fw-config-backup" in rows:
-            writes("fw-config-backup", whole(rows["fw-config-backup"]))
+            written.append(("fw-config-backup", whole(rows["fw-config-backup"])))
         for slot in slots:
             start = rows["diff-ctrlram"].start + slot * stride
-            writes(
-                f"diff-ctrlram-offset{slot * stride}bytes-length{used}bytes", (start, start + used)
-            )
+            label = f"diff-ctrlram-offset{slot * stride}bytes-length{used}bytes"
+            written.append((label, (start, start + used)))
 
         def block(
-            command: str,
             block_id: str,
-            label: str,
             space: str,
             source: tuple[int, int],
             destination: tuple[int, int],
-        ) -> dict[str, Any]:
-            base = f"{prefix}-commands-{command}-blocks-{label}"
-            names = f"{base}-from-{space}", f"{base}-to-output-image"
-            facts = None
+            word: str = "",
+        ) -> Block:
             if cascade and block_id == "nf":
                 names = tool["cascade-nf-source"], _fill(tool["cascade-nf-target"], id=run_id)
-                facts = rows["nf-ctrlram"]
-            return {
-                "kind": "copy",
-                "id": block_id,
-                "overlap": "replace-existing",
-                "from": add(names[0], source, space),
-                "to": add(names[1], destination, row=facts),
-            }
+                return Block(block_id, space, source, destination, word, names, rows["nf-ctrlram"])
+            return Block(block_id, space, source, destination, word)
 
         refs = {
             "family": tool["family-ref"],
             "mode": target.mode,
             "crc": f"crc-{target.mode.removeprefix('mode-')}-{target.crc}",
         }
-        merge = f"{ic}-{layout.shape}-merge-crc"
-        final = f"{ic}-{layout.shape}-header-crc"
-        blocks: list[dict[str, Any]] = []
+        blocks: list[Block] = []
         header: list[tuple[int, int]] = []  # TP header and its copy
         for copy in target.copies:
             if copy.source == "diffdlm":
@@ -1948,57 +1931,91 @@ class Family:
                     start = rows[copy.region].start + slot * stride
                     blocks.append(
                         block(
-                            merge,
                             f"diff-write-{slot}",
-                            f"diff-write-index{slot}",
                             "postbuild-diffdlm",
                             (offset, offset + used),
                             (start, start + used),
+                            f"diff-write-index{slot}",
                         )
                     )
             elif copy.own:
                 header = [copy.own, whole(rows[copy.region])]
-                blocks.append(block(merge, "header-copy", "header-copy", "output-image", *header))
+                blocks.append(block("header-copy", "output-image", *header))
             else:
                 length = rows[copy.region].end - rows[copy.region].start
                 name = copy.source.removesuffix("-ctrlram")
-                blocks.append(
-                    block(
-                        merge,
-                        name,
-                        name,
-                        f"postbuild-{copy.source}",
-                        (0, length),
-                        whole(rows[copy.region]),
-                    )
-                )
+                space = f"postbuild-{copy.source}"
+                blocks.append(block(name, space, (0, length), whole(rows[copy.region])))
+        final = block("header-copy-final", "output-image", *header)
         commands = [
-            {"id": merge, "blocks": blocks, "parameter-refs": refs},
-            {
-                "id": final,
-                "parameter-refs": dict(refs),
-                "blocks": [
-                    block(final, "header-copy-final", "header-copy-final", "output-image", *header)
-                ],
-            },
+            {"id": f"{ic}-{layout.shape}-merge-crc", "blocks": blocks, "parameter-refs": refs},
+            {"id": f"{ic}-{layout.shape}-header-crc", "parameter-refs": refs, "blocks": [final]},
         ]
-        result = {
-            "id": run_id,
-            "kind": "legacy-combiner-v1",
-            "tool": "legacy-combiner",
-            "invocation": _fill(tool["invocation"], ic=ic),
-            "stage": stage,
-            "may-read": may_read,
-            "may-write": may_write,
-            "pre": [],
-            "commands": commands,
-            "artifacts": [],
-        }
+        invocation = _fill(tool["invocation"], ic=ic)
+        result, regions = self._legacy_run(
+            run_id, prefix, target.bank, written, commands, invocation
+        )
         if cascade:
             placed, backup_regions = self._backup(layout, prefix, rows["diff-ctrlram"])
             result["placed-write"] = placed
             regions = backup_regions + regions
         return result, regions
+
+    def _legacy_run(
+        self,
+        run_id: str,
+        prefix: str,
+        area: int,
+        written: list[tuple[str, tuple[int, int]]],
+        commands: list[dict[str, Any]],
+        invocation: str,
+    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """The run record every family shares: it stages and may read ``area``, may write
+        ``written`` and runs ``commands``, whose "blocks" are Block values."""
+        regions: list[dict[str, Any]] = []
+
+        def add(
+            name: str, span: tuple[int, int], space: str = "output-image", row: Row | None = None
+        ) -> dict[str, str]:
+            regions.append(_operation(name, span, space, row))
+            return {"space": space, "region": name}
+
+        def record(command: str, block: Block) -> dict[str, Any]:
+            base = f"{prefix}-commands-{command}-blocks-{block.word or block.id}"
+            names = block.names or (f"{base}-from-{block.space}", f"{base}-to-output-image")
+            return {
+                "kind": "copy",
+                "id": block.id,
+                "overlap": "replace-existing",
+                "from": add(names[0], block.source, block.space),
+                "to": add(names[1], block.destination, row=block.facts),
+            }
+
+        stage = add(f"{prefix}-stage-output-image", (0, area))
+        may_read = [add(f"{prefix}-may-read-flash-image-output-image", (0, area))]
+        may_write = [
+            add(f"{prefix}-may-write-{label}-output-image", span) for label, span in written
+        ]
+        records = [
+            command  # keeps the order of its keys
+            | {
+                "blocks": [record(command["id"], block) for block in command["blocks"]],
+                "parameter-refs": dict(command["parameter-refs"]),
+            }
+            for command in commands
+        ]
+        return {
+            "id": run_id,
+            "kind": "legacy-combiner-v1",
+            "tool": "legacy-combiner",
+            "invocation": invocation,
+            "stage": stage,
+            "may-read": may_read,
+            "may-write": may_write,
+            "pre": [],
+            "commands": records,
+            "artifacts": [],
+        }, regions
 
     def _backup(
         self, layout: Layout, prefix: str, diff: Row

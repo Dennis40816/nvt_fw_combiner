@@ -20,11 +20,11 @@ from scripts.ic_metadata_documents import (
     _union,
 )
 from scripts.ic_targets import (
+    Block,
     Layout,
     Row,
     _fill,
     _hex,
-    _operation,
     _region,
     _with_defaults,
     read,
@@ -278,10 +278,10 @@ class CountFamily(VariantFamily):
         return {path: value for path, value in documents.items() if self.ic.lower() in path}
 
     # ------------------------------------------------------------ postbuild
-    def _commands(self, case: Case, rows: dict[str, Row]) -> list[tuple[str, list[tuple]]]:
-        """(command, [(block, space read, range read, range written)]) in postbuild order."""
+    def _commands(self, ic: str, case: Case, rows: dict[str, Row]) -> list[dict[str, Any]]:
+        """The postbuild commands in order: block copies, and the CRC runs between them."""
         bodies = [CHIPS[f"-{name}"] for name in self.nf["bodies"][case.shape]]
-        commands: list[tuple[str, list[tuple]]] = []
+        commands: list[tuple[str, list[Block]]] = []
         crc_steps = 0
         for item in self.target.copies:
             if not self._applies(item.only, case.shape):
@@ -302,86 +302,46 @@ class CountFamily(VariantFamily):
                 elif chip:  # a header copy, refreshed once the CRC words are written
                     name = f"header-refresh-{chip}" if crc_steps else f"header-{chip}"
                 written = (row.start, row.start + item.own[1] - item.own[0])
-                blocks = [(name, space, item.own, written)]
+                blocks = [Block(name, space, item.own, written)]
             elif item.from_region:
                 name = row.name.removesuffix("-copy")
                 start = rows[item.from_region].start
-                blocks = [(name, space, (start, start + row.end - row.start), span)]
+                blocks = [Block(name, space, (start, start + row.end - row.start), span)]
             else:
                 name, space, block = f"{chip}-ctrlram", f"postbuild-{item.source}", f"{kind}-{chip}"
                 index = bodies.index(chip) if kind == "nf" else 0
                 if index:  # a later chip takes the shared prefix, then its own body
                     prefix, body = self.nf["prefix"], self.nf["body"]
                     read = (prefix + index * body, prefix + (index + 1) * body)
+                    shared, own = (row.start, row.start + prefix), (row.start + prefix, row.end)
                     blocks = [
-                        (f"{block}-prefix", space, (0, prefix), (row.start, row.start + prefix)),
-                        (f"{block}-body", space, read, (row.start + prefix, row.end)),
+                        Block(f"{block}-prefix", space, (0, prefix), shared),
+                        Block(f"{block}-body", space, read, own),
                     ]
                 else:
                     read = (item.offset, item.offset + row.end - row.start)
-                    blocks = [(block, space, read, span)]
+                    blocks = [Block(block, space, read, span)]
             if commands and commands[-1][0] == name:
                 commands[-1][1].extend(blocks)
             else:
                 commands.append((name, blocks))
-        return commands
 
-    def _tool_run(self, layout: Layout) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-        case = Case(layout.fw, layout.shape)
-        run = self._run_name(layout.ic, case)
-        prefix = f"slice-invocation-{run}"
-        rows = {row.name: row for row in self._rows_of(case)}
-        regions: list[dict[str, Any]] = []
-
-        def add(name: str, span: tuple[int, int], space: str = "output-image") -> dict[str, str]:
-            regions.append(_operation(name, span, space))
-            return {"space": space, "region": name}
-
-        whole = (0, self._tp_area())
-        stage = add(f"{prefix}-stage-output-image", whole)
-        may_read = [add(f"{prefix}-may-read-flash-image-output-image", whole)]
-        may_write = [
-            add(f"{prefix}-may-write-{row.name}-output-image", (row.start, row.end))
-            for row in self._written(case)
-        ]
         tool = self.compat["tool"]
-        refs = {"family": tool["family-ref"], "mode": self.target.mode}
         mode, word = self.gen_crc
         crc = f"crc-{mode.removeprefix('mode-')}-{word}"
         gen_crc = {"family": tool["crc-family-ref"], "mode": mode, "crc": crc}
-        commands = []
-        for name, blocks in self._commands(case, rows):
-            word = tool["count-words"][case.shape]
-            command = _fill(tool["command"], ic=layout.ic.lower(), count=word, name=name)
-            records = []
-            for block, space, source, destination in (
-                [("base", "output-image", whole, whole), *blocks] if blocks else []
-            ):
-                region = f"{prefix}-commands-{command}-blocks-{block}"
-                records.append(
-                    {
-                        "kind": "copy",
-                        "id": block,
-                        "overlap": "replace-existing",
-                        "from": add(f"{region}-from-{space}", source, space),
-                        "to": add(f"{region}-to-output-image", destination),
-                    }
-                )
-            parameters = refs if blocks else gen_crc
-            commands.append({"id": command, "blocks": records, "parameter-refs": parameters})
-        result = {
-            "id": f"{run}-for-{layout.id}",
-            "kind": "legacy-combiner-v1",
-            "tool": "legacy-combiner",
-            "invocation": self._invocation(layout.ic, case.fw),
-            "stage": stage,
-            "may-read": may_read,
-            "may-write": may_write,
-            "pre": [],
-            "commands": commands,
-            "artifacts": [],
-        }
-        return result, regions
+        refs = {"family": tool["family-ref"], "mode": self.target.mode}  # crc is the CRC runs' own
+        count = tool["count-words"][case.shape]
+        whole = (0, self._tp_area())
+        base = Block("base", "output-image", whole, whole)
+        return [
+            {
+                "id": _fill(tool["command"], ic=ic.lower(), count=count, name=name),
+                "blocks": [base, *blocks] if blocks else [],
+                "parameter-refs": refs if blocks else gen_crc,
+            }
+            for name, blocks in commands
+        ]
 
     # ------------------------------------------------------------ views of the IC
     def _read_view_id(self, fw: str = "") -> str:
