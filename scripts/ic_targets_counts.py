@@ -368,36 +368,31 @@ class CountFamily(VariantFamily):
             | proof["members"][ic]
             for ic in sorted(proof["members"])
         ]
-        largest = self.merge_variants("standard-merge")[-1]
-        view = self._sized(largest)
-        rows = sorted(self.target.shown, key=lambda row: bool(not row.name or row.name in view.target.dp))
-        regions = []
-        for row in rows:
-            record: dict[str, Any] = {"display-name": row.label}
-            record["at"] = at = {"space": "flash", "region": row.name}
-            record |= self._shown_attributes(row.label)
-            if not row.name or row.name in view.target.dp:  # as the largest Standard Merge names it
-                area = next(
-                    r for r in view.target.dp.values() if r.start <= row.start and row.end <= r.end
-                )
-                record["layout"] = self._layout("standard-merge", self.ic, fw=largest).id
-                at["region"] = area.name
-                if row.start > area.start:
-                    at["offset"] = _hex(row.start - area.start)
-            elif row.only:
-                record |= {"visibility": proof["visibility"][row.only], "tags": ["slave"]}
-            for item in self.target.copies:
-                if item.region == row.name != "" and not item.own and not item.from_region:
-                    record["artifact"] = f"postbuild-{item.source}"
-            regions.append(record)
+        rows = sorted(self.target.shown, key=self._in_dp)  # the DP rows last
         return [
             {
                 "members": members,
                 "overview-source": proof["source"],
                 "base-shape-evidence": proof["base"],
-                "regions": regions,
+                "regions": [self._shown_area(row) for row in rows],
             }
         ]
+
+    def _dp_areas(self) -> dict[str, Row]:
+        """As the largest Standard Merge names them."""
+        return self._sized(self.merge_variants("standard-merge")[-1]).target.dp
+
+    def _place_in_dp(self, record: dict[str, Any], row: Row, area: Row) -> None:
+        largest = self.merge_variants("standard-merge")[-1]
+        record["layout"] = self._layout("standard-merge", self.ic, fw=largest).id
+        record["at"]["region"] = area.name
+        if row.start > area.start:
+            record["at"]["offset"] = _hex(row.start - area.start)
+
+    def _mark_shape(self, record: dict[str, Any], row: Row) -> None:
+        if row.only and not self._in_dp(row):
+            visibility = self.compat["flash-map-proof"]["visibility"][row.only]
+            record |= {"visibility": visibility, "tags": ["slave"]}
 
     # ------------------------------------------------------------ metadata documents
     def ic_file(self) -> dict[str, Any]:

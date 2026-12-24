@@ -483,18 +483,39 @@ class VariantFamily(Family):
         }
 
     def _shown_area(self, row: Row) -> dict[str, Any]:
-        at: dict[str, Any] = {"space": "flash", "region": row.name}
-        record: dict[str, Any] = {"display-name": row.label, "at": at}
-        if not row.name or row.name in self.target.dp:  # in a DP row of the full flash
-            area = self.target.dp.get(row.name) or next(
-                r for r in self.target.dp.values() if r.start <= row.start and row.end <= r.end
+        """One named area of the flash map."""
+        record: dict[str, Any] = {"display-name": row.label}
+        record["at"] = {"space": "flash", "region": row.name}
+        if self._in_dp(row):
+            areas = self._dp_areas()
+            area = areas.get(row.name) or next(
+                r for r in areas.values() if r.start <= row.start and row.end <= r.end
             )
-            at["region"] = _fill(self.compat["id-templates"]["full-flash-region"], name=area.name)
-            if row.start > area.start:
-                at["offset"] = _hex(row.start - area.start)
-            if row.end < area.end:
-                at["length"] = _hex(row.end - row.start)
+            self._place_in_dp(record, row, area)
         record |= self._shown_attributes(row.label)
+        self._mark_shape(record, row)
+        for copy in self.target.copies:
+            if copy.region == row.name != "" and not copy.own and not copy.from_region:
+                record["artifact"] = f"postbuild-{copy.source}"
+        return record
+
+    def _dp_areas(self) -> dict[str, Row]:
+        """The DP rows as the full flash names them."""
+        return self.target.dp
+
+    def _in_dp(self, row: Row) -> bool:
+        return not row.name or row.name in self._dp_areas()
+
+    def _place_in_dp(self, record: dict[str, Any], row: Row, area: Row) -> None:
+        at = record["at"]
+        at["region"] = _fill(self.compat["id-templates"]["full-flash-region"], name=area.name)
+        if row.start > area.start:
+            at["offset"] = _hex(row.start - area.start)
+        if row.end < area.end:
+            at["length"] = _hex(row.end - row.start)
+
+    def _mark_shape(self, record: dict[str, Any], row: Row) -> None:
+        """Which shape a row that not every shape has is shown for."""
         fw, _, shape = (row.only or "").partition("-")
         if shape == "cascade":
             record["visibility"] = "multi-chip-only"
@@ -503,10 +524,6 @@ class VariantFamily(Family):
             record["layout"] = layout.id
             record["alias"] = f"{row.name.split('-ctrlram')[0]}-single"
             record["visibility"] = "single-chip-only"
-        for copy in self.target.copies:
-            if copy.region == row.name and not copy.own and not copy.from_region:
-                record["artifact"] = f"postbuild-{copy.source}"
-        return record
 
     # ------------------------------------------------------------ metadata document
     def document_records(
