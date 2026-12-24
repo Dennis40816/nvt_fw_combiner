@@ -35,6 +35,13 @@ merge-contracts:                       # the contract of each variant that takes
   1024k: nt51951-standard-merge-with-ldc
 standard-merge-variants: {512k: "-512k", 1024k: "-1024k"}
 step-words: {replace: overlay}          # old step ids
+physical-only: [ldc-primary, ldc-backup]   # today's layout view leaves the LDC areas out
+gap-names:                             # today's ids of the unused AB ranges, by start
+  0x38000: a-dp-after-customer-info
+  0x41000: a-dp-after-header-backup
+  0x5E000: a-unmapped-after-ldc
+  0xB8000: b-dp-after-customer-info
+  0xE1000: b-unmapped-after-ldc
 content-views: {dp: dp-identity-source, tp: tp-overlay-source}
 region-as:                              # today's names of the Standard Merge rows
   dp-code: [unmapped-prefix, unmapped, unknown]

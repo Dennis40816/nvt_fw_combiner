@@ -16,7 +16,8 @@ map:
       - [unmapped-between-ldc, 0x42000, 0x43000, unmapped, ~]
       - [ldc-primary-high,     0x43000, 0x5E000, data,     ldc]
     # One AB map, flash 1024K = bank A + bank B. An "X-" row is in both banks and states bank A;
-    # an "a-" or "b-" row is in one bank only and states its own address.
+    # an "a-" or "b-" row is in one bank only and states its own address. What a row leaves
+    # between the rows inside it is unused.
     ab:
       - [X-dp-before-tp,             0x00000, 0x0A000, image,    dp]
       - [X-tp-code,                  0x0A000, 0x37000, code,     tp]
@@ -25,18 +26,12 @@ map:
       - [a-dp-before-cmi,            0x00000, 0x05016, data,     dp]
       - [a-cmi-dp-version,           0x05016, 0x05019, command,  dp]
       - [a-dp-after-cmi-before-tp,   0x05019, 0x0A000, data,     dp]
-      - [a-dp-after-customer-info,   0x38000, 0x40000, unmapped, ~]
       - [a-dp-header-backup,         0x40000, 0x41000, data,     dp]
-      - [a-dp-after-header-backup,   0x41000, 0x80000, unmapped, ~, ~, ~, view]
-      - [ldc-primary,                0x41000, 0x5E000, data,     ldc, ~, ~, physical]
-      - [a-unmapped-after-ldc,       0x5E000, 0x80000, unmapped, ~,   ~, ~, physical]
+      - [ldc-primary,                0x41000, 0x5E000, data,     ldc]
       - [b-dp-before-cmi,            0x80000, 0x84016, data,     dp]    # 0x4016 into bank B, not 0x5016
       - [b-cmi-dp-version,           0x84016, 0x84019, command,  dp]
       - [b-dp-after-cmi-before-tp,   0x84019, 0x8A000, data,     dp]
-      - [b-dp-after-customer-info,   0xB8000, 0x100000, unmapped, ~, ~, ~, view]
-      - [b-dp-after-customer-info,   0xB8000, 0xC0000,  unmapped, ~, ~, ~, physical]
-      - [ldc-backup,                 0xC0000, 0xE1000,  data,     ldc, ~, ~, physical]
-      - [b-unmapped-after-ldc,       0xE1000, 0x100000, unmapped, ~,   ~, ~, physical]
+      - [ldc-backup,                 0xC0000, 0xE1000, data,     ldc]
   ldc:        # the LDC file is laid out like the flash. row: [name, start, end, TP IC count]
     - [ldc-1ic-lsgn, 0x41000, 0x42000, 1]
     - [ldc-1ic-main, 0x43000, 0x5E000, 1]

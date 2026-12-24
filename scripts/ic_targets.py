@@ -2092,15 +2092,38 @@ class Family:
         self, letter: str, base: int, where: str = "view"
     ) -> list[tuple[str, int, int, Row]]:
         """(name, start, end, row) of one bank: an "X" row is stated for bank A and is in both
-        banks; any other row is in the bank of the address it states. "only-in" keeps a row to
-        the "view" of a layout or to the "physical" map."""
-        return [
+        banks; any other row is in the bank of the address it states. compat "physical-only"
+        keeps a row out of the view of a layout."""
+        hidden = [] if where == "physical" else self.compat.get("physical-only", [])
+        rows = [
             (row.name.replace("X", letter), low + row.start, low + row.end, row)
             for row in self.target.dp_ab
-            if row.only in (None, where)
+            if row.name not in hidden
             and ("X" in row.name or base <= row.start < base + self.target.bank)
             for low in [base if "X" in row.name else 0]
         ]
+        return rows + self._gap_rows(rows)
+
+    def _gap_rows(
+        self, rows: list[tuple[str, int, int, Row]]
+    ) -> list[tuple[str, int, int, Row]]:
+        """What a row that holds other rows leaves unused; compat "gap-names" gives each range,
+        by its start, the id today's files use."""
+        names = self.compat.get("gap-names", {})
+        gaps = []
+        for _, low, high, row in rows if names else []:
+            inside = sorted(
+                (start, end)
+                for _, start, end, other in rows
+                if other is not row and low <= start and end <= high
+            )
+            edge = low
+            for start, end in [*inside, (high, high)] if inside else []:
+                if start > edge:
+                    name = names[_hex(edge)]
+                    gaps.append((name, edge, start, Row(name, edge, start, "unmapped")))
+                edge = max(edge, end)
+        return gaps
 
     def _ab_step_id(self, name: str) -> str:
         return self.compat.get("step-ids", {}).get(name, name)
