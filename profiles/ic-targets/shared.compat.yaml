@@ -4,3 +4,47 @@
 evidence:                               # the run or decision behind a read
   display: [owner-decision-2026-09-26-tp-svn-display]                                 # every "display" use
   tp-flash-header: [tddi-flash-header-workbook-932-owner-classification-2026-07-24]   # after the IC's own merge evidence
+
+# Every family's compat file starts from these and states only what differs. Mappings merge; reads and
+# shown-name-attributes rows are added after these. {family} is the file name, the rest are filled later.
+defaults:
+  id-templates:                         # ids already saved by users and reports
+    layout:
+      standard-merge:   "{ic}-standard-merge-256k"
+    map-variant:
+      standard-merge:   "{ic}-standard-merge-256k"
+      customized-merge: "generic"
+    profile:
+      standard-merge:   "{ic}-standard-merge-gen-flash"
+      customized-merge: "{ic}-customized-merge-logical-candidate"
+  alias-suffix: -alias                  # added to the two merge profile ids of an alias IC
+  rule-files:                           # the rules/*.yaml file a rule entry names
+    standard-merge:  standard-merge
+    ab-merge:        "ab-merge.{family}"
+    ctrlram-replace: "ctrlram-replace.{family}"
+    ab-replace:      "ab-replace.{family}"
+  plans:                                # a name without {layout} is one plan shared by all ICs
+    standard-merge:  standard-merge-for-nt51919-standard-merge-256k
+    ctrlram-replace: "ctrlram-replace-for-{layout}"
+  naming-refs:
+    standard-merge: nt51917-standard-merge-gen-flash-alias
+  tool:                                 # Legacy Combiner invocation name
+    invocation:  "nfc.{ic}.ctrlram-postbuild-v1"
+  shown-name-attributes:                # [shown name, alias, kind, visibility, tags]
+    - [DP Region,            dp,             dp]
+    - [Customer information, customer-info,  customer-info, ~,               [preserve]]
+    - [DIFF CtrlRAM,         ~,              ~,             multi-chip-only, [diff]]
+    - [FW Information,       fw-information, other,         ~,               [fw-information, protected]]
+  reads:                                # [function, input, structure, use], in plan order
+    - [standard-merge, tp, fw-general,      identify]
+    - [standard-merge, dp, dpcmi,           identify]
+    - [standard-merge, tp, tp-flash-header, report copy]
+    - [standard-merge, tp, tp-svn,          display]
+  texts:                                # sentences written into reports
+    report:
+      copy-tp: "Copy the {copy} TP range."
+      copy-dp: "Copy the {copy} DP range."
+  blocker-sentences:
+    customized-merge:
+      legacy-parity-review: [golden,       "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route."]
+      support-decision:     [human-review, "This logical-output candidate makes no firmware support or physical-map claim."]

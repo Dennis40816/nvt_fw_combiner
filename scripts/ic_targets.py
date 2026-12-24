@@ -523,6 +523,26 @@ def _rule(
     return record if contract is None else record | {"contract": contract}
 
 
+def _filled(value: Any, family: str) -> Any:
+    """A shared default with {family} replaced; the other placeholders are filled where used."""
+    if isinstance(value, str):
+        return _fill(value, family=family)
+    if isinstance(value, dict):
+        return {key: _filled(item, family) for key, item in value.items()}
+    return [_filled(item, family) for item in value] if isinstance(value, list) else value
+
+
+def _with_defaults(defaults: Any, stated: Any, key: str = "") -> Any:
+    """A family's compat value over the shared one. Mappings merge, the rows of ``reads`` and
+    ``shown-name-attributes`` come after the shared rows, any other value replaces."""
+    if isinstance(defaults, dict) and isinstance(stated, dict):
+        merged = defaults | stated
+        for name in defaults.keys() & stated.keys():
+            merged[name] = _with_defaults(defaults[name], stated[name], name)
+        return merged
+    return defaults + stated if key in ("reads", "shown-name-attributes") else stated
+
+
 class Family:
     def __init__(
         self,
@@ -558,12 +578,14 @@ class Family:
             YamlDocument(path, path.read_bytes()).root.plain()
             for path in sorted(definitions.glob("*.yaml"))
         ]
-        compat = read(root / f"{name}.compat.yaml")
+        shared_compat = read(root / "shared.compat.yaml")
+        stated = read(root / f"{name}.compat.yaml")
+        compat = _with_defaults(_filled(shared_compat["defaults"], name), stated)
         return cls(
             read(root / f"{name}.target.yaml"),
             compat,
             read(root / "shared.target.yaml"),
-            read(root / "shared.compat.yaml"),
+            shared_compat,
             {document["definition"]: document for document in documents},
             read(root / "pins" / f"{name}.yaml"),
         )

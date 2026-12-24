@@ -1,4 +1,4 @@
-# NT51929 family: values the loader needs only so that today's output stays byte-identical.
+# NT51929 family: what differs from the defaults in shared.compat.yaml, for byte-identical output.
 # Nobody reads this to learn the IC.
 
 id-templates:
@@ -7,36 +7,20 @@ id-templates:
     ctrlram-NT51932:  "nt51932-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace[-ic-count{n}]"
     ab-merge:         "{ic}-ab-merge-512k-ab-merge-ic-count1"
     ab-replace:       "{ic}-ab-merge-512k-ab-replace-ic-count{1|2}"
-    standard-merge:   "{ic}-standard-merge-256k"
   map-variant:
     ctrlram:          "nt51929-ctrlram-{fw}-{shape}-full-flash"
     ctrlram-NT51932:  "nt51932-ctrlram-{fw}-{shape}-full-flash"
-    standard-merge:   "{ic}-standard-merge-256k"
     ab-merge:         "{ic}-ab-merge-512k"
-    customized-merge: "generic"
   profile:
-    standard-merge:   "{ic}-standard-merge-gen-flash"
     ab-merge:         "{ic}-ab-merge"
     ctrlram:          "{ic}-ctrlram-replace-{fw}-{shape}"
     ab-ctrlram:       "{ic}-ab-ctrlram-replace-{fw}-{shape}"
-    customized-merge: "{ic}-customized-merge-logical-candidate"
-
-alias-suffix: -alias                   # added to the two merge profile ids of an alias IC
-
-rule-files:                            # the rules/*.yaml file a rule entry names
-  standard-merge:  standard-merge
-  ab-merge:        ab-merge.nt51929
-  ctrlram-replace: ctrlram-replace.nt51929
-  ab-replace:      ab-replace.nt51929
 
 plans:                                 # a name without {layout} is one plan shared by all ICs
-  standard-merge:  standard-merge-for-nt51919-standard-merge-256k
   ab-merge:        ab-merge-for-nt51919-ab-merge-512k-ab-merge-ic-count1
-  ctrlram-replace: "ctrlram-replace-for-{layout}"
   ab-replace:      ab-replace-for-nt51919-ab-merge-512k-ab-replace-ic-count1
 
 naming-refs:                           # by function for the merges, else by IC
-  standard-merge: nt51917-standard-merge-gen-flash-alias
   ab-merge:       nt51919-ab-merge-alias
   NT51919:        nt51919-ctrlram-replace-fw1x-cascade
   NT51929:        nt51929-ctrlram-replace-fw1x-cascade
@@ -70,7 +54,6 @@ relocation-parts: {ilm: ILM, dlm: DLM, diff: difference}
 
 tool:                                  # Legacy Combiner: one run per CtrlRAM layout, id {run}-for-{layout}
   run: "{ic}-{fw}-{shape}-combiner"
-  invocation: "nfc.{ic}.ctrlram-postbuild-v1"
   family-ref: family-ntbased-normal-mode
   backup-on-mismatch: warn
   cascade-nf-source: postbuild-nf-ctrlram-bytes                 # the cascade NF copy keeps
@@ -104,18 +87,8 @@ publishes:                             # how CtrlRAM Replace links back to the S
   NT51919: {ctrlram: memory-layout, on-ab-image: memory-layout}
   NT51932: {ctrlram: report-metadata}
 
-shown-name-attributes:                 # [shown name, alias, kind, visibility, tags]
-  - [DP Region,            dp,             dp]
-  - [Customer information, customer-info,  customer-info, ~,               [preserve]]
-  - [DIFF CtrlRAM,         ~,              ~,             multi-chip-only, [diff]]
-  - [FW Information,       fw-information, other,         ~,               [fw-information, protected]]
-
-# [function, input, structure, use], in plan order. Uses and structures: shared.target.yaml
+# [function, input, structure, use], after the shared Standard Merge rows. NT51919 has no flash header.
 reads:
-  - [standard-merge,  tp,        fw-general,      identify]
-  - [standard-merge,  dp,        dpcmi,           identify]
-  - [standard-merge,  tp,        tp-flash-header, report copy]        # not NT51919
-  - [standard-merge,  tp,        tp-svn,          display]
   - [ab-merge,        tp-a tp-b, tp-flash-header, report copy]
   - [ab-merge,        tp-b,      tp-flash-header, relocation]
   - [ab-merge,        tp-a tp-b, tp-svn,          display]
@@ -137,8 +110,6 @@ texts:                                  # sentences written into reports
     fw200-single.normal-ctrlram: truncated-by-ctrlram-rule
     NT51932-single.fw-config-backup: bounded-4k-backup
   report:
-    copy-tp:          "Copy the {copy} TP range."
-    copy-dp:          "Copy the {copy} DP range."
     copy-dp-ab-image: "Copy the exact 512 KiB DP AB image into the output image."
     copy-tpa:         "Overlay TPA after the DP AB image."
     relocate:         "Relocate the TPB {part} address by the resolved A-to-B bank instance delta."
@@ -147,11 +118,6 @@ texts:                                  # sentences written into reports
     NT51929: {copy: "reviewed NT51929",              single: "the exact NT51929 Common FW 2.0.0 single", cascade: "the owner-provided NT51929 cascade"}
     NT51919: {copy: "owner-confirmed NT51919 alias", single: "the exact NT51919 perfect-family alias of the NT51929 Common FW 2.0.0 single", cascade: "the owner-provided NT51919 cascade"}
     NT51932: {copy: "reviewed NT51932",              single: "the owner-provided NT51932 single", cascade: "the NT51932 Common FW 2.0.0 bounded-cascade"}
-
-blocker-sentences:
-  customized-merge:
-    legacy-parity-review: [golden,       "Direct Customized Merge legacy parity must be retained before this candidate can replace the default runtime route."]
-    support-decision:     [human-review, "This logical-output candidate makes no firmware support or physical-map claim."]
 
 flash-map-proof:
   source: "51929 & 51932"
