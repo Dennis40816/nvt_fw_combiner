@@ -55,10 +55,18 @@ uses:
     binding: "{structure}-inspection"
     targets: [field tp-firmware-version, field tp-firmware-version-complement, field event-buffer-format-version]
 structures:
-  fwconfig: {ab: "{tp-a|tp-b}-primary-firmware-config"}
+  fw-primary: {ab: "{tp-a|tp-b}-primary-firmware-config"}
+  fw-backup:  {ab: "{tp-a|tp-b}-fwconfig-backup"}
 reads:
-  - [ab-merge, tp-a tp-b, fwconfig, inspect]
-  - [ab-merge, tp-a tp-b, tp-svn,   display]
+  - [ab-merge, tp-a tp-b, fw-primary, inspect]
+  - [ab-merge, tp-a tp-b, fw-backup,  ""]
+  - [ab-merge, tp-a tp-b, tp-svn,     display]
+field-order:
+  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn]
+header-crc-statement:
+  ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
+input-lengths: {dp-ab: whole flash}
 
 texts:
   report:

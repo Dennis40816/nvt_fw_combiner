@@ -35,9 +35,9 @@ standard-merge:
   status: supported
   profile: 0.7.0
   inputs: {dp: required, tp: required}
-  steps:
-    - [copy, tp, tp-code]
-    - [copy, dp, dp-code]
+  steps:                              # the DP file is the whole flash, then the TP replaces its part
+    - [copy,    dp, dp-container]
+    - [replace, tp, tp-code]
   warn-if-uniform: [dp, tp]
 
 ab-merge:
@@ -62,5 +62,7 @@ ab-merge:
 
 fields:
   - [dp-version, map, 3, dp.initial-code]    # where: the command row of each AB map
+  - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
+  - [fw-backup,  marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
   - [fwconfig, marker 004e5654 minus 0xFFC, 0x1000, nt51950-fwconfig-envelope]
   - [tp-svn,   tp+0x024, 0x4, tp-svn]

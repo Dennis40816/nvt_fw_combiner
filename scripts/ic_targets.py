@@ -1031,7 +1031,7 @@ class Family:
         if ab:
             record["physical-map"] = self._layout("ab-merge", self._map_owner(layout.ic)).id
         if layout.function == "ab-merge":
-            record |= self._ab_merge_extras()
+            record |= self._ab_merge_extras(layout)
         if layout.function == "ab-replace":
             record["bank-processing"] = self._bank_processing(layout)
         if layout.shape == "cascade":
@@ -1103,6 +1103,7 @@ class Family:
                 "min-length": _hex(target.image),
             },
             "exactly the map size": {"sizes": [_hex(size)]},
+            "whole flash": {"sizes": [_hex(target.image)]},
             "at least 1 byte": {"min-length": _hex(1)},
         }
         records = []
@@ -1110,14 +1111,17 @@ class Family:
             replaces = rule.kind in REPLACE_CLASSES
             if not (target.counts if replaces else rule.name in merged):
                 continue
+            if rule.name in self.compat.get("unlisted-inputs", {}).get(layout.function, []):
+                continue
             required = merged.get(rule.name, rule.required)
+            length = self.compat.get("input-lengths", {}).get(rule.name, rule.length)
             records.append(
                 {
                     "id": rule.name if replaces else f"{rule.name}-input",
                     "kind": rule.name,
                     "required": required,
                     # a view without the named area takes any file that is not empty
-                    **lengths.get(rule.length, {"min-length": _hex(1)}),
+                    **lengths.get(length, {"min-length": _hex(1)}),
                     "too-short": self.shared["too-short"],
                     "too-long": TOO_LONG[rule.too_long.split()[0]],
                     "count": self._file_count(rule.name, required),
@@ -1148,23 +1152,47 @@ class Family:
             self._unknown_header_crc(self._header_locations()),
             {"id": "vendor-footer", "run": self.shared["vendor-footer-run"]},
         ]
-        if layout.function != "ctrlram-replace":
+        if layout.function == "ctrlram-replace":
+            run = self._run(layout.ic, layout.shape)
+        elif layout.function == "ab-merge" and self.target.combine_mode:
+            # the run writes these words of bank B; no check here covers their CRC
+            run = self.compat["combine"]["run"]
+            profile = self._profile("ab-merge", layout.ic)
+            reason = _fill(self.statements["ab-merge"], rule=profile)
+            records[0] = self._unknown_header_crc(self._taken_back_spans()) | {"reason": reason}
+        else:
             return records
-        run = self._run(layout.ic, layout.shape)
         return [{"id": run, "run": f"{run}-for-{layout.id}"}, *records]
 
-    def _ab_merge_extras(self) -> dict[str, Any]:
+    def _taken_back_spans(self) -> list[dict[str, str]]:
+        return [_span("output-image", *span) for *_, span in self._combine_copies()[1]]
+
+    def _ab_merge_extras(self, layout: Layout) -> dict[str, Any]:
         relocated = [step.source for step in self.target.ab_steps if step.operation == "relocate"]
-        extras = {
-            "extents": [
-                {"id": f"{source}-work-length", "length": _hex(self.target.bank)}
-                for source in relocated
-            ],
-            "mutable-space-order": [f"{source}-work" for source in relocated] + ["output-image"],
-        }
+        combine = self.target.combine_mode  # it works on TP code, on a work copy of both banks
+        length = self.target.dp["tp-code"].end if combine else self.target.bank
+        extents = [{"id": f"{x}-work-length", "length": _hex(length)} for x in relocated]
+        extras: dict[str, Any] = {"extents": extents}
+        if combine:
+            extents.append({"id": "ab-combiner-work-length", "length": _hex(self.target.image)})
+        else:
+            extras["mutable-space-order"] = [f"{x}-work" for x in relocated] + ["output-image"]
         if self.target.a_code_only_fill:
             filled = self.target.dp[self.target.a_code_only_fill]
             extras["additional-delivery-fill"] = _span("output-image", filled.start, filled.end)
+        else:
+            extras["additional-deliveries"] = []
+        if seed := self.compat.get("ab-seed"):  # that file may be longer or shorter than stated
+            extras["source-envelope"] = {
+                "kind": "merge",
+                "input": f"{seed}-input",
+                "template-map": self.map_variant("ab-merge", layout.ic),
+                "root-region": "ab-image",
+                "when-absent": "resolved-map",
+                "expected-lengths": [_hex(self.target.image)],
+                "coverage": "declared-ranges",
+                "warning-code": "DP_NONSTANDARD_SIZE_WARNING",
+            }
         return extras
 
     def _bank_processing(self, layout: Layout) -> list[dict[str, Any]]:
@@ -1300,6 +1328,10 @@ class Family:
         for (structure, file), uses in wanted.items():
             record = self._read_field(layout, structure, file, uses)
             fields.setdefault(structure, []).append(record)
+        if layout.function == "ab-merge" and (needs := self.target.ab_needs):
+            at = {"kind": "group", "locations": []}  # read through the TP fields below
+            record = {"id": needs, "definition": f"field-{needs}", "at": at, "required": True}
+            fields[needs] = [record]
         return fields
 
     def field_id(self, structure: str) -> str:
@@ -1322,23 +1354,26 @@ class Family:
             name = self.field_id(structure)
         bound = self.compat.get("binding-names", {}).get(name, name)  # in a layout's binding ids
         bindings = [self._binding(use, field, bound, space, word) for use in uses]
-        record: dict[str, Any] = {"id": name, "required": False, "bindings": bindings}
+        record: dict[str, Any] = {"id": name, "required": False}
+        if bindings or layout.function != "ab-merge":  # an AB Merge file read without a use
+            record["bindings"] = bindings
         if field.region:  # a map region that holds the DP version, so it has no definition
             version = f"{target.dp_version.layout}.a"
             return record | {"version": version, "space": space, "region": field.region}
         record["definition"] = field.layout
+        within = self.region_name("tp-code")
+        if ab:  # a TP file is laid out like bank A; only the AB reference has a bank B
+            row = next(row.name for row in target.dp_ab if row.owner == "tp")
+            within = row.replace("X", letter if layout.function == "ab-replace" else "a")
         if field.marker[0]:
             end = target.dp["tp-code"].end if target.container else target.bank
-            within = self.region_name("tp-code")
             record["at"] = self._marker(field, space, within, (target.tp_start, end))
         elif field.address and target.container:  # one address in the TP area
             span = _span(space, field.address, field.address + field.length)
-            record["at"] = span | {"within": self.region_name("tp-code")}
+            record["at"] = span | {"within": within}
         elif ab:
-            # a TP file is laid out like bank A; only the AB reference has a bank B
             bank_b = layout.function == "ab-replace" and letter == "b"
             start = (target.bank if bank_b else 0) + target.tp_start + field.tp_offset
-            within = f"{word}-code" if layout.function == "ab-replace" else "tpa-code"
             record["at"] = _span(space, start, start + field.length) | {"within": within}
         else:
             record["at"] = {
@@ -1483,13 +1518,11 @@ class Family:
             if rule.kind == "tp-firmware" and rule.name in self.target.merge_inputs[function]
         )
         integrity = self._preserved_header(reason, sources, [])
-        lead = self.target.container or tp
+        lead = (standard and self.target.container) or tp  # the DP container is Standard Merge's
         when = [*self._variant_facts(fw), _present(f"{lead}-input")]
         if not standard and self.target.combine_mode:  # the run writes the words of bank B
             integrity["processor-stages"] = [self.compat["combine"]["run"]]
-            integrity["write-locations"] = [
-                _span("output-image", *span) for *_, span in self._combine_copies()[1]
-            ]
+            integrity["write-locations"] = self._taken_back_spans()
         if not standard and (shape := self.target.ab_shape):
             low = self.target.ab_counts[shape][0]
             open_ended = self.target.open_ab and shape == "cascade"
@@ -1794,7 +1827,10 @@ class Family:
         if layout.function == "standard-merge":
             return self._standard()
         regions = self._ab_view(physical=False)
-        return regions + self._ab_steps() if layout.function == "ab-merge" else regions
+        if layout.function != "ab-merge":
+            return regions
+        run = self._combine_run(layout.id)[1] if self.target.combine_mode else []
+        return regions + self._ab_steps() + run
 
     def physical_maps(self) -> list[dict[str, Any]]:
         if "ab-merge" not in self.target.merge_inputs:
