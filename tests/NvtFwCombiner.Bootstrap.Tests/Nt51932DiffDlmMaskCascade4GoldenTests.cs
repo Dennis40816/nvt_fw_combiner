@@ -19,7 +19,7 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
     private const int DlmLength = 0x0B90;
     private const int ExpectedBackupStart = 0x31000;
 
-    /// <summary>Combiner output matches the owner image outside the already-authorized CRC/header words.</summary>
+    /// <summary>Combiner output equals the image calculated here, so the CRC words are pinned exactly.</summary>
     [Fact]
     public async Task RealCombinerBuildDiffersFromOwnerExpectedOnlyAtPostbuildCrcWordsAsync()
     {
@@ -50,8 +50,18 @@ public sealed class Nt51932DiffDlmMaskCascade4GoldenTests
                 goldenCase,
                 evidence.Expected.Bytes,
                 output);
-        Assert.InRange(manifestDifferences.DifferenceCount, 0, 40);
-        Assert.InRange(AssertOnlyPostbuildCrcDiffers(evidence.Expected.Bytes, output), 0, 40);
+        var files = new Dictionary<string, byte[]>(StringComparer.Ordinal)
+        {
+            [CtrlRamPostbuildModel.Normal] = evidence.Normal.Bytes,
+            [CtrlRamPostbuildModel.Diff] = evidence.DiffDlm.Bytes,
+        };
+        CtrlRamPostbuildModel.Step[] steps = CtrlRamPostbuildModel.AssertOwnerImageAgrees(
+            evidence.Expected.Bytes, files, CtrlRamPostbuildModel.Layout("nt51932-fw200-four"));
+        CtrlRamReplaceSyntheticPayloadTests.AssertSameImage(
+            CtrlRamPostbuildModel.Apply(evidence.Base.Bytes, files, steps), output);
+        // The owner image keeps two CRC words and their copies from before the last CRC run.
+        Assert.Equal(16, manifestDifferences.DifferenceCount);
+        Assert.Equal(16, AssertOnlyPostbuildCrcDiffers(evidence.Expected.Bytes, output));
     }
 
     /// <summary>Real version editing changes only Primary, Backup and the approved CRC words across the complete image.</summary>

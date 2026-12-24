@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Dennis Liu. All rights reserved.
 
-using System.Buffers.Binary;
 using System.Text.Json;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
+using Model = NvtFwCombiner.Bootstrap.Tests.CtrlRamPostbuildModel;
 
 namespace NvtFwCombiner.Bootstrap.Tests;
 
@@ -14,83 +14,109 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// </summary>
 public sealed class CtrlRamReplaceSyntheticPayloadTests
 {
-    private const string Normal = "Normal_Ctrlram.bin";
-    private const string Mp = "MP_Ctrlram.bin";
-    private const string Vn = "VN_Ctrlram.bin";
-    private const string Nf = "NF_Ctrlram.bin";
-    private const string Diff = "DiffDLM.bin";
-    private const string FlashBase = "expected-final-output";
+    private const string Expected = "expected-final-output";
+    private const string ExpectedSingle = "expected-final-output-single";
+    private const string Expected0723 = "andes-0723-expected-final-output";
+    private const string ExpectedFlash = "owner-expected-complete-flash-output";
+    private const string SelfBase = "reference-base";
+    private const string MarchBase = "march-reference-for-diffnf-preservation";
     private const string TpBase = "standard-merge-tp-input";
 
-    // Flash header words of these two ICs. Each formula is checked against the owner image before it is used.
-    private const int HeaderLength = 0x100;
-    private const int DataStartField = 0x0C;
-    private const int DataLengthMinusOneField = 0x14;
-    private const int DataCrcWord = 0x1C;
-    private const int NormalStartField = 0x48;
-    private const int NormalCrcWord = 0x4C;
-    private const int MpStartField = 0x58;
-    private const int MpCrcWord = 0x5C;
-    private const int HeaderCrcWord = 0xFC;
+    private const string Cascade = "cascade";
+    private const string Single = "single";
 
-    // Which part of each owner file the postbuild takes. NT51923 and NT51926 FW 2.0.0 use the lengths that
-    // Nt51923CtrlRamFw141EvidenceTests and Nt51926CtrlRamFw200GoldenTests lock as Combiner arguments. NT51926
-    // FW 1.4.1 uses the arguments recorded in the case.json of nt51926-fw141-cascade2-auto-prj-597-20260717.
-    // Destinations are not listed: they are found in the owner image.
-    private static readonly Dictionary<string, Segment[]> ReviewedSegments = new(StringComparer.Ordinal)
-    {
-        ["nt51923-fw141"] =
-        [
-            new(Normal, 0, 0x3800), new(Mp, 0, 0x2800), new(Vn, 0, 0x1660), new(Nf, 0, 0x44B0),
-            new(Diff, 0, 0xC00), new(Diff, 0x1400, 0xC00),
-        ],
-        ["nt51926-fw141"] =
-            [new(Normal, 0, 0x2C00), new(Mp, 0, 0x2400), new(Vn, 0, 0x1660), new(Nf, 0, 0x2DD0), new(Diff, 0, 0x2800)],
-        ["nt51926-fw200"] =
-            [new(Normal, 0, 0x2C00), new(Mp, 0, 0x2400), new(Vn, 0, 0x149E), new(Nf, 0, 0x2DD0), new(Diff, 0, 0x2800)],
-    };
+    private const string Nt51923Single = "nt51923-fw141-single-auto-prj-662-20260717";
+    private const string Nt51923Cascade = "nt51923-fw141-cascade3-auto-prj-734-20260717";
+    private const string Nt51926Single141 = "nt51926-fw141-single-auto-prj-747-20260717";
+    private const string Nt51926Cascade141 = "nt51926-fw141-cascade2-auto-prj-597-20260717";
+    private const string Nt51926Single200 = "nt51926-fw200-single-auto-prj-597-20260718";
+    private const string Nt51926Cascade200 = "nt51926-fw200-cascade3-auto-prj-597-20260718";
+    private const string Nt51927Single = "nt51927-fw141-single-auto-prj-529-20260717";
+    private const string Nt51927TwoChip = "nt51927-2chip-self-20260705";
+    private const string Nt51927ThreeChip = "nt51927-3chip-self-20260705";
+    private const string Nt51929Single = "nt51929-fw200-single-auto-prj-594-20260717";
+    private const string Nt51932Three = "nt51932-fw200-cascade3-auto-prj-525-20260718";
+    private const string Nt51932Four = "nt51932-diffdlm-nf-mask-cascade4-20260727";
+    private const string Nt51950Single = "nt51950-fw200-single-auto-prj-676-20260717";
+    private const string Nt51951Single = "nt51951-fw200-single-auto-prj-695-20260718";
+    private const string Nt51951Cascade = "nt51951-fw200-cascade2-auto-prj-599-20260731";
 
-    /// <summary>Each made-up slot file lands where the owner file of that slot sits in the owner image.</summary>
+    /// <summary>Each made-up slot file lands where the postbuild puts the owner file of that slot.</summary>
     [Theory]
-    [InlineData("NT51923", "single", "nt51923-fw141", "nt51923-fw141-single-auto-prj-662-20260717", FlashBase)]
-    [InlineData("NT51923", "single", "nt51923-fw141", "nt51923-fw141-single-auto-prj-662-20260717", TpBase)]
-    [InlineData("NT51923", "cascade", "nt51923-fw141", "nt51923-fw141-cascade3-auto-prj-734-20260717", FlashBase)]
-    [InlineData("NT51923", "cascade", "nt51923-fw141", "nt51923-fw141-cascade3-auto-prj-734-20260717", TpBase)]
-    [InlineData("NT51926", "single", "nt51926-fw141", "nt51926-fw141-single-auto-prj-747-20260717", FlashBase)]
-    [InlineData("NT51926", "single", "nt51926-fw141", "nt51926-fw141-single-auto-prj-747-20260717", TpBase)]
-    [InlineData("NT51926", "cascade", "nt51926-fw141", "nt51926-fw141-cascade2-auto-prj-597-20260717", FlashBase)]
-    [InlineData("NT51926", "cascade", "nt51926-fw141", "nt51926-fw141-cascade2-auto-prj-597-20260717", TpBase)]
-    [InlineData("NT51926", "single", "nt51926-fw200", "nt51926-fw200-single-auto-prj-597-20260718", FlashBase)]
-    [InlineData("NT51926", "single", "nt51926-fw200", "nt51926-fw200-single-auto-prj-597-20260718", TpBase)]
-    [InlineData("NT51926", "cascade", "nt51926-fw200", "nt51926-fw200-cascade3-auto-prj-597-20260718", FlashBase)]
-    [InlineData("NT51926", "cascade", "nt51926-fw200", "nt51926-fw200-cascade3-auto-prj-597-20260718", TpBase)]
+    [InlineData("NT51923", Single, "nt51923-fw141", Nt51923Single, Expected, Expected)]
+    [InlineData("NT51923", Single, "nt51923-fw141", Nt51923Single, Expected, TpBase)]
+    [InlineData("NT51923", Cascade, "nt51923-fw141", Nt51923Cascade, Expected, Expected)]
+    [InlineData("NT51923", Cascade, "nt51923-fw141", Nt51923Cascade, Expected, TpBase)]
+    [InlineData("NT51926", Single, "nt51926-fw141", Nt51926Single141, Expected, Expected)]
+    [InlineData("NT51926", Single, "nt51926-fw141", Nt51926Single141, Expected, TpBase)]
+    [InlineData("NT51926", Cascade, "nt51926-fw141", Nt51926Cascade141, Expected, Expected)]
+    [InlineData("NT51926", Cascade, "nt51926-fw141", Nt51926Cascade141, Expected, TpBase)]
+    [InlineData("NT51926", Single, "nt51926-fw200", Nt51926Single200, Expected, Expected)]
+    [InlineData("NT51926", Single, "nt51926-fw200", Nt51926Single200, Expected, TpBase)]
+    [InlineData("NT51926", Cascade, "nt51926-fw200", Nt51926Cascade200, Expected, Expected)]
+    [InlineData("NT51926", Cascade, "nt51926-fw200", Nt51926Cascade200, Expected, TpBase)]
+    [InlineData("NT51927", Single, "nt51927-single", Nt51927Single, Expected, Expected)]
+    [InlineData("NT51927", Single, "nt51927-single", Nt51927Single, Expected, TpBase)]
+    [InlineData("NT51917", Single, "nt51927-single", Nt51927Single, Expected, Expected)]
+    [InlineData("NT51927", "2", "nt51927-twochip", Nt51927TwoChip, SelfBase, SelfBase)]
+    [InlineData("NT51917", "2", "nt51927-twochip", Nt51927TwoChip, SelfBase, SelfBase)]
+    [InlineData("NT51927", "3", "nt51927-threechip", Nt51927ThreeChip, SelfBase, SelfBase)]
+    [InlineData("NT51917", "3", "nt51927-threechip", Nt51927ThreeChip, SelfBase, SelfBase)]
+    [InlineData("NT51929", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, ExpectedSingle)]
+    [InlineData("NT51929", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, TpBase)]
+    [InlineData("NT51919", Single, "nt51929-fw200", Nt51929Single, ExpectedSingle, ExpectedSingle)]
+    [InlineData("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-three", Nt51932Three, Expected, Expected)]
+    [InlineData("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-three", Nt51932Three, Expected, TpBase)]
+    [InlineData("NT51932", IcNumberSelectionTokens.CascadeTwoToEight, "nt51932-fw200-four", Nt51932Four, Expected0723, MarchBase)]
+    [InlineData("NT51950", Single, "nt51950-fw200", Nt51950Single, Expected, Expected)]
+    [InlineData("NT51950", Single, "nt51950-fw200", Nt51950Single, Expected, TpBase)]
+    [InlineData("NT51951", Single, "nt51950-fw200", Nt51951Single, Expected, Expected)]
+    [InlineData("NT51951", Single, "nt51950-fw200", Nt51951Single, Expected, TpBase)]
+    [InlineData("NT51951", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, ExpectedFlash)]
+    [InlineData("NT51950", Cascade, "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash, ExpectedFlash)]
     public async Task EverySlotFileReachesItsOwnerPositionAsync(
-        string icId, string number, string layout, string caseId, string baseRole)
+        string icId, string number, string layout, string caseId, string ownerRole, string baseRole)
     {
         Assert.True(OperatingSystem.IsWindows(), "The registered legacy Combiner requires the Windows host gate.");
-        (byte[] ownerImage, Dictionary<string, byte[]> ownerFiles, string basePath) = ReadOwnerCase(caseId, baseRole);
-        Segment[] segments = [.. ReviewedSegments[layout].Where(segment => number != "single" || segment.FileName != Diff)];
-
-        using var workspace = TempWorkspace.Create("nfc-ctrlram-synthetic");
-        Dictionary<string, byte[]> synthetic = segments.Select(static segment => segment.FileName).Distinct()
-            .ToDictionary(static name => name,
-                name => SyntheticPayload.Create(ownerFiles[name].Length, caseId + "/" + name),
-                StringComparer.Ordinal);
-        var slotPaths = synthetic.ToDictionary(
-            static pair => SlotId(pair.Key), pair => workspace.Write(pair.Key, pair.Value), StringComparer.Ordinal);
-        slotPaths[CompositionSlotIds.ReplaceBase] = basePath;
-
-        byte[] expected = File.ReadAllBytes(basePath);
-        foreach (Segment segment in segments)
+        Model.Step[] steps = Model.Layout(layout);
+        if (number == Single)
         {
-            int destination = OnlyPosition(ownerImage, ownerFiles[segment.FileName].AsSpan(segment.Offset, segment.Length));
-            synthetic[segment.FileName].AsSpan(segment.Offset, segment.Length).CopyTo(expected.AsSpan(destination));
+            steps = Model.WithoutSlot(steps, Model.Diff);
         }
 
-        AssertHeaderFormulasHoldFor(ownerImage);
-        WritePostbuildCrcWords(expected, HeaderCopyPosition(ownerImage));
+        (byte[] ownerImage, Dictionary<string, byte[]> ownerFiles, string basePath) =
+            ReadOwnerCase(caseId, ownerRole, baseRole, Model.Slots(steps));
+        steps = Model.AssertOwnerImageAgrees(ownerImage, ownerFiles, steps);
+        Dictionary<string, byte[]> synthetic = MadeUpFiles(caseId, ownerFiles);
+        byte[] expected = Model.Apply(File.ReadAllBytes(basePath), synthetic, steps);
 
-        string outputPath = workspace.PathFor("synthetic-output.bin");
+        using var workspace = TempWorkspace.Create("nfc-ctrlram-synthetic");
+        byte[] actual = await BuildAsync(workspace, icId, number, basePath, synthetic);
+
+        AssertSameImage(expected, actual);
+    }
+
+    internal static Dictionary<string, byte[]> MadeUpFiles(string caseId, IReadOnlyDictionary<string, byte[]> ownerFiles)
+    {
+        return ownerFiles.ToDictionary(
+            static pair => pair.Key,
+            pair => SyntheticPayload.Create(pair.Value.Length, caseId + "/" + pair.Key),
+            StringComparer.Ordinal);
+    }
+
+    internal static async Task<byte[]> BuildAsync(
+        TempWorkspace workspace,
+        string icId,
+        string number,
+        string basePath,
+        IReadOnlyDictionary<string, byte[]> files)
+    {
+        var slotPaths = files.ToDictionary(
+            static pair => pair.Key,
+            pair => workspace.Write(icId + "-" + pair.Key + ".bin", pair.Value),
+            StringComparer.Ordinal);
+        slotPaths[CompositionSlotIds.ReplaceBase] = basePath;
+        string outputPath = workspace.PathFor(icId + "-synthetic-output.bin");
         CompositionRunResult result = await CtrlRamReplaceTestSupport.RunAsync(BootstrapTestHost.Canonical,
             icId,
             number,
@@ -101,27 +127,26 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
             outputPath);
 
         Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
-        byte[] actual = File.ReadAllBytes(outputPath);
-        Assert.Equal(expected.Length, actual.Length);
-        string differences = DifferentRanges(expected, actual);
-        Assert.True(differences.Length == 0, "Differs at " + differences);
+        return File.ReadAllBytes(outputPath);
     }
 
-    private static (byte[] OwnerImage, Dictionary<string, byte[]> Files, string BasePath) ReadOwnerCase(
-        string caseId, string baseRole)
+    internal static (byte[] OwnerImage, Dictionary<string, byte[]> Files, string BasePath) ReadOwnerCase(
+        string caseId, string ownerRole, string baseRole, IReadOnlyCollection<string> slots)
     {
-        JsonElement[] artifacts = [.. CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId)
-            .GetProperty("artifacts").EnumerateArray()];
-        Dictionary<string, byte[]> files = artifacts.Where(static artifact => Role(artifact) == "ctrlram-postbuild-input")
-            .ToDictionary(static artifact => artifact.GetProperty("originalFileName").GetString()!,
-                static artifact => File.ReadAllBytes(PathOf(artifact)),
-                StringComparer.Ordinal);
-        byte[] ownerImage = File.ReadAllBytes(PathOf(artifacts.Single(static artifact => Role(artifact) == FlashBase)));
+        JsonElement ownerCase = ownerRole == SelfBase
+            ? CanonicalGoldenTestData.LoadDirectEvidenceCase("ctrlram-replace", caseId)
+            : CanonicalGoldenTestData.LoadDirectCase("ctrlram-replace", caseId);
+        JsonElement[] artifacts = [.. ownerCase.GetProperty("artifacts").EnumerateArray()];
+        Dictionary<string, byte[]> files = slots.ToDictionary(
+            static slot => slot,
+            slot => File.ReadAllBytes(PathOf(artifacts.Single(artifact => SlotOf(artifact, slots) == slot))),
+            StringComparer.Ordinal);
+        byte[] ownerImage = File.ReadAllBytes(PathOf(artifacts.Single(artifact => Role(artifact) == ownerRole)));
         return (ownerImage, files, PathOf(artifacts.Single(artifact => Role(artifact) == baseRole)));
 
         static string Role(JsonElement artifact)
         {
-            return artifact.GetProperty("sourceRole").GetString()!;
+            return artifact.TryGetProperty("sourceRole", out JsonElement role) ? role.GetString()! : string.Empty;
         }
 
         static string PathOf(JsonElement artifact)
@@ -130,79 +155,30 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
         }
     }
 
-    private static int OnlyPosition(ReadOnlySpan<byte> image, ReadOnlySpan<byte> payload)
+    internal static void AssertSameImage(byte[] expected, byte[] actual)
     {
-        int first = image.IndexOf(payload);
-        Assert.True(first >= 0, "The owner payload is not in the owner image.");
-        Assert.True(image[(first + 1)..].IndexOf(payload) < 0, "The owner payload occurs more than once.");
-        return first;
+        Assert.Equal(expected.Length, actual.Length);
+        string differences = DifferentRanges(expected, actual);
+        Assert.True(differences.Length == 0, "Differs at " + differences);
     }
 
-    private static void AssertHeaderFormulasHoldFor(byte[] ownerImage)
+    // The self-derived cases name the slot. The other cases keep the owner's file name.
+    private static string? SlotOf(JsonElement artifact, IReadOnlyCollection<string> slots)
     {
-        GoldenAssert.AssertValueEqualsGolden(Word(ownerImage, DataCrcWord), DataCrc(ownerImage));
-        GoldenAssert.AssertValueEqualsGolden(Word(ownerImage, NormalCrcWord), FirstByteCrc(ownerImage, NormalStartField));
-        GoldenAssert.AssertValueEqualsGolden(Word(ownerImage, MpCrcWord), FirstByteCrc(ownerImage, MpStartField));
-        GoldenAssert.AssertValueEqualsGolden(Word(ownerImage, HeaderCrcWord), HeaderCrc(ownerImage));
-    }
-
-    // The postbuild runs the Combiner twice. Each run first copies the header to its second place and then
-    // recalculates the CRC words, so the copy holds the header of the run before it.
-    private static void WritePostbuildCrcWords(byte[] image, int headerCopy)
-    {
-        for (int run = 0; run < 2; run++)
+        if (artifact.TryGetProperty("slotId", out JsonElement slotId))
         {
-            image.AsSpan(0, HeaderLength).CopyTo(image.AsSpan(headerCopy));
-            SetWord(image, NormalCrcWord, FirstByteCrc(image, NormalStartField));
-            SetWord(image, MpCrcWord, FirstByteCrc(image, MpStartField));
-            SetWord(image, DataCrcWord, DataCrc(image));
-            SetWord(image, HeaderCrcWord, HeaderCrc(image));
+            return slotId.GetString();
         }
-    }
 
-    // The header starts with fields that no CRC changes, so its copy is found by those bytes.
-    private static int HeaderCopyPosition(byte[] ownerImage)
-    {
-        return HeaderLength + OnlyPosition(ownerImage.AsSpan(HeaderLength), ownerImage.AsSpan(0, 0x18));
-    }
-
-    private static uint DataCrc(byte[] image)
-    {
-        return AbMergeGoldenRegressionTests.CalculateCrc32Mpeg2(image.AsSpan(
-            checked((int)Word(image, DataStartField)), checked((int)Word(image, DataLengthMinusOneField) + 1)));
-    }
-
-    // These headers give a CtrlRAM CRC word a one-byte length.
-    private static uint FirstByteCrc(byte[] image, int startField)
-    {
-        return AbMergeGoldenRegressionTests.CalculateCrc32Mpeg2(image.AsSpan(checked((int)Word(image, startField)), 1));
-    }
-
-    private static uint HeaderCrc(byte[] image)
-    {
-        return AbMergeGoldenRegressionTests.CalculateCrc32Mpeg2(image.AsSpan(0, HeaderCrcWord));
-    }
-
-    private static uint Word(byte[] image, int offset)
-    {
-        return BinaryPrimitives.ReadUInt32LittleEndian(image.AsSpan(offset, sizeof(uint)));
-    }
-
-    private static void SetWord(byte[] image, int offset, uint value)
-    {
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(offset, sizeof(uint)), value);
-    }
-
-    private static string SlotId(string fileName)
-    {
+        string? fileName = artifact.TryGetProperty("originalFileName", out JsonElement name) ? name.GetString() : null;
         return fileName switch
         {
-            Normal => "replace-ctrlram-normal",
-            Mp => "replace-ctrlram-mp",
-            Vn => "replace-ctrlram-vn",
-            Nf => "replace-ctrlram-nf",
-            Diff => "replace-ctrlram-diff",
-            _ => throw new ArgumentOutOfRangeException(nameof(fileName), fileName, "No slot for this file."),
+            "Normal_Ctrlram.bin" => slots.Contains(Model.NormalMaster) ? Model.NormalMaster : Model.Normal,
+            "MP_Ctrlram.bin" => slots.Contains(Model.MpMaster) ? Model.MpMaster : Model.Mp,
+            "VN_Ctrlram.bin" => Model.Vn,
+            "NF_Ctrlram.bin" => Model.Nf,
+            "DiffDLM.bin" => Model.Diff,
+            _ => null,
         };
     }
 
@@ -228,6 +204,4 @@ public sealed class CtrlRamReplaceSyntheticPayloadTests
 
         return string.Join(" ", ranges);
     }
-
-    private sealed record Segment(string FileName, int Offset, int Length);
 }
