@@ -13,6 +13,8 @@ ic-count: {kind: numeric, min: 1}
 variants:
   fw141: {from: 1.0.0, below: 2.0.0}
   fw200: {from: 2.0.0}
+# Standard Merge has one layout per variant; the value is what that variant's ids add.
+standard-merge-variants: {fw141: "", fw200: "-fw2"}
 
 # ============================================================ MEMORY MAP (one 256K image)
 # row: [name, start, end, kind, owner, CtrlRAM Replace, shown name, only-in]
@@ -65,6 +67,13 @@ map:
     - [fw-config-backup,        0x2F000, 0x2F800, firmware-config, system,   tool,      FW Config and Reg Backup, fw200]
     - [end-flag,                0x2FFFC, 0x30000, reserved,        reserved]
 
+# what the app keys on for some shown names: [shown name, alias, kind, visibility, tags]; ~ = none
+shown-name-attributes:
+  - [Normal CtrlRAM_S,         ~,             ~,     ~, [slave]]
+  - [MP CtrlRAM_S,             ~,             ~,     ~, [slave]]
+  - [FW Header Copy,           header-backup, other, ~, [backup, postbuild]]
+  - [FW Config and Reg Backup, ~,             other, ~, [backup, postbuild]]
+
 # ============================================================ FUNCTIONS
 standard-merge:
   status: executable-candidate
@@ -108,3 +117,4 @@ fields:                                 # [name, where, length, layout]
 output-name:
   ctrlram-replace: "nt{ic}-ctrlram-replace_UNVERIFIED.bin"
   unknown:         {dp: Dxxxx, tp: Txxxx}
+locked-names: [ctrlram-replace]        # the user cannot change this file name

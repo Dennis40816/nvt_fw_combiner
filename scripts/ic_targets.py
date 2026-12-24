@@ -576,6 +576,39 @@ def _with_defaults(defaults: Any, stated: Any, key: str = "") -> Any:
     return defaults + stated if key in ("reads", "shown-name-attributes") else stated
 
 
+def _expand_evidence(compat: dict[str, Any], ics: list[str]) -> None:
+    """compat "evidence" may state the parts instead of the lists: a list is ``before``, the ids of
+    its cases, then ``after``. A metadata document names a case, ``shared`` or ``every-case``."""
+    parts = compat.get("evidence", {})
+    if "case" not in parts:
+        return
+
+    def around(own: list[str]) -> list[str]:
+        return [*parts["before"], *own, *parts["after"]]
+
+    named = {"shared": around([]), "every-case": around(list(parts["case"].values()))}
+    named |= {name: around([own]) for name, own in parts["case"].items()}
+    by_variant: dict[str, dict[str, list[str]]] = {}
+    for name in parts["case"]:
+        fw, shape = name.split(".")
+        by_variant.setdefault(fw, {})[shape] = named[name]
+    compat["evidence"] = {
+        "standard-merge": {ic: named["every-case"] for ic in ics},
+        "ctrlram-replace": by_variant,
+        "full-image-view": named["shared"],
+    }
+    for document in compat["metadata-documents"].values():
+        sets = document["region-sets"].items()
+        document["region-sets"] = {k: named[v] if isinstance(v, str) else v for k, v in sets}
+        for key in ("map-evidence", "evidence-order"):
+            if isinstance(document.get(key), str):
+                document[key] = named[document[key]]
+
+
+# facts a target file may state itself, read together with the compat values of the same name
+TARGET_FACTS = ("standard-merge-variants", "locked-names", "shown-name-attributes")
+
+
 class Family:
     def __init__(
         self,
@@ -587,7 +620,9 @@ class Family:
         pins: dict[str, Any],
     ):
         self.target = Target(target)
-        self.compat = compat
+        stated = {key: target[key] for key in TARGET_FACTS if key in target}
+        self.compat = compat = _with_defaults(compat, stated)
+        _expand_evidence(compat, self.target.ics)
         self.shared = shared
         self.read_evidence = shared_compat["evidence"]
         self.definitions = definitions
