@@ -2,6 +2,7 @@
 
 using System.Buffers.Binary;
 using System.Text.Json;
+using NvtFwCombiner.Application.Authoring;
 using NvtFwCombiner.Domain.Composition;
 using NvtFwCombiner.TestSupport;
 using Model = NvtFwCombiner.Bootstrap.Tests.CtrlRamPostbuildModel;
@@ -15,7 +16,8 @@ namespace NvtFwCombiner.Bootstrap.Tests;
 /// the NT51929 files, the NT51919 and NT51929 cascades use the NT51932 files, and the NT51950 cascade uses the
 /// NT51951 files. The 2- and 8-chip cascade steps go beyond that owner image. The B Header addresses stay in bank B,
 /// while the header copies keep bank-local addresses, which no owner image checks. The Base is the derived AB image of
-/// the runtime closure tests. These tests are synthetic and are not Golden evidence.
+/// the runtime closure tests. A bank that is not selected must stay as in the Base. These tests are synthetic and are
+/// not Golden evidence.
 /// </summary>
 public sealed class CtrlRamAbBankSyntheticTests
 {
@@ -29,20 +31,40 @@ public sealed class CtrlRamAbBankSyntheticTests
     private const string Nt51951Single = "nt51951-fw200-single-auto-prj-695-20260718";
     private const string Nt51951Cascade = "nt51951-fw200-cascade2-auto-prj-599-20260731";
 
-    /// <summary>Both banks receive each slot file and every CRC word of its bank.</summary>
+    private static readonly (string RouteId, string Layout, string CaseId, string OwnerRole)[] Routes =
+    [
+        ("route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k", "nt51929-fw200", Nt51929Single, ExpectedSingle),
+        ("route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k", "nt51929-fw200", Nt51929Single, ExpectedSingle),
+        ("route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k", "nt51929-fw200", Nt51929Single, ExpectedSingle),
+        ("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k", "nt51932-fw200-three", Nt51932Three, Expected),
+        ("route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k", "nt51932-fw200-three", Nt51932Three, Expected),
+        ("route-7-nt51932-15-ctrlram-replace-6-2-8-ic-21-nt51932-ab-merge-512k", "nt51932-fw200-three", Nt51932Three, Expected),
+        ("route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k", "nt51950-fw200", Nt51950Single, Expected),
+        ("route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k", "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash),
+        ("route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k", "nt51950-fw200", Nt51951Single, Expected),
+        ("route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k", "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash),
+    ];
+
+    /// <summary>Every AB CtrlRAM route with A only, B only and both banks selected.</summary>
+    public static TheoryData<string, string, string, string, AbCtrlRamBankSelection> Cases()
+    {
+        var cases = new TheoryData<string, string, string, string, AbCtrlRamBankSelection>();
+        foreach ((string routeId, string layout, string caseId, string ownerRole) in Routes)
+        {
+            foreach (AbCtrlRamBankSelection banks in Enum.GetValues<AbCtrlRamBankSelection>())
+            {
+                cases.Add(routeId, layout, caseId, ownerRole, banks);
+            }
+        }
+
+        return cases;
+    }
+
+    /// <summary>Each selected bank receives each slot file and every CRC word of that bank.</summary>
     [Theory]
-    [InlineData("route-7-nt51919-15-ctrlram-replace-4-1-ic-21-nt51919-ab-merge-512k", "nt51929-fw200", Nt51929Single, ExpectedSingle)]
-    [InlineData("route-7-nt51929-15-ctrlram-replace-4-1-ic-21-nt51929-ab-merge-512k", "nt51929-fw200", Nt51929Single, ExpectedSingle)]
-    [InlineData("route-7-nt51932-15-ctrlram-replace-4-1-ic-21-nt51932-ab-merge-512k", "nt51929-fw200", Nt51929Single, ExpectedSingle)]
-    [InlineData("route-7-nt51919-15-ctrlram-replace-6-2-8-ic-21-nt51919-ab-merge-512k", "nt51932-fw200-three", Nt51932Three, Expected)]
-    [InlineData("route-7-nt51929-15-ctrlram-replace-6-2-8-ic-21-nt51929-ab-merge-512k", "nt51932-fw200-three", Nt51932Three, Expected)]
-    [InlineData("route-7-nt51932-15-ctrlram-replace-6-2-8-ic-21-nt51932-ab-merge-512k", "nt51932-fw200-three", Nt51932Three, Expected)]
-    [InlineData("route-7-nt51950-15-ctrlram-replace-4-1-ic-21-nt51950-ab-merge-512k", "nt51950-fw200", Nt51950Single, Expected)]
-    [InlineData("route-7-nt51950-15-ctrlram-replace-4-2-ic-22-nt51950-ab-merge-1024k", "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash)]
-    [InlineData("route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k", "nt51950-fw200", Nt51951Single, Expected)]
-    [InlineData("route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k", "nt51951-fw1x-cascade", Nt51951Cascade, ExpectedFlash)]
-    public async Task BothBanksFollowTheSingleImagePositionsAsync(
-        string routeId, string layout, string caseId, string ownerRole)
+    [MemberData(nameof(Cases))]
+    public async Task SelectedBanksFollowTheSingleImagePositionsAsync(
+        string routeId, string layout, string caseId, string ownerRole, AbCtrlRamBankSelection banks)
     {
         Assert.True(OperatingSystem.IsWindows(), "The registered legacy Combiner requires the Windows host gate.");
         using var workspace = TempWorkspace.Create("nfc-ctrlram-ab-synthetic");
@@ -83,21 +105,57 @@ public sealed class CtrlRamAbBankSyntheticTests
                 files[Model.Diff] = SyntheticPayload.Create((chipCount - 1) * 0x1400, caseId + "/" + Model.Diff);
             }
 
-            byte[] expected = ExpectedBanks(baseImage, files, steps, headerAtA000);
+            byte[] expected = ExpectedBanks(baseImage, files, steps, headerAtA000, banks);
             using var outputs = TempWorkspace.Create("nfc-ctrlram-ab-output");
-            byte[] actual = await Synthetic.BuildAsync(outputs, icId, runtimeCase.SelectionToken!, basePath, files);
+            byte[] actual = await BuildAsync(outputs, icId, runtimeCase.SelectionToken!, basePath, files, banks);
 
             Synthetic.AssertSameImage(expected, actual);
         }
     }
 
+    private static async Task<byte[]> BuildAsync(
+        TempWorkspace workspace,
+        string icId,
+        string number,
+        string basePath,
+        Dictionary<string, byte[]> files,
+        AbCtrlRamBankSelection banks)
+    {
+        var paths = files.ToDictionary(
+            static pair => pair.Key, pair => workspace.Write(pair.Key + ".bin", pair.Value), StringComparer.Ordinal);
+        paths[CompositionSlotIds.ReplaceBase] = basePath;
+        var bytes = paths.ToDictionary(
+            static pair => pair.Key, static pair => File.ReadAllBytes(pair.Value), StringComparer.Ordinal);
+        var session = new AuthoringSessionState(ExperienceIds.CtrlRamReplace);
+        CtrlRamAuthoringSessionPreparation prepared = BootstrapTestHost.Canonical.CtrlRamAuthoring.PrepareSession(
+            session, icId, number, paths, bytes, new AbCtrlRamDraftState(banks));
+        Assert.True(prepared.Succeeded, string.Join("; ", prepared.Issues.Select(static issue => issue.Message)));
+        string outputPath = workspace.PathFor("output.bin");
+        CompositionRunResult result = await CtrlRamReplaceTestSupport.ExecuteAcceptedWithProcessorAsync(
+            BootstrapTestHost.Canonical, prepared.AcceptedSession!, true, outputPath,
+            ExternalProcessorEnvironmentTestSupport.AcquireCurrent().Processor, TestContext.Current.CancellationToken);
+        Assert.True(result.Succeeded, CompositionExecutionTestSupport.FormatIssues(result.Report.Issues));
+        return File.ReadAllBytes(outputPath);
+    }
+
     private static byte[] ExpectedBanks(
-        byte[] baseImage, Dictionary<string, byte[]> files, Model.Step[] steps, bool headerAtA000)
+        byte[] baseImage,
+        Dictionary<string, byte[]> files,
+        Model.Step[] steps,
+        bool headerAtA000,
+        AbCtrlRamBankSelection banks)
     {
         int bank = baseImage.Length / 2;
         int[] addressFields = headerAtA000 ? [0xA100, 0xA110, 0xA120] : [0x7164, 0x7168, 0x716C];
         byte[] expected = [.. baseImage];
-        foreach (int bankStart in new[] { 0, bank })
+        int[] selected = banks switch
+        {
+            AbCtrlRamBankSelection.A => [0],
+            AbCtrlRamBankSelection.B => [bank],
+            AbCtrlRamBankSelection.Both => [0, bank],
+            _ => throw new ArgumentOutOfRangeException(nameof(banks)),
+        };
+        foreach (int bankStart in selected)
         {
             byte[] local = baseImage.AsSpan(bankStart, bank).ToArray();
             MoveAddresses(local, addressFields, -bankStart);
@@ -106,7 +164,7 @@ public sealed class CtrlRamAbBankSyntheticTests
             replaced.CopyTo(expected.AsSpan(bankStart));
         }
 
-        if (headerAtA000)
+        if (headerAtA000 && selected.Contains(bank))
         {
             Model.RecalculateMovedHeaderCrc(expected, bank);
         }
