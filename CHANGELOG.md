@@ -253,7 +253,11 @@ Install the complete 1.3.0 package. The 1.2.0 and 1.2.1 updaters reject the new 
 #### 23. The application file is smaller
 
 - Before → After: The Windows application carried Avalonia files for Linux, macOS and the visual designer. 1.3.0 leaves them out, so `NvtFwCombiner.exe` is about 5 MB smaller.
-- Affected: The Desktop application file only. Output images do not change.
+- Affected: The Desktop application file only.
+- Support status: Unchanged. NVT FW Combiner runs on Windows x64 only.
+- Compatibility: Output images, reports, settings and the command line do not change.
+- Verification: The release packaging produced a smaller application that starts and shows a saved report. The complete test suite passes.
+- Limitations: None.
 
 ### Security
 
