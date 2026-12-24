@@ -64,6 +64,7 @@ ab-merge:
 fields:
   - [dp-version, map, 3, dp.initial-code]    # where: the command row of each AB map
   - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
-  - [fw-backup,  marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
+  - [fw-general, marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
   - [fwconfig, marker 004e5654 minus 0xFFC, 0x1000, nt51950-fwconfig-envelope]
   - [tp-svn,   tp+0x024, 0x4, tp-svn]
+  - [dpcmi,    ab-dp-version, 3, dpcmi]     # in the DP file, by TP IC count

@@ -223,7 +223,7 @@ class Copy(NamedTuple):
 
 
 class Field(NamedTuple):
-    """fields: [name, where, length, layout]. "where" takes one of five forms."""
+    """fields: [name, where, length, layout]. "where" takes one of six forms."""
 
     name: str
     length: int  # 0 (written "~"): the whole region
@@ -233,6 +233,7 @@ class Field(NamedTuple):
     region: str = ""  # a region of the map
     marker: tuple[str, int] = ("", 0)  # "marker <bytes> minus <back>": bytes, offset to start
     by_count: dict[int, int] | None = None  # "{1: 0x4320A, 2: 0x4420A}": address by TP IC count
+    by_ab_map: bool = False  # "ab-dp-version": the DP version place of the AB map of that count
     search: tuple[int, ...] = ()  # "marker <bytes> at <address> minus <back>": where it must be
 
 
@@ -431,6 +432,8 @@ class Target:
             return field._replace(by_count=where)
         if isinstance(where, int):
             return field._replace(address=where)
+        if where == "ab-dp-version":
+            return field._replace(by_ab_map=True)
         if where == "map":  # the maps say where, one row each
             return field
         if where.startswith("tp+"):
@@ -1042,6 +1045,10 @@ class Family:
             record["physical-map"] = self._layout("ab-merge", self._map_owner(layout.ic)).id
         if layout.function == "ab-merge":
             record |= self._ab_merge_extras(layout)
+        sizes, source = self.target.sizes, self.compat.get("other-dp-lengths")
+        if layout.function == "standard-merge" and source and self.target.bank == sizes[0]:
+            template = self.map_variant("standard-merge", layout.ic, fw=layout.fw)
+            record |= self._envelope(source, template, "dp-container", "reject", sizes)
         if layout.function == "ab-replace":
             record["bank-processing"] = self._bank_processing(layout)
         if layout.shape == "cascade":
@@ -1195,17 +1202,26 @@ class Family:
         else:
             extras["additional-deliveries"] = []
         if seed := self.compat.get("ab-seed"):  # that file may be longer or shorter than stated
-            extras["source-envelope"] = {
-                "kind": "merge",
-                "input": f"{seed}-input",
-                "template-map": self.map_variant("ab-merge", layout.ic),
-                "root-region": "ab-image",
-                "when-absent": "resolved-map",
-                "expected-lengths": [_hex(self.target.image)],
-                "coverage": "declared-ranges",
-                "warning-code": "DP_NONSTANDARD_SIZE_WARNING",
-            }
+            template = self.map_variant("ab-merge", layout.ic)
+            lengths = [self.target.image]
+            extras |= self._envelope(seed, template, "ab-image", "resolved-map", lengths)
         return extras
+
+    def _envelope(
+        self, source: str, template: str, root: str, absent: str, lengths: list[int]
+    ) -> dict[str, Any]:
+        """A DP file of another length is still accepted: only the declared ranges are used."""
+        envelope = {
+            "kind": "merge",
+            "input": f"{source}-input",
+            "template-map": template,
+            "root-region": root,
+            "when-absent": absent,
+            "expected-lengths": [_hex(length) for length in lengths],
+            "coverage": "declared-ranges",
+            "warning-code": "DP_NONSTANDARD_SIZE_WARNING",
+        }
+        return {"source-envelope": envelope}
 
     def _bank_processing(self, layout: Layout) -> list[dict[str, Any]]:
         """AB Replace runs the CtrlRAM rule of the same IC Count on each bank."""
@@ -1340,6 +1356,15 @@ class Family:
         for (structure, file), uses in wanted.items():
             record = self._read_field(layout, structure, file, uses)
             fields.setdefault(structure, []).append(record)
+        if layout.function == "standard-merge":
+            self._dp_replace_fields(fields)
+            for structure in self.compat.get("map-selection", []):  # its fields select a map
+                record = fields[structure][0]
+                record["map-selection"] = [
+                    {key: binding[key] for key in ("id", "input")}
+                    | {"from-fields": [target["field"] for target in binding["targets"]]}
+                    for binding in record["bindings"]
+                ]
         if layout.function == "ab-merge" and (needs := self.target.ab_needs):
             at = {"kind": "group", "locations": []}  # read through the TP fields below
             record = {"id": needs, "definition": f"field-{needs}", "at": at, "required": True}
@@ -1373,8 +1398,8 @@ class Family:
             version = f"{target.dp_version.layout}.a"
             return record | {"version": version, "space": space, "region": field.region}
         record["definition"] = field.layout
-        if field.by_count:
-            return record | {"at": self._by_count(layout.function, field, space)}
+        if field.by_count or field.by_ab_map:
+            return record | {"at": self._selected(layout.function, field, space)}
         within = self.region_name("tp-code")
         if ab:  # a TP file is laid out like bank A; only the AB reference has a bank B
             row = next(row.name for row in target.dp_ab if row.owner == "tp")
@@ -1392,20 +1417,29 @@ class Family:
         else:
             record["at"] = {
                 "space": space,
-                "region": "tp-code",
+                "region": self.region_name("tp-code"),
                 "offset": _hex(field.tp_offset),
                 "length": _hex(field.length),
             }
         return record
 
-    def _by_count(self, function: str, field: Field, space: str) -> dict[str, Any]:
-        """A location in a file that moves with the TP IC count the TP file reports."""
+    def _selected(self, function: str, field: Field, space: str) -> dict[str, Any]:
+        """A location in a file that moves with the TP IC count the TP file reports: stated per
+        count, or the DP version place of the AB map for that count, searched in its 4K sector."""
         fact = self.compat["ic-count-field"][function]
+        if field.by_count:
+            spans = {n: _span(space, at, at + field.length) for n, at in field.by_count.items()}
+            found = [(n, n, span, span) for n, span in spans.items()]
+        else:
+            result = {"version": f"{self.target.dp_version.layout}.a", "space": space}
+            found = [
+                (low, high, _span(space, at & ~0xFFF, (at & ~0xFFF) + 0x1000), result)
+                for low, high, at in self._ab_version_places()
+            ]
         cases = []
-        for count, start in field.by_count.items():
-            span = _span(space, start, start + field.length)
-            when = {"fact": fact, "kind": "interval", "at-least": count, "at-most": count}
-            cases.append({"when": when, "anchor": span, "result": span})
+        for low, high, anchor, result in found:
+            when = {"fact": fact, "kind": "interval", "at-least": low, "at-most": high}
+            cases.append({"when": when, "anchor": anchor, "result": result})
         return {
             "kind": "selected",
             "space": space,
@@ -1414,6 +1448,30 @@ class Family:
             "within": "ab-image" if function in AB_FUNCTIONS else "dp-container",
             "cases": cases,
         }
+
+    def _ab_version_places(self) -> list[tuple[int, int, int]]:
+        """(first and last TP IC count, bank A address of the DP version) of each AB map. The
+        last map also covers every larger count a byte can report."""
+        counts = self.target.ab_counts
+        views = [(n[0], n[-1], self.ab_shape(shape)) for shape, n in counts.items()]
+        views = views or [(self.target.min_count, 0, self)]
+        views[-1] = (views[-1][0], 0xFF, views[-1][2])
+        return [
+            (low, high, next(at for _, at, _, row in view._bank_rows("a", 0) if row.kind == "command"))
+            for low, high, view in views
+        ]
+
+    def _dp_replace_fields(self, fields: dict[str, list[dict[str, Any]]]) -> None:
+        """Standard Merge layouts also carry, without bindings, the same places in the files DP
+        Replace takes (compat "dp-replace-fields")."""
+        twins = self.compat.get("dp-replace-fields", {})
+        for structure, twin in twins.items():
+            [record] = fields[structure]
+            text = json.dumps({k: v for k, v in record.items() if k != "bindings"})
+            text = text.replace(f'"{record["at"]["space"]}"', f'"{twin["space"]}"')
+            for other, stated in twins.items():
+                text = text.replace(f"fields.{self.field_id(other)}.", f"fields.{stated['id']}.")
+            fields[structure].append(json.loads(text) | {"id": twin["id"]})
 
     def _marker(
         self, field: Field, space: str, within: str, search: tuple[int, int]

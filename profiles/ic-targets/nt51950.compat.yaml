@@ -70,13 +70,23 @@ uses:
     targets: [field tp-firmware-version, field tp-firmware-version-complement, field event-buffer-format-version]
 structures:
   fw-primary: {ab: "{tp-a|tp-b}-primary-firmware-config"}
-  fw-backup:  {ab: "{tp-a|tp-b}-fwconfig-backup"}
+  fw-general: {ab: "{tp-a|tp-b}-fwconfig-backup"}
+  dpcmi:      {standard: nt51950-dpcmi-standard-merge}
 reads:
   - [ab-merge, tp-a tp-b, fw-primary, inspect]
-  - [ab-merge, tp-a tp-b, fw-backup,  ""]
+  - [ab-merge, tp-a tp-b, fw-general, ""]
   - [ab-merge, tp-a tp-b, tp-svn,     display]
+binding-names: {firmware-config-general-parameters: firmware-config-standard-merge}
+map-selection: [fw-general]
+other-dp-lengths: dp                  # a DP file of another length is accepted, on the 256K map
+ic-count-field:                        # the field today's layouts choose by
+  standard-merge: fields.firmware-config-general-parameters.observed-ic-count
+dp-replace-fields:                     # the same places in the files DP Replace takes
+  fw-general: {id: firmware-config-dp-replace, space: reference-base}
+  dpcmi: {id: nt51950-dpcmi-dp-replace, space: dp-replacement}
 field-order:
-  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn]
+  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn]
+  standard-merge: [version-info, fw-general, dpcmi, tp-svn]
 header-crc-statement:
   standard-merge: "Rule-scoped Standard Merge preservation for DP and TP only: copy the whole DP onto the FF-initialized output, then overwrite the TP window, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
