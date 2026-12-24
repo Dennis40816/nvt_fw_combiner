@@ -1,0 +1,76 @@
+# SPIKE, AB Merge only (N-70). Not a complete target; do not merge.
+# Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51951.compat.yaml.
+
+ics: [NT51951]
+flash: [512K, 1024K]
+ic-count: {kind: numeric, min: 1}
+
+map:
+  dp:
+    standard:
+      - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
+      - [tp-code,     0x0A000, 0x37000, code, tp]
+      - [dp-after-tp, 0x37000, 0x80000, code, dp]
+    # One AB map, flash 1024K = bank A + bank B. An "X-" row is in both banks and states bank A;
+    # an "a-" or "b-" row is in one bank only and states its own address.
+    ab:
+      - [X-dp-before-tp,             0x00000, 0x0A000, image,    dp]
+      - [X-tp-code,                  0x0A000, 0x37000, code,     tp]
+      - [X-dp-after-tp,              0x37000, 0x80000, image,    dp]
+      - [X-customer-info,            0x37000, 0x38000, data,     customer]
+      - [a-dp-before-cmi,            0x00000, 0x05016, data,     dp]
+      - [a-cmi-dp-version,           0x05016, 0x05019, command,  dp]
+      - [a-dp-after-cmi-before-tp,   0x05019, 0x0A000, data,     dp]
+      - [a-dp-after-customer-info,   0x38000, 0x40000, unmapped, ~]
+      - [a-dp-header-backup,         0x40000, 0x41000, data,     dp]
+      - [a-dp-after-header-backup,   0x41000, 0x80000, unmapped, ~, ~, ~, view]
+      - [ldc-primary,                0x41000, 0x5E000, data,     ldc, ~, ~, physical]
+      - [a-unmapped-after-ldc,       0x5E000, 0x80000, unmapped, ~,   ~, ~, physical]
+      - [b-dp-before-cmi,            0x80000, 0x84016, data,     dp]    # 0x4016 into bank B, not 0x5016
+      - [b-cmi-dp-version,           0x84016, 0x84019, command,  dp]
+      - [b-dp-after-cmi-before-tp,   0x84019, 0x8A000, data,     dp]
+      - [b-dp-after-customer-info,   0xB8000, 0x100000, unmapped, ~, ~, ~, view]
+      - [b-dp-after-customer-info,   0xB8000, 0xC0000,  unmapped, ~, ~, ~, physical]
+      - [ldc-backup,                 0xC0000, 0xE1000,  data,     ldc, ~, ~, physical]
+      - [b-unmapped-after-ldc,       0xE1000, 0x100000, unmapped, ~,   ~, ~, physical]
+  ldc:        # the LDC file is laid out like the flash. row: [name, start, end, TP IC count]
+    - [ldc-1ic-lsgn, 0x41000, 0x42000, 1]
+    - [ldc-1ic-main, 0x43000, 0x5E000, 1]
+    - [ldc-2ic-main, 0x41000, 0x5E000, 2]
+    - [ldc-bk-main,  0xC0000, 0xD8000]        # backup windows: every TP IC count
+    - [ldc-bk-lsgn,  0xDF000, 0xE1000]
+
+standard-merge:
+  status: supported
+  profile: 0.7.0
+  inputs: {dp: required, tp: required}
+  steps:
+    - [copy,    dp, dp-container]
+    - [replace, tp, tp-code]
+  warn-if-uniform: [dp, tp]
+
+ab-merge:
+  status: executable-candidate
+  profile: 0.7.0
+  blocked-by: [direct-golden-evidence, firmware-owner-review]
+  fully-symmetric: false
+  needs: nt51950-partial-family-ab-event-buffer  # read from TP A and B; picks the variant
+  variants:
+    common: {equals: common}
+    desay:  {equals: desay, without: [ldc]}       # the Desay format takes no LDC file
+  inputs: {dp-ab: optional, tp-a: required, tp-b: required, ldc: optional}
+  steps:
+    - [copy,     dp-ab, ab-image]                     # only when a DP AB file is given
+    - [copy,     tp-a,  bank-a.tp]
+    - [relocate, tp-b,  [tp+0x120], +bank]            # Diff pointer; B = A + one bank
+    - [copy,     tp-b,  bank-b.tp]
+    - [copy,     ldc,   ldc-windows]                  # only when an LDC file is given; by TP IC count
+  combine:                     # then Legacy Combiner runs on a work copy of bank A + bank B
+    mode: [mode-nt51950based-merge-ab-mode, crc8]
+    take-back-from-b: {ilm: tp+0x100, dlm: tp+0x110, crc: tp+0x130}    # only these words return
+
+fields:
+  - [dp-version, map, 3, dp.initial-code]    # where: the command row of the AB map
+  - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
+  - [fw-backup,  marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
+  - [tp-svn,     tp+0x024, 0x4, tp-svn]

@@ -191,7 +191,7 @@ class Chip(NamedTuple):
 
 
 # where an AB Merge copy writes -> the bank it lands in ("" is the whole AB image)
-AB_DESTINATIONS = {"ab-image": "", "bank-a.tp": "a", "bank-b.tp": "b"}
+AB_DESTINATIONS = {"ab-image": "", "bank-a.tp": "a", "bank-b.tp": "b", "ldc-windows": ""}
 
 
 class Step(NamedTuple):
@@ -282,6 +282,7 @@ class Target:
         self.dp_ab_cascade = [
             row for row in _map(data["map"]["dp"].get("ab-cascade", [])) if row.name
         ]
+        self.windows: list[list[Any]] = data["map"].get("ldc", [])  # [name, start, end, TP ICs]
         tp_view = data["map"].get("tp", [])  # a family without CtrlRAM Replace states none
         self.tp = [row for row in _map(tp_view) if row.name]
         self.shown = [row for row in _map(standard_view + tp_view) if row.label]
@@ -382,6 +383,8 @@ class Target:
 
     def _step(self, row: list[Any], destinations: Iterable[str], relocates: bool = False) -> Step:
         match row:
+            case ["copy", source, "ldc-windows" as where] if relocates:
+                return Step("windows", source, where)  # the parts of the file "map.ldc" states
             case ["copy", source, where] if where in destinations:
                 return Step("copy", source, where)
             case ["replace", source, where] if where in destinations and not relocates:
@@ -778,7 +781,7 @@ class Family:
             return None
         owner, kind = version.layout.split(".")
         if not version.address:  # "map": the version row of each AB map, by flash size
-            views = [self.ab_shape(shape) for shape in self.target.ab_counts]
+            views = [self.ab_shape(shape) for shape in self.target.ab_counts] or [self]
             at = {
                 _hex(view.target.image): {
                     letter: _hex(
@@ -792,6 +795,8 @@ class Family:
                 }
                 for view in views
             }
+            if not self.target.ab_counts:  # one AB map: not by flash size
+                at = at[_hex(self.target.image)]
         else:
             at = {"a": _hex(version.address), "b": _hex(self.target.bank + version.address)}
         return {owner: {kind: {"format": f"{kind}-version", "at": at}}}
@@ -1106,6 +1111,8 @@ class Family:
             "whole flash": {"sizes": [_hex(target.image)]},
             "at least 1 byte": {"min-length": _hex(1)},
         }
+        if target.windows:
+            lengths["covers ldc-code"] = {"min-length": _hex(max(w[2] for w in target.windows))}
         records = []
         for rule in self.input_rules:
             replaces = rule.kind in REPLACE_CLASSES
@@ -1520,6 +1527,9 @@ class Family:
         integrity = self._preserved_header(reason, sources, [])
         lead = (standard and self.target.container) or tp  # the DP container is Standard Merge's
         when = [*self._variant_facts(fw), _present(f"{lead}-input")]
+        if not standard:  # a format may not take an optional file
+            without = self.target.ab_variants.get(fw, {}).get("without", [])
+            when[-1:-1] = [{"fact": f"{name}-input", "kind": "absent"} for name in without]
         if not standard and self.target.combine_mode:  # the run writes the words of bank B
             integrity["processor-stages"] = [self.compat["combine"]["run"]]
             integrity["write-locations"] = self._taken_back_spans()
@@ -1530,13 +1540,14 @@ class Family:
                 "kind": "equals", "equals": low
             }
             when.insert(0, {"fact": "ic-count"} | kind)
+        contract = profile if standard else self._contract(function, ic)
         return _rule(
             self._bound(profile, function, ic, fw),
             [ic],
             self.compat["rule-files"][function],
             [{"when": when, "use": layout}],
             [self._plan(function, layout, ic, integrity)],
-            profile if standard else self._contract(function, ic),
+            self.compat.get("merge-contracts", {}).get(fw, contract),
         )
 
     def _bound(self, profile: str, function: str, ic: str, fw: str) -> str:
@@ -1941,7 +1952,7 @@ class Family:
                     align=align,
                 )
             )
-            rows = self._bank_rows(letter, base)
+            rows = self._bank_rows(letter, base, "physical" if physical else "view")
             for name, start, end, row in rows:
                 command = row.kind == "command"
                 # the DP version row takes its address from version-info, not from the map
@@ -1958,16 +1969,17 @@ class Family:
                     ]
                     parent = min(outer)[1] if outer else f"{letter}-bank"
                     holds = any(
-                        other != name and start <= low and high <= end
-                        for other, low, high, _ in rows
-                    )
-                    access = "explicit" if command or holds or row.owner == "tp" else "hidden"
+                        inner.kind == "command" and start <= low and high <= end
+                        for _, low, high, inner in rows
+                    )  # the row around the version stays addressable
+                    used = row.owner in ("tp", "customer")
+                    access = "explicit" if command or holds or used else "hidden"
                 regions.append(
                     _region(
                         name,
                         None if versioned else (start, end),
                         kind=row.kind,
-                        owner=row.owner,
+                        owner=row.owner or "unknown",
                         parent=parent,
                         access=access,
                         range_from=f"{version.layout}.{letter}" if versioned else None,
@@ -1976,13 +1988,17 @@ class Family:
                 )
         return regions
 
-    def _bank_rows(self, letter: str, base: int) -> list[tuple[str, int, int, Row]]:
+    def _bank_rows(
+        self, letter: str, base: int, where: str = "view"
+    ) -> list[tuple[str, int, int, Row]]:
         """(name, start, end, row) of one bank: an "X" row is stated for bank A and is in both
-        banks; an "a-" or "b-" row is in one bank, at the address it states."""
+        banks; any other row is in the bank of the address it states. "only-in" keeps a row to
+        the "view" of a layout or to the "physical" map."""
         return [
             (row.name.replace("X", letter), low + row.start, low + row.end, row)
             for row in self.target.dp_ab
-            if "X" in row.name or row.name.startswith(f"{letter}-")
+            if row.only in (None, where)
+            and ("X" in row.name or base <= row.start < base + self.target.bank)
             for low in [base if "X" in row.name else 0]
         ]
 
@@ -2033,6 +2049,9 @@ class Family:
                                 f"{source}-work",
                             )
                         )
+                continue
+            if step.operation == "windows":
+                regions += [_operation(name, (low, high)) for name, low, high, *_ in self.target.windows]
                 continue
             if step.where == "ab-image" and "whole-image-region" in self.compat:
                 continue
@@ -2532,6 +2551,21 @@ class Family:
                         }
                     )
                 continue
+            if step.operation == "windows":
+                given = _present(f"{source}-input")
+                for window, _, _, *count in self.target.windows:  # count: written for that many
+                    ics = [{"fact": "tp-ic-count", "kind": "equals", "equals": n} for n in count]
+                    steps.append(
+                        {
+                            "kind": "copy",
+                            "id": f"copy-{window}",
+                            "when": [given, *ics] if ics else given,
+                            "overlap": "replace-existing",
+                            "from": {"space": f"{source}-input", "region": window},
+                            "to": {"space": "output-image", "region": window},
+                        }
+                    )
+                continue
             space = f"{source}-work" if source in relocated else f"{source}-input"
             step_id = self._ab_step_id(f"copy-{name}")
             record: dict[str, Any] = {"kind": "copy", "id": step_id}
@@ -2585,7 +2619,7 @@ class Family:
         return {
             "id": _fill(self.compat["plans"]["ab-merge"], layout=layout),
             "kind": "ab-merge",
-            "uses-inputs": [slot for _, slot, _ in files],
+            "uses-inputs": [f"{name}-input" for name in self.target.merge_inputs["ab-merge"]],
             "initial": initial,
             "settings": [],
             "user-mappings": [],

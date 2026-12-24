@@ -1,0 +1,81 @@
+# SPIKE, AB Merge only (N-70). For byte-identical output; nobody reads this to learn the IC.
+
+id-templates:
+  layout:
+    ab-merge: "{ic}-ab-merge-1024k-ab-merge-ic-count1-banks"
+  map-variant:
+    ab-merge:       "{ic}-ab-merge-1024k"
+    ab-merge-route: "{ic}-ab-merge-1024k"
+  profile:
+    ab-merge: "{ic}-ab-merge"
+
+plans:
+  ab-merge: "ab-merge-for-{layout}"
+naming-refs: {ab-merge: nt51951-ab-merge}
+
+ab-view: nested                        # the AB view keeps the rows one inside another
+ab-seed: dp-ab                         # the DP AB file starts the output image
+whole-image-region: ab-image           # and that copy names the map region, not a step region
+bank-instances: [a-tp-placement, b-tp-placement]
+step-ids:                              # old step ids
+  copy-tpa: overlay-tpa-into-output
+  relocate-tpb-diff: relocate-tpb-diff-for-b-bank
+  copy-tpb: overlay-tpb-into-output
+relocation-parts: {diff: difference}
+variant-suffix: {desay: "@format=desay"}
+
+contracts: {ab-merge: {NT51951: nt51951-ab-merge}}
+merge-contracts: {common: nt51951-ab-merge-with-ldc}   # the common format also takes the LDC file
+
+combine:                               # names of the Legacy Combiner run
+  run: nt51951-ab-combiner
+  invocation: nfc-nt51951-ab-merge-combiner-v1
+  family-ref: family-input-output-file
+  artifact-order: artifact-order-a-bank-and-b-bank
+
+uses:
+  inspect:
+    purposes: [inspection]
+    binding: "{structure}-inspection"
+    targets: [field tp-firmware-version, field tp-firmware-version-complement, field event-buffer-format-version]
+structures:
+  fw-primary: {ab: "{tp-a|tp-b}-primary-firmware-config"}
+  fw-backup:  {ab: "{tp-a|tp-b}-fwconfig-backup"}
+reads:
+  - [ab-merge, tp-a tp-b, fw-primary, inspect]
+  - [ab-merge, tp-a tp-b, fw-backup,  ""]
+  - [ab-merge, tp-a tp-b, tp-svn,     display]
+field-order:
+  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn]
+header-crc-statement:
+  ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
+input-lengths: {dp-ab: whole flash}
+
+texts:
+  report:
+    copy-dp-ab-image: "Seed the complete exact-capacity DP AB image."
+    copy-tpa: "Copy the address-aligned immutable TPA section directly into its named output placement."
+    relocate: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
+    copy-tpb: "Copy the relocated TPB native section into its named B placement."
+    copy-a-bank-to-combiner-work: "Materialize the completed A output bank in the private Combiner transport image."
+    copy-b-bank-to-combiner-work: "Materialize the completed B output bank in the private Combiner transport image."
+    run-nt51951-ab-combiner: "Run the audited legacy TP-only postbuild against private staged A/B artifacts."
+    import-postbuild-b-ilm: "Import only the verified TPB ILM postbuild field."
+    import-postbuild-b-dlm: "Import only the verified TPB DLM postbuild field."
+    import-postbuild-b-crc: "Import only the verified TPB CRC postbuild field."
+
+blocker-sentences:
+  ab-merge:
+    direct-golden-evidence: [golden, "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."]
+    firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."]
+
+evidence:
+  standard-merge: {NT51951: []}
+  ab-merge:
+    NT51951: [nt51951-ab-combiner-topology-regression-2026-07-15]
+
+metadata-documents:
+  nt51950-ab-merge:                    # the AB document is the NT51950 family's
+    version: 0.7.4
+    file: nt51950-ab-merge

@@ -1,0 +1,14 @@
+# SPIKE pins, AB Merge only.
+source-content-hash:
+  nt51950-ab-merge/families/nt51950-ab-merge.json: "625151beda7c3beca729e04d767c3e43e895020e0ad5a2dab43a4640b9e6b5e6"
+plan-fingerprint:
+  route-7-nt51951-8-ab-merge-13-selector-free-22-nt51951-ab-merge-1024k: ["51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18", "51d95fcd018535836f78bfc43d778705ca7f16add51d280fe4751597ca718a18", "8b09fc412a609608a70b066f77bd832be5b9956baf7e6eedecb6179d96590ab6", "ffd89dc94deef939f637e0326d6263f49cb5791e318bd8a0ce6db7738144d790", "59678c2936d29681e54984fae0f304ee9975835f444c24352276fcecc84cee4b"]
+  route-7-nt51951-15-ctrlram-replace-4-1-ic-39-nt51951-ctrlram-fw200-single-full-flash: ["df54834bdcb695fdf4832b0e1c19a9ca3d9e4907f86a70fa1981c3ddb3cc9c5c"]
+  route-7-nt51951-15-ctrlram-replace-4-1-ic-36-nt51951-ctrlram-fw200-single-tp-work: ["64c3ee1a8f7a9ce109a9d1990e83b17ef5aa473d6c20c21d9e2d74d1a3025f78"]
+  route-7-nt51951-15-ctrlram-replace-4-2-ic-39-nt51951-ctrlram-fw1x-cascade-full-flash: ["3fa7d37bd767fe12453f3bb776d78f75cf1c4cf28413f78e10f91e50805f07e7"]
+  route-7-nt51951-15-ctrlram-replace-4-2-ic-36-nt51951-ctrlram-fw1x-cascade-tp-work: ["6d58cb6dc64b06eb167d7cea5c048f6e4752a78c1c2884c01ed87d0339ba75da"]
+  route-7-nt51951-16-customized-merge-14-not-applicable-7-generic: ["8d5bb3ab76255fc9229e3f32532bd49701a65ce36f865c2fcf444113e53a5e6d"]
+  route-7-nt51951-14-standard-merge-13-selector-free-28-nt51951-standard-merge-1024k: ["a925d65b4a030998b6f9ef0c6b2f6a5de54bcda6dae93f6c15ba1984269bd148", "144f560dfaa600b31cd0d12cf4b5cf126193e201f3b786beb37998b0fcba36b5"]
+  route-7-nt51951-14-standard-merge-13-selector-free-27-nt51951-standard-merge-512k: ["2f147b6cc47e888b9554aa1f5d113b71a62378bfcfadd1ef3ff0958a897aaf7e", "8dc219da03d576a1f4d7bc42c62cc145aa31e40746378c1b7c57e98c3d5550a3"]
+  route-7-nt51951-15-ctrlram-replace-4-1-ic-22-nt51951-ab-merge-1024k: ["a402cc40d3d5acb42769e41a02cbbad35870e652c023ed229ce10af78ad76b3a", "b4407344a1d25b0a581866497b426f5c61fa818eb4832b330c39b2797a403296", "1f624d8cb1a92a14c2239dbdf7a9985878747cdf81b7aedddf57eeb2df4057f7"]
+  route-7-nt51951-15-ctrlram-replace-4-2-ic-22-nt51951-ab-merge-1024k: ["6b8bdc8791dc37f9e8e36274303aa32f29b5bd00f68b75866600510ffd42f330", "5bdbb5c175d7d60c9e2aaddf5a9b0f3e2515327f7109a2bfadc5346d294f9eab", "c82f4a6549ddd44319e6e50d6db5c4c2ab9dfa4da7a7d5b954ff2981b030994d"]

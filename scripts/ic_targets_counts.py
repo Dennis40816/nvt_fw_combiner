@@ -173,12 +173,6 @@ class CountFamily(VariantFamily):
                     del region["origin"]
         return record
 
-    def _merge_rule(self, function: str, ic: str, fw: str = "") -> dict[str, Any]:
-        rule = super()._merge_rule(function, ic, fw)
-        if contract := self.compat.get("merge-contracts", {}).get(fw):
-            rule["contract"] = contract
-        return rule
-
     def _merge_trace(self, workflow: str, ic: str) -> dict[str, Any]:
         """What only some flash sizes do names those layouts."""
         trace = super()._merge_trace(workflow, ic)
