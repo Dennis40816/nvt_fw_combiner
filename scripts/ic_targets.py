@@ -2549,6 +2549,12 @@ class Family:
             for layout in self.layouts()
             if layout.function == "ctrlram-replace" and layout.view == self._views()[0]
         ]
+        if self.target.combine_mode:  # AB Merge runs the tool once, on each of its own layouts
+            runs += [
+                (False, view._combine_run(view._layout("ab-merge", ic).id)[0])
+                for view in self._merge_views("ab-merge")
+                for ic in {self._map_owner(ic) for ic in self.target.ics}
+            ]
         few, many = (sorted((run for more, run in runs if more is wanted), key=lambda run: run["id"])
                      for wanted in (False, True))
         return few, many
