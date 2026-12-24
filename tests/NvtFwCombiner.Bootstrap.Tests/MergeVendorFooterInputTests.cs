@@ -121,6 +121,28 @@ public sealed class MergeVendorFooterInputTests
         Assert.False(File.Exists(workspace.PathFor("out.bin")));
     }
 
+    /// <summary>Customized Merge never splits a footer: the output holds the selected bytes as stored.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CustomizedMergeCopiesFooterBytesUnchanged(bool wrongValue)
+    {
+        using TempWorkspace workspace = TempWorkspace.CreateShort();
+        byte[] source = ChecksumFooter.AppendTo([1, 2, 3, 4]);
+        if (wrongValue)
+        {
+            source[^8] ^= 1;
+        }
+
+        CliGoldenByteEvidence.BuildEvidence build = await CliGoldenByteEvidence.BuildAsync(workspace, "out",
+            [ExperienceIds.GeneralMerge, "build", "--profile", "NT51926", "--size", "0x40",
+                "--mapping", $"0+0+0x14={workspace.Write("source.bin", source)}"], automaticName: true);
+
+        Assert.Equal(0x40, build.Bytes.Length);
+        GoldenAssert.AssertEqualsGolden(source, build.Bytes[..source.Length]);
+        AssertUnmarked(build.Report);
+    }
+
     private static void TamperNothing(byte[] bytes)
     {
     }

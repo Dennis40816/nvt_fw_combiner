@@ -48,6 +48,8 @@ internal sealed partial class MergePresentationViewModel : ObservableObject
     {
         ApplyDummyDpDisplayText();
         ApplyFirmwareSlotText();
+        GeneralMergeMappings.ToList().ForEach(
+            row => row.Footer = row.Footer is { } footer ? (footer.IcId, footer.Fields, footer.Algorithm, Text) : null);
         Issues.RefreshRuleText();
         ApplyAbSameTpPresentation();
         InspectionLifecycles.ForEach(lifecycle => lifecycle.ApplyText(Text));

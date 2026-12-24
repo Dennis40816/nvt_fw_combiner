@@ -287,6 +287,10 @@ public sealed record GeneralAuthoringSessionPreparation(
     /// <summary>True only when one exact accepted session is available.</summary>
     public bool Succeeded => AcceptedSession is not null && Issues.Count == 0;
 
+    /// <summary>The recognized footer of each selected file by mapping, for display only.</summary>
+    public IReadOnlyDictionary<string, (VendorFooterParseResult Fields, string Algorithm)> InputFooters { get; init; } =
+        new Dictionary<string, (VendorFooterParseResult Fields, string Algorithm)>();
+
     /// <summary>Projects one mapping-scoped issue without exposing Domain policy to Presentation.</summary>
     public GeneralSelectedFileInspectionIssue? GetSelectedFileIssue(string definitionId)
     {

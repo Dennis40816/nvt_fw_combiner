@@ -2,6 +2,8 @@
 
 using NvtFwCombiner.Application.Capabilities;
 using NvtFwCombiner.Application.Composition;
+using NvtFwCombiner.Application.InputInspection;
+using NvtFwCombiner.Domain.Composition;
 
 namespace NvtFwCombiner.Application.Authoring;
 
@@ -12,6 +14,7 @@ internal sealed partial class GeneralAuthoringExperience
         GeneralMergePreparationClaim claim,
         string icId,
         GeneralMergeDraftState draft,
+        Dictionary<string, (VendorFooterParseResult Fields, string Algorithm)> footers,
         CancellationToken cancellationToken,
         IProgress<AuthoringInspectionProgress>? progress)
     {
@@ -39,6 +42,16 @@ internal sealed partial class GeneralAuthoringExperience
             await CaptureSelectedFilesAsync(fileRows.Where(row => !inspections.ContainsKey(row.MappingId)),
                     inspections, itemProgress, inspections.Count, fileRows.Length, cancellationToken)
                 .ConfigureAwait(false);
+        // Shown only: a Customized Merge keeps its input bytes, so a wrong footer value refuses nothing.
+        foreach ((string id, GeneralSelectedFileInspection file) in inspections)
+        {
+            if (_footerDeclarations is not null && InputVendorFooter.Read(_footerDeclarations.DynamicCompiler.Value,
+                    icId, ExperienceIds.GeneralMerge, file.AcceptedByteArray) is { Intent: { } intent, Fields: { } fields })
+            {
+                footers[id] = (fields, intent.Algorithm);
+            }
+        }
+
         if (captureFailure is not null)
         {
             return captureFailure;

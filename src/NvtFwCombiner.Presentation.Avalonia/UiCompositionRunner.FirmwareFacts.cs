@@ -35,7 +35,7 @@ internal static partial class UiCompositionRunner
     }
 
     // Q304: every declared INX footer field of an input is shown, as stored.
-    private static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
+    internal static FirmwareSlotFactViewModel[] CreateFooterFacts(VendorFooterParseResult footer, string algorithm, ShellTextResources text)
     {
         bool unsupported = footer.State == VendorFooterParseState.NotSupported;
         return

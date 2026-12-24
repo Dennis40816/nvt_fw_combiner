@@ -166,6 +166,15 @@
               Height="1" VerticalAlignment="Top" IsHitTestVisible="False"
               Background="{DynamicResource NfcBorderMutedBrush}"
               IsVisible="{Binding Display.Slot.IsAdditionalFirmwareFactsExpanded, ElementName=Root, FallbackValue=False}" />
+      <!-- Below the first row, so the actions centred on that row stay clear of the address fields. -->
+      <ItemsControl Grid.Row="1" Grid.ColumnSpan="2" Margin="16,0,16,16" ItemsSource="{Binding Display.Source.FooterFacts, ElementName=Root}"
+                    IsVisible="{Binding Display.Source.HasFooterFacts, ElementName=Root, FallbackValue=False}" ItemTemplate="{StaticResource FirmwareSlotInformationFactTemplate}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="{Binding FactColumnCount, ElementName=Root}" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+      </ItemsControl>
       <ItemsControl DataContext="{Binding Display.Slot, ElementName=Root}" x:Name="AdditionalFirmwareFactsHost" Grid.Row="1" Grid.Column="0" Margin="16,12,16,16"
                     HorizontalAlignment="Stretch" IsVisible="{Binding IsAdditionalFirmwareFactsExpanded, FallbackValue=False}"
                     ItemsSource="{Binding AdditionalFirmwareFacts}" ItemTemplate="{StaticResource FirmwareSlotInformationFactTemplate}">

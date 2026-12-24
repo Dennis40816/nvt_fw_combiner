@@ -186,7 +186,7 @@ internal abstract partial class GeneralMappingRowViewModel : ObservableObject
         InvalidateFileInspection();
     }
 
-    internal void InvalidateFileInspection()
+    internal virtual void InvalidateFileInspection()
     {
         AcceptedFileStamp = null;
         InspectionIssue = null;
