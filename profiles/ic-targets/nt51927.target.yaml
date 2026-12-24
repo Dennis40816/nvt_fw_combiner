@@ -85,7 +85,7 @@ customized-merge:
 # ============================================================ POSTBUILD (Legacy Combiner)
 # Steps run in this order. A step runs only in the shapes that have its destination.
 postbuild:
-  mode: [merge-mode, nt51927-gen-crc, crc32]
+  mode: [mode-merge-mode, mode-nt51927based-gen-crc-mode, crc32]
   nf-file:                        # one NF file for every chip: a shared prefix, then one body per chip
     prefix: 0x10
     body: 0xFC0

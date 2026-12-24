@@ -77,6 +77,10 @@ class VariantFamily(Family):
         """The shape as ids spell it: compat "shape-names", else the shape itself."""
         return self.compat.get("shape-names", {}).get(shape, shape)
 
+    def _step_word(self, shape: str) -> str:
+        """The shape as postbuild step ids spell it: compat "step-names", else as other ids."""
+        return self.compat.get("step-names", {}).get(shape) or self._word(shape)
+
     def _sizes_in_ids(self, ic: str) -> dict[str, str]:
         tp, flash = self._tp_area() // 1024, self.target.bank // 1024
         return {"ic": ic.lower(), "tp": f"{tp}k", "flash": f"{flash}k"}
@@ -594,7 +598,7 @@ class VariantFamily(Family):
                         stated_evidence[case.fw], *(facts["region-sets"][name] for name in more)
                     )
                     if stated_evidence
-                    else facts["region-sets"][own_set],
+                    else _union(facts["region-sets"][own_set], facts.get("also-evidence", [])),
                 }
                 if self.target.tp_size and facts.get("tp-read-area", True):
                     area ={"addressSpaceId": "flash", "start": 0, "length": self.target.tp_size}
@@ -749,7 +753,7 @@ class VariantFamily(Family):
                 }
                 step = {
                     "kind": "integrity",
-                    "id": f"postbuild-{self._word(case.shape)}",
+                    "id": f"postbuild-{self._step_word(case.shape)}",
                     "run": f"{self._run_name(ic, case)}-for-{self._run_layout(ic, case).id}",
                 }
                 plans.append(self._ctrlram_plan(self._plan_id(ic, case), [mapping], [], [step]))
@@ -878,7 +882,7 @@ class VariantFamily(Family):
         profile["static-trace"] = {
             "operations": [
                 {
-                    "operation-id": f"postbuild-{self._word(shape)}",
+                    "operation-id": f"postbuild-{self._step_word(shape)}",
                     "sequence": LAST_SEQUENCE,
                     "reason": _fill(sentences[f"postbuild-{shape}"], **words),
                 }

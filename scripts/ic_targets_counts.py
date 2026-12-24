@@ -27,6 +27,7 @@ from scripts.ic_targets import (
     _operation,
     _region,
     _with_defaults,
+    read,
 )
 from scripts.ic_targets_variants import Case, VariantFamily
 
@@ -72,14 +73,27 @@ class CountFamily(VariantFamily):
     ):
         ic = member or target["ics"][0]
         compat = _with_defaults(compat, compat["per-ic"].get(ic, {}))
+        stated = compat["metadata-documents"]  # "like": the document the other keys are of
+        compat["metadata-documents"] = {
+            name: _with_defaults(stated.get(value.get("like"), {}), value)
+            for name, value in stated.items()
+        }
         super().__init__(_member_target(target, ic), compat, *facts)
         self.nf = target["postbuild"]["nf-file"]
+        self.gen_crc = target["postbuild"]["mode"][1:]  # the mode and word of the gen-crc step
         self.target.versions |= self.compat.get("profile-versions", {})
         if layout := self.compat.get("envelope-id"):
             fields = self.target.fields
             fields["fwconfig"] = fields["fwconfig"]._replace(layout=layout)
         self.uses = _with_defaults(self.uses, self.compat.get("uses", {}))
         self.structures = _with_defaults(self.structures, self.compat.get("structures", {}))
+
+    @classmethod
+    def load(cls, name: str, root: Any, definitions: Any, **options: Any) -> Any:
+        family: Any = super().load(name, root, definitions, **options)
+        if family.ic != name.upper():  # one pins file of fingerprints per IC file
+            family.pins |= read(root / "pins" / f"{family.ic.lower()}.yaml")
+        return family
 
     # ------------------------------------------------------------ ids
     @property
@@ -182,7 +196,14 @@ class CountFamily(VariantFamily):
 
     def _layout_record(self, layout: Layout) -> dict[str, Any]:
         sized = self._sized(layout.fw) if layout.function == "standard-merge" else self
-        return VariantFamily._layout_record(sized, layout)
+        record = VariantFamily._layout_record(sized, layout)
+        if not layout.fw:  # one read view needs no naming
+            record.pop("read-view", None)
+        if layout.function == "standard-merge":
+            for region in record["regions"]:
+                if region["id"] in self.compat.get("unstated-origin", []):
+                    del region["origin"]
+        return record
 
     def _version_fact(self, fw: str) -> dict[str, Any]:
         if fw in self.compat["fw-labels"].values():
@@ -227,6 +248,16 @@ class CountFamily(VariantFamily):
         return trace
 
     # ------------------------------------------------------------ routes
+    def invocations(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        few, many = super().invocations()  # today's tool file lists them as one group
+        return sorted(few + many, key=lambda run: run["id"]), []
+
+    def _customized_route(self, ic: str) -> dict[str, Any]:
+        route = super()._customized_route(ic)  # names the Standard Merge document, not shared facts
+        family = self._source(self._merge_document("standard-merge"))["family"]
+        route["dynamic-publication"]["logical-family-id"] = family
+        return route
+
     def _publication(self, ic: str, function: str) -> dict[str, Any]:
         record = super()._publication(ic, function)
         largest = self.merge_variants("standard-merge")[-1]
@@ -314,7 +345,10 @@ class CountFamily(VariantFamily):
             for row in self._written(case)
         ]
         tool = self.compat["tool"]
-        refs = {"family": tool["family-ref"], "mode": f"mode-{self.target.mode}"}
+        refs = {"family": tool["family-ref"], "mode": self.target.mode}
+        mode, word = self.gen_crc
+        crc = f"crc-{mode.removeprefix('mode-')}-{word}"
+        gen_crc = {"family": tool["crc-family-ref"], "mode": mode, "crc": crc}
         commands = []
         for name, blocks in self._commands(case, rows):
             word = tool["count-words"][case.shape]
@@ -333,7 +367,7 @@ class CountFamily(VariantFamily):
                         "to": add(f"{region}-to-output-image", destination),
                     }
                 )
-            parameters = refs if blocks else tool["gen-crc-refs"]
+            parameters = refs if blocks else gen_crc
             commands.append({"id": command, "blocks": records, "parameter-refs": parameters})
         result = {
             "id": f"{run}-for-{layout.id}",
@@ -391,7 +425,7 @@ class CountFamily(VariantFamily):
             elif row.only:
                 record |= {"visibility": proof["visibility"][row.only], "tags": ["slave"]}
             for item in self.target.copies:
-                if item.region == row.name and not item.own and not item.from_region:
+                if item.region == row.name != "" and not item.own and not item.from_region:
                     record["artifact"] = f"postbuild-{item.source}"
             regions.append(record)
         return [
@@ -452,7 +486,8 @@ class CountFamily(VariantFamily):
                 | {"evidenceRefs": proof}
             )
         base = document.folder.split("-")[0].upper()
-        metadata_sets = [_metadata_set(document, base, row, self) for row in facts["metadata-sets"]]
+        rows = [[name, *row] for name, row in facts["metadata-sets"].items()]
+        metadata_sets = [_metadata_set(document, base, row, self) for row in rows]
         maps = [
             {
                 "mapId": map_id,
@@ -465,7 +500,7 @@ class CountFamily(VariantFamily):
                 },
                 "coveragePolicy": "complete-with-explicit-gaps",
                 "regionSetIds": sets,
-                "metadataSetIds": [row[0] for row in facts["metadata-sets"]],
+                "metadataSetIds": list(facts["metadata-sets"]),
                 "evidenceRefs": proof,
             }
             for map_id, members, modes, size, sets, proof in facts["maps"]
@@ -483,7 +518,9 @@ class CountFamily(VariantFamily):
         }
         if relations := facts.get("relationships"):
             mapped = [item["mapId"] for item in maps]
-            content["familyRelationships"] = [self._relationship(row, mapped) for row in relations]
+            content["familyRelationships"] = [
+                self._relationship([name, *row], mapped) for name, row in relations.items()
+            ]
         stated = [item["evidenceRefs"] for item in region_sets + maps + metadata_sets]
         content["evidenceRefs"] = facts.get("evidence-order") or _union(*stated)
         if viewed := facts.get("member-views"):
@@ -512,15 +549,13 @@ class CountFamily(VariantFamily):
         }
 
     def _relationship(self, row: list[Any], maps: list[str]) -> dict[str, Any]:
-        """[id, members, shared fact as [role, kind, id] or ~ (perfect alike), reason, evidence]"""
+        """id: [members, shared fact as [role, kind, id] or ~ (perfect alike), reason, evidence]"""
         relation, members, fact, reason, proof = row
-        record = {"relationshipId": relation, "memberIds": members}
-        if fact is None:
-            record["relationshipKind"] = "perfect-like-family"
-        else:
+        kind = "perfect-like-family" if fact is None else "shared-fact-relationship"
+        record = {"relationshipId": relation, "relationshipKind": kind, "memberIds": members}
+        if fact is not None:
             role, kind, fact_id = fact
             record |= {
-                "relationshipKind": "shared-fact-relationship",
                 "role": role,
                 "applicability": {"mapIds": maps},
                 "sharedFactReferences": [{"factKind": kind, "factId": fact_id}],

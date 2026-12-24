@@ -356,7 +356,8 @@ def _locator(target: Any, field: Any, ab: bool, copy: bool, reference: bool) -> 
             "resultOffset": offset,
             "allowedResultRegionId": "flash-image" if reference else "tp-code",
         }
-    region, offset = ("header-copy" if copy else "tp-code"), field.tp_offset
+    held = target.header_copy(target.tp_start + field.tp_offset) if copy else "tp-code"
+    region, offset = held, field.tp_offset
     if field.region:  # the DP version inside its command row
         region = field.region
         offset = target.dp_version.address - target.dp[region].start
@@ -442,6 +443,8 @@ def _header_facts(definition: dict[str, Any]) -> dict[str, Any]:
     for item in definition["semantics"]:
         row = {"fieldId": item["id"], "spanId": item["span"]}
         row |= {"subject": item["subject"], "role": item["role"]}
+        if "logical-index" in item:
+            row["logicalIndex"] = item["logical-index"]
         if "space" in item:
             row["storedAddress"] = {"addressSpaceId": item["space"], "basis": item["basis"]}
         if item["id"] in indexes:
@@ -506,7 +509,7 @@ def _document_views(family: Any) -> list[dict[str, Any]]:
                     ],
                     "evidenceRefs": item["evidence-refs"],
                 }
-                for item in view["metadata"]
+                for item in ([] if view["metadata"] == "none" else view["metadata"])
             ],
             "evidenceRefs": view["evidence-refs"],
         }

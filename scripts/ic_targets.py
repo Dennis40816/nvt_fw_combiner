@@ -1154,7 +1154,8 @@ class Family:
             name = _fill(template, **{"tpa|tpb": word, "tp-a|tp-b": file})
         else:
             name = self.field_id(structure)
-        bindings = [self._binding(use, field, name, space, word) for use in uses]
+        bound = self.compat.get("binding-names", {}).get(name, name)  # in a layout's binding ids
+        bindings = [self._binding(use, field, bound, space, word) for use in uses]
         record: dict[str, Any] = {"id": name, "required": False, "bindings": bindings}
         if field.region:  # a map region that holds the DP version, so it has no definition
             version = f"{target.dp_version.layout}.a"
@@ -1217,7 +1218,6 @@ class Family:
         self, use: str, field: Field, name: str, space: str, bank_word: str
     ) -> dict[str, Any]:
         meaning = self.uses[use]
-        name = self.compat.get("binding-names", {}).get(name, name)
         template = meaning.get("ab-binding") if bank_word else None
         binding_id = _fill(template or meaning["binding"], structure=name, **{"tpa|tpb": bank_word})
         targets = self._targets(field, meaning.get("targets"))

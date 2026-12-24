@@ -6,6 +6,7 @@ there without the same change in the target file fails here.
 """
 
 import json
+import re
 from pathlib import Path
 from typing import NamedTuple
 
@@ -39,6 +40,8 @@ class Proof(NamedTuple):
     dead_contract: str | None = None
     # (fact set, list, id) of a part-file record no layout includes; the switch removes it
     dead_facts: frozenset[tuple[str, str, str]] = frozenset()
+    # the target file that states this IC beside others
+    of: str = ""
 
     @property
     def ic(self) -> str:
@@ -51,6 +54,13 @@ class Proof(NamedTuple):
     @property
     def rules(self) -> str:
         return f"rules/ctrlram-replace.{self.family}.yaml"
+
+
+def _cascades(base: str, ic: str = "") -> list[str]:
+    """The CtrlRAM Replace layouts of the NT51927 family, by its three chip counts."""
+    shapes = ("fw132-twochip", "fw140-threechip", "fw141-single")
+    views = ("full-flash-ctrlram-replace", "tp-work-212k")
+    return [f"{ic or base}-ctrlram-{shape}-{view}" for shape in shapes for view in views]
 
 
 # Layouts: Standard Merge, then CtrlRAM Replace by FW variant, shape and view, then the
@@ -103,6 +113,41 @@ PROOFS = [
         {"definitions/nt51925-fwconfig-backup-envelope.yaml"},
         dead_facts=frozenset({("shared-regions-nf-ctrlram", "regions", "normal-slave-ctrlram")}),
     ),
+    Proof(
+        "nt51927",
+        [
+            "nt51927-standard-merge-256k-nt51927-standard-merge-gen-flash",
+            *_cascades("nt51927"),
+            "logical-output",
+        ],
+        {
+            "parts/nt51927.tp-code.yaml",
+            "parts/nt51927.dp-code.yaml",
+            "definitions/nt51927-type927-tp-fw-header.yaml",
+            "definitions/nt51927-fwconfig-backup-envelope.yaml",
+        },
+    ),
+    Proof(
+        "nt51917",
+        [
+            "nt51927-standard-merge-256k-nt51917-standard-merge-gen-flash-alias",
+            *_cascades("nt51927"),
+            "logical-output",
+        ],
+        set(),
+        of="nt51927",
+    ),
+    Proof(
+        "nt51928",
+        [
+            "nt51928-standard-merge-256k",
+            "nt51928-standard-merge-512k",
+            *_cascades("nt51928"),
+            "logical-output",
+        ],
+        set(),
+        of="nt51927",
+    ),
 ]
 
 
@@ -124,7 +169,8 @@ def tree():
 
 @pytest.fixture(scope="module")
 def family(proof):
-    return ic_targets.load_family(proof.family)
+    member = proof.family.upper() if proof.of else ""
+    return ic_targets.load_family(proof.of or proof.family, member=member)
 
 
 def flatten(layout, tree):
@@ -210,7 +256,7 @@ def test_tool_invocations_match(proof, tree, family):
 def test_whole_files_match(proof, tree, family):
     generated = family.rule_documents() | family.route_documents() | family.definition_documents()
     kept = proof.hand_written | {proof.part, proof.ic}
-    written = {name for name in tree if proof.family in name} - kept
+    written = {name for name in tree if re.search(rf"{proof.family}(?![a-z0-9])", name)} - kept
     assert sorted(generated) == sorted(written)
     for name, document in generated.items():
         current = tree[name]
@@ -253,9 +299,12 @@ def test_standard_merge_copies_what_the_target_states(proof, tree, family):
             (step["from"]["space"], spans[step["from"]["region"]], spans[step["to"]["region"]])
             for step in plan["steps"]
         ]
-        assert copied == [(f"{source}-input", span, span) for source, span in stated.items()]
+        size = int(records[name]["size"], 16)  # a smaller flash leaves out the steps past its end
+        here = {source: span for source, span in stated.items() if int(span[1], 16) <= size}
+        assert copied == [(f"{source}-input", span, span) for source, span in here.items()]
         checked = {(item["from"]["space"], spans[item["from"]["region"]]) for item in plan["pre"]}
-        assert checked == {(f"{source}-input", stated[source]) for source in target.warn_if_uniform}
+        warned = [source for source in target.warn_if_uniform if source in here]
+        assert checked == {(f"{source}-input", here[source]) for source in warned}
 
 
 def test_every_fact_of_the_part_reaches_a_layout(proof, tree):
