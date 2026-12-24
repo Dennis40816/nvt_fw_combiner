@@ -840,6 +840,8 @@ class Family:
         view, target = shallow_copy(self), shallow_copy(self.target)
         view.target, target.bank = target, size
         dp = (r._replace(name=renames.get(r.name, r.name)) for r in self.target.dp.values())
+        # a row may belong to one flash size only, stated like "256k" in its last column
+        dp = (r for r in dp if not str(r.only).endswith("k") or r.only == fw)
         target.dp = {row.name: row for row in dp if row.end <= size}
         target.standard_steps = [
             s for s in self.target.standard_steps if s.where in (*target.dp, "dp-container")
@@ -1535,7 +1537,7 @@ class Family:
         profile = self._profile(function, ic)
         standard = function == "standard-merge"
         reason = (
-            self.statements["default"]
+            self.statements.get(function, self.statements["default"])
             if standard
             else _fill(self.statements["preserve"], rule=profile)
         )
@@ -1888,6 +1890,8 @@ class Family:
         target, bank, container = self.target, self.target.bank, self.target.container
         dp = target.dp
         rows = [row for row in dp.values() if row.only != "full-flash"]
+        extra = [row for row in rows if row.kind == "initial-code"]  # outside "dp-code"
+        rows = [row for row in rows if row not in extra]
         if container and (end := max(row.end for row in rows)) < bank:
             rows.append(Row("unmapped-suffix", end, bank, "unmapped"))
         copies = target.standard_steps[1:] if container else target.standard_steps
@@ -1918,6 +1922,13 @@ class Family:
                     parent=self.region_name(parent) if parent else root,
                     access="hidden" if hidden else "whole",
                 )
+            )
+            if container and row.owner == "customer":  # kept from the DP file, and shown
+                regions[-1]["access"] = "explicit"
+        for row in extra:
+            name, span = self.region_name(row.name), (row.start, row.end)
+            regions.append(
+                _region(name, span, kind="code", owner="dp", access="explicit", origin="operation")
             )
         code = dp["dp-code"]
         checked = steps | ({container: code} if container else {})  # the part of a file checked

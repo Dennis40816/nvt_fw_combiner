@@ -2,16 +2,30 @@
 
 id-templates:
   layout:
+    standard-merge: "{ic}-standard-merge{variant}"
     ab-merge: "{ic}-ab-merge-512k-ab-merge-banks"
   map-variant:
+    standard-merge: "{ic}-standard-merge{variant}"
     ab-merge:       "{ic}-ab-merge-512k"
     ab-merge-route: "{ic}-ab-merge-maps"
   profile:
+    standard-merge: "{ic}-standard-merge-dp-perspective"
     ab-merge: "{ic}-ab-merge"
 
 plans:
+  standard-merge: "standard-merge-for-nt51950-standard-merge-256k"   # one plan for all sizes
   ab-merge: "ab-merge-for-{layout}"
 naming-refs: {ab-merge: nt51950-ab-merge}
+
+# Standard Merge is stated once per flash size; today's rules name no contract
+standard-merge-variants: {256k: "-256k", 512k: "-512k", 1024k: "-1024k"}
+merge-contracts: {256k: ~, 512k: ~, 1024k: ~}
+step-words: {replace: overlay}          # old step ids
+content-views: {dp: dp-identity-source, tp: tp-overlay-source}
+region-as:                              # today's names of the Standard Merge rows
+  dp-code: [unmapped-prefix, unmapped, unknown]
+  tp-code: [tp-overlay, code, tp]
+  initial-code-after-tp: [initial-code-region-after-tp]
 
 ab-view: nested                        # the AB view keeps the rows one inside another
 ab-seed: dp-ab                         # the DP AB file starts the output image
@@ -64,12 +78,15 @@ reads:
 field-order:
   ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-backup, tp-svn]
 header-crc-statement:
+  standard-merge: "Rule-scoped Standard Merge preservation for DP and TP only: copy the whole DP onto the FF-initialized output, then overwrite the TP window, including extended output. Selected optional sources remain unknown. No header/CRC verification or recalculation is claimed."
   ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
 unlisted-inputs: {ab-merge: [dp], standard-merge: [dp-ab]}
 input-lengths: {dp-ab: whole flash}
 
 texts:
   report:
+    copy-dp-container: "Copy the selected NT51950 full DP Perspective container into the output image."
+    overlay-tp: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
     copy-dp-ab-image: "Seed the complete exact-capacity DP AB image."
     copy-tpa: "Copy the address-aligned immutable TPA section directly into its named output placement."
     relocate: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
@@ -87,7 +104,8 @@ blocker-sentences:
     firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51950 AB Combiner staging and TP-only import sequence before certified release."]
 
 evidence:
-  standard-merge: {NT51950: []}
+  standard-merge:
+    NT51950: [dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
   ab-merge:
     NT51950: [nt51950-ab-combiner-audit-2026-07-14]
 

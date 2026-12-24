@@ -2,7 +2,7 @@
 # Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51950.compat.yaml.
 
 ics: [NT51950]
-flash: [256K, 512K]
+flash: [256K, 512K, 1024K]
 ic-count: {kind: numeric, min: 1}
 
 map:
@@ -10,7 +10,8 @@ map:
     standard:
       - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
       - [tp-code,     0x0A000, 0x37000, code, tp]
-      - [dp-after-tp, 0x37000, 0x40000, code, dp]
+      - [customer-info, 0x37000, 0x38000, data, customer]        # kept from the DP file
+      - [initial-code-after-tp, 0x38000, 0x3E000, initial-code, dp, ~, ~, 256k]
     # AB maps. flash = bank A + bank B, so B = A + half the flash. An "X-" row is in both banks
     # and states bank A; an "a-" or "b-" row is in one bank only and states its own address.
     ab:                        # 1 IC: flash 512K, bank 256K
@@ -33,7 +34,7 @@ map:
 
 standard-merge:
   status: supported
-  profile: 0.7.0
+  profile: 0.8.0
   inputs: {dp: required, tp: required}
   steps:                              # the DP file is the whole flash, then the TP replaces its part
     - [copy,    dp, dp-container]
