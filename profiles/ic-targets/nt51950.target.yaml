@@ -1,0 +1,117 @@
+# NT51950. The build will generate this IC's documents from here (scripts/ic_targets.py).
+# Addresses are hex, ranges are [start, end). Values the loader needs only to keep today's bytes: nt51950.compat.yaml.
+
+ics: [NT51950]
+flash: [256K, 512K, 1024K]
+tp-size: 220K                      # TP work image; CtrlRAM Replace also takes it without the DP part
+ic-count: {kind: numeric, min: 1}
+
+per-ic:
+  NT51950: {single: fw200, cascade: fw1x}
+
+map:
+  dp:
+    standard:
+      - [dp-code,     0x00000, 0x0A000, code, dp, ~, DP Region]
+      - [tp-code,     0x0A000, 0x37000, code, tp]
+      - [customer-info, 0x37000, 0x38000, data, customer]        # kept from the DP file
+      - [initial-code-after-tp, 0x38000, 0x3E000, initial-code, dp, ~, ~, 256k]
+    # AB maps. flash = bank A + bank B, so B = A + half the flash. An "X-" row is in both banks
+    # and states bank A; an "a-" or "b-" row is in one bank only and states its own address.
+    ab:                        # 1 IC: flash 512K, bank 256K
+      - [X-dp-before-tp,           0x00000, 0x0A000, image,   dp]
+      - [X-tp-code,                0x0A000, 0x37000, code,    tp]
+      - [X-dp-after-tp,            0x37000, 0x40000, image,   dp]
+      - [X-dp-after-tp-before-cmi, 0x37000, 0x3B016, data,    dp]
+      - [X-cmi-dp-version,         0x3B016, 0x3B019, command, dp]
+      - [X-dp-after-cmi,           0x3B019, 0x40000, data,    dp]
+    ab-cascade:                # 2 or more ICs: flash 1024K, bank 512K; the version moves
+      - [X-dp-before-tp,           0x00000, 0x0A000, image,   dp]
+      - [X-tp-code,                0x0A000, 0x37000, code,    tp]
+      - [X-dp-after-tp,            0x37000, 0x80000, image,   dp]
+      - [a-dp-before-cmi,          0x00000, 0x05016, data,    dp]
+      - [a-cmi-dp-version,         0x05016, 0x05019, command, dp]
+      - [a-dp-after-cmi-before-tp, 0x05019, 0x0A000, data,    dp]
+      - [b-dp-before-cmi,          0x80000, 0x84016, data,    dp]    # 0x4016 into bank B, not 0x5016
+      - [b-cmi-dp-version,         0x84016, 0x84019, command, dp]
+      - [b-dp-after-cmi-before-tp, 0x84019, 0x8A000, data,    dp]
+  tp:                          # CtrlRAM Replace view
+    - [header-crc-a11c,          0x0A11C, 0x0A120, header,          system, tool]
+    - [header-crc-a130,          0x0A130, 0x0A134, header,          system, tool]
+    - [header-dlm-crc-a134-a180, 0x0A134, 0x0A180, header,          system, replace, ~, single]
+    - [header-dlm-crc-a134-a180, 0x0A134, 0x0A180, header,          system, tool,    ~, cascade]
+    - [fw-config-source,         0x22200, 0x22980, firmware-config, tp]
+    - [nf-ctrlram,               0x22C00, 0x25610, ctrlram,         tp,     replace, NF CtrlRAM,     single]
+    - [nf-ctrlram,               0x22C00, 0x25610, ctrlram,         tp,     tool,    NF CtrlRAM,     cascade]
+    - [normal-ctrlram,           0x25610, 0x2B210, ctrlram,         tp,     replace, Normal CtrlRAM]
+    - [vn-ctrlram,               0x2B210, 0x2D30C, ctrlram,         tp,     replace, VN CtrlRAM]
+    - [header-copy,              0x2D30C, 0x2D50C, header,          system, tool]
+    - [diff-ctrlram,             0x33200, 0x34600, ctrlram,         tp,     replace, Diff CtrlRAM]
+    - [fw-config-backup,         0x36000, 0x36780, firmware-config, tp,     replace, ~,          single]
+    - [fw-config-backup,         0x36000, 0x36780, firmware-config, tp,     tool,    ~,          cascade]
+
+standard-merge:
+  status: supported
+  profile: 0.8.0
+  inputs: {dp: required, tp: required}
+  steps:                              # the DP file is the whole flash, then the TP replaces its part
+    - [copy,    dp, dp-container]
+    - [replace, tp, tp-code]
+  warn-if-uniform: [dp, tp]
+
+ab-merge:
+  status: executable-candidate
+  profile: 0.8.0
+  blocked-by: [golden-certification-closure, firmware-owner-review]
+  fully-symmetric: false
+  single:  {ic-count: 1,   flash: 512K}          # AB map "ab"
+  cascade: {ic-count: 2.., flash: 1024K, profile: 0.4.0,     # AB map "ab-cascade"; its own status
+            blocked-by: [direct-golden-evidence, firmware-owner-review]}
+  # event buffer formats this takes, read from TP A and B; all of them build the same way
+  accepts: {nt51950-partial-family-ab-event-buffer: [common, desay]}
+  inputs: {dp-ab: optional, tp-a: required, tp-b: required}
+  steps:
+    - [copy,     dp-ab, ab-image]                     # only when a DP AB file is given
+    - [copy,     tp-a,  bank-a.tp]
+    - [relocate, tp-b,  [tp+0x120], +bank]            # Diff pointer; B = A + one bank
+    - [copy,     tp-b,  bank-b.tp]
+  combine:                     # then Legacy Combiner runs on a work copy of bank A + bank B
+    mode: [mode-nt51950based-merge-ab-mode, crc8]
+    take-back-from-b: {ilm: tp+0x100, dlm: tp+0x110, crc: tp+0x130}    # only these words return
+
+ctrlram-replace:
+  status: supported
+  needs: common-fw-version >= 1.0.0
+  single:  {ic-count: 1, profile: 0.5.0}
+  cascade: {ic-count: 2, profile: 0.7.0}
+  on-ab-image: {banks: [a, b, both], version: 1.0.0}   # CtrlRAM Replace on an AB image
+
+customized-merge:
+  status: executable-candidate
+  profile: 0.1.0
+  blocked-by: [legacy-parity-review, support-decision]
+
+postbuild:
+  mode: [mode-nt51950based-normal-mode, crc8]
+  diff-slots: {stride: 0x1400, used: 0x910, count: ic-count - 1}
+  fwconfig-backup-at: [0x36000]
+  copy:
+    - [normal-ctrlram,  normal-ctrlram]
+    - [diffdlm,         diff-ctrlram]
+    - [vn-ctrlram,      vn-ctrlram]
+    - [nf-ctrlram,      nf-ctrlram]
+    - [tp+0x000..0x200, header-copy]
+
+fields:
+  - [dp-version, map, 3, dp.initial-code]    # where: the command row of each AB map
+  - [fw-primary, tp+0x18200, 0x29, firmware-config-general-parameters]
+  - [fw-general, marker 004e5654 at 0x36FFC minus 0xFFC, 0x29, firmware-config-general-parameters]
+  - [fwconfig, marker 004e5654 at 0x36FFC minus 0xFFC, 0x1000, nt51950-fwconfig-backup-envelope]
+  - [tp-svn,   tp+0x024, 0x4, tp-svn]
+  - [dpcmi,    ab-dp-version, 3, dpcmi]     # in the DP file, by TP IC count
+
+output-name:
+  ctrlram-replace: "nt{ic}-ctrlram-replace.bin"
+  ab-merge:        "NT{ic}_FlashCode_A_{dp-a}{tp-a}_B_{dp-b}{tp-b}_{date}.bin"
+  ab-tp-firmware:  "NT{ic}_TPFW_A_{tp-a}_B_{tp-b}_{date}.bin"   # locked; rule tp-firmware-v1
+  unknown:         {dp: Dxxxx, tp: Txxxx}

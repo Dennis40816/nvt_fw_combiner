@@ -1,0 +1,234 @@
+# NT51951: what differs from the defaults in shared.compat.yaml, for byte-identical output.
+# Nobody reads this to learn the IC.
+
+id-templates:
+  layout:
+    standard-merge: "{ic}-standard-merge{variant}"
+    ab-merge: "{ic}-ab-merge-1024k-ab-merge-ic-count1-banks"
+    ab-replace: "{ic}-ab-merge-1024k-ab-replace-ic-count{1|2}-{banks}"
+  ctrlram-layout:
+    tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
+  map-variant:
+    standard-merge: "{ic}-standard-merge{variant}"
+    ab-merge:       "{ic}-ab-merge-1024k"
+    ab-merge-route: "{ic}-ab-merge-1024k"
+    tp-work: "{ic}-ctrlram-{fw}-{shape}-tp-work"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash"
+  profile:
+    standard-merge: "{ic}-standard-merge-dp-perspective"
+    ab-merge: "{ic}-ab-merge"
+    ctrlram: "{ic}-ctrlram-replace-{fw}-{shape}"
+    ab-ctrlram: "{ic}-ab-ctrlram-replace-{fw}-{shape}"
+
+plans:
+  standard-merge: "standard-merge-for-nt51951-with-ldc"        # one plan for both sizes
+  ab-merge: "ab-merge-for-{layout}"
+  ab-replace: "ab-replace-for-nt51950-ab-merge-512k-ab-replace-{banks}"   # both ICs
+naming-refs: {ab-merge: nt51951-ab-merge, NT51951: nt51951-ctrlram-replace-fw1x-cascade}
+
+ab-view: nested                        # the AB view keeps the rows one inside another
+ab-seed: dp-ab                         # the DP AB file starts the output image
+whole-image-region: ab-image           # and that copy names the map region, not a step region
+bank-instances: [a-tp-placement, b-tp-placement]
+step-ids:                              # old step ids
+  copy-tpa: overlay-tpa-into-output
+  relocate-tpb-diff: relocate-tpb-diff-for-b-bank
+  copy-tpb: overlay-tpb-into-output
+relocation-parts: {diff: difference}
+variant-suffix: {desay: "@format=desay"}
+
+route-order:
+  default: [ab-merge, ctrlram-single, ctrlram-cascade, customized-merge, standard-merge,
+            ab-ctrlram-single, ab-ctrlram-cascade]
+rule-files: {ab-replace: ab-replace.nt51950-and-nt51951}   # one file for both ICs
+shared-rule-files: {ab-replace: [nt51950]}
+marker-within-bank-a: true
+contract-classes: {ldc-firmware: auxiliary}   # the AB Merge contract's class of an LDC file
+contract-restates: {nt51951-ctrlram-replace-fw200-single: [views]}
+contracts:
+  ab-merge: {NT51951: nt51951-ab-merge}
+  ctrlram-single: {NT51951: nt51951-ctrlram-replace-fw200-single}
+  ab-replace: {NT51951: nt51951-ctrlram-replace-fw200-single}
+rule-contracts:
+  ab-merge: {base: nt51951-ab-merge}   # this rules file names no default
+  ab-replace: {base: nt51950-ctrlram-replace-fw200-single, default: nt51950-ctrlram-replace-fw200-single}
+  ctrlram-replace: {base: nt51951-ctrlram-replace-fw200-single, default: nt51951-ctrlram-replace-fw1x-cascade}
+publishes:                             # how CtrlRAM Replace links back to Standard Merge
+  NT51951: {ctrlram: memory-layout, on-ab-image: memory-layout}
+
+# CtrlRAM Replace: names only
+gap-ids:
+  single: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
+  cascade: [gap-prefix-offset00000, gap-a000, gap-a120, gap-a180, gap-fwconfig-to-nf, gap-offset2d50c-to-diff, gap-inactive-diff-record-to-fwconfig-backup, gap-fwconfig-backup-to-end-flag]
+full-flash-tail: full-flash-tail       # the unused end of the full flash
+# a reference of these lengths is accepted on the full-flash view
+reference-lengths: ["0x40000", "0x80000", "0x100000"]
+smallest-reference: [standard-merge, ab-merge]   # these layouts list the smallest reference
+tool:
+  run: "{ic}-{fw}-{shape}-combiner"
+  family-ref: family-ntbased-normal-mode
+  may-write-header-names: rows
+  may-write-omits: [fw-config-backup]
+  backup-on-mismatch: warn
+  cascade-nf-source: postbuild-nf-ctrlram-bytes
+  cascade-nf-target: slice-invocation-{id}-nf-to-output-image
+envelope-definition: nt51927-fwconfig-backup-envelope
+merge-contracts:                       # the contract of each variant that takes the LDC file
+  common: nt51951-ab-merge-with-ldc
+  512k: nt51951-standard-merge-with-ldc
+  1024k: nt51951-standard-merge-with-ldc
+standard-merge-variants: {512k: "-512k", 1024k: "-1024k"}
+step-words: {replace: overlay}          # old step ids
+physical-only: [ldc-primary, ldc-backup]   # today's layout view leaves the LDC areas out
+gap-names:                             # today's ids of the unused AB ranges, by start
+  0x38000: a-dp-after-customer-info
+  0x41000: a-dp-after-header-backup
+  0x5E000: a-unmapped-after-ldc
+  0xB8000: b-dp-after-customer-info
+  0xE1000: b-unmapped-after-ldc
+content-views: {dp: dp-identity-source, tp: tp-overlay-source}
+region-as:                              # today's names of the Standard Merge rows
+  dp-code: [unmapped-prefix, unmapped, unknown]
+  tp-code: [tp-overlay, code, tp]
+map-selection: [fw-general]
+other-dp-lengths: dp                  # a DP file of another length is accepted, on the 512K map
+dp-replace-fields:                     # the same places in the files DP Replace takes
+  fw-general: {id: firmware-config-dp-replace, space: reference-base}
+  dpcmi: {id: nt51951-dpcmi-dp-replace, space: dp-replacement}
+binding-names: {firmware-config-general-parameters: firmware-config-standard-merge}
+binding-names-in-routes: true          # today's route ids use these names too
+
+combine:                               # names of the Legacy Combiner run
+  run: nt51951-ab-combiner
+  invocation: nfc-nt51951-ab-merge-combiner-v1
+  family-ref: family-input-output-file
+  artifact-order: artifact-order-a-bank-and-b-bank
+
+uses:
+  inspect:
+    purposes: [inspection]
+    binding: "{structure}-inspection"
+    targets: [field tp-firmware-version, field tp-firmware-version-complement, field event-buffer-format-version]
+  show-version:
+    purposes: [display, version, output-naming]
+    binding: "{structure}-display"
+structures:
+  ldc-version: {fields: every field}
+  fw-primary: {ab: "{tp-a|tp-b}-primary-firmware-config"}
+  fw-general: {ab: "{tp-a|tp-b}-fwconfig-backup"}
+  dpcmi:      {standard: nt51951-dpcmi-standard-merge}
+reads:
+  - [ctrlram-replace, tp-a tp-b, fw-primary, inspect]           # AB image only
+  - [ctrlram-replace, tp-a tp-b, fw-general, ""]                # AB image only
+  - [ctrlram-replace, tp-a tp-b, tp-svn,     display]           # AB image only
+  - [ab-merge, tp-a tp-b, fw-primary, inspect]
+  - [ab-merge, tp-a tp-b, fw-general, ""]
+  - [ab-merge, tp-a tp-b, tp-svn,     display]
+  - [ab-merge, ldc,       ldc-version, show-version]
+  - [standard-merge, ldc, ldc-version, show-version]
+  - [full-image, flash, fw-general, identify]
+  - [full-image, flash, dpcmi,      identify]
+full-image-view:                      # the DP perspective view both ICs share
+  map: "nt51951-standard-merge{variant}"
+  in-layouts: true                    # today's Standard Merge layouts name it
+  targets: {fw-general: [tp-firmware-version, tp-firmware-version-complement, observed-ic-count]}
+ic-count-field:                        # the field today's layouts choose by
+  standard-merge: fields.firmware-config-general-parameters.observed-ic-count
+  ab-merge: fields.tp-a-fwconfig-backup.observed-ic-count
+field-order:
+  ab: [version-info, nt51950-partial-family-ab-event-buffer, fw-primary, fw-general, tp-svn, ldc-version]
+  standard-merge: [version-info, fw-general, dpcmi, tp-svn, ldc-version]
+header-crc-statement:
+  ab-replace: "Clone the immutable AB reference; selected banks retain the declared local CtrlRAM processors. Selecting B also retains its declared AB finalizer and exact imports; unselected banks remain unchanged."
+  ctrlram-replace: preserve            # the shared sentence the CtrlRAM rules use
+  ctrlram-unknown: "Locations declared by V2 profile {rule} views {views}. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+  standard-merge: "Rule-scoped Standard Merge provenance through the whole-DP base, then TP overwrite and optional same-address primary LDC overwrite selected by observed TP IC count. Overlaps produce no conflict error or warning. No header/CRC verification or recalculation is claimed."
+  ab-merge: "Locations declared by V2 profile {rule} views b-header-ilm-output, b-header-dlm-output, b-header-crc-output. CRC coverage and algorithm remain unknown; no byte validation is claimed."
+unlisted-inputs: {ab-merge: [dp], ab-replace: [dp, ldc], standard-merge: [dp-ab], ctrlram-replace: [dp, dp-ab, ldc]}
+input-lengths: {dp-ab: whole flash}
+
+route-selections:                      # today's route: the Desay format only with the DP AB file
+  ab-merge: [[common, 0], [desay, 0], [common, 1], [common, 2], [common, 3]]
+
+texts:
+  dlm-crc-count: 19
+  refusal:                              # by region; the rest come from shared.target.yaml
+    ab-image:          "Seed the exact one-mebibyte DP AB container before TP overlays."
+    a-bank:            "Read the completed output A bank into the private Combiner transport image."
+    b-bank:            "Read the completed output B bank into the private Combiner transport image."
+    a-tp-code:         "Overlay the exact immutable TPA native section at the declared A placement."
+    b-tp-code:         "Overlay the exact relocated TPB native section and import only its three exact verified postbuild slices."
+    diff-ctrlram: "Copy only the active 0x0910-byte Diff CtrlRAM prefix from the required 0x1400-byte source record and preserve its 0x0AF0-byte Diff NF tail."
+    fw-config-backup: "Only the declared postbuild processor may copy the primary 0x0780-byte FWConfig to the fixed 0x36000 Backup."
+    kept-diff-nf: "Exact-2-IC Cascade preserves active Diff NF from the immutable reference; no independent NF source is accepted."
+  refusal-special:                      # one case uses a different sentence
+    fw200-single.normal-ctrlram: truncated-by-ctrlram-rule
+    fw1x-cascade.normal-ctrlram: truncated-by-ctrlram-rule
+    fw1x-cascade.nf-ctrlram: kept-diff-nf
+  report-words:
+    NT51951: {single: "the exact NT51951 Common FW 2.0.0 single", cascade: "the owner-approved NT51951 cascade"}
+  report:
+    copy-dp-container: "Copy the selected NT51951 full DP Perspective container into the output image."
+    overlay-tp: "Overlay owner-approved TP firmware while retaining DP customer information outside the overlay."
+    standard-copy-ldc-counted: "Replace the optional primary LDC window after DP and TP."
+    copy-dp-ab-image: "Seed the complete exact-capacity DP AB image."
+    copy-tpa: "Copy the address-aligned immutable TPA section directly into its named output placement."
+    relocate: "Relocate only the cloned TPB DIFF address by the resolved A-to-B placement delta."
+    copy-tpb: "Copy the relocated TPB native section into its named B placement."
+    copy-ldc-counted: "Paste the optional primary LDC window at the same flash address for the observed TP IC count."
+    copy-ldc: "Paste the optional backup LDC window at the same flash address."
+    copy-a-bank-to-combiner-work: "Materialize the completed A output bank in the private Combiner transport image."
+    copy-b-bank-to-combiner-work: "Materialize the completed B output bank in the private Combiner transport image."
+    run-nt51951-ab-combiner: "Run the workflow-logic-verified legacy TP-only postbuild against private staged A/B artifacts."
+    import-postbuild-b-ilm: "Import only the verified TPB ILM postbuild field."
+    import-postbuild-b-dlm: "Import only the verified TPB DLM postbuild field."
+    import-postbuild-b-crc: "Import only the verified TPB CRC postbuild field."
+
+blocker-sentences:
+  ab-merge:
+    direct-golden-evidence: [golden, "A direct NT51951 AB input/output golden remains required before supported certification; the distinct synthetic topology vector is not product evidence."]
+    firmware-owner-review: [human-review, "Firmware owner must approve the exact NT51951 AB Combiner staging and TP-only import sequence before certified release."]
+
+evidence:
+  customized-merge: [customized-merge-v2-candidate-parity]
+  ctrlram-replace:
+    NT51951:
+      single:  [nt51951-fw200-single-auto-prj-695-owner-golden-20260718]
+      cascade: [nt51951-fw200-cascade2-auto-prj-599-20260731]
+  standard-merge:
+    NT51951: [dp-perspective-51950-51951-owner-map, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
+  ab-merge:
+    NT51951: [nt51951-ab-combiner-topology-regression-2026-07-15]
+  full-image-view: [adr-0039-owner-accepted-2026-07-26, dp-perspective-51950-51951-owner-map, standard-merge-51950-256k-golden, standard-merge-51951-512k-golden, legacy-v2-dp-perspective-parity-matrix, ic-flashmap-20260725-51950-tp-firmware-config, ic-flashmap-20260725-51950-dp-perspective]
+  full-image-view-metadata:
+    fw-general: [ic-flashmap-20260725-51950-tp-firmware-config]
+    dpcmi:      [ic-flashmap-20260725-51950-dp-perspective]
+
+metadata-documents:
+  nt51951-ctrlram-replace-candidate:
+    version: 0.6.2
+    file: nt51951-ctrlram-replace
+    declares: [fwconfig]
+    sorted-keys-except: [tp-region, gap-a000.range]
+    region-sets:                       # the TP work image, then what the full flash adds
+      nt51951-ctrlram-fw200-tp-work: [nt51951-fw200-single-auto-prj-695-owner-golden-20260718, nt51951-fw200-cascade2-auto-prj-599-20260731]
+      nt51951-ctrlram-fw200-full-flash-tail: [nt51951-fw200-single-auto-prj-695-owner-golden-20260718]
+    metadata-sets:
+      - [nt51951-fwconfig-backup-locator, fwconfig, [nt51951-fw200-single-auto-prj-695-owner-golden-20260718, nt51951-fw200-cascade2-auto-prj-599-20260731]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+  nt51950-ab-merge:                    # the AB document is the NT51950 family's
+    version: 0.7.4
+    file: nt51950-ab-merge
+    generated: false
+
+dp-perspective: true                   # disclosure: a DP perspective map
+region-containment: loose
+summary-order: [ab-merge, standard-merge]
+summary-kind: {standard-merge: declaration}
+renamed-ids: {gap-2d50c-to-diff: gap-offset2d50c-to-diff, gap-prefix-00000: gap-prefix-offset00000}
+documents-of: nt51950                  # merges and read views name NT51950's documents
+
+# today's row order of each physical map; the AB metadata maps must list the same order
+physical-map-order:
+  nt51951-ab-merge-1024k-ab-merge-ic-count1-banks: [ab-image, a-bank, a-dp-before-tp, a-cmi-dp-version, a-dp-before-cmi, a-dp-after-cmi-before-tp, a-dp-after-tp, a-customer-info, a-dp-after-customer-info, a-dp-header-backup, ldc-primary, a-unmapped-after-ldc, b-bank, b-dp-before-tp, b-cmi-dp-version, b-dp-before-cmi, b-dp-after-cmi-before-tp, b-dp-after-tp, b-customer-info, b-dp-after-customer-info, ldc-backup, b-unmapped-after-ldc, a-tp-code, b-tp-code]

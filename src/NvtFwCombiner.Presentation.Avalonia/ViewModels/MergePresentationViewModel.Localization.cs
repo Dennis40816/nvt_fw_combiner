@@ -6,31 +6,23 @@ internal sealed partial class MergePresentationViewModel
 {
     internal void ApplyFirmwareSlotText()
     {
-        MergeDpSlot.ApplyDisplayText(
-            "DP BIN", Text.MergeDpSlotDescription, Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
-        MergeTpSlot.ApplyDisplayText(
-            "TP BIN", Text.MergeTpSlotDescription, Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
-        MergeLdcSlot.ApplyDisplayText(
-            "LDC BIN", Text.MergeLdcSlotDescription, Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
-        foreach (FirmwareSlotViewModel slot in StandardMergeSlots)
-        {
-            slot.ApplyExperienceText(Text);
-        }
+        ApplySlotText(MergeDpSlot, Text.MergeDpCard);
+        ApplySlotText(MergeTpSlot, Text.MergeTpCard);
+        ApplySlotText(MergeLdcSlot, Text.MergeLdcCard);
 
         RelocalizeStandardMergeReadiness();
         foreach (CompiledAuthoringInputBinding input in _abMergeBindingsByAddressSpace.Values)
         {
             if (AbMergeSlotsByAddressSpace.TryGetValue(input.AddressSpaceId, out FirmwareSlotViewModel? slot))
             {
-                ApplyAbSlotText(slot, input);
+                ApplySlotText(slot, Text.GetAbCard(input));
             }
         }
     }
 
-    private void ApplyAbSlotText(FirmwareSlotViewModel slot, CompiledAuthoringInputBinding input)
+    private void ApplySlotText(FirmwareSlotViewModel slot, MergeCard card)
     {
-        slot.ApplyDisplayText(ShellTextResources.GetAbSlotTitle(input.Role), Text.GetAbSlotDescription(input),
-            Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
+        slot.ApplyDisplayText(card.Title, card.Description, Text.RequiredLabel, Text.OptionalLabel, Text.NoBinSelectedLabel);
         slot.ApplyExperienceText(Text);
     }
 }

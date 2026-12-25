@@ -104,21 +104,11 @@ class VariantFamily(Family):
         return [Case(fw, shape) for fw in self.target.variants for shape in shapes]
 
     def _views(self) -> tuple[str, ...]:
-        """The first view is the one Legacy Combiner runs on; the others reuse its runs."""
+        """Without a TP work size a family with variants still calls its one view the full flash."""
         return ("tp-work", "full-flash") if self.target.tp_size else ("full-flash",)
 
     def _tp_area(self) -> int:
         return self.target.tp_size or self.target.bank
-
-    def _flash_size(self) -> int:
-        """The full flash a CtrlRAM Replace works on."""
-        return self.target.bank
-
-    def _view_size(self, view: str) -> int:
-        return self._tp_area() if view == "tp-work" else self._flash_size()
-
-    def _map_size(self, layout: Layout) -> int:
-        return self._view_size(layout.view) if layout.view else self._flash_size()
 
     # ------------------------------------------------------------ ids
     def _variant_layout(self, ic: str, case: Case, view: str) -> Layout:
@@ -442,14 +432,6 @@ class VariantFamily(Family):
         )
 
     # ------------------------------------------------------------ views of the IC
-    def _view_evidence(self, structure: str) -> list[str]:
-        return self.compat["evidence"]["full-image-view-metadata"][structure]
-
-    def _view_meaning(self, structure: str, use: str) -> dict[str, Any]:
-        shown = self.compat["full-image-view"].get("targets", {}).get(structure)
-        meaning = self.uses[use]
-        return meaning if shown is None else meaning | {"targets": [f"field {name}" for name in shown]}
-
     def _number_choices(self, ic: str) -> list[str]:
         newest_first = reversed(list(self.target.variants))
         return list(dict.fromkeys(self._invocation(ic, fw) for fw in newest_first))
