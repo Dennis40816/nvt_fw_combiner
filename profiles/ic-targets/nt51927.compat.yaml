@@ -1,0 +1,279 @@
+# NT51927 family: what differs from the defaults in shared.compat.yaml, for byte-identical output.
+# Nobody reads this to learn the IC. What one IC states otherwise is under per-ic; the documents of
+# the current loader are the last block.
+
+id-templates:                           # ids users and reports already saved
+  layout:
+    standard-merge: "{base}-standard-merge-256k-{profile}"
+  map-variant:
+    standard-merge: "{base}-standard-merge-256k"
+    tp-work:    "{base}-ctrlram-{fw}-{shape}-tp-work-{tp}"
+    full-flash: "{base}-ctrlram-{fw}-{shape}-full-flash"
+  profile:
+    ctrlram: "{ic}-ctrlram-replace-{fw}-{shape}"
+  ctrlram-layout:
+    tp-work:    "{base}-ctrlram-{fw}-{shape}-tp-work-{tp}"
+    full-flash: "{base}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
+
+fw-labels: {single: fw141, two-chip: fw132, three-chip: fw140}   # the Common FW the ids of a shape name
+shape-names: {two-chip: twochip, three-chip: threechip}          # ids write the shape in one word
+step-names: {single: singlechip}                                 # the postbuild step id of one chip
+gap-id: "gap-offset{start4}"            # an unused range is named by its four-digit start
+gap-ids:                                # the two unused ranges named otherwise
+  - [0x0,     gap-prefix-offset0000]
+  - [0x34800, gap-tail-offset34800]
+
+tool:                                   # Legacy Combiner names and parameter tokens
+  family-ref: family-merge-mode
+  crc-family-ref: family-crc-only-mode
+  variant-run: "{ic}-{fw}-{shape}-combiner"
+  command: "{ic}-{count}-{name}"
+  count-words: {single: single, two-chip: 2chip, three-chip: 3chip}
+
+full-flash-tail: full-flash-unmapped-tail            # the region after the TP area of a full flash
+metadata-membership: no                              # every field of a layout is selected
+envelope-definition: nt51927-fwconfig-backup-envelope
+field-ids: {tp-flash-header: nt51927-927-tp-flash-header}
+binding-names: {nt51927-927-tp-flash-header: nt51927-type927-tp-flash-header}
+publishes:
+  NT51917: {ctrlram: report-metadata}
+  NT51927: {ctrlram: report-metadata}
+  NT51928: {ctrlram: report-metadata}
+
+uses:                                   # the header spans this structure definition names otherwise
+  report: {targets: [span global-header, span modeled-instance-headers, every series, every group]}
+  copy:   {targets: [span header-refresh-source, span final-header-backup-source]}
+structures:                             # this family reads the event buffer version, not cascade-enable
+  fw-general:
+    fields: [tp-firmware-version, tp-firmware-version-complement, sensor-count-x, sensor-count-y,
+             display-resolution-x, display-resolution-y, maximum-operable-fingers, report-irq-type,
+             event-buffer-format-version, tp-firmware-subversion, tp-resolution-x, tp-resolution-y,
+             observed-ic-count, outermost-ic-master-enable, common-firmware-major-version,
+             common-firmware-minor-version, common-firmware-additional-version, pid]
+region-kinds: {fw-config-backup-copy: header}      # the files call this FWConfig copy a header
+
+full-image-view:
+  targets: {fw-general: [tp-firmware-version, tp-firmware-version-complement]}
+
+texts:
+  report:
+    copy-ldc: "Copy the {copy} LDC range."
+  report-words:                         # fills {copy}
+    NT51917: {copy: "owner-confirmed NT51917 perfect-family"}
+    NT51927: {copy: "reviewed NT51927"}
+    NT51928: {copy: "reviewed NT51928"}
+  refusal:                              # by region or kind: of the shape, else of every shape above one chip
+    single:
+      header-copy-master:    "Only the declared Legacy Combiner processor may refresh the master TP header copy and its CRC words."
+      final-header-backup:   "Only the declared Legacy Combiner processor may refresh the final 0x460-byte header backup."
+      fw-config-backup-copy: "Only the declared Legacy Combiner processor may copy the approved 0x800-byte FWConfig backup."
+    cascade:
+      header-copy-master:    "Only the declared processor may refresh the master header copy."
+      header-copy:           "Only the declared processor may refresh the {chip}-chip header copy."
+      window:                "Only the declared processor may copy the approved {chip}-chip source window."
+      final-header-backup:   "Only the declared processor may refresh the final 0x460-byte header backup."
+      fw-config-backup-copy: "Only the declared processor may copy the approved 0x800-byte FWConfig backup."
+      normal:                "Copy at most {len} bytes from the immutable {chip} Normal input."
+      mp:                    "Copy at most {len} bytes from the immutable {chip} MP input."
+      vn:                    "Copy at most {len} bytes from the immutable shared VN input."
+    two-chip:
+      nf-master:  "Copy exactly the approved master 0xFD0-byte NF slice from the immutable shared NF input."
+      nf-slave-r: "Copy the approved 0xFD0-byte right NF slice from shared NF source offset 0xFD0."
+    three-chip:
+      nf-master:  "Copy the approved master NF slices from shared source offsets 0 and 0xFD0."
+      nf-slave-r: "Copy the approved right NF slices from shared source offsets 0 and 0x1F90."
+      nf-slave-l: "Copy the approved 0xFD0-byte left NF slice from shared source offset zero."
+
+evidence:                               # a list is: before, the case's own id, after
+  before: []
+  after: []
+  case:
+    fw141.single:     nt51927-fw141-single-auto-prj-529-owner-golden-20260717
+    fw132.two-chip:   nt51927-2chip-self-20260705-expected-derived
+    fw140.three-chip: nt51927-3chip-self-20260705-expected-derived
+  customized-merge: [customized-merge-v2-candidate-parity]
+  full-image-view: [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927, dp-replace-owner-decision-2026-07-20]
+  full-image-view-metadata:
+    fw-general: [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927]
+    dpcmi: [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927]
+
+other-family-documents:                 # referred to by a metadata set: field: [family, version]
+  dpcmi: [nt51929-nt51932, 1.4.0]
+
+per-ic:
+  NT51917:
+    profile-versions: {standard-merge: 0.7.0}
+    structures:                         # NT51917 reads no event buffer version either
+      fw-general:
+        fields: [tp-firmware-version, tp-firmware-version-complement, sensor-count-x, sensor-count-y,
+                 display-resolution-x, display-resolution-y, maximum-operable-fingers, report-irq-type,
+                 tp-firmware-subversion, tp-resolution-x, tp-resolution-y, observed-ic-count,
+                 outermost-ic-master-enable, common-firmware-major-version, common-firmware-minor-version,
+                 common-firmware-additional-version, pid]
+    full-image-view: {map: nt51917-standard-merge-256k}
+    reads:
+      - [full-image, flash, fw-general, identify]
+      - [full-image, flash, dpcmi,      identify]
+    evidence:
+      after: [ctrlram-replace-perfect-family-51917-to-51927]
+      standard-merge: {NT51917: [standard-merge-alias-51917-to-51927]}
+    header-read-evidence: [adr-0013-tp-binary-model-owner-gate, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927, tddi-flash-header-workbook-927]
+    texts:
+      report-text:
+        postbuild-single:     "Run the exact seven-command NT51917 perfect-family alias of the NT51927 Common FW 1.4.1 single-chip postbuild after every runtime CtrlRAM mapping."
+        postbuild-two-chip:   "Run the exact ten-command NT51917 perfect-family alias of the NT51927 two-chip postbuild after every runtime CtrlRAM mapping."
+        postbuild-three-chip: "Run the exact thirteen-command NT51917 perfect-family alias of the NT51927 three-chip postbuild after every runtime CtrlRAM mapping."
+  NT51927:
+    reads:
+      - [full-image, flash, fw-general, identify]
+      - [full-image, flash, dpcmi,      identify]
+    evidence:
+      standard-merge: {NT51927: [gen-flash-bin-v2-51927-golden]}
+    header-read-evidence: [adr-0013-tp-binary-model-owner-gate, gen-flash-bin-v2-51927-golden, tddi-flash-header-workbook-927]
+    texts:
+      report-text:
+        postbuild-single:     "Run the exact seven-command NT51927 Common FW 1.4.1 single-chip postbuild after every runtime CtrlRAM mapping."
+        postbuild-two-chip:   "Run the exact ten-command NT51927 two-chip postbuild after every runtime CtrlRAM mapping."
+        postbuild-three-chip: "Run the exact thirteen-command NT51927 three-chip postbuild after every runtime CtrlRAM mapping."
+  NT51928:
+    profile-versions: {standard-merge: 0.9.1, single: 0.4.0, three-chip: 0.4.0}
+    standard-merge-variants: {256k: "-256k", 512k: "-512k"}
+    id-templates:
+      layout:      {standard-merge: "{ic}-standard-merge{variant}"}
+      map-variant: {standard-merge: "{ic}-standard-merge{variant}", standard-merge-route: "{ic}-dual-capacity-256k-512k"}
+    full-image-view: {map: "nt51928-standard-merge{variant}"}
+    row-names: {512k: {unmapped-gap: unmapped-gap-before-dp}}
+    plans: {standard-merge: "standard-merge-for-{layout}"}
+    merge-contracts: {512k: nt51928-standard-merge-gen-flash-nt51928-standard-merge-512k}
+    envelope-id: nt51928-fwconfig-backup-envelope
+    unstated-origin: [tp-code, dp-code]         # its Standard Merge files state no origin here
+    header-read-evidence: [adr-0013-tp-binary-model-owner-gate, gen-flash-bin-v2-51928-golden, tddi-flash-header-workbook-927]
+    full-flash-tail: preserved-non-tp-tail
+    truncation-evidence:
+      single:     ctrlram-replace-partial-family-51928-non-nb-to-51927
+      two-chip:   nt51927-2chip-self-20260705-expected-derived
+      three-chip: ctrlram-replace-partial-family-51928-non-nb-to-51927
+    evidence:
+      before: [gen-flash-bin-v2-51928-golden]
+      case:
+        fw141.single:     ctrlram-replace-partial-family-51928-non-nb-to-51927
+        fw132.two-chip:   ctrlram-replace-partial-family-51928-non-nb-to-51927
+        fw140.three-chip: ctrlram-replace-partial-family-51928-non-nb-to-51927
+      standard-merge: {NT51928: [gen-flash-bin-v2-51928-golden, adr-0043-owner-accepted-2026-07-28]}
+      full-image-view: [adr-0039-owner-accepted-2026-07-26, common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden, standard-merge-alias-51917-to-51927, adr-0013-tp-binary-model-owner-gate, adr-0041-owner-accepted-2026-07-27, tddi-flash-header-workbook-927]
+    texts:
+      report-text:
+        postbuild-single:     "Run the exact seven-command nt51928 Common FW 1.4.1 single-chip postbuild after every runtime CtrlRAM mapping."
+        postbuild-two-chip:   "Run the exact ten-command NT51928 non-NB two-chip postbuild after every runtime CtrlRAM mapping while preserving the 512 KiB DP/LDC tail."
+        postbuild-three-chip: "Run the exact thirteen-command nt51928 three-chip postbuild after every runtime CtrlRAM mapping."
+    shown-name-attributes:
+      - [FW Header Backup,               header-backup,        other, ~, [backup, postbuild]]
+      - [FW Config/Reg Backup,           fw-config-reg-backup, other, ~, [backup, postbuild]]
+      - [DP Region (Initial Code),       dp-initial-code,      dp]
+      - ["DP Region (LDC) - NT51928 only", dp-ldc-51928,       dp]
+    flash-map-proof:
+      source: "51927 & 51928 (Not NB)"
+      base: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+      visibility: {cascade: two-chip-and-above, three-chip: three-chip-and-above}
+      members:
+        NT51917:
+          base-shape-evidence: "Owner-declared NT51927 perfect-family alias plus canonical Standard Merge fixture shape."
+          evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. Owner confirmation: NT51917 follows NT51927."
+        NT51927: {evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming."}
+        NT51928: {evidence: "IC_FlashMap.xlsx TP Overview and postbuild naming. NT51928 non-NB follows NT51927. NT51928 NB is not covered."}
+
+# For the current loader only, as in nt51929.compat.yaml. "in": the IC file that holds a document.
+# "like": the document it takes every other key from. A region set is [IC, flash size, region ids
+# (none: all), evidence], a map [id, members, modes, capacity, region sets, evidence].
+metadata-documents:
+  nt51927-standard-merge:
+    in: NT51917
+    file: nt51927-nt51928
+    family-id: nt51917-nt51927-nt51928-canonical-container
+    version: 1.4.1
+    gives: [metadata]
+    declares: [fw-general, tp-flash-header]
+    members: [NT51917, NT51927, NT51928]
+    locator-first: [dpcmi, tp-flash-header]
+    region-sets:
+      nt51927-standard-merge-flash:      [NT51927, "", [flash-image, unmapped-gap], [gen-flash-bin-v2-51927-golden]]
+      nt51928-standard-merge-flash:      [NT51928, 512k, [flash-image, unmapped-gap-before-dp, ldc-code, unmapped-tail], [gen-flash-bin-v2-51928-golden]]
+      nt51927-nt51928-shared-initial-tp: [NT51927, "", [tp-code, dp-code], [adr-0041-owner-accepted-2026-07-27, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden]]
+    maps:
+      - [nt51927-standard-merge-256k, [NT51917, NT51927], [standard-merge], 0x40000, [nt51927-standard-merge-flash, nt51927-nt51928-shared-initial-tp], [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927]]
+      - [nt51928-standard-merge-512k, [NT51928], [standard-merge], 0x80000, [nt51928-standard-merge-flash, nt51927-nt51928-shared-initial-tp], [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51928-golden]]
+    metadata-sets:
+      firmware-config-general-parameters: [fw-general, [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden]]
+      nt51927-nt51928-initial-code-metadata: [dpcmi, [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden]]
+      nt51927-927-tp-flash-header-metadata: [tp-flash-header, [adr-0013-tp-binary-model-owner-gate, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden, tddi-flash-header-workbook-927]]
+      tp-svn-metadata: [tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]]
+    relationships:
+      nt51917-nt51927-perfect-like-family: [[NT51917, NT51927], ~, "The firmware owner confirmed NT51917 and NT51927 share one complete modeled firmware definition while requested-member evidence and publication remain separate.", [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927]]
+      nt51927-nt51928-initial-code-shared-family: [[NT51917, NT51927, NT51928], [initial-code-shared, region, dp-code], "NT51917 inherits NT51927 Initial Code geometry through their perfect-like relationship, and the firmware owner confirmed NT51927/NT51928 share that geometry while NT51928 retains its distinct LDC and complete container map. The all-IC DPCMI definition is canonical independently of this partial family relationship.", [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden]]
+      nt51927-nt51928-tp-shared-family: [[NT51917, NT51927, NT51928], [tp-shared, region, tp-code], "NT51917 inherits NT51927 TP geometry through their perfect-like relationship, and the firmware owner confirmed NT51927/NT51928 share that geometry without importing LDC or another workflow. The all-IC FirmwareConfig definition is canonical independently of this partial family relationship.", [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden]]
+      nt51917-nt51927-nt51928-tp-flash-header-shared-family: [[NT51917, NT51927, NT51928], [tp-flash-header-shared, metadata-definition, nt51927-927-tp-flash-header], "NT51917 inherits NT51927 complete Header facts through their perfect-like relationship, and NT51928 shares only the owner-approved non-NB 927 TP Flash Header definition while retaining distinct LDC, DP, and container facts.", [adr-0013-tp-binary-model-owner-gate, adr-0041-owner-accepted-2026-07-27, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden, tddi-flash-header-workbook-927]]
+    evidence-order: [adr-0039-owner-accepted-2026-07-26, common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden, standard-merge-alias-51917-to-51927, adr-0013-tp-binary-model-owner-gate, adr-0041-owner-accepted-2026-07-27, tddi-flash-header-workbook-927, owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]
+  nt51928-standard-merge:
+    like: nt51927-standard-merge
+    file: nt51927-nt51928-v1.5
+    version: 1.5.2
+    declares: [fw-general]
+    maps:
+      - [nt51927-standard-merge-256k, [NT51917, NT51927], [standard-merge], 0x40000, [nt51927-standard-merge-flash, nt51927-nt51928-shared-initial-tp], [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927]]
+      - [nt51928-standard-merge-256k, [NT51928], [standard-merge, dp-replace], 0x40000, [nt51927-standard-merge-flash, nt51927-nt51928-shared-initial-tp], [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, adr-0043-owner-accepted-2026-07-28]]
+      - [nt51928-standard-merge-512k, [NT51928], [standard-merge, dp-replace], 0x80000, [nt51928-standard-merge-flash, nt51927-nt51928-shared-initial-tp], [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51928-golden]]
+    metadata-sets:
+      nt51927-927-tp-flash-header-metadata: [tp-flash-header, [adr-0013-tp-binary-model-owner-gate, adr-0041-owner-accepted-2026-07-27, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden, tddi-flash-header-workbook-927]]
+    relationships:
+      nt51917-nt51927-nt51928-tp-flash-header-shared-family: [[NT51917, NT51927, NT51928], [tp-flash-header-shared, metadata-definition, nt51927-927-tp-flash-header], "NT51917 inherits NT51927 complete Header facts through their perfect-like relationship, and both NT51928 capacity maps reference only the owner-approved non-NB 927 TP Flash Header definition while retaining distinct LDC, DP, and container facts.", [adr-0013-tp-binary-model-owner-gate, adr-0041-owner-accepted-2026-07-27, adr-0043-owner-accepted-2026-07-28, gen-flash-bin-v2-51927-golden, gen-flash-bin-v2-51928-golden, tddi-flash-header-workbook-927]]
+    member-views: [NT51928]
+  nt51917-nt51927-shared-facts:
+    in: NT51917
+    file: nt51927
+    version: 1.4.2
+    gives: [metadata]
+    members: [NT51917, NT51927]
+    references: {dpcmi: [nt51917-nt51927-nt51928-canonical-container, 1.4.1]}
+    marker-result-region: tp-code
+    locator-first: [dpcmi]
+    region-sets:
+      nt51927-standard-merge-flash: [NT51927, "", [], [gen-flash-bin-v2-51927-golden]]
+    maps:
+      - [nt51917-standard-merge-256k, [NT51917], [standard-merge, dp-replace], 0x40000, [nt51917-standard-merge-flash], [standard-merge-alias-51917-to-51927, dp-replace-owner-decision-2026-07-20]]
+      - [nt51927-standard-merge-256k, [NT51927], [standard-merge, dp-replace], 0x40000, [nt51927-standard-merge-flash], [gen-flash-bin-v2-51927-golden, dp-replace-owner-decision-2026-07-20]]
+    metadata-sets:
+      nt51917-nt51927-initial-code-metadata: [dpcmi, [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927], dp-replacement]
+      firmware-config-general-parameters: [fw-general, [common-fw-ap-fwconfig-general-parameters, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927], reference-base]
+    aliases:
+      - [nt51917-standard-merge-region-set-alias, [NT51917, nt51917-standard-merge-256k], [NT51927, nt51927-standard-merge-256k], [nt51917-standard-merge-flash, nt51927-standard-merge-flash], [standard-merge, dp-replace], 0x40000, "Owner-confirmed NT51917 Standard Merge alias of NT51927 retains target map identity and source physical-region evidence.", [standard-merge-alias-51917-to-51927, dp-replace-owner-decision-2026-07-20]]
+    member-views: [NT51917, NT51927]
+    evidence-order: [adr-0039-owner-accepted-2026-07-26, gen-flash-bin-v2-51927-golden, standard-merge-alias-51917-to-51927, dp-replace-owner-decision-2026-07-20]
+  nt51927-ctrlram-replace-candidate:
+    in: NT51917
+    file: nt51927-ctrlram-replace
+    version: 0.6.1
+    members: [NT51917, NT51927]
+    declares: [fwconfig]
+    region-sets:
+      nt51927-ctrlram-fw141-single-tp-work:     [nt51927-fw141-single-auto-prj-529-owner-golden-20260717]
+      nt51927-ctrlram-fw132-twochip-tp-work:    [nt51927-2chip-self-20260705-expected-derived]
+      nt51927-ctrlram-fw140-threechip-tp-work:  [nt51927-3chip-self-20260705-expected-derived]
+      nt51927-full-flash-tail: [nt51927-fw141-single-auto-prj-529-owner-golden-20260717, nt51927-2chip-self-20260705-expected-derived, nt51927-3chip-self-20260705-expected-derived, ctrlram-replace-perfect-family-51917-to-51927]
+    also-evidence: [ctrlram-replace-perfect-family-51917-to-51927]    # of every map
+    map-order: [two-chip, three-chip, single]
+    metadata-sets:
+      - [nt51927-fwconfig-backup-locator, fwconfig, [nt51927-fw141-single-auto-prj-529-owner-golden-20260717]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+  nt51928-ctrlram-replace-candidate:
+    in: NT51928
+    file: nt51928-ctrlram-replace
+    version: 0.4.1
+    declares: [fwconfig]
+    region-sets:
+      nt51928-ctrlram-fw141-single-tp-work:    fw141.single
+      nt51928-ctrlram-fw132-twochip-tp-work:   fw132.two-chip
+      nt51928-ctrlram-fw140-threechip-tp-work: fw140.three-chip
+      nt51928-full-flash-tail:                 fw141.single
+    metadata-sets:
+      - [nt51928-fwconfig-backup-locator, fwconfig, [gen-flash-bin-v2-51928-golden, ctrlram-replace-partial-family-51928-non-nb-to-51927]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]

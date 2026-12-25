@@ -246,13 +246,14 @@ class Target:
         # per-ic states the one firmware branch each shape takes; a family with "variants" lets the
         # reference's version pick the branch instead
         self.variants: dict[str, dict[str, str]] = data.get("variants", {})
-        self.chips = {ic: Chip({}, None, []) for ic in self.ics} if self.variants else {
+        self.chips = {
             ic: Chip(
-                {shape: entry[shape] for shape in ("single", "cascade")},
+                {shape: entry[shape] for shape in ("single", "cascade") if shape in entry},
                 entry.get("alias-of"),
                 entry.get("standard-merge-skips", []),
             )
-            for ic, entry in data["per-ic"].items()
+            for ic in self.ics
+            for entry in [data.get("per-ic", {}).get(ic, {})]
         }
         self.sizes = [int(size.removesuffix("K")) * 1024 for size in data["flash"]]
         self.bank, self.image = self.sizes[0], self.sizes[-1]  # one bank, the whole AB flash
@@ -287,13 +288,12 @@ class Target:
                 raise ValueError("also-export-a-code-only must be bank A")
 
         replace = data["ctrlram-replace"]
-        single = replace["single"]["ic-count"]
-        low, high = replace["cascade"]["ic-count"].split("..")
-        self.open_cascade = high == ""  # "2..": no upper limit, one layout stands for every count
-        self.counts = {
-            "single": range(single, single + 1),
-            "cascade": range(int(low), int(high or low) + 1),
-        }
+        self.counts, self.open_cascade = {}, False
+        for shape, entry in replace.items():
+            if isinstance(entry, dict) and "ic-count" in entry:
+                low, dots, high = str(entry["ic-count"]).partition("..")
+                self.counts[shape] = range(int(low), int(high or low) + 1)
+                self.open_cascade |= bool(dots) and not high  # "2..": one layout for every count
         self.needs, self.needs_version = replace["needs"].split(" >= ")
         if on_ab := replace.get("on-ab-image"):
             self.ab_banks: list[str] = on_ab["banks"]
@@ -322,6 +322,10 @@ class Target:
         self.fields = {row[0]: self._field(row) for row in data["fields"]}
         self.dp_version = self.fields["dp-version"]
         self.tp_header = self.fields["tp-flash-header"]
+
+    def header_copy(self, address: int) -> str:
+        """The first region that copies the TP part holding ``address``."""
+        return next(c.region for c in self.copies if c.own and c.own[0] <= address < c.own[1])
 
     def envelope(self, ic: str) -> Field:
         """The FWConfig backup envelope of one IC."""
@@ -355,7 +359,11 @@ class Target:
         return list(moved[0])
 
     def _copy(self, row: list[Any]) -> Copy:
+        if row == ["gen-crc"]:  # a CRC step between the copies
+            return Copy("gen-crc", "")
         source, region, *only = row
+        if isinstance(region, int):  # an address: the map row that starts there
+            region = next(item.name for item in self.tp if item.start == region)
         if source.startswith("region "):
             name = source.removeprefix("region ")
             return Copy(name, region, only=only[0] if only else None, from_region=name)
@@ -596,7 +604,7 @@ def _expand_evidence(compat: dict[str, Any], ics: list[str]) -> None:
         "standard-merge": {ic: named["every-case"] for ic in ics},
         "ctrlram-replace": by_variant,
         "full-image-view": named["shared"],
-    }
+    } | {key: value for key, value in parts.items() if key not in ("before", "after", "case")}
     for document in compat["metadata-documents"].values():
         sets = document["region-sets"].items()
         document["region-sets"] = {k: named[v] if isinstance(v, str) else v for k, v in sets}
@@ -607,6 +615,18 @@ def _expand_evidence(compat: dict[str, Any], ics: list[str]) -> None:
 
 # facts a target file may state itself, read together with the compat values of the same name
 TARGET_FACTS = ("standard-merge-variants", "locked-names", "shown-name-attributes")
+
+
+class Block(NamedTuple):
+    """One copy a tool command makes; ``word``, ``names`` and ``facts`` only name its ranges."""
+
+    id: str
+    space: str  # what it reads
+    source: tuple[int, int]
+    destination: tuple[int, int]  # in output-image
+    word: str = ""  # in its range ids; the id unless stated
+    names: tuple[str, str] | None = None  # both range ids, stated whole
+    facts: Row | None = None  # what the written range is
 
 
 class Family:
@@ -641,7 +661,9 @@ class Family:
         return stated if isinstance(stated, list) else stated[ic]
 
     @classmethod
-    def load(cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS) -> Family:
+    def load(
+        cls, name: str, root: Path = ROOT, definitions: Path = DEFINITIONS, **options: Any
+    ) -> Family:
         documents = [
             YamlDocument(path, path.read_bytes()).root.plain()
             for path in sorted(definitions.glob("*.yaml"))
@@ -656,8 +678,9 @@ class Family:
             shared_compat,
             {document["definition"]: document for document in documents},
             read(root / "pins" / f"{name}.yaml"),
+            **options,
         )
-        family.loaded_from = (root, definitions)
+        family.name, family.loaded_from = name, (root, definitions)
         return family
 
     def _sibling(self, name: str) -> Family:
@@ -808,13 +831,15 @@ class Family:
             )
             record[group] = [item for item, _ in order]
 
+    def _merge_profile_id(self, function: str, ic: str) -> str:
+        suffix = self.compat["alias-suffix"] if self.target.chips[ic].alias_of else ""
+        return _fill(self.compat["id-templates"]["profile"][function], ic=ic.lower()) + suffix
+
     def _profile(self, function: str, ic: str, shape: str = "") -> str:
-        templates = self.compat["id-templates"]["profile"]
-        chip = self.target.chips[ic]
-        if shape:
-            return _fill(templates["ctrlram"], ic=ic.lower(), fw=chip.fw[shape], shape=shape)
-        suffix = self.compat["alias-suffix"] if chip.alias_of else ""
-        return _fill(templates[function], ic=ic.lower()) + suffix
+        if not shape:
+            return self._merge_profile_id(function, ic)
+        template, fw = self.compat["id-templates"]["profile"]["ctrlram"], self.target.chips[ic].fw[shape]
+        return _fill(template, ic=ic.lower(), fw=fw, shape=shape)
 
     def map_variant(self, function: str, ic: str, shape: str = "", fw: str = "") -> str:
         templates = self.compat["id-templates"]["map-variant"]
@@ -928,8 +953,8 @@ class Family:
             name: need for files in target.merge_inputs.values() for name, need in files.items()
         }
         lengths: dict[str, dict[str, Any]] = {
+            **{f"covers {name}": {"min-length": _hex(row.end)} for name, row in target.dp.items()},
             "covers the TP area": {"min-length": _hex(self._tp_area())},
-            "covers dp-code": {"min-length": _hex(target.dp["dp-code"].end)},
             "exactly flash size": {
                 "sizes": [_hex(target.image)],
                 "min-length": _hex(target.image),
@@ -948,7 +973,8 @@ class Family:
                     "id": rule.name if replaces else f"{rule.name}-input",
                     "kind": rule.name,
                     "required": required,
-                    **lengths[rule.length],
+                    # a view without the named area takes any file that is not empty
+                    **lengths.get(rule.length, {"min-length": _hex(1)}),
                     "too-short": self.shared["too-short"],
                     "too-long": TOO_LONG[rule.too_long.split()[0]],
                     "count": self._file_count(rule.name, required),
@@ -1071,7 +1097,7 @@ class Family:
                     "definition": svn.layout,
                     "at": {
                         "space": "reference-base",
-                        "region": next(copy.region for copy in self.target.copies if copy.own),
+                        "region": self.target.header_copy(self.target.tp_start + svn.tp_offset),
                         "offset": _hex(svn.tp_offset),
                         "length": _hex(svn.length),
                     },
@@ -1142,7 +1168,8 @@ class Family:
             name = _fill(template, **{"tpa|tpb": word, "tp-a|tp-b": file})
         else:
             name = self.field_id(structure)
-        bindings = [self._binding(use, field, name, space, word) for use in uses]
+        bound = self.compat.get("binding-names", {}).get(name, name)  # in a layout's binding ids
+        bindings = [self._binding(use, field, bound, space, word) for use in uses]
         record: dict[str, Any] = {"id": name, "required": False, "bindings": bindings}
         if field.region:  # a map region that holds the DP version, so it has no definition
             version = f"{target.dp_version.layout}.a"
@@ -1860,73 +1887,44 @@ class Family:
         rows = {row.name: row for row in self._tp_rows(layout.shape)}
         stride, used = target.stride, target.used
         slots = range(layout.ic_count - 1) if cascade else range(0)
-        regions: list[dict[str, Any]] = []
-
-        def add(
-            name: str, span: tuple[int, int], space: str = "output-image", row: Row | None = None
-        ) -> dict[str, str]:
-            regions.append(_operation(name, span, space, row))
-            return {"space": space, "region": name}
 
         def whole(row: Row) -> tuple[int, int]:
             return row.start, row.end
 
-        stage = add(f"{prefix}-stage-output-image", (0, target.bank))
-        may_read = [add(f"{prefix}-may-read-flash-image-output-image", (0, target.bank))]
-
-        may_write: list[dict[str, str]] = []
-
-        def writes(label: str, span: tuple[int, int]) -> None:
-            may_write.append(add(f"{prefix}-may-write-{label}-output-image", span))
-
         # header CRC words, then the copy targets, then the backup or the DiffDLM slots
+        written: list[tuple[str, tuple[int, int]]] = []
         for row in rows.values():
             if row.name.startswith("header-dlm-crc"):
-                writes(f"header-dlm-crc-index{row.start:x}-index{row.end:x}", whole(row))
+                written.append((f"header-dlm-crc-index{row.start:x}-index{row.end:x}", whole(row)))
             elif row.name.startswith("header-crc"):
-                writes(f"header-crc-index{row.start:x}", whole(row))
+                written.append((f"header-crc-index{row.start:x}", whole(row)))
         targets = {copy.region for copy in target.copies if copy.source != "diffdlm"}
-        for row in rows.values():
-            if row.name in targets:
-                writes(row.name, whole(row))
+        written += [(row.name, whole(row)) for row in rows.values() if row.name in targets]
         if "fw-config-backup" in rows:
-            writes("fw-config-backup", whole(rows["fw-config-backup"]))
+            written.append(("fw-config-backup", whole(rows["fw-config-backup"])))
         for slot in slots:
             start = rows["diff-ctrlram"].start + slot * stride
-            writes(
-                f"diff-ctrlram-offset{slot * stride}bytes-length{used}bytes", (start, start + used)
-            )
+            label = f"diff-ctrlram-offset{slot * stride}bytes-length{used}bytes"
+            written.append((label, (start, start + used)))
 
         def block(
-            command: str,
             block_id: str,
-            label: str,
             space: str,
             source: tuple[int, int],
             destination: tuple[int, int],
-        ) -> dict[str, Any]:
-            base = f"{prefix}-commands-{command}-blocks-{label}"
-            names = f"{base}-from-{space}", f"{base}-to-output-image"
-            facts = None
+            word: str = "",
+        ) -> Block:
             if cascade and block_id == "nf":
                 names = tool["cascade-nf-source"], _fill(tool["cascade-nf-target"], id=run_id)
-                facts = rows["nf-ctrlram"]
-            return {
-                "kind": "copy",
-                "id": block_id,
-                "overlap": "replace-existing",
-                "from": add(names[0], source, space),
-                "to": add(names[1], destination, row=facts),
-            }
+                return Block(block_id, space, source, destination, word, names, rows["nf-ctrlram"])
+            return Block(block_id, space, source, destination, word)
 
         refs = {
             "family": tool["family-ref"],
             "mode": target.mode,
             "crc": f"crc-{target.mode.removeprefix('mode-')}-{target.crc}",
         }
-        merge = f"{ic}-{layout.shape}-merge-crc"
-        final = f"{ic}-{layout.shape}-header-crc"
-        blocks: list[dict[str, Any]] = []
+        blocks: list[Block] = []
         header: list[tuple[int, int]] = []  # TP header and its copy
         for copy in target.copies:
             if copy.source == "diffdlm":
@@ -1935,57 +1933,90 @@ class Family:
                     start = rows[copy.region].start + slot * stride
                     blocks.append(
                         block(
-                            merge,
                             f"diff-write-{slot}",
-                            f"diff-write-index{slot}",
                             "postbuild-diffdlm",
                             (offset, offset + used),
                             (start, start + used),
+                            f"diff-write-index{slot}",
                         )
                     )
             elif copy.own:
                 header = [copy.own, whole(rows[copy.region])]
-                blocks.append(block(merge, "header-copy", "header-copy", "output-image", *header))
+                blocks.append(block("header-copy", "output-image", *header))
             else:
                 length = rows[copy.region].end - rows[copy.region].start
                 name = copy.source.removesuffix("-ctrlram")
-                blocks.append(
-                    block(
-                        merge,
-                        name,
-                        name,
-                        f"postbuild-{copy.source}",
-                        (0, length),
-                        whole(rows[copy.region]),
-                    )
-                )
+                space = f"postbuild-{copy.source}"
+                blocks.append(block(name, space, (0, length), whole(rows[copy.region])))
+        final = block("header-copy-final", "output-image", *header)
         commands = [
-            {"id": merge, "blocks": blocks, "parameter-refs": refs},
-            {
-                "id": final,
-                "parameter-refs": dict(refs),
-                "blocks": [
-                    block(final, "header-copy-final", "header-copy-final", "output-image", *header)
-                ],
-            },
+            {"id": f"{ic}-{layout.shape}-merge-crc", "blocks": blocks, "parameter-refs": refs},
+            {"id": f"{ic}-{layout.shape}-header-crc", "parameter-refs": refs, "blocks": [final]},
         ]
-        result = {
-            "id": run_id,
-            "kind": "legacy-combiner-v1",
-            "tool": "legacy-combiner",
-            "invocation": _fill(tool["invocation"], ic=ic),
-            "stage": stage,
-            "may-read": may_read,
-            "may-write": may_write,
-            "pre": [],
-            "commands": commands,
-            "artifacts": [],
-        }
+        result, regions = self._legacy_run(
+            run_id, prefix, target.bank, written, commands, _fill(tool["invocation"], ic=ic)
+        )
         if cascade:
             placed, backup_regions = self._backup(layout, prefix, rows["diff-ctrlram"])
             result["placed-write"] = placed
             regions = backup_regions + regions
         return result, regions
+
+    def _legacy_run(
+        self,
+        run_id: str,
+        prefix: str,
+        area: int,
+        written: list[tuple[str, tuple[int, int]]],
+        commands: list[dict[str, Any]],
+        invocation: str,
+    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        """The run record every family shares: it stages and may read ``area``, may write
+        ``written`` and runs ``commands``, whose "blocks" are Block values."""
+        regions: list[dict[str, Any]] = []
+
+        def add(
+            name: str, span: tuple[int, int], space: str = "output-image", row: Row | None = None
+        ) -> dict[str, str]:
+            regions.append(_operation(name, span, space, row))
+            return {"space": space, "region": name}
+
+        def record(command: str, block: Block) -> dict[str, Any]:
+            base = f"{prefix}-commands-{command}-blocks-{block.word or block.id}"
+            names = block.names or (f"{base}-from-{block.space}", f"{base}-to-output-image")
+            return {
+                "kind": "copy",
+                "id": block.id,
+                "overlap": "replace-existing",
+                "from": add(names[0], block.source, block.space),
+                "to": add(names[1], block.destination, row=block.facts),
+            }
+
+        stage = add(f"{prefix}-stage-output-image", (0, area))
+        may_read = [add(f"{prefix}-may-read-flash-image-output-image", (0, area))]
+        may_write = [
+            add(f"{prefix}-may-write-{label}-output-image", span) for label, span in written
+        ]
+        records = [
+            command  # keeps the order of its keys
+            | {
+                "blocks": [record(command["id"], block) for block in command["blocks"]],
+                "parameter-refs": dict(command["parameter-refs"]),
+            }
+            for command in commands
+        ]
+        return {
+            "id": run_id,
+            "kind": "legacy-combiner-v1",
+            "tool": "legacy-combiner",
+            "invocation": invocation,
+            "stage": stage,
+            "may-read": may_read,
+            "may-write": may_write,
+            "pre": [],
+            "commands": records,
+            "artifacts": [],
+        }, regions
 
     def _backup(
         self, layout: Layout, prefix: str, diff: Row
@@ -2557,20 +2588,15 @@ class Family:
         selections = []
         for fw in fws:
             layout = self._layout(workflow, ic, fw=fw).id
-            version = {}
-            if fw:
-                version = {f"fields.{self.target.needs}": self.target.variants[fw]["from"]}
             selections += [
                 self._selection(
                     f"{profile}@{self.map_variant(workflow, ic, fw=fw)}",
                     layout,
                     self.compat["rule-files"][workflow],
                     _fill(self.compat["plans"][workflow], layout=layout),
-                    {"ic-count": self.target.min_count, "reference-base.length": size}
-                    | version
-                    | {slot: "present" for slot in slots},
+                    facts | {slot: "present" for slot in slots},
                 )
-                for slots in chosen
+                for facts, slots in self._merge_selections(fw, chosen, size)
             ]
         record = self._merge_profile(workflow, ic)
         record["promotion"]["blockers"] += self._merge_blockers()
@@ -2582,8 +2608,21 @@ class Family:
             self._route_map(workflow, ic),
             [record],
             selections,
-            discriminators=[*([f"fields.{self.target.needs}"] if fws != [""] else []), *optional],
+            discriminators=[*self._merge_discriminators(fws), *optional],
         )
+
+    def _merge_discriminators(self, fws: list[str]) -> list[str]:
+        return [f"fields.{self.target.needs}"] if fws != [""] else []
+
+    def _merge_selections(
+        self, fw: str, chosen: list[list[str]], size: int
+    ) -> list[tuple[dict[str, Any], list[str]]]:
+        """(facts, files taken) of each selection of one variant."""
+        facts: dict[str, Any] = {"ic-count": self.target.min_count}
+        facts["reference-base.length"] = size
+        if fw:
+            facts[f"fields.{self.target.needs}"] = self.target.variants[fw]["from"]
+        return [(facts, slots) for slots in chosen]
 
     def _count_variant(self, shape: str) -> str:
         counts = self.target.counts[shape]
@@ -2786,9 +2825,17 @@ def render_built_documents(tree: Path, targets: Path = ROOT) -> dict[str, bytes]
     return rendered
 
 
-def load_family(name: str, root: Path = ROOT, definitions: Path = DEFINITIONS) -> Family:
-    """A target with "variants" picks its CtrlRAM firmware branch from the reference."""
-    if "variants" in read(root / f"{name}.target.yaml"):
+def load_family(
+    name: str, root: Path = ROOT, definitions: Path = DEFINITIONS, member: str = ""
+) -> Family:
+    """A target with "variants" picks its CtrlRAM firmware branch from the reference; one that
+    cuts an NF file per chip picks it by IC Count and is one IC file per ``member`` IC."""
+    data = read(root / f"{name}.target.yaml")
+    if "nf-file" in data["postbuild"]:
+        from scripts.ic_targets_counts import CountFamily
+
+        return CountFamily.load(name, root, definitions, member=member)
+    if "variants" in data:
         from scripts.ic_targets_variants import VariantFamily
 
         return VariantFamily.load(name, root, definitions)
