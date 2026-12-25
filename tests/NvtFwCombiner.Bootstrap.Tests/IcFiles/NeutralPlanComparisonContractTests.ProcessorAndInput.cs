@@ -12,7 +12,6 @@ public sealed partial class NeutralPlanComparisonContractTests
     [Theory]
     [InlineData("overlapPolicy")]
     [InlineData("processor.allowedWriteRangeSections[0].sectionId")]
-    [InlineData("processor.stagedSourceBindings[0].sourceRange")]
     public void ChangedProcessorAuthorityFieldIsReported(string field)
     {
         CompositionOperation expected = ProcessorContract("unchanged");
@@ -45,10 +44,8 @@ public sealed partial class NeutralPlanComparisonContractTests
         ExternalProcessorWriteRangeSection section = new(
             changed == "processor.allowedWriteRangeSections[0].sectionId" ? "changed" : "section",
             new ByteRange(0, 2), new ByteRange(4, 2));
-        ExternalProcessorStagedSourceBinding source = new("source",
-            new ByteRange(changed == "processor.stagedSourceBindings[0].sourceRange" ? 1 : 0, 2), new ByteRange(0, 2));
         ExternalProcessorInvocation invocation = new("processor", "binding", [new ByteRange(0, 8)], [new ByteRange(0, 8)],
-            stagedSourceBindings: [source], allowedWriteRangeSections: [section]);
+            allowedWriteRangeSections: [section]);
         return CompositionOperation.RunExternalProcessor("run", 0, "output", new ByteRange(0, 8), invocation,
             changed == "overlapPolicy" ? OverlapPolicy.ReplaceExisting : OverlapPolicy.Reject, "Synthetic processor contract");
     }

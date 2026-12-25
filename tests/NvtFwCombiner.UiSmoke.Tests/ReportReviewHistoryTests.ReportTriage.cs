@@ -44,9 +44,7 @@ public sealed partial class ReportReviewHistoryTests
         Assert.Equal("Working directory: C:\\staging\\ui-smoke-command", invocation.WorkingDirectoryDetail);
         ReportLineViewModel command = Assert.Single(GetCommandOperations(report));
         Assert.Equal("run-external-processor", command.OperationKind);
-        Assert.Equal("(none)", command.OperationSource);
         Assert.Equal("output-image 0x0-0x7FFFF (len 0x80000)", command.OperationTarget);
-        Assert.Equal("legacy-combiner", command.OperationProcessor);
         Assert.Equal("planned", command.OperationStatus);
         Assert.Equal("Profile-declared Combiner plan", command.CodeBlockLabel);
         Assert.Contains("Combiner.exe", command.CodeBlock, StringComparison.Ordinal);

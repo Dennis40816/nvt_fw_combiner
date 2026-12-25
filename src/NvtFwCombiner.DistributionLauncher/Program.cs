@@ -1,4 +1,5 @@
 using Avalonia;
+using System.Diagnostics.CodeAnalysis;
 using NvtFwCombiner.Bootstrap;
 using ManagedDistributionPayloadIssue = Nvt.Core.Launcher.Setup.ManagedDistributionPayloadIssue;
 using ManagedLauncherEntryOutcome = Nvt.Core.Launcher.Setup.ManagedLauncherEntryOutcome;
@@ -23,29 +24,51 @@ internal enum DistributionLauncherExitCode
 internal static class Program
 {
     [STAThread]
+    [SuppressMessage("Design", "CA1031:Do not catch general exception types",
+        Justification = "Failure-window errors must still return HostUnavailable.")]
     public static int Main(string[] args)
     {
+        ManagedDistributionLauncherHostServices? host = null;
+        using CancellationTokenSource lifetime = new();
         try
         {
-            if (args.Length > 0)
+            Task<ManagedDistributionLauncherHostResult> result;
+            try
             {
-                return ReleasePayloadExtraction.Execute(args);
-            }
+                if (args.Length > 0)
+                {
+                    return ReleasePayloadExtraction.Execute(args);
+                }
 
-            using ManagedDistributionLauncherHostServices host = ManagedDistributionLauncherHostServices.Create();
-            using CancellationTokenSource lifetime = new();
-            TaskCompletionSource checking = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            Task<ManagedDistributionLauncherHostResult> result = host.RunAsync(lifetime.Token, checking.SetResult).AsTask();
-            _ = Task.WhenAny(result, checking.Task).GetAwaiter().GetResult();
-            return result.IsCompleted && result.GetAwaiter().GetResult() is { Setup: null, Recovery: null } entry
-                ? (int)MapExitCode(entry.PayloadIssue, entry.Entry?.Outcome, hasSetup: false)
-                : App.ConfigureAndRun(result, host.ManagedRoot, lifetime);
+                host = ManagedDistributionLauncherHostServices.Create();
+                TaskCompletionSource checking = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                result = host.RunAsync(lifetime.Token, checking.SetResult).AsTask();
+                _ = Task.WhenAny(result, checking.Task).GetAwaiter().GetResult();
+            }
+            catch (Exception exception) when (exception is
+                ArgumentException or FormatException or InvalidOperationException or IOException or UnauthorizedAccessException)
+            {
+                if (args.Length > 0)
+                {
+                    return (int)DistributionLauncherExitCode.HostUnavailable;
+                }
+                result = Task.FromException<ManagedDistributionLauncherHostResult>(exception);
+            }
+            try
+            {
+                return result.IsCompletedSuccessfully && result.Result is { Setup: null, Recovery: null } entry &&
+                    MapExitCode(entry.PayloadIssue, entry.Entry?.Outcome, hasSetup: false) == DistributionLauncherExitCode.LaunchInstalled
+                    ? (int)DistributionLauncherExitCode.LaunchInstalled
+                    : App.ConfigureAndRun(result, host?.ManagedRoot ?? string.Empty, lifetime);
+            }
+            catch (Exception)
+            {
+                return (int)DistributionLauncherExitCode.HostUnavailable;
+            }
         }
-        catch (Exception exception) when (exception is
-            ArgumentException or FormatException or InvalidOperationException or IOException or
-            UnauthorizedAccessException)
+        finally
         {
-            return (int)DistributionLauncherExitCode.HostUnavailable;
+            host?.Dispose();
         }
     }
 

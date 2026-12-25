@@ -316,10 +316,11 @@ public sealed partial class CompositionRunExecutionMetricsTests
                         "synthetic-tool",
                         [outputRange],
                         [ctrlRamRange],
+                        stagedArtifactBindings:
                         [
-                            new ExternalProcessorStagedSourceBinding(
+                            new ExternalProcessorStagedArtifactBinding(
+                                "ctrlram",
                                 CompositionAddressSpaceIds.CtrlRamReplacement,
-                                ctrlRamRange,
                                 ctrlRamRange),
                         ]),
                     OverlapPolicy.Reject,
@@ -446,10 +447,9 @@ public sealed partial class CompositionRunExecutionMetricsTests
         {
             CallCount++;
             byte[] output = request.InputBytes.ToArray();
-            ExternalProcessorStagedSource source = Assert.Single(request.StagedSources);
-            source.Bytes.Span.CopyTo(output.AsSpan(
-                checked((int)source.FirmwareRange.Start),
-                checked((int)source.FirmwareRange.Length)));
+            ExternalProcessorStagedArtifact artifact = Assert.Single(request.StagedArtifacts);
+            ByteRange written = new(0, artifact.Bytes.Length);
+            artifact.Bytes.Span.CopyTo(output);
             ExternalProcessInvocation[] commands = [
                 .. Enumerable.Range(0, _commandCount).Select(index =>
                     new ExternalProcessInvocation(
@@ -460,7 +460,7 @@ public sealed partial class CompositionRunExecutionMetricsTests
             InvocationCount = checked(InvocationCount + commands.Length);
             return ValueTask.FromResult(ExternalProcessorResult.Success(
                 output,
-                [source.FirmwareRange],
+                [written],
                 commands));
         }
     }

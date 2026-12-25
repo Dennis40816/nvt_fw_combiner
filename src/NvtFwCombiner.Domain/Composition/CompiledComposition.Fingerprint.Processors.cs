@@ -54,7 +54,8 @@ public sealed partial class CompiledComposition
             AppendList(builder, $"{prefix}.output-assertion", invocation.OutputAssertions, AppendOutputAssertion);
         }
 
-        AppendList(builder, $"{prefix}.staged-source", invocation.StagedSourceBindings, AppendStagedSource);
+        // Kept only so recorded plan fingerprints stay unchanged; delete it when the IC profile switch recalculates the pins.
+        AppendInteger(builder, $"{prefix}.staged-source.count", 0);
         AppendList(builder, $"{prefix}.staged-artifact", invocation.StagedArtifactBindings, AppendStagedArtifact);
         if (invocation.ProtocolPlan is { } protocolPlan)
         {
@@ -79,16 +80,6 @@ public sealed partial class CompiledComposition
     {
         AppendRange(builder, $"{prefix}.range", assertion.Range);
         AppendField(builder, $"{prefix}.expected", Convert.ToHexString(assertion.ExpectedBytes.Span).ToLowerInvariant());
-    }
-
-    private static void AppendStagedSource(
-        StringBuilder builder,
-        string prefix,
-        ExternalProcessorStagedSourceBinding binding)
-    {
-        AppendField(builder, $"{prefix}.source-space", binding.SourceSpaceId);
-        AppendRange(builder, $"{prefix}.source-range", binding.SourceRange);
-        AppendRange(builder, $"{prefix}.firmware-range", binding.FirmwareRange);
     }
 
     private static void AppendStagedArtifact(

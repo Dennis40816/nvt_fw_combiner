@@ -160,9 +160,7 @@ public sealed partial class ReportProjectionConcurrencyTests
             line.CodeBlock,
             line.CodeBlockLabel,
             line.OperationKind,
-            line.OperationSource,
             line.OperationTarget,
-            line.OperationProcessor,
             line.OperationStatus,
             line.Severity,
             line.Classification,
@@ -171,10 +169,6 @@ public sealed partial class ReportProjectionConcurrencyTests
             line.ChangedSummary,
             line.Reason,
             line.SectionLabel,
-            line.BeforeLabel,
-            line.BeforeValue,
-            line.AfterLabel,
-            line.AfterValue,
             line.InputRole,
             line.InputSizeLabel,
             line.InputAddressSpace,
@@ -259,20 +253,15 @@ public sealed partial class ReportProjectionConcurrencyTests
         Assert.Equal(25, viewModel.Reports.LoadedReport.MaterializedOutputDifferenceCount);
     }
 
-    /// <summary>Legacy full-hex fields render only a bounded preview while raw report JSON stays complete.</summary>
+    /// <summary>Legacy full-hex evidence remains complete in the raw report JSON.</summary>
     [Fact]
-    public void LargeChangeReportBoundsLegacyFullHexDisplay()
+    public void LargeChangeReportKeepsCompleteLegacyFullHexJson()
     {
         string json = ReportJsonSamples.ReplaceWithFullHexOutputDifference(byteCount: 4_096);
         MainWindowViewModel viewModel = PresentationTestHost.CreateViewModel();
 
         viewModel.Reports.LoadReportJson(json, "legacy-full-hex.json");
 
-        ReportLineViewModel difference = Assert.Single(viewModel.Reports.LoadedReport.OutputDifferences);
-        Assert.Equal("Before preview, first 64 bytes", difference.BeforeLabel);
-        Assert.Equal("After preview, first 64 bytes", difference.AfterLabel);
-        Assert.Equal(64, difference.BeforeValue.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
-        Assert.Equal(64, difference.AfterValue.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
         Assert.Equal(json, viewModel.Reports.LoadedReportJson);
         Assert.Contains(new string('A', 512), viewModel.Reports.LoadedReportJson, StringComparison.Ordinal);
     }

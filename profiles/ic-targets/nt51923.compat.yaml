@@ -1,0 +1,150 @@
+# NT51923: what differs from the defaults in shared.compat.yaml, for byte-identical output.
+# Nobody reads this to learn the IC.
+
+shape-names: {cascade: cascade3}       # ids, run names and the postbuild step spell the cascade so
+
+id-templates:
+  map-variant:
+    tp-work:    "{ic}-ctrlram-{fw}-{shape}-tp-work-{tp}"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash"
+  profile:
+    ctrlram:    "{ic}-ctrlram-replace-{fw}-{shape}"
+  ctrlram-layout:
+    tp-work:    "{ic}-ctrlram-{fw}-{shape}-tp-work-{tp}"
+    full-flash: "{ic}-ctrlram-{fw}-{shape}-full-flash-ctrlram-replace"
+  full-flash-region: "{name}"
+
+gap-ids:                               # [start, id]: the ranges gap-id does not name
+  - [0x000,   gap-prefix-offset0000]
+  - [0x020,   gap-offset0020]
+  - [0x040,   gap-offset0040-to-offset004c]
+  - [0x050,   gap-offset0050-to-offset005c]
+  - [0x060,   gap-offset0060-to-offset00fc]
+  - [0x100,   gap-offset0100]
+  - [0x28800, gap-diff-offset28800]
+
+region-kinds: {fw-config-backup-copy: header}   # today's files call this FWConfig copy a header
+full-flash-dp-region-space: dp-input            # and the DP operation range a file range
+metadata-membership: no                         # every field of a layout is selected
+
+envelope-definition: nt51927-fwconfig-backup-envelope
+field-ids: {tp-flash-header: nt51923-normal-tp-flash-header}
+may-write-labels: {header-crc-0018: header-crc-index0018, diff-ctrlram-0: diff-ctrlram-index0, diff-ctrlram-1: diff-ctrlram-index1}
+renamed-ids:                           # old saved ids still accepted; the gap ids are derived
+  diff-ctrlram-0-output: diff-ctrlram-offset0-output
+  diff-ctrlram-1-output: diff-ctrlram-offset1-output
+  header-crc-0018-output: header-crc-offset0018-output
+
+rule-contracts:                        # the contract written in full, and the file default
+  ctrlram-replace: {base: nt51923-ctrlram-replace-fw141-single, default: nt51923-ctrlram-replace-fw141-cascade3}
+
+tool:                                  # names the shared templates do not give
+  variant-run: "{ic}-{fw}-{shape}-combiner"
+  commands: {fw141: {cascade: nt51923-cascade, single: nt51923-single}}
+  block-ids: {diff-ctrlram-0: diff-0, diff-ctrlram-1: diff-1, fw-config-backup-copy: fw-config-backup}
+  block-range-names: {diff-0: diff-index0, diff-1: diff-index1}   # their range ids differ
+  family-ref: family-normal-mode
+
+publishes:
+  NT51923: {ctrlram: report-metadata}
+
+reads:                                 # what the full-image view reads, after the shared rows
+  - [full-image, flash, fw-general, identify]
+  - [full-image, flash, dpcmi,      identify]
+
+read-evidence:                          # where it differs from shared.compat.yaml
+  tp-flash-header: [tddi-flash-header-workbook-920-923]
+
+shown-name-attributes:                  # [shown name, alias, kind, visibility, tags]; no = none
+  - [Project ID,           no]
+  - [Customer information, no]
+  - [DIFF CtrlRAM 0,       ~, ~, multi-chip-only, [diff]]
+  - [DIFF CtrlRAM 1,       ~, ~, multi-chip-only, [diff]]
+  - [FW Config,            fw-config-backup, other, ~, [fw-config, postbuild, workbook-label-fw-config]]
+
+texts:
+  refusal:                              # by region, then the sentence of every other replaceable region
+    ctrlram:               "Copy at most {len} bytes from the immutable {label} input."
+    diff-ctrlram-0:        "Copy the first 0xC00-byte DiffDLM segment from source offset 0x0000."
+    diff-ctrlram-1:        "Copy the second 0xC00-byte DiffDLM segment from source offset 0x1400."
+    fw-config-backup-copy: "Only the declared Legacy Combiner processor may copy the approved 0x800-byte FWConfig backup block."
+    header-copy:           "Only the declared Legacy Combiner processor may refresh the TP header copy."
+    header-crc-0018:       "Only the declared Legacy Combiner processor may recalculate ILM CRC 0."
+    header-crc-004c:       "Only the declared Legacy Combiner processor may recalculate CtrlRAM CRC."
+    header-crc-005c:       "Only the declared Legacy Combiner processor may recalculate MP CtrlRAM CRC."
+    header-crc:            "Only the declared Legacy Combiner processor may recalculate this CRC word."
+  report-text:                          # this IC's postbuild sentences
+    postbuild-single:  "Run the exact NT51923 Common FW 1.4.1 single-chip postbuild after all runtime CtrlRAM mappings."
+    postbuild-cascade: "Run the exact NT51923 Common FW 1.4.1 cascade-3 postbuild after all runtime CtrlRAM mappings."
+  report-words:                         # fills {copy}
+    NT51923: {copy: "reviewed NT51923"}
+
+flash-map-proof:
+  source: "51923"
+  base: "Owner-approved canonical Standard Merge TP input and expected Flash output."
+  NT51923: "IC_FlashMap.xlsx TP Overview and postbuild naming."
+
+full-image-view:
+  targets:                              # fields the view shows, where it shows only some
+    fw-general: [tp-firmware-version, tp-firmware-version-complement]
+
+evidence:                               # the run or decision behind each claim
+  standard-merge:
+    NT51923: [gen-flash-bin-v2-51923-golden]
+  ctrlram-replace:
+    fw141:
+      single:  [nt51923-fw141-single-auto-prj-662-owner-golden-20260717]
+      cascade: [nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717]
+  customized-merge: [customized-merge-v2-candidate-parity]
+  full-image-view: [legacy-dpcmi-owner-table, gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden, dp-replace-owner-decision-2026-07-20]
+  full-image-view-metadata:
+    fw-general: [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]
+    dpcmi:      [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden, legacy-dpcmi-owner-table]
+
+# For the current loader only, as in nt51929.compat.yaml.
+metadata-documents:                     # by source folder, in the order of the IC file
+  nt51923-standard-merge:               # shared with NT51926, whose facts its own target file states
+    version: 1.2.1
+    file: nt51923-nt51926
+    gives: [metadata]
+    members: [NT51923, NT51926]
+    declares: [tp-flash-header]
+    region-sets:
+      nt51923-nt51926-standard-merge-flash: [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]
+    metadata-sets:                      # "IC.field": only that IC's map lists it
+      - [nt51923-normal-tp-flash-header-metadata, NT51923.tp-flash-header, [gen-flash-bin-v2-51923-golden, tddi-flash-header-workbook-920-923]]
+      - [nt51926-normal-tp-flash-header-metadata, NT51926.tp-flash-header, [gen-flash-bin-v2-51926-golden, tddi-flash-header-workbook-925-926]]
+      - [firmware-config-general-parameters-metadata, fw-general, [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]]
+      - [dpcmi-metadata, dpcmi, [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]]
+      - [tp-svn-metadata, tp-svn, [owner-decision-2026-09-25-tp-svn-location-encoding, ic-flashmap-mmap-autobuild-svn]]
+  nt51923-nt51926-shared-facts:
+    version: 1.3.2
+    file: nt51923-nt51926
+    gives: [metadata]
+    members: [NT51923, NT51926]
+    modes: [standard-merge, dp-replace]
+    also-evidence: [dp-replace-owner-decision-2026-07-20]   # every map, after the IC's own
+    views: yes                          # the full-image view of each member
+    locator-first: [dpcmi]
+    marker-result-region: tp-code
+    region-sets:
+      nt51923-nt51926-standard-merge-flash: [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden]
+    metadata-sets:
+      - [nt51923-nt51926-initial-code-metadata, dpcmi, [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden, legacy-dpcmi-owner-table], dp-replacement]
+      - [firmware-config-general-parameters-metadata, fw-general, [gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden], reference-base]
+    evidence-order: [legacy-dpcmi-owner-table, gen-flash-bin-v2-51923-golden, gen-flash-bin-v2-51926-golden, dp-replace-owner-decision-2026-07-20]
+  nt51923-ctrlram-replace-candidate:
+    version: 0.4.1
+    file: nt51923-ctrlram-replace
+    declares: [fwconfig]
+    region-sets:                        # by shape, then the part only the full flash has
+      nt51923-ctrlram-fw141-single-tp-work:   [nt51923-fw141-single-auto-prj-662-owner-golden-20260717]
+      nt51923-ctrlram-fw141-cascade3-tp-work: [nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717]
+      nt51923-full-flash-tail:                [nt51923-fw141-single-auto-prj-662-owner-golden-20260717, nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717]
+    metadata-sets:
+      - [nt51923-fwconfig-backup-locator, fwconfig, [nt51923-fw141-single-auto-prj-662-owner-golden-20260717, nt51923-fw141-cascade3-auto-prj-734-owner-golden-20260717]]
+      - [tp-svn-header-copy-metadata, tp-svn-header-copy, [owner-decision-2026-09-26-tp-svn-header-copy, owner-decision-2026-09-25-tp-svn-location-encoding]]
+
+other-family-documents:                 # referred to by a metadata set: field: [family, version]
+  fw-general: [nt51917-nt51927-nt51928-canonical-container, 1.4.1]
+  dpcmi:      [nt51929-nt51932, 1.4.0]

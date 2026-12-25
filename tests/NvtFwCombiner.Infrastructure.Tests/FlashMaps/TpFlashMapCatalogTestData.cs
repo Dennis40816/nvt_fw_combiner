@@ -1,6 +1,6 @@
-using NvtFwCombiner.Application.ExternalTools;
 using NvtFwCombiner.Application.FlashMaps;
 using NvtFwCombiner.Domain.Composition;
+using NvtFwCombiner.Domain.Firmware;
 
 namespace NvtFwCombiner.Infrastructure.Tests.FlashMaps;
 
@@ -14,7 +14,7 @@ internal static class TpFlashMapCatalogTestData
         TpFlashMapRegionKind kind = TpFlashMapRegionKind.Other,
         TpFlashMapRegionVisibility visibility = TpFlashMapRegionVisibility.Always)
     {
-        Assert.True(LegacyCombinerCommonFwVersion.TryParse(version, out LegacyCombinerCommonFwVersion effective));
+        Assert.True(CommonFirmwareVersion.TryParse(version, out CommonFirmwareVersion effective));
         return new TpFlashMapProfile(icId, "synthetic", 0, 16, [32], "synthetic",
             [new TpFlashMapRegion(regionId, "Synthetic region", kind, new ByteRange(0, 8), visibility)],
             "synthetic", effective);
